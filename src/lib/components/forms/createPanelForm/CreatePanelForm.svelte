@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectCommitted } from '#lib/features/comics/client/comic-commands.ts';
 	import { insertGeneratedPanel } from '#lib/features/panels/client/workflows/insert-generated-panel.ts';
@@ -23,7 +24,7 @@
 			// The index is the number of the panel the new one goes after (REQ-92-2 names that panel).
 			{
 				notify: {
-					kind: 'panel',
+					kind: AiNotificationKindEnum.enum.panel,
 					target: () => ({ comicId: values.comicId, panelNumber: values.index }),
 				},
 			},

@@ -11,6 +11,7 @@
 	import FieldError from '#lib/components/fieldError/FieldError.svelte';
 	import { describedBy } from '#lib/components/fieldError/describedBy.ts';
 	import Section from '#lib/components/relativeHeading/Section.svelte';
+	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitGeneratedComic } from '#lib/features/comics/client/workflows/commit-generated-comic.ts';
@@ -107,7 +108,10 @@
 				onFieldErrors: (messages) => {
 					fieldErrors = messages;
 				},
-				notify: { kind: 'comic', target: (data) => ({ comicId: data?.comic.id }) },
+				notify: {
+					kind: AiNotificationKindEnum.enum.comic,
+					target: (data) => ({ comicId: data?.comic.id }),
+				},
 			},
 		),
 	);

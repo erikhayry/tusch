@@ -13,11 +13,12 @@ export type AiNotificationKind = z.infer<typeof AiNotificationKindEnum>;
  * Where a finished action's result belongs. Panel actions name the panel by id, or by its
  * 1-based number for insert panel (the panel the new one goes after, which the user acted on).
  */
-export type AiNotificationTarget = {
-	comicId?: string;
-	panelId?: string;
-	panelNumber?: number;
-};
+export const AiNotificationTargetSchema = z.object({
+	comicId: z.string().optional(),
+	panelId: z.string().optional(),
+	panelNumber: z.number().optional(),
+});
+export type AiNotificationTarget = z.infer<typeof AiNotificationTargetSchema>;
 
 export const NotificationPermissionEnum = z.enum(['unsupported', 'default', 'granted', 'denied']);
 export type NotificationPermissionState = z.infer<typeof NotificationPermissionEnum>;
