@@ -10,12 +10,13 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const allowedRoots = [root, tmpdir()].map((dir) => path.resolve(dir));
 
-function resolveAllowedDir(arg, fallback) {
-	const resolved = path.resolve(arg ?? fallback);
-	const inside = allowedRoots.some((base) => {
-		const rel = path.relative(base, resolved);
-		return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
-	});
+// Every filesystem read goes through checkedPath, so no path reaches fs unless it is
+// under an allowed root (checked at the call, not once for the arguments).
+function checkedPath(target) {
+	const resolved = path.resolve(target);
+	const inside = allowedRoots.some(
+		(base) => resolved === base || resolved.startsWith(base + path.sep),
+	);
 	if (!inside) {
 		console.error(`Refusing ${resolved}: only the repository and the temp dir are allowed`);
 		process.exit(2);
@@ -23,8 +24,8 @@ function resolveAllowedDir(arg, fallback) {
 	return resolved;
 }
 
-const messagesDir = resolveAllowedDir(process.argv[2], path.join(root, 'messages'));
-const srcDir = resolveAllowedDir(process.argv[3], path.join(root, 'src'));
+const messagesDir = checkedPath(process.argv[2] ?? path.join(root, 'messages'));
+const srcDir = checkedPath(process.argv[3] ?? path.join(root, 'src'));
 
 // Paraglide generates its own output from the locale files; it is not a user of them.
 const GENERATED_DIR = path.join(srcDir, 'lib', 'paraglide');
@@ -33,8 +34,11 @@ const SCHEMA_KEY = '$schema';
 const MESSAGE_USE = /\bm\.(\w+)/g;
 
 async function loadLocales(dir) {
-	const files = (await readdir(dir)).filter((file) => file.endsWith('.json')).sort();
-	const contents = await Promise.all(files.map((file) => readFile(path.join(dir, file), 'utf8')));
+	const base = checkedPath(dir);
+	const files = (await readdir(base)).filter((file) => file.endsWith('.json')).sort();
+	const contents = await Promise.all(
+		files.map((file) => readFile(checkedPath(path.join(base, file)), 'utf8')),
+	);
 	const locales = new Map();
 	files.forEach((file, index) => {
 		const messages = JSON.parse(contents[index]);
@@ -45,7 +49,7 @@ async function loadLocales(dir) {
 }
 
 async function sourceFiles(dir) {
-	const entries = await readdir(dir, { withFileTypes: true });
+	const entries = await readdir(checkedPath(dir), { withFileTypes: true });
 	const nested = await Promise.all(
 		entries.map(async (entry) => {
 			const full = path.join(dir, entry.name);
@@ -61,7 +65,7 @@ async function sourceFiles(dir) {
 async function usedKeys(dir) {
 	const used = new Set();
 	const contents = await Promise.all(
-		(await sourceFiles(dir)).map((file) => readFile(file, 'utf8')),
+		(await sourceFiles(dir)).map((file) => readFile(checkedPath(file), 'utf8')),
 	);
 	for (const content of contents) {
 		for (const match of content.matchAll(MESSAGE_USE)) {
