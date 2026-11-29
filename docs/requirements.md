@@ -1258,3 +1258,31 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Statement: `POST /api/generate/comic` with `style: 'custom'` trims `customStyle` before the 10 to 500 character check, answers a description that is too short after trimming with 400 `invalid_input` and makes no AI request, and returns the trimmed description on the created comic.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
 - Proven by: tagged tests
+
+### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" button
+
+- Status: active
+- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" button if the browser supports notifications and permission is undecided. Activating it asks for permission and the button disappears once it is granted. The page never asks for permission on load, and the button doesn't take focus from the dialog (REQ-301-2).
+- Why: generations take up to 1-2 minutes and users switch tabs; asking only on request keeps the prompt out of the way (#92).
+- Proven by: tagged tests
+
+### REQ-92-2 A finished AI action in a hidden tab shows one notification
+
+- Status: active
+- Statement: when an AI action (the five in REQ-92-1) finishes while the tab is hidden and permission is granted, one notification is shown: title "<Action> ready" or "<Action> failed", body the comic title (plus "Panel <n>" for panel actions). No notification shows when the tab is visible or when the user cancelled the generation (REQ-301-3).
+- Why: the user is told to come back without being nagged while they watch (#92).
+- Proven by: tagged tests
+
+### REQ-92-3 Clicking the notification opens the page the result belongs to
+
+- Status: active
+- Statement: clicking a notification focuses the tab and opens the comic page for create comic and covers, and the panel page for panel actions.
+- Why: the notification should lead straight to the result (#92).
+- Proven by: tagged tests
+
+### REQ-92-4 Denied or missing notifications change nothing else
+
+- Status: active
+- Statement: if notification permission is denied, the button is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the button nor the note shows.
+- Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
+- Proven by: tagged tests
