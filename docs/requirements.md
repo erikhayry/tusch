@@ -1251,3 +1251,10 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Statement: a style whose request fails is reported by id with the endpoint's `message`, its existing file is kept, the other styles still run, and the script exits non-zero; without `OPENAI_API_KEY` it exits non-zero with a message and sends no request.
 - Why: one failed request must not lose a good image or hide the failure (#316).
 - Proven by: tagged tests
+
+### REQ-343-1 The JSON endpoint trims a custom style before checking it
+
+- Status: active
+- Statement: `POST /api/generate/comic` with `style: 'custom'` trims `customStyle` before the 10 to 500 character check, answers a description that is too short after trimming with 400 `invalid_input` and makes no AI request, and returns the trimmed description on the created comic.
+- Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
+- Proven by: tagged tests
