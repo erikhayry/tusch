@@ -223,4 +223,36 @@ test.describe('generation API', () => {
 			});
 		}
 	});
+
+	test.describe('custom style', () => {
+		const CUSTOM_BODY = { story: STORY, style: 'custom', panelCount: PANEL_COUNT_DEFAULT };
+
+		test(
+			'rejects a description under 10 characters after trimming with 400',
+			{ tag: ['@REQ-343-1', '@REQ-97-2'] },
+			async ({ request }) => {
+				const response = await post(request, 'comic', {
+					...CUSTOM_BODY,
+					customStyle: '123456789   ',
+				});
+				await expectJsonFailure(response, 400, 'invalid_input');
+			},
+		);
+
+		test(
+			'returns the trimmed description on the comic',
+			{ tag: ['@REQ-343-1'] },
+			async ({ request }) => {
+				const customStyle = 'Soft watercolour washes';
+				const response = await post(request, 'comic', {
+					...CUSTOM_BODY,
+					customStyle: `  ${customStyle}  `,
+				});
+				expect(response.status()).toBe(200);
+				expect(CreateComicResultSchema.parse(await response.json()).comic.customStyle).toBe(
+					customStyle,
+				);
+			},
+		);
+	});
 });
