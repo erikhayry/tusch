@@ -35,6 +35,7 @@ const storyTooLong = () =>
 /** A custom style's description, trimmed before the length check (REQ-97-2). */
 export const CustomStyleSchema = z
 	.string()
+	.trim()
 	.min(CUSTOM_STYLE_MIN_LENGTH, { error: () => m.customStyleTooShort() })
 	.max(CUSTOM_STYLE_MAX_LENGTH, { error: () => m.customStyleTooLong() });
 
@@ -48,7 +49,7 @@ export const CreateComicValuesSchema = z
 				.max(STORY_MAX_LENGTH, { error: storyTooLong }),
 		),
 		style: ComicStyleEnum,
-		customStyle: z.optional(z.string()),
+		customStyle: z.optional(z.string().trim()),
 		panelCount: z
 			.int({ error: panelCountError })
 			.min(PANEL_COUNT_MIN, { error: panelCountError })
