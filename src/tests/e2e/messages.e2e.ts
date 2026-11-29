@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
 
-const SCRIPT = 'scripts/check-messages.mjs';
+const SCRIPT = path.resolve('scripts/check-messages.mjs');
 
 type Run = { code: number; output: string };
 
-/** Runs the script like `pnpm run lint:messages`; the dirs are optional arguments. */
-function runScript(args: string[] = []): Promise<Run> {
+/** Runs the script like `pnpm run lint:messages`, reading `messages/` and `src/` under `cwd`. */
+function runScript(cwd: string): Promise<Run> {
 	return new Promise((resolve) => {
-		execFile('node', [SCRIPT, ...args], (error, stdout, stderr) => {
+		execFile('node', [SCRIPT], { cwd }, (error, stdout, stderr) => {
 			const code = error && typeof error.code === 'number' ? error.code : error ? 1 : 0;
 			resolve({ code, output: `${stdout}${stderr}` });
 		});
@@ -41,7 +41,7 @@ test(
 	'the real locale files have the same keys and no unused key',
 	{ tag: '@REQ-342-2' },
 	async () => {
-		const run = await runScript();
+		const run = await runScript(process.cwd());
 		expect(run.code, run.output).toBe(0);
 	},
 );
@@ -55,7 +55,7 @@ test(
 		delete messages.tusch;
 		await writeFile(file, JSON.stringify(messages));
 
-		const run = await runScript([messagesDir, srcDir]);
+		const run = await runScript(dir);
 
 		expect(run.code).not.toBe(0);
 		expect(run.output).toContain('tusch');
@@ -74,7 +74,7 @@ test(
 			await writeFile(file, JSON.stringify(messages));
 		}
 
-		const run = await runScript([messagesDir, srcDir]);
+		const run = await runScript(dir);
 
 		expect(run.code).not.toBe(0);
 		expect(run.output).toContain('unusedProbeKey');

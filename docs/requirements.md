@@ -1269,6 +1269,6 @@ The ledger of how Tusch must behave. Owned by the tech lead
 ### REQ-342-2 The locale files have the same keys and every key is used
 
 - Status: active
-- Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs [messagesDir] [srcDir]`, part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
+- Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
 - Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
 - Proven by: tagged tests
