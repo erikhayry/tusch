@@ -1,49 +1,70 @@
 // Checks the locale files: every locale has the same message keys, and every key is
 // used as `m.<key>` in the app. Run by `pnpm run lint:messages` (part of `pnpm run lint`).
 // Optional arguments (tests use temporary copies): messages dir, then source dir.
+// Only the repository and the OS temp dir are accepted, so an argument can't point the
+// script at anything else on disk.
 import { readdir, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const messagesDir = path.resolve(process.argv[2] ?? path.join(root, 'messages'));
-const srcDir = path.resolve(process.argv[3] ?? path.join(root, 'src'));
+const allowedRoots = [root, tmpdir()].map((dir) => path.resolve(dir));
+
+function resolveAllowedDir(arg, fallback) {
+	const resolved = path.resolve(arg ?? fallback);
+	const inside = allowedRoots.some((base) => {
+		const rel = path.relative(base, resolved);
+		return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+	});
+	if (!inside) {
+		console.error(`Refusing ${resolved}: only the repository and the temp dir are allowed`);
+		process.exit(2);
+	}
+	return resolved;
+}
+
+const messagesDir = resolveAllowedDir(process.argv[2], path.join(root, 'messages'));
+const srcDir = resolveAllowedDir(process.argv[3], path.join(root, 'src'));
 
 // Paraglide generates its own output from the locale files; it is not a user of them.
 const GENERATED_DIR = path.join(srcDir, 'lib', 'paraglide');
 // `$schema` is the inlang editor's pointer, not a message.
 const SCHEMA_KEY = '$schema';
-const MESSAGE_USE = /\bm\.([A-Za-z_][A-Za-z0-9_]*)\b/g;
+const MESSAGE_USE = /\bm\.(\w+)/g;
 
 async function loadLocales(dir) {
 	const files = (await readdir(dir)).filter((file) => file.endsWith('.json')).sort();
+	const contents = await Promise.all(files.map((file) => readFile(path.join(dir, file), 'utf8')));
 	const locales = new Map();
-	for (const file of files) {
-		const messages = JSON.parse(await readFile(path.join(dir, file), 'utf8'));
+	files.forEach((file, index) => {
+		const messages = JSON.parse(contents[index]);
 		delete messages[SCHEMA_KEY];
 		locales.set(file, new Set(Object.keys(messages)));
-	}
+	});
 	return locales;
 }
 
 async function sourceFiles(dir) {
-	const files = [];
-	for (const entry of await readdir(dir, { withFileTypes: true })) {
-		const full = path.join(dir, entry.name);
-		if (entry.isDirectory()) {
-			if (full !== GENERATED_DIR) {
-				files.push(...(await sourceFiles(full)));
+	const entries = await readdir(dir, { withFileTypes: true });
+	const nested = await Promise.all(
+		entries.map(async (entry) => {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) {
+				return full === GENERATED_DIR ? [] : sourceFiles(full);
 			}
-		} else if (/\.(ts|svelte)$/.test(entry.name)) {
-			files.push(full);
-		}
-	}
-	return files;
+			return /\.(ts|svelte)$/.test(entry.name) ? [full] : [];
+		}),
+	);
+	return nested.flat();
 }
 
 async function usedKeys(dir) {
 	const used = new Set();
-	for (const file of await sourceFiles(dir)) {
-		for (const match of (await readFile(file, 'utf8')).matchAll(MESSAGE_USE)) {
+	const contents = await Promise.all(
+		(await sourceFiles(dir)).map((file) => readFile(file, 'utf8')),
+	);
+	for (const content of contents) {
+		for (const match of content.matchAll(MESSAGE_USE)) {
 			used.add(match[1]);
 		}
 	}
