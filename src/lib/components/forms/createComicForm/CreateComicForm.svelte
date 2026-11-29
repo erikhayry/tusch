@@ -107,6 +107,7 @@
 				onFieldErrors: (messages) => {
 					fieldErrors = messages;
 				},
+				notify: { kind: 'comic', target: (data) => ({ comicId: data?.comic.id }) },
 			},
 		),
 	);

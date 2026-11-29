@@ -14,10 +14,20 @@
 	import { type CreatePanelFormProps } from './createPanelFormTypes';
 
 	const handleSubmit = withGlobalInstructions(
-		enhanceAction<CreatePanelResult>(m.loadingCreatePanel(), async ({ data, update }) => {
-			expectCommitted(insertGeneratedPanel(workflowDeps.commands, data));
-			await update();
-		}),
+		enhanceAction<CreatePanelResult>(
+			m.loadingCreatePanel(),
+			async ({ data, update }) => {
+				expectCommitted(insertGeneratedPanel(workflowDeps.commands, data));
+				await update();
+			},
+			// The index is the number of the panel the new one goes after (REQ-92-2 names that panel).
+			{
+				notify: {
+					kind: 'panel',
+					target: () => ({ comicId: values.comicId, panelNumber: values.index }),
+				},
+			},
+		),
 	);
 
 	let { label, values }: CreatePanelFormProps = $props();

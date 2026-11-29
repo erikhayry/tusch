@@ -103,7 +103,13 @@
 				chosenReferences = {};
 				onSuccess?.();
 			},
-			{ progress },
+			{
+				progress,
+				notify: {
+					kind: 'panelImage',
+					target: () => ({ comicId: values.comicId, panelId: values.panel.id }),
+				},
+			},
 		),
 	);
 

@@ -218,5 +218,18 @@
 	"createComicStoryTooLong": "Shorten the story to {max} characters or fewer.",
 	"createComicUrlInvalid": "Enter a full web address that starts with https://.",
 	"invalidInput": "Some values are invalid. Check the marked fields and try again.",
-	"byokRequired": "Enter your OpenAI API key."
+	"byokRequired": "Enter your OpenAI API key.",
+	"notifyWhenDone": "Notify me when it's done",
+	"notificationsBlocked": "Notifications are blocked in your browser",
+	"notifyComicReady": "Comic ready",
+	"notifyComicFailed": "Comic failed",
+	"notifyCoverReady": "Cover ready",
+	"notifyCoverFailed": "Cover failed",
+	"notifyPanelImageReady": "Panel image ready",
+	"notifyPanelImageFailed": "Panel image failed",
+	"notifyPanelReady": "Panel ready",
+	"notifyPanelFailed": "Panel failed",
+	"notifyCropReady": "Crop fixed",
+	"notifyCropFailed": "Crop fix failed",
+	"notifyPanelNumber": "Panel {n}"
 }

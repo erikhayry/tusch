@@ -1,4 +1,9 @@
 import type { SubmitFunction } from '$app/forms';
+import {
+	notifyAiFinished,
+	type AiNotificationKind,
+	type AiNotificationTarget,
+} from '#lib/client/notifications/ai-notifications.svelte.ts';
 import { globalError } from '#lib/utils/states/error.svelte.ts';
 import { globalLoading } from '#lib/utils/states/loading.svelte.ts';
 import {
@@ -30,6 +35,15 @@ export type SubmissionProgress = {
 	end: () => void;
 };
 
+/**
+ * An AI action that tells the user when it finishes in a hidden tab (REQ-92-2). `target` says
+ * which comic or panel the result belongs to; `data` is undefined when the action failed.
+ */
+export type AiNotification<T> = {
+	kind: AiNotificationKind;
+	target: (data: T | undefined) => AiNotificationTarget;
+};
+
 export function enhanceAction<T extends Record<string, unknown>>(
 	label: string,
 	onSuccess: ActionSuccessHandler<T>,
@@ -41,6 +55,8 @@ export function enhanceAction<T extends Record<string, unknown>>(
 		 */
 		onFieldErrors?: (messages: FieldMessages) => void;
 		progress?: SubmissionProgress;
+		/** Set for AI actions only: the loader offers "Notify me when it's done" (REQ-92-1). */
+		notify?: AiNotification<T>;
 	} = {},
 ): SubmitFunction<T> {
 	let inFlight = false;
@@ -54,7 +70,9 @@ export function enhanceAction<T extends Record<string, unknown>>(
 		inFlight = true;
 		globalError.reset();
 		options.onFieldErrors?.({});
-		const loadingId = options.progress ? undefined : globalLoading.start(label);
+		const loadingId = options.progress
+			? undefined
+			: globalLoading.start(label, options.notify !== undefined);
 		options.progress?.start(() => controller.abort());
 		let succeeded = false;
 		let finished = false;
@@ -94,10 +112,12 @@ export function enhanceAction<T extends Record<string, unknown>>(
 			if (aborted) {
 				return;
 			}
+			let resultData: T | undefined;
 			try {
 				if (result.type === 'success' && result.data !== undefined) {
+					resultData = result.data as T;
 					await onSuccess({
-						data: result.data as T,
+						data: resultData,
 						update,
 						showError: (message) => globalError.set(message),
 					});
@@ -117,6 +137,11 @@ export function enhanceAction<T extends Record<string, unknown>>(
 			} catch (error) {
 				globalError.set(error instanceof Error ? error.message : 'Submission failed');
 			} finally {
+				// After onSuccess, so the saved comic is in the store when the notification reads it.
+				if (options.notify) {
+					const { kind, target } = options.notify;
+					notifyAiFinished(kind, succeeded, target(succeeded ? resultData : undefined));
+				}
 				finish();
 			}
 		};

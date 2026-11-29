@@ -178,5 +178,18 @@
 	"createComicStoryTooLong": "Korta ner berättelsen till högst {max} tecken.",
 	"createComicUrlInvalid": "Ange en fullständig webbadress som börjar med https://.",
 	"invalidInput": "Vissa värden är ogiltiga. Kontrollera de markerade fälten och försök igen.",
-	"byokRequired": "Ange din OpenAI-nyckel."
+	"byokRequired": "Ange din OpenAI-nyckel.",
+	"notifyWhenDone": "Meddela mig när det är klart",
+	"notificationsBlocked": "Aviseringar är blockerade i din webbläsare",
+	"notifyComicReady": "Serien är klar",
+	"notifyComicFailed": "Serien misslyckades",
+	"notifyCoverReady": "Omslaget är klart",
+	"notifyCoverFailed": "Omslaget misslyckades",
+	"notifyPanelImageReady": "Rutans bild är klar",
+	"notifyPanelImageFailed": "Rutans bild misslyckades",
+	"notifyPanelReady": "Rutan är klar",
+	"notifyPanelFailed": "Rutan misslyckades",
+	"notifyCropReady": "Beskärningen är fixad",
+	"notifyCropFailed": "Beskärningen misslyckades",
+	"notifyPanelNumber": "Ruta {n}"
 }

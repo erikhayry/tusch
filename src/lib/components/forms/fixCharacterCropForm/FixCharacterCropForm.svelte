@@ -26,6 +26,12 @@
 			expectWorkflow(await fixCharacterCrop(workflowDeps, data));
 			await update();
 		},
+		{
+			notify: {
+				kind: 'crop',
+				target: () => ({ comicId: values.comicId, panelId: values.panelId }),
+			},
+		},
 	);
 
 	// The image is large, so it's read from OPFS here, not carried in the form values.

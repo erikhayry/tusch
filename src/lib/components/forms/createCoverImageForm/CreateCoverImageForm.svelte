@@ -28,6 +28,9 @@
 				}
 				await update();
 			},
+			{
+				notify: { kind: 'cover', target: () => ({ comicId: values.comic.id }) },
+			},
 		),
 	);
 
