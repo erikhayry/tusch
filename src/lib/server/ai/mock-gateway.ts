@@ -191,15 +191,19 @@ const mockAiGateway: AiGateway = {
 };
 
 /** Canned provider responses for Playwright runs (`PLAYWRIGHT_TEST=true`). */
-export function createMockAiGateway({ apiKey }: AiCredentials = {}): AiGateway {
+export function createMockAiGateway({
+	apiKey,
+	textModel = '',
+	imageModel = '',
+}: AiCredentials = {}): AiGateway {
 	// One gateway per request (`getAiGateway`), so this counts one request's image calls.
 	let imageCalls = 0;
 
 	return {
 		...mockAiGateway,
 		text: async (request) => {
-			// The API key is part of the scope too, as documented in testing.md.
-			const scope = [apiKey ?? '', ...request.messages];
+			// The API key and the model are part of the scope too, as documented in testing.md.
+			const scope = [apiKey ?? '', textModel, ...request.messages];
 			failIfRequested(scope);
 			if (request.schemaName === SchemaName.enum.fixCharacterCrop) {
 				return fixCropResponse(scope);
@@ -207,7 +211,8 @@ export function createMockAiGateway({ apiKey }: AiCredentials = {}): AiGateway {
 			return mockAiGateway.text(request);
 		},
 		image: async (request) => {
-			failIfRequested(request.messages);
+			// An image request is made by the text model with the image model as its tool.
+			failIfRequested([textModel, imageModel, ...request.messages]);
 			// The key counts for the no-image markers too: a script has no user text to put them in (#316).
 			const text = [apiKey ?? '', ...request.messages].join('\n');
 			const isFirstCall = imageCalls === 0;
