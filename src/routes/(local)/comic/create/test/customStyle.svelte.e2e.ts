@@ -4,6 +4,7 @@ import { CREATE_PANEL_IMAGE_ACTION } from '#lib/features/panels/contracts/create
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { errorRegion } from '../../../../../tests/e2e/aiFailures';
+import { deleteCover } from '../../../../../tests/e2e/cover';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate, tabTo } from '../../../../../tests/e2e/keyboard';
 import { metaLine } from '../../../../../tests/e2e/landingCopy';
@@ -177,8 +178,7 @@ test.describe('the Custom style reaches every generation', { tag: '@REQ-97-3' },
 
 		// Cover: remove the made one so "Add Cover" shows.
 		await gotoHydrated(page, `/comic/${id}`);
-		await activate(page, page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }));
-		await activate(page, page.getByRole('button', { name: m.deleteCover(), exact: true }));
+		await deleteCover(page);
 		const coverRequest = page.waitForRequest(
 			(request) =>
 				request.method() === 'POST' && request.url().includes(`?/${CREATE_COVER_IMAGE_ACTION}`),
@@ -188,6 +188,10 @@ test.describe('the Custom style reaches every generation', { tag: '@REQ-97-3' },
 		expect([...new URLSearchParams((await coverRequest).postData() ?? '').values()]).toContain(
 			DESCRIPTION,
 		);
+		// Saving the cover writes the whole stored snapshot, so it must land before the edit below.
+		await expect(
+			page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }),
+		).toBeVisible();
 
 		// Later requests use the stored description in the prompt: put the marker in it.
 		await page.evaluate((marker) => {
@@ -204,6 +208,7 @@ test.describe('the Custom style reaches every generation', { tag: '@REQ-97-3' },
 		await expect(errorRegion(page)).toBeVisible();
 
 		await gotoHydrated(page, `/comic/${id}`);
+		await deleteCover(page);
 		await activate(page, page.getByRole('button', { name: m.addCover(), exact: true }));
 		await expect(errorRegion(page)).toBeVisible();
 	});
