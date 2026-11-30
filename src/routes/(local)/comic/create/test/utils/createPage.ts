@@ -29,9 +29,10 @@ export class CreatePage {
 			name: m.createComicInstructionsLabel({}, { locale }),
 			exact: true,
 		});
-		this.instructionsCount = page.getByText(/^[\d,]+ of 500$/);
+		// Both counters read "<n> of 500", so each is found by its own id.
+		this.instructionsCount = page.locator('#create-comic-instructions-count');
 		this.customStyleInput = page.getByRole('textbox', { name: m.customStyleLabel({}, { locale }) });
-		this.customStyleCount = page.getByText(/^[\d,]+ of 500$/);
+		this.customStyleCount = page.locator('#create-comic-custom-style-count');
 		this.panelCountInput = page.getByRole('spinbutton', {
 			name: m.createComicPanelCount({}, { locale }),
 		});

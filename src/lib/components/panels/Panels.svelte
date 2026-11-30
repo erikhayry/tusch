@@ -12,8 +12,16 @@
 	import Section from '../relativeHeading/Section.svelte';
 	import { type PanelsProps } from './panelsTypes';
 
-	let { panels, comicId, comicTitle, current, style, customStyle, characters }: PanelsProps =
-		$props();
+	let {
+		panels,
+		comicId,
+		comicTitle,
+		current,
+		style,
+		customStyle,
+		comicInstructions,
+		characters,
+	}: PanelsProps = $props();
 
 	// Matches the project's one breakpoint (styling.md). Read in script because the
 	// Prev/Next text differs by width: the glyph alone from 48em, the word below it.
@@ -93,7 +101,7 @@
 						<!-- "Before panel 1" comes first; each card is followed by "after panel N". -->
 						{#if index === 0}
 							<CreatePanelForm
-								values={toCreatePanelValues(comicId, panels, 0)}
+								values={toCreatePanelValues(comicId, panels, 0, comicInstructions)}
 								label={m.addPanelBefore({ number: 1 })}
 							/>
 						{/if}
@@ -120,7 +128,7 @@
 								: ''}
 						</a>
 						<CreatePanelForm
-							values={toCreatePanelValues(comicId, panels, index + 1)}
+							values={toCreatePanelValues(comicId, panels, index + 1, comicInstructions)}
 							label={m.addPanelAfter({ number: index + 1 })}
 						/>
 					</li>
@@ -154,6 +162,7 @@
 		number={current.index + 1}
 		{style}
 		{customStyle}
+		{comicInstructions}
 		{characters}
 		{afterDeletePanelId}
 	/>
