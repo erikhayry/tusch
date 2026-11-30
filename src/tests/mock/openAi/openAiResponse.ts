@@ -33,7 +33,6 @@ const COMIC_DATA: { data: InitialComic } = {
 					masterVisualPrompt:
 						'STYLE LOCK: Modern Japanese TV anime production key visual, Kyoto Animation aesthetic, precise ultra-sharp 1px ink linework, 2-tone crisp cel-shading with hard shadow edges, clean solid color fills, hair rim lighting, vivid animation color palette, pristine digital anime art, absolute zero realistic photorealism, absolute zero oil paint texture. STRICT REQUIREMENT: ultra-sharp 1px ink vector outlines, uniform micro-linework, no sketchiness, no heavy brush weights. STRICT REQUIREMENT: 2-tone crisp cel shading, flat solid fill base, hard-edged shadow boundaries, zero blur gradients. STRICT REQUIREMENT: rim lighting on hair, high-contrast ambient key light, hard specular white highlights. ALLOWED PALETTE: saturated primary colors, vibrant pastels, clean white. Svensk arbetare i 30-årsåldern, senig kropp, avlångt ansikte, gråblå ögon, kort rufsigt mörkbrunt hår, skäggstubb, liten ärrlinje vid vänstra tinningen, sliten mörkblå arbetsjacka, grå skjorta, bruna arbetsbyxor, läderkängor, mörkgrå flat keps och röd halsduk.',
 				},
-				images: [],
 			},
 			{
 				id: '8d5307a9-0215-4f7e-9c93-f13407d2b960',
@@ -60,7 +59,6 @@ const COMIC_DATA: { data: InitialComic } = {
 					masterVisualPrompt:
 						'STYLE LOCK: Modern Japanese TV anime production key visual, Kyoto Animation aesthetic, precise ultra-sharp 1px ink linework, 2-tone crisp cel-shading with hard shadow edges, clean solid color fills, hair rim lighting, vivid animation color palette, pristine digital anime art, absolute zero realistic photorealism, absolute zero oil paint texture. STRICT REQUIREMENT: ultra-sharp 1px ink vector outlines, uniform micro-linework, no sketchiness, no heavy brush weights. STRICT REQUIREMENT: 2-tone crisp cel shading, flat solid fill base, hard-edged shadow boundaries, zero blur gradients. STRICT REQUIREMENT: rim lighting on hair, high-contrast ambient key light, hard specular white highlights. ALLOWED PALETTE: saturated primary colors, vibrant pastels, clean white. Svensk ung kvinna omkring 20 år, slank, mjukt ovalt ansikte, stora hasselbruna ögon, kastanjebrunt hår i lång fläta, fräknar över näsan, ljusblå blus, mörkgrön yllekappa, lång brun kjol, svarta snörkängor, vinröd huvudduk och liten tygväska.',
 				},
-				images: [],
 			},
 			{
 				id: '0a928c58-c171-438a-9783-16b174be9ff2',
@@ -87,7 +85,6 @@ const COMIC_DATA: { data: InitialComic } = {
 					masterVisualPrompt:
 						'STYLE LOCK: Modern Japanese TV anime production key visual, Kyoto Animation aesthetic, precise ultra-sharp 1px ink linework, 2-tone crisp cel-shading with hard shadow edges, clean solid color fills, hair rim lighting, vivid animation color palette, pristine digital anime art, absolute zero realistic photorealism, absolute zero oil paint texture. STRICT REQUIREMENT: ultra-sharp 1px ink vector outlines, uniform micro-linework, no sketchiness, no heavy brush weights. STRICT REQUIREMENT: 2-tone crisp cel shading, flat solid fill base, hard-edged shadow boundaries, zero blur gradients. STRICT REQUIREMENT: rim lighting on hair, high-contrast ambient key light, hard specular white highlights. ALLOWED PALETTE: saturated primary colors, vibrant pastels, clean white. Svensk soldat i 20-årsåldern, spänstig, smalt kantigt ansikte, ljusblå ögon, kort ljust hår under militärmössa, grågrön militärrock med hög krage, mörka militärbyxor, svarta marschkängor, läderremmar och gevär.',
 				},
-				images: [],
 			},
 		],
 		panels: [
