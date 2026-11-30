@@ -59,6 +59,8 @@ Drive failures from the UI with markers in submitted text:
   match the schema
 - `mock-error:invalid-crop`: a crop fix gets boxes outside the image, so the server
   rejects them (in the API key too, since the crop request has no user text)
+- `mock-error:no-panels`: a create-comic request gets the usual response with
+  `panels: []`, so the server rejects it as `invalid_ai_response` (REQ-373-1)
 - `mock-error:empty-title`: a create-comic request gets the usual response with
   `title: ''`, so a comic with an empty title can be made through the UI
 - `mock-error:no-portrait`, `mock-error:no-landscape`: the portrait (or landscape)
