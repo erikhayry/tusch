@@ -10,6 +10,8 @@
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import FieldError from '#lib/components/fieldError/FieldError.svelte';
 	import { describedBy } from '#lib/components/fieldError/describedBy.ts';
+	import ProgressDialog from '#lib/components/progressDialog/ProgressDialog.svelte';
+	import { createProgressDialog } from '#lib/components/progressDialog/progress-dialog.svelte.ts';
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
@@ -92,6 +94,10 @@
 	let customStyleError = $state<string | undefined>();
 	// The messages of the fields the server rejected; each one is shown next to its field.
 	let fieldErrors = $state<FieldMessages>({});
+	let submitButton = $state<HTMLButtonElement>();
+	// Shown in place of the global loader while the comic is made (REQ-375-1). Focus returns to
+	// the submit button when it closes; leaving the page does not cancel the request.
+	const dialog = createProgressDialog({ starter: () => submitButton });
 
 	const submit = withGlobalInstructions(
 		enhanceAction<CreateComicResult>(
@@ -108,6 +114,7 @@
 				onFieldErrors: (messages) => {
 					fieldErrors = messages;
 				},
+				progress: dialog.progress,
 				notify: {
 					kind: AiNotificationKindEnum.enum.comic,
 					target: (data) => ({ comicId: data?.comic.id }),
@@ -258,9 +265,19 @@
 		</p>
 		<div class="actions">
 			<a href={resolve(localizedHref('/'))}>{m.cancel()}</a>
-			<button type="submit">{m.createComicSubmit()}</button>
+			<button type="submit" bind:this={submitButton}>{m.createComicSubmit()}</button>
 		</div>
 	</form>
+	<!-- Outside the form: its Cancel button must not submit it. -->
+	<ProgressDialog
+		open={dialog.generation !== undefined}
+		startedAt={dialog.generation?.startedAt ?? 0}
+		title={m.creatingComicTitle()}
+		progressLabel={m.creatingComicProgress()}
+		note={m.creatingComicNote()}
+		announcement={m.creatingComicAnnouncement()}
+		onCancel={() => dialog.cancel()}
+	/>
 </Section>
 
 <style>
