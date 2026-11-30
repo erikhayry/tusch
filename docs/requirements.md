@@ -1258,3 +1258,17 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Statement: `POST /api/generate/comic` with `style: 'custom'` trims `customStyle` before the 10 to 500 character check, answers a description that is too short after trimming with 400 `invalid_input` and makes no AI request, and returns the trimmed description on the created comic.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
 - Proven by: tagged tests
+
+### REQ-342-1 The breadcrumb nav is named in both languages
+
+- Status: active
+- Statement: on a comic page at 48em or wider the breadcrumb `nav` is named "Breadcrumb" in English and "Brödsmulor" in Swedish.
+- Why: `messages/en.json` had no `breadcrumb` key, so English users got the Swedish name (#342).
+- Proven by: tagged tests
+
+### REQ-342-2 The locale files have the same keys and every key is used
+
+- Status: active
+- Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
+- Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
+- Proven by: tagged tests
