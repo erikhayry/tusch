@@ -756,21 +756,21 @@ The ledger of how Tusch must behave. Owned by the tech lead
 ### REQ-041 A running submission shows what is running
 
 - Status: active
-- Statement: while a form submission runs (except panel image generation, which shows the overlay of REQ-301-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
+- Statement: while a form submission runs (except panel image generation and create comic, which show the dialogs of REQ-301-1 and REQ-375-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
 - Why: AI calls take seconds to half a minute; users can't tell what is running or whether it is stuck.
 - Proven by: tagged tests
 
 ### REQ-042 A running submission shows the seconds elapsed
 
 - Status: active
-- Statement: while a form submission runs (except panel image generation, REQ-301-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
+- Statement: while a form submission runs (except panel image generation and create comic, REQ-301-1 and REQ-375-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
 - Why: a ticking counter shows the action is alive and how long it has taken.
 - Proven by: tagged tests
 
 ### REQ-043 Screen readers hear the start and the end, not the ticks
 
 - Status: active
-- Statement: a screen reader hears the action's label when a submission starts (panel image generation: the overlay's announcement, REQ-301-5) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
+- Statement: a screen reader hears the action's label when a submission starts (panel image generation and create comic: the dialog's announcement, REQ-301-5 and REQ-375-2) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
 - Why: a counter inside a live region would be read out every second.
 - Proven by: tagged tests
 
@@ -1313,4 +1313,25 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
 - Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
+- Proven by: tagged tests
+
+### REQ-375-1 Creating a comic opens a progress dialog
+
+- Status: active
+- Statement: submitting the create comic form opens a modal dialog named "Creating comic…" with an `mm:ss` timer counting up from 0:00, a progress bar named "Creating comic", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds (the comic opens) or fails (the error shows).
+- Why: creating a comic takes as long as a panel image; the user needs to see progress and a way out (#375).
+- Proven by: tagged tests
+
+### REQ-375-2 The create comic dialog holds focus and is announced once
+
+- Status: active
+- Statement: while the dialog is open the page behind it can't be focused, Tab stays inside and Escape does nothing; when it closes, focus returns to the create button. A screen reader hears "Creating comic. This can take a couple of minutes." once; the timer is not inside a live region. Reduced motion behaves as REQ-301-6.
+- Why: same as REQ-301-2 and REQ-301-5 for create comic (#375).
+- Proven by: tagged tests
+
+### REQ-375-3 Cancel generation aborts creating a comic
+
+- Status: active
+- Statement: "Cancel generation" aborts the request in the browser and closes the dialog: no comic is created, the form keeps what was typed and no error is shown.
+- Why: the user can back out of a long wait without losing their input (#375).
 - Proven by: tagged tests
