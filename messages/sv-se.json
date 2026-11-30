@@ -2,6 +2,8 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"addCaption": "Lägg till bildtext",
 	"addPanelBefore": "Lägg till panel före panel {number}",
+	"addPanel": "Lägg till panel",
+	"noPanelsYet": "Inga paneler än.",
 	"addPanelAfter": "Lägg till panel efter panel {number}",
 	"untitledComic": "Namnlös serie",
 	"breadcrumb": "Brödsmulor",
