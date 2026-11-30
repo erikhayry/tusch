@@ -6,9 +6,12 @@
  *
  * Usage (run `pnpm run dev` first, then from the repo root):
  *
- *   OPENAI_API_KEY=sk-… node scripts/style-swatches.mjs [--style <id>]... [--base-url <url>] [--out <dir>]
+ *   OPENAI_API_KEY=sk-… node scripts/style-swatches.mjs --text-model <id> --image-model <id> \
+ *       [--style <id>]... [--base-url <url>] [--out <dir>]
  *
  *   OPENAI_API_KEY    Your OpenAI key. Sent as `Authorization: Bearer`; never printed.
+ *   --text-model <id>   The OpenAI model that handles the request, as chosen in Settings.
+ *   --image-model <id>  The OpenAI model that draws the image, as chosen in Settings.
  *   --style <id>      Make only this style. Repeat it for several. Other files are left alone.
  *                     Default: every preset style (Custom has no swatch).
  *   --base-url <url>  Where the app runs. Default http://localhost:5173.
@@ -94,13 +97,18 @@ function requestBody(style) {
 }
 
 /** Returns the WebP bytes of one swatch. Throws with a message the owner can act on. */
-async function makeSwatch(style, { baseUrl, apiKey }) {
+async function makeSwatch(style, { baseUrl, apiKey, textModel, imageModel }) {
 	const url = `${baseUrl.replace(/\/$/, '')}/api/generate/panel-image`;
 	let response;
 	try {
 		response = await fetch(url, {
 			method: 'POST',
-			headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+			headers: {
+				'content-type': 'application/json',
+				authorization: `Bearer ${apiKey}`,
+				'x-openai-text-model': textModel,
+				'x-openai-image-model': imageModel,
+			},
 			body: JSON.stringify(requestBody(style)),
 		});
 	} catch (error) {
@@ -127,6 +135,8 @@ async function main(argv) {
 			args: argv,
 			strict: true,
 			options: {
+				'text-model': { type: 'string' },
+				'image-model': { type: 'string' },
 				style: { type: 'string', multiple: true },
 				'base-url': { type: 'string', default: DEFAULT_BASE_URL },
 				out: { type: 'string', default: DEFAULT_OUT },
@@ -142,6 +152,14 @@ async function main(argv) {
 	const apiKey = process.env.OPENAI_API_KEY?.trim();
 	if (!apiKey) {
 		console.error('Set OPENAI_API_KEY to your OpenAI key, then run the script again.');
+		process.exitCode = 1;
+		return;
+	}
+
+	const textModel = values['text-model']?.trim();
+	const imageModel = values['image-model']?.trim();
+	if (!textModel || !imageModel) {
+		console.error('Pass --text-model <id> and --image-model <id>, then run the script again.');
 		process.exitCode = 1;
 		return;
 	}
@@ -177,7 +195,8 @@ async function main(argv) {
 			if (!file.startsWith(`${out}${path.sep}`)) {
 				throw new Error('the swatch would be written outside the output folder');
 			}
-			await writeFile(file, await makeSwatch(style, { baseUrl: values['base-url'], apiKey }));
+			const options = { baseUrl: values['base-url'], apiKey, textModel, imageModel };
+			await writeFile(file, await makeSwatch(style, options));
 			console.log(`${style}: wrote ${file}`);
 		} catch (error) {
 			failed.push(style);
