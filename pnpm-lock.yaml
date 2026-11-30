@@ -67,8 +67,8 @@ importers:
         specifier: ^17.6.1
         version: 17.6.1
       peppeli:
-        specifier: github:erikhayry/peppeli#initial-pipeline
-        version: https://codeload.github.com/erikhayry/peppeli/tar.gz/f9434e4fdfd0c4d297ab837814e6f9567d7cfaef
+        specifier: github:erikhayry/peppeli#v1
+        version: https://codeload.github.com/erikhayry/peppeli/tar.gz/19a4e4b4cbcbf6b5c66c942ca74804b34a4ca162
       plop:
         specifier: ^4.0.5
         version: 4.0.5(@types/node@24.19.2)
@@ -2988,8 +2988,8 @@ packages:
   path-to-regexp@0.1.13:
     resolution: {integrity: sha512-A/AGNMFN3c8bOlvV9RreMdrv7jsmF9XIfDeCd87+I8RNg6s78BhJxMu69NEMHBSJFxKidViTEdruRwEk/WIKqA==}
 
-  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/f9434e4fdfd0c4d297ab837814e6f9567d7cfaef:
-    resolution: {gitHosted: true, integrity: sha512-CAE31gbpL0c0i3L7Nm4HDr7V1CWmOPxxFVM4G05n9kMLz4CxiawQfn21UfvbpYICMgButc4YTLy8N0qlv0gkXA==, tarball: https://codeload.github.com/erikhayry/peppeli/tar.gz/f9434e4fdfd0c4d297ab837814e6f9567d7cfaef}
+  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/19a4e4b4cbcbf6b5c66c942ca74804b34a4ca162:
+    resolution: {gitHosted: true, integrity: sha512-uaLpxWo0jdAn6im+rhLxmtTh2IOWV7x7s+0xsfuQOmRzswau4Vz4dXcp4dHTSlnECEWgl2ZK5oFkJ5hXYFvalg==, tarball: https://codeload.github.com/erikhayry/peppeli/tar.gz/19a4e4b4cbcbf6b5c66c942ca74804b34a4ca162}
     version: 1.0.0
     engines: {node: '>=20'}
     hasBin: true
@@ -6530,7 +6530,7 @@ snapshots:
 
   path-to-regexp@0.1.13: {}
 
-  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/f9434e4fdfd0c4d297ab837814e6f9567d7cfaef: {}
+  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/19a4e4b4cbcbf6b5c66c942ca74804b34a4ca162: {}
 
   picocolors@1.1.1: {}
 

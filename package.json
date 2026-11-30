@@ -43,7 +43,7 @@
 		"globals": "^17.14.0",
 		"knip": "^6.47.0",
 		"lint-staged": "^17.6.1",
-		"peppeli": "github:erikhayry/peppeli#initial-pipeline",
+		"peppeli": "github:erikhayry/peppeli#v1",
 		"plop": "^4.0.5",
 		"postcss-html": "^2.0.1",
 		"prettier": "^3.10.1",
