@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { createComic, storedComic } from './createdComic';
+import { localizeHref } from '#lib/paraglide/runtime.js';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
 import { VIEWS } from './views';
@@ -19,6 +20,29 @@ async function openSecondPanel(page: Page, url?: string) {
 }
 
 test.describe('breadcrumb', () => {
+	test.describe('at 48em or wider', () => {
+		test.use({ viewport: { width: 1280, height: 800 } });
+
+		test(
+			'the nav is named in English and in Swedish, and the names differ',
+			{ tag: '@REQ-342-1' },
+			async ({ page }) => {
+				const english = m.breadcrumb({}, { locale: 'en' });
+				const swedish = m.breadcrumb({}, { locale: 'sv-se' });
+				expect(english).not.toBe(swedish);
+				// Paraglide returns the bare key for a locale that lacks the message.
+				expect(english).not.toBe('breadcrumb');
+
+				const comicId = await createComic(page);
+				await expect(page.getByRole('navigation', { name: english, exact: true })).toBeVisible();
+
+				await gotoHydrated(page, localizeHref(`/comic/${comicId}`, { locale: 'sv-se' }));
+				await expect(page.getByRole('navigation', { name: swedish, exact: true })).toBeVisible();
+				await expect(page.getByRole('navigation', { name: english, exact: true })).toHaveCount(0);
+			},
+		);
+	});
+
 	test(
 		'the overview lists Comics and the title as the current page',
 		{ tag: ['@REQ-311-1', '@REQ-035'] },
