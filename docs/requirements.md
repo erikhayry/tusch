@@ -1299,6 +1299,7 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: if notification permission is denied, the button is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the button nor the note shows.
 - Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
+- Proven by: tagged tests
 
 ### REQ-342-1 The breadcrumb nav is named in both languages
 
