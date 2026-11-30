@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
+	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitGeneratedCover } from '#lib/features/comics/client/workflows/commit-generated-cover.ts';
@@ -27,6 +28,12 @@
 					showError(variantFailedMessage(data.failedVariant));
 				}
 				await update();
+			},
+			{
+				notify: {
+					kind: AiNotificationKindEnum.enum.cover,
+					target: () => ({ comicId: values.comic.id }),
+				},
 			},
 		),
 	);

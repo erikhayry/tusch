@@ -1,6 +1,6 @@
 const DONE_VISIBLE_MS = 3000;
 
-type Submission = { id: number; label: string; startedAt: number };
+type Submission = { id: number; label: string; startedAt: number; notify: boolean };
 
 export class LoadingState {
 	private submissions = $state<Submission[]>([]);
@@ -30,12 +30,17 @@ export class LoadingState {
 		return current ? Math.max(0, Math.floor((this.now - current.startedAt) / 1000)) : 0;
 	}
 
-	start(label: string) {
+	/** True when the running submission is an AI action the user can be notified about (REQ-92-1). */
+	get notifiable() {
+		return this.current?.notify ?? false;
+	}
+
+	start(label: string, notify = false) {
 		const id = this.nextId++;
 		this.now = Date.now();
 		this.succeeded = false;
 		clearTimeout(this.doneTimeout);
-		this.submissions.push({ id, label, startedAt: this.now });
+		this.submissions.push({ id, label, startedAt: this.now, notify });
 		// Elapsed time derives from the start timestamp, so a throttled tab still shows the right value.
 		this.interval ??= setInterval(() => (this.now = Date.now()), 1000);
 		return id;

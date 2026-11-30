@@ -1,4 +1,5 @@
 <script lang="ts">
+	import NotifyWhenDone from '#lib/components/notifyWhenDone/NotifyWhenDone.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { type GeneratingImageDialogProps } from './generatingImageDialogTypes';
 
@@ -104,6 +105,7 @@
 			</svg>
 			<span>{m.generatingImageNote()}</span>
 		</p>
+		<NotifyWhenDone />
 		<button type="button" class="cancel" onclick={onCancel}>{m.cancelGeneration()}</button>
 	</div>
 </dialog>

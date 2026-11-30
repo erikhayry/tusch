@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
+	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
@@ -103,7 +104,13 @@
 				chosenReferences = {};
 				onSuccess?.();
 			},
-			{ progress },
+			{
+				progress,
+				notify: {
+					kind: AiNotificationKindEnum.enum.panelImage,
+					target: () => ({ comicId: values.comicId, panelId: values.panel.id }),
+				},
+			},
 		),
 	);
 
