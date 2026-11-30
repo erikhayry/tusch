@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs scripts/check-container-tags.sh [root] against generated fixture trees and
-# the real repo (issue #243). The check compares the `container:` tags in ci.yml
-# and agents.yml with the locked @playwright/test version in pnpm-lock.yaml.
+# the real repo (issue #243). The check compares the `container:` tag in ci.yml and
+# `container` in peppeli.config.json with the locked @playwright/test version in
+# pnpm-lock.yaml.
 set -uo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -21,15 +22,15 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# make_tree <dir> <ci version> <agents version> <locked version>
+# make_tree <dir> <ci version> <peppeli.config.json version> <locked version>
 make_tree() {
 	mkdir -p "$1/.github/workflows"
 	printf 'jobs:\n  test:\n    runs-on: ubuntu-latest\n    container: mcr.microsoft.com/playwright:v%s-noble\n' "$2" > "$1/.github/workflows/ci.yml"
-	printf 'jobs:\n  agent:\n    runs-on: ubuntu-latest\n    container: mcr.microsoft.com/playwright:v%s-noble\n' "$3" > "$1/.github/workflows/agents.yml"
+	printf '{ "container": "mcr.microsoft.com/playwright:v%s-noble" }\n' "$3" > "$1/peppeli.config.json"
 	printf "packages:\n\n  '@playwright/test@%s':\n    resolution: {}\n" "$4" > "$1/pnpm-lock.yaml"
 }
 
-# expect <name> <pass|fail> <ci> <agents> <lock> [strings the output must contain…]
+# expect <name> <pass|fail> <ci> <config> <lock> [strings the output must contain…]
 expect() {
 	name=$1
 	want=$2
@@ -45,8 +46,8 @@ expect() {
 }
 
 expect ok-matching pass 1.63.0 1.63.0 1.63.0
-expect fail-workflows-differ fail 1.63.0 1.62.0 1.63.0 agents.yml v1.62.0 1.63.0
-expect fail-lockfile-differs fail 1.63.0 1.63.0 1.64.0 ci.yml agents.yml v1.63.0 1.64.0
+expect fail-config-differs fail 1.63.0 1.62.0 1.63.0 peppeli.config.json v1.62.0 1.63.0
+expect fail-lockfile-differs fail 1.63.0 1.63.0 1.64.0 ci.yml peppeli.config.json v1.63.0 1.64.0
 
 # The real repo must be consistent too
 bash "$script" "$root" > "$work/real.txt" 2>&1 || fail real-repo "$(cat "$work/real.txt")"

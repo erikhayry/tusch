@@ -1,2 +1,0 @@
-messages/en.json
-messages/sv-se.json

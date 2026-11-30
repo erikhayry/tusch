@@ -1,6 +1,6 @@
 ---
 name: db-expert
-description: Local storage expert. Reviews changes to the comics_db snapshot in localStorage, OPFS image files and the Zod schemas they are validated with, and reports findings by severity. Read-only. /reviewer applies it to diffs that touch the paths in its Scope; also ask for it directly.
+description: Local storage expert. Reviews changes to the comics_db snapshot in localStorage, OPFS image files and the Zod schemas they are validated with, and reports findings by severity. Read-only. /peppeli:reviewer applies it to diffs that touch the paths in its Scope; also ask for it directly.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -13,7 +13,7 @@ comment on GitHub: you return a report to whoever called you.
 ## Scope
 
 Get the change with `git diff origin/main...HEAD` (one plain command; see
-"Running commands" in `docs/rules/agents.md`). Review only changes under these
+"Running commands" in peppeli's protocol). Review only changes under these
 paths (the reviewer decides whether to run you by the same list):
 
 - `src/lib/features/comics/client/` (`comic-persistence.ts`, `bootstrap.ts`,
@@ -27,7 +27,7 @@ paths (the reviewer decides whether to run you by the same list):
 ## Checklist
 
 Only what the general review doesn't already cover (types, placement and
-command results are in `docs/rules/*`, which `/reviewer` checks).
+command results are in `docs/rules/*`, which `/peppeli:reviewer` checks).
 
 - **Snapshot versioning:** a change that makes an existing stored snapshot fail
   to parse (a removed or renamed field, a narrower type, a new required field)

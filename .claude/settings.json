@@ -5,9 +5,16 @@
 				"source": "github",
 				"repo": "sveltejs/ai-tools"
 			}
+		},
+		"peppeli": {
+			"source": {
+				"source": "github",
+				"repo": "erikhayry/peppeli"
+			}
 		}
 	},
 	"enabledPlugins": {
-		"svelte@svelte": true
+		"svelte@svelte": true,
+		"peppeli@peppeli": true
 	}
 }
