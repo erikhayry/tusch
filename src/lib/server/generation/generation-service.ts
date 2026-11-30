@@ -244,6 +244,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					// The style the user chose wins over whatever the model echoes back.
 					style,
 					customStyle: ownStyle,
+					characters: initial.characters.map((character) => ({ ...character, images: [] })),
 					panels: initial.panels.map((panel) => ({ ...panel, id: createId() })),
 				};
 			});
