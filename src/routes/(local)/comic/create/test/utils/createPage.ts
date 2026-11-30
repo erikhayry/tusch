@@ -11,6 +11,8 @@ export class CreatePage {
 	readonly urlInput: Locator;
 	readonly storyInput: Locator;
 	readonly storyCount: Locator;
+	readonly instructionsInput: Locator;
+	readonly instructionsCount: Locator;
 	readonly customStyleInput: Locator;
 	readonly customStyleCount: Locator;
 	readonly panelCountInput: Locator;
@@ -23,6 +25,11 @@ export class CreatePage {
 		this.urlInput = page.getByRole('textbox', { name: m.urlToSource() });
 		this.storyInput = page.getByRole('textbox', { name: m.yourStory({}, { locale }) });
 		this.storyCount = page.getByText(/^[\d,]+ of 10,000$/);
+		this.instructionsInput = page.getByRole('textbox', {
+			name: m.createComicInstructionsLabel({}, { locale }),
+			exact: true,
+		});
+		this.instructionsCount = page.getByText(/^[\d,]+ of 500$/);
 		this.customStyleInput = page.getByRole('textbox', { name: m.customStyleLabel({}, { locale }) });
 		this.customStyleCount = page.getByText(/^[\d,]+ of 500$/);
 		this.panelCountInput = page.getByRole('spinbutton', {
@@ -61,6 +68,15 @@ export class CreatePage {
 		await tabTo(this.page, this.storyInput);
 		await this.page.keyboard.press('ControlOrMeta+A');
 		await this.page.keyboard.insertText(story);
+
+		return this;
+	}
+
+	/** Keyboard-driven insert, as for the story. */
+	async typeInstructions(text: string) {
+		await tabTo(this.page, this.instructionsInput);
+		await this.page.keyboard.press('ControlOrMeta+A');
+		await this.page.keyboard.insertText(text);
 
 		return this;
 	}

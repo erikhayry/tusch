@@ -227,5 +227,8 @@
 	"notifyCropReady": "Crop fixed",
 	"notifyCropFailed": "Crop fix failed",
 	"notifyPanelNumber": "Panel {n}",
-	"breadcrumb": "Breadcrumb"
+	"breadcrumb": "Breadcrumb",
+	"createComicInstructionsLabel": "Instructions",
+	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
+	"comicSettingsInstructions": "Instructions"
 }
