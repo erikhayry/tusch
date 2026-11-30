@@ -9,15 +9,20 @@ const SCRIPT = 'scripts/style-swatches.mjs';
 const BASE_URL = 'http://localhost:4173';
 const API_KEY = 'sk-test-style-swatches-key';
 const PRESETS = PresetStyleEnum.options;
+const MODEL_ARGS = ['--text-model', 'text-model', '--image-model', 'image-model'];
 
 type Run = { code: number; output: string };
 
 /** Runs the script the way the owner does: a child process with its own env and `--out`. */
-function runScript(args: string[], env: Record<string, string | undefined>): Promise<Run> {
+function runScript(
+	args: string[],
+	env: Record<string, string | undefined>,
+	modelArgs = MODEL_ARGS,
+): Promise<Run> {
 	return new Promise((resolve) => {
 		execFile(
 			'node',
-			[SCRIPT, '--base-url', BASE_URL, ...args],
+			[SCRIPT, '--base-url', BASE_URL, ...modelArgs, ...args],
 			{ env: { ...process.env, OPENAI_API_KEY: undefined, ...env } },
 			(error, stdout, stderr) => {
 				const code = error && typeof error.code === 'number' ? error.code : error ? 1 : 0;
@@ -54,6 +59,36 @@ test(
 		}
 	},
 );
+
+test('the script sends the models to the API', { tag: ['@REQ-316-1', '@REQ-358-1'] }, async () => {
+	const run = await runScript(['--out', out, '--style', 'anime'], { OPENAI_API_KEY: API_KEY }, [
+		'--text-model',
+		'text-model',
+		'--image-model',
+		'mock-error:rate-limit',
+	]);
+
+	expect(run.code).not.toBe(0);
+	expect(run.output).toContain('rate limit');
+	expect(await readdir(out)).toEqual([]);
+});
+
+for (const { missing, modelArgs } of [
+	{ missing: '--text-model', modelArgs: ['--image-model', 'image-model'] },
+	{ missing: '--image-model', modelArgs: ['--text-model', 'text-model'] },
+]) {
+	test(
+		`without ${missing} the script exits with a message and writes nothing`,
+		{ tag: ['@REQ-316-1'] },
+		async () => {
+			const run = await runScript(['--out', out], { OPENAI_API_KEY: API_KEY }, modelArgs);
+
+			expect(run.code).not.toBe(0);
+			expect(run.output).toContain(missing);
+			expect(await readdir(out)).toEqual([]);
+		},
+	);
+}
 
 test('--style updates only the named styles', { tag: ['@REQ-316-2'] }, async () => {
 	for (const id of PRESETS) {

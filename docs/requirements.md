@@ -806,6 +806,13 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Why: scripts need stable codes to react to, and the failures must stay as readable as in the forms (#71).
 - Proven by: tagged tests
 
+### REQ-358-1 Generation endpoints take the models from request headers
+
+- Status: active
+- Statement: each generation endpoint takes the text model from `X-OpenAI-Text-Model` and the image model from `X-OpenAI-Image-Model` and uses them for its AI requests; a request without both gets 400 `invalid_input` with a message naming the headers, and no AI request is made.
+- Why: the endpoints ignore cookies, so without the headers no model is sent and OpenAI rejects every request (#358).
+- Proven by: tagged tests
+
 ## Accessibility
 
 ### REQ-035 Every view passes an axe scan
@@ -1234,7 +1241,7 @@ The ledger of how Tusch must behave. Owned by the tech lead
 ### REQ-316-1 A script makes one swatch image per preset style through the JSON API
 
 - Status: active
-- Statement: `node scripts/style-swatches.mjs` sends one fixed panel prompt (the same scene for every style: one character, head and shoulders) to `POST /api/generate/panel-image` on `--base-url` (default `http://localhost:5173`) with `style: <id>` and `imageFormat: landscape`, and writes the returned landscape image unchanged to `<out>/<style-id>.webp` (`--out`, default `static/styles`). The key comes from `OPENAI_API_KEY` and is sent as `Authorization: Bearer`; it is never printed.
+- Statement: `node scripts/style-swatches.mjs` sends one fixed panel prompt (the same scene for every style: one character, head and shoulders) to `POST /api/generate/panel-image` on `--base-url` (default `http://localhost:5173`) with `style: <id>`, `imageFormat: landscape` and the models from `--text-model` and `--image-model` (REQ-358-1; without both it exits non-zero with a message and sends no request), and writes the returned landscape image unchanged to `<out>/<style-id>.webp` (`--out`, default `static/styles`). The key comes from `OPENAI_API_KEY` and is sent as `Authorization: Bearer`; it is never printed.
 - Why: the style cards need swatch art that the pipeline can't make, so the owner makes it locally with their own key (#316).
 - Proven by: tagged tests
 
