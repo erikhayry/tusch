@@ -7,7 +7,6 @@
 	"source": "Source",
 	"back": "Back",
 	"keyAdded": "Key saved. You can now create a comic.",
-	"keyFailed": "Adding key failed",
 	"backToComic": "Back to Comic",
 	"byok": "OpenAI API key",
 	"keyHint": "Stored only in this browser as a secure cookie and used only to talk to OpenAI. Create one at platform.openai.com/api-keys.",
@@ -56,7 +55,6 @@
 	"done": "Done",
 	"locations": "Locations",
 	"panel": "Panel {number}",
-	"panelTitle": "Panel: {number} of {total}",
 	"panels": "Panels",
 	"characterPanels": "Panels with charachter",
 	"characterNoImages": "No images yet",
@@ -72,7 +70,6 @@
 	"seasons": "Seasons",
 	"setting": "Setting",
 	"settings": "Settings",
-	"submit": "Submit",
 	"timeOfDay": "Time of Day",
 	"tusch": "Tusch",
 	"url": "URL",
@@ -85,9 +82,7 @@
 	"deleteCover": "Delete Cover",
 	"addCaption": "Add caption",
 	"newCaption": "New caption",
-	"referenceNone": "None",
 	"characterReference": "Reference image for {character}",
-	"characterReferenceThumbnail": "Head of {character}",
 	"globalInstructions": "Global instructions",
 	"saveGlobalInstructions": "Save instructions",
 	"globalInstructionsTooLong": "Global instructions can be at most 1000 characters",
@@ -231,5 +226,6 @@
 	"notifyPanelFailed": "Panel failed",
 	"notifyCropReady": "Crop fixed",
 	"notifyCropFailed": "Crop fix failed",
-	"notifyPanelNumber": "Panel {n}"
+	"notifyPanelNumber": "Panel {n}",
+	"breadcrumb": "Breadcrumb"
 }
