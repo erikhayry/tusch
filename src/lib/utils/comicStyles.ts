@@ -65,13 +65,15 @@ export const MANGA_STYLE: ComicStyleDescription = {
 
 export const NOIR_STYLE: ComicStyleDescription = {
 	id: 'noir',
-	linework: 'STRICT REQUIREMENT: confident heavy ink lines, rough edges, simple bold silhouettes',
-	coloringStyle: 'STRICT REQUIREMENT: black and white only, grey wash tones, no colour',
+	linework:
+		'STRICT REQUIREMENT: hand-drawn brush and ink linework with thick, uneven strokes, visible outlines around every figure and object, dry-brush texture and bold simplified silhouettes',
+	coloringStyle:
+		'STRICT REQUIREMENT: black ink on white paper with at most two flat grey wash tones, large areas of solid black, no colour, no smooth photographic tonal range',
 	shadingAndLighting:
-		'STRICT REQUIREMENT: deep heavy shadows, one hard light source, venetian blind light stripes, long cast shadows',
-	palette: ['monochrome', 'deep black', 'smoky grey', 'stark white'],
+		'STRICT REQUIREMENT: one hard light source, shadows drawn as solid black shapes with hard edges and rough hatching, venetian blind light stripes, long cast shadows',
+	palette: ['solid black', 'paper white', 'two flat greys'],
 	masterStylePrompt:
-		'STYLE LOCK: film noir inspired black and white illustration, hard single key light, deep cast shadows, venetian blind light patterns, smoky atmosphere, heavy ink blacks, rough ink linework, absolute zero colour, absolute zero bright flat lighting',
+		'STYLE LOCK: hand-inked film noir graphic novel panel, 2D drawing, brush and ink on paper, thick expressive outlines, flat solid black shadow shapes, dry-brush hatching, stark white highlights, hard single key light, venetian blind light stripes, absolute zero colour, absolute zero photorealism, absolute zero photography, absolute zero 3D render effects',
 };
 
 export const NEWSPAPER_STRIP_STYLE: ComicStyleDescription = {
@@ -102,14 +104,14 @@ export const WATERCOLOUR_STYLE: ComicStyleDescription = {
 export const WEBTOON_STYLE: ComicStyleDescription = {
 	id: 'webtoon',
 	linework:
-		'STRICT REQUIREMENT: clean smooth digital lines of even weight, crisp vector-like contours',
+		'STRICT REQUIREMENT: clearly visible thin dark digital outlines around every figure, face feature and object, smooth even line weight, simplified drawn details',
 	coloringStyle:
-		'STRICT REQUIREMENT: clean digital colour fills with soft gradients, smooth colour transitions',
+		'STRICT REQUIREMENT: flat digital colour fills with one soft-edged shadow tone, smooth untextured skin, no painted or photographic surface detail',
 	shadingAndLighting:
-		'STRICT REQUIREMENT: soft gentle shading, subtle glow highlights, light ambient occlusion',
-	palette: ['vivid digital colours', 'soft pastel accents', 'clean white'],
+		'STRICT REQUIREMENT: simple soft cel shading, gentle glow highlights on hair and eyes, bright even lighting, backgrounds drawn with the same outlines and flat colours',
+	palette: ['vivid flat colours', 'soft pastel accents', 'clean white'],
 	masterStylePrompt:
-		'STYLE LOCK: vertical scrolling webtoon panel art, clean digital line art, smooth digital colour fills, soft gentle shading, expressive character faces, bright clean palette, pristine digital finish, absolute zero paper texture, absolute zero film grain',
+		'STYLE LOCK: Korean webtoon comic panel, 2D hand-drawn digital illustration, clear clean outlines, flat colour fills with soft cel shading, stylised drawn faces with large expressive eyes and a simple nose, bright clean palette, absolute zero photorealism, absolute zero photography, absolute zero 3D render effects, absolute zero skin texture, absolute zero depth of field blur',
 };
 
 export const POP_ART_STYLE: ComicStyleDescription = {

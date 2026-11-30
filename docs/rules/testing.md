@@ -46,7 +46,8 @@ E2E runs against a production build with `PLAYWRIGHT_TEST=true`, which swaps in
 Drive failures from the UI with markers in submitted text:
 
 - `mock-error:auth`, `mock-error:rate-limit`, `mock-error:upstream`: the gateway
-  throws that error (any request whose messages, or API key, contain the marker)
+  throws that error (any request whose messages contain the marker; a text request's
+  API key and text model count too, and an image request's two models)
 - an API key containing `invalid`: key validation returns `success: false`
 - `mock-error:no-characters`: a create-comic request gets the usual response with no
   characters, so a comic without characters can be made through the UI
