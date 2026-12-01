@@ -239,6 +239,10 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 
 			const comic: Comic = interpret(() => {
 				const initial = getComicFromOpenAiResponse(output);
+				// Checked here, not in the schema: a stored comic may have no panels after the user deletes them (REQ-373-1).
+				if (initial.panels.length === 0) {
+					throw new Error('the comic has no panels');
+				}
 				return {
 					id: createId(),
 					source: url,

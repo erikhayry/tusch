@@ -6,6 +6,7 @@ import { activate, typeInto } from './keyboard';
 export const NO_IMAGE = 'mock-error:no-image';
 export const NO_IMAGE_ONCE = 'mock-error:no-image-once';
 export const INVALID_TEXT = 'mock-error:invalid-text';
+export const NO_PANELS = 'mock-error:no-panels';
 
 const TECHNICAL_MESSAGE = /Invalid AI response/;
 
