@@ -1341,6 +1341,7 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: "Cancel generation" aborts the request in the browser and closes the dialog: no comic is created, the form keeps what was typed and no error is shown.
 - Why: the user can back out of a long wait without losing their input (#375).
+- Proven by: tagged tests
 
 ### REQ-372-1 The create form has an Instructions field with a counter
 
