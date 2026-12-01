@@ -36,6 +36,7 @@
 		comicId,
 		style,
 		customStyle,
+		comicInstructions,
 		characters,
 		afterDeletePanelId,
 	}: PanelProps = $props();
@@ -145,6 +146,7 @@
 							style,
 							imageFormat,
 							customStyle,
+							comicInstructions,
 						)}
 						bind:submitButton={addImageButton}
 					/>
@@ -188,6 +190,7 @@
 								style,
 								missingVariant,
 								customStyle,
+								comicInstructions,
 							)}
 							bind:submitButton={createVariantButton}
 							onSuccess={() => focusAfterUpdate(() => generateImageButton)}
@@ -207,6 +210,7 @@
 								style,
 								imageFormat,
 								customStyle,
+								comicInstructions,
 							)}
 							bind:submitButton={generateImageButton}
 						/>

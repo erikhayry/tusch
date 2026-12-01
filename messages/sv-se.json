@@ -232,6 +232,10 @@
 	"instructions": "Ytterligare instruktioner",
 	"includeImage": "Ta med bilden i instruktionerna",
 	"deleteCover": "Ta bort omslag",
+
+	"createComicInstructionsLabel": "Instruktioner",
+	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken.",
+	"comicSettingsInstructions": "Instruktioner",
 	"addPanel": "Lägg till panel",
 	"noPanelsYet": "Inga paneler än."
 }

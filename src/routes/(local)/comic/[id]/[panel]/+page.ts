@@ -37,6 +37,7 @@ export async function load({ params, parent }) {
 		comicId,
 		style: comic.style,
 		customStyle: comic.customStyle,
+		comicInstructions: comic.instructions,
 		characters: comic.characters,
 	});
 }

@@ -56,6 +56,11 @@ function buildGlobalInstructions(globalInstructions: string): string[] {
 	return globalInstructions ? [`USER GLOBAL INSTRUCTIONS: ${globalInstructions}`] : [];
 }
 
+/** The comic's own instructions, after the global ones and before any per-request one (REQ-372-3). */
+function buildComicInstructions(comicInstructions: string): string[] {
+	return comicInstructions ? [`COMIC INSTRUCTIONS: ${comicInstructions}`] : [];
+}
+
 /**
  * A preset's rules, or the user's own description (REQ-97-3). The description replaces the
  * preset rules, so the model isn't given two styles to choose between.
@@ -89,6 +94,7 @@ export function buildInitialMessages(
 	style: ComicStyle,
 	customStyle: string | undefined,
 	globalInstructions = '',
+	comicInstructions = '',
 ): string[] {
 	return [
 		INIT.WHAT,
@@ -98,6 +104,7 @@ export function buildInitialMessages(
 		`${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
 	];
 }
 
@@ -105,10 +112,12 @@ export function buildCoverImageMessages({
 	comic,
 	customStyle,
 	globalInstructions = '',
+	comicInstructions = '',
 }: {
 	comic: CoverPrompt;
 	customStyle?: string;
 	globalInstructions?: string;
+	comicInstructions?: string;
 }): string[] {
 	return [
 		COVER_IMAGE.WHAT,
@@ -117,6 +126,7 @@ export function buildCoverImageMessages({
 		`CHARACTERS: ${JSON.stringify(comic.characters)}`,
 		`PANELS: ${JSON.stringify(comic.panels)}`,
 		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
 	];
 }
 
@@ -127,6 +137,7 @@ export function buildPanelImageMessages({
 	style,
 	customStyle,
 	globalInstructions = '',
+	comicInstructions = '',
 }: {
 	panel: Pick<
 		Panel,
@@ -137,6 +148,7 @@ export function buildPanelImageMessages({
 	style: ComicStyle;
 	customStyle?: string;
 	globalInstructions?: string;
+	comicInstructions?: string;
 }): string[] {
 	const meta: string[] = [];
 
@@ -171,6 +183,7 @@ export function buildPanelImageMessages({
 		...IMAGE.HOWS,
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
 		`USER INSTRUCTION: ${instructions}`,
 	];
 }
@@ -212,6 +225,7 @@ export function buildPanelMessages(
 	index: number,
 	panels: PanelPrompt[],
 	globalInstructions = '',
+	comicInstructions = '',
 ): string[] {
 	return [
 		PANEL.WHAT,
@@ -219,6 +233,7 @@ export function buildPanelMessages(
 		`Existing Panels Context: ${JSON.stringify(panels)}`,
 		...PANEL.HOWS,
 		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
 	];
 }
 

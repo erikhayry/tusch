@@ -1341,6 +1341,34 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: "Cancel generation" aborts the request in the browser and closes the dialog: no comic is created, the form keeps what was typed and no error is shown.
 - Why: the user can back out of a long wait without losing their input (#375).
+
+### REQ-372-1 The create form has an Instructions field with a counter
+
+- Status: active
+- Statement: `/comic/create` always shows an optional text area "Instructions", after the story and before "Number of panels", with a live counter "<n> of 500" that works like the story's (REQ-307-1).
+- Why: users shape the comic with a short instruction when they create it (#372).
+- Proven by: tagged tests
+
+### REQ-372-2 Instructions must be 500 characters or fewer
+
+- Status: active
+- Statement: submitting instructions longer than 500 characters (after trimming) shows a field error on the text area ("Shorten the instructions to 500 characters or fewer.") and sends no generation request; empty or whitespace-only instructions create a comic with no instructions.
+- Why: a bounded instruction reaches the prompt (#372).
+- Proven by: tagged tests
+
+### REQ-372-3 A comic's instructions reach every generation for it
+
+- Status: active
+- Statement: a comic's instructions are stored with the comic and added to the prompt of every generation for it (create comic, cover, panel images and insert panel, including later ones), after global instructions (REQ-051) and before any per-request instruction. A comic without instructions gets unchanged prompts.
+- Why: every result of the comic follows what the user asked for at creation (#372).
+- Proven by: tagged tests
+
+### REQ-372-4 Instructions are shown read-only in Comic settings
+
+- Status: active
+- Statement: a comic with instructions shows them read-only under an "Instructions" term in "Comic settings" on `/comic/<id>`; a comic without instructions shows no such term.
+- Why: users see what they asked for (#372).
+
 ### REQ-374-1 A comic with no panels can get its first panel from the comic page
 
 - Status: active

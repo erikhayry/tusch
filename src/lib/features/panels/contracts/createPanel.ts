@@ -1,4 +1,8 @@
 import {
+	COMIC_INSTRUCTIONS_VALUE_KEY,
+	OptionalComicInstructionsSchema,
+} from '#lib/features/comics/contracts/comicInstructions.ts';
+import {
 	GLOBAL_INSTRUCTIONS_VALUE_KEY,
 	GlobalInstructionsSchema,
 	decodeGlobalInstructions,
@@ -15,6 +19,8 @@ export const CreatePanelValuesSchema = z.object({
 	comicId: z.string(),
 	panels: z.array(PanelPromptSchema),
 	index: z.number().int(),
+	/** Sent only when the comic has instructions (REQ-372-3). */
+	[COMIC_INSTRUCTIONS_VALUE_KEY]: OptionalComicInstructionsSchema,
 	[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
 });
 export type CreatePanelValues = z.output<typeof CreatePanelValuesSchema>;
@@ -24,8 +30,16 @@ export function toCreatePanelValues(
 	comicId: string,
 	panels: Panel[],
 	index: number,
+	comicInstructions?: string,
 ): Omit<CreatePanelValues, typeof GLOBAL_INSTRUCTIONS_VALUE_KEY> {
-	return { comicId, index, panels: panels.map(toPanelPrompt) };
+	return {
+		comicId,
+		index,
+		panels: panels.map(toPanelPrompt),
+		...(comicInstructions === undefined
+			? {}
+			: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comicInstructions }),
+	};
 }
 
 export const CreatePanelResultSchema = z.object({
@@ -41,6 +55,7 @@ export function decodeCreatePanelValues(formData: FormData) {
 		comicId: readString(formData, 'comicId'),
 		panels: readJsonField(formData, 'panels'),
 		index: readInteger(formData, 'index'),
+		[COMIC_INSTRUCTIONS_VALUE_KEY]: readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 	};
 }

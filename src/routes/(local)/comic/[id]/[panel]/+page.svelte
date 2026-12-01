@@ -16,6 +16,7 @@
 			comicTitle={data.comicTitle}
 			style={data.style}
 			customStyle={data.customStyle}
+			comicInstructions={data.comicInstructions}
 			characters={data.characters}
 		/>
 	</Page>

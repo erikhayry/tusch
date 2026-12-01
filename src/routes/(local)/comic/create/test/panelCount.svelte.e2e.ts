@@ -21,7 +21,13 @@ test('shows the panel count field with 5 and a hint', { tag: '@REQ-289-1' }, asy
 	const fields = page.locator(
 		'form[action$="create-comic"] :is(input[name="url"], textarea, input[type="number"], input[type="radio"])',
 	);
-	const names = ['url', 'story', 'panelCount', ...STYLE_CARDS().map(() => 'style')];
+	const names = [
+		'url',
+		'story',
+		'comicInstructions',
+		'panelCount',
+		...STYLE_CARDS().map(() => 'style'),
+	];
 	await expect(fields).toHaveCount(names.length);
 	for (const [index, name] of names.entries()) {
 		await expect(fields.nth(index)).toHaveAttribute('name', name);

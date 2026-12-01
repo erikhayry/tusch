@@ -13,6 +13,7 @@ export const PanelsPropsSchema = z.object({
 	),
 	style: ComicStyleEnum,
 	customStyle: ComicSchema.shape.customStyle,
+	comicInstructions: ComicSchema.shape.instructions,
 	characters: z.array(CharacterSchema),
 });
 

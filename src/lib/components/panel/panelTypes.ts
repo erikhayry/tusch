@@ -8,6 +8,7 @@ export const PanelPropsSchema = z.object({
 	comicId: z.string(),
 	style: ComicStyleEnum,
 	customStyle: ComicSchema.shape.customStyle,
+	comicInstructions: ComicSchema.shape.instructions,
 	characters: z.array(CharacterSchema),
 	/** Where Delete goes: the previous panel, else the next one, else (undefined) the comic page. */
 	afterDeletePanelId: z.string().optional(),

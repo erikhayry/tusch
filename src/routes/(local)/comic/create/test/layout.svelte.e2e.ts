@@ -59,7 +59,7 @@ test.describe('form footer', { tag: '@REQ-296-2' }, () => {
 	});
 
 	test(
-		'Tab order is URL, story, panels, style, then the footer',
+		'Tab order is URL, story, instructions, panels, style, then the footer',
 		{ tag: ['@REQ-296-2', '@REQ-306-1'] },
 		async ({ page }) => {
 			const createPage = await new CreatePage(page).goto();
@@ -67,6 +67,7 @@ test.describe('form footer', { tag: '@REQ-296-2' }, () => {
 			const order = [
 				createPage.urlInput,
 				createPage.storyInput,
+				createPage.instructionsInput,
 				createPage.panelCountInput,
 				createPage.styleRadio(m.styleAnime()),
 				form.getByRole('link', { name: m.settings() }),
