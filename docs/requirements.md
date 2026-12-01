@@ -1369,6 +1369,7 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: a comic with instructions shows them read-only under an "Instructions" term in "Comic settings" on `/comic/<id>`; a comic without instructions shows no such term.
 - Why: users see what they asked for (#372).
+- Proven by: tagged tests
 
 ### REQ-374-1 A comic with no panels can get its first panel from the comic page
 
