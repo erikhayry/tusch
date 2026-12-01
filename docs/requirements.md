@@ -1377,3 +1377,17 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
 - Why: a comic whose panels were all deleted had no way to get one, since the add-panel buttons live on the panel page (#374).
 - Proven by: tagged tests
+
+### REQ-344-1 Each preset style card shows its swatch
+
+- Status: active
+- Statement: on `/comic/create` each preset style card shows its swatch `static/styles/<style-id>.webp` above its name and description at every width, as a decorative `<img alt="">` with `width`/`height` and `loading="lazy"`, filling the card's full width (edge to edge, top corners following the card radius) at a 4:3 ratio with `object-fit: cover`, centred; the same image in light and dark. The swatch adds nothing to the radio's accessible name.
+- Why: users see what a style looks like before they choose it (#344).
+- Proven by: tagged tests
+
+### REQ-344-2 The Custom card shows a neutral frame instead of a swatch
+
+- Status: active
+- Statement: the Custom style card shows a neutral 4:3 frame in the swatch's place (surface-coloured, bordered in the card's border colour, no image, no icon, hidden from assistive technology), so its name lines up with Ukiyo-e's in the last row.
+- Why: the last row's names stay aligned (#344).
+- Proven by: tagged tests
