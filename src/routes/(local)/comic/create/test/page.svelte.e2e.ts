@@ -114,7 +114,7 @@ test('a new comic gets a generated cover', { tag: '@REQ-006' }, async ({ page })
 });
 
 test(
-	'shows progress and ignores a second submit while a request runs',
+	'shows progress and posts once while a request runs',
 	{ tag: '@REQ-032' },
 	async ({ page }) => {
 		const createPage = await new CreatePage(page).goto();
@@ -127,8 +127,8 @@ test(
 
 		await createPage.fillUrl('https://example.com/article');
 		await createPage.submit();
-		await expect(page.getByTestId('loader-test-id')).toContainText(m.loadingCreateComic());
-		await createPage.submit();
+		// The dialog makes the page behind it inert, so there is no second submit to make.
+		await expect(page.getByRole('dialog', { name: m.creatingComicTitle() })).toBeVisible();
 
 		await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
 		await expect(page.getByTestId('loader-test-id')).toHaveText('');

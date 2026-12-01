@@ -1,10 +1,19 @@
 <script lang="ts">
 	import NotifyWhenDone from '#lib/components/notifyWhenDone/NotifyWhenDone.svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import { type GeneratingImageDialogProps } from './generatingImageDialogTypes';
+	import type { Snippet } from 'svelte';
+	import { type ProgressDialogProps } from './progressDialogTypes';
 
-	let { open, startedAt, panelNumber, panelTitle, variants, onCancel }: GeneratingImageDialogProps =
-		$props();
+	let {
+		open,
+		startedAt,
+		title,
+		progressLabel,
+		note,
+		announcement,
+		subtitle,
+		onCancel,
+	}: ProgressDialogProps & { subtitle?: Snippet } = $props();
 
 	const titleId = $props.id();
 	let dialog = $state<HTMLDialogElement>();
@@ -73,21 +82,15 @@
 >
 	<div class="content">
 		<span class="spinner" aria-hidden="true"></span>
-		<h2 id={titleId} class="title">{m.generatingImageTitle()}</h2>
-		<p class="subtitle">
-			{m.panel({ number: panelNumber })}
-			{#if panelTitle}
-				<span aria-hidden="true">·</span>
-				{panelTitle}
-			{/if}
-			<span aria-hidden="true">·</span>
-			{variants}
-		</p>
+		<h2 id={titleId} class="title">{title}</h2>
+		{#if subtitle}
+			<p class="subtitle">{@render subtitle()}</p>
+		{/if}
 		<!-- The only live text in the dialog; the timer below is deliberately outside any live region. -->
-		<p class="visually-hidden" role="status">{open ? m.generatingImageAnnouncement() : ''}</p>
+		<p class="visually-hidden" role="status">{open ? announcement : ''}</p>
 		<div class="timer" role="timer">{clock}</div>
 		<p class="timer-label">{m.generatingImageElapsed()}</p>
-		<div class="track" role="progressbar" aria-label={m.generatingImageProgress()}>
+		<div class="track" role="progressbar" aria-label={progressLabel}>
 			<span class="segment"></span>
 		</div>
 		<p class="note">
@@ -103,7 +106,7 @@
 				<path d="M10 9v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
 				<circle cx="10" cy="6" r="1" fill="currentColor" />
 			</svg>
-			<span>{m.generatingImageNote()}</span>
+			<span>{note}</span>
 		</p>
 		<NotifyWhenDone />
 		<button type="button" class="cancel" onclick={onCancel}>{m.cancelGeneration()}</button>

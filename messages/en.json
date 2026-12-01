@@ -38,6 +38,10 @@
 	"editCaption": "Edit Caption {number}",
 	"editDialogue": "Edit Dialogue {number}",
 	"loading": "Loading...",
+	"creatingComicTitle": "Creating comic…",
+	"creatingComicProgress": "Creating comic",
+	"creatingComicNote": "Usually takes 1–2 minutes. Stay on this page.",
+	"creatingComicAnnouncement": "Creating comic. This can take a couple of minutes.",
 	"loadingCreateComic": "Creating comic...",
 	"loadingCreatePanelImage": "Generating panel image...",
 	"loadingCreatePanel": "Creating panel...",
@@ -228,6 +232,7 @@
 	"notifyCropFailed": "Crop fix failed",
 	"notifyPanelNumber": "Panel {n}",
 	"breadcrumb": "Breadcrumb",
+
 	"createComicInstructionsLabel": "Instructions",
 	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
 	"comicSettingsInstructions": "Instructions",

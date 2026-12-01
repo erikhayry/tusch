@@ -24,10 +24,11 @@
 		INCLUDE_IMAGE_VALUE_KEY,
 		INSTRUCTIONS_VALUE_KEY,
 	} from '#lib/utils/db/dbTypes.ts';
-	import { onDestroy, tick } from 'svelte';
+	import { onDestroy } from 'svelte';
 
-	import GeneratingImageDialog from '../../generatingImageDialog/GeneratingImageDialog.svelte';
 	import Image from '../../image/Image.svelte';
+	import ProgressDialog from '../../progressDialog/ProgressDialog.svelte';
+	import { createProgressDialog } from '../../progressDialog/progress-dialog.svelte.ts';
 	import type { CreatePanelImageFormProps } from './createPanelImageFormTypes';
 
 	let {
@@ -43,39 +44,20 @@
 		submitButton = $bindable(),
 	}: CreatePanelImageFormProps & { submitButton?: HTMLButtonElement } = $props();
 
-	/** Set while a request runs; the dialog shows it in place of the global loader (REQ-301-1). */
-	let generation = $state<{ startedAt: number } | undefined>();
-	let cancelRequest: (() => void) | undefined;
-	let starter: HTMLButtonElement | undefined;
-	let headingFallback: HTMLElement | undefined;
-
-	/** Focus goes back to the button that started the image, or the panel heading if that is gone (REQ-301-2). */
-	async function restoreFocus() {
-		// Wait until the dialog has closed: an inert page can't take focus.
-		await tick();
-		(starter?.isConnected ? starter : headingFallback)?.focus();
-	}
-
-	const progress: SubmissionProgress = {
-		start(abort) {
-			cancelRequest = abort;
-			starter = submitButton;
-			// The panel heading is the first heading in the panel's section, before the form.
-			headingFallback =
-				submitButton?.form
-					?.closest('section.panel')
-					?.querySelector<HTMLHeadingElement>('h1, h2, h3, h4, h5, h6') ?? undefined;
-			generation = { startedAt: Date.now() };
-		},
-		end() {
-			cancelRequest = undefined;
-			generation = undefined;
-			void restoreFocus();
-		},
-	};
+	// The dialog shows while a request runs, in place of the global loader (REQ-301-1). Focus goes
+	// back to the button that started the image, or the panel heading if that is gone (REQ-301-2).
+	// The panel heading is the first heading in the panel's section, before the form.
+	const dialog = createProgressDialog({
+		starter: () => submitButton,
+		fallback: (starter) =>
+			starter
+				?.closest('section.panel')
+				?.querySelector<HTMLHeadingElement>('h1, h2, h3, h4, h5, h6') ?? undefined,
+	});
+	const progress: SubmissionProgress = dialog.progress;
 
 	// Leaving the panel aborts its request in the browser, with no prompt (REQ-301-4).
-	onDestroy(() => cancelRequest?.());
+	onDestroy(() => dialog.cancel());
 
 	const VARIANT_LABELS: Record<ImageFormat, () => string> = {
 		both: () => m.generatingImageBoth(),
@@ -233,13 +215,24 @@
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->
-<GeneratingImageDialog
-	open={generation !== undefined}
-	startedAt={generation?.startedAt ?? 0}
-	{panelNumber}
-	{panelTitle}
-	variants={variantsLabel}
-	onCancel={() => cancelRequest?.()}
+{#snippet panelSubtitle()}
+	{m.panel({ number: panelNumber })}
+	{#if panelTitle}
+		<span aria-hidden="true">·</span>
+		{panelTitle}
+	{/if}
+	<span aria-hidden="true">·</span>
+	{variantsLabel}
+{/snippet}
+<ProgressDialog
+	open={dialog.generation !== undefined}
+	startedAt={dialog.generation?.startedAt ?? 0}
+	title={m.generatingImageTitle()}
+	progressLabel={m.generatingImageProgress()}
+	note={m.generatingImageNote()}
+	announcement={m.generatingImageAnnouncement()}
+	subtitle={panelSubtitle}
+	onCancel={() => dialog.cancel()}
 />
 
 <style>
