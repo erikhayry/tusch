@@ -230,5 +230,7 @@
 	"breadcrumb": "Breadcrumb",
 	"createComicInstructionsLabel": "Instructions",
 	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
-	"comicSettingsInstructions": "Instructions"
+	"comicSettingsInstructions": "Instructions",
+	"addPanel": "Add panel",
+	"noPanelsYet": "No panels yet."
 }

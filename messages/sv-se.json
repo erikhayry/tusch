@@ -230,5 +230,7 @@
 	"deleteCover": "Ta bort omslag",
 	"createComicInstructionsLabel": "Instruktioner",
 	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken.",
-	"comicSettingsInstructions": "Instruktioner"
+	"comicSettingsInstructions": "Instruktioner",
+	"addPanel": "Lägg till panel",
+	"noPanelsYet": "Inga paneler än."
 }

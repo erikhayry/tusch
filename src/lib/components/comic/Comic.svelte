@@ -3,6 +3,7 @@
 	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { toCoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
 	import { panelCountsLine, styleName } from '#lib/features/comics/client/comic-selectors.ts';
+	import { toCreatePanelValues } from '#lib/features/panels/contracts/createPanel.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
 		imageFormatOf,
@@ -14,6 +15,7 @@
 	import { DB_ITEM_TYPE, IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
+	import CreatePanelForm from '../forms/createPanelForm/CreatePanelForm.svelte';
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
 	import ImageFormatForm from '../forms/imageFormatForm/ImageFormatForm.svelte';
 	import RemoveCoverVariantForm from '../forms/removeCoverVariantForm/RemoveCoverVariantForm.svelte';
@@ -56,38 +58,51 @@
 		<div class="card">
 			<Section>
 				<Heading id="panels">{m.panels()}</Heading>
-				<!-- Only one hint is shown per width; the other is display: none, so it isn't read. -->
-				<ul class="strip" aria-labelledby="panels">
-					{#each comic.panels as panel, index (panel)}
-						{@const panelLine = panelCountsLine(panel)}
-						<li class="panel">
-							<a
-								class="frame"
-								href={resolve(`comic/${comic.id}/${panel.id}`)}
-								aria-label={panel.editorialTitle}
-							>
-								<PanelThumbnail {panel} />
-							</a>
-							<div class="details">
-								<p class="title"><span class="number">{index + 1}</span> {panel.editorialTitle}</p>
-								{#if panelLine}
-									<p class="meta">{panelLine}</p>
-								{/if}
-								<DeleteItemForm
-									iconOnly
-									label={m.deletePanel({ number: index + 1 })}
-									values={{
-										comicId: comic.id,
-										panelId: panel.id,
-										type: DB_ITEM_TYPE.enum.panels,
-									}}
-								/>
-							</div>
-						</li>
-					{/each}
-				</ul>
-				<p class="hint hint-narrow">{m.panelStripHintNarrow()}</p>
-				<p class="hint hint-wide">{m.panelStripHint()}</p>
+				{#if comic.panels.length === 0}
+					<!-- No strip and no hint: there is nothing to select or scroll to. -->
+					<p class="meta">{m.noPanelsYet()}</p>
+					<CreatePanelForm
+						iconOnly={false}
+						label={m.addPanel()}
+						values={toCreatePanelValues(comic.id, comic.panels, 0)}
+					/>
+				{:else}
+					<!-- Only one hint is shown per width; the other is display: none, so it isn't read. -->
+					<ul class="strip" aria-labelledby="panels">
+						{#each comic.panels as panel, index (panel)}
+							{@const panelLine = panelCountsLine(panel)}
+							<li class="panel">
+								<a
+									class="frame"
+									href={resolve(`comic/${comic.id}/${panel.id}`)}
+									aria-label={panel.editorialTitle}
+								>
+									<PanelThumbnail {panel} />
+								</a>
+								<div class="details">
+									<p class="title">
+										<span class="number">{index + 1}</span>
+										{panel.editorialTitle}
+									</p>
+									{#if panelLine}
+										<p class="meta">{panelLine}</p>
+									{/if}
+									<DeleteItemForm
+										iconOnly
+										label={m.deletePanel({ number: index + 1 })}
+										values={{
+											comicId: comic.id,
+											panelId: panel.id,
+											type: DB_ITEM_TYPE.enum.panels,
+										}}
+									/>
+								</div>
+							</li>
+						{/each}
+					</ul>
+					<p class="hint hint-narrow">{m.panelStripHintNarrow()}</p>
+					<p class="hint hint-wide">{m.panelStripHint()}</p>
+				{/if}
 			</Section>
 		</div>
 
