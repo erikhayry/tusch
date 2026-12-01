@@ -17,8 +17,8 @@ const ROUTES = [
 	{ path: '/comic/create', exposed: ['create-comic'], hidden: ['client', 'create-panel'] },
 	{
 		path: `/comic/${EXAMPLE.id}`,
-		exposed: ['create-cover-image', 'fix-character-crop', 'client'],
-		hidden: ['create-panel', 'config'],
+		exposed: ['create-cover-image', 'fix-character-crop', 'create-panel', 'client'],
+		hidden: ['create-panel-image', 'config'],
 	},
 	{
 		path: `/comic/${EXAMPLE.id}/${EXAMPLE.panels[0].id}`,

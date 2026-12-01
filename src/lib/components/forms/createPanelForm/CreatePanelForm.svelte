@@ -22,16 +22,17 @@
 				await update();
 			},
 			// The index is the number of the panel the new one goes after (REQ-92-2 names that panel).
+			// Index 0 goes before panel 1, so it names panel 1: a comic with no panels has no panel 0.
 			{
 				notify: {
 					kind: AiNotificationKindEnum.enum.panel,
-					target: () => ({ comicId: values.comicId, panelNumber: values.index }),
+					target: () => ({ comicId: values.comicId, panelNumber: Math.max(values.index, 1) }),
 				},
 			},
 		),
 	);
 
-	let { label, values }: CreatePanelFormProps = $props();
+	let { label, values, iconOnly = true }: CreatePanelFormProps = $props();
 </script>
 
 <form method="POST" action={`?/${CREATE_PANEL_ACTION}`} use:enhance={handleSubmit}>
@@ -39,8 +40,14 @@
 		<input type="hidden" name={entry[0]} value={encodeFormValue(entry[1])} />
 	{/each}
 
-	<!-- The sign is decoration: the name (and the tooltip) says which insertion point this is. -->
-	<button type="submit" aria-label={label} title={label}><span aria-hidden="true">+</span></button>
+	{#if iconOnly}
+		<!-- The sign is decoration: the name (and the tooltip) says which insertion point this is. -->
+		<button type="submit" class="icon-only" aria-label={label} title={label}>
+			<span aria-hidden="true">+</span>
+		</button>
+	{:else}
+		<button type="submit">{label}</button>
+	{/if}
 </form>
 
 <style>
@@ -48,7 +55,7 @@
 		display: flex;
 	}
 
-	button {
+	.icon-only {
 		margin: 0;
 		inline-size: var(--control-min-size);
 		padding: 0;
