@@ -17,6 +17,7 @@
 	import { commitGeneratedComic } from '#lib/features/comics/client/workflows/commit-generated-comic.ts';
 	import {
 		CREATE_COMIC_ACTION,
+		explainComicInstructionsError,
 		explainCustomStyleError,
 		PANEL_COUNT_DEFAULT,
 		PANEL_COUNT_MAX,
@@ -24,13 +25,19 @@
 		STORY_MAX_LENGTH,
 		type CreateComicResult,
 	} from '#lib/features/comics/contracts/createComic.ts';
+	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import type { FieldMessages } from '#lib/forms/form-failure.ts';
 	import { variantFailedMessage } from '#lib/forms/variant-failure.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { ComicStyleEnum, CUSTOM_STYLE_MAX_LENGTH, type ComicStyle } from '#lib/types/index.ts';
+	import {
+		COMIC_INSTRUCTIONS_MAX_LENGTH,
+		ComicStyleEnum,
+		CUSTOM_STYLE_MAX_LENGTH,
+		type ComicStyle,
+	} from '#lib/types/index.ts';
 
 	/** Card copy by style id: a new style fails to compile until it has copy. */
 	const STYLE_COPY: Record<ComicStyle, { name: () => string; description: () => string }> = {
@@ -90,6 +97,9 @@
 	let customStyle = $state('');
 	const customStyleOver = $derived(customStyle.length > CUSTOM_STYLE_MAX_LENGTH);
 	let customStyleError = $state<string | undefined>();
+	let instructions = $state('');
+	const instructionsOver = $derived(instructions.length > COMIC_INSTRUCTIONS_MAX_LENGTH);
+	let instructionsError = $state<string | undefined>();
 	// The messages of the fields the server rejected; each one is shown next to its field.
 	let fieldErrors = $state<FieldMessages>({});
 
@@ -119,7 +129,8 @@
 	// The description is checked here, before the request, so an invalid one posts nothing (REQ-97-2).
 	const handleSubmit: SubmitFunction<CreateComicResult> = (input) => {
 		customStyleError = explainCustomStyleError(input.formData);
-		if (customStyleError) {
+		instructionsError = explainComicInstructionsError(input.formData);
+		if (customStyleError || instructionsError) {
 			input.cancel();
 			return;
 		}
@@ -178,6 +189,29 @@
 			)}></textarea>
 		<p class="hint" id="create-comic-story-hint">{m.createComicStoryHint()}</p>
 		<FieldError id="create-comic-story-error" message={fieldErrors.story} />
+		<div class="story-label">
+			<label for="create-comic-instructions">{m.createComicInstructionsLabel()}</label>
+			<!-- Counts like the story's counter (REQ-372-1); the field's label is what gets announced. -->
+			<p id="create-comic-instructions-count" class="count" class:over={instructionsOver}>
+				{m.createComicStoryCount({
+					count: numbers.format(instructions.length),
+					max: numbers.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
+				})}
+			</p>
+		</div>
+		<textarea
+			id="create-comic-instructions"
+			name={COMIC_INSTRUCTIONS_VALUE_KEY}
+			rows="3"
+			bind:value={instructions}
+			oninput={() => (instructionsError = undefined)}
+			aria-invalid={instructionsError ? 'true' : undefined}
+			aria-describedby={describedBy(
+				['create-comic-instructions-count'],
+				'create-comic-instructions-error',
+				instructionsError,
+			)}></textarea>
+		<FieldError id="create-comic-instructions-error" message={instructionsError} />
 		<label>
 			{m.createComicPanelCount()}
 			<input

@@ -182,9 +182,10 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 		imageFormat = ImageFormatEnum.enum.both,
 		existingImage,
 		customStyle,
+		comicInstructions,
 	}: CreateCoverImageValues): Promise<CreateCoverImageResult> {
 		const messages = [
-			...buildCoverImageMessages({ comic, customStyle, globalInstructions }),
+			...buildCoverImageMessages({ comic, customStyle, globalInstructions, comicInstructions }),
 			`USER INSTRUCTION: ${instructions}`,
 		];
 		const { primary, variants, failedVariant } = await generateVariants(
@@ -221,6 +222,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			customStyle,
 			panelCount,
 			globalInstructions,
+			comicInstructions,
 		}: CreateComicValues): Promise<CreateComicResult> {
 			// Only a custom style keeps its description; a preset comic never stores one (REQ-97-3).
 			const ownStyle = style === ComicStyleEnum.enum.custom ? customStyle : undefined;
@@ -230,6 +232,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					style,
 					ownStyle,
 					globalInstructions,
+					comicInstructions,
 				),
 				schemaName: SchemaName.enum.initComic,
 			});
@@ -248,6 +251,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					// The style the user chose wins over whatever the model echoes back.
 					style,
 					customStyle: ownStyle,
+					instructions: comicInstructions,
 					characters: initial.characters.map((character) => ({ ...character, images: [] })),
 					panels: initial.panels.map((panel) => ({ ...panel, id: createId() })),
 				};
@@ -259,6 +263,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 				customStyle: ownStyle,
 				[INSTRUCTIONS_VALUE_KEY]: '',
 				globalInstructions,
+				comicInstructions,
 			});
 
 			return interpret(() =>
@@ -275,9 +280,10 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			panels,
 			index,
 			globalInstructions,
+			comicInstructions,
 		}: CreatePanelValues): Promise<CreatePanelResult> {
 			const output = await gateway.text({
-				messages: buildPanelMessages(index, panels, globalInstructions),
+				messages: buildPanelMessages(index, panels, globalInstructions, comicInstructions),
 				schemaName: SchemaName.enum.createPanel,
 			});
 
@@ -299,6 +305,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			globalInstructions,
 			style,
 			customStyle,
+			comicInstructions,
 			includeImage,
 			imageUrl,
 			referenceImages,
@@ -312,6 +319,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 				globalInstructions,
 				style,
 				customStyle,
+				comicInstructions,
 			});
 			const { primary, variants, failedVariant } = await generateVariants(
 				imageFormat,

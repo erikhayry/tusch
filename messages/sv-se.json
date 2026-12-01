@@ -2,8 +2,6 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"addCaption": "Lägg till bildtext",
 	"addPanelBefore": "Lägg till panel före panel {number}",
-	"addPanel": "Lägg till panel",
-	"noPanelsYet": "Inga paneler än.",
 	"addPanelAfter": "Lägg till panel efter panel {number}",
 	"untitledComic": "Namnlös serie",
 	"breadcrumb": "Brödsmulor",
@@ -229,5 +227,10 @@
 	"season": "Säsong",
 	"instructions": "Ytterligare instruktioner",
 	"includeImage": "Ta med bilden i instruktionerna",
-	"deleteCover": "Ta bort omslag"
+	"deleteCover": "Ta bort omslag",
+	"createComicInstructionsLabel": "Instruktioner",
+	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken.",
+	"comicSettingsInstructions": "Instruktioner",
+	"addPanel": "Lägg till panel",
+	"noPanelsYet": "Inga paneler än."
 }

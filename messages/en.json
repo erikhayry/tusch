@@ -1,7 +1,5 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"addPanel": "Add panel",
-	"noPanelsYet": "No panels yet.",
 	"addPanelAfter": "Add panel after panel {number}",
 	"addPanelBefore": "Add panel before panel {number}",
 	"addImage": "Add Image",
@@ -229,5 +227,10 @@
 	"notifyCropReady": "Crop fixed",
 	"notifyCropFailed": "Crop fix failed",
 	"notifyPanelNumber": "Panel {n}",
-	"breadcrumb": "Breadcrumb"
+	"breadcrumb": "Breadcrumb",
+	"createComicInstructionsLabel": "Instructions",
+	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
+	"comicSettingsInstructions": "Instructions",
+	"addPanel": "Add panel",
+	"noPanelsYet": "No panels yet."
 }

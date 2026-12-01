@@ -35,6 +35,7 @@ export const PanelPageDataSchema = z.object({
 	comicTitle: ComicSchema.shape.title,
 	style: ComicStyleEnum,
 	customStyle: ComicSchema.shape.customStyle,
+	comicInstructions: ComicSchema.shape.instructions,
 	characters: z.array(CharacterSchema),
 });
 

@@ -1,4 +1,8 @@
 import {
+	COMIC_INSTRUCTIONS_VALUE_KEY,
+	OptionalComicInstructionsSchema,
+} from '#lib/features/comics/contracts/comicInstructions.ts';
+import {
 	GLOBAL_INSTRUCTIONS_VALUE_KEY,
 	GlobalInstructionsSchema,
 	decodeGlobalInstructions,
@@ -51,6 +55,8 @@ export const CreateCoverImageValuesSchema = z.object({
 	[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
 	/** Its own field, not inside `comic`: the description must reach the prompt as typed (REQ-97-3). */
 	customStyle: z.optional(z.string().max(CUSTOM_STYLE_MAX_LENGTH)),
+	/** The comic's own instructions, if it has any (REQ-372-3). */
+	[COMIC_INSTRUCTIONS_VALUE_KEY]: OptionalComicInstructionsSchema,
 	[IMAGE_VALUE_KEY]: z.string().optional(),
 	[INCLUDE_IMAGE_VALUE_KEY]: z.boolean().optional(),
 	/** The variants to make (the comic's format, REQ-011). Optional for API callers, which get both. */
@@ -73,6 +79,7 @@ export function decodeCreateCoverImageValues(formData: FormData) {
 	return {
 		comic: readJsonField(formData, 'comic'),
 		customStyle: readString(formData, 'customStyle'),
+		[COMIC_INSTRUCTIONS_VALUE_KEY]: readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		[INSTRUCTIONS_VALUE_KEY]: readString(formData, INSTRUCTIONS_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 		[IMAGE_VALUE_KEY]: readString(formData, IMAGE_VALUE_KEY),

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { toCoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
 	import { panelCountsLine, styleName } from '#lib/features/comics/client/comic-selectors.ts';
 	import { toCreatePanelValues } from '#lib/features/panels/contracts/createPanel.ts';
@@ -139,6 +140,9 @@
 							values={{
 								comic: toCoverPrompt(comic),
 								...(comic.customStyle === undefined ? {} : { customStyle: comic.customStyle }),
+								...(comic.instructions === undefined
+									? {}
+									: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comic.instructions }),
 								[IMAGE_FORMAT_VALUE_KEY]: missingVariant,
 							}}
 						/>
@@ -165,6 +169,9 @@
 						values={{
 							comic: toCoverPrompt(comic),
 							...(comic.customStyle === undefined ? {} : { customStyle: comic.customStyle }),
+							...(comic.instructions === undefined
+								? {}
+								: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comic.instructions }),
 							[IMAGE_FORMAT_VALUE_KEY]: imageFormat,
 						}}
 						label={m.addCover()}
@@ -185,6 +192,13 @@
 							<p class="story">{comic.customStyle}</p>
 						{/if}
 					</dd>
+
+					{#if comic.instructions}
+						<dt>{m.comicSettingsInstructions()}</dt>
+						<dd>
+							<p class="story">{comic.instructions}</p>
+						</dd>
+					{/if}
 
 					<dt>{m.source()}</dt>
 					<dd>

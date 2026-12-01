@@ -1,5 +1,9 @@
 import { readCheckbox, readJsonField, readString, readStringList } from '#lib/forms/form-data.ts';
 import {
+	COMIC_INSTRUCTIONS_VALUE_KEY,
+	OptionalComicInstructionsSchema,
+} from '#lib/features/comics/contracts/comicInstructions.ts';
+import {
 	GLOBAL_INSTRUCTIONS_VALUE_KEY,
 	GlobalInstructionsSchema,
 	decodeGlobalInstructions,
@@ -61,6 +65,8 @@ export const CreatePanelImageValuesSchema = z.object({
 	style: ComicStyleEnum,
 	/** Only a `custom` style sends one: the description that replaces the preset rules (REQ-97-3). */
 	customStyle: z.optional(z.string().max(CUSTOM_STYLE_MAX_LENGTH)),
+	/** The comic's own instructions, sent only when it has some (REQ-372-3). */
+	[COMIC_INSTRUCTIONS_VALUE_KEY]: OptionalComicInstructionsSchema,
 	characters: z.array(CharacterPromptSchema),
 	[INSTRUCTIONS_VALUE_KEY]: z.string(),
 	[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
@@ -80,9 +86,10 @@ export function toCreatePanelImageValues(
 	style: CreatePanelImageValues['style'],
 	imageFormat: ImageFormat = ImageFormatEnum.enum.both,
 	customStyle?: string,
+	comicInstructions?: string,
 ): Pick<
 	CreatePanelImageValues,
-	'comicId' | 'panel' | 'characters' | 'style' | 'customStyle' | 'imageFormat'
+	'comicId' | 'panel' | 'characters' | 'style' | 'customStyle' | 'comicInstructions' | 'imageFormat'
 > {
 	return {
 		comicId,
@@ -91,6 +98,9 @@ export function toCreatePanelImageValues(
 		style,
 		// Left out, not empty, for a preset: the form then doesn't send a description at all.
 		...(customStyle === undefined ? {} : { customStyle }),
+		...(comicInstructions === undefined
+			? {}
+			: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comicInstructions }),
 		[IMAGE_FORMAT_VALUE_KEY]: imageFormat,
 	};
 }
@@ -111,6 +121,7 @@ export function decodeCreatePanelImageValues(formData: FormData) {
 		comicId: readString(formData, 'comicId'),
 		style: readString(formData, 'style'),
 		customStyle: readString(formData, 'customStyle'),
+		[COMIC_INSTRUCTIONS_VALUE_KEY]: readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		characters: readJsonField(formData, 'characters'),
 		[INSTRUCTIONS_VALUE_KEY]: readString(formData, INSTRUCTIONS_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
