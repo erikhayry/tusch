@@ -54,6 +54,8 @@ const INVALID_TEXT = 'mock-error:invalid-text';
 const EMPTY_TITLE = 'mock-error:empty-title';
 /** A create-comic request answered with no characters (REQ-236-2, REQ-297-1). */
 const NO_CHARACTERS = 'mock-error:no-characters';
+/** A create-comic request answered with no panels (REQ-373-1). */
+const NO_PANELS = 'mock-error:no-panels';
 /** A crop fix answered with boxes outside the image (REQ-219-4). Read from the API key too. */
 const INVALID_CROP = 'mock-error:invalid-crop';
 /**
@@ -171,7 +173,10 @@ const mockAiGateway: AiGateway = {
 		if (schemaName === SchemaName.enum.initComic) {
 			const title = messages.join('\n').includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE;
 			const withCharacters = !messages.join('\n').includes(NO_CHARACTERS);
-			return createComicResponse(title, requestedPanelCount(messages), withCharacters);
+			const panelCount = messages.join('\n').includes(NO_PANELS)
+				? 0
+				: requestedPanelCount(messages);
+			return createComicResponse(title, panelCount, withCharacters);
 		}
 		return createPanelResponse();
 	},
