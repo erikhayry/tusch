@@ -231,5 +231,7 @@
 	"notifyCropReady": "Crop fixed",
 	"notifyCropFailed": "Crop fix failed",
 	"notifyPanelNumber": "Panel {n}",
-	"breadcrumb": "Breadcrumb"
+	"breadcrumb": "Breadcrumb",
+	"addPanel": "Add panel",
+	"noPanelsYet": "No panels yet."
 }

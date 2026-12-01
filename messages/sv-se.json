@@ -231,5 +231,7 @@
 	"season": "Säsong",
 	"instructions": "Ytterligare instruktioner",
 	"includeImage": "Ta med bilden i instruktionerna",
-	"deleteCover": "Ta bort omslag"
+	"deleteCover": "Ta bort omslag",
+	"addPanel": "Lägg till panel",
+	"noPanelsYet": "Inga paneler än."
 }

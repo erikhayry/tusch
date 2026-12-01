@@ -1025,7 +1025,7 @@ The ledger of how Tusch must behave. Owned by the tech lead
 ### REQ-323-2 Add-panel buttons are "+" buttons in the panel list
 
 - Status: active
-- Statement: the add-panel buttons show only "+" (hidden from assistive tech) and are named, and titled, "Add panel before panel 1" or "Add panel after panel <number>"; there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page.
+- Statement: the add-panel buttons show only "+" (hidden from assistive tech) and are named, and titled, "Add panel before panel 1" or "Add panel after panel <number>"; there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
 - Why: the list stays compact while every insertion point stays reachable and named (#323).
 - Proven by: tagged tests
 
@@ -1334,4 +1334,9 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: "Cancel generation" aborts the request in the browser and closes the dialog: no comic is created, the form keeps what was typed and no error is shown.
 - Why: the user can back out of a long wait without losing their input (#375).
+### REQ-374-1 A comic with no panels can get its first panel from the comic page
+
+- Status: active
+- Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
+- Why: a comic whose panels were all deleted had no way to get one, since the add-panel buttons live on the panel page (#374).
 - Proven by: tagged tests
