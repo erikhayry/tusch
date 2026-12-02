@@ -67,10 +67,11 @@ written (`pipeline.md`).
 
 `src/tests/e2e/explore/explore.feature` (REQ-383-1) lets
 [Bombadil](https://github.com/antithesishq/bombadil), a property-based tester,
-click and type through the mocked app for 2 minutes at 320 px wide. In every
-state it reaches it checks `src/tests/e2e/explore/spec.ts`: no console errors,
-no HTTP error statuses, no uncaught exceptions or unhandled rejections, and no
-sideways scrolling.
+click and type through the mocked app for 2 minutes at 320 px wide, starting at
+`/settings` (server-rendered, so it has links before any script runs). In every
+state it reaches it checks `src/tests/e2e/explore/spec.ts`: no console errors, no
+error page (a form rejecting input with 400 is expected), no uncaught exceptions
+or unhandled rejections, and no sideways scrolling.
 
 - It runs in its own Playwright project, `explore`, after all the others and
   alone, so it and the web-vitals audit don't compete for the CPU.
