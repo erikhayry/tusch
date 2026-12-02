@@ -1,9 +1,12 @@
 # Requirements
 
-The ledger of how Tusch must behave. Owned by the tech lead
-(`docs/agent-workflow-plan.md` §5.2).
+The older ledger of how Tusch must behave. Requirements are moving to scenarios
+in feature files (`src/**/*.feature`; `docs/rules/testing.md`, "Scenarios"), one
+area at a time. Owned by the tech lead.
 
-- Plans reference requirements by id; PRs that change behaviour update this file.
+- Add no new entries here: a new requirement is a scenario.
+- A requirement moves with its id, and its entry is deleted here in the same
+  commit. `pnpm run check:requirements` reads both places until this file is empty.
 - Every active requirement is proven by at least one E2E test tagged with its id:
   `test('…', { tag: '@REQ-012' }, async ({ page }) => …)`.
 - `Proven by: gap` marks a requirement with no E2E test yet. Gaps are closed by
@@ -18,13 +21,6 @@ The ledger of how Tusch must behave. Owned by the tech lead
 - Status: active
 - Statement: `/` lists every locally stored comic, each linking to its comic page, and links to create a new one.
 - Why: the library is the entry point to everything else.
-- Proven by: tagged tests
-
-### REQ-002 A comic can be deleted from the library
-
-- Status: active
-- Statement: deleting a comic on `/` removes it from the list and from local storage.
-- Why: users manage their own local library.
 - Proven by: tagged tests
 
 ### REQ-235-1 A comic with a cover shows it in its library card

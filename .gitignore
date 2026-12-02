@@ -41,3 +41,6 @@ project.inlang/cache/
 /src/paraglide
 project.inlang/README.md
 project.inlang/.meta.json
+
+# playwright-bdd: tests generated from the feature files (pnpm exec bddgen)
+/.features-gen/

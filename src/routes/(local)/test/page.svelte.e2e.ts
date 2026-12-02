@@ -20,16 +20,6 @@ test('navigates to comic', { tag: ['@REQ-001', '@REQ-004', '@REQ-235-1'] }, asyn
 	await expect(page).toHaveURL(new RegExp(`/comic/${EXAMPLE.id}/view$`));
 });
 
-test('removes comic', { tag: '@REQ-002' }, async ({ page }) => {
-	const landingPage = await new LandingPage(page).goto();
-
-	await expect(landingPage.card(EXAMPLE.title)).toBeVisible();
-
-	await activate(page, landingPage.deleteComicButton(EXAMPLE.title));
-
-	await expect(landingPage.card(EXAMPLE.title)).toBeHidden();
-});
-
 test('redirects to create once every comic is deleted', { tag: '@REQ-003' }, async ({ page }) => {
 	const landingPage = await new LandingPage(page).goto();
 

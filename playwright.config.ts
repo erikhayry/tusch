@@ -1,7 +1,22 @@
 import { defineConfig } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
 import { SENTRY_APP_PORT, SENTRY_DSN, SENTRY_STUB_PORT } from './src/tests/e2e/sentryStub';
 
 const SENTRY_TESTS = /sentryReports\.svelte\.e2e\.ts$/;
+
+// Scenarios (docs/rules/testing.md, "Scenarios"): `bddgen` writes a test per scenario
+// into .features-gen, which the `scenarios` project runs.
+const SCENARIOS_DIR = defineBddConfig({
+	features: 'src/**/*.feature',
+	// bdd.ts holds the `test` the generated tests import.
+	steps: [
+		'src/tests/e2e/bdd.ts',
+		'src/tests/e2e/steps/**/*.ts',
+		'src/routes/**/test/steps/**/*.ts',
+	],
+	featuresRoot: 'src',
+	outputDir: '.features-gen',
+});
 
 export default defineConfig({
 	// Started in order: the first builds, the last previews that build with a DSN.
@@ -37,6 +52,10 @@ export default defineConfig({
 			name: 'default',
 			testMatch: '**/*.e2e.{ts,js}',
 			testIgnore: SENTRY_TESTS,
+		},
+		{
+			name: 'scenarios',
+			testDir: SCENARIOS_DIR,
 		},
 		{
 			// One file, one worker at a time: the stub's event list is shared by its tests.
