@@ -5,7 +5,7 @@ import { dirname } from 'node:path';
 import { Given, Then, When } from '../bdd';
 
 // docs/rules/testing.md, "Exploring": Bombadil, a property-based tester, clicks and
-// types through the app and checks src/tests/e2e/explore/spec.ts in every state.
+// types through the app and checks explore/spec.ts in every state.
 const BOMBADIL = 'node_modules/.bin/bombadil';
 const SPEC = 'src/tests/e2e/explore/spec.ts';
 // The narrowest supported width, where sideways scrolling shows first (REQ-040).
@@ -47,9 +47,6 @@ When(
 		ctx.exploration = await new Promise((resolve, reject) => {
 			// Playwright's own Chromium, so CI needs no second browser.
 			const env: NodeJS.ProcessEnv = { ...process.env, CHROME: chromium.executablePath() };
-			// Playwright's worker sets NODE_OPTIONS for its TypeScript loader. Inherited, it
-			// made Bombadil stop within a second ("no actions available").
-			delete env.NODE_OPTIONS;
 			const child = spawn(BOMBADIL, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
 			let output = '';
 			child.stdout.on('data', (chunk) => (output += chunk));
@@ -70,6 +67,10 @@ Then(
 		const tail = exploration.output.trim().split('\n').slice(-OUTPUT_LINES).join('\n');
 		if (exploration.code !== 0) {
 			await $testInfo.attach('bombadil-trace', { path: exploration.trace });
+			await $testInfo.attach('bombadil-output', {
+				body: exploration.output,
+				contentType: 'text/plain',
+			});
 		}
 		expect(
 			exploration.code,

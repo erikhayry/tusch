@@ -65,20 +65,24 @@ written (`pipeline.md`).
 
 ## Exploring (Bombadil)
 
-`src/tests/e2e/explore.feature` (REQ-383-1) lets
+`src/tests/e2e/explore/explore.feature` (REQ-383-1) lets
 [Bombadil](https://github.com/antithesishq/bombadil), a property-based tester,
 click and type through the mocked app for 2 minutes at 320 px wide. In every
 state it reaches it checks `src/tests/e2e/explore/spec.ts`: no console errors,
 no HTTP error statuses, no uncaught exceptions or unhandled rejections, and no
 sideways scrolling.
 
-- A violation fails the scenario with Bombadil's output and attaches its trace.
-  Replay it with `node_modules/.bin/bombadil browser test --reproduce <trace>`.
+- It runs in its own Playwright project, `explore`, after all the others and
+  alone, so it and the web-vitals audit don't compete for the CPU.
+  `pnpm run test:one` and `test:list` pass `--no-deps`, so a single test doesn't
+  pull in the whole suite.
+- A failure attaches Bombadil's output and trace. Replay a violation with
+  `node_modules/.bin/bombadil browser test --reproduce <trace>`, and see what the
+  robot saw with `node_modules/.bin/bombadil trace <trace> --screenshots <dir>`.
 - An app-wide invariant goes in `spec.ts`. Like web vitals, it is a non-
   Playwright tool driven from a tagged scenario, so `check:requirements` sees it.
 - It always runs in CI. Locally it is skipped unless `PLAYWRIGHT_BOMBADIL=1`.
-- It runs on Playwright's Chromium (`CHROME`), without the worker's
-  `NODE_OPTIONS` (`steps/explore.ts` says why).
+- It runs on Playwright's Chromium (`CHROME`), so CI needs no second browser.
 
 ## AI is always mocked
 

@@ -5,17 +5,25 @@ import { SENTRY_APP_PORT, SENTRY_DSN, SENTRY_STUB_PORT } from './src/tests/e2e/s
 const SENTRY_TESTS = /sentryReports\.svelte\.e2e\.ts$/;
 
 // Scenarios (docs/rules/testing.md, "Scenarios"): `bddgen` writes a test per scenario
-// into .features-gen, which the `scenarios` project runs.
+// into .features-gen, which the `scenarios` and `explore` projects run.
+// bdd.ts holds the `test` the generated tests import.
+const STEPS = [
+	'src/tests/e2e/bdd.ts',
+	'src/tests/e2e/steps/**/*.ts',
+	'src/routes/**/test/steps/**/*.ts',
+];
 const SCENARIOS_DIR = defineBddConfig({
-	features: 'src/**/*.feature',
-	// bdd.ts holds the `test` the generated tests import.
-	steps: [
-		'src/tests/e2e/bdd.ts',
-		'src/tests/e2e/steps/**/*.ts',
-		'src/routes/**/test/steps/**/*.ts',
-	],
+	features: ['src/routes/**/*.feature', 'src/tests/e2e/*.feature'],
+	steps: STEPS,
 	featuresRoot: 'src',
-	outputDir: '.features-gen',
+	outputDir: '.features-gen/scenarios',
+});
+// Bombadil's exploration (testing.md, "Exploring").
+const EXPLORE_DIR = defineBddConfig({
+	features: 'src/tests/e2e/explore/*.feature',
+	steps: STEPS,
+	featuresRoot: 'src',
+	outputDir: '.features-gen/explore',
 });
 
 export default defineConfig({
@@ -56,6 +64,13 @@ export default defineConfig({
 		{
 			name: 'scenarios',
 			testDir: SCENARIOS_DIR,
+		},
+		{
+			// After every other project, alone: the robot's browser and the web-vitals
+			// audit must not compete for the CPU (in CI it found a blank page under load).
+			name: 'explore',
+			testDir: EXPLORE_DIR,
+			dependencies: ['default', 'scenarios', 'sentry'],
 		},
 		{
 			// One file, one worker at a time: the stub's event list is shared by its tests.
