@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   regenerate:
-    uses: erikhayry/peppeli/.github/workflows/regenerate.yml@v1
+    uses: erikhayry/peppeli/.github/workflows/regenerate.yml@v2
     with:
       branch: ${{ inputs.branch }}
-      ref: v1
+      ref: v2

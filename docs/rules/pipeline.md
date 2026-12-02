@@ -9,20 +9,28 @@ disagree, this file wins.
 ## Planner
 
 - Start from `architecture.md` to find the code an idea affects.
-- When text changes, add a **Copy** section to the ticket after the acceptance
-  criteria: a table of message key, `en` and `sv-se`.
+- Scenarios name controls in plain words ("I delete it from my library") and
+  quote only what the user types or reads as data (`testing.md`, "Scenarios").
+  Start them from a comic the user made ("Given I made a comic from the article
+  …"), not a bundled example (`testing.md`, "Build for real usage").
+- When text changes, add a **Copy** section to the ticket after the scenarios:
+  a table of message key, `en` and `sv-se`. That is where you review the words.
 - **Views affected** are the views in `src/tests/e2e/views.ts` whose screenshot
   baselines should change.
 
 ## Tester
 
-- Tests live next to the route they exercise: `src/routes/**/test/*.svelte.e2e.ts`
-  (`testing.md`, "Where and how").
+- Scenarios go in a feature file next to the route they exercise
+  (`src/routes/**/test/<area>.feature`), with steps in `test/steps/<area>.ts`
+  or, when shared, `src/tests/e2e/steps/` (`testing.md`, "Scenarios"). Plain
+  tests live next to the route too: `src/routes/**/test/*.svelte.e2e.ts`.
+- `Changes REQ-0xx` for a requirement still in `docs/requirements.md`: move it to
+  a scenario with its id and delete the entry in the same commit.
 - Follow `testing.md`: page objects, `gotoHydrated`, role and name selectors with
   `m.*()` messages, keyboard-only driving, `await expect(...)`, the mock gateway
   and `mock-error:<kind>` markers for failures, and test-only hooks
   (`page.route`, `page.addInitScript`) rather than mocks of internal modules.
-- Run one test with `pnpm exec playwright test -g "<title>"`.
+- Run one test or scenario with `pnpm run test:one "<title>"` (runs `bddgen` first).
 
 ## Developer
 

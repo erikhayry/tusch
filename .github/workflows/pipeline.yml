@@ -30,6 +30,10 @@ permissions:
 
 jobs:
   pipeline:
-    uses: erikhayry/peppeli/.github/workflows/pipeline.yml@v1
+    uses: erikhayry/peppeli/.github/workflows/pipeline.yml@v2
     with:
-      ref: v1
+      ref: v2
+    # The approver App (peppeli's docs/setup.md, step 9): approves clean PRs.
+    secrets:
+      APPROVER_CLIENT_ID: ${{ secrets.APPROVER_CLIENT_ID }}
+      APPROVER_PRIVATE_KEY: ${{ secrets.APPROVER_PRIVATE_KEY }}
