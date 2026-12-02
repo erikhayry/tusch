@@ -1,12 +1,15 @@
 import { chromium, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { Given, Then, When } from '../bdd';
 
 // docs/rules/testing.md, "Exploring": Bombadil, a property-based tester, clicks and
 // types through the app and checks explore/spec.ts in every state.
 const BOMBADIL = 'node_modules/.bin/bombadil';
+// The package's launcher, run with this Node by absolute path: nothing is looked up
+// on PATH (SonarCloud S4036).
+const LAUNCHER = resolve('node_modules/@antithesishq/bombadil/bin/bombadil.js');
 const SPEC = 'src/tests/e2e/explore/spec.ts';
 // The narrowest supported width, where sideways scrolling shows first (REQ-040).
 const WIDTH = '320';
@@ -16,7 +19,7 @@ const VIOLATION = 2;
 // The last lines of Bombadil's output name the violated property.
 const OUTPUT_LINES = 40;
 
-Given('the app runs with the mocked AI', async ({ $test }) => {
+Given('the app runs with the mocked AI', ({ $test }) => {
 	$test.skip(
 		!process.env.CI && process.env.PLAYWRIGHT_BOMBADIL !== '1',
 		'Exploring runs in CI; set PLAYWRIGHT_BOMBADIL=1 to run it locally',
@@ -47,7 +50,10 @@ When(
 		ctx.exploration = await new Promise((resolve, reject) => {
 			// Playwright's own Chromium, so CI needs no second browser.
 			const env: NodeJS.ProcessEnv = { ...process.env, CHROME: chromium.executablePath() };
-			const child = spawn(BOMBADIL, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+			const child = spawn(process.execPath, [LAUNCHER, ...args], {
+				env,
+				stdio: ['ignore', 'pipe', 'pipe'],
+			});
 			let output = '';
 			child.stdout.on('data', (chunk) => (output += chunk));
 			child.stderr.on('data', (chunk) => (output += chunk));
