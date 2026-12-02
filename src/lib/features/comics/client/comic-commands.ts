@@ -232,6 +232,10 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			});
 		},
 
+		editTitle(comicId: string, title: string): CommandResult {
+			return updateComic(comicId, (comic) => ok({ ...comic, title }));
+		},
+
 		/** Applies to every panel image made from now on; existing images keep their variants. */
 		setImageFormat(comicId: string, imageFormat: ImageFormat): CommandResult {
 			return updateComic(comicId, (comic) => ok({ ...comic, imageFormat }));
