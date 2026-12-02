@@ -2,13 +2,12 @@ import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
-import { TITLE_COPY } from '../../../../../../tests/e2e/titleCopy';
 import { LandingPage } from '../../../../test/utils/landingPage';
 import { EXAMPLE_COMPLETE } from '../../../../../../tests/e2e/examples';
 import { m } from '#lib/paraglide/messages.js';
 
-const editButton = (page: Page) => page.getByRole('button', { name: TITLE_COPY.edit });
-const titleField = (page: Page) => page.getByRole('textbox', { name: TITLE_COPY.label });
+const editButton = (page: Page) => page.getByRole('button', { name: m.editTitle() });
+const titleField = (page: Page) => page.getByRole('textbox', { name: m.titleLabel() });
 
 async function startEditing(page: Page, comicId: string, text: string) {
 	if (!page.url().endsWith(`/comic/${comicId}`)) {
@@ -20,7 +19,7 @@ async function startEditing(page: Page, comicId: string, text: string) {
 
 async function changeTitle(page: Page, comicId: string, text: string) {
 	await startEditing(page, comicId, text);
-	await activate(page, page.getByRole('button', { name: TITLE_COPY.save }));
+	await activate(page, page.getByRole('button', { name: m.saveTitle() }));
 }
 
 Given('I open an example comic', async ({ page, ctx }) => {
