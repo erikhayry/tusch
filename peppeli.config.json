@@ -41,6 +41,7 @@
 			"command": "pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=changed"
 		}
 	},
+	"notify": ["erikhayry"],
 	"approve": {
 		"bot": "pikku-matti[bot]",
 		"humanPaths": ["*/__screenshots__/*.png"]

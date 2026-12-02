@@ -24,7 +24,8 @@
    check failed. After you comment on a PR, it comes back to you.
 
 A change to an approved scenario's meaning comes back to you as
-`status:needs-approval`.
+`status:needs-approval`. Every comment that needs you mentions `@erikhayry`
+(`notify` in `peppeli.config.json`), so GitHub notifies you.
 
 ## Running the pipeline on GitHub
 
