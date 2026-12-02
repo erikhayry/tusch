@@ -1,14 +1,14 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import FieldError from '#lib/components/fieldError/FieldError.svelte';
 	import { describedBy } from '#lib/components/fieldError/describedBy.ts';
 	import { editComicTitle } from '#lib/features/comics/client/edit-comic-title.ts';
 	import {
 		COMIC_TITLE_VALUE_KEY,
-		EDIT_COMIC_TITLE_ACTION,
 		getEditComicTitleValues,
 	} from '#lib/features/comics/contracts/editComicTitle.ts';
-	import { enhanceClientCommand } from '#lib/forms/enhance-client-command.ts';
+	import { enhanceLocalCommand } from '#lib/forms/enhance-local-command.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { tick } from 'svelte';
 	import type { EditTitleFormProps } from './editTitleFormTypes';
@@ -38,19 +38,20 @@
 		titleInput?.focus();
 	}
 
-	const save = enhanceClientCommand(
-		m.loadingEdit(),
-		getEditComicTitleValues,
-		editComicTitle,
-		async ({ update }) => {
-			// update() reloads the page data, so the heading shows the saved title.
-			await update();
-			await stopEditing();
-		},
-	);
+	// The page's load reads the store, so it has to run again to show the saved title.
+	async function saved() {
+		await invalidateAll();
+		await stopEditing();
+	}
 
-	// An empty title is refused here, not by the enhancer: its error goes to the page-wide
-	// message, and this one has to sit beside the field and keep the typed text.
+	// Commits in the submit handler itself (no server round trip), so a reload right after
+	// Save keeps the title. The one check that can refuse is done here, not by the enhancer,
+	// whose error would go to the page-wide message: this one sits beside the field and
+	// keeps the typed text.
+	const commit = enhanceLocalCommand(getEditComicTitleValues, editComicTitle, {
+		onSuccess: () => void saved(),
+	});
+
 	const handleSubmit: SubmitFunction = (input) => {
 		if (!getEditComicTitleValues(input.formData).success) {
 			refused = true;
@@ -59,12 +60,12 @@
 		}
 
 		refused = false;
-		return save(input);
+		return commit(input);
 	};
 </script>
 
 {#if editing}
-	<form method="POST" action={`?/${EDIT_COMIC_TITLE_ACTION}`} use:enhance={handleSubmit}>
+	<form method="POST" use:enhance={handleSubmit}>
 		<input type="hidden" name="comicId" value={comicId} />
 		<label>
 			<span>{m.titleLabel()}</span>
