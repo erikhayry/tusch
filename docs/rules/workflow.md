@@ -11,19 +11,34 @@
   set `status:blocked` and comment **why** and what a human must decide.
 - `type:bug` work starts with an E2E test that reproduces the bug.
 
+## Where you come in
+
+1. **Questions:** the planner asks numbered questions; option `a` is always its
+   recommendation. Reply `1a 2b 3: <text>`.
+2. **Scenarios:** it writes Given/When/Then scenarios. Add `status:approved`,
+   or comment what to change. Nothing is built before you approve.
+3. **The PR** only when it needs you: the approver (`pikku-matti`, a GitHub App)
+   approves a clean PR and turns on auto-merge. You get `status:needs-human` and
+   a comment saying why when the reviewer left notes, SonarCloud found new
+   issues, a screenshot baseline changed, workflow files changed, or another
+   check failed. After you comment on a PR, it comes back to you.
+
+A change to an approved scenario's meaning comes back to you as
+`status:needs-approval`.
+
 ## Running the pipeline on GitHub
 
 The pipeline comes from [peppeli](https://github.com/erikhayry/peppeli). Tusch keeps
-three short workflows that call peppeli's at `@v1`, so a change there reaches Tusch
+three short workflows that call peppeli's at `@v2`, so a change there reaches Tusch
 when the tag moves, with no commit here:
 
-| Workflow         | Does                                                                   |
-| ---------------- | ---------------------------------------------------------------------- |
-| `ci.yml`         | The one required check, `test` (see "CI"); Tusch's own                 |
-| `agents.yml`     | Runs a role skill when a label, comment or merge asks for one          |
-| `pipeline.yml`   | Upkeep with no AI: keeps pipeline PRs mergeable and `main` green       |
-| `regenerate.yml` | Started by `pipeline.yml`: renders one PR's screenshot baselines again |
-| `claude.yml`     | Ad-hoc `@claude` mentions; not part of the pipeline; Tusch's own       |
+| Workflow         | Does                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `ci.yml`         | The one required check, `test` (see "CI"); Tusch's own                                |
+| `agents.yml`     | Runs a role skill when a label, comment or merge asks for one                         |
+| `pipeline.yml`   | Upkeep with no AI: keeps pipeline PRs mergeable, `main` green, and approves clean PRs |
+| `regenerate.yml` | Started by `pipeline.yml`: renders one PR's screenshot baselines again                |
+| `claude.yml`     | Ad-hoc `@claude` mentions; not part of the pipeline; Tusch's own                      |
 
 What starts which role, and what the upkeep does, is in peppeli's
 `docs/upkeep.md`. Tusch's settings for both (commands, setup, the Playwright
@@ -44,10 +59,13 @@ Specific to Tusch:
   with clear reproduction steps, add `status:needs-tests` at the same time (or
   instead): an issue that already has a `status:*` label isn't planned.
 - **WIP limit: five issues in progress** (#183; `wipLimit` in the config). A
-  sixth `status:needs-tests` issue gets the `queued` label and starts when a slot
-  frees up.
-- While CI runs on the merged branch, the PR's `test` check is pending. Turn on
-  **auto-merge** instead of waiting.
+  sixth approved issue gets the `queued` label and starts when a slot frees up.
+  Scenarios waiting for your approval take no slot.
+- **Approver:** the App's id and key are the secrets `APPROVER_CLIENT_ID` and
+  `APPROVER_PRIVATE_KEY`; `approve` in the config names its bot and the files
+  that always need you (screenshot baselines). `main` requires one approval and
+  dismisses stale approvals, so a push after approval needs a new one. Your own
+  non-pipeline PRs need an approval too; merge them as admin (bypass).
 - To take over by hand, run the same skill locally (`/peppeli:develop 42`) or move
   the label yourself.
 - **Bookkeeping:** every agent run on GitHub appends a row to `costs.csv` on the
