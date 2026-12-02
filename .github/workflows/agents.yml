@@ -1,6 +1,6 @@
 # Runs peppeli's agent pipeline: https://github.com/erikhayry/peppeli
 # Written by `peppeli init`. The triggers live here; everything else is in peppeli,
-# so a change to the pipeline reaches this repository when the v1 tag moves.
+# so a change to the pipeline reaches this repository when the v2 tag moves.
 name: Agents
 
 on:
@@ -39,8 +39,8 @@ permissions:
 
 jobs:
   agents:
-    uses: erikhayry/peppeli/.github/workflows/agents.yml@v1
+    uses: erikhayry/peppeli/.github/workflows/agents.yml@v2
     with:
-      ref: v1
+      ref: v2
     secrets:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

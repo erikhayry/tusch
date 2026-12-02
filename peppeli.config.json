@@ -1,5 +1,5 @@
 {
-	"$schema": "https://raw.githubusercontent.com/erikhayry/peppeli/v1/peppeli.schema.json",
+	"$schema": "https://raw.githubusercontent.com/erikhayry/peppeli/v2/peppeli.schema.json",
 	"requirements": { "lastLegacyId": 52 },
 	"commands": {
 		"checks": [
@@ -10,8 +10,8 @@
 			"pnpm run knip"
 		],
 		"test": "pnpm run test:e2e",
-		"testOne": "pnpm exec playwright test -g",
-		"listTests": "pnpm exec playwright test --list --grep",
+		"testOne": "pnpm run test:one",
+		"listTests": "pnpm run test:list",
 		"updateSnapshots": "pnpm screenshots:update"
 	},
 	"setup": {
@@ -40,6 +40,10 @@
 			"paths": ["*/__screenshots__/*.png"],
 			"command": "pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=changed"
 		}
+	},
+	"approve": {
+		"bot": "pikku-matti[bot]",
+		"humanPaths": ["*/__screenshots__/*.png"]
 	},
 	"sonar": { "project": "erikhayry_tusch" }
 }
