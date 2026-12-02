@@ -1,0 +1,45 @@
+{
+	"$schema": "https://raw.githubusercontent.com/erikhayry/peppeli/v1/peppeli.schema.json",
+	"requirements": { "lastLegacyId": 52 },
+	"commands": {
+		"checks": [
+			"pnpm run check",
+			"pnpm run lint",
+			"pnpm run check:requirements",
+			"pnpm run check:changelog",
+			"pnpm run knip"
+		],
+		"test": "pnpm run test:e2e",
+		"testOne": "pnpm exec playwright test -g",
+		"listTests": "pnpm exec playwright test --list --grep",
+		"updateSnapshots": "pnpm screenshots:update"
+	},
+	"setup": {
+		"node": "24",
+		"pnpm": "12.6.0",
+		"commands": [
+			"pnpm install --frozen-lockfile",
+			"pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide"
+		]
+	},
+	"container": "mcr.microsoft.com/playwright:v1.63.0-noble",
+	"env": { "PLAYWRIGHT_SCREENSHOTS": "1" },
+	"plugins": {
+		"marketplaces": ["https://github.com/sveltejs/ai-tools.git"],
+		"enabled": ["svelte@svelte"]
+	},
+	"tools": [
+		"mcp__plugin_svelte_svelte__list-sections",
+		"mcp__plugin_svelte_svelte__get-documentation",
+		"mcp__plugin_svelte_svelte__svelte-autofixer"
+	],
+	"merge": {
+		"json": ["messages/*.json"],
+		"union": ["docs/requirements.md"],
+		"regenerate": {
+			"paths": ["*/__screenshots__/*.png"],
+			"command": "pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=changed"
+		}
+	},
+	"sonar": { "project": "erikhayry_tusch" }
+}
