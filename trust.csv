@@ -109,3 +109,4 @@ date,kind,issue,pr,asked,accepted,changed,review_comments,changes_requested,tria
 2026-12-01,pr,375,379,,,,1,0,0,false,https://github.com/erikhayry/tusch/actions/runs/46723464524
 2026-12-01,plan,344,,3,3,0,,,,,https://github.com/erikhayry/tusch/actions/runs/46748431703
 2026-12-02,pr,344,382,,,,0,0,0,true,https://github.com/erikhayry/tusch/actions/runs/46862401106
+2026-12-02,pr,366,370,,,,0,0,0,true,https://github.com/erikhayry/tusch/actions/runs/46907781830
