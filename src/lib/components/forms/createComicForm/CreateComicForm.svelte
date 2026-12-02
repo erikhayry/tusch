@@ -39,6 +39,7 @@
 		ComicStyleEnum,
 		CUSTOM_STYLE_MAX_LENGTH,
 		type ComicStyle,
+		type PresetComicStyle,
 	} from '#lib/types/index.ts';
 
 	/** Card copy by style id: a new style fails to compile until it has copy. */
@@ -87,6 +88,20 @@
 			name: () => m.styleCustom(),
 			description: () => m.styleCustomDescription(),
 		},
+	};
+
+	/** Swatch image by preset id: a new preset fails to compile until it has one (Custom has none). */
+	const SWATCH_SRC: Record<PresetComicStyle, string> = {
+		anime: '/styles/anime.webp',
+		'classic-marvel': '/styles/classic-marvel.webp',
+		'franco-belgian': '/styles/franco-belgian.webp',
+		manga: '/styles/manga.webp',
+		noir: '/styles/noir.webp',
+		'newspaper-strip': '/styles/newspaper-strip.webp',
+		watercolour: '/styles/watercolour.webp',
+		webtoon: '/styles/webtoon.webp',
+		'pop-art': '/styles/pop-art.webp',
+		'ukiyo-e': '/styles/ukiyo-e.webp',
 	};
 
 	// Counts UTF-16 code units, as the contract's `max` does, so the counter and the
@@ -254,6 +269,20 @@
 							aria-labelledby={`style-name-${id}`}
 							aria-describedby={`style-description-${id}`}
 						/>
+						<!-- Decorative and outside the radio's name spans, so the name stays the style's name. -->
+						{#if id === ComicStyleEnum.enum.custom}
+							<span class="style-frame" aria-hidden="true"></span>
+						{:else}
+							<!-- 640 × 480 is the size of every swatch file; the CSS 4:3 ratio reserves the box before it loads. -->
+							<img
+								class="style-swatch"
+								src={SWATCH_SRC[id]}
+								alt=""
+								width="640"
+								height="480"
+								loading="lazy"
+							/>
+						{/if}
 						<span class="style-text">
 							<span class="style-name" id={`style-name-${id}`}>
 								{STYLE_COPY[id].name()}
@@ -416,14 +445,16 @@
 
 	/* A card is a label, so the whole card selects the style; the radio keeps native keys and semantics. */
 	/* The radio is visually hidden (the thicker border shows the choice), so the text starts at the card's edge. */
+	/* The swatch cancels the card's padding with negative margins, so it runs edge to edge. */
 	.style-card {
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: stretch;
 		gap: var(--space-1);
 		margin-block: 0;
 		padding: var(--space-2);
+		overflow: hidden;
 		overflow-wrap: anywhere;
 		border: var(--border-width) solid var(--color-control-border);
 		border-radius: var(--card-radius);
@@ -439,6 +470,27 @@
 	.style-card:has(:focus-visible) {
 		outline: var(--focus-width) solid var(--color-focus);
 		outline-offset: var(--focus-offset);
+	}
+
+	/* Swatch and Custom frame share one 4:3 box; the card's top corners clip them to the radius. */
+	.style-swatch,
+	.style-frame {
+		display: block;
+		/* The img's width and height attributes would otherwise fix the box; auto lets the ratio work. */
+		block-size: auto;
+		/* Explicit width: the card's padding is cancelled on both sides, so the box spans the inside of the border. */
+		inline-size: calc(100% + var(--space-2) * 2);
+		/* app.css caps every img at 100% of its box, which would cut the bleed off again. */
+		max-inline-size: none;
+		margin-block-start: calc(var(--space-2) * -1);
+		margin-inline: calc(var(--space-2) * -1);
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+	}
+
+	.style-frame {
+		background: var(--color-surface);
+		border: var(--border-width) solid var(--color-control-border);
 	}
 
 	.style-text {
@@ -475,6 +527,12 @@
 
 		.style-card {
 			padding: var(--space-2) var(--space-3);
+		}
+
+		.style-swatch,
+		.style-frame {
+			inline-size: calc(100% + var(--space-3) * 2);
+			margin-inline: calc(var(--space-3) * -1);
 		}
 	}
 </style>
