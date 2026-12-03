@@ -118,10 +118,11 @@ for (const target of PRINT_TARGETS) {
 
 				// The cover and panel 1 are the comic's only <picture>s.
 				await expect(printed.locator('picture')).toHaveCount(2);
-				expect(await orientationsOf(printed.locator('picture img'))).toEqual([
-					'portrait',
-					'portrait',
-				]);
+				// Printing switches media after the file loaded on screen with landscape images; the
+				// browser swaps in the portrait sources asynchronously, so wait for it to settle.
+				await expect
+					.poll(() => orientationsOf(printed.locator('picture img')))
+					.toEqual(['portrait', 'portrait']);
 			},
 		);
 	});

@@ -75,7 +75,11 @@ export async function orientationOf(image: Locator): Promise<'portrait' | 'lands
 	return size.width > size.height ? 'landscape' : 'portrait';
 }
 
-/** The orientations of the given images, once they have all loaded. */
+/**
+ * The orientations of the given images, once they have all loaded. After a media or viewport
+ * switch the browser picks a new `<picture>` source asynchronously and the old image still
+ * counts as loaded, so poll this (`expect.poll(() => orientationsOf(…))`) for the expected value.
+ */
 export async function orientationsOf(images: Locator): Promise<string[]> {
 	await expect
 		.poll(() =>
