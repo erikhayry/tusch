@@ -237,5 +237,9 @@
 	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
 	"comicSettingsInstructions": "Instructions",
 	"addPanel": "Add panel",
-	"noPanelsYet": "No panels yet."
+	"noPanelsYet": "No panels yet.",
+	"editTitle": "Edit title",
+	"saveTitle": "Save title",
+	"titleLabel": "Title",
+	"titleRequired": "Enter a title"
 }

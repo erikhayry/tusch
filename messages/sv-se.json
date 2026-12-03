@@ -237,5 +237,9 @@
 	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken.",
 	"comicSettingsInstructions": "Instruktioner",
 	"addPanel": "Lägg till panel",
-	"noPanelsYet": "Inga paneler än."
+	"noPanelsYet": "Inga paneler än.",
+	"editTitle": "Redigera titel",
+	"saveTitle": "Spara titel",
+	"titleLabel": "Titel",
+	"titleRequired": "Ange en titel"
 }

@@ -3,6 +3,7 @@
 	import { comicFileName } from '#lib/client/export/comic-html.ts';
 	import { exportComicData } from '#lib/client/export/export-comic-data.ts';
 	import Comic from '#lib/components/comic/Comic.svelte';
+	import EditTitleForm from '#lib/components/forms/editTitleForm/EditTitleForm.svelte';
 	import Page from '#lib/components/page/Page.svelte';
 	import { comicCountsLine } from '#lib/features/comics/client/comic-selectors.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -28,6 +29,7 @@
 			<a class="action" href={resolve('')}>{m.back()}</a>
 			<div class="heading">
 				<h1>{title}</h1>
+				<EditTitleForm comicId={data.comic.id} title={data.comic.title} />
 				<p class="meta">{comicCountsLine(data.comic)}</p>
 			</div>
 			<div class="actions">
