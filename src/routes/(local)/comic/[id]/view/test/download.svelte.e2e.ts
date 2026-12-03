@@ -269,7 +269,11 @@ test.describe('image variants in the downloaded file', () => {
 				for (const viewport of [LANDSCAPE_VIEWPORT, PORTRAIT_VIEWPORT]) {
 					await offline.setViewportSize(viewport);
 					await loadedImageCount(offline);
-					expect(await orientationOf(panelSection(offline, 1).getByRole('img'))).toBe(format);
+					// The image loaded for the previous viewport still counts as loaded, so the browser's
+					// switch to this viewport's source can land after the read above; poll for it.
+					await expect
+						.poll(() => orientationOf(panelSection(offline, 1).getByRole('img')))
+						.toBe(format);
 				}
 			},
 		);
