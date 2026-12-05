@@ -1,11 +1,12 @@
 import type { Comic } from '#lib/types/index.ts';
+import type { Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 
 /** A finished Bombadil run (steps/explore.ts): its exit code, output and trace file. */
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = { comic?: Comic; exploration?: Exploration };
+type Ctx = { comic?: Comic; exploration?: Exploration; opened?: Page };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
 export const test = base.extend<{ ctx: Ctx }>({
