@@ -127,6 +127,34 @@ test(
 );
 
 test(
+	'creating the missing variant after its base image is gone does not crash the page',
+	{ tag: '@REQ-280-1' },
+	async ({ page }) => {
+		const comicId = await createComic(page);
+		await press(page, removeVariantButton(page, 'landscape'));
+		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
+		const { portrait } = await storedCover(page, comicId);
+		if (!portrait) {
+			throw new Error('cover has no portrait variant');
+		}
+		// The file goes while the form still names it, as a delete in another tab would.
+		await page.evaluate(async (name) => {
+			const root = await navigator.storage.getDirectory();
+			await root.removeEntry(name);
+		}, portrait.src);
+		const errors: Error[] = [];
+		page.on('pageerror', (error) => errors.push(error));
+
+		await press(page, createButton(page, 'landscape'));
+		// Nothing is sent, so there is no response to wait for: give the read time to fail.
+		await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+
+		expect(errors).toEqual([]);
+		expect((await storedCover(page, comicId)).landscape).toBeUndefined();
+	},
+);
+
+test(
 	'a cover without its landscape variant offers to create it',
 	{ tag: '@REQ-280-1' },
 	async ({ page }) => {
