@@ -1,10 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { locales, localizeHref } from '#lib/paraglide/runtime.js';
-import { createComic, createCompleteComic } from './createdComic';
+import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, tabTo } from './keyboard';
-import { openView, PATHS, VIEW_NAMES, viewPath } from './views';
+import { openView, PATHS, VIEW_NAMES } from './views';
 import { HeaderPage } from './utils/headerPage';
 
 const WIDE = { width: 1024, height: 768 };
@@ -139,30 +139,29 @@ test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
 	}
 });
 
-test(
-	'fonts load from the app origin and nothing else is requested elsewhere',
-	{ tag: '@REQ-294-5' },
-	async ({ page }) => {
-		const requests: { url: string; type: string }[] = [];
-		page.on('request', (request) =>
-			requests.push({ url: request.url(), type: request.resourceType() }),
-		);
+test.describe('fonts load from the app origin in every view', { tag: '@REQ-294-5' }, () => {
+	// One test per view: a view that makes a complete comic first (through the UI) takes
+	// most of the 10 s test budget, so visiting every view in one test would time out.
+	for (const name of VIEW_NAMES) {
+		test(name, async ({ page }) => {
+			const requests: { url: string; type: string }[] = [];
+			page.on('request', (request) =>
+				requests.push({ url: request.url(), type: request.resourceType() }),
+			);
 
-		const comic = await createCompleteComic(page);
-		for (const name of VIEW_NAMES) {
-			await gotoHydrated(page, viewPath(name, comic));
+			await openView(page, name);
 			await page.waitForLoadState('networkidle');
-		}
 
-		const origin = new URL(page.url()).origin;
-		const external = requests.filter(
-			({ url }) => !/^(data|blob|about):/.test(url) && new URL(url).origin !== origin,
-		);
-		expect(external).toEqual([]);
-		// The self-hosted Inter faces must actually be fetched, or the test proves nothing.
-		expect(requests.filter(({ type }) => type === 'font').length).toBeGreaterThan(0);
-	},
-);
+			const origin = new URL(page.url()).origin;
+			const external = requests.filter(
+				({ url }) => !/^(data|blob|about):/.test(url) && new URL(url).origin !== origin,
+			);
+			expect(external).toEqual([]);
+			// The self-hosted Inter faces must actually be fetched, or the test proves nothing.
+			expect(requests.filter(({ type }) => type === 'font').length).toBeGreaterThan(0);
+		});
+	}
+});
 
 test.describe('form fields at 320 px', { tag: '@REQ-294-6' }, () => {
 	test.use({ viewport: NARROW });
