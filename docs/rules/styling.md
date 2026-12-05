@@ -8,8 +8,9 @@ The global baseline lives in `src/app.css`, imported once in
 - Every colour, spacing, font size and family, line height, border width,
   radius and content width is a CSS custom property declared once in the
   `:root` token block of `src/app.css`. Everything outside that block uses
-  `var(--…)`. Exception: the one `prefers-color-scheme: dark` block in
-  `app.css` redeclares colour tokens only.
+  `var(--…)`. Colour tokens are declared once each, as `light-dark(light, dark)`;
+  the scheme in use is set by `color-scheme` (the OS's, or `data-theme` on
+  `<html>` when the user picked one), so `app.css` has no dark-only block.
 - Keyword values (`display: none`, `0`, `auto`, `100%`, `inherit`) are not
   "values" for this rule.
 - Media queries can't read custom properties, so breakpoints are defined once,
@@ -17,20 +18,22 @@ The global baseline lives in `src/app.css`, imported once in
 
 ## Palette
 
-- Warm greys for backgrounds, surfaces, text and borders (#294). Light and dark,
-  from the same tokens: the dark scheme (`prefers-color-scheme`, no toggle) only
-  overrides colour tokens in one block in `app.css`.
+- Warm greys for backgrounds, surfaces, text and borders (#294). Light and dark
+  come from the same tokens, each a `light-dark()` value. The scheme follows the
+  OS (`prefers-color-scheme`) until the user picks Light or Dark in the Theme menu
+  (REQ-419); the choice is stored in `localStorage` and set on `<html>` before
+  first paint by the inline script in `app.html`.
 - Five semantic colours, each its own token: `--color-link` (links),
   `--color-danger` (error text and destructive actions such as Remove and ×),
   `--color-speaker` (dialogue speaker names), `--color-control-border` (field and
   button borders, 3:1 or better) and `--color-focus`. Link, danger and speaker
   text must pass 4.5:1 on the surfaces they sit on. Don't reuse one token for another role:
   a token is changed for its role, not for its look.
-- The reader (the viewer and the downloaded file) is the one dark exception
-  (#299, REQ-044). It is always dark, in both schemes: `:root:has(.reader)` in
-  `app.css` sets `color-scheme: dark` and the `--color-reader-*` tokens, and the
-  reader's components use those tokens directly (a custom property can't be
-  overridden outside the `:root` token block). Its caption (cream) and speech
+- The reader (the viewer and the downloaded file) follows the scheme like every
+  other page (#299, REQ-044, REQ-419): its `--color-reader-*` tokens are
+  `light-dark()` values, and the reader's components use those tokens directly
+  (a custom property can't be overridden outside the `:root` token block). Printed,
+  it is white paper whatever the scheme (REQ-89-2). Its caption (cream) and speech
   bubble (white) boxes and the placeholder frames (the cover `#2F4858`, panels
   `#33658A`, `#4F7F9A`, `#5E7A44`, cycled by panel index) are tokens too, since
   the design uses them for the reader only.

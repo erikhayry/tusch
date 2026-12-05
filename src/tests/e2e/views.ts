@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, type Page } from '@playwright/test';
 import { activate } from './keyboard';
+import { openThemeMenu } from './theme';
 import { createCompleteComic } from './createdComic';
 import { generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
@@ -15,6 +16,8 @@ export const PATHS = {
 	create: '/comic/create',
 	'not-found': `/comic/${MISSING_ID}`,
 	settings: '/settings',
+	// The home page with the Theme menu open (REQ-419).
+	'theme-menu': '/',
 } as const;
 
 type StaticViewName = keyof typeof PATHS;
@@ -52,6 +55,7 @@ type ComicViewName = keyof typeof COMIC_PATHS;
  */
 export const VIEW_NAMES = [
 	'landing',
+	'theme-menu',
 	'create',
 	'comic',
 	'panel',
@@ -121,6 +125,7 @@ async function showPortraitOnlyPanel(page: Page) {
  * that needs an action (an open dialog) is listed here; plain views need nothing.
  */
 export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
+	'theme-menu': openThemeMenu,
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
 	'panel-single-format': showPortraitOnlyPanel,

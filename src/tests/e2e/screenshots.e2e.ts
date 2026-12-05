@@ -92,6 +92,11 @@ test.describe('screenshots', () => {
 			await snapshot(page, 'landing', 'landing-narrow');
 		});
 
+		// The Theme menu at 390 px: the button sits beside the icon links (REQ-419).
+		test('theme-menu-narrow', async ({ page }) => {
+			await snapshot(page, 'theme-menu', 'theme-menu-narrow');
+		});
+
 		// The create form's narrow layout keeps "Create comic" in reach (REQ-296-2).
 		test('create-narrow', async ({ page }) => {
 			await snapshot(page, 'create', 'create-narrow');
