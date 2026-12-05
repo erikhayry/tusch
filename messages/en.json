@@ -241,5 +241,9 @@
 	"editTitle": "Edit title",
 	"saveTitle": "Save title",
 	"titleLabel": "Title",
-	"titleRequired": "Enter a title"
+	"titleRequired": "Enter a title",
+	"attachPhoto": "Attach photo or drawing",
+	"removePhoto": "Remove photo",
+	"attachedPhotoAlt": "Attached photo",
+	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image."
 }
