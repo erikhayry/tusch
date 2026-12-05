@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { getImageFromOpenAiResponse } from '#lib/utils/ai/ai.ts';
 import { expect, test, type Page } from '@playwright/test';
-import { EXAMPLE_COMPLETE } from '../../../../../tests/e2e/examples';
+import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
 import { storedComics } from '../../../../../tests/e2e/storage';
 import { CREATE_COVER_IMAGE_RESPONSE } from '../../../../../tests/mock/openAi/openAiResponse';
 import { CreatePage } from './utils/createPage';
@@ -59,9 +59,10 @@ test(
 	'keeps existing comics when creating from a freshly loaded create page',
 	{ tag: '@REQ-008' },
 	async ({ page }) => {
+		const existing = await createComicWithoutImages(page);
 		await gotoHydrated(page, '/');
 		await expect(
-			page.getByRole('link', { name: m.readComic({ title: EXAMPLE_COMPLETE.title }), exact: true }),
+			page.getByRole('link', { name: m.readComic({ title: existing.title }), exact: true }),
 		).toBeVisible();
 		const before = await page.evaluate(
 			() => JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}').comics.length,
@@ -234,16 +235,9 @@ test(
 	'comics stored before stories existed load normally and show their link',
 	{ tag: ['@REQ-026', '@REQ-105-1'] },
 	async ({ page }) => {
-		const legacy = {
-			...EXAMPLE_COMPLETE,
-			id: '6f1c2d3e-4b5a-4c7d-8e9f-0a1b2c3d4e5f',
-			source: 'https://example.com/old',
-		};
-		await page.addInitScript((comic) => {
-			if (sessionStorage.getItem('seeded-legacy')) {
-				return;
-			}
-			sessionStorage.setItem('seeded-legacy', '1');
+		// A comic made through the UI, stored again as a version 1 snapshot from before stories.
+		const legacy = { ...(await createComicWithoutImages(page)), source: 'https://example.com/old' };
+		await page.evaluate((comic) => {
 			localStorage.setItem('comics_db', JSON.stringify({ version: 1, comics: [comic] }));
 		}, legacy);
 

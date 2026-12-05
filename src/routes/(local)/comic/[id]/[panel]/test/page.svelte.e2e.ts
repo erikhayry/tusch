@@ -1,6 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import { EXAMPLE_COMPLETE } from '../../../../../../tests/e2e/examples';
 import {
 	createComic,
 	currentImagePreview,
@@ -8,6 +7,9 @@ import {
 	generatePanelImage,
 	storedComic,
 } from '../../../../../../tests/e2e/createdComic';
+import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
+import { panelImageSrc } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
 
 test('panel image preview has valid size attributes', { tag: '@REQ-172-1' }, async ({ page }) => {
@@ -18,15 +20,10 @@ test('panel image preview has valid size attributes', { tag: '@REQ-172-1' }, asy
 
 	await expectValidPreviewSize(currentImagePreview(page));
 });
-import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
-import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
 
 test('creates image', { tag: '@REQ-015' }, async ({ page }) => {
-	const panelPage = await new PanelPage(page).goto();
-
-	await activate(page, panelPage.deleteImageButton);
-
-	await panelPage.createImageButton.waitFor({ state: 'visible' });
+	const { panelPage } = await PanelPage.openWithoutImage(page);
+	await expect(panelPage.newImage).toBeHidden();
 
 	await activate(page, panelPage.createImageButton);
 
@@ -34,23 +31,28 @@ test('creates image', { tag: '@REQ-015' }, async ({ page }) => {
 });
 
 test('replace image', { tag: '@REQ-016' }, async ({ page }) => {
-	const panelPage = await PanelPage.gotoWithBothVariants(page);
+	const { panelPage, comicId, panelId } = await PanelPage.openWithImage(page, 'both');
+	const before = await panelImageSrc(page, comicId, panelId);
+	expect(before).toBeTruthy();
 
 	await activate(page, panelPage.replaceImageButton);
 
+	await expect.poll(() => panelImageSrc(page, comicId, panelId)).not.toBe(before);
 	await expect(panelPage.newImage).toBeVisible();
 });
 
 test('removes image', { tag: '@REQ-017' }, async ({ page }) => {
-	const panelPage = await new PanelPage(page).goto();
+	const { panelPage, comicId, panelId } = await PanelPage.openWithImage(page, 'portrait');
 
 	await activate(page, panelPage.deleteImageButton);
 
-	await expect(panelPage.initialImage).toBeHidden();
+	await expect(panelPage.newImage).toBeHidden();
+	await expect(panelPage.createImageButton).toBeVisible();
+	await expect.poll(() => panelImageSrc(page, comicId, panelId)).toBeUndefined();
 });
 
 test('edit caption', { tag: '@REQ-019' }, async ({ page }) => {
-	const panelPage = await new PanelPage(page).goto();
+	const { panelPage } = await PanelPage.openWithoutImage(page);
 
 	await panelPage.editCaption('NEW CAPTION');
 
@@ -58,15 +60,15 @@ test('edit caption', { tag: '@REQ-019' }, async ({ page }) => {
 });
 
 test('remove caption', { tag: '@REQ-019' }, async ({ page }) => {
-	const panelPage = await new PanelPage(page).goto(1);
+	const { panelPage, panel } = await PanelPage.openWithoutImage(page, 1);
 
 	await panelPage.removeCaption();
 
-	await expect(page.getByText(EXAMPLE_COMPLETE.panels[1].captions[0])).toBeHidden();
+	await expect(page.getByText(panel.captions[0])).toBeHidden();
 });
 
 test('edit dialogue', { tag: '@REQ-020' }, async ({ page }) => {
-	const panelPage = await new PanelPage(page).goto();
+	const { panelPage } = await PanelPage.openWithoutImage(page);
 
 	await panelPage.editDialogue('NEW DIALOGUE');
 
@@ -74,38 +76,32 @@ test('edit dialogue', { tag: '@REQ-020' }, async ({ page }) => {
 });
 
 test('remove dialogue', { tag: '@REQ-020' }, async ({ page }) => {
-	const panelPage = await new PanelPage(page).goto(1);
+	const { panelPage, panel } = await PanelPage.openWithoutImage(page, 1);
 
 	await panelPage.removeDialogue();
 
-	await expect(page.getByText(EXAMPLE_COMPLETE.panels[1].dialogue[0].text)).toBeHidden();
+	await expect(page.getByText(panel.dialogue[0].text)).toBeHidden();
 });
 
-//Works, fix test data
 test(
 	'shows character crops next to dialogue after generating a panel image',
 	{ tag: '@REQ-018' },
 	async ({ page }) => {
-		const panelPage = await new PanelPage(page).goto();
+		const { panelPage, panel } = await PanelPage.openWithoutImage(page);
 		await expect(panelPage.dialogueCharacterImage).toHaveCount(0);
 
-		await activate(page, panelPage.deleteImageButton);
 		await activate(page, panelPage.createImageButton);
 		await expect(panelPage.newImage).toBeVisible();
 
 		// One head crop per dialogue line whose character appears in the new image.
-		await expect(panelPage.dialogueCharacterImage).toHaveCount(
-			EXAMPLE_COMPLETE.panels[0].dialogue.length,
-		);
+		await expect(panelPage.dialogueCharacterImage).toHaveCount(panel.dialogue.length);
 		await page.reload();
-		await expect(panelPage.dialogueCharacterImage).toHaveCount(
-			EXAMPLE_COMPLETE.panels[0].dialogue.length,
-		);
+		await expect(panelPage.dialogueCharacterImage).toHaveCount(panel.dialogue.length);
 	},
 );
 
 test('add caption', { tag: ['@REQ-019', '@REQ-022'] }, async ({ page }) => {
-	await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}/${EXAMPLE_COMPLETE.panels[0].id}`);
+	await PanelPage.openWithoutImage(page);
 	const captions = page.getByRole('list', { name: m.captions() }).getByRole('listitem');
 	const before = await captions.count();
 

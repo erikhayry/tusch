@@ -1,10 +1,10 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { locales, localizeHref } from '#lib/paraglide/runtime.js';
-import { EXAMPLE_COMPLETE as EXAMPLE } from './examples';
+import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, tabTo } from './keyboard';
-import { VIEWS } from './views';
+import { openView, PATHS, VIEW_NAMES } from './views';
 import { HeaderPage } from './utils/headerPage';
 
 const WIDE = { width: 1024, height: 768 };
@@ -21,10 +21,10 @@ async function expectCurrent(link: Locator, current: boolean) {
 
 test.describe('every view has a header with the wordmark', { tag: '@REQ-294-1' }, () => {
 	// The viewer has its own header instead (REQ-299-1).
-	for (const [name, url] of Object.entries(VIEWS).filter(([name]) => name !== 'view')) {
+	for (const name of VIEW_NAMES.filter((name) => name !== 'view')) {
 		test(name, async ({ page }) => {
 			const header = new HeaderPage(page);
-			await gotoHydrated(page, url);
+			await openView(page, name);
 
 			await expect(header.banner).toHaveCount(1);
 			await expect(page.locator('main').getByRole('banner')).toHaveCount(0);
@@ -41,8 +41,8 @@ test.describe('wide screens: main navigation', { tag: '@REQ-294-2' }, () => {
 	test.use({ viewport: WIDE });
 
 	for (const [view, url, current] of [
-		['landing', VIEWS.landing, 'comics'],
-		['settings', VIEWS.settings, 'settings'],
+		['landing', PATHS.landing, 'comics'],
+		['settings', PATHS.settings, 'settings'],
 	] as const) {
 		test(`marks the current page on ${view}`, async ({ page }) => {
 			const header = new HeaderPage(page);
@@ -60,11 +60,11 @@ test.describe('wide screens: main navigation', { tag: '@REQ-294-2' }, () => {
 
 	test('Create New Comic opens the create view from the landing page', async ({ page }) => {
 		const header = new HeaderPage(page);
-		await gotoHydrated(page, VIEWS.landing);
+		await gotoHydrated(page, PATHS.landing);
 
 		await activate(page, header.bannerLink(m.createNewComic()));
 
-		await expect(page).toHaveURL((u) => u.pathname === VIEWS.create);
+		await expect(page).toHaveURL((u) => u.pathname === PATHS.create);
 	});
 });
 
@@ -73,7 +73,7 @@ test.describe('wide screens: language links', { tag: '@REQ-294-3' }, () => {
 
 	test('switch the page between English and Swedish', async ({ page }) => {
 		const header = new HeaderPage(page);
-		await gotoHydrated(page, VIEWS.settings);
+		await gotoHydrated(page, PATHS.settings);
 		const english = header.languageNav().getByRole('link', { name: m.languageEnglish() });
 		const swedish = header.languageNav().getByRole('link', { name: m.languageSwedish() });
 		await expect(english).toHaveAttribute('aria-current', 'true');
@@ -82,7 +82,7 @@ test.describe('wide screens: language links', { tag: '@REQ-294-3' }, () => {
 		await activate(page, swedish);
 
 		await expect(page).toHaveURL(
-			(u) => u.pathname === localizeHref(VIEWS.settings, { locale: SWEDISH }),
+			(u) => u.pathname === localizeHref(PATHS.settings, { locale: SWEDISH }),
 		);
 		await expect(header.mainNav(SWEDISH)).toBeVisible();
 		await expect(
@@ -98,7 +98,7 @@ test.describe('wide screens: language links', { tag: '@REQ-294-3' }, () => {
 			}),
 		);
 
-		await expect(page).toHaveURL((u) => u.pathname === VIEWS.settings);
+		await expect(page).toHaveURL((u) => u.pathname === PATHS.settings);
 		await expect(header.mainNav(ENGLISH)).toBeVisible();
 		await expect(english).toHaveAttribute('aria-current', 'true');
 	});
@@ -109,7 +109,7 @@ test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
 
 	test('show only the wordmark and two icon links', async ({ page }) => {
 		const header = new HeaderPage(page);
-		await gotoHydrated(page, VIEWS.comic);
+		await gotoHydrated(page, `/comic/${await createComic(page)}`);
 
 		await expect(header.bannerLink(m.tusch())).toBeVisible();
 		await expect(header.mainNav()).toBeHidden();
@@ -123,12 +123,12 @@ test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
 	});
 
 	for (const [name, target] of [
-		[m.createNewComic(), VIEWS.create],
-		[m.settings(), VIEWS.settings],
+		[m.createNewComic(), PATHS.create],
+		[m.settings(), PATHS.settings],
 	] as const) {
 		test(`${name} is reachable by Tab and leads to its page`, async ({ page }) => {
 			const header = new HeaderPage(page);
-			await gotoHydrated(page, `/comic/${EXAMPLE.id}`);
+			await gotoHydrated(page, `/comic/${await createComic(page)}`);
 			const link = header.bannerLink(name);
 
 			await tabTo(page, link, 10);
@@ -139,34 +139,34 @@ test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
 	}
 });
 
-test(
-	'fonts load from the app origin and nothing else is requested elsewhere',
-	{ tag: '@REQ-294-5' },
-	async ({ page }) => {
-		const requests: { url: string; type: string }[] = [];
-		page.on('request', (request) =>
-			requests.push({ url: request.url(), type: request.resourceType() }),
-		);
+test.describe('fonts load from the app origin in every view', { tag: '@REQ-294-5' }, () => {
+	// One test per view: a view that makes a complete comic first (through the UI) takes
+	// most of the 10 s test budget, so visiting every view in one test would time out.
+	for (const name of VIEW_NAMES) {
+		test(name, async ({ page }) => {
+			const requests: { url: string; type: string }[] = [];
+			page.on('request', (request) =>
+				requests.push({ url: request.url(), type: request.resourceType() }),
+			);
 
-		for (const url of Object.values(VIEWS)) {
-			await gotoHydrated(page, url);
+			await openView(page, name);
 			await page.waitForLoadState('networkidle');
-		}
 
-		const origin = new URL(page.url()).origin;
-		const external = requests.filter(
-			({ url }) => !/^(data|blob|about):/.test(url) && new URL(url).origin !== origin,
-		);
-		expect(external).toEqual([]);
-		// The self-hosted Inter faces must actually be fetched, or the test proves nothing.
-		expect(requests.filter(({ type }) => type === 'font').length).toBeGreaterThan(0);
-	},
-);
+			const origin = new URL(page.url()).origin;
+			const external = requests.filter(
+				({ url }) => !/^(data|blob|about):/.test(url) && new URL(url).origin !== origin,
+			);
+			expect(external).toEqual([]);
+			// The self-hosted Inter faces must actually be fetched, or the test proves nothing.
+			expect(requests.filter(({ type }) => type === 'font').length).toBeGreaterThan(0);
+		});
+	}
+});
 
 test.describe('form fields at 320 px', { tag: '@REQ-294-6' }, () => {
 	test.use({ viewport: NARROW });
 
-	for (const url of [VIEWS.create, VIEWS.settings]) {
+	for (const url of [PATHS.create, PATHS.settings]) {
 		test(`${url} uses at least 16px`, async ({ page }) => {
 			await gotoHydrated(page, url);
 

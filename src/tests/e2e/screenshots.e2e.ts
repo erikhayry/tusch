@@ -1,9 +1,9 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { generatingDialog } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { typeInto } from './keyboard';
-import { NARROW_VIEWS, VIEW_ACTIONS, VIEWS, type ViewName } from './views';
+import { NARROW_VIEWS, openView, VIEW_ACTIONS, VIEW_NAMES, type ViewName } from './views';
 
 /**
  * Visual baselines for every view (docs/rules/testing.md, "Screenshots").
@@ -42,20 +42,28 @@ async function settle(page: Page) {
 	);
 }
 
+/**
+ * What changes between runs: the generating dialog's elapsed timer ticks every second,
+ * and the raw view's JSON holds the made comic's random ids.
+ */
+function volatile(page: Page, name: ViewName): Locator[] {
+	const timer = generatingDialog(page).getByRole('timer');
+	return name === 'raw' ? [timer, page.getByRole('textbox')] : [timer];
+}
+
 async function snapshot(page: Page, name: ViewName, file: string = name) {
-	await gotoHydrated(page, VIEWS[name]);
+	await openView(page, name);
 	await settle(page);
 	// After settling: a view's action can hold a request open, which keeps the network busy.
 	await VIEW_ACTIONS[name]?.(page);
-	// The elapsed timer of the generating dialog changes every second.
 	await expect(page).toHaveScreenshot(`${file}.png`, {
 		fullPage: true,
-		mask: [generatingDialog(page).getByRole('timer')],
+		mask: volatile(page, name),
 	});
 }
 
 test.describe('screenshots', () => {
-	for (const name of Object.keys(VIEWS) as ViewName[]) {
+	for (const name of VIEW_NAMES) {
 		if (NARROW_VIEWS.includes(name)) {
 			continue;
 		}
@@ -69,7 +77,7 @@ test.describe('screenshots', () => {
 		// Only these three views get dark baselines; axe scans all of them in dark.
 		for (const name of ['landing', 'comic', 'settings'] as const) {
 			test(name, async ({ page }) => {
-				await gotoHydrated(page, VIEWS[name]);
+				await openView(page, name);
 				await settle(page);
 				await expect(page).toHaveScreenshot(`${name}-dark.png`, { fullPage: true });
 			});

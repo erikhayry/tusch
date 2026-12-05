@@ -1,8 +1,9 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
-import { exampleMinimal, exampleNoImages } from '../../../../../../tests/e2e/examples';
+import { createComicWithoutImages } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
+import { characterPanelEntries } from '../../test/utils/comicPage';
 import { PanelPage } from './utils/panelPage';
 
 const captions = (page: Page) =>
@@ -11,13 +12,11 @@ const dialogue = (page: Page) =>
 	page.getByRole('list', { name: m.dialogues() }).getByRole('listitem');
 
 test(
-	'example without images shows captions, dialogue and the control to generate an image',
+	'a panel without an image shows captions, dialogue and the control to generate an image',
 	{ tag: ['@REQ-010', '@REQ-015'] },
 	async ({ page }) => {
-		const example = exampleNoImages();
-		const [panel] = example.panels;
+		const { panel } = await PanelPage.openWithoutImage(page);
 		expect(panel.image).toBeUndefined();
-		await gotoHydrated(page, `/comic/${example.id}/${panel.id}`);
 
 		await expect(captions(page)).toHaveCount(panel.captions.length);
 		for (const caption of panel.captions) {
@@ -34,14 +33,11 @@ test(
 );
 
 test(
-	'generating the first panel image of the no-image example shows the mock image and a character crop',
+	'generating the first panel image shows the mock image and a character crop',
 	{ tag: ['@REQ-015', '@REQ-018'] },
 	async ({ page }) => {
-		const example = exampleNoImages();
-		const [panel] = example.panels;
-		const [character] = example.characters;
-		const panelPage = new PanelPage(page);
-		await gotoHydrated(page, `/comic/${example.id}/${panel.id}`);
+		const { panelPage, comic, panel } = await PanelPage.openWithoutImage(page);
+		const [character] = comic.characters;
 
 		await activate(page, panelPage.createImageButton);
 
@@ -50,12 +46,11 @@ test(
 			panel.dialogue.filter(({ characterId }) => characterId === character.id).length,
 		);
 
-		await gotoHydrated(page, `/comic/${example.id}`);
-		const entry = page
-			.getByRole('heading', { name: character.name })
-			.locator('xpath=following-sibling::ul[1]')
-			.getByRole('listitem')
-			.filter({ hasText: panel.editorialTitle });
+		await gotoHydrated(page, `/comic/${comic.id}`);
+		const entry = characterPanelEntries(page, character.name).filter({
+			hasText: panel.editorialTitle,
+		});
+		await expect(entry).toBeVisible();
 		// The stored crop is shown in the character's gallery, so no preview is offered.
 		await expect(
 			entry.getByRole('button', {
@@ -71,18 +66,19 @@ test(
 );
 
 test(
-	'minimal example shows its one caption and one dialogue line',
+	'the panel of a one-panel comic shows its captions and dialogue line',
 	{ tag: '@REQ-010' },
 	async ({ page }) => {
-		const example = exampleMinimal();
-		const [panel] = example.panels;
-		expect(panel.captions).toHaveLength(1);
-		expect(panel.dialogue).toHaveLength(1);
-		await gotoHydrated(page, `/comic/${example.id}/${panel.id}`);
+		const comic = await createComicWithoutImages(page, { panels: 1 });
+		expect(comic.panels).toHaveLength(1);
+		const [panel] = comic.panels;
+		await gotoHydrated(page, `/comic/${comic.id}/${panel.id}`);
 
-		await expect(captions(page)).toHaveCount(1);
-		await expect(page.getByText(panel.captions[0], { exact: true })).toBeVisible();
-		await expect(dialogue(page)).toHaveCount(1);
+		await expect(captions(page)).toHaveCount(panel.captions.length);
+		for (const caption of panel.captions) {
+			await expect(page.getByText(caption, { exact: true })).toBeVisible();
+		}
+		await expect(dialogue(page)).toHaveCount(panel.dialogue.length);
 		await expect(page.getByText(panel.dialogue[0].text, { exact: true })).toBeVisible();
 	},
 );

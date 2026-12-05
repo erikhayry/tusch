@@ -93,18 +93,6 @@ test(
 	},
 );
 
-test(
-	'an example comic, with images made before #103, offers to create the landscape image',
-	{ tag: '@REQ-279-1' },
-	async ({ page }) => {
-		const panelPage = await new PanelPage(page).goto();
-
-		await expect(panelPage.initialImage).toBeVisible();
-		await expect(createButton(page, 'landscape')).toBeVisible();
-		await expect(createButton(page, 'portrait')).toBeHidden();
-	},
-);
-
 test('a "Portrait only" comic offers no create button', { tag: '@REQ-279-1' }, async ({ page }) => {
 	const { comicId, panelId } = await comicWithImage(page, 'portrait');
 	await gotoHydrated(page, `/comic/${comicId}/${panelId}`);

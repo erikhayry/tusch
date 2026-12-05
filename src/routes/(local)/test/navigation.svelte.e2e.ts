@@ -1,6 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
-import { EXAMPLE_COMPLETE as EXAMPLE } from '../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../tests/e2e/keyboard';
 
@@ -31,10 +30,12 @@ async function createComic(page: Page) {
 
 test.describe('direct navigation', () => {
 	test('opens an existing comic', { tag: '@REQ-023' }, async ({ page }) => {
-		await gotoHydrated(page, `/comic/${EXAMPLE.id}`);
+		const created = await createComic(page);
+
+		await gotoHydrated(page, `/comic/${created.id}`);
 
 		await expect(
-			page.getByRole('heading', { name: EXAMPLE.title, level: 1, exact: true }),
+			page.getByRole('heading', { name: created.title, level: 1, exact: true }),
 		).toBeVisible();
 	});
 
@@ -46,7 +47,9 @@ test.describe('direct navigation', () => {
 	});
 
 	test('shows not found for a missing panel', { tag: '@REQ-024' }, async ({ page }) => {
-		await gotoHydrated(page, `/comic/${EXAMPLE.id}/${MISSING_ID}`);
+		const created = await createComic(page);
+
+		await gotoHydrated(page, `/comic/${created.id}/${MISSING_ID}`);
 
 		await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
 		await expect(page.getByText('Panel not found')).toBeVisible();
@@ -57,8 +60,9 @@ test.describe('direct navigation', () => {
 		{ tag: '@REQ-024' },
 		async ({ page }) => {
 			const created = await createComic(page);
+			const other = await createComic(page);
 
-			await gotoHydrated(page, `/comic/${created.id}/${EXAMPLE.panels[0].id}`);
+			await gotoHydrated(page, `/comic/${created.id}/${other.panels[0].id}`);
 
 			await expect(page.getByText('Panel not found')).toBeVisible();
 		},
