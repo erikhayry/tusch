@@ -1,4 +1,4 @@
-import { resolve } from '$app/paths';
+import { localizedHref } from '#lib/components/header/header-navigation.ts';
 import { getComics, hasOnlyExampleComics } from '#lib/features/comics/client/comic-selectors.ts';
 import { comicStore } from '#lib/features/comics/client/comic-store.svelte.ts';
 import { ComicsPageDataSchema } from '#lib/types/routeData.ts';
@@ -13,7 +13,7 @@ export async function load({ parent, data }) {
 
 	// Empty collection (e.g. every comic deleted this session): start a new one.
 	if (comics.length === 0) {
-		redirect(307, resolve('comic/create'));
+		redirect(307, localizedHref('/comic/create'));
 	}
 
 	return ComicsPageDataSchema.parse({

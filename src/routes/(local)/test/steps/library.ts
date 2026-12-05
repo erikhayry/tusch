@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import { baseLocale, getLocaleForUrl } from '#lib/paraglide/runtime.js';
+import { baseLocale, locales } from '#lib/paraglide/runtime.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { EXAMPLES } from '../../../../examples/examples';
 import { comicFrom, Given, Then, When } from '../../../../tests/e2e/bdd';
@@ -110,9 +110,15 @@ When('I delete it from my library', async ({ page, ctx }) => {
 When('I delete every comic from my library', async ({ page }) => {
 	const landingPage = new LandingPage(page);
 	// A user who chose another language gets to the library through the header, so it is kept.
-	const { href } = new URL(page.url().startsWith('http') ? page.url() : 'http://x/');
-	const locale = getLocaleForUrl(href);
-	if (page.url().startsWith('http') && locale !== baseLocale) {
+	// Read the locale from the path: paraglide's url strategy is off in this (Node) process.
+	const { pathname } = new URL(page.url());
+	const locale =
+		locales.find(
+			(candidate) =>
+				candidate !== baseLocale &&
+				(pathname === `/${candidate}` || pathname.startsWith(`/${candidate}/`)),
+		) ?? baseLocale;
+	if (locale !== baseLocale) {
 		await activate(
 			page,
 			new HeaderPage(page).mainNav(locale).getByRole('link', { name: m.comics({}, { locale }) }),

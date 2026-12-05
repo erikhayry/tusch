@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { baseLocale, deLocalizeHref, locales, type Locale } from '#lib/paraglide/runtime.js';
 import { expect, type Page } from '@playwright/test';
-import { comicFrom, Given, test, Then, When, type Ctx } from '../bdd';
+import { comicFrom, Given, Then, When, type Ctx } from '../bdd';
 import { gotoHydrated } from '../gotoHydrated';
 import { activate, typeInto } from '../keyboard';
 import { HeaderPage } from '../utils/headerPage';
@@ -55,9 +55,10 @@ Then("the comic's page is in Swedish", async ({ page }) => {
 
 When(
 	'I open it from my library, open its first panel, go back to the comic, read it and go to {string}',
-	async ({ page, ctx }, destination: string) => {
-		// Six pages in a row.
-		test.slow();
+	async ({ page, ctx, $testInfo }, destination: string) => {
+		// Six pages in a row, each waiting for hydration; test.slow() in a step doesn't extend
+		// the 30 s limit, so set it on the test (as steps/explore.ts does).
+		$testInfo.setTimeout(120_000);
 		const comic = comicFrom(ctx);
 		const locale = SWEDISH;
 		const t = { locale };
@@ -79,7 +80,8 @@ When(
 		await expect(page).toHaveURL(new RegExp(`/comic/${comic.id}$`));
 		await land(page, ctx);
 
-		await activate(page, page.getByRole('link', { name: m.readThisComic({}, t) }));
+		// The comic page's link to the viewer is "View comic"; "Read this comic" is on the panel page.
+		await activate(page, page.getByRole('link', { name: m.viewComic({}, t) }));
 		await expect(page).toHaveURL(new RegExp(`/comic/${comic.id}/view$`));
 		await land(page, ctx);
 
