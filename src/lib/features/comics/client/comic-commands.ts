@@ -357,12 +357,24 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			});
 		},
 
+		/** Also drops every character image cut from the panel, including crops of a replaced image. */
 		removePanelImage(comicId: string, panelId: string): CommandResult {
-			return updateComic(comicId, (comic) =>
-				updatePanel(comic, panelId, (panel) =>
+			return updateComic(comicId, (comic) => {
+				const updated = updatePanel(comic, panelId, (panel) =>
 					ok({ ...panel, image: undefined, imageCropIds: undefined, previousImage: undefined }),
-				),
-			);
+				);
+				if (!updated.ok) {
+					return updated;
+				}
+
+				return ok({
+					...updated.value,
+					characters: updated.value.characters.map((character) => ({
+						...character,
+						images: character.images.filter((image) => image.panelId !== panelId),
+					})),
+				});
+			});
 		},
 
 		/** Brings back the kept previous image and drops the crops of the image it replaces. */
