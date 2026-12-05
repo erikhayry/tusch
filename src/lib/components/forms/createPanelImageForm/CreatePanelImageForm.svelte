@@ -313,13 +313,19 @@
 		color: var(--color-muted);
 	}
 
+	/* A file input's own width doesn't shrink, so it is capped to the column (320 px, REQ-040). */
 	.photo {
 		display: grid;
-		justify-items: start;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 	}
 
+	.photo input {
+		max-inline-size: 100%;
+	}
+
 	.photo-preview {
+		justify-self: start;
 		block-size: var(--control-min-size);
 		inline-size: auto;
 		object-fit: contain;
