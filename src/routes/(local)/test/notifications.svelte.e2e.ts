@@ -29,7 +29,7 @@ import {
 } from '../../../tests/e2e/notifications';
 import { CreatePage } from '../comic/create/test/utils/createPage';
 
-const COVER_REQUEST = /\?\/create-cover-image/;
+const CREATE_PANEL_REQUEST = /\?\/create-panel$/;
 const GRANTED: NotificationSetup = { permission: 'granted' };
 const UNDECIDED: NotificationSetup = { permission: 'default', answer: 'granted' };
 
@@ -45,12 +45,14 @@ async function shownNotifications(page: Page, count = 1) {
 	return (await notificationState(page)).shown;
 }
 
-/** A cover-less created comic with the cover request held open, so the global loader shows. */
-async function startCover(page: Page) {
-	await createComic(page);
-	await deleteCover(page);
-	const release = await holdRequest(page, COVER_REQUEST);
-	await activate(page, addCoverButton(page));
+/** A created comic's first panel with an inserted panel's request held open, so the global loader shows. */
+async function startInsertPanel(page: Page) {
+	await createComicAtFirstPanel(page);
+	const release = await holdRequest(page, CREATE_PANEL_REQUEST);
+	await activate(
+		page,
+		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
+	);
 	await expect(page.getByRole('progressbar')).toBeVisible();
 	return { scope: page.locator('body'), release };
 }
@@ -66,7 +68,7 @@ async function startPanelImage(page: Page) {
 
 const SURFACES = [
 	{ name: 'the panel image dialog', start: startPanelImage },
-	{ name: 'the global loader', start: startCover },
+	{ name: 'the global loader', start: startInsertPanel },
 ];
 
 for (const surface of SURFACES) {

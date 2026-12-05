@@ -45,7 +45,6 @@
 	"loadingCreateComic": "Creating comic...",
 	"loadingCreatePanelImage": "Generating panel image...",
 	"loadingCreatePanel": "Creating panel...",
-	"loadingCreateCoverImage": "Generating cover image...",
 	"loadingCreateCharacterImage": "Preparing character image...",
 	"loadingValidateKey": "Checking API key...",
 	"loadingSaveSettings": "Saving settings...",
