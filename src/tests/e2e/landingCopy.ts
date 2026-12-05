@@ -6,7 +6,7 @@ import { styleName } from './comicStyles';
 export const LANDING_COPY = {
 	yourComics: m.yourComics(),
 	noCoverYet: m.noCoverYet(),
-	emptyLibrary: 'No comics yet.',
+	emptyLibrary: m.emptyLibrary(),
 	createTile: m.createNewComic(),
 	readComic: (title: string) => m.readComic({ title }),
 	editComic: (title: string) => m.editComic({ title }),

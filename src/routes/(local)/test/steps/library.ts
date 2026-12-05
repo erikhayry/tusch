@@ -4,7 +4,7 @@ import { comicFrom, Given, Then, When } from '../../../../tests/e2e/bdd';
 import { styleName } from '../../../../tests/e2e/comicStyles';
 import { deleteCover } from '../../../../tests/e2e/cover';
 import { storedComic } from '../../../../tests/e2e/createdComic';
-import { exampleTitles, seedComics, storedExamples } from '../../../../tests/e2e/examples';
+import { seedComics, storedExamples } from '../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../tests/e2e/keyboard';
 import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
@@ -300,10 +300,6 @@ Then(
 Then('I am on the "Create New Comic" page', async ({ page }) => {
 	await expect(page).toHaveURL(/\/comic\/create$/);
 	await expect(page.getByRole('heading', { name: m.createNewComic() })).toBeVisible();
-});
-
-Then('it shows exactly the three example comics', async ({ page }) => {
-	await expectLibraryTitles(page, exampleTitles());
 });
 
 /** The empty state (REQ-003): the heading says 0, one sentence, and the create tile alone. */

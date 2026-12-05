@@ -42,6 +42,3 @@ export async function seedComics(page: Page, comics: readonly unknown[]) {
 		localStorage.setItem('comics_db', JSON.stringify({ version: 1, comics: seeded }));
 	}, comics);
 }
-
-// Only REQ-004's scenario, which #326 removes, reads these.
-export const exampleTitles = () => [0, 1, 2].map((index) => exampleAt(index).title);

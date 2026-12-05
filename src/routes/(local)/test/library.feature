@@ -67,12 +67,6 @@ Feature: Comic library
     Then my library is empty
     And my library is still empty after I reload it
 
-  @REQ-004
-  Scenario: A first visit gets the example comics
-    Given I have never used the app
-    When I open my library
-    Then it shows exactly the three example comics
-
   @REQ-326-1
   Scenario: A first visit starts with an empty library
     Given I have never used the app

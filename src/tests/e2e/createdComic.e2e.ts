@@ -5,7 +5,7 @@ import { createComicWithoutImages, createCompleteComic } from './createdComic';
 
 // The tests of these requirements read the examples as stored by an earlier visit (#326).
 const ALLOWED = [
-	'src/routes/(local)/test/steps/library.ts', // REQ-004, REQ-326-2/3
+	'src/routes/(local)/test/steps/library.ts', // REQ-326-2/3
 	'src/routes/(local)/test/storage.svelte.e2e.ts', // REQ-036's bundled images
 	// Only an example has these shapes, which no comic made through the UI reaches:
 	'src/routes/(local)/comic/[id]/test/examplePreview.svelte.e2e.ts', // REQ-014's crop preview
