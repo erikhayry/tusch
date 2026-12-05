@@ -2,13 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { primaryVariant } from '#lib/types/image-variants.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createComic, storedComic } from '../../../tests/e2e/createdComic';
-import {
-	EXAMPLE_COMPLETE as EXAMPLE,
-	exampleMinimal,
-	exampleNoImages,
-} from '../../../tests/e2e/examples';
 import { deleteCover } from '../../../tests/e2e/cover';
-import { gotoHydrated } from '../../../tests/e2e/gotoHydrated';
 import { activate, tabTo } from '../../../tests/e2e/keyboard';
 import { LANDING_COPY } from '../../../tests/e2e/landingCopy';
 import { LandingPage } from './utils/landingPage';
@@ -67,46 +61,7 @@ test.describe('covers on the landing page', () => {
 	);
 
 	test(
-		'example comics show their bundled cover, and Read and Edit lead to them',
-		{ tag: '@REQ-235-1' },
-		async ({ page }) => {
-			const landingPage = await new LandingPage(page).goto();
-
-			for (const example of [EXAMPLE, exampleMinimal()]) {
-				expect(example.cover).toBeDefined();
-				await expect(landingPage.card(example.title).locator('img')).toHaveAttribute(
-					'src',
-					example.cover?.portrait?.src ?? '',
-				);
-				await expect(landingPage.readLink(example.title)).toHaveAttribute(
-					'href',
-					`/comic/${example.id}/view`,
-				);
-				await expect(landingPage.editLink(example.title)).toHaveAttribute(
-					'href',
-					`/comic/${example.id}`,
-				);
-			}
-		},
-	);
-
-	test(
 		'a comic without a cover shows a 3:4 "No cover yet" box',
-		{ tag: '@REQ-235-2' },
-		async ({ page }) => {
-			const example = exampleNoImages();
-			expect(example.cover).toBeUndefined();
-			const landingPage = await new LandingPage(page).goto();
-
-			const card = landingPage.card(example.title);
-			await expect(card.getByText(LANDING_COPY.noCoverYet)).toBeVisible();
-			await expect(card.locator('img')).toHaveCount(0);
-			await expectPortraitBox(card.getByText(LANDING_COPY.noCoverYet));
-		},
-	);
-
-	test(
-		'a created comic whose cover is deleted shows "No cover yet"',
 		{ tag: '@REQ-235-2' },
 		async ({ page }) => {
 			const { id, title } = await createdComicWithCover(page);
@@ -116,8 +71,10 @@ test.describe('covers on the landing page', () => {
 
 			const landingPage = await new LandingPage(page).goto();
 
-			await expect(landingPage.card(title).getByText(LANDING_COPY.noCoverYet)).toBeVisible();
-			await expect(landingPage.card(title).locator('img')).toHaveCount(0);
+			const card = landingPage.card(title);
+			await expect(card.getByText(LANDING_COPY.noCoverYet)).toBeVisible();
+			await expect(card.locator('img')).toHaveCount(0);
+			await expectPortraitBox(card.getByText(LANDING_COPY.noCoverYet));
 		},
 	);
 
@@ -141,13 +98,14 @@ test.describe('covers on the landing page', () => {
 		'deletes a comic with the keyboard through an icon-only button outside the links',
 		{ tag: ['@REQ-002', '@REQ-235-1'] },
 		async ({ page }) => {
+			const { title } = await createdComicWithCover(page);
 			const landingPage = await new LandingPage(page).goto();
-			const card = landingPage.card(EXAMPLE.title);
+			const card = landingPage.card(title);
 			await expect(card.locator('img')).toBeVisible();
 			await expect(card.getByRole('link').getByRole('button')).toHaveCount(0);
 			// Icon-only: the name comes from aria-label and the button has no visible text.
-			const button = landingPage.deleteComicButton(EXAMPLE.title);
-			await expect(button).toHaveAttribute('aria-label', m.deleteComic({ title: EXAMPLE.title }));
+			const button = landingPage.deleteComicButton(title);
+			await expect(button).toHaveAttribute('aria-label', m.deleteComic({ title }));
 			await expect(button).toHaveText('');
 
 			await tabTo(page, button);
@@ -158,12 +116,12 @@ test.describe('covers on the landing page', () => {
 	);
 
 	test.describe('layout', { tag: '@REQ-235-3' }, () => {
-		/** Cards of the library, tile included, as their top-left corners. */
+		/** Cards of a library with a made comic, tile included, as their top-left corners. */
 		async function positions(page: Page) {
-			await new LandingPage(page).goto();
-			await expect(new LandingPage(page).cards).toHaveCount(4);
-			await expect(new LandingPage(page).cards.locator('img').first()).toBeVisible();
-			return new LandingPage(page).cards.evaluateAll((items) =>
+			const { title } = await createdComicWithCover(page);
+			const landingPage = await new LandingPage(page).goto();
+			await expect(landingPage.card(title).locator('img')).toBeVisible();
+			return landingPage.cards.evaluateAll((items) =>
 				items.map((item) => {
 					const { x, y } = item.getBoundingClientRect();
 					return { x: Math.round(x), y: Math.round(y) };
@@ -204,23 +162,22 @@ test.describe('covers on the landing page', () => {
 		});
 
 		test('loads the first four covers eagerly and later ones lazily', async ({ page }) => {
-			// Without the cover-less example every card has a cover, so card position and
-			// cover position agree.
-			const landingPage = await new LandingPage(page).goto();
-			await activate(page, landingPage.deleteComicButton(exampleNoImages().title));
-			await expect(landingPage.card(exampleNoImages().title)).toBeHidden();
-			for (let created = 0; created < 4; created++) {
-				await createComic(page);
+			// Five comics, each made with a cover, so there are more than four covers.
+			test.slow();
+			const ids: string[] = [];
+			for (let created = 0; created < 5; created++) {
+				ids.push(await createComic(page));
 			}
-			await gotoHydrated(page, '/');
+			const landingPage = await new LandingPage(page).goto();
+			await expect(landingPage.readLink((await storedComic(page, ids[0])).title)).toHaveCount(5);
 
-			const covers = landingPage.cards.locator('img');
-			await expect(covers).toHaveCount(6);
-			const loading = await covers.evaluateAll((images) =>
-				images.map((image) => image.getAttribute('loading')),
-			);
+			// The eager ones are the first four covers in the grid, whatever cards have none.
+			const loading = await landingPage.cards
+				.locator('img')
+				.evaluateAll((images) => images.map((image) => image.getAttribute('loading')));
+			expect(loading.length).toBeGreaterThan(4);
 			expect(loading.slice(0, 4)).not.toContain('lazy');
-			expect(loading.slice(4)).toEqual(['lazy', 'lazy']);
+			expect(loading.slice(4)).toEqual(loading.slice(4).map(() => 'lazy'));
 		});
 	});
 });

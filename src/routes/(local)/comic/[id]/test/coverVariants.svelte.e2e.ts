@@ -2,7 +2,6 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { errorRegion, submitWithInstructions } from '../../../../../tests/e2e/aiFailures';
 import { createComic, storedComic } from '../../../../../tests/e2e/createdComic';
-import { EXAMPLE_COMPLETE } from '../../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import {
 	NO_LANDSCAPE,
@@ -128,11 +127,13 @@ test(
 );
 
 test(
-	'an example comic offers to create its landscape cover',
+	'a cover without its landscape variant offers to create it',
 	{ tag: '@REQ-280-1' },
 	async ({ page }) => {
-		await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
-		const before = await storedCover(page, EXAMPLE_COMPLETE.id);
+		const comicId = await createComic(page);
+		await press(page, removeVariantButton(page, 'landscape'));
+		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
+		const before = await storedCover(page, comicId);
 		await expect(createButton(page, 'portrait')).toBeHidden();
 
 		await press(page, createButton(page, 'landscape'));
@@ -142,7 +143,7 @@ test(
 		expect(await orientationsOf(coverImages(page, before.alt))).toEqual(['landscape', 'portrait']);
 		await expect(variantCaption(page, 'landscape')).toBeVisible();
 		// Only the missing variant was made: the portrait is the same file.
-		const after = await storedCover(page, EXAMPLE_COMPLETE.id);
+		const after = await storedCover(page, comicId);
 		expect(after.portrait?.src).toBe(before.portrait?.src);
 		expect(after.landscape?.src).toBeTruthy();
 	},

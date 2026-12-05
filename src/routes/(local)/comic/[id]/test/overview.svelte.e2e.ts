@@ -2,21 +2,18 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import {
 	createComic,
+	createComicWithoutImages,
+	createCompleteComic,
 	generatePanelImage,
 	storedComic,
 } from '../../../../../tests/e2e/createdComic';
-import {
-	EXAMPLE_COMPLETE,
-	exampleMinimal,
-	exampleNoImages,
-} from '../../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import {
 	IMAGE_FORMATS,
 	selectedImageFormat,
 	setImageFormat,
 } from '../../../../../tests/e2e/imageFormat';
-import { tabTo } from '../../../../../tests/e2e/keyboard';
+import { activate, tabTo } from '../../../../../tests/e2e/keyboard';
 import { PanelPage } from '../[panel]/test/utils/panelPage';
 import {
 	ANY_PANEL_META,
@@ -31,6 +28,7 @@ import {
 } from './utils/overview';
 
 const NO_CHARACTERS_URL = 'https://example.com/article/mock-error:no-characters';
+const ONE_CHARACTER_URL = 'https://example.com/article/mock-error:one-character';
 const NARROW = { width: 320, height: 640 };
 
 const characterItem = (page: Page, name: string) =>
@@ -43,23 +41,24 @@ test.describe('comic overview headings', () => {
 		'four h2 cards in order, characters and setting are h3, style and source are a list',
 		{ tag: ['@REQ-236-2', '@REQ-014'] },
 		async ({ page }) => {
-			await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
+			const comic = await createComicWithoutImages(page);
+			await gotoHydrated(page, `/comic/${comic.id}`);
 
 			const h2s = page.getByRole('heading', { level: 2 });
 			await expect(h2s).toHaveText(CARD_HEADINGS());
 
 			const h3s = page.getByRole('heading', { level: 3 });
-			const expected = [...EXAMPLE_COMPLETE.characters.map(({ name }) => name)];
-			if (EXAMPLE_COMPLETE.setting) {
+			const expected = [...comic.characters.map(({ name }) => name)];
+			if (comic.setting) {
 				expected.push(m.setting());
 			}
 			await expect(h3s).toHaveText(expected);
-			for (const { name } of EXAMPLE_COMPLETE.characters) {
+			for (const { name } of comic.characters) {
 				expect(await owningCard(page.getByRole('heading', { name, level: 3, exact: true }))).toBe(
 					m.characters(),
 				);
 			}
-			if (EXAMPLE_COMPLETE.setting) {
+			if (comic.setting) {
 				const setting = page.getByRole('heading', { name: m.setting(), level: 3, exact: true });
 				expect(await owningCard(setting)).toBe(m.comicSettings());
 			}
@@ -118,25 +117,25 @@ test.describe('comic overview headings', () => {
 		'the cover forms sit in the Cover card and the image format in Comic settings',
 		{ tag: ['@REQ-012', '@REQ-280-1', '@REQ-103-1'] },
 		async ({ page }) => {
-			// A created comic has both cover variants; the example's cover has one.
-			const comicId = await createComic(page);
-			const cases = [
-				{ id: comicId, names: [m.removePortraitCover(), m.removeLandscapeCover()] },
-				{ id: EXAMPLE_COMPLETE.id, names: [m.deleteCover()] },
-			];
-			for (const { id, names } of cases) {
-				await gotoHydrated(page, `/comic/${id}`);
+			const button = (name: string) => page.getByRole('button', { name, exact: true });
+			const expectInCoverCard = async (names: string[]) => {
 				for (const name of names) {
-					const button = page.getByRole('button', { name, exact: true });
-					expect(await owningCard(button)).toBe(m.cover());
+					expect(await owningCard(button(name))).toBe(m.cover());
 					// WCAG 2.5.3: the visible text is part of the accessible name, and starts it.
-					const visible = (await button.innerText()).trim();
+					const visible = (await button(name).innerText()).trim();
 					expect(visible).not.toBe('');
-					await expect(button).toHaveAccessibleName(new RegExp(`^${visible}`, 'i'));
+					await expect(button(name)).toHaveAccessibleName(new RegExp(`^${visible}`, 'i'));
 				}
-			}
+			};
+			// A new comic's cover has both variants: a remove button for each.
+			const comicId = await createComic(page);
+			await gotoHydrated(page, `/comic/${comicId}`);
+			await expectInCoverCard([m.removePortraitCover(), m.removeLandscapeCover()]);
 
-			await gotoHydrated(page, `/comic/${exampleNoImages().id}`);
+			// With one variant left it offers "Delete Cover", and without a cover "Add Cover".
+			await activate(page, button(m.removeLandscapeCover()));
+			await expectInCoverCard([m.deleteCover()]);
+			await activate(page, button(m.deleteCover()));
 			const add = page.getByRole('button', { name: m.addCover(), exact: true });
 			expect(await owningCard(add)).toBe(m.cover());
 			const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
@@ -164,8 +163,11 @@ test.describe('comic overview meta', () => {
 		'the meta line shows the panel and character counts, with no Example part',
 		{ tag: '@REQ-297-1' },
 		async ({ page }) => {
-			const comicId = await createComic(page);
-			for (const comic of [await storedComic(page, comicId), EXAMPLE_COMPLETE, exampleMinimal()]) {
+			const comics = [
+				await createComicWithoutImages(page),
+				await createComicWithoutImages(page, { url: ONE_CHARACTER_URL, panels: 1 }),
+			];
+			for (const comic of comics) {
 				await gotoHydrated(page, `/comic/${comic.id}`);
 				const meta = page.getByText(comicMeta(comic), { exact: true });
 				await expect(meta).toBeVisible();
@@ -176,8 +178,8 @@ test.describe('comic overview meta', () => {
 			}
 
 			// Singular for one, and the characters part only when there are characters.
-			expect(comicMeta(exampleMinimal())).toContain(m.panelCountOne());
-			expect(comicMeta(exampleMinimal())).toContain(m.characterCountOne());
+			expect(comicMeta(comics[1])).toContain(m.panelCountOne());
+			expect(comicMeta(comics[1])).toContain(m.characterCountOne());
 		},
 	);
 
@@ -199,23 +201,29 @@ test.describe('comic overview meta', () => {
 		'a panel card shows its number, title and caption and line counts',
 		{ tag: '@REQ-297-2' },
 		async ({ page }) => {
-			const comicId = await createComic(page);
-			for (const comic of [await storedComic(page, comicId), EXAMPLE_COMPLETE]) {
-				await gotoHydrated(page, `/comic/${comic.id}`);
-				const cards = panelStrip(page).getByRole('listitem');
-				await expect(cards).toHaveCount(comic.panels.length);
+			const { id, panels } = await createComicWithoutImages(page);
+			// One caption fewer on the first panel, through the UI: a singular count.
+			await gotoHydrated(page, `/comic/${id}/${panels[0].id}`);
+			await new PanelPage(page).removeCaption();
+			await expect
+				.poll(async () => (await storedComic(page, id)).panels[0].captions)
+				.toHaveLength(panels[0].captions.length - 1);
 
-				for (const [index, panel] of comic.panels.entries()) {
-					const card = cards.nth(index);
-					await expect(card.getByRole('link', { name: panel.editorialTitle })).toBeVisible();
-					await expect(card).toContainText(String(index + 1));
-					await expect(card.getByText(panelMeta(panel), { exact: true })).toBeVisible();
-				}
+			const comic = await storedComic(page, id);
+			await gotoHydrated(page, `/comic/${id}`);
+			const cards = panelStrip(page).getByRole('listitem');
+			await expect(cards).toHaveCount(comic.panels.length);
+			for (const [index, panel] of comic.panels.entries()) {
+				const card = cards.nth(index);
+				await expect(card.getByRole('link', { name: panel.editorialTitle })).toBeVisible();
+				await expect(card).toContainText(String(index + 1));
+				await expect(card.getByText(panelMeta(panel), { exact: true })).toBeVisible();
 			}
 
 			// Both counts in one line, joined by " · ".
-			expect(panelMeta(EXAMPLE_COMPLETE.panels[0])).toBe(
-				`${m.captionCountOne()} · ${m.lineCount({ count: 2 })}`,
+			expect(panelMeta(comic.panels[0])).toBe(`${m.captionCountOne()} · ${m.lineCountOne()}`);
+			expect(panelMeta(comic.panels[1])).toBe(
+				`${m.captionCount({ count: 2 })} · ${m.lineCount({ count: 2 })}`,
 			);
 		},
 	);
@@ -276,17 +284,7 @@ test.describe('comic overview meta', () => {
 		'a character shows how many panels it appears in',
 		{ tag: ['@REQ-297-3', '@REQ-014'] },
 		async ({ page }) => {
-			// The example: each character is in several panels.
-			await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
-			for (const { id, name } of EXAMPLE_COMPLETE.characters) {
-				const count = panelsListedFor(EXAMPLE_COMPLETE, id);
-				expect(count).toBeGreaterThan(1);
-				await expect(
-					characterItem(page, name).getByText(appearsInLabel(count), { exact: true }),
-				).toBeVisible();
-			}
-
-			// A created comic: none, then one, then two panels with an image.
+			// None, then one, then several panels with an image.
 			const comicId = await createComic(page);
 			const created = await storedComic(page, comicId);
 			const [first, second] = created.panels;
@@ -317,7 +315,8 @@ test.describe('comic overview panel strip', () => {
 			'only the strip scrolls sideways and every panel link is reachable with a focus ring',
 			{ tag: ['@REQ-040', '@REQ-037', '@REQ-038', '@REQ-010'] },
 			async ({ page }) => {
-				await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
+				const comic = await createCompleteComic(page);
+				await gotoHydrated(page, `/comic/${comic.id}`);
 				await page.waitForLoadState('networkidle');
 
 				const document_ = await page.evaluate(() => ({
@@ -335,7 +334,7 @@ test.describe('comic overview panel strip', () => {
 				expect(size.scrollWidth).toBeGreaterThan(size.clientWidth);
 				expect(['auto', 'scroll']).toContain(size.overflowX);
 
-				for (const { editorialTitle } of EXAMPLE_COMPLETE.panels) {
+				for (const { editorialTitle } of comic.panels) {
 					const link = strip.getByRole('link', { name: editorialTitle });
 					await tabTo(page, link);
 					const ring = await link.evaluate((el) => {
@@ -356,7 +355,7 @@ test.describe('comic overview panel strip', () => {
 		'the wide hint is shown at 1280 px, the narrow one is hidden',
 		{ tag: '@REQ-010' },
 		async ({ page }) => {
-			await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
+			await gotoHydrated(page, `/comic/${await createComic(page)}`);
 
 			await expect(page.getByText(m.panelStripHint(), { exact: true })).toBeVisible();
 			await expect(page.getByText(m.panelStripHintNarrow(), { exact: true })).toBeHidden();

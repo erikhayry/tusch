@@ -1,8 +1,13 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { createComic, deletePanel, storedComic } from '../../../../../../tests/e2e/createdComic';
-import { exampleNoImages } from '../../../../../../tests/e2e/examples';
+import {
+	createComic,
+	createComicWithoutImages,
+	deletePanel,
+	storedComic,
+} from '../../../../../../tests/e2e/createdComic';
+import { deleteCover } from '../../../../../../tests/e2e/cover';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { placeholderFrames } from './utils/placeholderFrames';
@@ -434,18 +439,21 @@ test.describe('viewer without images or panels', () => {
 	);
 
 	test(
-		'the no-images example shows its panels without images',
+		'a comic without images shows its panels without images',
 		{ tag: '@REQ-87-4' },
 		async ({ page }) => {
-			const example = exampleNoImages();
-			const view = await new ViewPage(page, example.id).goto();
+			const comic = await createComicWithoutImages(page);
+			// The comic page is open after making it.
+			await deleteCover(page);
+			await expect(page.getByRole('button', { name: m.addCover() })).toBeVisible();
+			const view = await new ViewPage(page, comic.id).goto();
 
-			await expect(view.panelHeadings).toHaveCount(example.panels.length);
+			await expect(view.panelHeadings).toHaveCount(comic.panels.length);
 			await expect(view.images).toHaveCount(0);
 			for (const number of [1, 2]) {
-				await expectPlaceholderFrame(page, view, number, example.panels[number - 1].captions[0]);
+				await expectPlaceholderFrame(page, view, number, comic.panels[number - 1].captions[0]);
 			}
-			for (const caption of example.panels[0].captions) {
+			for (const caption of comic.panels[0].captions) {
 				await expect(page.getByText(caption, { exact: true })).toBeVisible();
 			}
 		},

@@ -54,6 +54,8 @@ const INVALID_TEXT = 'mock-error:invalid-text';
 const EMPTY_TITLE = 'mock-error:empty-title';
 /** A create-comic request answered with no characters (REQ-236-2, REQ-297-1). */
 const NO_CHARACTERS = 'mock-error:no-characters';
+/** A create-comic request answered with one character: the singular counts (REQ-297-1). */
+const ONE_CHARACTER = 'mock-error:one-character';
 /** A create-comic request answered with no panels (REQ-373-1). */
 const NO_PANELS = 'mock-error:no-panels';
 /** A crop fix answered with boxes outside the image (REQ-219-4). Read from the API key too. */
@@ -115,6 +117,14 @@ function requestedPanelCount(messages: string[]): number | undefined {
 	return Number.isNaN(count) ? undefined : count;
 }
 
+/** How many of the canned characters a create-comic request gets; undefined is all of them. */
+function requestedCharacterCount(text: string): number | undefined {
+	if (text.includes(NO_CHARACTERS)) {
+		return 0;
+	}
+	return text.includes(ONE_CHARACTER) ? 1 : undefined;
+}
+
 /** The boxes the request says are current (the hint from `buildFixCharacterCropMessages`). */
 function currentBoxes(messages: string[]): CharacterBoxes | undefined {
 	const line = messages.find((message) => message.startsWith(CURRENT_BOXES_PREFIX));
@@ -171,12 +181,10 @@ const mockAiGateway: AiGateway = {
 			return INVALID_TEXT_RESPONSE;
 		}
 		if (schemaName === SchemaName.enum.initComic) {
-			const title = messages.join('\n').includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE;
-			const withCharacters = !messages.join('\n').includes(NO_CHARACTERS);
-			const panelCount = messages.join('\n').includes(NO_PANELS)
-				? 0
-				: requestedPanelCount(messages);
-			return createComicResponse(title, panelCount, withCharacters);
+			const text = messages.join('\n');
+			const title = text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE;
+			const panelCount = text.includes(NO_PANELS) ? 0 : requestedPanelCount(messages);
+			return createComicResponse(title, panelCount, requestedCharacterCount(text));
 		}
 		return createPanelResponse();
 	},

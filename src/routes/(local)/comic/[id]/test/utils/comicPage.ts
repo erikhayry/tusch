@@ -16,6 +16,7 @@ export class ComicPage {
 	readonly deletePanelButton: Locator;
 	readonly initialCoverImage: Locator;
 	readonly deleteCoverButton: Locator;
+	readonly removeLandscapeCoverButton: Locator;
 	readonly addCoverButton: Locator;
 	readonly newCoverImage: Locator;
 
@@ -33,6 +34,10 @@ export class ComicPage {
 			name: getImageFromOpenAiResponse(CREATE_COVER_IMAGE_RESPONSE).alt,
 		});
 		this.deleteCoverButton = page.getByRole('button', { name: m.deleteCover() });
+		this.removeLandscapeCoverButton = page.getByRole('button', {
+			name: m.removeLandscapeCover(),
+			exact: true,
+		});
 		this.addCoverButton = page.getByRole('button', { name: m.addCover() });
 	}
 
@@ -47,4 +52,21 @@ export class ComicPage {
 
 		return this;
 	}
+}
+
+/** A character's `<li>` in the characters list on the comic page. */
+export function characterSection(page: Page, name: string): Locator {
+	return page
+		.locator('ul[aria-labelledby="characters"] > li')
+		.filter({ has: page.getByRole('heading', { name, exact: true }) });
+}
+
+/**
+ * The entries of a character's list of the panels it appears in. Found by the list's name:
+ * once the character has crops, its gallery list comes first.
+ */
+export function characterPanelEntries(page: Page, name: string): Locator {
+	return characterSection(page, name)
+		.getByRole('list', { name: m.characterPanels() })
+		.getByRole('listitem');
 }

@@ -1,15 +1,17 @@
 import { m } from '#lib/paraglide/messages.js';
-import { getImageFromOpenAiResponse } from '#lib/utils/ai/ai.ts';
-import { expect, type Locator, type Page } from '@playwright/test';
-import { EXAMPLE_COMPLETE } from '../../../../../../../tests/e2e/examples';
-import { CREATE_PANEL_IMAGE_RESPONSE } from '../../../../../../../tests/mock/openAi/openAiResponse';
+import type { Locator, Page } from '@playwright/test';
+import { createComicWithoutImages } from '../../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
+import {
+	comicWithImage,
+	panelImages,
+	type ImageFormat,
+} from '../../../../../../../tests/e2e/imageFormat';
 import { activate, typeInto } from '../../../../../../../tests/e2e/keyboard';
 
 export class PanelPage {
 	readonly page: Page;
 	readonly deleteImageButton: Locator;
-	readonly initialImage: Locator;
 	readonly newImage: Locator;
 	readonly editCaptionButton: Locator;
 	readonly editCaptionInput: Locator;
@@ -30,15 +32,9 @@ export class PanelPage {
 		this.deleteImageButton = page.getByRole('button', { name: m.removeImage() });
 		this.replaceImageButton = page.getByRole('button', { name: m.generateNewImage() });
 		this.restoreImageButton = page.getByRole('button', { name: m.restorePreviousImage() });
-		// The portrait comes first; a panel with both variants shows two images with the same alt text.
-		this.initialImage = page
-			.getByRole('img', { name: EXAMPLE_COMPLETE.panels[0].image?.alt })
-			.first();
-		this.newImage = page
-			.getByRole('img', {
-				name: getImageFromOpenAiResponse(CREATE_PANEL_IMAGE_RESPONSE).alt,
-			})
-			.first();
+		// A generated image; every one has the mock's alt text, and a panel with both
+		// variants shows two of them.
+		this.newImage = panelImages(page).first();
 
 		this.editCaptionButton = page.getByRole('button', { name: m.editCaption({ number: 1 }) });
 		this.editCaptionInput = page.getByRole('textbox', { name: m.editCaption({ number: 1 }) });
@@ -102,24 +98,24 @@ export class PanelPage {
 		await activate(this.page, this.saveDialogueButton);
 	}
 
-	/**
-	 * The example panel with both variants: its page first offers the missing landscape
-	 * image (REQ-279-1), which the user creates through the UI. Tests that replace or
-	 * remove the image start here.
-	 */
-	static async gotoWithBothVariants(page: Page) {
-		const panelPage = await new PanelPage(page).goto();
-		await activate(page, page.getByRole('button', { name: m.createLandscapeImage(), exact: true }));
-		await expect(page.getByText(m.landscapeImage(), { exact: true })).toBeVisible();
-		return panelPage;
+	/** A comic made through the UI, with the page of its panel at `index` open (no image). */
+	static async openWithoutImage(page: Page, index = 0) {
+		const comic = await createComicWithoutImages(page);
+		const panel = comic.panels[index];
+		if (!panel) {
+			throw new Error(`comic ${comic.id} has no panel ${index}`);
+		}
+		await gotoHydrated(page, `/comic/${comic.id}/${panel.id}`);
+		return { panelPage: new PanelPage(page), comic, panel };
 	}
 
-	async goto(panel = 0) {
-		await gotoHydrated(
-			this.page,
-			`/comic/${EXAMPLE_COMPLETE.id}/${EXAMPLE_COMPLETE.panels[panel].id}`,
-		);
-
-		return this;
+	/**
+	 * A comic made through the UI with a generated image on its first panel, whose page is
+	 * open. "portrait" (Portrait only) gives the image one variant, so the plain "Remove
+	 * image" is offered (REQ-279-2); "both" gives it both variants.
+	 */
+	static async openWithImage(page: Page, format: Extract<ImageFormat, 'both' | 'portrait'>) {
+		const { comicId, panelId } = await comicWithImage(page, format);
+		return { panelPage: new PanelPage(page), comicId, panelId };
 	}
 }

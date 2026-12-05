@@ -2,13 +2,12 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { createViewableComic } from '../../routes/(local)/comic/[id]/view/test/utils/viewableComic';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
-import { exampleTitles } from './examples';
 import { errorRegion } from './aiFailures';
-import { storedComic } from './createdComic';
+import { createComicWithoutImages, storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
 import { cacheNames, visitWithServiceWorker } from './serviceWorker';
-import { VIEWS } from './views';
+import { openView, VIEW_NAMES } from './views';
 
 // The worker installs by fetching the whole build, then every test reloads: give it room.
 test.beforeEach(() => {
@@ -16,9 +15,9 @@ test.beforeEach(() => {
 });
 
 test.describe('the app is installable', { tag: '@REQ-93-1' }, () => {
-	for (const [name, url] of Object.entries(VIEWS)) {
+	for (const name of VIEW_NAMES) {
 		test(`${name} links the manifest`, async ({ page }) => {
-			await gotoHydrated(page, url);
+			await openView(page, name);
 			await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 			await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /.+/);
 			await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);
@@ -60,20 +59,15 @@ test.describe('the app is installable', { tag: '@REQ-93-1' }, () => {
 });
 
 test.describe('the app opens offline', { tag: '@REQ-93-2' }, () => {
-	test('the comic list with the examples shows after one online visit', async ({
-		page,
-		context,
-	}) => {
+	test('the comic list shows after one online visit', async ({ page, context }) => {
+		const { title } = await createComicWithoutImages(page);
 		await visitWithServiceWorker(page);
 		await context.setOffline(true);
 		await page.reload();
 		await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 
 		// A comic's title is not a heading on the list; the shared card locator finds it.
-		const landingPage = new LandingPage(page);
-		for (const title of exampleTitles()) {
-			await expect(landingPage.card(title)).toBeVisible();
-		}
+		await expect(new LandingPage(page).card(title)).toBeVisible();
 	});
 
 	test('a created comic opens as comic, panel and viewer', async ({ page, context }) => {

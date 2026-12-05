@@ -99,6 +99,8 @@ Drive failures from the UI with markers in submitted text:
 - an API key containing `invalid`: key validation returns `success: false`
 - `mock-error:no-characters`: a create-comic request gets the usual response with no
   characters, so a comic without characters can be made through the UI
+- `mock-error:one-character`: the same with only the first character, for the
+  singular counts (REQ-297-1)
 - `mock-error:no-image`: an image request gets a response without an image
   (every attempt, so the one retry fails too; in its messages or the API key)
 - `mock-error:no-image-once`: only the first image request of a request gets no

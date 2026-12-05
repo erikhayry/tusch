@@ -1,6 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import { EXAMPLE_COMPLETE as EXAMPLE } from '../../../tests/e2e/examples';
+import { createComicWithoutImages } from '../../../tests/e2e/createdComic';
 import { activate } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
 
@@ -12,12 +12,13 @@ test('navigates to create', { tag: ['@REQ-001', '@REQ-295-3'] }, async ({ page }
 	await expect(page.getByRole('heading', { name: m.createNewComic() })).toBeVisible();
 });
 
-test('navigates to comic', { tag: ['@REQ-001', '@REQ-004', '@REQ-235-1'] }, async ({ page }) => {
+test('navigates to comic', { tag: ['@REQ-001', '@REQ-235-1'] }, async ({ page }) => {
+	const comic = await createComicWithoutImages(page);
 	const landingPage = await new LandingPage(page).goto();
 
-	await activate(page, landingPage.readLink(EXAMPLE.title));
+	await activate(page, landingPage.readLink(comic.title));
 
-	await expect(page).toHaveURL(new RegExp(`/comic/${EXAMPLE.id}/view$`));
+	await expect(page).toHaveURL(new RegExp(`/comic/${comic.id}/view$`));
 });
 
 test('redirects to create once every comic is deleted', { tag: '@REQ-003' }, async ({ page }) => {

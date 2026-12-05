@@ -7,7 +7,6 @@ import {
 	storedComic,
 } from '../../../../../../tests/e2e/createdComic';
 import { luminance } from '../../../../../../tests/e2e/contrast';
-import { EXAMPLE_COMPLETE } from '../../../../../../tests/e2e/examples';
 import {
 	createComicWithFormat,
 	orientationOf,
@@ -208,25 +207,6 @@ test.describe('downloaded file', () => {
 					await expect(body).not.toContainText(text);
 				}
 			}
-		},
-	);
-
-	test(
-		'embeds the bundled images of an example comic',
-		{ tag: ['@REQ-88-2'] },
-		async ({ page, browser }) => {
-			const view = await new ViewPage(page, EXAMPLE_COMPLETE.id).goto();
-			const viewerImages = await view.images.count();
-			expect(viewerImages).toBeGreaterThan(0);
-
-			const { html } = await downloadComic(view);
-
-			const offline = await openOffline(browser, html);
-			expect(await loadedImageCount(offline)).toBe(viewerImages);
-			const sources = await offline
-				.locator('img')
-				.evaluateAll((images) => images.map((image) => (image as HTMLImageElement).currentSrc));
-			expect(sources.every((src) => src.startsWith('data:'))).toBe(true);
 		},
 	);
 });
