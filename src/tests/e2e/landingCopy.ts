@@ -6,7 +6,7 @@ import { styleName } from './comicStyles';
 export const LANDING_COPY = {
 	yourComics: m.yourComics(),
 	noCoverYet: m.noCoverYet(),
-	example: m.exampleComic(),
+	emptyLibrary: 'No comics yet.',
 	createTile: m.createNewComic(),
 	readComic: (title: string) => m.readComic({ title }),
 	editComic: (title: string) => m.editComic({ title }),
@@ -14,10 +14,6 @@ export const LANDING_COPY = {
 } as const;
 
 /** The meta line of a card (REQ-295-1). */
-export function metaLine(comic: Comic, isExample: boolean): string {
-	return [
-		...(isExample ? [LANDING_COPY.example] : []),
-		styleName(comic.style),
-		LANDING_COPY.panelCount(comic.panels.length),
-	].join(' · ');
+export function metaLine(comic: Comic): string {
+	return [styleName(comic.style), LANDING_COPY.panelCount(comic.panels.length)].join(' · ');
 }
