@@ -15,13 +15,21 @@ const BUNDLED_EXAMPLE_FINGERPRINTS = new Map<string, string>([
 	['cccccccc-0000-4000-8000-000000000001', '3q71nkjvkn'],
 ]);
 
+/**
+ * Code-unit order, not `localeCompare`: the fingerprint must be the same in every locale
+ * and browser, or a bundled example would stop matching its table entry.
+ */
+function compareKeys(a: string, b: string): number {
+	return a < b ? -1 : 1;
+}
+
 /** Object keys sorted at every level, so the fingerprint doesn't depend on key order. */
 function canonicalJson(value: unknown): string {
 	return JSON.stringify(value, (_key, nested: unknown) =>
 		nested && typeof nested === 'object' && !Array.isArray(nested)
 			? Object.fromEntries(
 					Object.keys(nested)
-						.sort()
+						.sort(compareKeys)
 						.map((key) => [key, (nested as Record<string, unknown>)[key]]),
 				)
 			: nested,
@@ -33,7 +41,7 @@ function hash53(text: string): string {
 	let h1 = 0xdeadbeef;
 	let h2 = 0x41c6ce57;
 	for (let index = 0; index < text.length; index++) {
-		const code = text.charCodeAt(index);
+		const code = text.codePointAt(index) ?? 0;
 		h1 = Math.imul(h1 ^ code, 2654435761);
 		h2 = Math.imul(h2 ^ code, 1597334677);
 	}
