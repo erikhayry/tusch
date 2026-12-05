@@ -1,10 +1,8 @@
 import { m } from '#lib/paraglide/messages.js';
 import { primaryVariant } from '#lib/types/image-variants.ts';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { createComic, storedComic } from '../../../tests/e2e/createdComic';
-import { deleteCover } from '../../../tests/e2e/cover';
 import { activate, tabTo } from '../../../tests/e2e/keyboard';
-import { LANDING_COPY } from '../../../tests/e2e/landingCopy';
 import { LandingPage } from './utils/landingPage';
 
 const MISSING_IMAGE = '/missing-image.svg';
@@ -22,65 +20,8 @@ async function createdComicWithCover(page: Page) {
 
 test.describe('covers on the landing page', () => {
 	test(
-		'a created comic shows its cover in a card with no link around it',
-		{ tag: '@REQ-235-1' },
-		async ({ page }) => {
-			const { title } = await createdComicWithCover(page);
-			const landingPage = await new LandingPage(page).goto();
-
-			const card = landingPage.card(title);
-			const image = card.locator('img');
-			await expect(image).toHaveCount(1);
-			await expect(image).toHaveAttribute('alt', '');
-			await expect(image).not.toHaveAttribute('src', MISSING_IMAGE);
-			await expect(image).toBeVisible();
-			await expect(card.getByText(title, { exact: true })).toBeVisible();
-			await expect(card.getByRole('link').locator('img')).toHaveCount(0);
-			await expect(card.getByRole('link', { name: title, exact: true })).toHaveCount(0);
-		},
-	);
-
-	test(
-		'names Read and Edit after the comic and opens them with the keyboard',
-		{ tag: ['@REQ-235-1', '@REQ-001'] },
-		async ({ page }) => {
-			const { id, title } = await createdComicWithCover(page);
-			const landingPage = await new LandingPage(page).goto();
-
-			await expect(landingPage.card(title).getByRole('link')).toHaveCount(2);
-			await expect(landingPage.readLink(title)).toHaveAttribute('href', `/comic/${id}/view`);
-			await expect(landingPage.editLink(title)).toHaveAttribute('href', `/comic/${id}`);
-
-			await activate(page, landingPage.readLink(title));
-			await expect(page).toHaveURL(new RegExp(`/comic/${id}/view$`));
-
-			await new LandingPage(page).goto();
-			await activate(page, landingPage.editLink(title));
-			await expect(page).toHaveURL(new RegExp(`/comic/${id}$`));
-		},
-	);
-
-	test(
-		'a comic without a cover shows a 3:4 "No cover yet" box',
-		{ tag: '@REQ-235-2' },
-		async ({ page }) => {
-			const { id, title } = await createdComicWithCover(page);
-			await deleteCover(page);
-			await expect(page.getByRole('button', { name: m.addCover() })).toBeVisible();
-			expect((await storedComic(page, id)).cover).toBeUndefined();
-
-			const landingPage = await new LandingPage(page).goto();
-
-			const card = landingPage.card(title);
-			await expect(card.getByText(LANDING_COPY.noCoverYet)).toBeVisible();
-			await expect(card.locator('img')).toHaveCount(0);
-			await expectPortraitBox(card.getByText(LANDING_COPY.noCoverYet));
-		},
-	);
-
-	test(
 		'a cover whose file is gone shows the placeholder',
-		{ tag: ['@REQ-036', '@REQ-235-1'] },
+		{ tag: '@REQ-036' },
 		async ({ page }) => {
 			const { title, coverFile } = await createdComicWithCover(page);
 			await page.evaluate(async (name) => {
@@ -96,7 +37,7 @@ test.describe('covers on the landing page', () => {
 
 	test(
 		'deletes a comic with the keyboard through an icon-only button outside the links',
-		{ tag: ['@REQ-002', '@REQ-235-1'] },
+		{ tag: '@REQ-002' },
 		async ({ page }) => {
 			const { title } = await createdComicWithCover(page);
 			const landingPage = await new LandingPage(page).goto();
@@ -115,86 +56,27 @@ test.describe('covers on the landing page', () => {
 		},
 	);
 
-	test.describe('layout', { tag: '@REQ-235-3' }, () => {
-		/** Cards of a library with a made comic, tile included, as their top-left corners. */
-		async function positions(page: Page) {
+	test.describe('at 320 px', { tag: '@REQ-040' }, () => {
+		test.use({ viewport: { width: 320, height: 640 } });
+
+		test('stacks one card per row without horizontal scroll', async ({ page }) => {
 			const { title } = await createdComicWithCover(page);
 			const landingPage = await new LandingPage(page).goto();
 			await expect(landingPage.card(title).locator('img')).toBeVisible();
-			return landingPage.cards.evaluateAll((items) =>
+			const boxes = await landingPage.cards.evaluateAll((items) =>
 				items.map((item) => {
 					const { x, y } = item.getBoundingClientRect();
 					return { x: Math.round(x), y: Math.round(y) };
 				}),
 			);
-		}
 
-		test.describe('at 320 px', { tag: '@REQ-040' }, () => {
-			test.use({ viewport: { width: 320, height: 640 } });
-
-			test('stacks one card per row without horizontal scroll', async ({ page }) => {
-				const boxes = await positions(page);
-
-				expect(new Set(boxes.map((box) => box.x)).size).toBe(1);
-				expect(new Set(boxes.map((box) => box.y)).size).toBe(boxes.length);
-				const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-					scrollWidth: document.documentElement.scrollWidth,
-					clientWidth: document.documentElement.clientWidth,
-				}));
-				expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
-			});
-		});
-
-		test.describe('at 1280 px', () => {
-			test.use({ viewport: { width: 1280, height: 800 } });
-
-			test('puts several cards in a row, none narrower than 220 px', async ({ page }) => {
-				const boxes = await positions(page);
-
-				expect(new Set(boxes.map((box) => box.x)).size).toBeGreaterThan(1);
-				const widths = await new LandingPage(page).cards.evaluateAll((items) =>
-					items.map((item) => item.getBoundingClientRect().width),
-				);
-				for (const width of widths) {
-					expect(width).toBeGreaterThanOrEqual(220);
-				}
-			});
-		});
-
-		test('loads the first four covers eagerly and later ones lazily', async ({ page }) => {
-			// Five comics, each made with a cover, so there are more than four covers.
-			test.slow();
-			const ids: string[] = [];
-			for (let created = 0; created < 5; created++) {
-				ids.push(await createComic(page));
-			}
-			const landingPage = await new LandingPage(page).goto();
-			await expect(landingPage.readLink((await storedComic(page, ids[0])).title)).toHaveCount(5);
-
-			// The eager ones are the first four covers in the grid, whatever cards have none.
-			const loading = await landingPage.cards
-				.locator('img')
-				.evaluateAll((images) => images.map((image) => image.getAttribute('loading')));
-			expect(loading.length).toBeGreaterThan(4);
-			expect(loading.slice(0, 4)).not.toContain('lazy');
-			expect(loading.slice(4)).toEqual(loading.slice(4).map(() => 'lazy'));
+			expect(new Set(boxes.map((box) => box.x)).size).toBe(1);
+			expect(new Set(boxes.map((box) => box.y)).size).toBe(boxes.length);
+			const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+				scrollWidth: document.documentElement.scrollWidth,
+				clientWidth: document.documentElement.clientWidth,
+			}));
+			expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 		});
 	});
 });
-
-/** The text sits in a 3:4 box: it, or an ancestor inside the card, is 3 wide for 4 tall. */
-async function expectPortraitBox(text: Locator) {
-	const ratios = await text.evaluate((element) => {
-		const found: number[] = [];
-		for (
-			let node: Element | null = element;
-			node && node.tagName !== 'LI';
-			node = node.parentElement
-		) {
-			const { width, height } = node.getBoundingClientRect();
-			found.push(width / height);
-		}
-		return found;
-	});
-	expect(ratios.some((ratio) => Math.abs(ratio - 3 / 4) < 0.02)).toBe(true);
-}

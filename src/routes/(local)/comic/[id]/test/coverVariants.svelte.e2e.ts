@@ -80,7 +80,7 @@ test(
 
 test(
 	'"Landscape only" generates only a landscape cover, and the landing page shows it',
-	{ tag: ['@REQ-011', '@REQ-001', '@REQ-280-1'] },
+	{ tag: ['@REQ-011', '@REQ-280-1'] },
 	async ({ page }) => {
 		const comicId = await comicWithoutCover(page, 'landscape');
 
