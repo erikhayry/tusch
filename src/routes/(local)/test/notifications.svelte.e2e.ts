@@ -54,7 +54,7 @@ async function startInsertPanel(page: Page) {
 		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
 	);
 	await expect(page.getByRole('progressbar')).toBeVisible();
-	return { scope: page.locator('body'), release };
+	return { scope: page.getByTestId('loader-test-id'), release };
 }
 
 /** A created comic's first panel with its image request held open, so the dialog shows. */
