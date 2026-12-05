@@ -5,8 +5,8 @@ import { createComicWithoutImages, createCompleteComic } from './createdComic';
 
 // The tests of these requirements still read the examples; #326 rewrites them.
 const ALLOWED = [
-	'src/routes/(local)/test/examples.svelte.e2e.ts', // REQ-004
-	'src/routes/(local)/test/home.svelte.e2e.ts', // REQ-295-1
+	'src/routes/(local)/test/steps/library.ts', // REQ-004, REQ-295-1
+	'src/routes/(local)/test/home.svelte.e2e.ts', // REQ-002's heading count
 	'src/routes/(local)/test/welcome.svelte.e2e.ts', // REQ-234-1/2
 	'src/routes/(local)/test/storage.svelte.e2e.ts', // REQ-026, REQ-036's bundled images
 	// Only an example has these shapes, which no comic made through the UI reaches:

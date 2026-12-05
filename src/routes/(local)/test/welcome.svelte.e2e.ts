@@ -17,7 +17,7 @@ const setKeyCookie = (context: BrowserContext, value: string) =>
 test.describe('welcome section', () => {
 	test(
 		'greets a visitor without a key above the example list',
-		{ tag: ['@REQ-234-1', '@REQ-001'] },
+		{ tag: '@REQ-234-1' },
 		async ({ page }) => {
 			const landingPage = await new LandingPage(page).goto();
 
