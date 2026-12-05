@@ -53,6 +53,15 @@ export const REFERENCE_IMAGES_KEY = 'referenceImages' as const;
 const MAX_REFERENCE_IMAGES = 10;
 
 /**
+ * The photo or drawing the user attached for this one request (REQ-354). The browser
+ * scales it down first; it is never stored, only sent as a reference.
+ */
+export const PHOTO_IMAGE_KEY = 'photoImage' as const;
+
+/** The types the photo input accepts; the browser checks them before anything is sent. */
+export const PhotoTypeSchema = z.enum(['image/png', 'image/jpeg', 'image/webp']);
+
+/**
  * The variant a panel image already has, as a data URL, when the request makes the
  * missing other variant (REQ-279-1). The new image is drawn from it, like the landscape
  * one is drawn from the portrait one.
@@ -73,6 +82,7 @@ export const CreatePanelImageValuesSchema = z.object({
 	[IMAGE_VALUE_KEY]: z.string().optional(),
 	[INCLUDE_IMAGE_VALUE_KEY]: z.boolean().optional(),
 	[REFERENCE_IMAGES_KEY]: z.array(z.string().startsWith('data:image/')).max(MAX_REFERENCE_IMAGES),
+	[PHOTO_IMAGE_KEY]: z.string().startsWith('data:image/').optional(),
 	/** Optional for API callers, which get both variants as before (REQ-103-2). */
 	[IMAGE_FORMAT_VALUE_KEY]: ImageFormatEnum.optional(),
 	[EXISTING_IMAGE_VALUE_KEY]: z.string().startsWith('data:image/').optional(),
@@ -128,6 +138,7 @@ export function decodeCreatePanelImageValues(formData: FormData) {
 		[IMAGE_VALUE_KEY]: readString(formData, IMAGE_VALUE_KEY),
 		[INCLUDE_IMAGE_VALUE_KEY]: readCheckbox(formData, INCLUDE_IMAGE_VALUE_KEY),
 		[REFERENCE_IMAGES_KEY]: readStringList(formData, REFERENCE_IMAGES_KEY),
+		[PHOTO_IMAGE_KEY]: readString(formData, PHOTO_IMAGE_KEY),
 		[IMAGE_FORMAT_VALUE_KEY]: readString(formData, IMAGE_FORMAT_VALUE_KEY),
 		[EXISTING_IMAGE_VALUE_KEY]: readString(formData, EXISTING_IMAGE_VALUE_KEY),
 	};

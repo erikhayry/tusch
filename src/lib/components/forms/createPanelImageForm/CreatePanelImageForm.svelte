@@ -2,6 +2,7 @@
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
+	import { scalePhoto } from '#lib/client/photo/scale-photo.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitCreatedPanelImageVariant } from '#lib/features/panels/client/workflows/commit-created-panel-image-variant.ts';
@@ -9,6 +10,8 @@
 	import {
 		CREATE_PANEL_IMAGE_ACTION,
 		EXISTING_IMAGE_VALUE_KEY,
+		PHOTO_IMAGE_KEY,
+		PhotoTypeSchema,
 		REFERENCE_IMAGES_KEY,
 		type CreatePanelImageResult,
 	} from '#lib/features/panels/contracts/createPanelImage.ts';
@@ -82,8 +85,9 @@
 					showError(variantFailedMessage(data.failedVariant));
 				}
 				await update();
-				// The references were used up by this image: start the next one with none.
+				// The references and the photo were used up by this image: start the next one with none.
 				chosenReferences = {};
+				clearPhoto();
 				onSuccess?.();
 			},
 			{
@@ -140,8 +144,49 @@
 				await readAssetDataUrl(workflowDeps.assets, baseImage),
 			);
 		}
+		if (photo) {
+			input.formData.append(PHOTO_IMAGE_KEY, photo);
+		}
 		return handleSubmit(input);
 	};
+
+	const PHOTO_ACCEPT = PhotoTypeSchema.options.join(',');
+
+	/** The scaled photo for the next request only (REQ-354); never stored. */
+	let photo = $state<string | undefined>(undefined);
+	let photoInvalid = $state(false);
+	let photoInput: HTMLInputElement | undefined = $state();
+
+	function clearPhoto() {
+		photo = undefined;
+		photoInvalid = false;
+		// Empties the file input too, so the form holds no photo after it is removed or used.
+		if (photoInput) {
+			photoInput.value = '';
+		}
+	}
+
+	async function attachPhoto() {
+		const file = photoInput?.files?.[0];
+		photo = undefined;
+		photoInvalid = false;
+		if (!file) {
+			return;
+		}
+
+		const scaled = await scalePhoto(file);
+		// The user may have picked another file or removed this one while it was scaled.
+		if (photoInput?.files?.[0] !== file) {
+			return;
+		}
+		if (scaled === undefined) {
+			// Cleared first: clearPhoto() also resets the error flag.
+			clearPhoto();
+			photoInvalid = true;
+			return;
+		}
+		photo = scaled;
+	}
 
 	let imageUrl = $state<string | null>(null);
 
@@ -206,6 +251,24 @@
 		</fieldset>
 	{/each}
 
+	<!-- Not on the "missing variant" form: it draws from the variant the panel already has (REQ-279-1). -->
+	{#if !baseImage}
+		<div class="photo">
+			<!-- No name: the photo is appended in prepareSubmit, scaled, not as the picked file. -->
+			<label>
+				{m.attachPhoto()}
+				<input type="file" accept={PHOTO_ACCEPT} bind:this={photoInput} onchange={attachPhoto} />
+			</label>
+			{#if photo}
+				<img class="photo-preview" src={photo} alt={m.attachedPhotoAlt()} />
+				<button type="button" onclick={clearPhoto}>{m.removePhoto()}</button>
+			{/if}
+			{#if photoInvalid}
+				<p class="photo-error" role="alert">{m.attachPhotoInvalid()}</p>
+			{/if}
+		</div>
+	{/if}
+
 	<label for={INSTRUCTIONS_VALUE_KEY}>
 		{m.instructions()}
 		<textarea id={INSTRUCTIONS_VALUE_KEY} name={INSTRUCTIONS_VALUE_KEY} rows={5}></textarea>
@@ -248,6 +311,23 @@
 	.selected {
 		margin: 0;
 		color: var(--color-muted);
+	}
+
+	.photo {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-2);
+	}
+
+	.photo-preview {
+		block-size: var(--control-min-size);
+		inline-size: auto;
+		object-fit: contain;
+	}
+
+	.photo-error {
+		margin: 0;
+		color: var(--color-danger);
 	}
 
 	/* Scrolls sideways inside its own box; the padding keeps focus rings from being cut off. */

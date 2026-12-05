@@ -309,6 +309,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			includeImage,
 			imageUrl,
 			referenceImages,
+			photoImage,
 			imageFormat = ImageFormatEnum.enum.both,
 			existingImage,
 		}: CreatePanelImageValues): Promise<CreatePanelImageResult> {
@@ -331,6 +332,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					imageUrls: [
 						...(includeImage && imageUrl ? [imageUrl] : []),
 						...referenceImages,
+						...(photoImage ? [photoImage] : []),
 						...(reference ? [reference] : []),
 					],
 				}),
