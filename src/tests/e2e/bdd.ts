@@ -5,7 +5,15 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = { comic?: Comic; exploration?: Exploration };
+type Ctx = {
+	comic?: Comic;
+	exploration?: Exploration;
+	/** Lets a held AI request through (steps/cover.ts). */
+	release?: () => void;
+	/** The held requests the browser aborted, and the confirm prompts it showed. */
+	aborted?: string[];
+	prompts?: string[];
+};
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
 export const test = base.extend<{ ctx: Ctx }>({
