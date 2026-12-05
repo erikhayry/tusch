@@ -14,7 +14,7 @@ area at a time. Owned by the tech lead.
 - Requirements that no longer apply are deleted (git history keeps them).
 - `pnpm run check:requirements` (also in CI) checks ids, tags and gaps.
 
-## Comic library
+## Creating a comic
 
 ### REQ-005 A comic can be created from a source URL or a story
 
