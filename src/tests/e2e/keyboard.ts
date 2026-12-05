@@ -63,9 +63,12 @@ export async function chooseOption(page: Page, target: Locator, label: string): 
 	await page.keyboard.type(label);
 }
 
-/** Every focusable control currently in the document, in DOM-visible order. */
+/**
+ * Every focusable control currently in the document, in DOM-visible order. A `<details>`
+ * summary is a Tab stop too (the character gallery's head crops).
+ */
 export function focusableControls(page: Page): Locator {
 	return page.locator(
-		'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+		'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, [tabindex]:not([tabindex="-1"])',
 	);
 }

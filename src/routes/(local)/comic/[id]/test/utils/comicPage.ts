@@ -53,3 +53,20 @@ export class ComicPage {
 		return this;
 	}
 }
+
+/** A character's `<li>` in the characters list on the comic page. */
+export function characterSection(page: Page, name: string): Locator {
+	return page
+		.locator('ul[aria-labelledby="characters"] > li')
+		.filter({ has: page.getByRole('heading', { name, exact: true }) });
+}
+
+/**
+ * The entries of a character's list of the panels it appears in. Found by the list's name:
+ * once the character has crops, its gallery list comes first.
+ */
+export function characterPanelEntries(page: Page, name: string): Locator {
+	return characterSection(page, name)
+		.getByRole('list', { name: m.characterPanels() })
+		.getByRole('listitem');
+}

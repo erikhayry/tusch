@@ -8,6 +8,7 @@ import {
 } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
+import { characterPanelEntries, characterSection } from './utils/comicPage';
 
 /**
  * A comic made through the UI; with `times`, its first panel gets an image that many
@@ -16,13 +17,15 @@ import { activate } from '../../../../../tests/e2e/keyboard';
 async function comicWithPanelImage(page: Page, times: 0 | 1 | 2 = 1): Promise<Comic> {
 	const comic = await createComicWithoutImages(page);
 	const [panel] = comic.panels;
+	// The mock places every character of the comic in the panel image, so each gets a crop.
+	const each = (count: number) => comic.characters.map(() => count);
 	if (times > 0) {
 		await generatePanelImage(page, comic.id, panel.id);
-		await expect.poll(() => storedCropCounts(page, comic.id, panel.id)).toEqual([1, 1]);
+		await expect.poll(() => storedCropCounts(page, comic.id, panel.id)).toEqual(each(1));
 	}
 	if (times === 2) {
 		await activate(page, page.getByRole('button', { name: m.generateNewImage() }));
-		await expect.poll(() => storedCropCounts(page, comic.id, panel.id)).toEqual([2, 2]);
+		await expect.poll(() => storedCropCounts(page, comic.id, panel.id)).toEqual(each(2));
 	}
 	await gotoHydrated(page, `/comic/${comic.id}`);
 	return storedComic(page, comic.id);
@@ -36,26 +39,20 @@ async function storedCropCounts(page: Page, comicId: string, panelId: string): P
 	);
 }
 
-// Head sizes of each character in the mock panel image (PANEL_IMAGE_DATA), in the comic's order.
+// Head sizes of the first two characters in the mock panel image (PANEL_IMAGE_DATA), in the
+// comic's order; a third character reuses the first position.
 const HEAD_SIZES = [
 	{ index: 0, width: 170, height: 200 },
 	{ index: 1, width: 190, height: 220 },
 ];
 
-/** The comic's character at `index`; the mock comic has two. */
+/** The comic's character at `index`. */
 function characterAt(comic: Comic, index: number) {
 	const character = comic.characters[index];
 	if (!character) {
 		throw new Error(`comic ${comic.id} has no character ${index}`);
 	}
 	return character;
-}
-
-/** A character's `<li>` in the characters list on the comic page. */
-function characterSection(page: Page, name: string): Locator {
-	return page
-		.locator('ul[aria-labelledby="characters"] > li')
-		.filter({ has: page.getByRole('heading', { name, exact: true }) });
 }
 
 const firstPanelTitle = (comic: Comic) => comic.panels[0]?.editorialTitle ?? '';
@@ -71,12 +68,8 @@ const headControl = (page: Page, comic: Comic, name: string): Locator =>
 
 const previewCrop = (name: string) => m.characterPreviewCrop({ name, number: 1 });
 
-function panelEntry(page: Page, comic: Comic, name: string): Locator {
-	return characterSection(page, name)
-		.getByRole('list', { name: m.characterPanels() })
-		.getByRole('listitem')
-		.filter({ hasText: firstPanelTitle(comic) });
-}
+const panelEntry = (page: Page, comic: Comic, name: string): Locator =>
+	characterPanelEntries(page, name).filter({ hasText: firstPanelTitle(comic) });
 
 test.describe('character gallery', () => {
 	test(
