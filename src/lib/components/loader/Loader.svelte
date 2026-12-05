@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import NotifyWhenDone from '#lib/components/notifyWhenDone/NotifyWhenDone.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { globalLoading } from '#lib/utils/states/loading.svelte.ts';
 
@@ -23,6 +24,9 @@
 		<section aria-labelledby={labelId}>
 			<progress aria-labelledby={labelId}></progress>
 			<span>{m.elapsedSeconds({ seconds: globalLoading.elapsedSeconds })}</span>
+			{#if globalLoading.notifiable}
+				<NotifyWhenDone />
+			{/if}
 		</section>
 	{/if}
 </div>

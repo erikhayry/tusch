@@ -1,8 +1,8 @@
 # Review lessons
 
 Things human reviewers asked for on pipeline PRs that the reviewer agent
-missed. `/reviewer` checks every entry; `/tech-lead reconcile` adds entries after
-a merge (see `.claude/skills/tech-lead/SKILL.md`).
+missed. `/peppeli:reviewer` checks every entry; `/peppeli:tech-lead reconcile`
+adds entries after a merge.
 
 - One line per lesson: what to check, then the source PR, e.g.
   `- Crop previews use the character's own entry, not index 0 (#107).`

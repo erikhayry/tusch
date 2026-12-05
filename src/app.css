@@ -95,16 +95,25 @@
 
 	/* Content widths per view. Only the default is applied here; each view sets its own. */
 	--width-compact: 45rem;
-	--width-form: 55rem;
-	--width-reader: 60rem;
-	--width-content: 70rem;
-	--width-wide: 77.5rem;
+	--width-reader: 70rem;
+	--width-content: 118.75rem;
 	/* Portrait covers are generated at 1024×1536. A placeholder of the same shape keeps rows aligned. */
 	--cover-aspect-ratio: 2 / 3;
 	--control-min-size: 2.75rem;
+	/* Negative margin that makes a text control's box as tall as --control-min-size while its
+	   line stays one line high (the breadcrumb's links, REQ-323 and REQ-311-2). */
+	--crumb-tap-offset: calc(
+		(var(--control-min-size) - var(--font-size-small) * var(--line-height-base)) / -2
+	);
 	/* Room left below a focused field so the sticky form actions don't cover it (below 48em). */
 	--form-actions-clearance: 6rem;
 	--panel-card-width: 8rem;
+	/* Panel editor (#323): dialogue avatars (narrow, then from 48em), the space the fixed
+	   Prev/Next bar needs below 48em, and the widest single image in the image column. */
+	--avatar-size: 1.5rem;
+	--avatar-size-wide: 1.75rem;
+	--pager-clearance: 4.5rem;
+	--width-panel-image: 20rem;
 	/* Viewer panel: nearly a full screen, so the next panel peeks in below. */
 	--viewer-panel-height: 90dvh;
 	/* The reader (viewer and downloaded file) is a dark stage in both schemes (REQ-044).
@@ -114,6 +123,11 @@
 	--color-reader-text: #f4f4f5;
 	--color-reader-link: #93b4ff;
 	--color-reader-focus: #6b9bff;
+	/* Printed comics (REQ-89-2): white paper and dark text, whatever the screen scheme. */
+	--color-print-background: #ffffff;
+	--color-print-text: #1c1b19;
+	/* Margin of the printed A4 page; the panels' height is relative to what is left (REQ-89-1). */
+	--print-page-margin: 12mm;
 	/* Captions are cream boxes, speech bubbles white; both keep dark text. */
 	--color-caption: #fff8dc;
 	--color-caption-text: #1c1c1f;
@@ -181,6 +195,59 @@
 
 :root:has(.reader) :focus-visible {
 	outline-color: var(--color-reader-focus);
+}
+
+/* Printed (REQ-89): the viewer and the downloaded file both carry `.reader`, so these
+   rules serve both. The screen-only chrome is hidden in the viewer's own styles. */
+@media print {
+	@page {
+		size: A4 portrait;
+		margin: var(--print-page-margin);
+	}
+
+	:root:has(.reader) {
+		/* Paper is light: native controls and scrollbars must not render dark. */
+		color-scheme: light;
+		background: var(--color-print-background);
+		color: var(--color-print-text);
+		/* Keeps the caption and speech boxes' colours when the browser's "background graphics"
+		   option is off, which is its default. */
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	/* The cover, then one panel per page; no cover or panel is split (REQ-89-1). */
+	.reader .cover,
+	.reader section {
+		break-inside: avoid;
+	}
+
+	.reader section {
+		break-before: page;
+	}
+
+	/* Fits the page: the cover is as tall as a viewer panel, not its 2:3 height. */
+	.reader .cover {
+		block-size: var(--viewer-panel-height);
+	}
+
+	.reader .cover picture,
+	.reader .cover img,
+	.reader .cover .cover-frame {
+		block-size: 100%;
+	}
+
+	.reader .cover img {
+		object-fit: cover;
+	}
+
+	/* Placeholders print as outlined frames with no fill (REQ-89-2, REQ-87-4). The
+	   selectors are longer than the viewer's tone-N rules, which they must beat. */
+	.reader .cover .cover-frame,
+	.reader .picture .frame {
+		background: transparent;
+		border: var(--border-width-thick) solid var(--color-reader-border);
+	}
 }
 
 /* Semantic baseline (narrow first) */

@@ -10,6 +10,11 @@ export default defineConfig(({ mode }) => {
 	const { SENTRY_AUTH_TOKEN } = loadEnv(mode, process.cwd(), 'SENTRY_');
 
 	return {
+		// Node's own clients (the style-swatch script, #316) try `localhost` as IPv4 only and
+		// don't fall back to ::1, which is where Vite binds `localhost` on some machines.
+		// 127.0.0.1 is reachable from every client, so both servers listen there.
+		server: { host: '127.0.0.1' },
+		preview: { host: '127.0.0.1' },
 		plugins: [
 			sentrySvelteKit({
 				adapter: 'vercel',
@@ -24,6 +29,9 @@ export default defineConfig(({ mode }) => {
 						filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				},
 				adapter: adapter(),
+				// The offline shell (the cached `/`) is served for every URL, so its asset
+				// links must be root-relative: relative ones resolve against `/comic/<id>`.
+				paths: { relative: false },
 			}),
 
 			paraglideVitePlugin({

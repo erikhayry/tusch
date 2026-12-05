@@ -1,6 +1,13 @@
 {
 	"$schema": "https://unpkg.com/knip@5/schema.json",
-	"entry": ["scripts/*.mjs", "src/env.ts"],
+	"entry": [
+		"scripts/*.mjs",
+		"src/env.ts",
+		"src/tests/e2e/bdd.ts",
+		"src/tests/e2e/steps/**/*.ts",
+		"src/routes/**/test/steps/**/*.ts",
+		"src/tests/e2e/explore/spec.ts"
+	],
 	"ignoreExportsUsedInFile": true,
 	"ignoreDependencies": ["@lhci/cli"],
 	"ignore": ["tsconfig.json"]

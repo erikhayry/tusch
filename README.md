@@ -50,6 +50,8 @@ stores nothing on the server. Send your OpenAI key on every request:
 ```http
 POST /api/generate/comic
 Authorization: Bearer <OpenAI key>
+X-OpenAI-Text-Model: <model id>
+X-OpenAI-Image-Model: <model id>
 Content-Type: application/json
 
 { "story": "A lighthouse keeper discovers that the fog carries messages.", "style": "anime" }
@@ -61,5 +63,5 @@ Content-Type: application/json
 - `POST /api/generate/panel-image`
 
 The key is read only from the `Authorization` header; cookies and a server key are
-never used. Failures are JSON `{ code, message }` (plus `fieldErrors` for invalid
+never used. Both model headers are required on every endpoint. Failures are JSON `{ code, message }` (plus `fieldErrors` for invalid
 input), with the same codes and statuses as the app's forms.

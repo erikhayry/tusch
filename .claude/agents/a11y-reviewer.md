@@ -1,6 +1,6 @@
 ---
 name: a11y-reviewer
-description: Accessibility expert. Reviews a branch's UI changes (Svelte components, CSS, messages) against WCAG 2.2 AA and this app's conventions, and reports findings by severity. Read-only. Used by /reviewer for UI diffs; also ask for it directly ("use the a11y-reviewer on this branch").
+description: Accessibility expert. Reviews a branch's UI changes (Svelte components, CSS, messages) against WCAG 2.2 AA and this app's conventions, and reports findings by severity. Read-only. Used by /peppeli:reviewer for UI diffs; also ask for it directly ("use the a11y-reviewer on this branch").
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -13,7 +13,7 @@ comment on GitHub: you return a report to whoever called you.
 ## Scope
 
 Get the change with `git diff origin/main...HEAD` (one plain command; see
-"Running commands" in `docs/rules/agents.md`). Review the changed `.svelte`
+"Running commands" in peppeli's protocol). Review the changed `.svelte`
 files, CSS and `messages/*.json`, and the components they render. Ignore code
 the change doesn't touch, unless the change breaks it (e.g. moves focus away
 from it).

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Checks that every `container:` in the workflows (ci.yml, agents.yml, screenshots.yml) uses the Playwright image
-# whose tag matches the @playwright/test version locked in pnpm-lock.yaml (issue #243).
-# update-screenshots.sh renders baselines in place inside the agents.yml container, so
-# a drifted tag would render them with a different browser build than CI uses.
+# Checks that every `container:` in the workflows (ci.yml), and `container` in
+# peppeli.config.json (the image of peppeli's agent and regenerate jobs), use the
+# Playwright image whose tag matches the @playwright/test version locked in
+# pnpm-lock.yaml (issue #243). update-screenshots.sh renders baselines in place
+# inside the agent job's container, so a drifted tag would render them with a
+# different browser build than CI uses.
 # The lockfile is the reference, not package.json, whose range (^1.60.0) doesn't pin a version.
 #
 # Usage: scripts/check-container-tags.sh [root]   (root defaults to the repo)
@@ -27,16 +29,23 @@ if [[ ${#locked[@]} -ne 1 ]]; then
 fi
 version=${locked[0]}
 
-# ci.yml and agents.yml must run in the image; any other workflow that names a
-# container (screenshots.yml regenerates baselines too) must use the same tag.
-for name in ci.yml agents.yml; do
-	file=$root/.github/workflows/$name
-	if [[ ! -f $file ]]; then
-		problem "$name is missing at $file"
-	elif ! grep -q 'container:' "$file"; then
-		problem "$name has no container: line; expected mcr.microsoft.com/playwright:v$version-noble"
-	fi
-done
+expected=mcr.microsoft.com/playwright:v$version-noble
+
+# ci.yml must run in the image; any other workflow that names a container must use
+# the same tag.
+file=$root/.github/workflows/ci.yml
+if [[ ! -f $file ]]; then
+	problem "ci.yml is missing at $file"
+elif ! grep -q 'container:' "$file"; then
+	problem "ci.yml has no container: line; expected $expected"
+fi
+
+# peppeli's agent and regenerate jobs run in `container` from peppeli.config.json.
+config=$root/peppeli.config.json
+image=$(node -e 'try { console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).container ?? "") } catch { console.log("") }' "$config")
+if [[ $image != "$expected" ]]; then
+	problem "peppeli.config.json container is ${image:-missing}, expected $expected to match @playwright/test $version in pnpm-lock.yaml"
+fi
 
 for file in "$root"/.github/workflows/*.yml; do
 	[[ -f $file ]] || continue

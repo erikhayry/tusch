@@ -13,7 +13,10 @@
 			panels={data.panels}
 			current={{ panel: data.panel, index: data.index }}
 			comicId={data.comicId}
+			comicTitle={data.comicTitle}
 			style={data.style}
+			customStyle={data.customStyle}
+			comicInstructions={data.comicInstructions}
 			characters={data.characters}
 		/>
 	</Page>

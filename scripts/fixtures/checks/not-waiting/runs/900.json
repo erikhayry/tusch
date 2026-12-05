@@ -1,1 +1,0 @@
-{ "jobs": [{ "name": "test", "steps": [{ "name": "Typecheck", "conclusion": "success" }, { "name": "E2E tests", "conclusion": "failure" }] }] }

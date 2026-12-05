@@ -1,5 +1,9 @@
 # Agent Workflow Plan
 
+> The pipeline this plan built now lives in [peppeli](https://github.com/erikhayry/peppeli)
+> (#366): its skills, workflows and scripts are there, and Tusch calls them. Kept as
+> background; where it names `.claude/skills/` or `scripts/`, read peppeli.
+
 | Metadata | Value                                                                                                           |
 | -------- | --------------------------------------------------------------------------------------------------------------- |
 | Status   | Proposed                                                                                                        |

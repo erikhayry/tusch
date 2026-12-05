@@ -18,11 +18,16 @@ import type { Comic } from '#lib/types/index.ts';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import type { z } from 'zod';
-import { INVALID_TEXT, NO_IMAGE } from '../../../../tests/e2e/aiFailures';
+import { INVALID_TEXT, NO_IMAGE, NO_PANELS } from '../../../../tests/e2e/aiFailures';
 
 const API_KEY = 'sk-test-generation-api-key';
 const STORY = 'A lighthouse keeper discovers that the fog carries messages from the sea.';
 const bearer = { authorization: `Bearer ${API_KEY}` };
+const TEXT_MODEL_HEADER = 'x-openai-text-model';
+const IMAGE_MODEL_HEADER = 'x-openai-image-model';
+const models = { [TEXT_MODEL_HEADER]: 'text-model', [IMAGE_MODEL_HEADER]: 'image-model' };
+/** What a script sends with every request: its key and its two models. */
+const credentials = { ...bearer, ...models };
 
 type Endpoint = 'comic' | 'cover-image' | 'panel' | 'panel-image';
 
@@ -30,7 +35,7 @@ const post = (
 	request: APIRequestContext,
 	endpoint: Endpoint,
 	data: unknown,
-	headers: Record<string, string> = bearer,
+	headers: Record<string, string> = credentials,
 ) => request.post(`/api/generate/${endpoint}`, { data, headers });
 
 /** A comic made the way a script would: through the API, not a bundled example. */
@@ -131,6 +136,57 @@ test.describe('generation API', () => {
 		}
 	});
 
+	test.describe('models', () => {
+		// The key would fail the AI request with 401, so a 400 shows that none was made.
+		const unusedKey = { authorization: `Bearer ${API_KEY}-mock-error:auth` };
+		const MISSING_MODEL_CASES: { name: string; headers: Record<string, string> }[] = [
+			{ name: 'no models', headers: {} },
+			{ name: 'no text model', headers: { [IMAGE_MODEL_HEADER]: 'image-model' } },
+			{ name: 'no image model', headers: { [TEXT_MODEL_HEADER]: 'text-model' } },
+		];
+
+		for (const endpoint of ENDPOINTS) {
+			for (const { name, headers } of MISSING_MODEL_CASES) {
+				test(
+					`/api/generate/${endpoint} rejects a request with ${name}`,
+					{ tag: ['@REQ-358-1', '@REQ-71-3'] },
+					async ({ request }) => {
+						const comic = await generateComic(request);
+						const response = await post(request, endpoint, bodiesFor(comic)[endpoint], {
+							...unusedKey,
+							...headers,
+						});
+						const body = await expectJsonFailure(response, 400, 'invalid_input');
+						expect(body.message).toContain('X-OpenAI-Text-Model');
+					},
+				);
+			}
+		}
+
+		// The mock fails a request whose model carries a marker, so a 429 shows the model arrived.
+		const FORWARDED_MODELS: { header: string; endpoints: Endpoint[] }[] = [
+			{ header: TEXT_MODEL_HEADER, endpoints: ENDPOINTS },
+			{ header: IMAGE_MODEL_HEADER, endpoints: ['cover-image', 'panel-image'] },
+		];
+
+		for (const { header, endpoints } of FORWARDED_MODELS) {
+			for (const endpoint of endpoints) {
+				test(
+					`/api/generate/${endpoint} sends the ${header} model to the AI`,
+					{ tag: ['@REQ-358-1'] },
+					async ({ request }) => {
+						const comic = await generateComic(request);
+						const response = await post(request, endpoint, bodiesFor(comic)[endpoint], {
+							...credentials,
+							[header]: 'mock-error:rate-limit',
+						});
+						await expectJsonFailure(response, 429, 'rate_limited');
+					},
+				);
+			}
+		}
+	});
+
 	test.describe('provider failures', () => {
 		// Creating a comic only sends the story to the text model, so `no-image` must reach an
 		// image request: the cover endpoint, with the marker in the instructions.
@@ -193,6 +249,15 @@ test.describe('generation API', () => {
 				},
 			);
 		}
+
+		test(
+			'a comic response with no panels returns JSON 502 invalid_ai_response',
+			{ tag: ['@REQ-373-1'] },
+			async ({ request }) => {
+				const response = await post(request, 'comic', storyBody(NO_PANELS));
+				await expectJsonFailure(response, 502, 'invalid_ai_response');
+			},
+		);
 	});
 
 	test.describe('invalid input', () => {
@@ -213,7 +278,7 @@ test.describe('generation API', () => {
 		for (const { name, data, fieldErrors } of INVALID_BODIES) {
 			test(`rejects ${name} with 400`, { tag: ['@REQ-71-3'] }, async ({ request }) => {
 				const response = await request.post('/api/generate/comic', {
-					headers: { ...bearer, 'content-type': 'application/json' },
+					headers: { ...credentials, 'content-type': 'application/json' },
 					data,
 				});
 				const body = await expectJsonFailure(response, 400, 'invalid_input');
@@ -222,5 +287,37 @@ test.describe('generation API', () => {
 				}
 			});
 		}
+	});
+
+	test.describe('custom style', () => {
+		const CUSTOM_BODY = { story: STORY, style: 'custom', panelCount: PANEL_COUNT_DEFAULT };
+
+		test(
+			'rejects a description under 10 characters after trimming with 400',
+			{ tag: ['@REQ-343-1', '@REQ-97-2'] },
+			async ({ request }) => {
+				const response = await post(request, 'comic', {
+					...CUSTOM_BODY,
+					customStyle: '123456789   ',
+				});
+				await expectJsonFailure(response, 400, 'invalid_input');
+			},
+		);
+
+		test(
+			'returns the trimmed description on the comic',
+			{ tag: ['@REQ-343-1'] },
+			async ({ request }) => {
+				const customStyle = 'Soft watercolour washes';
+				const response = await post(request, 'comic', {
+					...CUSTOM_BODY,
+					customStyle: `  ${customStyle}  `,
+				});
+				expect(response.status()).toBe(200);
+				expect(CreateComicResultSchema.parse(await response.json()).comic.customStyle).toBe(
+					customStyle,
+				);
+			},
+		);
 	});
 });

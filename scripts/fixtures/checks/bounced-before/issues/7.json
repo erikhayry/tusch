@@ -1,4 +1,0 @@
-{
-	"labels": [{ "name": "status:needs-human" }],
-	"comments": [{ "body": "### Pipeline: CI failed (round 1 of 2)\n\n<!-- bounced:abc5 -->" }]
-}

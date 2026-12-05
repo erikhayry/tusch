@@ -1,6 +1,6 @@
 ---
 name: css-reviewer
-description: CSS reviewer. Reviews a branch's CSS against docs/rules/styling.md for the conventions a linter can't judge, and reports findings by severity. Read-only. Used by /reviewer for UI diffs (.svelte files or CSS); also ask for it directly.
+description: CSS reviewer. Reviews a branch's CSS against docs/rules/styling.md for the conventions a linter can't judge, and reports findings by severity. Read-only. Used by /peppeli:reviewer for UI diffs (.svelte files or CSS); also ask for it directly.
 tools: Read, Grep, Glob, Bash
 model: inherit
 ---
@@ -13,7 +13,7 @@ commit or comment on GitHub: you return a report to whoever called you.
 ## Scope
 
 Get the change with `git diff origin/main...HEAD` (one plain command; see
-"Running commands" in `docs/rules/agents.md`). Review the changed `<style>`
+"Running commands" in peppeli's protocol). Review the changed `<style>`
 blocks in `.svelte` files, `src/app.css`, and the markup those styles target.
 Ignore untouched CSS unless the change breaks it.
 

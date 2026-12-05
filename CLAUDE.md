@@ -19,17 +19,23 @@ when a convention changes):
 
 ## Agent pipeline
 
-Role skills live in `.claude/skills/` (`/plan`, `/test`, `/develop`, `/reviewer`,
-`/triage`, `/tech-lead`, and `/automate`, which runs after the weekly audit). They
-follow `docs/rules/agents.md` (labels, branches, comments, blocking) and `docs/agent-workflow-plan.md`.
-On GitHub, `agents.yml` runs them and `pipeline.yml` does the upkeep that needs no
-AI (`docs/rules/workflow.md`, "Running the pipeline on GitHub"). Subagents live in
-`.claude/agents/`: `a11y-reviewer` (accessibility review; `/reviewer` applies it to
-UI diffs), `css-reviewer` (styling conventions; `/reviewer` applies it to UI diffs),
-`ux-reviewer` (flow, states, copy; advisory, `/reviewer` applies it to UI diffs),
-`db-expert` (local storage, schemas and OPFS; `/reviewer` applies it to storage
-diffs) and `pipeline-expert` (pipeline changes and token savings; `/reviewer` applies it to
-pipeline diffs). Models per role: `docs/rules/agents.md`, "Models".
+The label-driven agent pipeline comes from [peppeli](https://github.com/erikhayry/peppeli) v2
+(a dev dependency, a Claude Code plugin and shared workflows). The human approves
+BDD scenarios before tests are written; an approver App merges clean PRs, and the
+human sees a PR only when it needs them (`docs/rules/workflow.md`, "Where you come
+in"). Its role skills are
+`/peppeli:plan`, `/peppeli:test`, `/peppeli:develop`, `/peppeli:reviewer`,
+`/peppeli:triage`, `/peppeli:tech-lead` and `/peppeli:automate`; they follow peppeli's
+protocol (`plugin/protocol.md` there), Tusch's commands and settings in
+`peppeli.config.json`, every file in `docs/rules/`, and Tusch's own steps per role
+in `docs/rules/pipeline.md`. On GitHub, `agents.yml`, `pipeline.yml` and
+`regenerate.yml` call peppeli's workflows (`docs/rules/workflow.md`, "Running the
+pipeline on GitHub"). A change to the pipeline itself is made in peppeli.
+
+Tusch's own subagents live in `.claude/agents/`: `a11y-reviewer` (accessibility),
+`css-reviewer` (styling conventions), `ux-reviewer` (flow, states, copy; advisory)
+and `db-expert` (local storage, schemas and OPFS). `docs/rules/pipeline.md` says
+when the reviewer applies each one. peppeli brings `pipeline-expert`.
 
 ## Commands
 
@@ -41,8 +47,9 @@ pipeline diffs). Models per role: `docs/rules/agents.md`, "Models".
 | Lint / format   | `pnpm run lint` / `pnpm run format` |
 | Lint CSS only   | `pnpm run lint:css`                 |
 | E2E (mocked AI) | `pnpm run test:e2e`                 |
+| One test        | `pnpm run test:one "<title>"`       |
 
 ## Plans
 
-- `docs/agent-workflow-plan.md`: the agent pipeline (labels, roles); work packages AW0–AW13.
+- `docs/agent-workflow-plan.md`: how the agent pipeline was built (work packages AW0–AW13); it now lives in peppeli.
 - `docs/data-flow-refactor-plan.md`: the completed refactor; background for the module boundaries.

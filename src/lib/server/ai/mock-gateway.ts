@@ -10,6 +10,7 @@ import {
 	CURRENT_BOXES_PREFIX,
 	PANEL_COUNT_PREFIX,
 } from '#lib/utils/ai/utils/messages.ts';
+import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
 import { IMAGE_SIZE } from '#lib/utils/ai/utils/settings.ts';
 import {
 	CANNED_COMIC_TITLE,
@@ -53,6 +54,8 @@ const INVALID_TEXT = 'mock-error:invalid-text';
 const EMPTY_TITLE = 'mock-error:empty-title';
 /** A create-comic request answered with no characters (REQ-236-2, REQ-297-1). */
 const NO_CHARACTERS = 'mock-error:no-characters';
+/** A create-comic request answered with no panels (REQ-373-1). */
+const NO_PANELS = 'mock-error:no-panels';
 /** A crop fix answered with boxes outside the image (REQ-219-4). Read from the API key too. */
 const INVALID_CROP = 'mock-error:invalid-crop';
 /**
@@ -161,6 +164,8 @@ function fixCropResponse(messages: string[]): OpenAiOutput {
 
 const mockAiGateway: AiGateway = {
 	text: async ({ schemaName, messages }) => {
+		// Build the format as the real gateway does: it throws for a schema OpenAI's strict mode rejects (REQ-349-1).
+		getSchemaAsTextFormat(schemaName);
 		failIfRequested(messages);
 		if (messages.join('\n').includes(INVALID_TEXT)) {
 			return INVALID_TEXT_RESPONSE;
@@ -168,7 +173,10 @@ const mockAiGateway: AiGateway = {
 		if (schemaName === SchemaName.enum.initComic) {
 			const title = messages.join('\n').includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE;
 			const withCharacters = !messages.join('\n').includes(NO_CHARACTERS);
-			return createComicResponse(title, requestedPanelCount(messages), withCharacters);
+			const panelCount = messages.join('\n').includes(NO_PANELS)
+				? 0
+				: requestedPanelCount(messages);
+			return createComicResponse(title, panelCount, withCharacters);
 		}
 		return createPanelResponse();
 	},
@@ -191,15 +199,19 @@ const mockAiGateway: AiGateway = {
 };
 
 /** Canned provider responses for Playwright runs (`PLAYWRIGHT_TEST=true`). */
-export function createMockAiGateway({ apiKey }: AiCredentials = {}): AiGateway {
+export function createMockAiGateway({
+	apiKey,
+	textModel = '',
+	imageModel = '',
+}: AiCredentials = {}): AiGateway {
 	// One gateway per request (`getAiGateway`), so this counts one request's image calls.
 	let imageCalls = 0;
 
 	return {
 		...mockAiGateway,
 		text: async (request) => {
-			// The API key is part of the scope too, as documented in testing.md.
-			const scope = [apiKey ?? '', ...request.messages];
+			// The API key and the model are part of the scope too, as documented in testing.md.
+			const scope = [apiKey ?? '', textModel, ...request.messages];
 			failIfRequested(scope);
 			if (request.schemaName === SchemaName.enum.fixCharacterCrop) {
 				return fixCropResponse(scope);
@@ -207,8 +219,10 @@ export function createMockAiGateway({ apiKey }: AiCredentials = {}): AiGateway {
 			return mockAiGateway.text(request);
 		},
 		image: async (request) => {
-			failIfRequested(request.messages);
-			const text = request.messages.join('\n');
+			// An image request is made by the text model with the image model as its tool.
+			failIfRequested([textModel, imageModel, ...request.messages]);
+			// The key counts for the no-image markers too: a script has no user text to put them in (#316).
+			const text = [apiKey ?? '', ...request.messages].join('\n');
 			const isFirstCall = imageCalls === 0;
 			imageCalls += 1;
 			const withoutVariant = NO_VARIANT_IMAGE.some(

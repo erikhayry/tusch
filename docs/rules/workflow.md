@@ -2,101 +2,80 @@
 
 ## Issues and labels
 
-- Work is tracked in GitHub issues. Labels are defined in `.github/labels.yml`
-  (sync: `scripts/sync-labels.sh`).
+- Work is tracked in GitHub issues. The labels come from peppeli
+  (`pnpm exec peppeli sync-labels` creates or updates them).
 - `status:*` is the pipeline state; an issue has exactly one. Only pick up an
   issue whose label matches your role, and finish by swapping it to the next
-  state (see `docs/agent-workflow-plan.md`, §3 and §4).
+  state (peppeli's protocol, "State").
 - If you can't finish (ambiguous requirement, repeated failures, turn/time cap),
   set `status:blocked` and comment **why** and what a human must decide.
 - `type:bug` work starts with an E2E test that reproduces the bug.
 
+## Where you come in
+
+1. **Questions:** the planner asks numbered questions; option `a` is always its
+   recommendation. Reply `1a 2b 3: <text>`.
+2. **Scenarios:** it writes Given/When/Then scenarios. Add `status:approved`,
+   or comment what to change. Nothing is built before you approve.
+3. **The PR** only when it needs you: the approver (`pikku-matti`, a GitHub App)
+   approves a clean PR and turns on auto-merge. You get `status:needs-human` and
+   a comment saying why when the reviewer left notes, SonarCloud found new
+   issues, a screenshot baseline changed, workflow files changed, or another
+   check failed. After you comment on a PR, it comes back to you.
+
+A change to an approved scenario's meaning comes back to you as
+`status:needs-approval`. Every comment that needs you mentions `@erikhayry`
+(`notify` in `peppeli.config.json`), so GitHub notifies you.
+
 ## Running the pipeline on GitHub
 
-Each workflow has one job to do:
+The pipeline comes from [peppeli](https://github.com/erikhayry/peppeli). Tusch keeps
+three short workflows that call peppeli's at `@v2`, so a change there reaches Tusch
+when the tag moves, with no commit here:
 
-| Workflow          | Does                                                                   |
-| ----------------- | ---------------------------------------------------------------------- |
-| `ci.yml`          | The one required check, `test` (see "CI")                              |
-| `agents.yml`      | Runs a role skill when a label, comment or merge asks for one          |
-| `pipeline.yml`    | Upkeep with no AI: scripts that keep PRs mergeable and `main` green    |
-| `screenshots.yml` | Started by `pipeline.yml`: renders one PR's screenshot baselines again |
-| `claude.yml`      | Ad-hoc `@claude` mentions; not part of the pipeline                    |
+| Workflow         | Does                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `ci.yml`         | The one required check, `test` (see "CI"); Tusch's own                                |
+| `agents.yml`     | Runs a role skill when a label, comment or merge asks for one                         |
+| `pipeline.yml`   | Upkeep with no AI: keeps pipeline PRs mergeable, `main` green, and approves clean PRs |
+| `regenerate.yml` | Started by `pipeline.yml`: renders one PR's screenshot baselines again                |
+| `claude.yml`     | Ad-hoc `@claude` mentions; not part of the pipeline; Tusch's own                      |
 
-`agents.yml` runs the role skills:
+What starts which role, and what the upkeep does, is in peppeli's
+`docs/upkeep.md`. Tusch's settings for both (commands, setup, the Playwright
+container, the Svelte plugin, merge rules, SonarCloud) are in
+`peppeli.config.json`; agents never change it, and the workflows read it from
+`main` only. Tusch's own steps per role are in `pipeline.md`.
 
-| You do                                                                     | Runs                                                                               |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Add `status:idea` to an issue, or answer the planner's questions there     | `/plan <n>`                                                                        |
-| Add `type:bug` to an issue that has no `status:*` label yet                | `/plan <n>` (the workflow adds `status:idea` first)                                |
-| Add `status:needs-tests` (or a skill hands off to it)                      | `/test <n>` → `/develop` → `/reviewer`, each started by the previous stage's label |
-| Comment or review on a pipeline PR while the issue is `status:needs-human` | `/triage <n>`                                                                      |
-| Merge a pipeline PR (branch `issue-<n>-…`)                                 | `/tech-lead reconcile <pr>`                                                        |
-| Nothing: Mondays 06:00 UTC, or dispatch `agents.yml` with `audit` ticked   | `/tech-lead audit`, then `/automate` (files token-saving `type:chore` issues)      |
+Specific to Tusch:
 
-### Pipeline upkeep
-
-`pipeline.yml` runs when `main` moves, when a CI run finishes, when an issue
-closes and every 15 minutes. It only acts on a pipeline PR (branch
-`issue-<n>-…`) whose issue is `status:needs-human`; earlier stages are still
-changing the code.
-
-| When                                             | What happens (script)                                                                                                                                                |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main` moved and the PR is behind it             | `main` is merged into the branch and CI runs again, so what you merge was tested against the `main` it lands on (`sync-branches.sh`, `merge-main.sh`, `start-ci.sh`) |
-| …and both sides added messages or requirements   | Merged per key (`messages/*.json`) or by keeping both sides' lines (`docs/requirements.md`)                                                                          |
-| …and both sides changed a screenshot baseline    | `main`'s image is taken, the baselines are rendered again from the merged code and committed; look at them in the PR's diff                                          |
-| …and anything else conflicts                     | `/develop <n>` merges `main` (`conflict-bounce.sh`; blocked after 2 rounds)                                                                                          |
-| The `test` check fails on the PR's newest commit | `/develop <n>` with the failed steps and tests (`checks-bounce.sh`; blocked after 2 rounds)                                                                          |
-| SonarCloud fails on the PR's newest commit       | `/develop <n>` with the findings (`sonar-bounce.sh`; blocked after 2 rounds)                                                                                         |
-| CI fails on `main`                               | The failed jobs run again once. A second failure opens one `main-broken` issue and starts `/plan` for it; it closes when `main` is green (`main-health.sh`)          |
-| A WIP slot is free                               | The oldest queued issues start (`pipeline-wip.sh`)                                                                                                                   |
-
-- The pipeline's push starts no CI run, and GitHub holds the PR's own run for
-  approval. `start-ci.sh` approves that run; only when none appears does it
-  dispatch `ci.yml`, whose result the PR doesn't count.
-- A commit is sent back once. Moving a blocked issue back to `status:needs-human`
-  without a new commit leaves it with you.
-- While CI runs on the merged branch, the PR's `test` check is pending and the PR
-  can't be merged. Turn on **auto-merge** for the PR instead of waiting: it merges
-  when the check passes, and the next PR is then merged with `main` and tested in
-  turn.
-- The pipeline pushes with `GITHUB_TOKEN`, which may not push workflow files.
-  After `main` changes a file in `.github/workflows/`, the merge into each open
-  branch is yours: the issue gets one comment with the command to run.
-- Pipeline scripts have no E2E layer; each has a check that runs it against
-  fixtures or temporary git repositories (`pnpm run check:agent-fixtures`, a CI
-  step).
-
+- When the pipeline merges `main` into a waiting PR, `messages/*.json` are merged
+  per key and `docs/requirements.md` keeps both sides' lines. If both sides
+  changed a screenshot baseline, `main`'s image is taken and `regenerate.yml`
+  renders the baselines again from the merged code; look at them in the PR's diff.
+- The PR's SonarCloud result counts like CI: a failed quality gate sends the
+  issue back to `/peppeli:develop` with the findings.
 - Only a **human** adding `type:bug` starts the planner. Bugs that agents file as
   follow-ups wait for you to add a `status:*` label. To skip planning for a bug
   with clear reproduction steps, add `status:needs-tests` at the same time (or
   instead): an issue that already has a `status:*` label isn't planned.
-- Bare approvals, bot comments and `@claude` mentions don't start a stage
-  (`@claude` goes to `claude.yml`).
-- One agent runs per issue at a time. A failed or timed-out run sets
-  `status:blocked` and links the run.
-- **WIP limit: five issues in progress** (open and labelled `needs-tests`,
-  `needs-dev`, `needs-review` or `needs-human`; #183 raised it from two). A sixth
-  `status:needs-tests` issue gets the `queued` label and a comment instead of a
-  `/test` run. When an issue is merged or closed (and every 15 minutes, which also
-  catches a blocked one), the oldest queued issues start, one per free slot. `scripts/pipeline-wip.sh`
-  holds the rule and the number (`limit`, default 5, `WIP_LIMIT` overrides it);
-  local runs ignore it.
-- To take over by hand, run the same skill locally (`/develop 42`) or move the label yourself.
-- **Bookkeeping:** every agent run on GitHub appends a row (skill, model,
-  turns, tokens, estimated cost, run link) to `costs.csv` on the `bookkeeping`
-  branch and updates one "Cost so far" comment on the issue. The cost is an
-  API-price estimate, not the subscription bill. `scripts/costs.mjs` reads the
-  rows and totals them; the weekly audit copies them to `docs/costs.csv`.
-  Local runs aren't recorded.
-- **Trust:** `trust.csv` on the same branch measures how far to trust the
-  agents (#181). A `/plan` run that classifies the human's answers adds a `plan`
-  row (asked, accepted, changed), and a merged pipeline PR adds a `pr` row
-  (review comments, changes requested, `/triage` rounds, `clean`). Bots don't
-  count. `scripts/trust.mjs` writes the rows and summarises them; the weekly
-  audit copies the file to `docs/trust.csv` and `docs/trust.md` and reports a
-  "Trust" section. It only measures; it never changes what the agents do.
+- **WIP limit: five issues in progress** (#183; `wipLimit` in the config). A
+  sixth approved issue gets the `queued` label and starts when a slot frees up.
+  Scenarios waiting for your approval take no slot.
+- **Approver:** the App's id and key are the secrets `APPROVER_CLIENT_ID` and
+  `APPROVER_PRIVATE_KEY`; `approve` in the config names its bot and the files
+  that always need you (screenshot baselines). `main` requires one approval and
+  dismisses stale approvals, so a push after approval needs a new one. Your own
+  non-pipeline PRs need an approval too; merge them as admin (bypass).
+- To take over by hand, run the same skill locally (`/peppeli:develop 42`) or move
+  the label yourself.
+- **Bookkeeping:** every agent run on GitHub appends a row to `costs.csv` on the
+  `bookkeeping` branch and updates one "Cost so far" comment on the issue (an
+  API-price estimate, not the subscription bill). `trust.csv` there measures how
+  far to trust the agents (#181). The weekly audit copies both to `docs/`
+  (`docs/costs.md`, `docs/trust.md`). Local runs aren't recorded.
+- **A change to the pipeline itself** (a skill, a workflow, a script) is a PR in
+  peppeli, not here (peppeli's `docs/releasing.md`).
 
 ## Branches and PRs
 
@@ -120,16 +99,16 @@ changing the code.
 `ci.yml` has one job, `test`, the only required check: typecheck, lint, the
 requirements ledger, changelog entries, knip, the pipeline script checks and E2E.
 It also fails when a commit by an agent changes `.github/` or `.claude/`
-(`scripts/check-agent-commits.sh`).
+(`pnpm exec peppeli check-agent-commits`, which also covers `peppeli.config.json`).
 
 - **Light scope:** when a change touches only `docs/`, `changelog/`, `.claude/`
-  or top-level `*.md` files, the E2E suite is skipped (`scripts/ci-scope.sh`);
+  or top-level `*.md` files, the E2E suite is skipped (`pnpm exec peppeli ci-scope`);
   the static checks still run. Nothing the app is built from changed, so a slow
   or flaky test can't hold up a docs PR.
 - Runs on `main` are never cancelled: every merge gets its own result. On a
   branch, a newer run replaces the older one.
 - A failed run lists the failed tests on its summary page
-  (`scripts/ci-failures.mjs`).
+  (`pnpm exec peppeli ci-failures`).
 - Don't fix CI by making a check weaker or by retrying. A flaky test is a bug:
   file it.
 
@@ -172,10 +151,15 @@ Dependabot (`.github/dependabot.yml`) opens grouped weekly PRs for npm
 packages and GitHub Actions. They go through CI like any PR; the agents ignore
 them (bot sender). `@playwright/test` is excluded: bump it by hand together
 with the CI container tag and the screenshot baselines. Bump the `container:`
-tag in `ci.yml`, `agents.yml` and `screenshots.yml`; until all match the locked version,
+tag in `ci.yml` and `container` in `peppeli.config.json`; until both match the locked version,
 `pnpm run check:agent-fixtures` fails (`scripts/check-container-tags.sh`).
-Changing those workflow files is a human step (see `agents.md`, "Workflow and
-agent files").
+Changing those files is a human step (peppeli's protocol, "Workflow and agent
+files").
+
+`peppeli` itself is a git dependency on its `v1` tag
+(`github:erikhayry/peppeli#v1`). The lockfile pins a commit, so the CLI only
+changes here when you run `pnpm update peppeli`; the workflows and the plugin
+follow the tag on their own.
 
 **Cooldown:** pnpm installs only versions published at least 7 days ago
 (`minimumReleaseAge` in `pnpm-workspace.yaml`; `pnpm install --frozen-lockfile`
@@ -196,5 +180,5 @@ Report results honestly in the PR, including skipped or flaky tests.
 ## Docs to keep current
 
 - `docs/data-flow-refactor-plan.md`: done (reference for module boundaries)
-- `docs/agent-workflow-plan.md`: the pipeline being built
+- `docs/agent-workflow-plan.md`: how the pipeline was built; it now lives in peppeli
 - `docs/rules/*`: update in the same PR when a convention changes

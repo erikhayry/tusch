@@ -1,6 +1,8 @@
 import { m } from '#lib/paraglide/messages.js';
+import type { Locale } from '#lib/paraglide/runtime.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { STYLE_CARDS } from '../../../../../../tests/e2e/comicStyles';
 import { activate, tabTo, typeInto } from '../../../../../../tests/e2e/keyboard';
 
 export class CreatePage {
@@ -9,24 +11,50 @@ export class CreatePage {
 	readonly urlInput: Locator;
 	readonly storyInput: Locator;
 	readonly storyCount: Locator;
+	readonly instructionsInput: Locator;
+	readonly instructionsCount: Locator;
+	readonly customStyleInput: Locator;
+	readonly customStyleCount: Locator;
 	readonly panelCountInput: Locator;
 	readonly submitButton: Locator;
 	readonly error: Locator;
 
-	constructor(page: Page) {
+	constructor(page: Page, locale: Locale = 'en') {
 		this.page = page;
 		this.heading = page.getByRole('heading', { name: m.createNewComic(), level: 1 });
 		this.urlInput = page.getByRole('textbox', { name: m.urlToSource() });
-		this.storyInput = page.getByRole('textbox', { name: m.yourStory() });
+		this.storyInput = page.getByRole('textbox', { name: m.yourStory({}, { locale }) });
 		this.storyCount = page.getByText(/^[\d,]+ of 10,000$/);
-		this.panelCountInput = page.getByRole('spinbutton', { name: m.createComicPanelCount() });
-		this.submitButton = page.getByRole('button', { name: m.createComicSubmit() });
+		this.instructionsInput = page.getByRole('textbox', {
+			name: m.createComicInstructionsLabel({}, { locale }),
+			exact: true,
+		});
+		// Both counters read "<n> of 500", so each is found by its own id.
+		this.instructionsCount = page.locator('#create-comic-instructions-count');
+		this.customStyleInput = page.getByRole('textbox', { name: m.customStyleLabel({}, { locale }) });
+		this.customStyleCount = page.locator('#create-comic-custom-style-count');
+		this.panelCountInput = page.getByRole('spinbutton', {
+			name: m.createComicPanelCount({}, { locale }),
+		});
+		this.submitButton = page.getByRole('button', { name: m.createComicSubmit({}, { locale }) });
 		this.error = page.getByTestId('error-test-id');
 	}
 
 	/** The style card's radio, found by its name. */
 	styleRadio(name: string) {
 		return this.page.getByRole('radio', { name });
+	}
+
+	/** Arrow from the default (first) style card to the named one, as a keyboard user does. */
+	async chooseStyle(name: string) {
+		const names = STYLE_CARDS().map((style) => style.name);
+		await tabTo(this.page, this.styleRadio(names[0]));
+		for (let step = 0; step < names.findIndex((candidate) => candidate === name); step++) {
+			await this.page.keyboard.press('ArrowRight');
+		}
+		await expect(this.styleRadio(name)).toBeChecked();
+
+		return this;
 	}
 
 	async fillUrl(url: string) {
@@ -41,6 +69,15 @@ export class CreatePage {
 		await tabTo(this.page, this.storyInput);
 		await this.page.keyboard.press('ControlOrMeta+A');
 		await this.page.keyboard.insertText(story);
+
+		return this;
+	}
+
+	/** Keyboard-driven insert, as for the story. */
+	async typeInstructions(text: string) {
+		await tabTo(this.page, this.instructionsInput);
+		await this.page.keyboard.press('ControlOrMeta+A');
+		await this.page.keyboard.insertText(text);
 
 		return this;
 	}

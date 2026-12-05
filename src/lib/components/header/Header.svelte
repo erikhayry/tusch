@@ -3,11 +3,14 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
 	import { currentPath, languageLinks, localizedHref } from './header-navigation';
+	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
+	import { breadcrumbProps } from '#lib/components/breadcrumb/breadcrumb-props.ts';
 
 	const path = $derived(currentPath(page.url));
 	const onHome = $derived(path === '/');
 	const onSettings = $derived(path === '/settings');
 	const languages = $derived(languageLinks(page.url));
+	const crumbs = $derived(breadcrumbProps(page.route.id, page.data));
 </script>
 
 <header class="header">
@@ -17,9 +20,9 @@
 		<nav class="wide-only" aria-label={m.mainNavigation()}>
 			<ul class="nav-list">
 				<li>
-					<a href={resolve(localizedHref('/'))} aria-current={onHome ? 'page' : undefined}
-						>{m.comics()}</a
-					>
+					<a href={resolve(localizedHref('/'))} aria-current={onHome ? 'page' : undefined}>
+						{m.comics()}
+					</a>
 				</li>
 				<li>
 					<a
@@ -33,9 +36,9 @@
 		</nav>
 
 		{#if onHome}
-			<a class="create wide-only" href={resolve(localizedHref('/comic/create'))}
-				>{m.createNewComic()}</a
-			>
+			<a class="create wide-only" href={resolve(localizedHref('/comic/create'))}>
+				{m.createNewComic()}
+			</a>
 		{/if}
 
 		<nav class="wide-only" aria-label={m.languageNavigation()}>
@@ -78,6 +81,12 @@
 				</svg>
 			</a>
 		</div>
+
+		{#if crumbs}
+			<div class="crumbs">
+				<Breadcrumb {...crumbs} />
+			</div>
+		{/if}
 	</div>
 </header>
 
@@ -103,6 +112,12 @@
 		font-weight: 700;
 		color: var(--color-text);
 		text-decoration: none;
+	}
+
+	/* A second row under the wordmark at every width; the header's flex row wraps after it. */
+	.crumbs {
+		flex: 1 1 100%;
+		min-inline-size: 0;
 	}
 
 	.nav-list {

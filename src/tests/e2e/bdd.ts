@@ -1,0 +1,27 @@
+import type { Comic } from '#lib/types/index.ts';
+import { createBdd, test as base } from 'playwright-bdd';
+
+/** A finished Bombadil run (steps/explore.ts): its exit code, output and trace file. */
+type Exploration = { code: number | null; output: string; trace: string };
+
+/** What one step leaves for the next within a scenario. */
+type Ctx = { comic?: Comic; exploration?: Exploration };
+
+/** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
+export const test = base.extend<{ ctx: Ctx }>({
+	// Playwright reads the fixtures a fixture needs from this pattern; `ctx` needs none.
+	// eslint-disable-next-line no-empty-pattern
+	ctx: async ({}, use) => {
+		await use({});
+	},
+});
+
+export const { Given, When, Then } = createBdd(test);
+
+/** The comic an earlier step made; a step that needs it fails clearly without it. */
+export function comicFrom(ctx: Ctx): Comic {
+	if (!ctx.comic) {
+		throw new Error('No comic yet: start the scenario with "Given I made a comic …"');
+	}
+	return ctx.comic;
+}

@@ -1,4 +1,9 @@
-import { CharachterPositionsSchema, ComicSchema, PanelSchema } from '#lib/types/index.ts';
+import {
+	CharachterPositionsSchema,
+	CharacterSchema,
+	ComicSchema,
+	PanelSchema,
+} from '#lib/types/index.ts';
 import z from 'zod';
 import { ImageSizeSchema } from './utils/settings';
 
@@ -14,10 +19,12 @@ const INITAL_PANEL_SCHEMA = PanelSchema.pick({
 	id: true,
 });
 
+// The model only describes characters; images come from later requests. A character
+// image's optional `previous` field is rejected by OpenAI's strict structured outputs (#349).
 export const InitialComicSchema = z.object({
 	style: ComicSchema.shape.style,
 	title: ComicSchema.shape.title,
-	characters: ComicSchema.shape.characters,
+	characters: z.array(CharacterSchema.omit({ images: true })),
 	panels: z.array(INITAL_PANEL_SCHEMA),
 });
 export type InitialComic = z.infer<typeof InitialComicSchema>;
