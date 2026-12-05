@@ -782,3 +782,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-03,384,develop,384,claude-haiku-5-5,28,54,17390,1669133,77418,0.0409,2249,success,https://github.com/erikhayry/tusch/actions/runs/47056874141
 2026-12-03,384,reviewer,384,claude-sonnet-5-5,11,20,2398,425236,34577,0.2049,776,success,https://github.com/erikhayry/tusch/actions/runs/47062292714
 2026-12-03,,tech-lead,reconcile 403,claude-sonnet-5-5,4,8,627,138812,28746,0.1352,12,success,https://github.com/erikhayry/tusch/actions/runs/47066875809
+2026-12-05,324,reviewer,324,claude-sonnet-5-5,17,32,4274,786606,47390,0.3110,1553,success,https://github.com/erikhayry/tusch/actions/runs/47517832017
