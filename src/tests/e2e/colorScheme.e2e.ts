@@ -36,8 +36,7 @@ test.describe('dark colour scheme', { tag: '@REQ-044' }, () => {
 test.describe('light colour scheme', { tag: '@REQ-044' }, () => {
 	test.use({ colorScheme: 'light' });
 
-	// The viewer is always dark (view.svelte.e2e.ts).
-	for (const name of VIEW_NAMES.filter((name) => name !== 'view')) {
+	for (const name of VIEW_NAMES) {
 		test(`${name} has dark text on a light background`, async ({ page }) => {
 			await openView(page, name);
 			const { background, text } = await rootColors(page);

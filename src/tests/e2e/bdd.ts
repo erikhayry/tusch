@@ -5,7 +5,16 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = { comic?: Comic; exploration?: Exploration };
+type Ctx = {
+	comic?: Comic;
+	exploration?: Exploration;
+	/** Whether each page of "the colour scheme follows my system" was dark in a light, then a dark scheme. */
+	schemes?: { light: boolean; dark: boolean }[];
+	/** Whether the page was dark when the theme menu opened. */
+	darkBefore?: boolean;
+	/** Whether a downloaded file had a "Theme" button. */
+	hasThemeMenu?: boolean;
+};
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
 export const test = base.extend<{ ctx: Ctx }>({

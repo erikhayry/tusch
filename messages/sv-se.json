@@ -232,7 +232,6 @@
 	"instructions": "Ytterligare instruktioner",
 	"includeImage": "Ta med bilden i instruktionerna",
 	"deleteCover": "Ta bort omslag",
-
 	"createComicInstructionsLabel": "Instruktioner",
 	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken.",
 	"comicSettingsInstructions": "Instruktioner",
@@ -241,5 +240,9 @@
 	"editTitle": "Redigera titel",
 	"saveTitle": "Spara titel",
 	"titleLabel": "Titel",
-	"titleRequired": "Ange en titel"
+	"titleRequired": "Ange en titel",
+	"theme": "Tema",
+	"themeSystem": "System",
+	"themeLight": "Ljust",
+	"themeDark": "Mörkt"
 }

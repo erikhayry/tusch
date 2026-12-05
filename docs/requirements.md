@@ -783,13 +783,6 @@ area at a time. Owned by the tech lead.
 
 ## Appearance
 
-### REQ-044 Every view except the viewer follows the OS/browser colour scheme
-
-- Status: active
-- Statement: every view except the viewer (REQ-299-1) follows the colour scheme the OS or browser asks for (`prefers-color-scheme`). With a dark preference it shows light text on a dark background and native controls render dark (`color-scheme`); it updates when the preference changes, without a reload. With a light (or no) preference it shows dark text on a light background. There is no toggle and nothing is stored. The viewer and the downloaded file are always dark (`color-scheme: dark`) in both schemes on screen; printed, they use white paper (REQ-89-2).
-- Why: users with a dark system setting otherwise get a bright white page; the reader is a dark stage by design (#299).
-- Proven by: tagged tests
-
 ### REQ-294-1 Every view has a header with the Tusch wordmark
 
 - Status: active
@@ -814,7 +807,7 @@ area at a time. Owned by the tech lead.
 ### REQ-294-4 The header shows icon links on narrow screens
 
 - Status: active
-- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link and a "Settings" icon link; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links can be reached with Tab and lead to `/comic/create` and `/settings`.
+- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link, a "Settings" icon link and the "Theme" icon button; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links and the button can be reached with Tab; the links lead to `/comic/create` and `/settings`.
 - Why: a full navigation doesn't fit at 320 px, but the two main actions must stay reachable (#294).
 - Proven by: tagged tests
 
@@ -865,7 +858,7 @@ area at a time. Owned by the tech lead.
 ### REQ-299-1 The viewer has its own sticky header
 
 - Status: active
-- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, and a "Download comic" link (`<a download>`). It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em both links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
+- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
 - Why: the reader is a stage of its own; the way out and the download stay in reach on a long comic (#299).
 - Proven by: tagged tests
 

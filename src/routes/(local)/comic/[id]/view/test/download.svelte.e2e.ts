@@ -80,7 +80,7 @@ test(
 );
 
 test(
-	'the downloaded file renders dark when opened in the light scheme',
+	'the downloaded file follows the colour scheme of whoever opens it',
 	{ tag: ['@REQ-044', '@REQ-88-2'] },
 	async ({ page, browser }) => {
 		const comic = await createViewableComic(page);
@@ -89,9 +89,8 @@ test(
 		for (const scheme of ['light', 'dark'] as const) {
 			const offline = await openOffline(browser, html, LANDSCAPE_VIEWPORT, scheme);
 			const { background, text, colorScheme } = await pageColours(offline);
-			expect(colorScheme).toContain('dark');
-			expect(luminance(background)).toBeLessThan(0.1);
-			expect(luminance(text)).toBeGreaterThan(0.5);
+			expect(colorScheme).toContain(scheme);
+			expect(luminance(background) < luminance(text)).toBe(scheme === 'dark');
 			await offline.context().close();
 		}
 	},
