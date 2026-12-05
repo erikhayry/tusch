@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
+import { locales } from '#lib/paraglide/runtime.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { KEY_COPY } from '../../../../tests/e2e/keyCopy';
@@ -69,7 +70,11 @@ export class LandingPage {
 
 	/** Waits for each delete before the next: a press during a pending delete is dropped. */
 	async deleteAllComics() {
-		const deleteButtons = this.page.getByRole('button', { name: /^Delete Comic / });
+		// The library may be open in either language; the names differ only in the prefix.
+		const prefixes = locales.map((locale) => m.deleteComic({ title: '' }, { locale }).trim());
+		const deleteButtons = this.page.getByRole('button', {
+			name: new RegExp(`^(${prefixes.join('|')}) `),
+		});
 		await expect(deleteButtons.first()).toBeVisible();
 
 		for (let remaining = await deleteButtons.count(); remaining > 0; remaining--) {

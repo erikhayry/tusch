@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
+import { baseLocale, getLocaleForUrl } from '#lib/paraglide/runtime.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { EXAMPLES } from '../../../../examples/examples';
 import { comicFrom, Given, Then, When } from '../../../../tests/e2e/bdd';
@@ -11,6 +12,7 @@ import { activate } from '../../../../tests/e2e/keyboard';
 import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
 import { storedComics } from '../../../../tests/e2e/storage';
 import { CreatePage } from '../../comic/create/test/utils/createPage';
+import { HeaderPage } from '../../../../tests/e2e/utils/headerPage';
 import { LandingPage } from '../utils/landingPage';
 
 const MISSING_IMAGE = '/missing-image.svg';
@@ -106,7 +108,18 @@ When('I delete it from my library', async ({ page, ctx }) => {
 });
 
 When('I delete every comic from my library', async ({ page }) => {
-	const landingPage = await new LandingPage(page).goto();
+	const landingPage = new LandingPage(page);
+	// A user who chose another language gets to the library through the header, so it is kept.
+	const { href } = new URL(page.url().startsWith('http') ? page.url() : 'http://x/');
+	const locale = getLocaleForUrl(href);
+	if (page.url().startsWith('http') && locale !== baseLocale) {
+		await activate(
+			page,
+			new HeaderPage(page).mainNav(locale).getByRole('link', { name: m.comics({}, { locale }) }),
+		);
+	} else {
+		await landingPage.goto();
+	}
 	await landingPage.deleteAllComics();
 });
 
