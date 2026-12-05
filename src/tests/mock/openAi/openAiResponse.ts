@@ -235,19 +235,20 @@ const COMIC_DATA: { data: InitialComic } = {
 export const CANNED_COMIC_TITLE = COMIC_DATA.data.title;
 
 /**
- * The create-comic response with the given title and panel count. The canned panels
- * repeat when more are asked for (ids are replaced by the server anyway).
+ * The create-comic response with the given title, panel count and number of the canned
+ * characters. The canned panels repeat when more are asked for (ids are replaced by the
+ * server anyway).
  */
 export function createComicResponse(
 	title: string,
 	panelCount = COMIC_DATA.data.panels.length,
-	withCharacters = true,
+	characterCount = COMIC_DATA.data.characters.length,
 ): OpenAiOutput {
 	const { panels } = COMIC_DATA.data;
 	const data = {
 		...COMIC_DATA.data,
 		title,
-		characters: withCharacters ? COMIC_DATA.data.characters : [],
+		characters: COMIC_DATA.data.characters.slice(0, characterCount),
 		panels: Array.from({ length: panelCount }, (_, index) => panels[index % panels.length]),
 	};
 	return {

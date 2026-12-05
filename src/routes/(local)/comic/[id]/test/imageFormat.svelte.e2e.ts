@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createComic } from '../../../../../tests/e2e/createdComic';
-import { EXAMPLE_COMPLETE } from '../../../../../tests/e2e/examples';
+import { createComic, storedComic } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import {
 	IMAGE_FORMATS,
@@ -10,17 +9,15 @@ import {
 } from '../../../../../tests/e2e/imageFormat';
 
 test(
-	'a created comic and an example default to "Portrait and landscape"',
+	'a comic with no format saved defaults to "Portrait and landscape"',
 	{ tag: '@REQ-103-1' },
 	async ({ page }) => {
 		const comicId = await createComic(page);
+		// Like a comic made before the setting existed, a new one saves no format until one is picked.
+		expect((await storedComic(page, comicId)).imageFormat).toBeUndefined();
 		await gotoHydrated(page, `/comic/${comicId}`);
 
 		await expect(imageFormatSelect(page)).toBeVisible();
-		await expect.poll(() => selectedImageFormat(page)).toBe(IMAGE_FORMATS.both());
-
-		// An existing comic has no format saved.
-		await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
 		await expect.poll(() => selectedImageFormat(page)).toBe(IMAGE_FORMATS.both());
 	},
 );

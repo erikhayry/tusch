@@ -1,7 +1,8 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { EXAMPLE_COMPLETE as EXAMPLE } from '../../../tests/e2e/examples';
-
 const ORIGIN = 'http://localhost:4173';
+// The server never reads the comics (they live in the browser), so any ids address the routes.
+const COMIC_ID = '00000000-0000-4000-8000-0000000000c0';
+const PANEL_ID = '00000000-0000-4000-8000-0000000000a0';
 
 /** POST a form action the way `use:enhance` does and return SvelteKit's result. */
 async function postAction(request: APIRequestContext, path: string, action: string) {
@@ -16,17 +17,17 @@ const ROUTES = [
 	{ path: '/', exposed: ['client', 'byok'], hidden: ['create-comic', 'config'] },
 	{ path: '/comic/create', exposed: ['create-comic'], hidden: ['client', 'create-panel'] },
 	{
-		path: `/comic/${EXAMPLE.id}`,
+		path: `/comic/${COMIC_ID}`,
 		exposed: ['create-cover-image', 'fix-character-crop', 'create-panel', 'client'],
 		hidden: ['create-panel-image', 'config'],
 	},
 	{
-		path: `/comic/${EXAMPLE.id}/${EXAMPLE.panels[0].id}`,
+		path: `/comic/${COMIC_ID}/${PANEL_ID}`,
 		exposed: ['create-panel', 'create-panel-image', 'client'],
 		hidden: ['create-comic', 'create-cover-image', 'fix-character-crop'],
 	},
 	{
-		path: `/comic/${EXAMPLE.id}/view`,
+		path: `/comic/${COMIC_ID}/view`,
 		exposed: [],
 		hidden: ['client', 'create-panel', 'create-cover-image', 'fix-character-crop'],
 	},

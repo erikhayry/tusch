@@ -16,6 +16,7 @@ export class ComicPage {
 	readonly deletePanelButton: Locator;
 	readonly initialCoverImage: Locator;
 	readonly deleteCoverButton: Locator;
+	readonly removeLandscapeCoverButton: Locator;
 	readonly addCoverButton: Locator;
 	readonly newCoverImage: Locator;
 
@@ -33,6 +34,10 @@ export class ComicPage {
 			name: getImageFromOpenAiResponse(CREATE_COVER_IMAGE_RESPONSE).alt,
 		});
 		this.deleteCoverButton = page.getByRole('button', { name: m.deleteCover() });
+		this.removeLandscapeCoverButton = page.getByRole('button', {
+			name: m.removeLandscapeCover(),
+			exact: true,
+		});
 		this.addCoverButton = page.getByRole('button', { name: m.addCover() });
 	}
 

@@ -8,7 +8,11 @@ const ALLOWED = [
 	'src/routes/(local)/test/examples.svelte.e2e.ts', // REQ-004
 	'src/routes/(local)/test/home.svelte.e2e.ts', // REQ-295-1
 	'src/routes/(local)/test/welcome.svelte.e2e.ts', // REQ-234-1/2
-	'src/routes/(local)/test/storage.svelte.e2e.ts', // REQ-026
+	'src/routes/(local)/test/storage.svelte.e2e.ts', // REQ-026, REQ-036's bundled images
+	// Only an example has these shapes, which no comic made through the UI reaches:
+	'src/routes/(local)/comic/[id]/test/examplePreview.svelte.e2e.ts', // REQ-014's crop preview
+	'src/routes/(local)/comic/[id]/view/test/exampleDownload.svelte.e2e.ts', // REQ-88-2's bundled images
+	'src/routes/(local)/comic/[id]/test/steps/title.ts', // REQ-398-6 renames an example comic
 	'src/tests/e2e/examples.ts', // the helper those tests share
 	'src/tests/e2e/createdComic.e2e.ts', // this file names the paths below
 ];

@@ -4,10 +4,9 @@ import { createComic, storedComic } from './createdComic';
 import { localizeHref } from '#lib/paraglide/runtime.js';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
-import { VIEWS } from './views';
+import { openView, type ViewName } from './views';
 
 const EMPTY_TITLE_URL = 'https://example.com/article/mock-error:empty-title';
-const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
 const breadcrumb = (page: Page) => page.getByRole('navigation', { name: m.breadcrumb() });
 
@@ -164,15 +163,15 @@ test.describe('breadcrumb', () => {
 	);
 
 	test.describe('other views', { tag: '@REQ-311-3' }, () => {
-		for (const [name, url] of [
-			['landing', VIEWS.landing],
-			['create', VIEWS.create],
-			['settings', VIEWS.settings],
-			['viewer', VIEWS.view],
-			['not found', `/comic/${MISSING_ID}`],
-		] as const) {
+		for (const [name, view] of [
+			['landing', 'landing'],
+			['create', 'create'],
+			['settings', 'settings'],
+			['viewer', 'view'],
+			['not found', 'not-found'],
+		] as const satisfies readonly (readonly [string, ViewName])[]) {
 			test(`${name} has no breadcrumb`, async ({ page }) => {
-				await gotoHydrated(page, url);
+				await openView(page, view);
 
 				await expect(page.getByRole('banner').first()).toBeVisible();
 				await expect(breadcrumb(page)).toHaveCount(0);

@@ -1,37 +1,45 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
-import { EXAMPLE_COMPLETE } from '../../../../../tests/e2e/examples';
 import { ComicPage } from './utils/comicPage';
 
 test('has expected title', { tag: '@REQ-010' }, async ({ page }) => {
-	const comicPage = await new ComicPage(page, EXAMPLE_COMPLETE).goto();
+	const comicPage = await new ComicPage(page, await createComicWithoutImages(page)).goto();
 
 	await expect(comicPage.heading).toBeVisible();
 });
 
 test('opens panel view', { tag: '@REQ-010' }, async ({ page }) => {
-	const comicPage = await new ComicPage(page, EXAMPLE_COMPLETE).goto();
+	const comic = await createComicWithoutImages(page);
+	const comicPage = await new ComicPage(page, comic).goto();
 
 	await activate(page, comicPage.link);
 
-	await page.waitForURL(`**/comic/${EXAMPLE_COMPLETE.id}/${EXAMPLE_COMPLETE.panels[0].id}`);
+	await page.waitForURL(`**/comic/${comic.id}/${comic.panels[0].id}`);
 });
 
-test('delete cover', { tag: '@REQ-012' }, async ({ page }) => {
-	const comicPage = await new ComicPage(page, EXAMPLE_COMPLETE).goto();
+/** A made comic's cover has both variants; "Delete Cover" is offered for one (REQ-280-1). */
+async function openWithPortraitCover(page: Page) {
+	const comicPage = await new ComicPage(page, await createComicWithoutImages(page)).goto();
+	await activate(page, comicPage.removeLandscapeCoverButton);
+	await expect(comicPage.initialCoverImage).toHaveCount(1);
+	return comicPage;
+}
 
-	await expect(comicPage.initialCoverImage).toBeVisible();
+test('delete cover', { tag: '@REQ-012' }, async ({ page }) => {
+	const comicPage = await openWithPortraitCover(page);
 
 	await activate(page, comicPage.deleteCoverButton);
 
-	await expect(comicPage.initialCoverImage).not.toBeVisible();
+	await expect(comicPage.initialCoverImage).toHaveCount(0);
 });
 
 test('create cover', { tag: '@REQ-011' }, async ({ page }) => {
-	const comicPage = await new ComicPage(page, EXAMPLE_COMPLETE).goto();
+	const comicPage = await openWithPortraitCover(page);
 
 	await activate(page, comicPage.deleteCoverButton);
+	await expect(comicPage.newCoverImage).toHaveCount(0);
 	await activate(page, comicPage.addCoverButton);
 
 	// Both variants of the format are made, so the cover shows two images.
@@ -39,7 +47,7 @@ test('create cover', { tag: '@REQ-011' }, async ({ page }) => {
 });
 
 test('delete panel', { tag: '@REQ-013' }, async ({ page }) => {
-	const comicPage = await new ComicPage(page, EXAMPLE_COMPLETE).goto();
+	const comicPage = await new ComicPage(page, await createComicWithoutImages(page)).goto();
 
 	await expect(comicPage.listItems).toHaveCount(comicPage.initialNumberOfListItems);
 
@@ -49,8 +57,9 @@ test('delete panel', { tag: '@REQ-013' }, async ({ page }) => {
 });
 
 test('shows the stored comic as JSON in the raw view', { tag: '@REQ-027' }, async ({ page }) => {
-	await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}/raw`);
+	const comic = await createComicWithoutImages(page);
+	await gotoHydrated(page, `/comic/${comic.id}/raw`);
 
 	const raw = await page.getByRole('textbox').inputValue();
-	expect(JSON.parse(raw)).toMatchObject({ id: EXAMPLE_COMPLETE.id, title: EXAMPLE_COMPLETE.title });
+	expect(JSON.parse(raw)).toMatchObject({ id: comic.id, title: comic.title });
 });

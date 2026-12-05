@@ -3,10 +3,10 @@ import { SETTINGS_COPY } from './settingsCopy';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { contrastRatio } from './contrast';
-import { EXAMPLE_COMPLETE as EXAMPLE } from './examples';
+import { createComicWithoutImages } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, focusableControls, tabTo, typeInto } from './keyboard';
-import { VIEWS } from './views';
+import { openView, PATHS, VIEW_NAMES } from './views';
 
 /**
  * The visible links, buttons and form controls of the current view, in document order.
@@ -33,9 +33,9 @@ function indicator(control: Locator) {
 }
 
 test.describe('keyboard: every control is reachable with Tab', { tag: '@REQ-037' }, () => {
-	for (const [name, url] of Object.entries(VIEWS)) {
+	for (const name of VIEW_NAMES) {
 		test(name, async ({ page }) => {
-			await gotoHydrated(page, url);
+			await openView(page, name);
 			const controls = await visibleControls(page);
 
 			// Starting at the top of the page, Tab visits each control in document order.
@@ -50,7 +50,7 @@ test.describe('keyboard: every control is reachable with Tab', { tag: '@REQ-037'
 
 test.describe('keyboard: buttons activate with Enter and Space', { tag: '@REQ-037' }, () => {
 	test('creates a comic with Enter', async ({ page }) => {
-		await gotoHydrated(page, VIEWS.create);
+		await gotoHydrated(page, PATHS.create);
 
 		await typeInto(page, page.getByRole('textbox', { name: m.url() }), 'https://example.com/a');
 		await activate(page, page.getByRole('button', { name: m.createComicSubmit() }), 'Enter');
@@ -59,7 +59,8 @@ test.describe('keyboard: buttons activate with Enter and Space', { tag: '@REQ-03
 	});
 
 	test('adds a caption with Enter', async ({ page }) => {
-		await gotoHydrated(page, VIEWS.panel);
+		const { id, panels } = await createComicWithoutImages(page);
+		await gotoHydrated(page, `/comic/${id}/${panels[0].id}`);
 		const captions = page.getByRole('list', { name: m.captions() }).getByRole('listitem');
 		const before = await captions.count();
 
@@ -71,13 +72,14 @@ test.describe('keyboard: buttons activate with Enter and Space', { tag: '@REQ-03
 	});
 
 	test('deletes a panel with Space', async ({ page }) => {
-		await gotoHydrated(page, VIEWS.comic);
+		const { id, panels } = await createComicWithoutImages(page);
+		await gotoHydrated(page, `/comic/${id}`);
 		const items = page.locator('ul[aria-labelledby="panels"] > li');
-		await expect(items).toHaveCount(EXAMPLE.panels.length);
+		await expect(items).toHaveCount(panels.length);
 
 		await activate(page, page.getByRole('button', { name: m.deletePanel({ number: 3 }) }), 'Space');
 
-		await expect(items).toHaveCount(EXAMPLE.panels.length - 1);
+		await expect(items).toHaveCount(panels.length - 1);
 	});
 });
 
@@ -87,7 +89,7 @@ test('keyboard: a select changes value by typing', { tag: '@REQ-037' }, async ({
 	await page
 		.context()
 		.addCookies([{ name: KEY_COOKIE_NAME, value: 'sk-valid-key', url: 'http://localhost:4173' }]);
-	await gotoHydrated(page, VIEWS.settings);
+	await gotoHydrated(page, PATHS.settings);
 	const model = page.getByRole('combobox', { name: SETTINGS_COPY.en.selectTextModel });
 	await chooseOption(page, model, 'gpt-6-luna');
 	await expect(model).toHaveValue('gpt-6-luna');
@@ -98,7 +100,7 @@ test.describe('keyboard: the focus outline uses the accent colour', { tag: '@REQ
 		test.describe(colorScheme, () => {
 			test.use({ colorScheme });
 			test('accent outline with at least 3:1 contrast', async ({ page }) => {
-				await gotoHydrated(page, VIEWS.create);
+				await gotoHydrated(page, PATHS.create);
 				const [control] = await visibleControls(page);
 				await tabTo(page, control);
 
@@ -128,9 +130,9 @@ test.describe('keyboard: the focus outline uses the accent colour', { tag: '@REQ
 });
 
 test.describe('keyboard: the focused control shows a focus indicator', { tag: '@REQ-038' }, () => {
-	for (const [name, url] of Object.entries(VIEWS)) {
+	for (const name of VIEW_NAMES) {
 		test(name, async ({ page }) => {
-			await gotoHydrated(page, url);
+			await openView(page, name);
 			const controls = await visibleControls(page);
 			await page.locator('body').evaluate(() => (document.activeElement as HTMLElement)?.blur());
 

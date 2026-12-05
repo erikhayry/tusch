@@ -6,13 +6,23 @@ import { activate, typeInto } from './keyboard';
 
 export type CharacterImage = Comic['characters'][number]['images'][number];
 
+const ARTICLE_URL = 'https://example.com/article';
+
+/** What the create form asks for; left out, the form's defaults apply. */
+type ComicOptions = { url?: string; panels?: number };
+
 /** Create a comic through the UI (mock AI), as a user does, and return its id. */
 export async function createComic(
 	page: Page,
-	url = 'https://example.com/article',
+	url = ARTICLE_URL,
+	{ panels }: Pick<ComicOptions, 'panels'> = {},
 ): Promise<string> {
 	await gotoHydrated(page, '/comic/create');
 	await typeInto(page, page.getByRole('textbox', { name: /url/i }), url);
+	if (panels !== undefined) {
+		const count = page.getByRole('spinbutton', { name: m.createComicPanelCount() });
+		await typeInto(page, count, String(panels));
+	}
 	await activate(page, page.getByRole('button', { name: m.createComicSubmit() }));
 	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
 	const id = page.url().split('/').at(-1);
@@ -80,17 +90,26 @@ export async function generatePanelImage(page: Page, comicId: string, panelId: s
 }
 
 /** A comic made through the UI with no panel image yet (replaces the example without images). */
-export async function createComicWithoutImages(page: Page): Promise<Comic> {
-	return storedComic(page, await createComic(page));
+export async function createComicWithoutImages(
+	page: Page,
+	{ url = ARTICLE_URL, panels }: ComicOptions = {},
+): Promise<Comic> {
+	return storedComic(page, await createComic(page, url, { panels }));
 }
 
 /**
  * A "complete" comic made through the UI (mock AI), as a user makes one: a cover, an
  * image on every panel and so crops for the characters in them. Replaces the bundled
  * complete example. Returns the stored comic, read after the last image is saved.
+ *
+ * Three panels by default, like the example it replaces: every panel image is a
+ * generation, and the views and many tests make this comic first.
  */
-export async function createCompleteComic(page: Page): Promise<Comic> {
-	const comicId = await createComic(page);
+export async function createCompleteComic(
+	page: Page,
+	{ url = ARTICLE_URL, panels = 3 }: ComicOptions = {},
+): Promise<Comic> {
+	const comicId = await createComic(page, url, { panels });
 	for (const panel of (await storedComic(page, comicId)).panels) {
 		await generatePanelImage(page, comicId, panel.id);
 	}
