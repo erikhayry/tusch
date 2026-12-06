@@ -45,8 +45,8 @@ Feature: Attach a photo to a panel image
     When I open panel 1
     And I attach a PNG photo
     And I add the image
-    Then there is one request for each format
-    And each request has the photo
+    Then the request has the photo once
+    And the panel has a portrait and a landscape image
 
   @REQ-354-6
   Scenario: A large photo is scaled down before it is sent

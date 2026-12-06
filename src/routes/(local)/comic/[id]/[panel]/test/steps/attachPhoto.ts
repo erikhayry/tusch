@@ -8,6 +8,8 @@ import {
 } from '../../../../../../../tests/e2e/createdComic';
 import {
 	IMAGE_FORMATS,
+	orientationsOf,
+	panelImages,
 	setImageFormat,
 	type ImageFormat,
 } from '../../../../../../../tests/e2e/imageFormat';
@@ -172,14 +174,14 @@ Then('the request has the photo, the current image and the character', async ({ 
 	}
 });
 
-Then('there is one request for each format', async ({ page, ctx }) => {
-	await expect.poll(() => bodies(page, ctx).length).toBe(2);
+Then('the request has the photo once', async ({ page, ctx }) => {
+	await expect.poll(() => bodies(page, ctx).length).toBe(1);
+	expect(imageCount(bodies(page, ctx)[0] ?? '')).toBe(1);
 });
 
-Then('each request has the photo', async ({ page, ctx }) => {
-	for (const body of bodies(page, ctx)) {
-		expect(imageCount(body)).toBe(1);
-	}
+Then('the panel has a portrait and a landscape image', async ({ page }) => {
+	await expect(panelImages(page)).toHaveCount(2);
+	expect(await orientationsOf(panelImages(page))).toEqual(['landscape', 'portrait']);
 });
 
 Then('the panel has the new image', async ({ page }) => {
@@ -212,7 +214,7 @@ Then('no request is sent', async ({ page, ctx }) => {
 
 Then('no photo is attached', async ({ page }) => {
 	await expect(preview(page)).toHaveCount(0);
-	await expect(fileInput(page)).toHaveJSProperty('files', expect.objectContaining({ length: 0 }));
+	expect(await fileInput(page).evaluate((input: HTMLInputElement) => input.files?.length)).toBe(0);
 });
 
 Then('the photo is still attached', async ({ page }) => {
