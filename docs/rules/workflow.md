@@ -107,7 +107,7 @@ only when they all did:
 | `scope`  | Decides full or light (below)                                                                    |
 | `checks` | Typecheck, lint, the requirements ledger, changelog entries, knip and the pipeline script checks |
 | `e2e`    | The E2E suite in 3 shards, one runner each                                                       |
-| `audit`  | Web vitals, then Bombadil, alone on a runner of their own (`testing.md`)                         |
+| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                        |
 | `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots`     |
 
 `checks` also fails when a commit by an agent changes `.github/` or `.claude/`
