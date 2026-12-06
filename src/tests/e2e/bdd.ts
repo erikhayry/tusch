@@ -24,6 +24,10 @@ export type Ctx = {
 	/** The held requests the browser aborted, and the confirm prompts it showed. */
 	aborted?: string[];
 	prompts?: string[];
+	/** The comic's stored cover, as stored, before the first generation and after each one. */
+	covers?: unknown[];
+	/** Body of the last create-cover-image request. */
+	coverRequest?: string;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
