@@ -11,6 +11,8 @@ export type Ctx = {
 	exploration?: Exploration;
 	/** The page the last "I open it" step landed on, for the steps that read it. */
 	opened?: Page;
+	/** A page other than the test's own, e.g. a downloaded comic opened offline. */
+	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
 	landed?: { path: string; lang: string | null }[];
 };
