@@ -75,7 +75,8 @@ When('I generate a new cover with the instructions {string}', async ({ page, ctx
 	await generateNewCover(page, ctx, { instructions: text });
 });
 
-When('I tick {string} and generate a new cover', async ({ page, ctx }) => {
+When('I tick {string} and generate a new cover', async ({ page, ctx }, name: string) => {
+	expect(name).toBe(m.includeImage());
 	await generateNewCover(page, ctx, { includeImage: true });
 });
 
