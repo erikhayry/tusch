@@ -32,7 +32,9 @@ defaults:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The E2E suite takes 14 to 19 minutes on a hosted runner, Bombadil's 2 minutes
+    # last; at 20 a slow runner timed out with every other test passed (#422).
+    timeout-minutes: 30
     # Same image everywhere, so screenshot baselines render identically.
     # scripts/check-container-tags.sh keeps the tag equal to @playwright/test and to
     # `container` in peppeli.config.json (agent and regenerate jobs).

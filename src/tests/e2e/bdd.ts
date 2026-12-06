@@ -5,9 +5,11 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = {
+export type Ctx = {
 	comic?: Comic;
 	exploration?: Exploration;
+	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
+	landed?: { path: string; lang: string | null }[];
 	/** The comic's stored cover, as stored, before the first generation and after each one. */
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */

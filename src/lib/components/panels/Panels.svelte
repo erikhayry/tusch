@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { toCreatePanelValues } from '#lib/features/panels/contracts/createPanel.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { primaryVariant } from '#lib/types/image-variants.ts';
@@ -33,7 +34,7 @@
 	const next = $derived(current.index < panels.length - 1 ? panels[current.index + 1] : undefined);
 
 	function panelHref(panelId: string) {
-		return resolve(`comic/${comicId}/${panelId}`);
+		return resolve(localizedHref(`/comic/${comicId}/${panelId}`));
 	}
 
 	// Removing this panel leaves the previous one, else the next one, else the comic.
@@ -60,13 +61,21 @@
 	<Heading id="panels-heading" class="sr-only">{m.panels()}</Heading>
 	<div class="chrome">
 		<div class="bar">
-			<a class="back" href={resolve(`comic/${comicId}`)} aria-label={m.backToComic()}>
+			<a
+				class="back"
+				href={resolve(localizedHref(`/comic/${comicId}`))}
+				aria-label={m.backToComic()}
+			>
 				<span aria-hidden="true">←</span>
 			</a>
 			<div class="crumbs">
 				<Breadcrumb {comicId} {comicTitle} panelNumber={current.index + 1} />
 			</div>
-			<a class="read" href={resolve(`comic/${comicId}/view`)} aria-label={m.readThisComic()}>
+			<a
+				class="read"
+				href={resolve(localizedHref(`/comic/${comicId}/view`))}
+				aria-label={m.readThisComic()}
+			>
 				{m.read()}
 			</a>
 		</div>

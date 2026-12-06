@@ -6,6 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import {
 		getCharacterImageForPanel,
 		getCharacterReferenceGroups,
@@ -310,8 +311,8 @@
 			onSuccess={() => {
 				void goto(
 					deletedNextPanelId
-						? resolve(`comic/${comicId}/${deletedNextPanelId}`)
-						: resolve(`comic/${comicId}`),
+						? resolve(localizedHref(`/comic/${comicId}/${deletedNextPanelId}`))
+						: resolve(localizedHref(`/comic/${comicId}`)),
 				);
 			}}
 		/>

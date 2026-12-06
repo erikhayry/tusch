@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { toCoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
 	import { panelCountsLine, styleName } from '#lib/features/comics/client/comic-selectors.ts';
@@ -89,7 +90,7 @@
 							<li class="panel">
 								<a
 									class="frame"
-									href={resolve(`comic/${comic.id}/${panel.id}`)}
+									href={resolve(localizedHref(`/comic/${comic.id}/${panel.id}`))}
 									aria-label={panel.editorialTitle}
 								>
 									<PanelThumbnail {panel} />

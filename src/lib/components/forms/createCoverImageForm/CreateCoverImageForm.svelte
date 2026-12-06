@@ -69,10 +69,17 @@
 	/** The variant the cover has is sent as the reference, so the new one matches it (REQ-280-1). */
 	const prepareSubmit: SubmitFunction<CreateCoverImageResult> = async (input) => {
 		if (baseImage) {
-			input.formData.append(
-				EXISTING_IMAGE_VALUE_KEY,
-				await readAssetDataUrl(workflowDeps.assets, baseImage),
-			);
+			try {
+				input.formData.append(
+					EXISTING_IMAGE_VALUE_KEY,
+					await readAssetDataUrl(workflowDeps.assets, baseImage),
+				);
+			} catch {
+				// The base file was deleted after this form was drawn, so there is no variant to
+				// match. Cancel rather than throw: a rejection here is an uncaught error on the page.
+				input.cancel();
+				return;
+			}
 		}
 		return handleSubmit(input);
 	};
