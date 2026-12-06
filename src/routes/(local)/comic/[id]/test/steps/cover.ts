@@ -78,9 +78,11 @@ When('I add a cover and go back to my library', async ({ page, ctx }) => {
 	ctx.aborted = await holdImageRequestsForever(page, CREATE_COVER_REQUEST);
 	await activate(page, addCoverButton(page));
 	await expect(generatingDialog(page)).toBeVisible();
-	// In-app navigation, so leaving destroys the form rather than unloading the page.
-	await activate(page, page.getByRole('link', { name: m.comics(), exact: true }).first());
-	await expect(page).toHaveURL(/\/$/);
+	// The dialog is modal, so the page behind is inert and its links can't take focus. Back is
+	// the way out: the comic was made from /comic/create, so one Back lands there (a client-side
+	// navigation, so leaving destroys the form rather than unloading the page).
+	await page.goBack();
+	await expect(page).toHaveURL(/\/comic\/create$/);
 });
 
 Then(
