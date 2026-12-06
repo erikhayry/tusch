@@ -568,13 +568,6 @@ area at a time. Owned by the tech lead.
 - Why: OPFS is the user's disk space; metadata must not point at missing files.
 - Proven by: tagged tests
 
-### REQ-026 Corrupt stored data doesn't break the app
-
-- Status: active
-- Statement: if stored comic data is corrupt or from an unsupported version, the app keeps a copy aside and starts with the examples instead of crashing.
-- Why: recoverable failure instead of a blank app.
-- Proven by: tagged tests
-
 ### REQ-036 A missing image file shows a placeholder
 
 - Status: active
@@ -617,20 +610,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: `/settings` renders (with empty model lists) when no key is stored, so the user can enter one.
 - Why: otherwise a new user can't get started.
-- Proven by: tagged tests
-
-### REQ-234-1 A new visitor is welcomed with the key form on the start page
-
-- Status: active
-- Statement: when no API key is stored and every comic in the library is a bundled example, `/` shows a welcome section above the comic list with one sentence on why a key is needed and the API key form; the comic list stays below it.
-- Why: a new visitor otherwise doesn't know that nothing works until a key is added in Settings (#234).
-- Proven by: tagged tests
-
-### REQ-234-2 The welcome section hides once it has served its purpose
-
-- Status: active
-- Statement: when an API key is stored, or the library holds at least one comic the user created, `/` shows no welcome section.
-- Why: the section is for users who can't create a comic yet; others don't need it (#234).
 - Proven by: tagged tests
 
 ### REQ-234-3 A key can be saved from the welcome section

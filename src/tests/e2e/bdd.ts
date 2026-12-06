@@ -5,9 +5,11 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = {
+export type Ctx = {
 	comic?: Comic;
 	exploration?: Exploration;
+	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
+	landed?: { path: string; lang: string | null }[];
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** The held requests the browser aborted, and the confirm prompts it showed. */

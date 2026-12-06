@@ -42,7 +42,9 @@ export default defineConfig({
 		{
 			// Only the Sentry project talks to this server, so enabling Sentry here can't
 			// change the other tests, the screenshots or the web-vitals audit.
-			command: `PLAYWRIGHT_TEST=true PUBLIC_SENTRY_DSN=${SENTRY_DSN} npm run preview -- --port ${SENTRY_APP_PORT} --strictPort`,
+			// --bypass-lock: since Vite 8.4 a second preview of the same project refuses to
+			// start while the first (port 4173) runs; this one neither checks nor takes the lock.
+			command: `PLAYWRIGHT_TEST=true PUBLIC_SENTRY_DSN=${SENTRY_DSN} npm run preview -- --port ${SENTRY_APP_PORT} --strictPort --bypass-lock`,
 			port: SENTRY_APP_PORT,
 			reuseExistingServer: true,
 		},
