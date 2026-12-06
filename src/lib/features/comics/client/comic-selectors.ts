@@ -10,7 +10,6 @@ import {
 } from '#lib/types/index.ts';
 import { imageFormatOf, primaryVariant } from '#lib/types/image-variants.ts';
 import { z } from 'zod';
-import { EXAMPLES } from '../../../../examples/examples';
 
 export const CharacterReferenceGroupSchema = z.object({
 	characterId: z.string(),
@@ -75,21 +74,6 @@ export function getComics(comics: readonly Comic[]): Comic[] {
 	return [...comics];
 }
 
-const EXAMPLE_IDS = new Set(EXAMPLES.map(({ id }) => id));
-
-/**
- * True when the library holds no comic the user made. Example ids are fixed, and a
- * user-created comic always gets a fresh id, so the check doesn't depend on titles.
- */
-export function hasOnlyExampleComics(comics: readonly Comic[]): boolean {
-	return comics.every(({ id }) => EXAMPLE_IDS.has(id));
-}
-
-/** A bundled example, not a comic the user made (REQ-295-1 shows "Example" on it). */
-export function isExampleComic({ id }: Pick<Comic, 'id'>): boolean {
-	return EXAMPLE_IDS.has(id);
-}
-
 const STYLE_NAMES: Record<ComicStyle, () => string> = {
 	anime: m.styleAnime,
 	'classic-marvel': m.styleClassicMarvel,
@@ -109,13 +93,11 @@ export function styleName(style: ComicStyle): string {
 	return STYLE_NAMES[style]();
 }
 
-/** "Example · Anime · 3 panels" on a bundled example, "Anime · 1 panel" on the user's own. */
+/** "Anime · 1 panel" (REQ-295-1): the style and the panel count. */
 export function comicMetaLine(comic: Comic): string {
 	const panels =
 		comic.panels.length === 1 ? m.panelCountOne() : m.panelCount({ count: comic.panels.length });
-	return [isExampleComic(comic) ? m.exampleComic() : null, styleName(comic.style), panels]
-		.filter((part) => part !== null)
-		.join(' · ');
+	return [styleName(comic.style), panels].join(' · ');
 }
 
 const plural = (count: number, one: () => string, many: (params: { count: number }) => string) =>

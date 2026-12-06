@@ -98,9 +98,3 @@ Then('every page I land on is in Swedish', async ({ ctx }) => {
 		expect(lang, `<html lang> of ${path}`).toBe(SWEDISH);
 	}
 });
-
-Then('I am on the {string} page in Swedish', async ({ page }, heading: string) => {
-	await expect(page).toHaveURL((url) => deLocalizeHref(url.pathname) === '/comic/create');
-	await expectSwedish(page);
-	await expect(page.getByRole('heading', { name: heading })).toBeVisible();
-});

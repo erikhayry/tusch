@@ -1,17 +1,18 @@
 import { expect, test } from '@playwright/test';
-import { EXAMPLE_COMPLETE } from '../../../../../../tests/e2e/examples';
+import { EXAMPLE_KEPT, seedComics } from '../../../../../../tests/e2e/examples';
 import { downloadComic, loadedImageCount, openOffline } from './utils/downloadedComic';
 import { ViewPage } from './utils/viewPage';
 
 /**
- * REQ-88-2's "bundled example images too": only a seeded example has images in static/
- * rather than OPFS. #326 removes the examples and decides what happens to this clause.
+ * REQ-88-2's "bundled example images too": only a stored example from an earlier visit has
+ * images in static/ rather than OPFS (the app no longer seeds it, #326).
  */
 test(
 	'embeds the bundled images of an example comic',
 	{ tag: ['@REQ-88-2'] },
 	async ({ page, browser }) => {
-		const view = await new ViewPage(page, EXAMPLE_COMPLETE.id).goto();
+		await seedComics(page, [EXAMPLE_KEPT]);
+		const view = await new ViewPage(page, EXAMPLE_KEPT.id).goto();
 		const viewerImages = await view.images.count();
 		expect(viewerImages).toBeGreaterThan(0);
 

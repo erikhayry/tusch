@@ -49,6 +49,9 @@
 			<Heading id={comicsListId}>{m.yourComics()}</Heading>
 			<span class="count">{data.comics.length}</span>
 		</div>
+		{#if data.comics.length === 0}
+			<p>{m.emptyLibrary()}</p>
+		{/if}
 		<ul class="comics" aria-labelledby={comicsListId}>
 			{#each data.comics as comic (comic.id)}
 				{@const cover = primaryVariant(comic.cover)}

@@ -171,7 +171,6 @@ test.describe('comic overview meta', () => {
 				await gotoHydrated(page, `/comic/${comic.id}`);
 				const meta = page.getByText(comicMeta(comic), { exact: true });
 				await expect(meta).toBeVisible();
-				await expect(page.getByText(m.exampleComic(), { exact: true })).toHaveCount(0);
 				// Under the title, above the first card.
 				expect(await precedes(page.getByRole('heading', { level: 1 }), meta)).toBe(true);
 				expect(await precedes(meta, page.getByRole('heading', { level: 2 }).first())).toBe(true);
