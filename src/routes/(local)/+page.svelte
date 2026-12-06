@@ -4,6 +4,7 @@
 
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import DeleteItemForm from '#lib/components/forms/deleteItemForm/DeleteItemForm.svelte';
 	import LoginForm from '#lib/components/forms/loginForm/LoginForm.svelte';
 	import Image from '#lib/components/image/Image.svelte';
@@ -73,14 +74,14 @@
 					<div class="actions">
 						<a
 							class="action"
-							href={resolve(`comic/${comic.id}/view`)}
+							href={resolve(localizedHref(`/comic/${comic.id}/view`))}
 							aria-label={m.readComic({ title: comic.title })}
 						>
 							{m.read()}
 						</a>
 						<a
 							class="action"
-							href={resolve(`comic/${comic.id}`)}
+							href={resolve(localizedHref(`/comic/${comic.id}`))}
 							aria-label={m.editComic({ title: comic.title })}
 						>
 							{m.edit()}
@@ -97,7 +98,7 @@
 				</li>
 			{/each}
 			<li class="card tile">
-				<a class="tile-link" href={resolve('comic/create')}>
+				<a class="tile-link" href={resolve(localizedHref('/comic/create'))}>
 					<span class="tile-title">{m.createNewComic()}</span>
 					<span class="tile-hint">{m.createComicTileHint()}</span>
 				</a>
