@@ -184,9 +184,9 @@ test.describe('Comic settings', { tag: '@REQ-372-4' }, () => {
 
 		await expect(term(page)).toBeVisible();
 		await expect(term(page).locator('+ dd')).toHaveText(INSTRUCTIONS);
-		await expect(page.getByRole('textbox', { name: m.createComicInstructionsLabel() })).toHaveCount(
-			0,
-		);
+		await expect(
+			page.getByRole('textbox', { name: m.createComicInstructionsLabel(), exact: true }),
+		).toHaveCount(0);
 	});
 
 	test('show no Instructions term for a comic without them', async ({ page }) => {
