@@ -11,7 +11,8 @@
 		primaryVariant,
 		storedVariants,
 	} from '#lib/types/image-variants.ts';
-	import type { ImageVariant } from '#lib/types/index.ts';
+	import type { ImageFormat, ImageVariant } from '#lib/types/index.ts';
+	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
 	import { DB_ITEM_TYPE, IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
@@ -19,6 +20,7 @@
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
 	import ImageFormatForm from '../forms/imageFormatForm/ImageFormatForm.svelte';
 	import RemoveCoverVariantForm from '../forms/removeCoverVariantForm/RemoveCoverVariantForm.svelte';
+	import RestoreCoverForm from '../forms/restoreCoverForm/RestoreCoverForm.svelte';
 	import Image from '../image/Image.svelte';
 	import PanelThumbnail from '../panel/PanelThumbnail.svelte';
 	import Heading from '../relativeHeading/Heading.svelte';
@@ -29,6 +31,19 @@
 	let { comic }: ComicProps = $props();
 
 	const imageFormat = $derived(imageFormatOf(comic));
+	const primary = $derived(primaryVariant(comic.cover));
+	/** The cover form's values; the instructions and the reference image come from the form. */
+	function coverValues(format: ImageFormat) {
+		return {
+			comic: toCoverPrompt(comic),
+			...(comic.customStyle === undefined ? {} : { customStyle: comic.customStyle }),
+			...(comic.instructions === undefined
+				? {}
+				: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comic.instructions }),
+			[IMAGE_FORMAT_VALUE_KEY]: format,
+		};
+	}
+	let generateButton = $state<HTMLButtonElement>();
 	/** The variant the format asks for that the cover lacks (REQ-280-1). */
 	const missingVariant = $derived(
 		comic.cover ? missingVariantFor(comic.cover, imageFormat) : undefined,
@@ -137,16 +152,18 @@
 						<CreateCoverImageForm
 							label={CREATE_LABELS[missingVariant]()}
 							baseImage={primaryVariant(comic.cover)?.asset.src}
-							values={{
-								comic: toCoverPrompt(comic),
-								...(comic.customStyle === undefined ? {} : { customStyle: comic.customStyle }),
-								...(comic.instructions === undefined
-									? {}
-									: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comic.instructions }),
-								[IMAGE_FORMAT_VALUE_KEY]: missingVariant,
-							}}
+							values={coverValues(missingVariant)}
+							onSuccess={() => focusAfterUpdate(() => generateButton)}
 						/>
 					{/if}
+					<!-- Regenerating keeps the cover it replaces as the restore point (REQ-413-3). -->
+					<CreateCoverImageForm
+						label={m.generateNewCover()}
+						imageName={primary?.asset.src}
+						imageVariant={primary?.variant}
+						values={coverValues(imageFormat)}
+						bind:submitButton={generateButton}
+					/>
 					{#if storedVariants(comic.cover).length === 2}
 						{#each storedVariants(comic.cover) as { variant } (variant)}
 							<RemoveCoverVariantForm
@@ -164,18 +181,14 @@
 							}}
 						/>
 					{/if}
+					{#if comic.previousCover}
+						<RestoreCoverForm
+							comicId={comic.id}
+							onSuccess={() => focusAfterUpdate(() => generateButton)}
+						/>
+					{/if}
 				{:else}
-					<CreateCoverImageForm
-						values={{
-							comic: toCoverPrompt(comic),
-							...(comic.customStyle === undefined ? {} : { customStyle: comic.customStyle }),
-							...(comic.instructions === undefined
-								? {}
-								: { [COMIC_INSTRUCTIONS_VALUE_KEY]: comic.instructions }),
-							[IMAGE_FORMAT_VALUE_KEY]: imageFormat,
-						}}
-						label={m.addCover()}
-					/>
+					<CreateCoverImageForm values={coverValues(imageFormat)} label={m.addCover()} />
 				{/if}
 			</Section>
 		</div>

@@ -53,6 +53,7 @@
 	"loadingEdit": "Saving changes...",
 	"loadingDelete": "Deleting...",
 	"loadingRestoreImage": "Restoring image...",
+	"loadingRestoreCover": "Restoring cover...",
 	"loadingFixCharacterCrop": "Fixing crop...",
 	"loadingUndoCharacterCropFix": "Undoing crop fix...",
 	"elapsedSeconds": "{seconds} s",

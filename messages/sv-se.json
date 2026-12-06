@@ -23,6 +23,7 @@
 	"loadingEdit": "Sparar ändringar...",
 	"loadingDelete": "Tar bort...",
 	"loadingRestoreImage": "Återställer bild...",
+	"loadingRestoreCover": "Återställer omslag...",
 	"restorePreviousImage": "Återställ föregående bild",
 	"generateNewCover": "Skapa nytt omslag",
 	"restorePreviousCover": "Återställ föregående omslag",
