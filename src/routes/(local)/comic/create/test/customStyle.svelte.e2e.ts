@@ -231,7 +231,7 @@ test(
 
 		const landingPage = await new LandingPage(page).goto();
 		await expect(
-			landingPage.card(stored.title).getByText(metaLine(stored, false), { exact: true }),
+			landingPage.card(stored.title).getByText(metaLine(stored), { exact: true }),
 		).toBeVisible();
 		await expect(landingPage.card(stored.title)).toContainText(m.styleCustom());
 	},

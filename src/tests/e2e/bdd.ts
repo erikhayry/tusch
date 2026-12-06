@@ -6,7 +6,14 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = { comic?: Comic; exploration?: Exploration; opened?: Page };
+export type Ctx = {
+	comic?: Comic;
+	exploration?: Exploration;
+	/** The page the last "I open it" step landed on, for the steps that read it. */
+	opened?: Page;
+	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
+	landed?: { path: string; lang: string | null }[];
+};
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
 export const test = base.extend<{ ctx: Ctx }>({

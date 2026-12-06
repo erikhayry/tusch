@@ -1,5 +1,4 @@
-import type { Comic } from '#lib/types/index.ts';
-import { EXAMPLES } from '../../../../examples/examples';
+import { isUnchangedBundledExample } from './bundled-examples';
 import {
 	localComicStorage,
 	readComicSnapshot,
@@ -11,31 +10,32 @@ import { comicStore, type ComicStoreState } from './comic-store.svelte';
 export interface ComicBootstrapDeps {
 	store: ComicStoreState;
 	storage: ComicSnapshotStorage;
-	examples?: readonly Comic[];
 }
 
-export function initializeComics({ store, storage, examples = EXAMPLES }: ComicBootstrapDeps) {
+export function initializeComics({ store, storage }: ComicBootstrapDeps) {
 	const snapshot = readComicSnapshot(storage.read());
-
-	if (snapshot.status === 'loaded' && snapshot.comics.length > 0) {
-		store.replace(snapshot.comics);
-		return;
-	}
 
 	if (snapshot.status === 'invalid') {
 		console.error(
-			`Stored comics are invalid (${snapshot.reason}); keeping a copy and seeding examples`,
+			`Stored comics are invalid (${snapshot.reason}); keeping a copy and starting with an empty library`,
 		);
 		storage.preserveInvalid(snapshot.raw);
 	}
 
-	const seeded = [...examples];
-	store.replace(seeded);
+	const stored = snapshot.status === 'loaded' ? snapshot.comics : [];
+	// Visitors from before #326 have the bundled examples stored. An example they didn't
+	// change is removed; one they edited is an ordinary comic from here on.
+	const comics = stored.filter((comic) => !isUnchangedBundledExample(comic));
+	store.replace(comics);
 
-	try {
-		storage.write(serializeComicSnapshot(seeded));
-	} catch (error) {
-		console.error('Failed to save example comics', error);
+	// Save only when something changed: a fresh visit stores nothing until the user
+	// makes a comic. Corrupt data is overwritten here, after its copy was kept aside.
+	if (snapshot.status === 'invalid' || comics.length !== stored.length) {
+		try {
+			storage.write(serializeComicSnapshot(comics));
+		} catch (error) {
+			console.error('Failed to save the comic library', error);
+		}
 	}
 }
 
