@@ -2,8 +2,10 @@ import { Given, test } from '../bdd';
 import { createComic, storedComic } from '../createdComic';
 
 // Through the UI with the mock AI, as a user makes one (testing.md, "Build for real usage").
+// Both variants: the cover and panel scenarios that use this step assume a portrait and a
+// landscape image; a new comic is "Portrait only" (REQ-416-1), so the format is chosen here.
 Given('I made a comic from the article {string}', async ({ page, ctx }, url: string) => {
-	ctx.comic = await storedComic(page, await createComic(page, url));
+	ctx.comic = await storedComic(page, await createComic(page, url, { imageFormat: 'both' }));
 });
 
 Given('I made five comics from the article {string}', async ({ page, ctx }, url: string) => {

@@ -1,16 +1,12 @@
 import { m } from '#lib/paraglide/messages.js';
+import type { ImageFormat } from '#lib/types/index.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { createComic, imagesFromPanel, storedComic } from './createdComic';
+import { createComic, IMAGE_FORMATS, imagesFromPanel, storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption } from './keyboard';
 
-/** The comic's image format choices, as the user sees them (REQ-103-1). */
-export const IMAGE_FORMATS = {
-	both: () => m.imageFormatBoth(),
-	portrait: () => m.imageFormatPortrait(),
-	landscape: () => m.imageFormatLandscape(),
-};
-export type ImageFormat = keyof typeof IMAGE_FORMATS;
+export { IMAGE_FORMATS };
+export type { ImageFormat };
 
 /** Mock markers that fail one variant's image request (`docs/rules/testing.md`). */
 export const NO_PORTRAIT = 'mock-error:no-portrait';
@@ -46,9 +42,8 @@ export async function setImageFormat(page: Page, comicId: string, format: ImageF
 /** A comic made through the UI with the given image format, and its first panel (no image yet). */
 export async function createComicWithFormat(page: Page, format: ImageFormat) {
 	const comicId = await createComic(page);
-	if (format !== 'both') {
-		await setImageFormat(page, comicId, format);
-	}
+	// A new comic is "Portrait only" (REQ-416-2), so every format is set, as a user does.
+	await setImageFormat(page, comicId, format);
 	const panel = (await storedComic(page, comicId)).panels[0];
 	if (!panel) {
 		throw new Error('created comic has no panel');

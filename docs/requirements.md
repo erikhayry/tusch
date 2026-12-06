@@ -23,13 +23,6 @@ area at a time. Owned by the tech lead.
 - Why: the core feature.
 - Proven by: tagged tests
 
-### REQ-006 A new comic gets a generated cover
-
-- Status: active
-- Statement: creating a comic also generates its cover image; the cover is stored locally and shown on the comic page. The cover gets the variants of the default image format (REQ-103-1): portrait first, then landscape with the portrait cover as reference; if one fails the other is kept, as for panel images (REQ-103-3).
-- Why: every comic has a cover from the start.
-- Proven by: tagged tests
-
 ### REQ-007 Invalid input is rejected with a visible message
 
 - Status: active

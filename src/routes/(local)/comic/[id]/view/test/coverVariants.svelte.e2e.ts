@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { createComic } from '../../../../../../tests/e2e/createdComic';
+import { ARTICLE_URL, createComic } from '../../../../../../tests/e2e/createdComic';
 import { orientationOf } from '../../../../../../tests/e2e/imageFormat';
 import { ViewPage } from './utils/viewPage';
 
@@ -7,7 +7,7 @@ test(
 	'a cover with both variants shows the one that fits the viewport',
 	{ tag: '@REQ-280-2' },
 	async ({ page }) => {
-		const comicId = await createComic(page);
+		const comicId = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 
 		for (const { viewport, expected } of [
 			{ viewport: { width: 1280, height: 720 }, expected: 'landscape' },
