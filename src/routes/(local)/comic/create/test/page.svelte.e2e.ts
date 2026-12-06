@@ -1,9 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
-import { getImageFromOpenAiResponse } from '#lib/utils/ai/ai.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
 import { storedComics } from '../../../../../tests/e2e/storage';
-import { CREATE_COVER_IMAGE_RESPONSE } from '../../../../../tests/mock/openAi/openAiResponse';
 import { CreatePage } from './utils/createPage';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 
@@ -99,19 +97,6 @@ test.describe('provider failures', { tag: '@REQ-009' }, () => {
 			await expect(page).toHaveURL(/\/comic\/create$/);
 		});
 	}
-});
-
-test('a new comic gets a generated cover', { tag: '@REQ-006' }, async ({ page }) => {
-	const createPage = await new CreatePage(page).goto();
-
-	await createPage.fillUrl('https://example.com/article');
-	await createPage.submit();
-
-	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
-	// Both variants of the default format are stored (REQ-006).
-	await expect(
-		page.getByRole('img', { name: getImageFromOpenAiResponse(CREATE_COVER_IMAGE_RESPONSE).alt }),
-	).toHaveCount(2);
 });
 
 test(

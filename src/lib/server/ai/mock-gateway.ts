@@ -10,8 +10,10 @@ import {
 	type OpenAiOutput,
 } from '#lib/utils/ai/aiTypes.ts';
 import {
+	COVER_CLEAR_AREA_RULE,
 	COVER_IMAGE,
 	CURRENT_BOXES_PREFIX,
+	PANEL_CLEAR_AREAS_RULE,
 	PANEL_COUNT_PREFIX,
 } from '#lib/utils/ai/utils/messages.ts';
 import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
@@ -222,7 +224,12 @@ const mockAiGateway: AiGateway = {
 	image: async (request) => {
 		const { messages } = request;
 		failIfRequested(messages);
-		if (messages[0] === COVER_IMAGE.WHAT) {
+		// The prompt isn't visible in the UI: no image without the rule proves the request has it (REQ-423).
+		const isCover = messages[0] === COVER_IMAGE.WHAT;
+		if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {
+			return IMAGE_WITHOUT_IMAGE_RESPONSE;
+		}
+		if (isCover) {
 			return request.size === IMAGE_SIZE.LANDSCAPE
 				? createLandscapeImageResponse([])
 				: CREATE_COVER_IMAGE_RESPONSE;

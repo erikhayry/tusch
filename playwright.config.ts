@@ -3,6 +3,7 @@ import { defineBddConfig } from 'playwright-bdd';
 import { SENTRY_APP_PORT, SENTRY_DSN, SENTRY_STUB_PORT } from './src/tests/e2e/sentryStub';
 
 const SENTRY_TESTS = /sentryReports\.svelte\.e2e\.ts$/;
+const WEB_VITALS_TESTS = /webVitals\.e2e\.ts$/;
 
 // Scenarios (docs/rules/testing.md, "Scenarios"): `bddgen` writes a test per scenario
 // into .features-gen, which the `scenarios` and `explore` projects run.
@@ -61,18 +62,25 @@ export default defineConfig({
 		{
 			name: 'default',
 			testMatch: '**/*.e2e.{ts,js}',
-			testIgnore: SENTRY_TESTS,
+			testIgnore: [SENTRY_TESTS, WEB_VITALS_TESTS],
 		},
 		{
 			name: 'scenarios',
 			testDir: SCENARIOS_DIR,
 		},
 		{
-			// After every other project, alone: the robot's browser and the web-vitals
-			// audit must not compete for the CPU (in CI it found a blank page under load).
+			// Lighthouse measures the app (testing.md, "Performance"): after the other tests,
+			// so they don't load the CPU it measures. CI runs it in a job of its own.
+			name: 'audit',
+			testMatch: WEB_VITALS_TESTS,
+			dependencies: ['default', 'scenarios', 'sentry'],
+		},
+		{
+			// Last and alone: the robot's browser and the web-vitals audit must not compete
+			// for the CPU (in CI it found a blank page under load).
 			name: 'explore',
 			testDir: EXPLORE_DIR,
-			dependencies: ['default', 'scenarios', 'sentry'],
+			dependencies: ['default', 'scenarios', 'sentry', 'audit'],
 		},
 		{
 			// One file, one worker at a time: the stub's event list is shared by its tests.

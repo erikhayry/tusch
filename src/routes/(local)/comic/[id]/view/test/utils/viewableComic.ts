@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, type Page } from '@playwright/test';
 import {
+	ARTICLE_URL,
 	createComic,
 	generatePanelImage,
 	storedComic,
@@ -13,7 +14,8 @@ import { activate } from '../../../../../../../tests/e2e/keyboard';
  * what a real user has, not a bundled example.
  */
 export async function createViewableComic(page: Page): Promise<Comic> {
-	const id = await createComic(page);
+	// Both variants: the download and print tests read the portrait and the landscape image.
+	const id = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 	if (!(await storedComic(page, id)).cover) {
 		await activate(page, page.getByRole('button', { name: m.addCover() }));
 		await expect.poll(async () => (await storedComic(page, id)).cover).toBeDefined();

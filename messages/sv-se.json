@@ -13,7 +13,6 @@
 	"loadingCreateComic": "Skapar serie...",
 	"loadingCreatePanelImage": "Skapar rutans bild...",
 	"loadingCreatePanel": "Skapar ruta...",
-	"loadingCreateCoverImage": "Skapar omslagsbild...",
 	"loadingCreateCharacterImage": "Förbereder karaktärsbild...",
 	"loadingFixCharacterCrop": "Rättar beskärning...",
 	"loadingUndoCharacterCropFix": "Ångrar rättad beskärning...",
@@ -65,6 +64,7 @@
 	"imageFormatLandscape": "Endast liggande",
 	"saveImageFormat": "Spara bildformat",
 	"imageFormatHint": "Gäller bilder som skapas från och med nu. Befintliga bilder behåller sina varianter.",
+	"createComicImageFormatHint": "Vilka bilder serien får. Du kan ändra det senare under Seriens inställningar.",
 	"portraitImage": "Stående",
 	"landscapeImage": "Liggande",
 	"portraitImageFailed": "Den stående bilden kunde inte skapas. Den liggande bilden sparades.",
@@ -232,7 +232,6 @@
 	"instructions": "Ytterligare instruktioner",
 	"includeImage": "Ta med bilden i instruktionerna",
 	"deleteCover": "Ta bort omslag",
-
 	"createComicInstructionsLabel": "Instruktioner",
 	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken.",
 	"comicSettingsInstructions": "Instruktioner",
@@ -241,5 +240,9 @@
 	"editTitle": "Redigera titel",
 	"saveTitle": "Spara titel",
 	"titleLabel": "Titel",
-	"titleRequired": "Ange en titel"
+	"titleRequired": "Ange en titel",
+	"generatingCoverTitle": "Skapar omslag…",
+	"generatingCoverProgress": "Skapar omslag",
+	"generatingCoverNote": "Tar oftast 1–2 minuter. Stanna på sidan; lämnar du den avbryts omslaget.",
+	"generatingCoverAnnouncement": "Skapar omslag. Det kan ta ett par minuter."
 }

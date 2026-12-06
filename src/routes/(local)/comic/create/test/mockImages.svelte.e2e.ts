@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
-import { activate, typeInto } from '../../../../../tests/e2e/keyboard';
+import { createComic } from '../../../../../tests/e2e/createdComic';
+import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedFileSizes } from '../../../../../tests/e2e/storage';
 
 const MAX_IMAGE_BYTES = 100 * 1024;
@@ -10,10 +10,8 @@ test(
 	'a created comic gets small mock cover and panel images and still gets character crops',
 	{ tag: ['@REQ-005', '@REQ-006', '@REQ-018'] },
 	async ({ page }) => {
-		await gotoHydrated(page, '/comic/create');
-		await typeInto(page, page.getByRole('textbox', { name: m.url() }), 'https://example.com/a');
-		await activate(page, page.getByRole('button', { name: m.createComicSubmit() }));
-		await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
+		// "Portrait and landscape", so the cover has both variants (REQ-416-2).
+		await createComic(page, 'https://example.com/a', { imageFormat: 'both' });
 		// The generated cover is stored with both variants, so each one has its own remove button.
 		await expect(
 			page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }),

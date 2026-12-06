@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import {
+	ARTICLE_URL,
 	createComic,
 	createComicWithoutImages,
 	createCompleteComic,
@@ -127,8 +128,8 @@ test.describe('comic overview headings', () => {
 					await expect(button(name)).toHaveAccessibleName(new RegExp(`^${visible}`, 'i'));
 				}
 			};
-			// A new comic's cover has both variants: a remove button for each.
-			const comicId = await createComic(page);
+			// A comic in "Portrait and landscape" has a cover with both variants: a remove button for each.
+			const comicId = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 			await gotoHydrated(page, `/comic/${comicId}`);
 			await expectInCoverCard([m.removePortraitCover(), m.removeLandscapeCover()]);
 
