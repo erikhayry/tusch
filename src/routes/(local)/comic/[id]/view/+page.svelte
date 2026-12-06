@@ -6,6 +6,7 @@
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
 	import Page from '#lib/components/page/Page.svelte';
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
+	import ThemeMenu from '#lib/components/themeMenu/ThemeMenu.svelte';
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -32,7 +33,7 @@
 	}
 </script>
 
-<!-- `.reader` makes the whole document dark (app.css, REQ-044). -->
+<!-- `.reader` makes the document's reader colours follow the scheme in use (app.css, REQ-044). -->
 <div class="reader">
 	<header class="reader-header">
 		<div class="bar">
@@ -55,6 +56,7 @@
 				</svg>
 				<span class="label">{m.downloadComic()}</span>
 			</a>
+			<ThemeMenu />
 		</div>
 	</header>
 
