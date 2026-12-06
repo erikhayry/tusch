@@ -123,6 +123,9 @@ skipped that way would count as passed.
   branch, a newer run replaces the older one.
 - A failed run lists the failed tests on the summary page of its `test` job
   (`pnpm exec peppeli ci-failures`, from the merged report).
+- `e2e` deals the tests round-robin into its shards (`scripts/ci-shard.mjs`), so each
+  gets its share of the slow ones; Playwright's `--shard` gives each a contiguous slice,
+  and the slow comic and panel tests sort together. A test title must not contain `›`.
 - To add a shard, add it to `e2e`'s matrix and to its `SHARD` total.
 - Don't fix CI by making a check weaker or by retrying. A flaky test is a bug:
   file it.

@@ -28,8 +28,8 @@ const EXPLORE_DIR = defineBddConfig({
 });
 
 export default defineConfig({
-	// Every test runs on its own, so shards split by test, not by file: by file, the slow
-	// comic and panel files all landed in one shard (docs/rules/testing.md, "Where and how").
+	// Every test runs on its own, so a slow file's tests spread over the workers and CI
+	// can deal single tests into its shards (docs/rules/testing.md, "Where and how").
 	fullyParallel: true,
 	// Started in order: the first builds, the last previews that build with a DSN.
 	webServer: [
