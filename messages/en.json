@@ -45,7 +45,6 @@
 	"loadingCreateComic": "Creating comic...",
 	"loadingCreatePanelImage": "Generating panel image...",
 	"loadingCreatePanel": "Creating panel...",
-	"loadingCreateCoverImage": "Generating cover image...",
 	"loadingCreateCharacterImage": "Preparing character image...",
 	"loadingValidateKey": "Checking API key...",
 	"loadingSaveSettings": "Saving settings...",
@@ -244,5 +243,9 @@
 	"theme": "Theme",
 	"themeSystem": "System",
 	"themeLight": "Light",
-	"themeDark": "Dark"
+	"themeDark": "Dark",
+	"generatingCoverTitle": "Generating cover…",
+	"generatingCoverProgress": "Generating cover",
+	"generatingCoverNote": "Usually takes 1–2 minutes. Stay on this page; leaving it cancels the cover.",
+	"generatingCoverAnnouncement": "Generating cover. This can take a couple of minutes."
 }

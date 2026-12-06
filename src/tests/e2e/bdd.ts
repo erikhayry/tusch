@@ -19,6 +19,11 @@ export type Ctx = {
 	darkBefore?: boolean;
 	/** Whether a downloaded file had a "Theme" button. */
 	hasThemeMenu?: boolean;
+	/** Lets a held AI request through (steps/cover.ts). */
+	release?: () => void;
+	/** The held requests the browser aborted, and the confirm prompts it showed. */
+	aborted?: string[];
+	prompts?: string[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

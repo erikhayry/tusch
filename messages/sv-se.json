@@ -13,7 +13,6 @@
 	"loadingCreateComic": "Skapar serie...",
 	"loadingCreatePanelImage": "Skapar rutans bild...",
 	"loadingCreatePanel": "Skapar ruta...",
-	"loadingCreateCoverImage": "Skapar omslagsbild...",
 	"loadingCreateCharacterImage": "Förbereder karaktärsbild...",
 	"loadingFixCharacterCrop": "Rättar beskärning...",
 	"loadingUndoCharacterCropFix": "Ångrar rättad beskärning...",
@@ -244,5 +243,9 @@
 	"theme": "Tema",
 	"themeSystem": "System",
 	"themeLight": "Ljust",
-	"themeDark": "Mörkt"
+	"themeDark": "Mörkt",
+	"generatingCoverTitle": "Skapar omslag…",
+	"generatingCoverProgress": "Skapar omslag",
+	"generatingCoverNote": "Tar oftast 1–2 minuter. Stanna på sidan; lämnar du den avbryts omslaget.",
+	"generatingCoverAnnouncement": "Skapar omslag. Det kan ta ett par minuter."
 }
