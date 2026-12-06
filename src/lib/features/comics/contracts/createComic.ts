@@ -11,8 +11,10 @@ import {
 	ComicStyleEnum,
 	CUSTOM_STYLE_MAX_LENGTH,
 	CUSTOM_STYLE_MIN_LENGTH,
+	ImageFormatEnum,
 	ImageVariantEnum,
 } from '#lib/types/index.ts';
+import { IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import z from 'zod';
@@ -65,6 +67,8 @@ export const CreateComicValuesSchema = z
 			.int({ error: panelCountError })
 			.min(PANEL_COUNT_MIN, { error: panelCountError })
 			.max(PANEL_COUNT_MAX, { error: panelCountError }),
+		/** The cover variants to make and the comic keeps (REQ-416-1). Portrait only by default. */
+		[IMAGE_FORMAT_VALUE_KEY]: ImageFormatEnum.default(ImageFormatEnum.enum.portrait),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
 	})
 	.refine((values) => values.url !== undefined || values.story !== undefined, {
@@ -146,6 +150,7 @@ export function decodeCreateComicValues(formData: FormData) {
 			readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		),
 		panelCount: readInteger(formData, 'panelCount'),
+		[IMAGE_FORMAT_VALUE_KEY]: readString(formData, IMAGE_FORMAT_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 	};
 }

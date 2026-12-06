@@ -428,7 +428,8 @@ test.describe('viewer without images or panels', () => {
 		'a comic without images shows its panels without images',
 		{ tag: '@REQ-87-4' },
 		async ({ page }) => {
-			const comic = await createComicWithoutImages(page);
+			// Both variants: the placeholder frames checked below are landscape-shaped (REQ-283).
+			const comic = await createComicWithoutImages(page, { imageFormat: 'both' });
 			// The comic page is open after making it.
 			await deleteCover(page);
 			await expect(page.getByRole('button', { name: m.addCover() })).toBeVisible();
