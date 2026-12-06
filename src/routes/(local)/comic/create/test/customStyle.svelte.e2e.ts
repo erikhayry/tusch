@@ -189,9 +189,7 @@ test.describe('the Custom style reaches every generation', { tag: '@REQ-97-3' },
 			DESCRIPTION,
 		);
 		// Saving the cover writes the whole stored snapshot, so it must land before the edit below.
-		await expect(
-			page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }),
-		).toBeVisible();
+		await expect(page.getByRole('button', { name: m.deleteCover(), exact: true })).toBeVisible();
 
 		// Later requests use the stored description in the prompt: put the marker in it.
 		await page.evaluate((marker) => {

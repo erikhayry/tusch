@@ -21,7 +21,10 @@ test('opens panel view', { tag: '@REQ-010' }, async ({ page }) => {
 
 /** A made comic's cover has both variants; "Delete Cover" is offered for one (REQ-280-1). */
 async function openWithPortraitCover(page: Page) {
-	const comicPage = await new ComicPage(page, await createComicWithoutImages(page)).goto();
+	const comicPage = await new ComicPage(
+		page,
+		await createComicWithoutImages(page, { imageFormat: 'both' }),
+	).goto();
 	await activate(page, comicPage.removeLandscapeCoverButton);
 	await expect(comicPage.initialCoverImage).toHaveCount(1);
 	return comicPage;

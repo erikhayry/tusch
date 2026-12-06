@@ -3,11 +3,14 @@ import { type Page } from '@playwright/test';
 import { activate } from './keyboard';
 
 /**
- * Removes the whole cover of a created comic, which has both variants (REQ-280-1). With
- * two variants the page offers "Remove … cover" per variant and no "Delete Cover", so the
- * landscape variant goes first and the remaining cover is deleted.
+ * Removes the whole cover of a created comic. With two variants (REQ-280-1) the page offers
+ * "Remove … cover" per variant and no "Delete Cover", so the landscape variant goes first
+ * and the remaining cover is deleted; a "Portrait only" comic has just the one.
  */
 export async function deleteCover(page: Page) {
-	await activate(page, page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }));
+	const landscape = page.getByRole('button', { name: m.removeLandscapeCover(), exact: true });
+	if (await landscape.isVisible()) {
+		await activate(page, landscape);
+	}
 	await activate(page, page.getByRole('button', { name: m.deleteCover(), exact: true }));
 }

@@ -1,7 +1,11 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { deleteCover } from '../../../tests/e2e/cover';
-import { createComic, createComicWithoutImages } from '../../../tests/e2e/createdComic';
+import {
+	ARTICLE_URL,
+	createComic,
+	createComicWithoutImages,
+} from '../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../tests/e2e/gotoHydrated';
 import { comicWithImage, MOCK_IMAGE_ALT } from '../../../tests/e2e/imageFormat';
 import { activate } from '../../../tests/e2e/keyboard';
@@ -50,8 +54,8 @@ test.describe('image files', { tag: '@REQ-025' }, () => {
 	});
 
 	test('deleting a cover removes its file', async ({ page }) => {
-		await createComic(page);
-		// A new comic's cover has both variants, one file each, and there is nothing else yet.
+		await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
+		// A "Portrait and landscape" cover has both variants, one file each, and there is nothing else yet.
 		await expect.poll(async () => (await storedFiles(page)).length).toBe(2);
 
 		await deleteCover(page);
