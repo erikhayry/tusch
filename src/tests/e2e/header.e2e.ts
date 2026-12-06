@@ -1,10 +1,10 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { locales, localizeHref } from '#lib/paraglide/runtime.js';
 import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, tabTo } from './keyboard';
-import { openView, PATHS, VIEW_NAMES } from './views';
+import { PATHS, PLAIN_VIEWS, test } from './views';
 import { HeaderPage } from './utils/headerPage';
 
 const WIDE = { width: 1024, height: 768 };
@@ -21,10 +21,10 @@ async function expectCurrent(link: Locator, current: boolean) {
 
 test.describe('every view has a header with the wordmark', { tag: '@REQ-294-1' }, () => {
 	// The viewer has its own header instead (REQ-299-1).
-	for (const name of VIEW_NAMES.filter((name) => name !== 'view')) {
-		test(name, async ({ page }) => {
+	for (const name of PLAIN_VIEWS.filter((name) => name !== 'view')) {
+		test(name, async ({ openView }) => {
+			const page = await openView(name);
 			const header = new HeaderPage(page);
-			await openView(page, name);
 
 			await expect(header.banner).toHaveCount(1);
 			await expect(page.locator('main').getByRole('banner')).toHaveCount(0);
@@ -140,16 +140,16 @@ test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
 });
 
 test.describe('fonts load from the app origin in every view', { tag: '@REQ-294-5' }, () => {
-	// One test per view: a view that makes a complete comic first (through the UI) takes
-	// most of the 10 s test budget, so visiting every view in one test would time out.
-	for (const name of VIEW_NAMES) {
-		test(name, async ({ page }) => {
+	for (const name of PLAIN_VIEWS) {
+		test(name, async ({ openView }) => {
 			const requests: { url: string; type: string }[] = [];
-			page.on('request', (request) =>
-				requests.push({ url: request.url(), type: request.resourceType() }),
-			);
-
-			await openView(page, name);
+			const page = await openView(name, {
+				beforeGoto: (view) => {
+					view.on('request', (request) =>
+						requests.push({ url: request.url(), type: request.resourceType() }),
+					);
+				},
+			});
 			await page.waitForLoadState('networkidle');
 
 			const origin = new URL(page.url()).origin;

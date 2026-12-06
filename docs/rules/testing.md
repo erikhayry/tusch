@@ -137,6 +137,15 @@ run in parallel against one server.
 - One area: `pnpm exec playwright test comic/create`. Parentheses in paths are
   regex, so escape them or pass a substring. Run `pnpm exec bddgen` first when
   feature files changed.
+- While working: `pnpm test:affected` runs only the tests your change can reach
+  since `origin/main` (committed or not; `--base <ref>` for another base,
+  `--dry-run` to see the list and why). A test that imports a changed file runs;
+  a route that imports one runs the tests in its nearest `test/` folder and their
+  scenarios; a `.svelte` or `.css` change also runs the view checks
+  (`a11y`, `keyboard`, `header` …); messages, `app.html`, hooks, the mock, config
+  and the lockfile run everything (`scripts/test-affected.mjs`). It is a quick
+  check, not proof.
+- Rerun what failed last time: `pnpm test:failed`.
 - Before pushing: `pnpm run check`, `pnpm run lint`, and the full E2E suite.
   For flakiness, `rm -rf build && pnpm run test:e2e` (cold) and `--repeat-each`.
 
@@ -148,6 +157,12 @@ run in parallel against one server.
   locally too, unlike the screenshots.
 - A new view goes in `views.ts`, which gives it both a screenshot and an axe
   scan.
+- A check over every view imports `test` from `views.ts` and calls
+  `openView(name)`, which returns the view's page. Views of a comic share one
+  comic per worker, made through the UI the first time a test needs it, so the
+  check must only read it; a test that changes a comic makes its own
+  (`createCompleteComic`). Narrow views open at phone width, and a check that
+  doesn't run `VIEW_ACTIONS` loops over `PLAIN_VIEWS`.
 - Pages render through `Page.svelte`, which sets the document title and the
   `<main>` landmark. Every form control needs a label (a visible `<label>`, or
   `aria-label` when there's no room for one).

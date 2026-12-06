@@ -1,12 +1,12 @@
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { SETTINGS_COPY } from './settingsCopy';
 import { m } from '#lib/paraglide/messages.js';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { contrastRatio } from './contrast';
 import { createComicWithoutImages } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, focusableControls, tabTo, typeInto } from './keyboard';
-import { openView, PATHS, VIEW_NAMES } from './views';
+import { PATHS, PLAIN_VIEWS, test } from './views';
 
 /**
  * The visible links, buttons and form controls of the current view, in document order.
@@ -31,22 +31,6 @@ function indicator(control: Locator) {
 		};
 	});
 }
-
-test.describe('keyboard: every control is reachable with Tab', { tag: '@REQ-037' }, () => {
-	for (const name of VIEW_NAMES) {
-		test(name, async ({ page }) => {
-			await openView(page, name);
-			const controls = await visibleControls(page);
-
-			// Starting at the top of the page, Tab visits each control in document order.
-			await page.locator('body').evaluate(() => (document.activeElement as HTMLElement)?.blur());
-			for (const control of controls) {
-				await page.keyboard.press('Tab');
-				await expect(control).toBeFocused();
-			}
-		});
-	}
-});
 
 test.describe('keyboard: buttons activate with Enter and Space', { tag: '@REQ-037' }, () => {
 	test('creates a comic with Enter', async ({ page }) => {
@@ -129,27 +113,35 @@ test.describe('keyboard: the focus outline uses the accent colour', { tag: '@REQ
 	}
 });
 
-test.describe('keyboard: the focused control shows a focus indicator', { tag: '@REQ-038' }, () => {
-	for (const name of VIEW_NAMES) {
-		test(name, async ({ page }) => {
-			await openView(page, name);
-			const controls = await visibleControls(page);
-			await page.locator('body').evaluate(() => (document.activeElement as HTMLElement)?.blur());
+/**
+ * One Tab walk per view proves both: Tab reaches every control in document order
+ * (REQ-037), and each control shows a focus indicator once focused (REQ-038).
+ */
+test.describe(
+	'keyboard: Tab reaches every control, and it shows a focus indicator',
+	{ tag: ['@REQ-037', '@REQ-038'] },
+	() => {
+		for (const name of PLAIN_VIEWS) {
+			test(name, async ({ openView }) => {
+				const page = await openView(name);
+				const controls = await visibleControls(page);
+				await page.locator('body').evaluate(() => (document.activeElement as HTMLElement)?.blur());
 
-			const missing: string[] = [];
-			for (const control of controls) {
-				const before = await indicator(control);
-				await page.keyboard.press('Tab');
-				await expect(control).toBeFocused();
-				const after = await indicator(control);
+				const missing: string[] = [];
+				for (const control of controls) {
+					const before = await indicator(control);
+					await page.keyboard.press('Tab');
+					await expect(control).toBeFocused();
+					const after = await indicator(control);
 
-				const changed = after.outline !== before.outline || after.boxShadow !== before.boxShadow;
-				const visible = after.outlineVisible || after.boxShadow !== 'none';
-				if (!changed || !visible) {
-					missing.push(await control.evaluate((el) => el.outerHTML.slice(0, 80)));
+					const changed = after.outline !== before.outline || after.boxShadow !== before.boxShadow;
+					const visible = after.outlineVisible || after.boxShadow !== 'none';
+					if (!changed || !visible) {
+						missing.push(await control.evaluate((el) => el.outerHTML.slice(0, 80)));
+					}
 				}
-			}
-			expect(missing).toEqual([]);
-		});
-	}
-});
+				expect(missing).toEqual([]);
+			});
+		}
+	},
+);

@@ -1,6 +1,12 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
-import { expect, type Page } from '@playwright/test';
+import {
+	test as base,
+	expect,
+	type Browser,
+	type BrowserContext,
+	type Page,
+} from '@playwright/test';
 import { activate } from './keyboard';
 import { createCompleteComic } from './createdComic';
 import { generatingDialog, holdImageRequestsForever } from './generatingOverlay';
@@ -29,8 +35,8 @@ function firstPanel({ id, panels }: ComicRef): string {
 }
 
 /**
- * Views of a comic, made through the UI before the view opens (`openView`). Every panel
- * of that comic has both variants, so "Generate new image" opens the generating dialog.
+ * Views of a comic made through the UI (`openView`). Every panel of that comic has an
+ * image, so "Generate new image" opens the generating dialog.
  */
 const COMIC_PATHS = {
 	comic: ({ id }: ComicRef) => `/comic/${id}`,
@@ -87,33 +93,11 @@ export function viewPath(name: ViewName, comic?: ComicRef): string {
 	return COMIC_PATHS[name](comic);
 }
 
-/**
- * Open a view as a user gets there: a view of a comic first makes a complete one through
- * the UI (no seeded example). Returns the path it opened.
- */
-export async function openView(page: Page, name: ViewName): Promise<string> {
-	const path = viewPath(name, showsComic(name) ? await createCompleteComic(page) : undefined);
-	await gotoHydrated(page, path);
-	return path;
-}
-
-/** Views shown at the narrow width only; the desktop loop skips them. */
-export const NARROW_VIEWS: readonly ViewName[] = ['mobile-panel', 'mobile-panel-generating'];
-
 async function openGeneratingDialog(page: Page) {
 	// Held open for good: the request never returns, so the dialog stays up for the capture.
 	await holdImageRequestsForever(page);
 	await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
 	await expect(generatingDialog(page)).toBeVisible();
-}
-
-/** The open comic becomes portrait-only through the UI, then the same panel is shown again. */
-async function showPortraitOnlyPanel(page: Page) {
-	const panelPath = new URL(page.url()).pathname;
-	const [, , comicId] = panelPath.split('/');
-	await setImageFormat(page, comicId, 'portrait');
-	await gotoHydrated(page, panelPath);
-	await page.waitForLoadState('networkidle');
 }
 
 /**
@@ -123,5 +107,104 @@ async function showPortraitOnlyPanel(page: Page) {
 export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
-	'panel-single-format': showPortraitOnlyPanel,
 };
+
+/**
+ * The views that need no action. A check that doesn't run `VIEW_ACTIONS` loops over
+ * these: without its dialog, a `*-generating` view is the same page as its plain one.
+ */
+export const PLAIN_VIEWS = VIEW_NAMES.filter((name) => !VIEW_ACTIONS[name]);
+
+/** Views shown at the narrow width only; the desktop screenshot loop skips them. */
+export const NARROW_VIEWS: readonly ViewName[] = ['mobile-panel', 'mobile-panel-generating'];
+
+/** The phone-sized viewport the narrow views open at, unless the test's is narrower. */
+const NARROW_VIEWPORT = { width: 390, height: 844 };
+
+/** The views' two comics: one in the default image format, one switched to portrait only. */
+type ComicKind = 'default' | 'portrait';
+
+type MadeComic = { context: BrowserContext; comic: ComicRef };
+
+/** Make a complete comic through the UI, in a context of its own that later pages share. */
+async function makeComic(
+	browser: Browser,
+	baseURL: string | undefined,
+	kind: ComicKind,
+): Promise<MadeComic> {
+	const context = await browser.newContext({ baseURL });
+	const page = await context.newPage();
+	const comic = await createCompleteComic(page);
+	if (kind === 'portrait') {
+		// The Portrait/Landscape switch on a portrait-only comic (REQ-279-1).
+		await setImageFormat(page, comic.id, 'portrait');
+	}
+	await page.close();
+	return { context, comic };
+}
+
+type OpenViewOptions = {
+	/** Runs on the view's page before it navigates, e.g. to record its requests. */
+	beforeGoto?: (page: Page) => Promise<void> | void;
+};
+
+/**
+ * `test` with `openView(name)`: open a view as a user gets there and return its page.
+ *
+ * A static view opens on the test's own `page`, in a fresh context. A view of a comic
+ * opens on a new page in a context the worker shares, where the comic was made through
+ * the UI the first time a test needed it (no seeded example). Views only read it, so
+ * making it again for every test only repeats ~5 s of the same clicks. The page gets
+ * the test's viewport and colour scheme, and a narrow view a phone-sized viewport.
+ */
+export const test = base.extend<
+	{ openView: (name: ViewName, options?: OpenViewOptions) => Promise<Page> },
+	{ madeComic: (kind: ComicKind) => Promise<MadeComic> }
+>({
+	madeComic: [
+		async ({ browser }, use, workerInfo) => {
+			const made = new Map<ComicKind, Promise<MadeComic>>();
+			await use((kind) => {
+				let comic = made.get(kind);
+				if (!comic) {
+					comic = makeComic(browser, workerInfo.project.use.baseURL, kind);
+					// A failed attempt must not fail every later test in the worker.
+					comic.catch(() => made.delete(kind));
+					made.set(kind, comic);
+				}
+				return comic;
+			});
+			for (const comic of made.values()) {
+				await (await comic.catch(() => undefined))?.context.close();
+			}
+		},
+		{ scope: 'worker' },
+	],
+	openView: async ({ page, madeComic, viewport, colorScheme }, use) => {
+		const opened: Page[] = [];
+		await use(async (name, { beforeGoto } = {}) => {
+			let target = page;
+			let path: string;
+			if (isStaticView(name)) {
+				path = PATHS[name];
+			} else {
+				const kind = name === 'panel-single-format' ? 'portrait' : 'default';
+				const { context, comic } = await madeComic(kind);
+				target = await context.newPage();
+				opened.push(target);
+				if (viewport) {
+					await target.setViewportSize(viewport);
+				}
+				await target.emulateMedia({ colorScheme: colorScheme ?? 'light' });
+				path = COMIC_PATHS[name](comic);
+			}
+			if (NARROW_VIEWS.includes(name) && (viewport?.width ?? Infinity) > NARROW_VIEWPORT.width) {
+				await target.setViewportSize(NARROW_VIEWPORT);
+			}
+			await beforeGoto?.(target);
+			await gotoHydrated(target, path);
+			return target;
+		});
+		await Promise.all(opened.map((view) => view.close()));
+	},
+});
