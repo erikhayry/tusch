@@ -71,7 +71,7 @@ importers:
         version: 17.6.2
       peppeli:
         specifier: github:erikhayry/peppeli#v2
-        version: https://codeload.github.com/erikhayry/peppeli/tar.gz/f1a1986cd9f4cfb128d4b3d11fc84b376a355945
+        version: https://codeload.github.com/erikhayry/peppeli/tar.gz/c6dbb20c7449b277e5effc3f0e8e36c32fd53d46
       playwright-bdd:
         specifier: ^9.2.1
         version: 9.2.1(@playwright/test@1.63.0)
@@ -3084,9 +3084,9 @@ packages:
   path-to-regexp@0.1.13:
     resolution: {integrity: sha512-A/AGNMFN3c8bOlvV9RreMdrv7jsmF9XIfDeCd87+I8RNg6s78BhJxMu69NEMHBSJFxKidViTEdruRwEk/WIKqA==}
 
-  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/f1a1986cd9f4cfb128d4b3d11fc84b376a355945:
-    resolution: {gitHosted: true, integrity: sha512-+o3oz3KKkYAW1lF74KvlMlIweaaHbbNL4K3/H5DNM1kTtXcdDbXp7TQI8Q3EZ7SnM+sdzz1fAX3txkWaYmnFVA==, tarball: https://codeload.github.com/erikhayry/peppeli/tar.gz/f1a1986cd9f4cfb128d4b3d11fc84b376a355945}
-    version: 2.1.0
+  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/c6dbb20c7449b277e5effc3f0e8e36c32fd53d46:
+    resolution: {gitHosted: true, integrity: sha512-xWzG2pwEwdP1c4StlSk+7wYVAtLMSUsctpW0nMS1lAMIc9ViXiccFXZrG0c2bTVRFiWTaDrlFa/08b5yDI53dQ==, tarball: https://codeload.github.com/erikhayry/peppeli/tar.gz/c6dbb20c7449b277e5effc3f0e8e36c32fd53d46}
+    version: 2.2.0
     engines: {node: '>=20'}
     hasBin: true
 
@@ -6712,7 +6712,7 @@ snapshots:
 
   path-to-regexp@0.1.13: {}
 
-  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/f1a1986cd9f4cfb128d4b3d11fc84b376a355945: {}
+  peppeli@https://codeload.github.com/erikhayry/peppeli/tar.gz/c6dbb20c7449b277e5effc3f0e8e36c32fd53d46: {}
 
   picocolors@1.1.1: {}
 

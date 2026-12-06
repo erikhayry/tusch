@@ -35,8 +35,8 @@
 - Share helpers instead of copying them between test files: put them in
   `src/tests/e2e/` (e.g. `storage.ts` for OPFS and stored-panel reads), and
   loop over cases that differ in one step (see `code-style.md`, "Duplication").
-- Each test starts from fresh storage (Playwright context); examples are seeded
-  by the app. Create data through the UI when a test needs a user-made comic
+- Each test starts from fresh storage (Playwright context); the library
+  starts empty (#326). Create data through the UI when a test needs a user-made comic
   (see `createComic` in `(local)/test/navigation.svelte.e2e.ts`).
 
 ## Scenarios
@@ -217,5 +217,5 @@ character's look on a created comic and see it carried into the next panel.
 - A missing baseline fails CI with a "commit these baselines" error; the images
   are in the run's `screenshots` artifact. Diffs of failed comparisons are in
   `screenshot-diffs`.
-- Keep views deterministic: mock gateway, seeded examples, no time-dependent
+- Keep views deterministic: mock gateway, fixed stored fixtures, no time-dependent
   content. Mask anything volatile (`mask: [locator]`) rather than retrying.

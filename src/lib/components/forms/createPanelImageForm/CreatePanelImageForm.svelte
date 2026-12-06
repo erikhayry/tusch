@@ -123,29 +123,36 @@
 	 * OPFS here, so the request stays small however many options are offered.
 	 */
 	const prepareSubmit: SubmitFunction<CreatePanelImageResult> = async (input) => {
-		// One entry per chosen character, so the prompt can say whose look each crop shows (REQ-412-1).
-		const references: CharacterReference[] = [];
-		for (const group of characterReferences) {
-			const name = referenceFieldName(group.characterId);
-			const chosenId = input.formData.get(name);
-			input.formData.delete(name);
-			const chosen = group.options.find(({ imageId }) => imageId === chosenId);
-			if (chosen) {
-				references.push({
-					characterId: group.characterId,
-					characterName: group.characterName,
-					image: await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
-				});
+		try {
+			// One entry per chosen character, so the prompt can say whose look each crop shows (REQ-412-1).
+			const references: CharacterReference[] = [];
+			for (const group of characterReferences) {
+				const name = referenceFieldName(group.characterId);
+				const chosenId = input.formData.get(name);
+				input.formData.delete(name);
+				const chosen = group.options.find(({ imageId }) => imageId === chosenId);
+				if (chosen) {
+					references.push({
+						characterId: group.characterId,
+						characterName: group.characterName,
+						image: await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
+					});
+				}
 			}
-		}
-		if (references.length > 0) {
-			input.formData.append(CHARACTER_REFERENCES_KEY, JSON.stringify(references));
-		}
-		if (baseImage) {
-			input.formData.append(
-				EXISTING_IMAGE_VALUE_KEY,
-				await readAssetDataUrl(workflowDeps.assets, baseImage),
-			);
+			if (references.length > 0) {
+				input.formData.append(CHARACTER_REFERENCES_KEY, JSON.stringify(references));
+			}
+			if (baseImage) {
+				input.formData.append(
+					EXISTING_IMAGE_VALUE_KEY,
+					await readAssetDataUrl(workflowDeps.assets, baseImage),
+				);
+			}
+		} catch {
+			// A file this form names was deleted after it was drawn. Cancel rather than throw:
+			// a rejection here is an uncaught error on the page.
+			input.cancel();
+			return;
 		}
 		return handleSubmit(input);
 	};
@@ -154,9 +161,15 @@
 
 	$effect(() => {
 		if (imageName) {
-			readAssetDataUrl(workflowDeps.assets, imageName).then((url) => {
-				imageUrl = url;
-			});
+			// The preview is only a picture of the image: a missing file shows none, not an error.
+			readAssetDataUrl(workflowDeps.assets, imageName).then(
+				(url) => {
+					imageUrl = url;
+				},
+				() => {
+					imageUrl = null;
+				},
+			);
 		}
 	});
 </script>

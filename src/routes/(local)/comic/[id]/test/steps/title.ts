@@ -3,7 +3,7 @@ import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
 import { LandingPage } from '../../../../test/utils/landingPage';
-import { EXAMPLE_COMPLETE } from '../../../../../../tests/e2e/examples';
+import { EXAMPLE_KEPT, seedComics } from '../../../../../../tests/e2e/examples';
 import { m } from '#lib/paraglide/messages.js';
 
 const editButton = (page: Page) => page.getByRole('button', { name: m.editTitle() });
@@ -23,8 +23,10 @@ async function changeTitle(page: Page, comicId: string, text: string) {
 }
 
 Given('I open an example comic', async ({ page, ctx }) => {
-	ctx.comic = EXAMPLE_COMPLETE;
-	await gotoHydrated(page, `/comic/${EXAMPLE_COMPLETE.id}`);
+	// A returning visitor's example they once changed: the app keeps it as an ordinary comic.
+	await seedComics(page, [EXAMPLE_KEPT]);
+	ctx.comic = EXAMPLE_KEPT;
+	await gotoHydrated(page, `/comic/${EXAMPLE_KEPT.id}`);
 });
 
 // Registered for both keywords: "Given I changed …" and "When I change …" are one action.
