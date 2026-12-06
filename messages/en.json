@@ -45,7 +45,6 @@
 	"loadingCreateComic": "Creating comic...",
 	"loadingCreatePanelImage": "Generating panel image...",
 	"loadingCreatePanel": "Creating panel...",
-	"loadingCreateCoverImage": "Generating cover image...",
 	"loadingCreateCharacterImage": "Preparing character image...",
 	"loadingValidateKey": "Checking API key...",
 	"loadingSaveSettings": "Saving settings...",
@@ -107,6 +106,7 @@
 	"imageFormatLandscape": "Landscape only",
 	"saveImageFormat": "Save image format",
 	"imageFormatHint": "Applies to images generated from now on. Existing images keep their variants.",
+	"createComicImageFormatHint": "Which images the comic gets. You can change it later in Comic settings.",
 	"portraitImage": "Portrait",
 	"landscapeImage": "Landscape",
 	"portraitImageFailed": "The portrait image couldn't be created. The landscape image was saved.",
@@ -232,7 +232,6 @@
 	"notifyCropFailed": "Crop fix failed",
 	"notifyPanelNumber": "Panel {n}",
 	"breadcrumb": "Breadcrumb",
-
 	"createComicInstructionsLabel": "Instructions",
 	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
 	"comicSettingsInstructions": "Instructions",
@@ -241,5 +240,9 @@
 	"editTitle": "Edit title",
 	"saveTitle": "Save title",
 	"titleLabel": "Title",
-	"titleRequired": "Enter a title"
+	"titleRequired": "Enter a title",
+	"generatingCoverTitle": "Generating cover…",
+	"generatingCoverProgress": "Generating cover",
+	"generatingCoverNote": "Usually takes 1–2 minutes. Stay on this page; leaving it cancels the cover.",
+	"generatingCoverAnnouncement": "Generating cover. This can take a couple of minutes."
 }

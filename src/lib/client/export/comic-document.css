@@ -55,6 +55,15 @@ h1.overlay {
 	object-fit: cover;
 }
 
+/* The viewer's phone-shaped panel (view/+page.svelte), mirrored here. */
+@media (orientation: landscape) {
+	.picture.phone {
+		inline-size: auto;
+		aspect-ratio: var(--phone-aspect-ratio);
+		margin-inline: auto;
+	}
+}
+
 .boxes {
 	display: flex;
 	flex-direction: column;

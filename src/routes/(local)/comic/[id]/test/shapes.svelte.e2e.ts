@@ -74,11 +74,11 @@ test(
 test('a one-panel comic lists exactly one panel', { tag: '@REQ-010' }, async ({ page }) => {
 	const comicPage = await new ComicPage(
 		page,
-		await createComicWithoutImages(page, { panels: 1 }),
+		await createComicWithoutImages(page, { panels: 1, imageFormat: 'both' }),
 	).goto();
 
 	await expect(comicPage.heading).toBeVisible();
 	await expect(comicPage.listItems).toHaveCount(1);
-	// A new comic's cover has both variants (REQ-280-1).
+	// A "Portrait and landscape" comic's cover has both variants (REQ-280-1).
 	await expect(comicPage.initialCoverImage).toHaveCount(2);
 });

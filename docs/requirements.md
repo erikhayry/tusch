@@ -23,13 +23,6 @@ area at a time. Owned by the tech lead.
 - Why: the core feature.
 - Proven by: tagged tests
 
-### REQ-006 A new comic gets a generated cover
-
-- Status: active
-- Statement: creating a comic also generates its cover image; the cover is stored locally and shown on the comic page. The cover gets the variants of the default image format (REQ-103-1): portrait first, then landscape with the portrait cover as reference; if one fails the other is kept, as for panel images (REQ-103-3).
-- Why: every comic has a cover from the start.
-- Proven by: tagged tests
-
 ### REQ-007 Invalid input is rejected with a visible message
 
 - Status: active
@@ -233,13 +226,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: in a viewer speech box, the character's name is a bold label (`<strong>` or `<b>`) before the text, with no head crop. A line of an unknown character shows the text alone.
 - Why: readers need to know who speaks without the editor's head crops (#283).
-- Proven by: tagged tests
-
-### REQ-283-4 Viewer panel images fill the width and nearly the height
-
-- Status: active
-- Statement: on the viewer, a panel image is as wide as the content area and almost as tall as the viewport, but leaves room so the top of the next panel shows below it, whatever its shape. This applies on screen; printed, REQ-89-1 applies.
-- Why: readers see one panel at a time and a hint of the next, as in the reference viewer (#283).
 - Proven by: tagged tests
 
 ### REQ-283-5 Viewer cover is full width with the title as an inverted caption on it
@@ -673,21 +659,21 @@ area at a time. Owned by the tech lead.
 ### REQ-041 A running submission shows what is running
 
 - Status: active
-- Statement: while a form submission runs (except panel image generation and create comic, which show the dialogs of REQ-301-1 and REQ-375-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
+- Statement: while a form submission runs (except panel image generation, cover generation and create comic, which show the dialogs of REQ-301-1, REQ-414-1 and REQ-375-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
 - Why: AI calls take seconds to half a minute; users can't tell what is running or whether it is stuck.
 - Proven by: tagged tests
 
 ### REQ-042 A running submission shows the seconds elapsed
 
 - Status: active
-- Statement: while a form submission runs (except panel image generation and create comic, REQ-301-1 and REQ-375-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
+- Statement: while a form submission runs (except panel image generation, cover generation and create comic, REQ-301-1, REQ-414-1 and REQ-375-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
 - Why: a ticking counter shows the action is alive and how long it has taken.
 - Proven by: tagged tests
 
 ### REQ-043 Screen readers hear the start and the end, not the ticks
 
 - Status: active
-- Statement: a screen reader hears the action's label when a submission starts (panel image generation and create comic: the dialog's announcement, REQ-301-5 and REQ-375-2) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
+- Statement: a screen reader hears the action's label when a submission starts (panel image generation, cover generation and create comic: the dialog's announcement, REQ-301-5, REQ-414-7 and REQ-375-2) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
 - Why: a counter inside a live region would be read out every second.
 - Proven by: tagged tests
 

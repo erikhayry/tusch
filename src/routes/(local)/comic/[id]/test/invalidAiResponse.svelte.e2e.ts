@@ -10,7 +10,7 @@ import {
 	submitWithInstructions,
 } from '../../../../../tests/e2e/aiFailures';
 import { deleteCover } from '../../../../../tests/e2e/cover';
-import { createComic, storedComic } from '../../../../../tests/e2e/createdComic';
+import { ARTICLE_URL, createComic, storedComic } from '../../../../../tests/e2e/createdComic';
 import { storedFiles } from '../../../../../tests/e2e/storage';
 import { CREATE_COVER_IMAGE_RESPONSE } from '../../../../../tests/mock/openAi/openAiResponse';
 
@@ -23,7 +23,7 @@ const addCover = (page: Page) => page.getByRole('button', { name: m.addCover() }
  * offered on a comic that has none.
  */
 async function createComicWithoutCover(page: Page) {
-	const comicId = await createComic(page);
+	const comicId = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 	await deleteCover(page);
 	await expect(cover(page)).toHaveCount(0);
 	return comicId;

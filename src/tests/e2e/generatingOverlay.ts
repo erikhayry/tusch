@@ -2,6 +2,9 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { storedComic } from './createdComic';
 
+/** The form action every cover button posts to. */
+export const CREATE_COVER_REQUEST = /\?\/create-cover-image/;
+
 /** The form action every panel image button posts to. */
 export const CREATE_IMAGE_REQUEST = /\?\/create-panel-image/;
 
@@ -9,14 +12,17 @@ export const CREATE_IMAGE_REQUEST = /\?\/create-panel-image/;
  * Hold image requests open for good, so the overlay stays up and only an abort
  * from the browser can end them. Returns the failed requests the browser reports.
  */
-export async function holdImageRequestsForever(page: Page): Promise<string[]> {
+export async function holdImageRequestsForever(
+	page: Page,
+	requestPattern: RegExp = CREATE_IMAGE_REQUEST,
+): Promise<string[]> {
 	const aborted: string[] = [];
 	page.on('requestfailed', (request) => {
-		if (CREATE_IMAGE_REQUEST.test(request.url())) {
+		if (requestPattern.test(request.url())) {
 			aborted.push(request.failure()?.errorText ?? 'failed');
 		}
 	});
-	await page.route(CREATE_IMAGE_REQUEST, () => new Promise<void>(() => {}));
+	await page.route(requestPattern, () => new Promise<void>(() => {}));
 	return aborted;
 }
 
