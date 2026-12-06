@@ -65,6 +65,7 @@
 	"imageFormatLandscape": "Endast liggande",
 	"saveImageFormat": "Spara bildformat",
 	"imageFormatHint": "Gäller bilder som skapas från och med nu. Befintliga bilder behåller sina varianter.",
+	"createComicImageFormatHint": "Vilka bilder serien får. Du kan ändra det senare under Seriens inställningar.",
 	"portraitImage": "Stående",
 	"landscapeImage": "Liggande",
 	"portraitImageFailed": "Den stående bilden kunde inte skapas. Den liggande bilden sparades.",

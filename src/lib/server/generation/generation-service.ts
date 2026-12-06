@@ -61,7 +61,7 @@ const VARIANT_SIZE: Record<ImageVariant, (typeof IMAGE_SIZE)[keyof typeof IMAGE_
 	portrait: IMAGE_SIZE.PORTRAIT,
 	landscape: IMAGE_SIZE.LANDSCAPE,
 };
-import { INSTRUCTIONS_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
+import { IMAGE_FORMAT_VALUE_KEY, INSTRUCTIONS_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 import { generateId } from '#lib/utils/id.ts';
 import type { AiGateway, PingResult } from '../ai/ai-gateway';
 
@@ -221,6 +221,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			style,
 			customStyle,
 			panelCount,
+			imageFormat,
 			globalInstructions,
 			comicInstructions,
 		}: CreateComicValues): Promise<CreateComicResult> {
@@ -252,16 +253,18 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					style,
 					customStyle: ownStyle,
 					instructions: comicInstructions,
+					imageFormat,
 					characters: initial.characters.map((character) => ({ ...character, images: [] })),
 					panels: initial.panels.map((panel) => ({ ...panel, id: createId() })),
 				};
 			});
 
-			// A comic gets the cover variants of the default format (REQ-006).
+			// A comic's cover has the variants its format asks for (REQ-006, REQ-416-2).
 			const { image: cover, failedVariant } = await createCoverImage({
 				comic: toCoverPrompt(comic),
 				customStyle: ownStyle,
 				[INSTRUCTIONS_VALUE_KEY]: '',
+				[IMAGE_FORMAT_VALUE_KEY]: imageFormat,
 				globalInstructions,
 				comicInstructions,
 			});
