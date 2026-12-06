@@ -1,10 +1,10 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { createComic, storedComic } from './createdComic';
 import { localizeHref } from '#lib/paraglide/runtime.js';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
-import { openView, type ViewName } from './views';
+import { test, type ViewName } from './views';
 
 const EMPTY_TITLE_URL = 'https://example.com/article/mock-error:empty-title';
 
@@ -170,8 +170,8 @@ test.describe('breadcrumb', () => {
 			['viewer', 'view'],
 			['not found', 'not-found'],
 		] as const satisfies readonly (readonly [string, ViewName])[]) {
-			test(`${name} has no breadcrumb`, async ({ page }) => {
-				await openView(page, view);
+			test(`${name} has no breadcrumb`, async ({ openView }) => {
+				const page = await openView(view);
 
 				await expect(page.getByRole('banner').first()).toBeVisible();
 				await expect(breadcrumb(page)).toHaveCount(0);
