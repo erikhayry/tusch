@@ -174,9 +174,11 @@ export const test = base.extend<
 				}
 				return comic;
 			});
-			for (const comic of made.values()) {
-				await (await comic.catch(() => undefined))?.context.close();
-			}
+			await Promise.all(
+				[...made.values()].map(async (comic) =>
+					(await comic.catch(() => undefined))?.context.close(),
+				),
+			);
 		},
 		{ scope: 'worker' },
 	],

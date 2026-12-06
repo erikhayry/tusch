@@ -13,7 +13,7 @@
 // whole suite. It is a heuristic for speed, not proof: when in doubt, run test:e2e.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 /** Every page depends on these, or every test does: any change runs the whole suite. */
 const EVERYTHING = [
@@ -49,14 +49,19 @@ const VIEW_CHECKS = [
 ];
 
 const SCENARIOS_OUT = '.features-gen/scenarios';
-const isTest = (file) => /\.e2e\.ts$/.test(file);
-const isFeature = (file) => /\.feature$/.test(file);
-const isStep = (file) => /\/steps\//.test(file);
-const isRouteFile = (file) => /^src\/routes\/.*\/?\+[^/]+$/.test(file);
+const isTest = (file) => file.endsWith('.e2e.ts');
+const isFeature = (file) => file.endsWith('.feature');
+const isStep = (file) => file.includes('/steps/');
+const isRouteFile = (file) => file.startsWith('src/routes/') && basename(file).startsWith('+');
 const isMarkup = (file) => /\.(svelte|css)$/.test(file);
 
+// Commands run by absolute path, never looked up on PATH: git from its fixed system
+// location (macOS and Linux), the tools from this project's node_modules/.bin.
+const GIT = '/usr/bin/git';
+const bin = (name) => resolve('node_modules/.bin', name);
+
 function git(...args) {
-	return execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean);
+	return execFileSync(GIT, args, { encoding: 'utf8' }).split('\n').filter(Boolean);
 }
 
 function parseArgs(argv) {
@@ -81,7 +86,7 @@ function changedFiles(base) {
 	return [...files].filter((file) => existsSync(file));
 }
 
-const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Every module under src that imports one of `files`, directly or not (and the files). */
 function importers(files) {
@@ -89,14 +94,10 @@ function importers(files) {
 		return [];
 	}
 	const pattern = `^(${files.map(escapeRegex).join('|')})$`;
-	const out = execFileSync(
-		'pnpm',
-		['exec', 'depcruise', 'src', '--reaches', pattern, '-T', 'json'],
-		{
-			encoding: 'utf8',
-			maxBuffer: 64 * 1024 * 1024,
-		},
-	);
+	const out = execFileSync(bin('depcruise'), ['src', '--reaches', pattern, '-T', 'json'], {
+		encoding: 'utf8',
+		maxBuffer: 64 * 1024 * 1024,
+	});
 	return JSON.parse(out).modules.map(({ source }) => source);
 }
 
@@ -169,20 +170,13 @@ if (dryRun) {
 	process.exit(0);
 }
 
-const run = (command, args) => {
-	const { status } = spawnSync(command, args, { stdio: 'inherit' });
+const run = (tool, args) => {
+	const { status } = spawnSync(bin(tool), args, { stdio: 'inherit' });
 	if (status !== 0) {
 		process.exit(status ?? 1);
 	}
 };
-run('pnpm', ['exec', 'svelte-kit', 'sync']);
-run('pnpm', ['exec', 'bddgen']);
+run('svelte-kit', ['sync']);
+run('bddgen', []);
 // --no-deps: a subset must not pull in the explore project, which depends on all the others.
-run('pnpm', [
-	'exec',
-	'playwright',
-	'test',
-	...(result.everything ? [] : ['--no-deps']),
-	...filters,
-	...extra,
-]);
+run('playwright', ['test', ...(result.everything ? [] : ['--no-deps']), ...filters, ...extra]);
