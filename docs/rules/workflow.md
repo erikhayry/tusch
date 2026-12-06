@@ -59,8 +59,8 @@ Specific to Tusch:
   follow-ups wait for you to add a `status:*` label. To skip planning for a bug
   with clear reproduction steps, add `status:needs-tests` at the same time (or
   instead): an issue that already has a `status:*` label isn't planned.
-- **WIP limit: five issues in progress** (#183; `wipLimit` in the config). A
-  sixth approved issue gets the `queued` label and starts when a slot frees up.
+- **WIP limit: ten issues in progress** (#183; `wipLimit` in the config). An
+  eleventh approved issue gets the `queued` label and starts when a slot frees up.
   Scenarios waiting for your approval take no slot.
 - **Approver:** the App's id and key are the secrets `APPROVER_CLIENT_ID` and
   `APPROVER_PRIVATE_KEY`; `approve` in the config names its bot and the files
