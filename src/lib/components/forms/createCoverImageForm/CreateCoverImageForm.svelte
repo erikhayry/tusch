@@ -14,14 +14,19 @@
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
+	import { generatingVariantsLabel } from '#lib/forms/generating-variants.ts';
 	import { variantFailedMessage } from '#lib/forms/variant-failure.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { ImageVariantEnum } from '#lib/types/index.ts';
 	import {
+		IMAGE_FORMAT_VALUE_KEY,
 		IMAGE_VALUE_KEY,
 		INCLUDE_IMAGE_VALUE_KEY,
 		INSTRUCTIONS_VALUE_KEY,
 	} from '#lib/utils/db/dbTypes.ts';
+	import { onDestroy } from 'svelte';
+	import ProgressDialog from '../../progressDialog/ProgressDialog.svelte';
+	import { createProgressDialog } from '../../progressDialog/progress-dialog.svelte.ts';
 	import type { CreateCoverImageFormProps } from './createCoverImageFormTypes';
 
 	let {
@@ -40,9 +45,23 @@
 	const instructionsId = `${uid}-${INSTRUCTIONS_VALUE_KEY}`;
 	const includeImageId = `${uid}-${INCLUDE_IMAGE_VALUE_KEY}`;
 
+	// The dialog shows while a cover is made, in place of the global loader (REQ-414-1). Focus goes
+	// back to the button that started it, or the cover heading once that button is gone (REQ-414-3).
+	const dialog = createProgressDialog({
+		starter: () => submitButton,
+		fallback: (starter) =>
+			starter?.closest('section')?.querySelector<HTMLHeadingElement>('h1, h2, h3, h4, h5, h6') ??
+			undefined,
+	});
+
+	// Leaving the comic page aborts the cover in the browser, with no prompt (REQ-414-6).
+	onDestroy(() => dialog.cancel());
+
+	const variantsLabel = $derived(generatingVariantsLabel(values[IMAGE_FORMAT_VALUE_KEY]));
+
 	const handleSubmit = withGlobalInstructions(
 		enhanceAction<CreateCoverImageResult>(
-			m.loadingCreateCoverImage(),
+			m.generatingCoverTitle(),
 			async ({ data, update, showError }) => {
 				// A variant added next to the one the cover has keeps the restore point (REQ-413-3).
 				expectWorkflow(
@@ -58,6 +77,7 @@
 				onSuccess?.();
 			},
 			{
+				progress: dialog.progress,
 				notify: {
 					kind: AiNotificationKindEnum.enum.cover,
 					target: () => ({ comicId: values.comic.id }),
@@ -129,3 +149,18 @@
 
 	<button type="submit" bind:this={submitButton}>{label}</button>
 </form>
+
+<!-- Outside the form: its Cancel button must not submit it. -->
+{#snippet variantsSubtitle()}
+	{variantsLabel}
+{/snippet}
+<ProgressDialog
+	open={dialog.generation !== undefined}
+	startedAt={dialog.generation?.startedAt ?? 0}
+	title={m.generatingCoverTitle()}
+	progressLabel={m.generatingCoverProgress()}
+	note={m.generatingCoverNote()}
+	announcement={m.generatingCoverAnnouncement()}
+	subtitle={variantsSubtitle}
+	onCancel={() => dialog.cancel()}
+/>

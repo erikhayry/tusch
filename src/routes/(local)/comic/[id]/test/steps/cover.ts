@@ -1,202 +1,193 @@
-import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { CREATE_COVER_IMAGE_ACTION } from '#lib/features/comics/contracts/createCoverImage.ts';
+import { expect, type Page } from '@playwright/test';
+import { errorRegion } from '../../../../../../tests/e2e/aiFailures';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
+import { storedComic } from '../../../../../../tests/e2e/createdComic';
+import {
+	CREATE_COVER_REQUEST,
+	cancelGenerationButton,
+	holdImageRequestsForever,
+} from '../../../../../../tests/e2e/generatingOverlay';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { holdRequest } from '../../../../../../tests/e2e/holdRequest';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
-import { storedComics, storedFileBase64, storedFiles } from '../../../../../../tests/e2e/storage';
 
-type Ctx = Parameters<typeof comicFrom>[0];
-type Variant = { src: string };
-type StoredCover = { portrait?: Variant; landscape?: Variant; alt: string };
+const generatingDialog = (page: Page) =>
+	page.getByRole('dialog', { name: m.generatingCoverTitle() });
+const addCoverButton = (page: Page) => page.getByRole('button', { name: m.addCover() });
+const timer = (page: Page) => generatingDialog(page).getByRole('timer');
 
-const generateButton = (page: Page) =>
-	page.getByRole('button', { name: m.generateNewCover(), exact: true });
-const restoreButton = (page: Page) =>
-	page.getByRole('button', { name: m.restorePreviousCover(), exact: true });
-const addCoverButton = (page: Page) =>
-	page.getByRole('button', { name: m.addCover(), exact: true });
+// The scenario text quotes the copy; look it up so a reworded message fails here, not silently.
+const VARIANT_COPY: Record<string, () => string> = {
+	'portrait and landscape': () => m.generatingImageBoth(),
+	portrait: () => m.generatingImagePortrait(),
+	landscape: () => m.generatingImageLandscape(),
+};
 
-/** The comic as stored, unvalidated, so a field the schema doesn't know yet can still be read. */
-async function rawComic(page: Page, ctx: Ctx): Promise<Record<string, unknown>> {
-	const { id } = comicFrom(ctx);
-	const comic = (await storedComics(page)).find((stored) => stored.id === id);
-	if (!comic) {
-		throw new Error('comic is not stored');
-	}
-	return comic;
+/** Start a cover with its request held open, so the dialog stays up. */
+async function startCover(page: Page, ctx: { release?: () => void }) {
+	ctx.release = await holdRequest(page, CREATE_COVER_REQUEST);
+	await activate(page, addCoverButton(page));
+	await expect(generatingDialog(page)).toBeVisible();
 }
-
-async function currentCover(page: Page, ctx: Ctx): Promise<StoredCover> {
-	const cover = (await rawComic(page, ctx)).cover as StoredCover | undefined;
-	if (!cover) {
-		throw new Error('comic has no cover');
-	}
-	return cover;
-}
-
-const filesOf = (cover: StoredCover) =>
-	[cover.portrait?.src, cover.landscape?.src].filter((src): src is string => Boolean(src));
-
-/** Make sure we are on the comic's page and the button is there; fail on it, not on tabbing. */
-async function onComicPage(page: Page, ctx: Ctx, button: Locator) {
-	if (!page.url().endsWith(`/comic/${comicFrom(ctx).id}`)) {
-		await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
-	}
-	await expect(button).toBeVisible();
-}
-
-/** Generate a new cover through the form and wait until the stored cover changed. */
-async function generateNewCover(
-	page: Page,
-	ctx: Ctx,
-	{ instructions, includeImage }: { instructions?: string; includeImage?: boolean } = {},
-) {
-	await onComicPage(page, ctx, generateButton(page));
-	const covers = (ctx.covers ??= [await currentCover(page, ctx)]);
-	const before = JSON.stringify(covers.at(-1));
-	if (instructions !== undefined) {
-		await typeInto(page, page.getByRole('textbox', { name: m.instructions() }), instructions);
-	}
-	if (includeImage) {
-		await activate(page, page.getByRole('checkbox', { name: m.includeImage() }), 'Space');
-	}
-	const request = page.waitForRequest(
-		(candidate) =>
-			candidate.method() === 'POST' && candidate.url().includes(`?/${CREATE_COVER_IMAGE_ACTION}`),
-	);
-	await activate(page, generateButton(page));
-	ctx.coverRequest = (await request).postData() ?? '';
-	await expect.poll(async () => JSON.stringify(await currentCover(page, ctx))).not.toBe(before);
-	covers.push(await currentCover(page, ctx));
-}
-
-When('I generate a new cover with the instructions {string}', async ({ page, ctx }, text) => {
-	await generateNewCover(page, ctx, { instructions: text });
-});
-
-When('I tick {string} and generate a new cover', async ({ page, ctx }, name: string) => {
-	expect(name).toBe(m.includeImage());
-	await generateNewCover(page, ctx, { includeImage: true });
-});
-
-Given('I generated a new cover', async ({ page, ctx }) => {
-	await generateNewCover(page, ctx);
-});
-
-Given('I generated a new cover twice', async ({ page, ctx }) => {
-	await generateNewCover(page, ctx);
-	await generateNewCover(page, ctx);
-});
 
 Given('I removed its landscape cover', async ({ page, ctx }) => {
-	const button = page.getByRole('button', { name: m.removeLandscapeCover(), exact: true });
-	await onComicPage(page, ctx, button);
-	await activate(page, button);
-	await expect(button).toBeHidden();
-	await expect.poll(async () => (await currentCover(page, ctx)).landscape).toBeUndefined();
+	await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
+	await activate(page, page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }));
+	await expect(page.getByRole('button', { name: m.createLandscapeCover() })).toBeVisible();
 });
 
-When('I restore the previous cover', async ({ page, ctx }) => {
-	await onComicPage(page, ctx, restoreButton(page));
-	await activate(page, restoreButton(page));
-	await expect(restoreButton(page)).toBeHidden();
+When('I add a cover', async ({ page, ctx }) => {
+	await startCover(page, ctx);
 });
 
-When('I delete the cover', async ({ page, ctx }) => {
-	// "Delete Cover" is only offered for a single variant (REQ-280-1).
-	const remove = page.getByRole('button', { name: m.removeLandscapeCover(), exact: true });
-	await onComicPage(page, ctx, remove);
-	await activate(page, remove);
-	await activate(page, page.getByRole('button', { name: m.deleteCover(), exact: true }));
+When('I create the landscape cover', async ({ page, ctx }) => {
+	ctx.release = await holdRequest(page, CREATE_COVER_REQUEST);
+	await activate(page, page.getByRole('button', { name: m.createLandscapeCover(), exact: true }));
+	await expect(generatingDialog(page)).toBeVisible();
 });
 
-Then('the comic page shows the new cover in place of the old one', async ({ page, ctx }) => {
-	const [old, ...made] = ctx.covers ?? [];
-	const cover = await currentCover(page, ctx);
-	expect(made).toHaveLength(1);
-	expect(cover).not.toEqual(old);
-	expect(cover.portrait).toBeDefined();
-	expect(cover.landscape).toBeDefined();
-	await expect(page.getByRole('img', { name: cover.alt, exact: true })).toHaveCount(2);
+When('I add a cover and it finishes', async ({ page, ctx }) => {
+	await startCover(page, ctx);
+	ctx.release?.();
 });
 
-Then('my instructions {string} were sent with the request', async ({ ctx }, text: string) => {
-	expect(ctx.coverRequest).toContain(text);
-});
-
-Then('the current cover was sent with the request as a reference', async ({ page, ctx }) => {
-	const [old] = ctx.covers ?? [];
-	const { portrait, landscape } = old as StoredCover;
-	const src = (portrait ?? landscape)?.src;
-	if (!src) {
-		throw new Error('the cover had no file');
-	}
-	expect(ctx.coverRequest).toMatch(/name="includeImage"/);
-	expect(ctx.coverRequest).toContain(await storedFileBase64(page, src));
-});
-
-async function expectShowsCover(page: Page, ctx: Ctx, expected: unknown) {
-	await expect.poll(async () => await currentCover(page, ctx)).toEqual(expected);
-	const cover = expected as StoredCover;
-	await expect(page.getByRole('img', { name: cover.alt, exact: true })).toHaveCount(
-		filesOf(cover).length,
+When('I add a cover and it fails', async ({ page, ctx }) => {
+	await typeInto(
+		page,
+		page.getByRole('textbox', { name: m.instructions() }),
+		'mock-error:upstream',
 	);
-}
+	await startCover(page, ctx);
+	ctx.release?.();
+});
+
+When('I add a cover and cancel the generation', async ({ page, ctx }) => {
+	ctx.aborted = await holdImageRequestsForever(page, CREATE_COVER_REQUEST);
+	await activate(page, addCoverButton(page));
+	await expect(generatingDialog(page)).toBeVisible();
+	await activate(page, cancelGenerationButton(page));
+});
+
+When('I add a cover and go back to my library', async ({ page, ctx }) => {
+	ctx.prompts = [];
+	page.on('dialog', (prompt) => {
+		ctx.prompts?.push(prompt.type());
+		void prompt.dismiss();
+	});
+	ctx.aborted = await holdImageRequestsForever(page, CREATE_COVER_REQUEST);
+	await activate(page, addCoverButton(page));
+	await expect(generatingDialog(page)).toBeVisible();
+	// The dialog is modal, so the page behind is inert and its links can't take focus. Back is
+	// the way out: the comic was made from /comic/create, so one Back lands there (a client-side
+	// navigation, so leaving destroys the form rather than unloading the page).
+	await page.goBack();
+	await expect(page).toHaveURL(/\/comic\/create$/);
+});
 
 Then(
-	'the comic page shows the cover it had before, with all its variants',
-	async ({ page, ctx }) => {
-		const before = ctx.covers?.at(-2);
-		expect(filesOf(before as StoredCover)).toHaveLength(2);
-		await expectShowsCover(page, ctx, before);
+	'I see the {string} dialog with {string}, a timer from {string}, a progress bar and a {string} button',
+	async ({ page }, title: string, variants: string, start: string, cancel: string) => {
+		expect([title, cancel]).toEqual([m.generatingCoverTitle(), m.cancelGeneration()]);
+		const dialog = generatingDialog(page);
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toContainText(VARIANT_COPY[variants]());
+		await expect(timer(page)).toHaveText(start);
+		await expect(
+			dialog.getByRole('progressbar', { name: m.generatingCoverProgress() }),
+		).toBeVisible();
+		await expect(dialog.getByText(m.generatingCoverNote())).toBeVisible();
+		await expect(cancelGenerationButton(page)).toBeVisible();
+	},
+);
+
+Then('no other loading bar or seconds counter shows', async ({ page }) => {
+	await expect(page.getByRole('progressbar')).toHaveCount(1);
+	await expect(page.getByText(m.elapsedSeconds({ seconds: 0 }), { exact: true })).toBeHidden();
+});
+
+Then(
+	'I see the {string} dialog with {string}',
+	async ({ page }, _title: string, variant: string) => {
+		const dialog = generatingDialog(page);
+		await expect(dialog).toBeVisible();
+		await expect(dialog).toContainText(VARIANT_COPY[variant]());
+		await expect(dialog).not.toContainText(VARIANT_COPY['portrait and landscape']());
 	},
 );
 
 Then(
-	'the comic page shows the cover from the first time I generated one',
-	async ({ page, ctx }) => {
-		await expectShowsCover(page, ctx, ctx.covers?.[1]);
+	'the dialog closes, the cover shows and focus is on the {string} heading',
+	async ({ page }, heading: string) => {
+		await expect(generatingDialog(page)).toBeHidden();
+		await expect(page.getByRole('img', { name: /./ }).first()).toBeVisible();
+		await expect(addCoverButton(page)).toBeHidden();
+		await expect(page.getByRole('heading', { name: heading, exact: true })).toBeFocused();
 	},
 );
 
-Then('it no longer offers to restore a previous cover', async ({ page }) => {
-	await expect(restoreButton(page)).toBeHidden();
-});
+Then(
+	'the dialog closes, I see the error and focus is back on {string}',
+	async ({ page }, button: string) => {
+		await expect(generatingDialog(page)).toBeHidden();
+		await expect(errorRegion(page)).toBeVisible();
+		await expect(page.getByRole('button', { name: button, exact: true })).toBeFocused();
+	},
+);
 
-Then('it offers to restore the previous cover', async ({ page }) => {
-	await expect(restoreButton(page)).toBeVisible();
-});
+Then(
+	'the dialog closes, no error shows and the comic still has no cover, also after a reload',
+	async ({ page, ctx }) => {
+		await expect(generatingDialog(page)).toBeHidden();
+		await expect.poll(() => ctx.aborted?.length).toBe(1);
+		await expect(errorRegion(page)).toBeHidden();
+		await expect(addCoverButton(page)).toBeVisible();
+		const { id } = comicFrom(ctx);
+		expect((await storedComic(page, id)).cover).toBeUndefined();
 
-Then('it offers to generate a new cover', async ({ page }) => {
-	await expect(generateButton(page)).toBeVisible();
-});
+		await gotoHydrated(page, `/comic/${id}`);
+		await expect(addCoverButton(page)).toBeVisible();
+		expect((await storedComic(page, id)).cover).toBeUndefined();
+	},
+);
 
-Then("it doesn't offer to restore a previous cover", async ({ page }) => {
-	await expect(restoreButton(page)).toBeHidden();
-});
+Then(
+	"I'm not asked to confirm, and when I open the comic again it has no cover",
+	async ({ page, ctx }) => {
+		await expect.poll(() => ctx.aborted?.length).toBe(1);
+		expect(ctx.prompts).toEqual([]);
+		const { id } = comicFrom(ctx);
+		await gotoHydrated(page, `/comic/${id}`);
+		await expect(addCoverButton(page)).toBeVisible();
+		await expect(generatingDialog(page)).toBeHidden();
+		expect((await storedComic(page, id)).cover).toBeUndefined();
+	},
+);
 
-Then('it offers {string} and nothing to restore', async ({ page, ctx }, name: string) => {
-	expect(name).toBe(m.addCover());
-	await expect(addCoverButton(page)).toBeVisible();
-	await expect(restoreButton(page)).toBeHidden();
-	// The kept cover's files go with the cover (REQ-025).
-	const kept = filesOf(ctx.covers?.at(-2) as StoredCover);
-	expect(kept.length).toBeGreaterThan(0);
-	await expect
-		.poll(async () => (await storedFiles(page)).filter((file) => kept.includes(file)))
-		.toEqual([]);
-	expect((await rawComic(page, ctx)).previousCover).toBeUndefined();
-});
+Then(
+	'Tab stays on {string}, Escape leaves the dialog open, and a screen reader hears {string} once',
+	async ({ page }, cancelName: string, announcement: string) => {
+		const cancel = page.getByRole('button', { name: cancelName });
+		await expect(cancel).toBeFocused();
+		for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Tab']) {
+			await page.keyboard.press(key);
+			await expect(cancel).toBeFocused();
+		}
+		// Twice: Chrome closes a modal on a second Escape even when the first was prevented.
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+		await expect(generatingDialog(page)).toBeVisible();
+		await expect(cancel).toBeFocused();
 
-Then('the {string} button has keyboard focus', async ({ page }, name: string) => {
-	expect(name).toBe(m.generateNewCover());
-	await expect(generateButton(page)).toBeFocused();
-});
-
-Then('it offers {string} and {string}', async ({ page }, create: string, generate: string) => {
-	expect(create).toBe(m.createLandscapeCover());
-	expect(generate).toBe(m.generateNewCover());
-	await expect(page.getByRole('button', { name: create, exact: true })).toBeVisible();
-	await expect(generateButton(page)).toBeVisible();
-});
+		const spoken = generatingDialog(page).getByText(announcement, { exact: true });
+		await expect(spoken).toHaveCount(1);
+		expect(announcement).toBe(m.generatingCoverAnnouncement());
+		expect(
+			await spoken.evaluate((el) =>
+				el.closest('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])')
+					? true
+					: false,
+			),
+		).toBe(true);
+	},
+);

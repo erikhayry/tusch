@@ -1,5 +1,7 @@
 import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { isPhoneShaped } from '#lib/types/image-variants.ts';
+import { ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
 import { z } from 'zod';
 import appCss from '../../../app.css?raw';
 import documentCss from './comic-document.css?raw';
@@ -28,6 +30,7 @@ export const ExportedPanelSchema = z.object({
 export const ExportedComicSchema = z.object({
 	title: z.string(),
 	lang: z.string(),
+	imageFormat: ImageFormatEnum,
 	cover: z.optional(EmbeddedImageSchema),
 	panels: z.array(ExportedPanelSchema),
 });
@@ -87,12 +90,17 @@ function renderBoxes(panel: z.infer<typeof ExportedPanelSchema>, overlay: boolea
 	return `<div class="boxes${overlay ? ' overlay' : ''}">${captions}${speech}</div>`;
 }
 
-function renderPanel(panel: z.infer<typeof ExportedPanelSchema>, number: number): string {
+function renderPanel(
+	panel: z.infer<typeof ExportedPanelSchema>,
+	number: number,
+	imageFormat: ImageFormat,
+): string {
 	const heading = `<h2 class="visually-hidden">${escapeHtml(m.panel({ number }))}</h2>`;
 	if (!panel.image) {
 		return `<section>${heading}${renderBoxes(panel, false)}</section>`;
 	}
-	return `<section>${heading}<div class="picture">${renderImage(panel.image)}${renderBoxes(panel, true)}</div></section>`;
+	const phone = isPhoneShaped(panel.image, imageFormat) ? ' phone' : '';
+	return `<section>${heading}<div class="picture${phone}">${renderImage(panel.image)}${renderBoxes(panel, true)}</div></section>`;
 }
 
 /**
@@ -103,7 +111,9 @@ export function renderComicHtml(comic: ExportedComic): string {
 	const title = escapeHtml(comic.title);
 	const cover = comic.cover ? renderImage(comic.cover) : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
-	const panels = comic.panels.map((panel, index) => renderPanel(panel, index + 1)).join('');
+	const panels = comic.panels
+		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat))
+		.join('');
 
 	return `<!doctype html>
 <html lang="${escapeHtml(comic.lang)}">

@@ -15,9 +15,10 @@
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction, type SubmissionProgress } from '#lib/forms/enhance-action.ts';
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
+	import { generatingVariantsLabel } from '#lib/forms/generating-variants.ts';
 	import { variantFailedMessage } from '#lib/forms/variant-failure.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { ImageFormatEnum, ImageVariantEnum, type ImageFormat } from '#lib/types/index.ts';
+	import { ImageVariantEnum } from '#lib/types/index.ts';
 	import {
 		IMAGE_FORMAT_VALUE_KEY,
 		IMAGE_VALUE_KEY,
@@ -59,14 +60,7 @@
 	// Leaving the panel aborts its request in the browser, with no prompt (REQ-301-4).
 	onDestroy(() => dialog.cancel());
 
-	const VARIANT_LABELS: Record<ImageFormat, () => string> = {
-		both: () => m.generatingImageBoth(),
-		portrait: () => m.generatingImagePortrait(),
-		landscape: () => m.generatingImageLandscape(),
-	};
-	const variantsLabel = $derived(
-		VARIANT_LABELS[values[IMAGE_FORMAT_VALUE_KEY] ?? ImageFormatEnum.enum.both](),
-	);
+	const variantsLabel = $derived(generatingVariantsLabel(values[IMAGE_FORMAT_VALUE_KEY]));
 
 	const handleSubmit = withGlobalInstructions(
 		enhanceAction<CreatePanelImageResult>(

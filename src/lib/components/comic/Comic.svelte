@@ -141,7 +141,7 @@
 	<div class="column">
 		<div class="card">
 			<Section>
-				<Heading>{m.cover()}</Heading>
+				<Heading tabindex={-1}>{m.cover()}</Heading>
 				{#if comic.cover}
 					{#each storedVariants(comic.cover) as { variant, asset } (variant)}
 						<figure>

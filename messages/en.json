@@ -45,7 +45,6 @@
 	"loadingCreateComic": "Creating comic...",
 	"loadingCreatePanelImage": "Generating panel image...",
 	"loadingCreatePanel": "Creating panel...",
-	"loadingCreateCoverImage": "Generating cover image...",
 	"loadingCreateCharacterImage": "Preparing character image...",
 	"loadingValidateKey": "Checking API key...",
 	"loadingSaveSettings": "Saving settings...",
@@ -235,7 +234,6 @@
 	"notifyCropFailed": "Crop fix failed",
 	"notifyPanelNumber": "Panel {n}",
 	"breadcrumb": "Breadcrumb",
-
 	"createComicInstructionsLabel": "Instructions",
 	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer.",
 	"comicSettingsInstructions": "Instructions",
@@ -244,5 +242,9 @@
 	"editTitle": "Edit title",
 	"saveTitle": "Save title",
 	"titleLabel": "Title",
-	"titleRequired": "Enter a title"
+	"titleRequired": "Enter a title",
+	"generatingCoverTitle": "Generating cover…",
+	"generatingCoverProgress": "Generating cover",
+	"generatingCoverNote": "Usually takes 1–2 minutes. Stay on this page; leaving it cancels the cover.",
+	"generatingCoverAnnouncement": "Generating cover. This can take a couple of minutes."
 }

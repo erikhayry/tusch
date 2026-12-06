@@ -1,63 +1,51 @@
-Feature: Comic cover
+Feature: Cover
 
-  @REQ-413-1
-  Scenario: Generate a new cover with instructions
+  @REQ-414-1
+  Scenario: Adding a cover opens a progress dialog
     Given I made a comic from the article "https://example.com/article"
-    When I generate a new cover with the instructions "Make it night"
-    Then the comic page shows the new cover in place of the old one
-    And my instructions "Make it night" were sent with the request
+    And I removed its cover
+    When I add a cover
+    Then I see the "Generating cover…" dialog with "portrait and landscape", a timer from "0:00", a progress bar and a "Cancel generation" button
+    And no other loading bar or seconds counter shows
 
-  @REQ-413-2
-  Scenario: Send the current cover as reference
-    Given I made a comic from the article "https://example.com/article"
-    When I tick "Include Image in instructions" and generate a new cover
-    Then the current cover was sent with the request as a reference
-
-  @REQ-413-3
-  Scenario: Restore the previous cover
-    Given I made a comic from the article "https://example.com/article"
-    And I generated a new cover
-    When I restore the previous cover
-    Then the comic page shows the cover it had before, with all its variants
-    And it no longer offers to restore a previous cover
-
-  @REQ-413-4
-  Scenario: The previous cover can still be restored after a reload
-    Given I made a comic from the article "https://example.com/article"
-    And I generated a new cover
-    When I reload the page
-    Then it offers to restore the previous cover
-
-  @REQ-413-5
-  Scenario: Only the cover just before the latest one is kept
-    Given I made a comic from the article "https://example.com/article"
-    And I generated a new cover twice
-    When I restore the previous cover
-    Then the comic page shows the cover from the first time I generated one
-    And it no longer offers to restore a previous cover
-
-  @REQ-413-6
-  Scenario: A cover that was never replaced has nothing to restore
-    Given I made a comic from the article "https://example.com/article"
-    Then it offers to generate a new cover
-    And it doesn't offer to restore a previous cover
-
-  @REQ-413-7
-  Scenario: Deleting the cover drops the previous one
-    Given I made a comic from the article "https://example.com/article"
-    And I generated a new cover
-    When I delete the cover
-    Then it offers "Add Cover" and nothing to restore
-
-  @REQ-413-8
-  Scenario: Focus moves to "Generate new cover" after a restore
-    Given I made a comic from the article "https://example.com/article"
-    And I generated a new cover
-    When I restore the previous cover
-    Then the "Generate new cover" button has keyboard focus
-
-  @REQ-413-9
-  Scenario: A cover missing a variant offers both forms
+  @REQ-414-2
+  Scenario: Creating a missing cover variant names that variant
     Given I made a comic from the article "https://example.com/article"
     And I removed its landscape cover
-    Then it offers "Create landscape cover" and "Generate new cover"
+    When I create the landscape cover
+    Then I see the "Generating cover…" dialog with "landscape"
+
+  @REQ-414-3
+  Scenario: The new cover shows when it is ready
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its cover
+    When I add a cover and it finishes
+    Then the dialog closes, the cover shows and focus is on the "Cover" heading
+
+  @REQ-414-4
+  Scenario: A failed cover shows the error
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its cover
+    When I add a cover and it fails
+    Then the dialog closes, I see the error and focus is back on "Add Cover"
+
+  @REQ-414-5
+  Scenario: Cancel generation keeps the comic without a cover
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its cover
+    When I add a cover and cancel the generation
+    Then the dialog closes, no error shows and the comic still has no cover, also after a reload
+
+  @REQ-414-6
+  Scenario: Leaving the comic page cancels the cover
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its cover
+    When I add a cover and go back to my library
+    Then I'm not asked to confirm, and when I open the comic again it has no cover
+
+  @REQ-414-7
+  Scenario: The dialog keeps focus and is announced once
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its cover
+    When I add a cover
+    Then Tab stays on "Cancel generation", Escape leaves the dialog open, and a screen reader hears "Generating cover. This can take a couple of minutes." once
