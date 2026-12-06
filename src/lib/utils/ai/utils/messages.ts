@@ -32,9 +32,20 @@ export const INIT = {
 /** Start of the panel count line; the E2E mock reads the count from it. */
 export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
 
+/**
+ * The reader puts captions in a panel's top-left quarter and speech in its bottom band
+ * (`PanelBoxes.svelte`); the E2E mock gives no image to a request without the rule (REQ-423-1).
+ */
+export const PANEL_CLEAR_AREAS_RULE =
+	'KEEP TEXT AREAS CLEAR: Keep the top-left quarter and the bottom band of the image free of faces, heads and key action; show only background there, so captions and speech bubbles can sit on top.';
+
+/** The cover's title sits top-left (REQ-423-3). */
+export const COVER_CLEAR_AREA_RULE =
+	'KEEP TITLE AREA CLEAR: Keep the top-left corner of the image free of faces, heads and key action; show only background there, so the title can sit on top.';
+
 export const COVER_IMAGE = {
 	WHAT: 'Generate a cover image for the comic based on the attached comic characters, panels, and style.',
-	HOWS: [...GLOBAL_HOWS.IMAGE],
+	HOWS: [...GLOBAL_HOWS.IMAGE, COVER_CLEAR_AREA_RULE],
 };
 
 export const IMAGE = {
