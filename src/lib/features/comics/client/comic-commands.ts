@@ -263,8 +263,34 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			return updateComic(comicId, (comic) => ok({ ...comic, imageFormat }));
 		},
 
+		/** A new cover replaces the old one, which is kept as the one restore point (REQ-413-3). */
 		replaceCover(comicId: string, cover: ResponsivePanelImage): CommandResult {
-			return updateComic(comicId, (comic) => ok({ ...comic, cover }));
+			return updateComic(comicId, (comic) => ok({ ...comic, cover, previousCover: comic.cover }));
+		},
+
+		/** Adds the variant a cover lacks. Neither makes a restore point, so `previousCover` is kept. */
+		setCoverVariant(comicId: string, variant: ImageVariant, asset: PanelImageAsset): CommandResult {
+			return updateComic(comicId, (comic) => {
+				if (!comic.cover) {
+					return fail(CommandFailureCodes['image-not-found'], `Comic ${comicId} has no cover`);
+				}
+
+				return ok({ ...comic, cover: { ...comic.cover, [variant]: asset } });
+			});
+		},
+
+		/** Brings back the cover kept before the latest replacement; the one it replaces goes. */
+		restoreCover(comicId: string): CommandResult {
+			return updateComic(comicId, (comic) => {
+				if (!comic.previousCover) {
+					return fail(
+						CommandFailureCodes['image-not-found'],
+						`Comic ${comicId} has no previous cover`,
+					);
+				}
+
+				return ok({ ...comic, cover: comic.previousCover, previousCover: undefined });
+			});
 		},
 
 		/** Removes one variant of a cover that has two (REQ-280-1); the other one stays. */
@@ -286,8 +312,11 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			});
 		},
 
+		/** Deleting the cover drops the restore point with it (REQ-413-7). */
 		removeCover(comicId: string): CommandResult {
-			return updateComic(comicId, (comic) => ok({ ...comic, cover: undefined }));
+			return updateComic(comicId, (comic) =>
+				ok({ ...comic, cover: undefined, previousCover: undefined }),
+			);
 		},
 
 		replacePanelImage(comicId: string, panelId: string, image: Panel['image']): CommandResult {

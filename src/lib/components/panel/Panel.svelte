@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import {
 		getCharacterImageForPanel,
@@ -18,7 +19,6 @@
 	import { missingVariantFor, primaryVariant, storedVariants } from '#lib/types/image-variants.ts';
 	import { ImageVariantEnum, type ImageVariant } from '#lib/types/index.ts';
 	import { DB_ITEM_TYPE } from '#lib/utils/db/dbTypes.ts';
-	import { tick } from 'svelte';
 	import AddCaptionForm from '../forms/addCaptionForm/AddCaptionForm.svelte';
 	import CreatePanelImageForm from '../forms/createPanelImageForm/CreatePanelImageForm.svelte';
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
@@ -88,15 +88,6 @@
 	let generateImageButton = $state<HTMLButtonElement>();
 	let addImageButton = $state<HTMLButtonElement>();
 	let createVariantButton = $state<HTMLButtonElement>();
-
-	/**
-	 * Restore and remove swap out the control that had focus, which drops focus to
-	 * <body>. Wait for the DOM to update, then focus the control that replaces it.
-	 */
-	async function focusAfterUpdate(button: () => HTMLButtonElement | undefined) {
-		await tick();
-		button()?.focus();
-	}
 
 	/**
 	 * Deleting unmounts this panel's data before the form's callback runs, so the page
