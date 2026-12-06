@@ -29,15 +29,26 @@ export async function openThemeMenu(page: Page): Promise<void> {
 	await expect(page.getByRole('radio')).toHaveCount(3);
 }
 
-/** Open the menu and pick a choice with the keyboard: Tab to the chosen radio, then arrows. */
+/** The menu's order; the radios wrap, so the shorter way round is one arrow press. */
+const ORDER: readonly Theme[] = ['system', 'light', 'dark'];
+
+/**
+ * Open the menu and pick a choice with the keyboard. Moving the radio selection picks it and
+ * closes the menu, so the helper presses one arrow, in the direction that reaches the target
+ * (a wrap counts), and never polls after the menu has closed. Picking the current choice
+ * closes the menu with Escape instead.
+ */
 export async function chooseTheme(page: Page, theme: Theme): Promise<void> {
 	await openThemeMenu(page);
-	const target = themeChoice(page, theme);
-	await tabTo(page, page.getByRole('radio', { checked: true }));
-	for (let presses = 0; presses < 3 && !(await target.isChecked()); presses++) {
-		await page.keyboard.press('ArrowDown');
+	const checked = page.getByRole('radio', { checked: true });
+	await tabTo(page, checked);
+	const current = (await checked.inputValue()) as Theme;
+	if (current === theme) {
+		await page.keyboard.press('Escape');
+		return;
 	}
-	await expect(target).toBeChecked();
+	const steps = (ORDER.indexOf(theme) - ORDER.indexOf(current) + ORDER.length) % ORDER.length;
+	await page.keyboard.press(steps === 1 ? 'ArrowDown' : 'ArrowUp');
 }
 
 export async function expectThemeMenuClosed(page: Page): Promise<void> {

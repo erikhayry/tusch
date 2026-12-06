@@ -175,7 +175,7 @@ area at a time. Owned by the tech lead.
 ### REQ-87-3 The viewer shows no editing data or controls
 
 - Status: active
-- Statement: the viewer has no form, no button and none of the editing data: visual descriptions, time of day, season, year, style, source/story, character list, setting or dialogue head crops.
+- Statement: the viewer has no form, no button except the "Theme" button in its header (REQ-299-1), and none of the editing data: visual descriptions, time of day, season, year, style, source/story, character list, setting or dialogue head crops.
 - Why: the viewer is read-only and shows the comic, not how it was made.
 - Proven by: tagged tests
 
@@ -189,7 +189,7 @@ area at a time. Owned by the tech lead.
 ### REQ-88-1 The viewer has a "Download comic" link that saves one .html file
 
 - Status: active
-- Statement: the viewer has a "Download comic" link (an `<a download>`, not a button) in its header and another in its ending block (REQ-299-1, REQ-299-2). Activating either saves the comic as one `.html` file named after the comic title (or "Untitled comic") plus `.html`, with characters that aren't allowed in file names replaced. The viewer still has no form and no button (REQ-87-3).
+- Statement: the viewer has a "Download comic" link (an `<a download>`, not a button) in its header and another in its ending block (REQ-299-1, REQ-299-2). Activating either saves the comic as one `.html` file named after the comic title (or "Untitled comic") plus `.html`, with characters that aren't allowed in file names replaced. The viewer still has no form, and no button but the "Theme" button (REQ-87-3).
 - Why: browser "Save as" on the viewer saves broken images, because they are OPFS `blob:` URLs (#88).
 - Proven by: tagged tests
 

@@ -103,6 +103,8 @@
 		min-inline-size: var(--control-min-size);
 		min-block-size: var(--control-min-size);
 		padding: 0;
+		/* The global button is filled with the text colour; that hides the icon's stroke (same colour). */
+		background: var(--color-background);
 		color: var(--color-text);
 	}
 

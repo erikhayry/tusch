@@ -20,6 +20,7 @@ import {
 	openOffline,
 	PORTRAIT_VIEWPORT,
 } from './utils/downloadedComic';
+import { themeButton } from '../../../../../../tests/e2e/theme';
 import { pageColours } from './utils/pageColours';
 import { ViewPage } from './utils/viewPage';
 import { createViewableComic, removeStoredFile } from './utils/viewableComic';
@@ -47,7 +48,7 @@ function panelSection(page: Page, number: number) {
 }
 
 test(
-	'the viewer has a Download comic link in its header and its ending block and still no button or form',
+	'the viewer has a Download comic link in its header and its ending block, no form, and no button but the Theme button',
 	{ tag: ['@REQ-88-1', '@REQ-87-3'] },
 	async ({ page }) => {
 		const comic = await createViewableComic(page);
@@ -59,7 +60,8 @@ test(
 			await expect(link).toBeVisible();
 			await expect(link).toHaveAttribute('download');
 		}
-		await expect(page.getByRole('button')).toHaveCount(0);
+		await expect(page.getByRole('button')).toHaveCount(1);
+		await expect(themeButton(page)).toHaveCount(1);
 		await expect(page.locator('form')).toHaveCount(0);
 	},
 );
