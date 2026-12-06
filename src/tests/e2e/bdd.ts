@@ -13,6 +13,11 @@ export type Ctx = {
 	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
 	landed?: { path: string; lang: string | null }[];
+	/** Lets a held AI request through (steps/cover.ts). */
+	release?: () => void;
+	/** The held requests the browser aborted, and the confirm prompts it showed. */
+	aborted?: string[];
+	prompts?: string[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
