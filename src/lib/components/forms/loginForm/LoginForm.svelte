@@ -6,6 +6,7 @@
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
 	import {
@@ -64,7 +65,7 @@
 <p role="status" tabindex="-1" bind:this={statusElement}>{statusMessage}</p>
 
 {#if success}
-	<a href={resolve('comic/create')}>{m.createNewComic()}</a>
+	<a href={resolve(localizedHref('/comic/create'))}>{m.createNewComic()}</a>
 {:else}
 	<form
 		data-testId={loginFormTestId}

@@ -1,11 +1,10 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { EXAMPLES } from '../../../../examples/examples';
 import { comicFrom, Given, Then, When } from '../../../../tests/e2e/bdd';
 import { styleName } from '../../../../tests/e2e/comicStyles';
 import { deleteCover } from '../../../../tests/e2e/cover';
 import { storedComic } from '../../../../tests/e2e/createdComic';
-import { exampleTitles } from '../../../../tests/e2e/examples';
+import { seedComics, storedExamples } from '../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../tests/e2e/keyboard';
 import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
@@ -53,7 +52,35 @@ function cardCorners(landingPage: LandingPage) {
 }
 
 Given('I have never used the app', async () => {
-	// Every scenario starts from fresh storage; the app seeds the examples on the first visit.
+	// Every scenario starts from fresh storage.
+});
+
+Given(
+	'my browser also stores the three bundled example comics from an earlier visit',
+	async ({ page }) => {
+		// What a returning visitor has: their own comic next to the examples the app once seeded.
+		const stored = await storedComics(page);
+		const missing = storedExamples().filter(({ id }) => !stored.some((comic) => comic.id === id));
+		await seedComics(page, [...stored, ...missing]);
+	},
+);
+
+Given(
+	'my browser stores the three bundled example comics from an earlier visit, one renamed {string}',
+	async ({ page }, title: string) => {
+		await seedComics(page, storedExamples(title));
+	},
+);
+
+Given('my browser holds corrupt comic data', async ({ page }) => {
+	await page.addInitScript(() => {
+		// Once per tab: the app's own copy of the corrupt data must survive a reload.
+		if (sessionStorage.getItem('seeded-corrupt')) {
+			return;
+		}
+		sessionStorage.setItem('seeded-corrupt', '1');
+		localStorage.setItem('comics_db', '{not json');
+	});
 });
 
 Given(
@@ -121,19 +148,18 @@ Then('it is no longer saved in this browser', async ({ page, ctx }) => {
 		.not.toContain(id);
 });
 
-Then('it lists my comic and the three example comics', async ({ page, ctx }) => {
-	await expectLibraryTitles(page, [comicFrom(ctx).title, ...exampleTitles()]);
+Then('it lists my comic', async ({ page, ctx }) => {
+	await expectLibraryTitles(page, [comicFrom(ctx).title]);
+});
+
+Then('it lists {string}', async ({ page }, title: string) => {
+	await expectLibraryTitles(page, [title]);
 });
 
 Then('each comic\'s "Read" link opens that comic', async ({ page, ctx }) => {
 	const landingPage = new LandingPage(page);
 	const { id, title } = comicFrom(ctx);
-	for (const comic of [comicFrom(ctx), ...EXAMPLES]) {
-		await expect(landingPage.readLink(comic.title)).toHaveAttribute(
-			'href',
-			`/comic/${comic.id}/view`,
-		);
-	}
+	await expect(landingPage.readLink(title)).toHaveAttribute('href', `/comic/${id}/view`);
 	await activate(page, landingPage.readLink(title));
 	await expect(page).toHaveURL(new RegExp(`/comic/${id}/view$`));
 	await landingPage.goto();
@@ -153,7 +179,7 @@ Then(
 		await expect(image).toBeVisible();
 		await expect(image).not.toHaveAttribute('src', MISSING_IMAGE);
 		await expect(card.getByText(comic.title, { exact: true })).toBeVisible();
-		await expect(card.getByText(metaLine(comic, false), { exact: true })).toBeVisible();
+		await expect(card.getByText(metaLine(comic), { exact: true })).toBeVisible();
 		await expect(card.getByRole('link').locator('img')).toHaveCount(0);
 		await expect(card.getByRole('link', { name: comic.title, exact: true })).toHaveCount(0);
 	},
@@ -250,23 +276,11 @@ Then('its card reads {string}', async ({ page, ctx }, text: string) => {
 	).toBeVisible();
 });
 
-Then(
-	'each example comic\'s card reads "Example", its style and its panel count, such as "Example · Anime · 3 panels"',
-	async ({ page }) => {
-		const landingPage = new LandingPage(page);
-		for (const example of EXAMPLES) {
-			await expect(
-				landingPage.card(example.title).getByText(metaLine(example, true), { exact: true }),
-			).toBeVisible();
-		}
-	},
-);
-
 Then('its last tile is "Create New Comic" and it opens the create page', async ({ page }) => {
 	const landingPage = new LandingPage(page);
 	await expect(landingPage.createTile).toHaveCount(1);
 	await expect(landingPage.createTile).toHaveAttribute('href', '/comic/create');
-	await expect(landingPage.cards).toHaveCount(EXAMPLES.length + 2);
+	await expect(landingPage.cards).toHaveCount(2);
 	await expect(
 		landingPage.cards.last().getByRole('link', { name: LANDING_COPY.createTile }),
 	).toBeVisible();
@@ -288,11 +302,57 @@ Then('I am on the "Create New Comic" page', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: m.createNewComic() })).toBeVisible();
 });
 
-Then('when I open my library again it shows the three example comics', async ({ page }) => {
-	await gotoHydrated(page, '/');
-	await expectLibraryTitles(page, exampleTitles());
+/** The empty state (REQ-003): the heading says 0, one sentence, and the create tile alone. */
+async function expectEmptyLibrary(page: Page) {
+	const landingPage = new LandingPage(page);
+	await expect(landingPage.comicsHeading).toBeVisible();
+	await expect(
+		landingPage.comicsHeading.locator('xpath=..').getByText('0', { exact: true }),
+	).toBeVisible();
+	await expect(page.getByText(LANDING_COPY.emptyLibrary, { exact: true })).toBeVisible();
+	await expect(landingPage.cards).toHaveCount(1);
+	await expect(
+		landingPage.cards.first().getByRole('link', { name: LANDING_COPY.createTile }),
+	).toBeVisible();
+	await expect(page).toHaveURL(/\/$/);
+}
+
+Then('my library is empty', async ({ page }) => {
+	await expectEmptyLibrary(page);
 });
 
-Then('it shows exactly the three example comics', async ({ page }) => {
-	await expectLibraryTitles(page, exampleTitles());
+Then('my library is still empty after I reload it', async ({ page }) => {
+	await gotoHydrated(page, '/');
+	await expectEmptyLibrary(page);
+});
+
+Then('no comics are saved in this browser', async ({ page }) => {
+	expect(await storedComics(page)).toEqual([]);
+});
+
+Then('only my comic is saved in this browser', async ({ page, ctx }) => {
+	await expect
+		.poll(async () => (await storedComics(page)).map((comic) => comic.id))
+		.toEqual([comicFrom(ctx).id]);
+});
+
+Then('only {string} is saved in this browser', async ({ page }, title: string) => {
+	await expect
+		.poll(async () => (await storedComics(page)).map((comic) => comic.title))
+		.toEqual([title]);
+});
+
+Then('its card reads its style and panel count with no "Example" part', async ({ page }) => {
+	// The renamed example is the first of the three, a complete comic in the Anime style.
+	const [renamed] = storedExamples('renamed');
+	if (!renamed) {
+		throw new Error('no example to read');
+	}
+	const meta = new LandingPage(page).cards.first().getByText(metaLine(renamed), { exact: true });
+	await expect(meta).toBeVisible();
+	await expect(new LandingPage(page).cards.getByText(/^Example/)).toHaveCount(0);
+});
+
+Then('a copy of the corrupt data is kept aside', async ({ page }) => {
+	expect(await page.evaluate(() => localStorage.getItem('comics_db_invalid'))).toBe('{not json');
 });

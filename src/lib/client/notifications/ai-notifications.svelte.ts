@@ -2,6 +2,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { getComic } from '#lib/features/comics/client/comic-selectors.ts';
 import { comicStore } from '#lib/features/comics/client/comic-store.svelte.ts';
+import { localizedHref } from '#lib/components/header/header-navigation.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { z } from 'zod';
@@ -97,6 +98,10 @@ export function notifyAiFinished(
 		if (!comic) {
 			return;
 		}
-		void goto(panel ? resolve(`comic/${comic.id}/${panel.id}`) : resolve(`comic/${comic.id}`));
+		void goto(
+			panel
+				? resolve(localizedHref(`/comic/${comic.id}/${panel.id}`))
+				: resolve(localizedHref(`/comic/${comic.id}`)),
+		);
 	};
 }

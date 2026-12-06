@@ -1,18 +1,19 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import { EXAMPLE_COMPLETE as EXAMPLE } from '../../../../../tests/e2e/examples';
+import { EXAMPLE_KEPT as EXAMPLE, seedComics } from '../../../../../tests/e2e/examples';
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { characterPanelEntries, ComicPage } from './utils/comicPage';
 
 /**
  * REQ-014's crop preview needs a panel image that places a character with no stored crop
  * of it. A comic made through the UI stores the crops with every panel image, so only a
- * seeded example has that today; #326 decides what happens to it with the examples.
+ * stored example from an earlier visit has that (the app no longer seeds it, #326).
  */
 test(
 	'previews the head crop of each character on an untouched example panel',
 	{ tag: '@REQ-014' },
 	async ({ page }) => {
+		await seedComics(page, [EXAMPLE]);
 		await new ComicPage(page, EXAMPLE).goto();
 		expect(EXAMPLE.characters).toHaveLength(2);
 

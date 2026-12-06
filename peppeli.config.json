@@ -41,6 +41,8 @@
 			"command": "pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=changed"
 		}
 	},
+	"wipLimit": 10,
+	"agentTimeout": 90,
 	"notify": ["erikhayry"],
 	"approve": {
 		"bot": "pikku-matti[bot]",
