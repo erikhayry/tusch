@@ -28,6 +28,9 @@ const EXPLORE_DIR = defineBddConfig({
 });
 
 export default defineConfig({
+	// Every test runs on its own, so a slow file's tests spread over the workers and CI
+	// can deal single tests into its shards (docs/rules/testing.md, "Where and how").
+	fullyParallel: true,
 	// Started in order: the first builds, the last previews that build with a DSN.
 	webServer: [
 		{
@@ -86,6 +89,7 @@ export default defineConfig({
 			// One file, one worker at a time: the stub's event list is shared by its tests.
 			name: 'sentry',
 			testMatch: SENTRY_TESTS,
+			fullyParallel: false,
 			use: { baseURL: `http://localhost:${SENTRY_APP_PORT}` },
 		},
 	],
