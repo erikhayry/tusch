@@ -55,8 +55,11 @@ export function panelsListedFor(comic: Comic, characterId: string): number {
 /** The text of the nearest `<h2>` before the element: the card it sits in. */
 export function owningCard(element: Locator): Promise<string | null | undefined> {
 	return element.evaluate((el) => {
+		// A closed dialog (a progress dialog's title) is display: none, so it isn't in the card.
 		const before = [...document.querySelectorAll('h2')].filter(
-			(heading) => heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+			(heading) =>
+				!heading.closest('dialog:not([open])') &&
+				heading.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
 		);
 		return before.at(-1)?.textContent?.trim();
 	});
