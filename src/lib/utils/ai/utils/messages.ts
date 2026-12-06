@@ -50,7 +50,7 @@ export const COVER_IMAGE = {
 
 export const IMAGE = {
 	WHAT: 'Generate a detailed visual prompt and metadata for rendering a single comic panel image.',
-	HOWS: [...GLOBAL_HOWS.IMAGE],
+	HOWS: [...GLOBAL_HOWS.IMAGE, PANEL_CLEAR_AREAS_RULE],
 };
 
 export const PANEL = {
