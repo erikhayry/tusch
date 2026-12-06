@@ -126,23 +126,30 @@
 	 * OPFS here, so the request stays small however many options are offered.
 	 */
 	const prepareSubmit: SubmitFunction<CreatePanelImageResult> = async (input) => {
-		for (const group of characterReferences) {
-			const name = referenceFieldName(group.characterId);
-			const chosenId = input.formData.get(name);
-			input.formData.delete(name);
-			const chosen = group.options.find(({ imageId }) => imageId === chosenId);
-			if (chosen) {
+		try {
+			for (const group of characterReferences) {
+				const name = referenceFieldName(group.characterId);
+				const chosenId = input.formData.get(name);
+				input.formData.delete(name);
+				const chosen = group.options.find(({ imageId }) => imageId === chosenId);
+				if (chosen) {
+					input.formData.append(
+						REFERENCE_IMAGES_KEY,
+						await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
+					);
+				}
+			}
+			if (baseImage) {
 				input.formData.append(
-					REFERENCE_IMAGES_KEY,
-					await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
+					EXISTING_IMAGE_VALUE_KEY,
+					await readAssetDataUrl(workflowDeps.assets, baseImage),
 				);
 			}
-		}
-		if (baseImage) {
-			input.formData.append(
-				EXISTING_IMAGE_VALUE_KEY,
-				await readAssetDataUrl(workflowDeps.assets, baseImage),
-			);
+		} catch {
+			// A file this form names was deleted after it was drawn. Cancel rather than throw:
+			// a rejection here is an uncaught error on the page.
+			input.cancel();
+			return;
 		}
 		if (photo) {
 			input.formData.append(PHOTO_IMAGE_KEY, photo);
@@ -192,9 +199,15 @@
 
 	$effect(() => {
 		if (imageName) {
-			readAssetDataUrl(workflowDeps.assets, imageName).then((url) => {
-				imageUrl = url;
-			});
+			// The preview is only a picture of the image: a missing file shows none, not an error.
+			readAssetDataUrl(workflowDeps.assets, imageName).then(
+				(url) => {
+					imageUrl = url;
+				},
+				() => {
+					imageUrl = null;
+				},
+			);
 		}
 	});
 </script>

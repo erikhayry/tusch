@@ -12,6 +12,8 @@ export type Ctx = {
 	requestBodies?: string[];
 	/** Size in bytes of the photo file the user attached. */
 	photoSize?: number;
+	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
+	landed?: { path: string; lang: string | null }[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
