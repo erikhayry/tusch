@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { errorRegion, submitWithInstructions } from '../../../../../tests/e2e/aiFailures';
-import { createComic, storedComic } from '../../../../../tests/e2e/createdComic';
+import { ARTICLE_URL, createComic, storedComic } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import {
 	NO_LANDSCAPE,
@@ -13,6 +13,9 @@ import {
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../tests/e2e/storage';
 import { LandingPage } from '../../../test/utils/landingPage';
+
+/** A comic in "Portrait and landscape", so its cover has both variants. */
+const createBothComic = (page: Page) => createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 
 const createButton = (page: Page, variant: 'portrait' | 'landscape') =>
 	page.getByRole('button', {
@@ -41,7 +44,7 @@ async function press(page: Page, button: Locator) {
 
 /** A created comic with the format, its cover deleted so "Add Cover" makes a new one. */
 async function comicWithoutCover(page: Page, format: ImageFormat) {
-	const comicId = await createComic(page);
+	const comicId = await createBothComic(page);
 	if (format !== 'both') {
 		await setImageFormat(page, comicId, format);
 	}
@@ -130,7 +133,7 @@ test(
 	'creating the missing variant after its base image is gone does not crash the page',
 	{ tag: '@REQ-280-1' },
 	async ({ page }) => {
-		const comicId = await createComic(page);
+		const comicId = await createBothComic(page);
 		await press(page, removeVariantButton(page, 'landscape'));
 		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
 		const { portrait } = await storedCover(page, comicId);
@@ -158,7 +161,7 @@ test(
 	'a cover without its landscape variant offers to create it',
 	{ tag: '@REQ-280-1' },
 	async ({ page }) => {
-		const comicId = await createComic(page);
+		const comicId = await createBothComic(page);
 		await press(page, removeVariantButton(page, 'landscape'));
 		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
 		const before = await storedCover(page, comicId);
@@ -181,7 +184,7 @@ test(
 	'removing the portrait cover keeps the landscape cover and deletes the portrait file',
 	{ tag: ['@REQ-280-1', '@REQ-025'] },
 	async ({ page }) => {
-		const comicId = await createComic(page);
+		const comicId = await createBothComic(page);
 		const before = await storedCover(page, comicId);
 		const portraitFile = before.portrait?.src;
 		expect(portraitFile).toBeTruthy();
