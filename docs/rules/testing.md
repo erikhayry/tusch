@@ -35,6 +35,9 @@
 - Share helpers instead of copying them between test files: put them in
   `src/tests/e2e/` (e.g. `storage.ts` for OPFS and stored-panel reads), and
   loop over cases that differ in one step (see `code-style.md`, "Duplication").
+- Tests run in parallel, even within one file (`fullyParallel`, so CI's shards split
+  by test): a test never depends on another having run. The `sentry` project is the
+  exception; its tests share the stub's event list and run one at a time.
 - Each test starts from fresh storage (Playwright context); the library
   starts empty (#326). Create data through the UI when a test needs a user-made comic
   (see `createComic` in `(local)/test/navigation.svelte.e2e.ts`).
