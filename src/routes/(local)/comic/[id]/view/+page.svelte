@@ -9,6 +9,7 @@
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { imageFormatOf, isPhoneShaped } from '#lib/types/image-variants.ts';
 	import type { Data } from '../+page';
 
 	let { data }: { data: Data } = $props();
@@ -19,6 +20,7 @@
 			? m.panelCountOne()
 			: m.panelCount({ count: data.comic.panels.length }),
 	);
+	const imageFormat = $derived(imageFormatOf(data.comic));
 	const editUrl = $derived(resolve(`comic/${data.comic.id}`));
 	const viewUrl = $derived(resolve(`comic/${data.comic.id}/view`));
 
@@ -74,7 +76,7 @@
 			}))}
 			<Section>
 				<Heading class="visually-hidden">{m.panel({ number: index + 1 })}</Heading>
-				<div class="picture">
+				<div class="picture" class:phone={isPhoneShaped(panel.image, imageFormat)}>
 					{#if panel.image}
 						<PanelPicture image={panel.image} alt={panel.image.alt} />
 					{:else}
@@ -217,6 +219,16 @@
 		block-size: var(--viewer-panel-height);
 		margin-block-end: var(--space-2);
 		overflow: hidden;
+	}
+
+	/* On a landscape screen a portrait-only panel is a centred phone-shaped box, not a band
+	   cropped from the middle of the screen (REQ-417). Mirrored in comic-document.css. */
+	@media (orientation: landscape) {
+		.picture.phone {
+			inline-size: auto;
+			aspect-ratio: var(--phone-aspect-ratio);
+			margin-inline: auto;
+		}
 	}
 
 	.picture :global(picture) {
