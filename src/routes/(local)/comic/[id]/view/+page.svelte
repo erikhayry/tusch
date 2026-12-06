@@ -21,8 +21,8 @@
 			: m.panelCount({ count: data.comic.panels.length }),
 	);
 	const imageFormat = $derived(imageFormatOf(data.comic));
-	const editUrl = $derived(resolve(`comic/${data.comic.id}`));
-	const viewUrl = $derived(resolve(`comic/${data.comic.id}/view`));
+	const editUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}`)));
+	const viewUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}/view`)));
 
 	// The file is built (its images are read first) on click, so the link stays a link
 	// with `download` and no form or button (REQ-87-3). Both "Download comic" links use it.

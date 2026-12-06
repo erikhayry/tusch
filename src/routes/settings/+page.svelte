@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import ConfigForm from '#lib/components/forms/configForm/ConfigForm.svelte';
 	import GlobalInstructionsForm from '#lib/components/forms/globalInstructionsForm/GlobalInstructionsForm.svelte';
 	import LoginForm from '#lib/components/forms/loginForm/LoginForm.svelte';
@@ -32,7 +33,7 @@
 		<div class="card">
 			<GlobalInstructionsForm />
 		</div>
-		<a href={resolve('')}>{m.back()}</a>
+		<a href={resolve(localizedHref('/'))}>{m.back()}</a>
 	</div>
 </Page>
 
