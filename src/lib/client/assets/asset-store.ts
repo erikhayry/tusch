@@ -30,6 +30,7 @@ export function collectAssetIds(comics: readonly Comic[]): Set<string> {
 
 	for (const comic of comics) {
 		addImageIds(ids, comic.cover);
+		addImageIds(ids, comic.previousCover);
 		for (const panel of comic.panels) {
 			addImageIds(ids, panel.image);
 			addImageIds(ids, panel.previousImage?.image);
