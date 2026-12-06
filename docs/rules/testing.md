@@ -74,7 +74,8 @@ error page (a form rejecting input with 400 is expected), no uncaught exceptions
 or unhandled rejections, and no sideways scrolling.
 
 - It runs in its own Playwright project, `explore`, after all the others and
-  alone, so it and the web-vitals audit don't compete for the CPU.
+  after the web-vitals audit, so the two don't compete for the CPU. In CI both run
+  in the `audit` job, one at a time, beside the E2E shards (`workflow.md`, "CI").
   `pnpm run test:one` and `test:list` pass `--no-deps`, so a single test doesn't
   pull in the whole suite.
 - A failure attaches Bombadil's output and trace. Replay a violation with
@@ -181,6 +182,9 @@ run in parallel against one server.
   that fixes it. If CI variance causes flakes, widen headroom; don't retry.
 - It always runs in CI. Locally it is skipped unless `PLAYWRIGHT_WEB_VITALS=1`
   (it takes about 2 minutes).
+- It is its own Playwright project, `audit`, which runs after the tests, so they
+  don't load the CPU it measures. In CI it runs in the `audit` job, on a runner of
+  its own (`workflow.md`, "CI").
 
 ## Requirements
 
@@ -225,6 +229,6 @@ run in parallel against one server.
   workflows. GitHub's image diff in the PR is the visual review.
 - A missing baseline fails CI with a "commit these baselines" error; the images
   are in the run's `screenshots` artifact. Diffs of failed comparisons are in
-  `screenshot-diffs`.
+  `screenshot-diffs-<shard>`.
 - Keep views deterministic: mock gateway, fixed stored fixtures, no time-dependent
   content. Mask anything volatile (`mask: [locator]`) rather than retrying.
