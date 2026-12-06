@@ -5,7 +5,14 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = { comic?: Comic; exploration?: Exploration };
+type Ctx = {
+	comic?: Comic;
+	exploration?: Exploration;
+	/** The comic's stored cover, as stored, before the first generation and after each one. */
+	covers?: unknown[];
+	/** Body of the last create-cover-image request. */
+	coverRequest?: string;
+};
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
 export const test = base.extend<{ ctx: Ctx }>({

@@ -69,6 +69,8 @@
 	"undoCharacterCropFix": "Undo crop fix of {name} in panel {number}",
 	"removeImage": "Remove Image",
 	"restorePreviousImage": "Restore previous image",
+	"generateNewCover": "Generate new cover",
+	"restorePreviousCover": "Restore previous cover",
 	"saveCaption": "Save Caption {number}",
 	"saveDialogue": "Save Dialogue {number}",
 	"seasons": "Seasons",

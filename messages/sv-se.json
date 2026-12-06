@@ -24,6 +24,8 @@
 	"loadingDelete": "Tar bort...",
 	"loadingRestoreImage": "Återställer bild...",
 	"restorePreviousImage": "Återställ föregående bild",
+	"generateNewCover": "Skapa nytt omslag",
+	"restorePreviousCover": "Återställ föregående omslag",
 	"characterNoImages": "Inga bilder än",
 	"characterPreviewCrop": "Förhandsgranska {name} i ruta {number}",
 	"characterHeadAlt": "{name} i ruta {number}: {title}",
