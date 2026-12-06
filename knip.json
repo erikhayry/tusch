@@ -9,6 +9,5 @@
 		"src/tests/e2e/explore/spec.ts"
 	],
 	"ignoreExportsUsedInFile": true,
-	"ignoreDependencies": ["@lhci/cli"],
-	"ignore": ["tsconfig.json"]
+	"ignoreDependencies": ["@lhci/cli"]
 }

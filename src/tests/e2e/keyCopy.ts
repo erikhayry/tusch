@@ -7,7 +7,7 @@
 export const KEY_COPY = {
 	welcomeHeading: 'Welcome to Tusch',
 	welcomeSentence:
-		'Tusch uses OpenAI to draw your comics, so you need your own OpenAI API key. Add it here to create a comic; you can look at the examples below without one.',
+		'Tusch uses OpenAI to draw your comics, so you need your own OpenAI API key. Add it here to create your first comic.',
 	keyLabel: 'OpenAI API key',
 	keyHint:
 		'Stored only in this browser as a secure cookie and used only to talk to OpenAI. Create one at platform.openai.com/api-keys.',

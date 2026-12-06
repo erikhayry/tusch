@@ -216,7 +216,7 @@ test.describe('the Custom style reaches every generation', { tag: '@REQ-97-3' },
 
 test(
 	'a custom comic shows Custom on its card and in Comic settings with the description',
-	{ tag: ['@REQ-97-4', '@REQ-295-1'] },
+	{ tag: '@REQ-97-4' },
 	async ({ page }) => {
 		const id = await createCustomComic(page);
 		const stored = ComicSchema.parse((await storedComics(page)).find((comic) => comic.id === id));
@@ -231,7 +231,7 @@ test(
 
 		const landingPage = await new LandingPage(page).goto();
 		await expect(
-			landingPage.card(stored.title).getByText(metaLine(stored, false), { exact: true }),
+			landingPage.card(stored.title).getByText(metaLine(stored), { exact: true }),
 		).toBeVisible();
 		await expect(landingPage.card(stored.title)).toContainText(m.styleCustom());
 	},

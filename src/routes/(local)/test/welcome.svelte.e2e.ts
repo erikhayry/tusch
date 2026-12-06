@@ -1,9 +1,7 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { createComic } from '../../../tests/e2e/createdComic';
-import { EXAMPLE_COMPLETE as EXAMPLE, exampleTitles } from '../../../tests/e2e/examples';
 import { KEY_COPY } from '../../../tests/e2e/keyCopy';
-import { activate } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
 
 const ORIGIN = 'http://localhost:4173';
@@ -15,27 +13,6 @@ const setKeyCookie = (context: BrowserContext, value: string) =>
 	context.addCookies([{ name: KEY_COOKIE_NAME, value, url: ORIGIN, httpOnly: true }]);
 
 test.describe('welcome section', () => {
-	test(
-		'greets a visitor without a key above the example list',
-		{ tag: ['@REQ-234-1', '@REQ-001'] },
-		async ({ page }) => {
-			const landingPage = await new LandingPage(page).goto();
-
-			await expect(landingPage.welcomeHeading).toBeVisible();
-			await expect(landingPage.welcome.getByText(KEY_COPY.welcomeSentence)).toBeVisible();
-			await expect(landingPage.keyInput).toBeVisible();
-			await expect(landingPage.saveKeyButton).toBeVisible();
-
-			for (const title of exampleTitles()) {
-				await expect(landingPage.card(title)).toBeVisible();
-			}
-
-			const welcomeBox = await landingPage.welcomeHeading.boundingBox();
-			const comicsBox = await landingPage.comicsHeading.boundingBox();
-			expect(welcomeBox?.y).toBeLessThan(comicsBox?.y ?? 0);
-		},
-	);
-
 	test(
 		'replaces the form with a confirmation and a create link once the key is accepted',
 		{ tag: ['@REQ-234-3', '@REQ-028'] },
@@ -91,7 +68,6 @@ test.describe('welcome section', () => {
 		const landingPage = await new LandingPage(page).goto();
 
 		await expect(landingPage.comicsHeading).toBeVisible();
-		await expect(landingPage.card(EXAMPLE.title)).toBeVisible();
 		await expect(landingPage.welcomeHeading).toHaveCount(0);
 		await expect(landingPage.keyInput).toHaveCount(0);
 	});
@@ -110,22 +86,6 @@ test.describe('welcome section', () => {
 
 			await expect(landingPage.comicsHeading).toBeVisible();
 			await expect(landingPage.welcomeHeading).toHaveCount(0);
-		},
-	);
-
-	test(
-		'stays when only some of the examples are deleted',
-		{ tag: '@REQ-234-1' },
-		async ({ page }) => {
-			const landingPage = await new LandingPage(page).goto();
-
-			await activate(page, landingPage.deleteComicButton(EXAMPLE.title));
-			await expect(landingPage.card(EXAMPLE.title)).toBeHidden();
-			await page.reload();
-
-			await expect(landingPage.card(EXAMPLE.title)).toBeHidden();
-			await expect(landingPage.welcomeHeading).toBeVisible();
-			await expect(landingPage.keyInput).toBeVisible();
 		},
 	);
 

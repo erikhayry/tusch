@@ -14,71 +14,6 @@ area at a time. Owned by the tech lead.
 - Requirements that no longer apply are deleted (git history keeps them).
 - `pnpm run check:requirements` (also in CI) checks ids, tags and gaps.
 
-## Comic library
-
-### REQ-001 The landing page lists local comics
-
-- Status: active
-- Statement: `/` lists every locally stored comic, each linking to its comic page, and links to create a new one.
-- Why: the library is the entry point to everything else.
-- Proven by: tagged tests
-
-### REQ-235-1 A comic with a cover shows it in its library card
-
-- Status: active
-- Statement: on `/`, each comic is a card showing its portrait cover (decorative, `alt=""`), its title and a meta line, none of them a link. Below them a "Read" link to `/comic/<id>/view` and an "Edit" link to `/comic/<id>`, named "Read <title>" and "Edit <title>", and an icon-only delete button named "Delete Comic <title>" (REQ-002). A cover whose file is gone shows the "missing image" placeholder (REQ-036).
-- Why: a cover makes a comic recognisable at a glance, and a per-comic link name keeps every link unique and exact for screen-reader users (#295).
-- Proven by: tagged tests
-
-### REQ-235-2 A comic without a cover shows a "No cover yet" box in the library
-
-- Status: active
-- Statement: on `/`, a comic without a cover shows a 3:4 box with the text "No cover yet" in place of the cover; no image and no placeholder.
-- Why: a missing cover is not a missing file, so there is nothing to replace; the box keeps the cards level and says why there is no picture (#295).
-- Proven by: tagged tests
-
-### REQ-235-3 The library lays out cards in an auto-fill grid and loads covers lazily
-
-- Status: active
-- Statement: on `/`, the cards sit in an `auto-fill` grid with a 220 px (token) minimum column: one per row at 320 px, several per row at 1280 px. The first four covers load eagerly and every later cover has `loading="lazy"`.
-- Why: a narrow screen needs one column (REQ-040), and covers below the first row must not slow the first paint (REQ-039).
-- Proven by: tagged tests
-
-### REQ-295-1 A library card shows its style and panel count
-
-- Status: active
-- Statement: each card's meta line shows "Example" for a bundled example, then the comic's style name (any of the eleven style names in REQ-306-1) and its panel count, separated by " · ": "Example · Anime · 3 panels"; a user's comic: "Anime · 1 panel".
-- Why: the card says what a comic is without opening it (#295).
-- Proven by: tagged tests
-
-### REQ-295-2 The library heading shows the number of comics
-
-- Status: active
-- Statement: the comics heading on `/` reads "Your comics" and shows the number of comics in the library next to it; deleting a comic lowers the number by one.
-- Why: users see the size of their library at a glance (#295).
-- Proven by: tagged tests
-
-### REQ-295-3 The last grid cell creates a new comic
-
-- Status: active
-- Statement: the last cell of the library grid is a "Create new comic" tile linking to `/comic/create`. The page body has no other "Create New Comic" link and no "Settings" link; the header has them (REQ-294-2, REQ-294-4).
-- Why: the next step sits where the comics end, and the header already holds the global links (#295).
-- Proven by: tagged tests
-
-### REQ-003 An empty library leads to creating a comic
-
-- Status: active
-- Statement: when no comics remain (e.g. all deleted this session), `/` redirects to `/comic/create`. A reload with no stored comics reseeds the examples (REQ-004).
-- Why: an empty list is a dead end.
-- Proven by: tagged tests
-
-### REQ-004 Example comics are seeded on first visit
-
-- Status: active
-- Statement: with no stored comics, the app seeds three lightweight example comics (one complete, one without a cover or panel images, one with a single panel) and persists them.
-- Why: development and tests start from a small library that covers the main data shapes without heavy assets.
-- Proven by: tagged tests
-
 ## Creating a comic
 
 ### REQ-005 A comic can be created from a source URL or a story
@@ -633,13 +568,6 @@ area at a time. Owned by the tech lead.
 - Why: OPFS is the user's disk space; metadata must not point at missing files.
 - Proven by: tagged tests
 
-### REQ-026 Corrupt stored data doesn't break the app
-
-- Status: active
-- Statement: if stored comic data is corrupt or from an unsupported version, the app keeps a copy aside and starts with the examples instead of crashing.
-- Why: recoverable failure instead of a blank app.
-- Proven by: tagged tests
-
 ### REQ-036 A missing image file shows a placeholder
 
 - Status: active
@@ -682,20 +610,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: `/settings` renders (with empty model lists) when no key is stored, so the user can enter one.
 - Why: otherwise a new user can't get started.
-- Proven by: tagged tests
-
-### REQ-234-1 A new visitor is welcomed with the key form on the start page
-
-- Status: active
-- Statement: when no API key is stored and every comic in the library is a bundled example, `/` shows a welcome section above the comic list with one sentence on why a key is needed and the API key form; the comic list stays below it.
-- Why: a new visitor otherwise doesn't know that nothing works until a key is added in Settings (#234).
-- Proven by: tagged tests
-
-### REQ-234-2 The welcome section hides once it has served its purpose
-
-- Status: active
-- Statement: when an API key is stored, or the library holds at least one comic the user created, `/` shows no welcome section.
-- Why: the section is for users who can't create a comic yet; others don't need it (#234).
 - Proven by: tagged tests
 
 ### REQ-234-3 A key can be saved from the welcome section
