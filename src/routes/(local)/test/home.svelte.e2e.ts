@@ -1,7 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { createComic, storedComic } from '../../../tests/e2e/createdComic';
-import { EXAMPLES } from '../../../examples/examples';
 import { activate } from '../../../tests/e2e/keyboard';
 import { CreatePage } from '../comic/create/test/utils/createPage';
 import { LandingPage } from './utils/landingPage';
@@ -34,19 +33,18 @@ test.describe('home view heading', () => {
 		'reads "Your comics" with the number of comics, which drops on delete',
 		{ tag: '@REQ-002' },
 		async ({ page }) => {
-			await createComic(page);
+			const created = await storedComic(page, await createComic(page));
 			const landingPage = await new LandingPage(page).goto();
-			const total = EXAMPLES.length + 1;
 			const count = (n: number) =>
 				landingPage.comicsHeading.locator('xpath=..').getByText(String(n), { exact: true });
 
 			await expect(landingPage.comicsHeading).toBeVisible();
-			await expect(count(total)).toBeVisible();
+			await expect(count(1)).toBeVisible();
 
-			await activate(page, landingPage.deleteComicButton(EXAMPLES[0]?.title ?? ''));
+			await activate(page, landingPage.deleteComicButton(created.title));
 
-			await expect(count(total - 1)).toBeVisible();
-			await expect(count(total)).toBeHidden();
+			await expect(count(0)).toBeVisible();
+			await expect(count(1)).toBeHidden();
 		},
 	);
 });

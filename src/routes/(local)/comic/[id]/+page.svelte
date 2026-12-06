@@ -4,6 +4,7 @@
 	import { exportComicData } from '#lib/client/export/export-comic-data.ts';
 	import Comic from '#lib/components/comic/Comic.svelte';
 	import EditTitleForm from '#lib/components/forms/editTitleForm/EditTitleForm.svelte';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import Page from '#lib/components/page/Page.svelte';
 	import { comicCountsLine } from '#lib/features/comics/client/comic-selectors.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -26,17 +27,19 @@
 <Page {title} showTitle={false}>
 	{#if data.comic}
 		<div class="top">
-			<a class="action" href={resolve('')}>{m.back()}</a>
+			<a class="action" href={resolve(localizedHref('/'))}>{m.back()}</a>
 			<div class="heading">
 				<h1>{title}</h1>
 				<EditTitleForm comicId={data.comic.id} title={data.comic.title} />
 				<p class="meta">{comicCountsLine(data.comic)}</p>
 			</div>
 			<div class="actions">
-				<a class="action" href={resolve(`comic/${data.comic.id}/view`)}>{m.viewComic()}</a>
+				<a class="action" href={resolve(localizedHref(`/comic/${data.comic.id}/view`))}>
+					{m.viewComic()}
+				</a>
 				<a
 					class="action"
-					href={resolve(`comic/${data.comic.id}`)}
+					href={resolve(localizedHref(`/comic/${data.comic.id}`))}
 					download={exportFileName}
 					onclick={exportComic}
 				>

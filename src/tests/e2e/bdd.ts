@@ -5,9 +5,11 @@ import { createBdd, test as base } from 'playwright-bdd';
 type Exploration = { code: number | null; output: string; trace: string };
 
 /** What one step leaves for the next within a scenario. */
-type Ctx = {
+export type Ctx = {
 	comic?: Comic;
 	exploration?: Exploration;
+	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
+	landed?: { path: string; lang: string | null }[];
 	/** Whether each page of "the colour scheme follows my system" was dark in a light, then a dark scheme. */
 	schemes?: { light: boolean; dark: boolean }[];
 	/** Whether the page was dark when the theme menu opened. */
