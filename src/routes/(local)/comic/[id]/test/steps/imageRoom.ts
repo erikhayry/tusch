@@ -49,10 +49,6 @@ for (const phrase of ['I add an image to its first panel', 'I add an image to th
 	});
 }
 
-When('I add a cover', async ({ page }) => {
-	await activate(page, page.getByRole('button', { name: m.addCover(), exact: true }));
-});
-
 const PANEL_ROOM =
 	'the image request asks to keep the top-left quarter and the bottom band free of faces, heads and key action, with only background there';
 const PANEL_ROOM_AGAIN =
