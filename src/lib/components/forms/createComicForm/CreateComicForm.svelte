@@ -139,7 +139,7 @@
 				if (data.failedVariant) {
 					showError(variantFailedMessage(data.failedVariant));
 				}
-				await goto(resolve(`comic/${data.comic.id}`));
+				await goto(resolve(localizedHref(`/comic/${data.comic.id}`)));
 			},
 			{
 				onFieldErrors: (messages) => {

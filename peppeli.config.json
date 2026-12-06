@@ -42,6 +42,7 @@
 		}
 	},
 	"wipLimit": 10,
+	"agentTimeout": 90,
 	"notify": ["erikhayry"],
 	"approve": {
 		"bot": "pikku-matti[bot]",
