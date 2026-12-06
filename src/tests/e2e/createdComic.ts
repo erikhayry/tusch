@@ -6,7 +6,7 @@ import { activate, chooseOption, typeInto } from './keyboard';
 
 export type CharacterImage = Comic['characters'][number]['images'][number];
 
-const ARTICLE_URL = 'https://example.com/article';
+export const ARTICLE_URL = 'https://example.com/article';
 
 /** What the create form asks for; left out, the form's defaults apply. */
 type ComicOptions = { url?: string; panels?: number; imageFormat?: ImageFormat };
@@ -116,11 +116,13 @@ export async function createComicWithoutImages(
  * complete example. Returns the stored comic, read after the last image is saved.
  *
  * Three panels by default, like the example it replaces: every panel image is a
- * generation, and the views and many tests make this comic first.
+ * generation, and the views and many tests make this comic first. "Portrait and
+ * landscape" by default too, since those tests read both variants (a new comic is
+ * "Portrait only", REQ-416-1).
  */
 export async function createCompleteComic(
 	page: Page,
-	{ url = ARTICLE_URL, panels = 3, imageFormat }: ComicOptions = {},
+	{ url = ARTICLE_URL, panels = 3, imageFormat = 'both' }: ComicOptions = {},
 ): Promise<Comic> {
 	const comicId = await createComic(page, url, { panels, imageFormat });
 	for (const panel of (await storedComic(page, comicId)).panels) {
