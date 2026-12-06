@@ -28,6 +28,7 @@
 		type CreateComicResult,
 	} from '#lib/features/comics/contracts/createComic.ts';
 	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
+	import { IMAGE_FORMAT_LABELS } from '#lib/components/forms/imageFormatForm/imageFormatLabels.ts';
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import type { FieldMessages } from '#lib/forms/form-failure.ts';
@@ -38,9 +39,12 @@
 		COMIC_INSTRUCTIONS_MAX_LENGTH,
 		ComicStyleEnum,
 		CUSTOM_STYLE_MAX_LENGTH,
+		ImageFormatEnum,
 		type ComicStyle,
+		type ImageFormat,
 		type PresetComicStyle,
 	} from '#lib/types/index.ts';
+	import { IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 
 	/** Card copy by style id: a new style fails to compile until it has copy. */
 	const STYLE_COPY: Record<ComicStyle, { name: () => string; description: () => string }> = {
@@ -110,6 +114,8 @@
 	const numbers = new Intl.NumberFormat(getLocale());
 	const storyOver = $derived(story.length > STORY_MAX_LENGTH);
 
+	// Portrait only by default (REQ-416-1): a new comic makes one image per panel and cover.
+	let imageFormat = $state<ImageFormat>(ImageFormatEnum.enum.portrait);
 	let style = $state<ComicStyle>(ComicStyleEnum.enum.anime);
 	let customStyle = $state('');
 	const customStyleOver = $derived(customStyle.length > CUSTOM_STYLE_MAX_LENGTH);
@@ -254,6 +260,27 @@
 		</label>
 		<p class="hint" id="create-comic-panel-count-hint">{m.createComicPanelCountHint()}</p>
 		<FieldError id="create-comic-panel-count-error" message={fieldErrors.panelCount} />
+		<label for="create-comic-image-format">{m.imageFormat()}</label>
+		<select
+			id="create-comic-image-format"
+			name={IMAGE_FORMAT_VALUE_KEY}
+			bind:value={imageFormat}
+			aria-invalid={fieldErrors[IMAGE_FORMAT_VALUE_KEY] ? 'true' : undefined}
+			aria-describedby={describedBy(
+				['create-comic-image-format-hint'],
+				'create-comic-image-format-error',
+				fieldErrors[IMAGE_FORMAT_VALUE_KEY],
+			)}
+		>
+			{#each ImageFormatEnum.options as format (format)}
+				<option value={format}>{IMAGE_FORMAT_LABELS[format]()}</option>
+			{/each}
+		</select>
+		<p class="hint" id="create-comic-image-format-hint">{m.createComicImageFormatHint()}</p>
+		<FieldError
+			id="create-comic-image-format-error"
+			message={fieldErrors[IMAGE_FORMAT_VALUE_KEY]}
+		/>
 		<fieldset class="style-choice">
 			<legend>{m.comicStyles()}</legend>
 			<div class="style-cards">

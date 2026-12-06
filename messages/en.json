@@ -106,6 +106,7 @@
 	"imageFormatLandscape": "Landscape only",
 	"saveImageFormat": "Save image format",
 	"imageFormatHint": "Applies to images generated from now on. Existing images keep their variants.",
+	"createComicImageFormatHint": "Which images the comic gets. You can change it later in Comic settings.",
 	"portraitImage": "Portrait",
 	"landscapeImage": "Landscape",
 	"portraitImageFailed": "The portrait image couldn't be created. The landscape image was saved.",
