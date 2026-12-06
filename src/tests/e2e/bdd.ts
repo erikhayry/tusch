@@ -13,6 +13,12 @@ export type Ctx = {
 	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
 	landed?: { path: string; lang: string | null }[];
+	/** Whether each page of "the colour scheme follows my system" was dark in a light, then a dark scheme. */
+	schemes?: { light: boolean; dark: boolean }[];
+	/** Whether the page was dark when the theme menu opened. */
+	darkBefore?: boolean;
+	/** Whether a downloaded file had a "Theme" button. */
+	hasThemeMenu?: boolean;
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** The held requests the browser aborted, and the confirm prompts it showed. */

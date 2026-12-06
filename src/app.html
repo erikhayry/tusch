@@ -10,6 +10,21 @@
 
 		<meta name="theme-color" content="#f1efeb" />
 		<link rel="manifest" href="/manifest.webmanifest" />
+		<!--
+			Before first paint, so a stored light or dark theme never flashes the other one
+			(REQ-419). The key and the values are those of src/lib/features/theme/client/theme-store.ts;
+			this script can't import them.
+		-->
+		<script>
+			try {
+				const theme = localStorage.getItem('theme');
+				if (theme === 'light' || theme === 'dark') {
+					document.documentElement.dataset.theme = theme;
+				}
+			} catch {
+				// Storage can be blocked; the page then follows the system.
+			}
+		</script>
 		%sveltekit.head%
 	</head>
 
