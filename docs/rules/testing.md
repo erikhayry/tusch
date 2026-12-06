@@ -117,6 +117,11 @@ Drive failures from the UI with markers in submitted text:
   request of a "Portrait and landscape" panel image gets no image, told apart by
   the requested `size`; the other variant is still made (REQ-103-3)
 
+A request's prompt isn't visible in the UI, so the mock also checks rules in it: an
+image request without the built-in "keep the text areas clear" rule (a cover's own
+for the cover) gets no image, so a scenario that sees the image proves the prompt
+has it (REQ-423). The mock imports the rule's text from `utils/ai/utils/messages.ts`.
+
 The response markers are read per request, never from shared state, since tests
 run in parallel against one server.
 
