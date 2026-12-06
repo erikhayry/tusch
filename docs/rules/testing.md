@@ -74,7 +74,8 @@ error page (a form rejecting input with 400 is expected), no uncaught exceptions
 or unhandled rejections, and no sideways scrolling.
 
 - It runs in its own Playwright project, `explore`, after all the others and
-  alone, so it and the web-vitals audit don't compete for the CPU.
+  after the web-vitals audit, so the two don't compete for the CPU. In CI both run
+  in the `audit` job, one at a time, beside the E2E shards (`workflow.md`, "CI").
   `pnpm run test:one` and `test:list` pass `--no-deps`, so a single test doesn't
   pull in the whole suite.
 - A failure attaches Bombadil's output and trace. Replay a violation with
@@ -142,6 +143,15 @@ run in parallel against one server.
 - One area: `pnpm exec playwright test comic/create`. Parentheses in paths are
   regex, so escape them or pass a substring. Run `pnpm exec bddgen` first when
   feature files changed.
+- While working: `pnpm test:affected` runs only the tests your change can reach
+  since `origin/main` (committed or not; `--base <ref>` for another base,
+  `--dry-run` to see the list and why). A test that imports a changed file runs;
+  a route that imports one runs the tests in its nearest `test/` folder and their
+  scenarios; a `.svelte` or `.css` change also runs the view checks
+  (`a11y`, `keyboard`, `header` …); messages, `app.html`, hooks, the mock, config
+  and the lockfile run everything (`scripts/test-affected.mjs`). It is a quick
+  check, not proof.
+- Rerun what failed last time: `pnpm test:failed`.
 - Before pushing: `pnpm run check`, `pnpm run lint`, and the full E2E suite.
   For flakiness, `rm -rf build && pnpm run test:e2e` (cold) and `--repeat-each`.
 
@@ -153,6 +163,12 @@ run in parallel against one server.
   locally too, unlike the screenshots.
 - A new view goes in `views.ts`, which gives it both a screenshot and an axe
   scan.
+- A check over every view imports `test` from `views.ts` and calls
+  `openView(name)`, which returns the view's page. Views of a comic share one
+  comic per worker, made through the UI the first time a test needs it, so the
+  check must only read it; a test that changes a comic makes its own
+  (`createCompleteComic`). Narrow views open at phone width, and a check that
+  doesn't run `VIEW_ACTIONS` loops over `PLAIN_VIEWS`.
 - Pages render through `Page.svelte`, which sets the document title and the
   `<main>` landmark. Every form control needs a label (a visible `<label>`, or
   `aria-label` when there's no room for one).
@@ -171,6 +187,9 @@ run in parallel against one server.
   that fixes it. If CI variance causes flakes, widen headroom; don't retry.
 - It always runs in CI. Locally it is skipped unless `PLAYWRIGHT_WEB_VITALS=1`
   (it takes about 2 minutes).
+- It is its own Playwright project, `audit`, which runs after the tests, so they
+  don't load the CPU it measures. In CI it runs in the `audit` job, on a runner of
+  its own (`workflow.md`, "CI").
 
 ## Requirements
 
@@ -215,6 +234,6 @@ run in parallel against one server.
   workflows. GitHub's image diff in the PR is the visual review.
 - A missing baseline fails CI with a "commit these baselines" error; the images
   are in the run's `screenshots` artifact. Diffs of failed comparisons are in
-  `screenshot-diffs`.
+  `screenshot-diffs-<shard>`.
 - Keep views deterministic: mock gateway, fixed stored fixtures, no time-dependent
   content. Mask anything volatile (`mask: [locator]`) rather than retrying.

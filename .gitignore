@@ -25,6 +25,7 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 # Playwright
 test-results
+blob-report
 # CI: Playwright's JSON report and the failed tests listed from it
 /playwright-results.json
 /ci-failures.md
