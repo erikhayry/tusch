@@ -58,7 +58,7 @@ function bodiesFor(comic: Comic): Record<Endpoint, unknown> {
 		'panel-image': {
 			...toCreatePanelImageValues(comic.id, comic.panels[0], comic.characters, comic.style),
 			instructions: '',
-			referenceImages: [],
+			characterReferences: [],
 		},
 	};
 }
