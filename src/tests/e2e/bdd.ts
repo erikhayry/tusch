@@ -1,4 +1,5 @@
 import type { Comic } from '#lib/types/index.ts';
+import type { Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 
 /** A finished Bombadil run (steps/explore.ts): its exit code, output and trace file. */
@@ -10,6 +11,8 @@ export type Ctx = {
 	exploration?: Exploration;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
 	panelImageRequest?: { body: string; reference?: { characterId: string; full: string } };
+	/** A page other than the test's own, e.g. a downloaded comic opened offline. */
+	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
 	landed?: { path: string; lang: string | null }[];
 };

@@ -116,6 +116,8 @@
 	--width-panel-image: 20rem;
 	/* Viewer panel: nearly a full screen, so the next panel peeks in below. */
 	--viewer-panel-height: 90dvh;
+	/* A phone screen's shape: a portrait-only panel on a landscape screen (REQ-417). */
+	--phone-aspect-ratio: 9 / 16;
 	/* The reader (viewer and downloaded file) is a dark stage in both schemes (REQ-044).
 	   Its own colours, applied by the `:root:has(.reader)` block below. */
 	--color-reader-background: #1c1c1f;

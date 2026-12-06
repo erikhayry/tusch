@@ -63,3 +63,18 @@ export function primaryVariant(image: ResponsivePanelImage | undefined): StoredV
 
 	return storedVariants(image)[0];
 }
+
+/**
+ * A panel's picture is phone-shaped on a landscape screen (REQ-417): a portrait-only image,
+ * or an empty frame in a portrait-only comic. Every other picture fills the width.
+ */
+export function isPhoneShaped(
+	image: { portrait?: unknown; landscape?: unknown } | undefined,
+	format: ImageFormat,
+): boolean {
+	if (image) {
+		return Boolean(image.portrait) && !image.landscape;
+	}
+
+	return format === ImageFormatEnum.enum.portrait;
+}
