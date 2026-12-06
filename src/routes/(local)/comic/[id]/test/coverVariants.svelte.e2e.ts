@@ -63,10 +63,10 @@ async function storedCover(page: Page, comicId: string) {
 }
 
 test(
-	'a new comic opens with a portrait and a landscape cover',
-	{ tag: ['@REQ-006', '@REQ-280-1'] },
+	'a "Portrait and landscape" comic opens with a portrait and a landscape cover',
+	{ tag: ['@REQ-416-2', '@REQ-280-1'] },
 	async ({ page }) => {
-		const comicId = await createComic(page);
+		const comicId = await createComic(page, undefined, { imageFormat: 'both' });
 		const cover = await storedCover(page, comicId);
 		expect(cover.portrait).toBeDefined();
 		expect(cover.landscape).toBeDefined();
