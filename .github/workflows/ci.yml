@@ -145,6 +145,9 @@ jobs:
     env:
       PLAYWRIGHT_SCREENSHOTS: '1'
       SHARD: ${{ matrix.shard }}/3
+      # Without --shard the blob reports would all be report.zip and overwrite each
+      # other when `test` downloads them into one folder.
+      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -166,11 +169,16 @@ jobs:
       - name: E2E tests
         # Missing baselines are written (not failed) so they can be collected below.
         # bddgen writes a test per scenario in the feature files (docs/rules/testing.md,
-        # "Scenarios"). `test` merges the blob reports.
-        run: >-
-          pnpm exec svelte-kit sync && pnpm exec bddgen &&
-          pnpm exec playwright test --project default --project scenarios --project sentry
-          --shard "$SHARD" --update-snapshots=missing --reporter=list,blob
+        # "Scenarios"). The tests are dealt round-robin into the shards (scripts/ci-shard.mjs),
+        # not Playwright's --shard slices. `test` merges the blob reports.
+        run: |
+          projects=(--project default --project scenarios --project sentry)
+          pnpm exec svelte-kit sync && pnpm exec bddgen
+          pnpm exec playwright test "${projects[@]}" --list --reporter json > all-tests.json
+          node scripts/ci-shard.mjs "$SHARD" all-tests.json > shard-tests.txt
+          echo "Shard $SHARD: $(wc -l < shard-tests.txt) tests"
+          pnpm exec playwright test "${projects[@]}" --test-list shard-tests.txt \
+            --update-snapshots=missing --reporter=list,blob
 
       - name: Fail on new, uncommitted screenshot baselines
         run: |
