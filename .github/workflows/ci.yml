@@ -1,4 +1,9 @@
 # The one required check (`test`). docs/rules/workflow.md, "CI".
+#
+# `test` is the last job: it waits for the static checks, the E2E shards and the
+# audit job, which run side by side, and passes only if they all did. The pipeline
+# reads its result (`ci.check` in peppeli.config.json) and the `ci-failures`
+# artifact it uploads, as when this was one job.
 name: CI
 
 on:
@@ -30,22 +35,60 @@ defaults:
     shell: bash
 
 jobs:
-  test:
+  # `light` (only docs, changelog entries or agent instructions changed) skips the
+  # E2E jobs; the static checks always run.
+  scope:
     runs-on: ubuntu-latest
-    # The E2E suite takes 14 to 19 minutes on a hosted runner, Bombadil's 2 minutes
-    # last; at 20 a slow runner timed out with every other test passed (#422).
-    timeout-minutes: 30
-    # Same image everywhere, so screenshot baselines render identically.
-    # scripts/check-container-tags.sh keeps the tag equal to @playwright/test and to
-    # `container` in peppeli.config.json (agent and regenerate jobs).
-    container: mcr.microsoft.com/playwright:v1.63.0-noble
-    env:
-      PLAYWRIGHT_SCREENSHOTS: '1'
-      PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-results.json
+    timeout-minutes: 10
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      range: ${{ steps.scope.outputs.range }}
     steps:
       - uses: actions/checkout@v7
         with:
-          # The scope step compares with the base branch.
+          # The scope compares with the base branch.
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request) range="origin/$BASE_REF...HEAD" ;;
+            push) range="$BEFORE..HEAD" ;;
+            *) range="origin/main...HEAD" ;;
+          esac
+          scope=$(pnpm exec peppeli ci-scope "$range")
+          echo "Scope: $scope ($range)"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "range=$range" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Same image everywhere, so screenshot baselines render identically.
+    # scripts/check-container-tags.sh keeps every tag equal to @playwright/test and to
+    # `container` in peppeli.config.json (agent and regenerate jobs).
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The agent-commit check reads the scope's range.
           fetch-depth: 0
 
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -64,29 +107,10 @@ jobs:
       # Generated, gitignored i18n modules that svelte-check and the tests import.
       - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
 
-      # `light` (only docs, changelog entries or agent instructions changed) skips the
-      # E2E suite; the static checks below always run.
-      - name: Scope
-        id: scope
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
-        run: |
-          case "$EVENT" in
-            pull_request) range="origin/$BASE_REF...HEAD" ;;
-            push) range="$BEFORE..HEAD" ;;
-            *) range="origin/main...HEAD" ;;
-          esac
-          scope=$(pnpm exec peppeli ci-scope "$range")
-          echo "Scope: $scope ($range)"
-          echo "scope=$scope" >> "$GITHUB_OUTPUT"
-          echo "range=$range" >> "$GITHUB_OUTPUT"
-
       # Agents have a shell; this is what keeps them out of their own instructions.
       - name: Agent commits leave workflows and skills alone
         env:
-          RANGE: ${{ steps.scope.outputs.range }}
+          RANGE: ${{ needs.scope.outputs.range }}
         run: pnpm exec peppeli check-agent-commits "$RANGE"
 
       - name: Typecheck
@@ -107,14 +131,48 @@ jobs:
       - name: Pipeline script fixtures
         run: pnpm run check:agent-fixtures
 
+  # The tests, in shards on separate runners. Web vitals and Bombadil run in `audit`.
+  e2e:
+    needs: scope
+    if: ${{ needs.scope.outputs.scope == 'full' && !inputs.update_screenshots }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    env:
+      PLAYWRIGHT_SCREENSHOTS: '1'
+      SHARD: ${{ matrix.shard }}/3
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+
       - name: E2E tests
-        if: ${{ steps.scope.outputs.scope == 'full' && !inputs.update_screenshots }}
         # Missing baselines are written (not failed) so they can be collected below.
-        # bddgen writes a test per scenario in the feature files (docs/rules/testing.md, "Scenarios").
-        run: pnpm exec svelte-kit sync && pnpm exec bddgen && pnpm exec playwright test --update-snapshots=missing --reporter=list,json
+        # bddgen writes a test per scenario in the feature files (docs/rules/testing.md,
+        # "Scenarios"). `test` merges the blob reports.
+        run: >-
+          pnpm exec svelte-kit sync && pnpm exec bddgen &&
+          pnpm exec playwright test --project default --project scenarios --project sentry
+          --shard "$SHARD" --update-snapshots=missing --reporter=list,blob
 
       - name: Fail on new, uncommitted screenshot baselines
-        if: ${{ steps.scope.outputs.scope == 'full' && !inputs.update_screenshots }}
         run: |
           new=$(git status --porcelain --untracked-files=all -- '*/__screenshots__/*')
           if [[ -n "$new" ]]; then
@@ -123,37 +181,208 @@ jobs:
             exit 1
           fi
 
+      - name: Upload the blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload screenshot baselines
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.shard }}
+          path: src/**/__screenshots__/
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload screenshot diffs
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshot-diffs-${{ matrix.shard }}
+          path: test-results/
+          if-no-files-found: ignore
+
+  # Web vitals, then Bombadil, one at a time on a runner of their own: one measures the
+  # app and the other stresses it, so neither may share the CPU with other tests.
+  audit:
+    needs: scope
+    if: ${{ needs.scope.outputs.scope == 'full' && !inputs.update_screenshots }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+
+      - name: Web vitals and exploring
+        run: >-
+          pnpm exec svelte-kit sync && pnpm exec bddgen &&
+          pnpm exec playwright test --project audit --project explore --no-deps --workers 1
+          --reporter=list,blob
+
+      - name: Upload the blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-audit
+          path: blob-report/
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Upload failure details
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: audit-results
+          path: test-results/
+          if-no-files-found: ignore
+
+  screenshots:
+    if: ${{ inputs.update_screenshots }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: mcr.microsoft.com/playwright:v1.63.0-noble
+    env:
+      PLAYWRIGHT_SCREENSHOTS: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+
       - name: Regenerate all screenshot baselines
-        if: ${{ inputs.update_screenshots }}
         run: pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=all
+
+      # Downloaded by `pnpm screenshots:update`.
+      - name: Upload screenshot baselines
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: src/**/__screenshots__/
+
+  # The required check. It runs whatever the others did (not on a cancelled run): a
+  # required job skipped because a job it needs failed would count as passed.
+  test:
+    needs: [scope, checks, e2e, audit, screenshots]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-results.json
+      TESTS_RAN: ${{ needs.e2e.result != 'skipped' || needs.audit.result != 'skipped' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: ${{ env.TESTS_RAN == 'true' }}
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: ${{ env.TESTS_RAN == 'true' }}
+        with:
+          version: 12.6.0
+
+      - uses: actions/setup-node@v7
+        if: ${{ env.TESTS_RAN == 'true' }}
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+        if: ${{ env.TESTS_RAN == 'true' }}
+
+      - name: Download the test reports
+        if: ${{ env.TESTS_RAN == 'true' }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: One JSON report for the whole run
+        if: ${{ env.TESTS_RAN == 'true' }}
+        run: |
+          if compgen -G 'all-blob-reports/*.zip' > /dev/null; then
+            pnpm exec playwright merge-reports --reporter json all-blob-reports
+          fi
 
       # Read by the pipeline (peppeli's checks-bounce.sh) when it sends a failed PR back to /develop.
       - name: List failed tests
-        if: ${{ failure() }}
+        id: failures
+        if: ${{ needs.e2e.result == 'failure' || needs.audit.result == 'failure' }}
         run: |
           pnpm exec peppeli ci-failures "$PLAYWRIGHT_JSON_OUTPUT_FILE" > ci-failures.md || true
           cat ci-failures.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload failed tests
-        if: ${{ failure() }}
+        if: ${{ steps.failures.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: ci-failures
           path: ci-failures.md
           if-no-files-found: ignore
 
+      # One `screenshots` artifact, as before the split: the one a failed run's error
+      # tells a human to download.
+      - name: Collect screenshot baselines
+        if: ${{ needs.e2e.result != 'skipped' }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: screenshots-*
+          path: src
+          merge-multiple: true
+
       - name: Upload screenshot baselines
-        if: ${{ always() }}
+        if: ${{ needs.e2e.result != 'skipped' }}
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: src/**/__screenshots__/
           if-no-files-found: ignore
 
-      - name: Upload screenshot diffs
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: screenshot-diffs
-          path: test-results/
-          if-no-files-found: ignore
+      - name: Every job passed
+        env:
+          SCOPE: ${{ needs.scope.result }}
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
+          AUDIT: ${{ needs.audit.result }}
+          SCREENSHOTS: ${{ needs.screenshots.result }}
+          FULL: ${{ needs.scope.outputs.scope == 'full' }}
+          UPDATE: ${{ inputs.update_screenshots == true }}
+        run: |
+          echo "scope=$SCOPE checks=$CHECKS e2e=$E2E audit=$AUDIT screenshots=$SCREENSHOTS (full=$FULL, update=$UPDATE)"
+          [[ $SCOPE == success && $CHECKS == success ]] || exit 1
+          if [[ $UPDATE == true ]]; then
+            [[ $SCREENSHOTS == success ]] || exit 1
+          elif [[ $FULL == true ]]; then
+            # The E2E jobs may be skipped only in a light run.
+            [[ $E2E == success && $AUDIT == success ]] || exit 1
+          fi

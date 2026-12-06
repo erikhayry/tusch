@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-import { openView, VIEW_ACTIONS, VIEW_NAMES } from './views';
+import { expect } from '@playwright/test';
+import { test, VIEW_ACTIONS, VIEW_NAMES } from './views';
 
 /**
  * axe scan of every view (docs/rules/testing.md, "Accessibility"). Any
@@ -8,8 +8,8 @@ import { openView, VIEW_ACTIONS, VIEW_NAMES } from './views';
  */
 function scanEveryView() {
 	for (const name of VIEW_NAMES) {
-		test(name, async ({ page }) => {
-			await openView(page, name);
+		test(name, async ({ openView }) => {
+			const page = await openView(name);
 			await page.waitForLoadState('networkidle');
 			// Run after the page settles: a held request keeps the network busy for good.
 			await VIEW_ACTIONS[name]?.(page);

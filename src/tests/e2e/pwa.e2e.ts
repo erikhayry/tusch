@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { createViewableComic } from '../../routes/(local)/comic/[id]/view/test/utils/viewableComic';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { errorRegion } from './aiFailures';
@@ -7,7 +7,7 @@ import { createComicWithoutImages, storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
 import { cacheNames, visitWithServiceWorker } from './serviceWorker';
-import { openView, VIEW_NAMES } from './views';
+import { test } from './views';
 
 // The worker installs by fetching the whole build, then every test reloads: give it room.
 test.beforeEach(() => {
@@ -15,9 +15,11 @@ test.beforeEach(() => {
 });
 
 test.describe('the app is installable', { tag: '@REQ-93-1' }, () => {
-	for (const name of VIEW_NAMES) {
-		test(`${name} links the manifest`, async ({ page }) => {
-			await openView(page, name);
+	// The link and theme colour come from app.html, the same on every page: one static
+	// view and one view of a comic (rendered in the browser) prove it.
+	for (const name of ['landing', 'comic'] as const) {
+		test(`${name} links the manifest`, async ({ openView }) => {
+			const page = await openView(name);
 			await expect(page.locator('link[rel="manifest"]')).toHaveCount(1);
 			await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /.+/);
 			await expect(page.locator('meta[name="theme-color"]')).toHaveCount(1);

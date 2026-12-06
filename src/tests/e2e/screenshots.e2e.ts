@@ -1,9 +1,11 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { generatingDialog } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { typeInto } from './keyboard';
-import { NARROW_VIEWS, openView, VIEW_ACTIONS, VIEW_NAMES, type ViewName } from './views';
+import { NARROW_VIEWS, test, VIEW_ACTIONS, VIEW_NAMES, type ViewName } from './views';
+
+type OpenView = (name: ViewName) => Promise<Page>;
 
 /**
  * Visual baselines for every view (docs/rules/testing.md, "Screenshots").
@@ -51,8 +53,8 @@ function volatile(page: Page, name: ViewName): Locator[] {
 	return name === 'raw' ? [timer, page.getByRole('textbox')] : [timer];
 }
 
-async function snapshot(page: Page, name: ViewName, file: string = name) {
-	await openView(page, name);
+async function snapshot(openView: OpenView, name: ViewName, file: string = name) {
+	const page = await openView(name);
 	await settle(page);
 	// After settling: a view's action can hold a request open, which keeps the network busy.
 	await VIEW_ACTIONS[name]?.(page);
@@ -67,8 +69,8 @@ test.describe('screenshots', () => {
 		if (NARROW_VIEWS.includes(name)) {
 			continue;
 		}
-		test(name, async ({ page }) => {
-			await snapshot(page, name);
+		test(name, async ({ openView }) => {
+			await snapshot(openView, name);
 		});
 	}
 
@@ -76,8 +78,8 @@ test.describe('screenshots', () => {
 		test.use({ colorScheme: 'dark' });
 		// Only these three views get dark baselines; axe scans all of them in dark.
 		for (const name of ['landing', 'comic', 'settings'] as const) {
-			test(name, async ({ page }) => {
-				await openView(page, name);
+			test(name, async ({ openView }) => {
+				const page = await openView(name);
 				await settle(page);
 				await expect(page).toHaveScreenshot(`${name}-dark.png`, { fullPage: true });
 			});
@@ -88,8 +90,8 @@ test.describe('screenshots', () => {
 	test.describe('narrow', () => {
 		test.use({ viewport: { width: 390, height: 844 } });
 
-		test('landing-narrow', async ({ page }) => {
-			await snapshot(page, 'landing', 'landing-narrow');
+		test('landing-narrow', async ({ openView }) => {
+			await snapshot(openView, 'landing', 'landing-narrow');
 		});
 
 		// The Theme menu at 390 px: the button sits beside the icon links (REQ-419).
@@ -98,33 +100,33 @@ test.describe('screenshots', () => {
 		});
 
 		// The create form's narrow layout keeps "Create comic" in reach (REQ-296-2).
-		test('create-narrow', async ({ page }) => {
-			await snapshot(page, 'create', 'create-narrow');
+		test('create-narrow', async ({ openView }) => {
+			await snapshot(openView, 'create', 'create-narrow');
 		});
 
 		// The comic overview stacks its cards in one column below 48em (REQ-040, REQ-297).
-		test('comic-narrow', async ({ page }) => {
-			await snapshot(page, 'comic', 'comic-narrow');
+		test('comic-narrow', async ({ openView }) => {
+			await snapshot(openView, 'comic', 'comic-narrow');
 		});
 
 		// The settings cards stack in one column at 390 px (#300).
-		test('settings-narrow', async ({ page }) => {
-			await snapshot(page, 'settings', 'settings-narrow');
+		test('settings-narrow', async ({ openView }) => {
+			await snapshot(openView, 'settings', 'settings-narrow');
 		});
 
 		// The viewer's header is icon links below 48em (REQ-299-1, REQ-040).
-		test('view-narrow', async ({ page }) => {
-			await snapshot(page, 'view', 'view-narrow');
+		test('view-narrow', async ({ openView }) => {
+			await snapshot(openView, 'view', 'view-narrow');
 		});
 
 		// The panel editor below 48em: the sticky bar and list, and Prev/Next at the bottom (REQ-323-1, REQ-238-2).
-		test('mobile-panel', async ({ page }) => {
-			await snapshot(page, 'mobile-panel');
+		test('mobile-panel', async ({ openView }) => {
+			await snapshot(openView, 'mobile-panel');
 		});
 
 		// The overlay's card is narrower below 48em (REQ-301-1, REQ-040).
-		test('mobile-panel-generating', async ({ page }) => {
-			await snapshot(page, 'mobile-panel-generating');
+		test('mobile-panel-generating', async ({ openView }) => {
+			await snapshot(openView, 'mobile-panel-generating');
 		});
 	});
 
