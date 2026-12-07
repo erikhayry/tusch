@@ -25,8 +25,8 @@
 	let refused = $state(false);
 	const error = $derived(refused ? m.titleRequired() : undefined);
 
-	let editButton: HTMLButtonElement | undefined = $state();
-	let titleInput: HTMLInputElement | undefined = $state();
+	let editButton: HTMLElement | null = $state(null);
+	let titleInput: HTMLInputElement | null = $state(null);
 
 	// Focus returns to the button that opened the form, so a keyboard user stays in place.
 	async function stopEditing() {

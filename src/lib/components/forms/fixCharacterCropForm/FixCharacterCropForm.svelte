@@ -21,6 +21,12 @@
 		imageAssetId,
 		submitButton = $bindable(),
 	}: FixCharacterCropFormProps & { submitButton?: HTMLButtonElement } = $props();
+	// The library's Button defaults its ref to null, so it can't be bound to this optional prop
+	// directly (Svelte rejects binding undefined to a prop with a default).
+	let buttonRef: HTMLElement | null = $state(null);
+	$effect(() => {
+		submitButton = buttonRef instanceof HTMLButtonElement ? buttonRef : undefined;
+	});
 
 	const handleSubmit = enhanceAction<FixCharacterCropResult>(
 		m.loadingFixCharacterCrop(),
@@ -63,5 +69,5 @@
 		{/if}
 	{/each}
 
-	<Button type="submit" variant="outline" bind:ref={submitButton}>{label}</Button>
+	<Button type="submit" variant="outline" bind:ref={buttonRef}>{label}</Button>
 </form>

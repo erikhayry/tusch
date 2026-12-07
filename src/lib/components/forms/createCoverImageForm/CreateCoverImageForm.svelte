@@ -42,6 +42,12 @@
 		onSuccess,
 		submitButton = $bindable(),
 	}: CreateCoverImageFormProps & { submitButton?: HTMLButtonElement } = $props();
+	// The library's Button defaults its ref to null, so it can't be bound to this optional prop
+	// directly (Svelte rejects binding undefined to a prop with a default).
+	let buttonRef: HTMLElement | null = $state(null);
+	$effect(() => {
+		submitButton = buttonRef instanceof HTMLButtonElement ? buttonRef : undefined;
+	});
 
 	// Two cover forms can be on one page (a missing variant and "Generate new cover"), so each
 	// instance gets its own ids for the label to point at.
@@ -157,7 +163,7 @@
 		<Textarea id={instructionsId} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
 	</Field.Field>
 
-	<Button type="submit" class="mt-3" bind:ref={submitButton}>{label}</Button>
+	<Button type="submit" class="mt-3" bind:ref={buttonRef}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->

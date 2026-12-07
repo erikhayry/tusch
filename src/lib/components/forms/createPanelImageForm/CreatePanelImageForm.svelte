@@ -54,6 +54,12 @@
 		onSuccess,
 		submitButton = $bindable(),
 	}: CreatePanelImageFormProps & { submitButton?: HTMLButtonElement } = $props();
+	// The library's Button defaults its ref to null, so it can't be bound to this optional prop
+	// directly (Svelte rejects binding undefined to a prop with a default).
+	let buttonRef: HTMLElement | null = $state(null);
+	$effect(() => {
+		submitButton = buttonRef instanceof HTMLButtonElement ? buttonRef : undefined;
+	});
 	const uid = $props.id();
 
 	// The dialog shows while a request runs, in place of the global loader (REQ-301-1). Focus goes
@@ -170,7 +176,7 @@
 	/** The scaled photo for the next request only (REQ-354); never stored. */
 	let photo = $state<string | undefined>(undefined);
 	let photoInvalid = $state(false);
-	let photoInput: HTMLInputElement | undefined = $state();
+	let photoInput: HTMLInputElement | null = $state(null);
 
 	function clearPhoto() {
 		photo = undefined;
@@ -305,7 +311,7 @@
 		<Textarea id={INSTRUCTIONS_VALUE_KEY} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
 	</Field.Field>
 
-	<Button type="submit" class="mt-3" bind:ref={submitButton}>{label}</Button>
+	<Button type="submit" class="mt-3" bind:ref={buttonRef}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->

@@ -131,10 +131,10 @@
 	let instructionsError = $state<string | undefined>();
 	// The messages of the fields the server rejected; each one is shown next to its field.
 	let fieldErrors = $state<FieldMessages>({});
-	let submitButton = $state<HTMLButtonElement>();
+	let submitButton: HTMLElement | null = $state(null);
 	// Shown in place of the global loader while the comic is made (REQ-375-1). Focus returns to
 	// the submit button when it closes; leaving the page does not cancel the request.
-	const dialog = createProgressDialog({ starter: () => submitButton });
+	const dialog = createProgressDialog({ starter: () => submitButton ?? undefined });
 
 	const submit = withGlobalInstructions(
 		enhanceAction<CreateComicResult>(
