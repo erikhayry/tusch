@@ -83,13 +83,13 @@ When(
 	},
 );
 
-/** The first panel's image once loaded; `null` when it has none. */
-async function firstPanelImageBox(page: Page, comicId: string): Promise<Box | null> {
+/**
+ * The first panel's image once loaded. The <img> is rendered hidden until its file is read from
+ * OPFS, and a hidden element isn't found by role, so wait for it to be visible rather than count.
+ */
+async function firstPanelImageBox(page: Page, comicId: string): Promise<Box> {
 	const image = new ViewPage(page, comicId).panelImage(1);
-	if ((await image.count()) === 0) {
-		return null;
-	}
-	await expect(image).toBeVisible();
+	await expect(image, 'the first panel has an image').toBeVisible();
 	await loadedImageCount(page);
 	return (await image.boundingBox()) as Box;
 }
@@ -122,9 +122,7 @@ Then(
 	'the first panel is phone-shaped, nearly as tall as the screen and centred',
 	async ({ page, ctx }) => {
 		const reader = readerPage(page, ctx.reader);
-		const box = await firstPanelImageBox(reader, comicFrom(ctx).id);
-		expect(box, 'the first panel has an image').not.toBeNull();
-		await expectPhoneShapedAndCentred(reader, box as Box);
+		await expectPhoneShapedAndCentred(reader, await firstPanelImageBox(reader, comicFrom(ctx).id));
 	},
 );
 
@@ -140,12 +138,11 @@ Then(
 	'the first panel is as wide as the reader and nearly as tall as the screen',
 	async ({ page, ctx }) => {
 		const box = await firstPanelImageBox(page, comicFrom(ctx).id);
-		expect(box, 'the first panel has an image').not.toBeNull();
 		const main = await mainBox(page);
 		const height = page.viewportSize()?.height ?? 0;
-		expect(box?.width).toBeGreaterThanOrEqual(main.width * 0.9);
-		expect(box?.height).toBeGreaterThan(height * 0.8);
-		expect(box?.height).toBeLessThan(height);
+		expect(box.width).toBeGreaterThanOrEqual(main.width * 0.9);
+		expect(box.height).toBeGreaterThan(height * 0.8);
+		expect(box.height).toBeLessThan(height);
 	},
 );
 
@@ -153,5 +150,5 @@ Then('the top of the next panel shows below it', async ({ page, ctx }) => {
 	const id = comicFrom(ctx).id;
 	const box = await firstPanelImageBox(page, id);
 	const next = await new ViewPage(page, id).panelSection(2).boundingBox();
-	expect(next?.y).toBeGreaterThan((box?.y ?? 0) + (box?.height ?? 0));
+	expect(next?.y).toBeGreaterThan(box.y + box.height);
 });

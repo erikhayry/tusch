@@ -15,6 +15,8 @@ export type Ctx = {
 	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
 	landed?: { path: string; lang: string | null }[];
+	/** The crop files of a panel image, read before it is removed (panelImage.ts). */
+	cropFiles?: string[];
 	/** Whether each page of "the colour scheme follows my system" was dark in a light, then a dark scheme. */
 	schemes?: { light: boolean; dark: boolean }[];
 	/** Whether the page was dark when the theme menu opened. */
