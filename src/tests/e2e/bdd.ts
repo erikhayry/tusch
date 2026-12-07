@@ -11,6 +11,8 @@ export type Ctx = {
 	exploration?: Exploration;
 	/** Bodies of the create-panel-image requests sent so far (steps/attachPhoto.ts). */
 	requestBodies?: string[];
+	/** Bodies of the create-panel requests sent so far (steps/addPanel.ts). */
+	createPanelBodies?: string[];
 	/** Size in bytes of the photo file the user attached. */
 	photoSize?: number;
 	/** The page the last "I open it" step landed on, for the steps that read it. */

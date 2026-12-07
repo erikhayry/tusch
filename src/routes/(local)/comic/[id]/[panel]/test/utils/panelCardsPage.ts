@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { storedComic } from '../../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
-import { activate } from '../../../../../../../tests/e2e/keyboard';
+import { addPanelThroughPopup } from '../../../../../../../tests/e2e/addPanel';
 
 /** The panel list (a row of cards) on the page of a user-made comic. */
 export class PanelCardsPage {
@@ -44,7 +44,7 @@ export class PanelCardsPage {
 	/** Insert panels after the last one until the list holds `count` cards (real users' buttons). */
 	async addPanelsUntil(count: number) {
 		for (let current = await this.items.count(); current < count; current++) {
-			await activate(
+			await addPanelThroughPopup(
 				this.page,
 				this.page.getByRole('button', { name: m.addPanelAfter({ number: current }), exact: true }),
 			);

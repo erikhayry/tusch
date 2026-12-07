@@ -255,5 +255,6 @@
 	"attachPhoto": "Bifoga foto eller teckning",
 	"removePhoto": "Ta bort foto",
 	"attachedPhotoAlt": "Bifogat foto",
-	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild."
+	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild.",
+	"addPanelInstruction": "Vad ska hända i den här panelen?"
 }

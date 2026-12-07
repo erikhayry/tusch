@@ -8,6 +8,7 @@ import {
 	saveGlobalInstructions,
 } from '../../../../../../tests/e2e/globalInstructions';
 import { activate } from '../../../../../../tests/e2e/keyboard';
+import { addPanelThroughPopup } from '../../../../../../tests/e2e/addPanel';
 
 test('global instructions reach the panel image prompt', { tag: '@REQ-051' }, async ({ page }) => {
 	const { comicId, panelId } = await createComicThroughUi(page);
@@ -28,7 +29,10 @@ test('global instructions reach the insert panel prompt', { tag: '@REQ-051' }, a
 	await gotoHydrated(page, `/comic/${comicId}/${panelId}`);
 	const panels = page.getByRole('list', { name: m.panels() }).getByRole('listitem');
 	const before = await panels.count();
-	await activate(page, page.getByRole('button', { name: m.addPanelBefore({ number: 1 }) }));
+	await addPanelThroughPopup(
+		page,
+		page.getByRole('button', { name: m.addPanelBefore({ number: 1 }) }),
+	);
 
 	await expect(page.getByTestId('error-test-id')).toContainText(RATE_LIMIT_MESSAGE);
 	await expect(panels).toHaveCount(before);

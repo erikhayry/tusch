@@ -6,6 +6,7 @@ import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedComics } from '../../../../../tests/e2e/storage';
 import { CreatePage } from './utils/createPage';
+import { addPanelThroughPopup } from '../../../../../tests/e2e/addPanel';
 
 const URL_SOURCE = 'https://example.com/article';
 const INSTRUCTIONS = 'Make it funny and focus on the second half';
@@ -154,7 +155,10 @@ test.describe('the instructions reach every generation', { tag: '@REQ-372-3' }, 
 		await gotoHydrated(page, `/comic/${id}/${panelId}`);
 		const panels = page.getByRole('list', { name: m.panels() }).getByRole('listitem');
 		const before = await panels.count();
-		await activate(page, page.getByRole('button', { name: m.addPanelBefore({ number: 1 }) }));
+		await addPanelThroughPopup(
+			page,
+			page.getByRole('button', { name: m.addPanelBefore({ number: 1 }) }),
+		);
 		await expect(errorRegion(page)).toBeVisible();
 		await expect(panels).toHaveCount(before);
 

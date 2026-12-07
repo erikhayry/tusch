@@ -28,6 +28,7 @@ import {
 	type NotifyKey,
 } from '../../../tests/e2e/notifications';
 import { CreatePage } from '../comic/create/test/utils/createPage';
+import { addPanelThroughPopup } from '../../../tests/e2e/addPanel';
 
 const CREATE_PANEL_REQUEST = /\?\/create-panel$/;
 const GRANTED: NotificationSetup = { permission: 'granted' };
@@ -49,7 +50,7 @@ async function shownNotifications(page: Page, count = 1) {
 async function startInsertPanel(page: Page) {
 	await createComicAtFirstPanel(page);
 	const release = await holdRequest(page, CREATE_PANEL_REQUEST);
-	await activate(
+	await addPanelThroughPopup(
 		page,
 		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
 	);
@@ -130,10 +131,14 @@ type Action = {
 	run: (page: Page) => Promise<Finished>;
 };
 
-async function startOnPanel(page: Page, button: (page: Page) => Locator) {
+async function startOnPanel(
+	page: Page,
+	button: (page: Page) => Locator,
+	press: typeof activate = activate,
+) {
 	const { comicId } = await createComicAtFirstPanel(page);
 	await setTabHidden(page, true);
-	await activate(page, button(page));
+	await press(page, button(page));
 	return { comicId, panelNumber: 1 };
 }
 
@@ -170,8 +175,10 @@ const ACTIONS: Action[] = [
 		name: 'insert panel',
 		ready: 'notifyPanelReady',
 		run: (page) =>
-			startOnPanel(page, (p) =>
-				p.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
+			startOnPanel(
+				page,
+				(p) => p.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
+				addPanelThroughPopup,
 			),
 	},
 	{

@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { createComic, deletePanel, storedComic } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
-import { activate } from '../../../../../tests/e2e/keyboard';
+import { addPanelThroughPopup } from '../../../../../tests/e2e/addPanel';
 
 const PANEL_LIST = 'ul[aria-labelledby="panels"]';
 
@@ -39,7 +39,10 @@ test.describe('a comic with no panels', () => {
 		async ({ page }) => {
 			const comicId = await createComicWithoutPanels(page);
 
-			await activate(page, page.getByRole('button', { name: m.addPanel(), exact: true }));
+			await addPanelThroughPopup(
+				page,
+				page.getByRole('button', { name: m.addPanel(), exact: true }),
+			);
 
 			await expect(page.locator(`${PANEL_LIST} > li`)).toHaveCount(1);
 			await expect(page.getByRole('button', { name: m.deletePanel({ number: 1 }) })).toBeVisible();
