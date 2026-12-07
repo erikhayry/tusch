@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CharacterLook } from '#lib/features/comics/contracts/characterLook.ts';
 import type {
 	Character,
 	CharacterImage,
@@ -111,6 +112,27 @@ function addCropImages(
 				: current,
 		comic,
 	);
+}
+
+/**
+ * Sets the description of each character the looks name. A look for an unknown character is
+ * skipped rather than failing the whole image (REQ-412-2).
+ */
+function applyCharacterLooks(
+	comic: Outcome<Comic>,
+	looks: readonly CharacterLook[],
+): Outcome<Comic> {
+	if (!comic.ok) {
+		return comic;
+	}
+
+	return ok({
+		...comic.value,
+		characters: comic.value.characters.map((character) => {
+			const look = looks.find(({ id }) => id === character.id);
+			return look ? { ...character, description: look.description } : character;
+		}),
+	});
 }
 
 function updateCharacterImage(
@@ -304,14 +326,15 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 		},
 
 		/**
-		 * Replaces a panel image and appends the character crops taken from it
-		 * as one aggregate commit.
+		 * Replaces a panel image, appends the character crops taken from it and applies the
+		 * looks the image changed, as one aggregate commit.
 		 */
 		commitPanelImage(
 			comicId: string,
 			panelId: string,
 			image: ResponsivePanelImage,
 			characterImages: readonly { characterId: string; image: CharacterImage }[],
+			characterLooks: readonly CharacterLook[] = [],
 		): CommandResult {
 			return updateComic(comicId, (comic) => {
 				const withImage = updatePanel(comic, panelId, (panel) =>
@@ -326,7 +349,7 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 					}),
 				);
 
-				return addCropImages(withImage, characterImages);
+				return applyCharacterLooks(addCropImages(withImage, characterImages), characterLooks);
 			});
 		},
 
