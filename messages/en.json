@@ -255,5 +255,6 @@
 	"attachPhoto": "Attach photo or drawing",
 	"removePhoto": "Remove photo",
 	"attachedPhotoAlt": "Attached photo",
-	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image."
+	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image.",
+	"addPanelInstruction": "What should happen in this panel?"
 }

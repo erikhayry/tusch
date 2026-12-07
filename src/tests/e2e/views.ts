@@ -7,6 +7,7 @@ import {
 	type BrowserContext,
 	type Page,
 } from '@playwright/test';
+import { openAddPanel } from './addPanel';
 import { activate } from './keyboard';
 import { openThemeMenu } from './theme';
 import { createCompleteComic } from './createdComic';
@@ -51,6 +52,8 @@ const COMIC_PATHS = {
 	raw: ({ id }: ComicRef) => `/comic/${id}/raw`,
 	'panel-generating': firstPanel,
 	'mobile-panel-generating': firstPanel,
+	// The panel page with the add-panel popup open (REQ-445-1).
+	'add-panel': firstPanel,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -73,6 +76,7 @@ export const VIEW_NAMES = [
 	'settings',
 	'panel-generating',
 	'mobile-panel-generating',
+	'add-panel',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];
@@ -104,6 +108,13 @@ async function openGeneratingDialog(page: Page) {
 	await expect(generatingDialog(page)).toBeVisible();
 }
 
+async function openAddPanelPopup(page: Page) {
+	await openAddPanel(
+		page,
+		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
+	);
+}
+
 /**
  * What a view shows beyond its path, run after the page has loaded and settled. A view
  * that needs an action (an open dialog) is listed here; plain views need nothing.
@@ -112,6 +123,7 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'theme-menu': openThemeMenu,
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
+	'add-panel': openAddPanelPopup,
 };
 
 /**
