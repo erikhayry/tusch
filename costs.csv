@@ -936,3 +936,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-07,447,plan,447,claude-opus-5-5,45,56,15654,2099019,59024,1.2053,151,success,https://github.com/erikhayry/tusch/actions/runs/47879272669
 2026-12-07,447,test,447,claude-sonnet-5-5,41,78,33158,4033318,125945,1.2388,586,success,https://github.com/erikhayry/tusch/actions/runs/47880817255
 2026-12-07,445,reviewer,445,claude-sonnet-5-5,10,18,3356,441578,45572,0.2600,818,success,https://github.com/erikhayry/tusch/actions/runs/47880269326
+2026-12-07,459,plan,459,claude-opus-5-5,27,30,5458,889170,68035,0.8314,63,success,https://github.com/erikhayry/tusch/actions/runs/47883531662
