@@ -13,6 +13,9 @@ export type Ctx = {
 	requestBodies?: string[];
 	/** Size in bytes of the photo file the user attached. */
 	photoSize?: number;
+
+	/** The page the last "I open it" step landed on, for the steps that read it. */
+	opened?: Page;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
 	panelImageRequest?: { body: string; reference?: { characterId: string; full: string } };
 	/** A page other than the test's own, e.g. a downloaded comic opened offline. */
