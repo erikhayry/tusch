@@ -58,6 +58,8 @@ When('I add a cover and it fails', async ({ page, ctx }) => {
 		page.getByRole('textbox', { name: m.instructions() }),
 		'mock-error:upstream',
 	);
+	// The mock's provider error, which the dialog shows (steps/progressErrors.ts).
+	ctx.failed = { bodies: [], message: 'boom' };
 	await startCover(page, ctx);
 	ctx.release?.();
 });
@@ -127,11 +129,12 @@ Then(
 );
 
 Then(
-	'the dialog closes, I see the error and focus is back on {string}',
-	async ({ page }, button: string) => {
-		await expect(generatingDialog(page)).toBeHidden();
-		await expect(errorRegion(page)).toBeVisible();
+	'the dialog closes, focus is back on {string} and the comic still has no cover',
+	async ({ page, ctx }, button: string) => {
+		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(page.getByRole('button', { name: button, exact: true })).toBeFocused();
+		await expect(errorRegion(page)).toBeEmpty();
+		expect((await storedComic(page, comicFrom(ctx).id)).cover).toBeUndefined();
 	},
 );
 

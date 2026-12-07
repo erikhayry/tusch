@@ -27,7 +27,9 @@ Feature: Cover
     Given I made a comic from the article "https://example.com/article"
     And I removed its cover
     When I add a cover and it fails
-    Then the dialog closes, I see the error and focus is back on "Add Cover"
+    Then the dialog says "Couldn't generate the cover" and shows the error
+    When I choose "Close"
+    Then the dialog closes, focus is back on "Add Cover" and the comic still has no cover
 
   @REQ-414-5
   Scenario: Cancel generation keeps the comic without a cover

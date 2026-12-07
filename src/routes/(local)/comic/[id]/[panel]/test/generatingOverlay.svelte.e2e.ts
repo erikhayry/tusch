@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { errorRegion, submitWithInstructions } from '../../../../../../tests/e2e/aiFailures';
+import { errorRegion } from '../../../../../../tests/e2e/aiFailures';
 import { storedComic } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { holdRequest } from '../../../../../../tests/e2e/holdRequest';
@@ -140,22 +140,6 @@ test(
 		await expect(generatingDialog(page)).toBeHidden();
 		await expect(panelImages(page).first()).toBeVisible();
 		await expect(errorRegion(page)).toBeHidden();
-	},
-);
-
-test(
-	'the dialog closes and the error shows when the request fails',
-	{ tag: ['@REQ-301-1'] },
-	async ({ page }) => {
-		await comicWithImage(page, 'both');
-		const release = await holdRequest(page, CREATE_IMAGE_REQUEST);
-		await submitWithInstructions(page, generateButton(page), 'mock-error:upstream');
-		await expect(generatingDialog(page)).toBeVisible();
-
-		release();
-
-		await expect(generatingDialog(page)).toBeHidden();
-		await expect(errorRegion(page)).toBeVisible();
 	},
 );
 

@@ -255,5 +255,10 @@
 	"attachPhoto": "Attach photo or drawing",
 	"removePhoto": "Remove photo",
 	"attachedPhotoAlt": "Attached photo",
-	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image."
+	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image.",
+	"generationFailedComicTitle": "Couldn't create the comic",
+	"generationFailedCoverTitle": "Couldn't generate the cover",
+	"generationFailedImageTitle": "Couldn't generate the image",
+	"tryAgain": "Try again",
+	"closeDialog": "Close"
 }

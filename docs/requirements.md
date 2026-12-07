@@ -75,7 +75,7 @@ area at a time. Owned by the tech lead.
 ### REQ-185-2 An unusable AI response shows a friendly message with details
 
 - Status: active
-- Statement: when the AI returns a response the app can't use (no image, or comic or panel text that doesn't match the schema), the error region shows a translated, user-friendly message and a native `<details>` "Show details" disclosure, collapsed by default, with the technical message. The user stays where they were and nothing is saved; submitting again clears the error.
+- Statement: when the AI returns a response the app can't use (no image, or comic or panel text that doesn't match the schema), the error region (for create comic, cover and panel image: the progress dialog, REQ-447-6) shows a translated, user-friendly message and a native `<details>` "Show details" disclosure, collapsed by default, with the technical message. The user stays where they were and nothing is saved; submitting again clears the error.
 - Why: the raw schema issue list breaks REQ-009 and means nothing to the user (#185).
 - Proven by: tagged tests
 
@@ -844,14 +844,14 @@ area at a time. Owned by the tech lead.
 ### REQ-301-1 Generating a panel image opens a progress dialog
 
 - Status: active
-- Statement: starting a panel image generation ("Generate new image", "Create portrait image" or "Create landscape image") opens a modal dialog named "Generating image…" with the subtitle "Panel <n>", the panel title (omitted if empty) and the variants being made, an `mm:ss` timer counting up from 0:00 once a second, a progress bar named "Generating image", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds or fails; a failure shows the error as before.
+- Statement: starting a panel image generation ("Generate new image", "Create portrait image" or "Create landscape image") opens a modal dialog named "Generating image…" with the subtitle "Panel <n>", the panel title (omitted if empty) and the variants being made, an `mm:ss` timer counting up from 0:00 once a second, a progress bar named "Generating image", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds; when it fails it shows the error (REQ-447-1).
 - Why: a panel image takes 1-2 minutes; the user needs to see progress, what is being made and a way out (#301).
 - Proven by: tagged tests
 
 ### REQ-301-2 The dialog holds focus and ignores Escape
 
 - Status: active
-- Statement: while the dialog is open the panel page behind it can't be focused or activated, Tab stays inside the dialog and Escape does nothing. When it closes, focus returns to the button that started it, or to the panel heading if that button is gone.
+- Statement: while the dialog is open the panel page behind it can't be focused or activated, Tab stays inside the dialog and Escape does nothing while it generates (once an error shows it closes the dialog, REQ-447-4). When it closes, focus returns to the button that started it, or to the panel heading if that button is gone.
 - Why: a stray key must not throw away a paid image, and keyboard users keep their place (#301).
 - Proven by: tagged tests
 
@@ -1207,14 +1207,14 @@ area at a time. Owned by the tech lead.
 ### REQ-375-1 Creating a comic opens a progress dialog
 
 - Status: active
-- Statement: submitting the create comic form opens a modal dialog named "Creating comic…" with an `mm:ss` timer counting up from 0:00, a progress bar named "Creating comic", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds (the comic opens) or fails (the error shows).
+- Statement: submitting the create comic form opens a modal dialog named "Creating comic…" with an `mm:ss` timer counting up from 0:00, a progress bar named "Creating comic", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds (the comic opens); when it fails it shows the error (REQ-447-1).
 - Why: creating a comic takes as long as a panel image; the user needs to see progress and a way out (#375).
 - Proven by: tagged tests
 
 ### REQ-375-2 The create comic dialog holds focus and is announced once
 
 - Status: active
-- Statement: while the dialog is open the page behind it can't be focused, Tab stays inside and Escape does nothing; when it closes, focus returns to the create button. A screen reader hears "Creating comic. This can take a couple of minutes." once; the timer is not inside a live region. Reduced motion behaves as REQ-301-6.
+- Statement: while the dialog is open the page behind it can't be focused, Tab stays inside and Escape does nothing while it generates (once an error shows it closes the dialog, REQ-447-4); when it closes, focus returns to the create button. A screen reader hears "Creating comic. This can take a couple of minutes." once; the timer is not inside a live region. Reduced motion behaves as REQ-301-6.
 - Why: same as REQ-301-2 and REQ-301-5 for create comic (#375).
 - Proven by: tagged tests
 

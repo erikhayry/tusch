@@ -6,6 +6,7 @@ import {
 	imagesFromPanel,
 	storedComic,
 } from '../../../../../../../tests/e2e/createdComic';
+import { closeFailedDialog } from '../../../../../../../tests/e2e/generatingOverlay';
 import { storedFileBase64 } from '../../../../../../../tests/e2e/storage';
 import { speakers } from '../utils/characterReferences';
 import {
@@ -112,7 +113,7 @@ When(
 		await makePanelImage(page, comic.id, panelAt(comic, 0).id, {
 			instruction: `${instruction} mock-error:upstream`,
 		});
-		await expect(page.getByText(m.error(), { exact: true })).toBeVisible();
+		await closeFailedDialog(page, m.generationFailedImageTitle());
 	},
 );
 

@@ -8,7 +8,7 @@ export const NO_IMAGE_ONCE = 'mock-error:no-image-once';
 export const INVALID_TEXT = 'mock-error:invalid-text';
 export const NO_PANELS = 'mock-error:no-panels';
 
-const TECHNICAL_MESSAGE = /Invalid AI response/;
+export const TECHNICAL_MESSAGE = /Invalid AI response/;
 
 export const errorRegion = (page: Page) => page.getByTestId('error-test-id');
 
@@ -19,11 +19,14 @@ export async function submitWithInstructions(page: Page, button: Locator, instru
 }
 
 /**
- * The error region shows `message`, none of the raw provider output is visible
+ * The error region (or `error`, e.g. a progress dialog) shows `message`, none of the raw provider output is visible
  * (REQ-009), and the technical message is collapsed behind "Show details".
  */
-export async function expectFriendlyAiError(page: Page, message: string) {
-	const error = errorRegion(page);
+export async function expectFriendlyAiError(
+	page: Page,
+	message: string,
+	error: Locator = errorRegion(page),
+) {
 	await expect(error).toContainText(message);
 	// innerText: the collapsed technical message is in the DOM but not rendered.
 	for (const raw of ['[', '{', 'invalid_type', 'Internal Error']) {

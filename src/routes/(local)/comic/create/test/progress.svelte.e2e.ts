@@ -59,25 +59,6 @@ test(
 );
 
 test(
-	'a failed request closes the dialog and shows the error',
-	{ tag: ['@REQ-375-1'] },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		const release = await holdRequest(page, CREATE_COMIC_REQUEST);
-		await createPage.fillUrl('https://example.com/mock-error:upstream');
-		await createPage.submit();
-		await expect(dialog(page)).toBeVisible();
-
-		release();
-
-		await expect(createPage.error).toBeVisible();
-		await expect(dialog(page)).toBeHidden();
-		await expect(page.getByText(m.done(), { exact: true })).toHaveCount(0);
-		await expect(page).toHaveURL(/\/comic\/create$/);
-	},
-);
-
-test(
 	'Tab stays on Cancel generation, Escape does nothing and focus returns to the create button',
 	{ tag: ['@REQ-375-2'] },
 	async ({ page }) => {
@@ -98,9 +79,11 @@ test(
 		await page.keyboard.press('Escape');
 		await expect(dialog(page)).toBeVisible();
 
+		// The request fails, so the dialog shows the error and offers Close (REQ-447-3).
 		release();
+		await activate(page, page.getByRole('button', { name: m.closeDialog(), exact: true }));
 
-		await expect(dialog(page)).toBeHidden();
+		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(createPage.submitButton).toBeFocused();
 	},
 );

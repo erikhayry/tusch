@@ -13,6 +13,7 @@ import {
 	setImageFormat,
 	type ImageFormat,
 } from '../../../../../../../tests/e2e/imageFormat';
+import { closeFailedDialog } from '../../../../../../../tests/e2e/generatingOverlay';
 import { activate, typeInto } from '../../../../../../../tests/e2e/keyboard';
 import {
 	corruptPng,
@@ -223,7 +224,8 @@ Then('the photo is still attached', async ({ page }) => {
 });
 
 Then('I see an error', async ({ page }) => {
-	await expect(page.getByText(m.error(), { exact: true })).toBeVisible();
+	// The dialog shows it (REQ-447-1); close it to get back to the form.
+	await closeFailedDialog(page, m.generationFailedImageTitle());
 });
 
 Then('my browser storage holds no copy of the photo', async ({ page, ctx }) => {

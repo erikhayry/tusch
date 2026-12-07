@@ -255,5 +255,10 @@
 	"attachPhoto": "Bifoga foto eller teckning",
 	"removePhoto": "Ta bort foto",
 	"attachedPhotoAlt": "Bifogat foto",
-	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild."
+	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild.",
+	"generationFailedComicTitle": "Serien kunde inte skapas",
+	"generationFailedCoverTitle": "Omslaget kunde inte skapas",
+	"generationFailedImageTitle": "Bilden kunde inte skapas",
+	"tryAgain": "Försök igen",
+	"closeDialog": "Stäng"
 }

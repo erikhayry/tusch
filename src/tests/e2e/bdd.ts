@@ -38,6 +38,12 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** Requests a step made fail (steps/progressErrors.ts): their bodies, and the error they show. */
+	failed?: { bodies: string[]; message: string };
+	/** What the user typed to start a generation, to see it sent again (steps/progressErrors.ts). */
+	typedText?: string;
+	/** A panel's stored image before a generation, to see it kept (steps/progressErrors.ts). */
+	panelImage?: unknown;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
