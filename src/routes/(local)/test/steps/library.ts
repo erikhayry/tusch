@@ -11,6 +11,7 @@ import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
 import { storedComics } from '../../../../tests/e2e/storage';
 import { CreatePage } from '../../comic/create/test/utils/createPage';
 import { LandingPage } from '../utils/landingPage';
+import { confirmDeletion } from '../../../../tests/e2e/confirm';
 
 const MISSING_IMAGE = '/missing-image.svg';
 
@@ -130,7 +131,40 @@ When('I open my library on a {int} px wide screen', async ({ page }, width: numb
 When('I delete it from my library', async ({ page, ctx }) => {
 	const landingPage = await new LandingPage(page).goto();
 	await activate(page, landingPage.deleteComicButton(comicFrom(ctx).title));
+	await confirmDeletion(page);
 });
+
+When('I press its Delete button in my library', async ({ page, ctx }) => {
+	const landingPage = await new LandingPage(page).goto();
+	await activate(page, landingPage.deleteComicButton(comicFrom(ctx).title));
+});
+
+Then(
+	'a dialog asks me to confirm, with {string} and {string}',
+	async ({ page, ctx }, cancel: string, confirm: string) => {
+		const dialog = page.getByRole('alertdialog', {
+			name: m.deleteComic({ title: comicFrom(ctx).title }),
+		});
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByRole('button', { name: cancel, exact: true })).toBeVisible();
+		await expect(dialog.getByRole('button', { name: confirm, exact: true })).toBeVisible();
+		expect([cancel, confirm]).toEqual([m.cancel(), m.confirmDeletion()]);
+	},
+);
+
+When('I choose {string}', async ({ page }, name: string) => {
+	await activate(page, page.getByRole('alertdialog').getByRole('button', { name, exact: true }));
+});
+
+Then(
+	'the dialog closes, focus is back on the Delete button and my library still shows it',
+	async ({ page, ctx }) => {
+		const landingPage = new LandingPage(page);
+		await expect(page.getByRole('alertdialog')).toBeHidden();
+		await expect(landingPage.deleteComicButton(comicFrom(ctx).title)).toBeFocused();
+		await expect(landingPage.card(comicFrom(ctx).title)).toBeVisible();
+	},
+);
 
 When('I delete every comic from my library', async ({ page }) => {
 	const landingPage = await new LandingPage(page).goto();

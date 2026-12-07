@@ -5,6 +5,7 @@ import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
 import { storedComics, storedFileBase64, storedFiles } from '../../../../../../tests/e2e/storage';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 type Ctx = Parameters<typeof comicFrom>[0];
 type Variant = { src: string };
@@ -101,6 +102,7 @@ When('I delete the cover', async ({ page, ctx }) => {
 	await onComicPage(page, ctx, remove);
 	await activate(page, remove);
 	await activate(page, page.getByRole('button', { name: m.deleteCover(), exact: true }));
+	await confirmDeletion(page);
 });
 
 Then('the comic page shows the new cover in place of the old one', async ({ page, ctx }) => {

@@ -13,6 +13,7 @@ import {
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../tests/e2e/storage';
 import { LandingPage } from '../../../test/utils/landingPage';
+import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 /** A comic in "Portrait and landscape", so its cover has both variants. */
 const createBothComic = (page: Page) => createComic(page, ARTICLE_URL, { imageFormat: 'both' });
@@ -52,6 +53,7 @@ async function comicWithoutCover(page: Page, format: ImageFormat) {
 	// "Delete Cover" is only offered for a single variant (REQ-280-1).
 	await press(page, removeVariantButton(page, 'landscape'));
 	await press(page, deleteCoverButton(page));
+	await confirmDeletion(page);
 	await expect(page.getByRole('button', { name: m.addCover(), exact: true })).toBeVisible();
 	expect((await storedComic(page, comicId)).cover).toBeUndefined();
 	return comicId;

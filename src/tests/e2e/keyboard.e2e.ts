@@ -7,6 +7,7 @@ import { createComicWithoutImages } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, focusableControls, tabTo, typeInto } from './keyboard';
 import { PATHS, PLAIN_VIEWS, test } from './views';
+import { confirmDeletion } from './confirm';
 
 /**
  * The visible links, buttons and form controls of the current view, in document order.
@@ -62,6 +63,7 @@ test.describe('keyboard: buttons activate with Enter and Space', { tag: '@REQ-03
 		await expect(items).toHaveCount(panels.length);
 
 		await activate(page, page.getByRole('button', { name: m.deletePanel({ number: 3 }) }), 'Space');
+		await confirmDeletion(page);
 
 		await expect(items).toHaveCount(panels.length - 1);
 	});

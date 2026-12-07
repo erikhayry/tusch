@@ -12,6 +12,7 @@ import { storedFiles } from '../../../../../../../tests/e2e/storage';
 import { characterSection } from '../../../test/utils/comicPage';
 import { referenceOption, speakers } from '../utils/characterReferences';
 import { PanelPage } from '../utils/panelPage';
+import { confirmDeletion } from '../../../../../../../tests/e2e/confirm';
 
 /** The panel at a 1-based number, as the user counts them. */
 function panelAt(comic: { panels: { id: string }[] }, number: number) {
@@ -78,6 +79,7 @@ async function removeImage(
 		await activate(page, landscape);
 	}
 	await activate(page, panelPage.deleteImageButton);
+	await confirmDeletion(page);
 	await expect(panelPage.createImageButton).toBeVisible();
 }
 

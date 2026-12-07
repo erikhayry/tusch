@@ -7,6 +7,14 @@ Feature: Comic library
     Then my library no longer shows it
     And it is no longer saved in this browser
 
+  @REQ-454-1
+  Scenario: Deleting asks first, and Cancel keeps the comic
+    Given I made a comic from the article "https://example.com/article"
+    When I press its Delete button in my library
+    Then a dialog asks me to confirm, with "Cancel" and "Yes, remove"
+    When I choose "Cancel"
+    Then the dialog closes, focus is back on the Delete button and my library still shows it
+
   @REQ-001
   Scenario: My library lists every comic and leads to a new one
     Given I made a comic from the article "https://example.com/article"

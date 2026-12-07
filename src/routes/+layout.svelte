@@ -6,6 +6,7 @@
 	import Loader from '#lib/components/loader/Loader.svelte';
 	import { page } from '$app/state';
 	import { ModeWatcher } from 'mode-watcher';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 
 	let { children } = $props();
 
@@ -24,9 +25,11 @@
 <!-- The Theme menu's choice: sets the library's `dark` class before first paint (REQ-419). -->
 <ModeWatcher />
 
-{#if !onReader}
-	<Header />
-{/if}
-<Loader />
-<Error />
-{@render children()}
+<Tooltip.Provider>
+	{#if !onReader}
+		<Header />
+	{/if}
+	<Loader />
+	<Error />
+	{@render children()}
+</Tooltip.Provider>

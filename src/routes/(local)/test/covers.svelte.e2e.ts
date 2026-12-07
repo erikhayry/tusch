@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createComic, storedComic } from '../../../tests/e2e/createdComic';
 import { activate, tabTo } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
+import { confirmDeletion } from '../../../tests/e2e/confirm';
 
 const MISSING_IMAGE = '/missing-image.svg';
 
@@ -51,6 +52,7 @@ test.describe('covers on the landing page', () => {
 
 			await tabTo(page, button);
 			await activate(page, button);
+			await confirmDeletion(page);
 
 			await expect(card).toBeHidden();
 		},

@@ -5,6 +5,7 @@ import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { panelImageSrc, storedFiles } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 /** A made comic's first panel, its page open, with image A generated through the UI. */
 type Opened = { panelPage: PanelPage; comicId: string; panelId: string; a: string };
@@ -162,6 +163,7 @@ test(
 		await expect(panelPage.deleteImageButton).toBeVisible();
 
 		await activate(page, panelPage.deleteImageButton);
+		await confirmDeletion(page);
 
 		await expect(panelPage.createImageButton).toBeVisible();
 		await expect(panelPage.restoreImageButton).toBeHidden();
@@ -194,6 +196,7 @@ for (const { title, url, button } of DELETIONS) {
 
 		await gotoHydrated(page, url(comic.id));
 		await activate(page, page.getByRole('button', { name: button(comic.title) }));
+		await confirmDeletion(page);
 
 		await expectFilesGone(page, [opened.a, b]);
 	});
@@ -284,6 +287,7 @@ test(
 		const { panelPage } = await openWithImage(page, 'portrait');
 
 		await activate(page, panelPage.deleteImageButton);
+		await confirmDeletion(page);
 
 		await expect(panelPage.newImage).toBeHidden();
 		await expect(panelPage.createImageButton).toBeFocused();

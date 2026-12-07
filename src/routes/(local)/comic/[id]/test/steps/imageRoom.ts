@@ -3,6 +3,7 @@ import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 // The prompt isn't visible in the UI. The mock gateway gives no image to a request
 // without the rule (testing.md, "AI is always mocked"), so an image proves the request had it.
@@ -30,6 +31,7 @@ async function removeAll(page: Page, nameOf: (number: number) => string) {
 	}
 	for (let left = count; left > 0; left--) {
 		await activate(page, first);
+		await confirmDeletion(page);
 		await expect(numbered(left)).toHaveCount(0);
 	}
 }

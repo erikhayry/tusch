@@ -4,6 +4,7 @@ import { createComic, storedComic } from '../../../tests/e2e/createdComic';
 import { activate } from '../../../tests/e2e/keyboard';
 import { CreatePage } from '../comic/create/test/utils/createPage';
 import { LandingPage } from './utils/landingPage';
+import { confirmDeletion } from '../../../tests/e2e/confirm';
 
 test(
 	'shows the name of a new style on the card of a comic made with it',
@@ -42,6 +43,7 @@ test.describe('home view heading', () => {
 			await expect(count(1)).toBeVisible();
 
 			await activate(page, landingPage.deleteComicButton(created.title));
+			await confirmDeletion(page);
 
 			await expect(count(0)).toBeVisible();
 			await expect(count(1)).toBeHidden();

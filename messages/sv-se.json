@@ -260,5 +260,7 @@
 	"rawComicJson": "Seriens JSON",
 	"addPanelInstruction": "Vad ska hända i den här panelen?",
 	"menu": "Meny",
-	"close": "Stäng"
+	"close": "Stäng",
+	"confirmDeletionDescription": "Är du säker? Det går inte att ångra.",
+	"confirmDeletion": "Ja, ta bort"
 }

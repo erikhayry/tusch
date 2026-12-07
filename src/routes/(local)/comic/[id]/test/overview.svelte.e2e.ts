@@ -27,6 +27,7 @@ import {
 	precedes,
 	panelStrip,
 } from './utils/overview';
+import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 const NO_CHARACTERS_URL = 'https://example.com/article/mock-error:no-characters';
 const ONE_CHARACTER_URL = 'https://example.com/article/mock-error:one-character';
@@ -137,6 +138,7 @@ test.describe('comic overview headings', () => {
 			await activate(page, button(m.removeLandscapeCover()));
 			await expectInCoverCard([m.deleteCover()]);
 			await activate(page, button(m.deleteCover()));
+			await confirmDeletion(page);
 			const add = page.getByRole('button', { name: m.addCover(), exact: true });
 			expect(await owningCard(add)).toBe(m.cover());
 			const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });

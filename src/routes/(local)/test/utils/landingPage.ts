@@ -4,6 +4,7 @@ import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { KEY_COPY } from '../../../../tests/e2e/keyCopy';
 import { activate, typeInto } from '../../../../tests/e2e/keyboard';
 import { LANDING_COPY } from '../../../../tests/e2e/landingCopy';
+import { confirmDeletion } from '../../../../tests/e2e/confirm';
 
 export class LandingPage {
 	readonly page: Page;
@@ -74,6 +75,7 @@ export class LandingPage {
 
 		for (let remaining = await deleteButtons.count(); remaining > 0; remaining--) {
 			await activate(this.page, deleteButtons.first());
+			await confirmDeletion(this.page);
 			await expect(deleteButtons).toHaveCount(remaining - 1);
 		}
 	}

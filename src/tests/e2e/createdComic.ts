@@ -3,6 +3,7 @@ import { ComicSchema, type Comic, type ImageFormat } from '#lib/types/index.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, typeInto } from './keyboard';
+import { confirmDeletion } from './confirm';
 
 export type CharacterImage = Comic['characters'][number]['images'][number];
 
@@ -76,6 +77,7 @@ export async function deletePanel(page: Page, comicId: string, number: number) {
 	const panels = page.locator('ul[aria-labelledby="panels"] > li');
 	const before = await panels.count();
 	await activate(page, page.getByRole('button', { name: m.deletePanel({ number }) }));
+	await confirmDeletion(page);
 	await expect(panels).toHaveCount(before - 1);
 }
 

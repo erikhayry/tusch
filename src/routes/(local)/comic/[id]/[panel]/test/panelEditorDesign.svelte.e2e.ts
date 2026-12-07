@@ -25,6 +25,7 @@ import {
 	submitAndCaptureBody,
 } from './utils/characterReferences';
 import { PanelCardsPage } from './utils/panelCardsPage';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 const WIDE = { width: 1280, height: 920 };
 const NARROW = { width: 320, height: 640 };
@@ -520,6 +521,7 @@ test.describe('delete panel', () => {
 	async function deletePanelFromPage(page: Page, number: number) {
 		await expect(deleteButton(page, number)).toBeVisible();
 		await activate(page, deleteButton(page, number));
+		await confirmDeletion(page);
 	}
 
 	test(
