@@ -945,3 +945,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-07,,tech-lead,reconcile 462,claude-sonnet-5-5,5,10,746,187194,30280,0.1473,12,success,https://github.com/erikhayry/tusch/actions/runs/47892076027
 2026-12-07,,tech-lead,reconcile 450,claude-sonnet-5-5,8,14,2324,344126,46288,0.2428,55,success,https://github.com/erikhayry/tusch/actions/runs/47891993491
 2026-12-07,439,develop,439,,,,,,,,,cancelled,https://github.com/erikhayry/tusch/actions/runs/47877072498
+2026-12-07,445,develop,445,claude-haiku-5-5,100,186,54398,10098474,140868,0.5531,3961,success,https://github.com/erikhayry/tusch/actions/runs/47885829076
