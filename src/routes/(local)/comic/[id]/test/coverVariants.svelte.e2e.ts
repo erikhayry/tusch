@@ -158,6 +158,31 @@ test(
 );
 
 test(
+	'a comic page whose cover file is gone opens without an error',
+	{ tag: '@REQ-280-1' },
+	async ({ page }) => {
+		const comicId = await createBothComic(page);
+		const { portrait } = await storedCover(page, comicId);
+		if (!portrait) {
+			throw new Error('cover has no portrait variant');
+		}
+		// The cover form previews this file; it goes as a delete in another tab would.
+		await page.evaluate(async (name) => {
+			const root = await navigator.storage.getDirectory();
+			await root.removeEntry(name);
+		}, portrait.src);
+		const errors: Error[] = [];
+		page.on('pageerror', (error) => errors.push(error));
+
+		await gotoHydrated(page, `/comic/${comicId}`);
+		// The preview's read fails with no visible sign: give it time to.
+		await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+
+		expect(errors).toEqual([]);
+	},
+);
+
+test(
 	'a cover without its landscape variant offers to create it',
 	{ tag: '@REQ-280-1' },
 	async ({ page }) => {
