@@ -251,5 +251,9 @@
 	"generatingCoverTitle": "Generating cover…",
 	"generatingCoverProgress": "Generating cover",
 	"generatingCoverNote": "Usually takes 1–2 minutes. Stay on this page; leaving it cancels the cover.",
-	"generatingCoverAnnouncement": "Generating cover. This can take a couple of minutes."
+	"generatingCoverAnnouncement": "Generating cover. This can take a couple of minutes.",
+	"attachPhoto": "Attach photo or drawing",
+	"removePhoto": "Remove photo",
+	"attachedPhotoAlt": "Attached photo",
+	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image."
 }

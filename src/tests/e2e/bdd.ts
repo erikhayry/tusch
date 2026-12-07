@@ -9,6 +9,10 @@ type Exploration = { code: number | null; output: string; trace: string };
 export type Ctx = {
 	comic?: Comic;
 	exploration?: Exploration;
+	/** Bodies of the create-panel-image requests sent so far (steps/attachPhoto.ts). */
+	requestBodies?: string[];
+	/** Size in bytes of the photo file the user attached. */
+	photoSize?: number;
 	/** The page the last "I open it" step landed on, for the steps that read it. */
 	opened?: Page;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */

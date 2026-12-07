@@ -251,5 +251,9 @@
 	"generatingCoverTitle": "Skapar omslag…",
 	"generatingCoverProgress": "Skapar omslag",
 	"generatingCoverNote": "Tar oftast 1–2 minuter. Stanna på sidan; lämnar du den avbryts omslaget.",
-	"generatingCoverAnnouncement": "Skapar omslag. Det kan ta ett par minuter."
+	"generatingCoverAnnouncement": "Skapar omslag. Det kan ta ett par minuter.",
+	"attachPhoto": "Bifoga foto eller teckning",
+	"removePhoto": "Ta bort foto",
+	"attachedPhotoAlt": "Bifogat foto",
+	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild."
 }
