@@ -1,5 +1,5 @@
+import { analyzeSettled } from '../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { luminance } from '../../../../../../tests/e2e/contrast';
 import { deletePanel, storedComic } from '../../../../../../tests/e2e/createdComic';
@@ -15,7 +15,7 @@ const countText = (count: number) => (count === 1 ? m.panelCountOne() : m.panelC
 
 async function expectNoAxeViolations(page: Page) {
 	await page.waitForLoadState('networkidle');
-	const { violations } = await new AxeBuilder({ page }).analyze();
+	const { violations } = await analyzeSettled(page);
 	expect(
 		violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((node) => node.target.join(' ')) })),
 	).toEqual([]);
@@ -94,7 +94,9 @@ test.describe('the reader header', { tag: '@REQ-299-1' }, () => {
 	test.describe('on a narrow screen', () => {
 		test.use({ viewport: NARROW });
 
-		test('has two 44 px icon links with the same names, reachable by Tab', async ({ page }) => {
+		test('has two icon links of at least 36 px with the same names, reachable by Tab', async ({
+			page,
+		}) => {
 			const comic = await createViewableComic(page);
 			const view = await new ViewPage(page, comic.id).goto();
 
@@ -105,8 +107,9 @@ test.describe('the reader header', { tag: '@REQ-299-1' }, () => {
 				// The icon is decorative; the name comes from aria-label alone.
 				await expect(link.locator('[aria-hidden="true"]')).not.toHaveCount(0);
 				const box = await link.boundingBox();
-				expect(box?.width).toBeGreaterThanOrEqual(44);
-				expect(box?.height).toBeGreaterThanOrEqual(44);
+				// The library's icon button (36 px), above WCAG 2.2's 24 px target (#457).
+				expect(box?.width).toBeGreaterThanOrEqual(36);
+				expect(box?.height).toBeGreaterThanOrEqual(36);
 				await tabTo(page, link);
 			}
 			await expect(view.headerBackLink).toHaveAttribute('aria-label', m.backToEditing());

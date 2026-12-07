@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { rawComic } from '../../../../../tests/e2e/rawComic';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
@@ -68,6 +69,5 @@ test('shows the stored comic as JSON in the raw view', { tag: '@REQ-027' }, asyn
 	const comic = await createComicWithoutImages(page);
 	await gotoHydrated(page, `/comic/${comic.id}/raw`);
 
-	const raw = await page.getByRole('textbox').inputValue();
-	expect(JSON.parse(raw)).toMatchObject({ id: comic.id, title: comic.title });
+	expect(await rawComic(page)).toMatchObject({ id: comic.id, title: comic.title });
 });

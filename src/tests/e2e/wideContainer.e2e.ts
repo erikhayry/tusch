@@ -54,7 +54,7 @@ test.describe('wide container at 2400 px', () => {
 			const comicId = await createComic(page);
 			await gotoHydrated(page, `/comic/${comicId}/view`);
 			expect((await box(page.locator('main'))).width).toBe(READER_CAP);
-			expect((await box(page.locator('.reader-header .bar'))).width).toBe(READER_CAP);
+			expect((await box(page.getByRole('banner').locator(':scope > div'))).width).toBe(READER_CAP);
 		},
 	);
 

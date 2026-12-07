@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { analyzeSettled } from '../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { errorRegion, submitWithInstructions } from '../../../../../../tests/e2e/aiFailures';
@@ -356,7 +356,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await page.emulateMedia({ colorScheme });
 			await openOverlay(page);
 
-			const { violations } = await new AxeBuilder({ page }).analyze();
+			const { violations } = await analyzeSettled(page);
 
 			expect(
 				violations.map(({ id, impact, nodes }) => ({

@@ -104,16 +104,15 @@ function renderPanel(
 }
 
 /**
- * app.css for a file with no build step and no script (REQ-88-2). The Tailwind-only lines
- * (imports, variants, `@theme`) mean nothing outside the build, so they are left out. The
- * theme's `.dark` block, which mode-watcher switches on in the app, follows the system
- * scheme of whoever opens the file instead (REQ-419-7).
+ * The theme from app.css, for a file with no build step and no script (REQ-88-2): its light
+ * `:root` block, and its dark block, which mode-watcher switches on in the app, as a media
+ * query that follows the system scheme of whoever opens the file (REQ-419-7). Like the app's,
+ * the dark values are for the screen only, so the file prints on light paper (REQ-89-2).
  */
-function documentAppCss(css: string): string {
-	return css
-		.replace(/^@import [^;]+;\n/gm, '')
-		.replace(/^@custom-variant [^;]+;\n/gm, '')
-		.replace(/^\.dark \{([^}]*)\}/m, '@media (prefers-color-scheme: dark) {\n:root {$1}\n}');
+function documentThemeCss(css: string): string {
+	const light = /^:root \{[^}]*\}/m.exec(css)?.[0] ?? '';
+	const dark = /^\t\.dark \{([^}]*)\}/m.exec(css)?.[1] ?? '';
+	return `${light}\n@media screen and (prefers-color-scheme: dark) {\n:root {${dark}}\n}`;
 }
 
 /**
@@ -134,7 +133,7 @@ export function renderComicHtml(comic: ExportedComic): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<style>${documentAppCss(appCss)}
+<style>${documentThemeCss(appCss)}
 ${documentCss}</style>
 </head>
 <body class="reader">

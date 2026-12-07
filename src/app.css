@@ -13,13 +13,22 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource/bangers';
 
-@custom-variant dark (&:is(.dark *));
+/* Dark is a screen scheme: printed, every page is light paper (REQ-89-2). */
+@custom-variant dark {
+	@media screen {
+		&:is(.dark *) {
+			@slot;
+		}
+	}
+}
 
 /* Comic palette: paper, ink, and bold primaries. Every text pair passes 4.5:1 and the ring
    3:1 against the background, in both schemes (REQ-035, REQ-038). */
 :root {
 	color-scheme: light;
 	--radius: 0.75rem;
+	/* Margin of the printed A4 page; the panels' height is relative to what is left (REQ-89-1). */
+	--print-page-margin: 12mm;
 	--background: oklch(0.985 0.014 90);
 	--foreground: oklch(0.2 0.03 265);
 	--card: oklch(1 0 0);
@@ -53,39 +62,41 @@
 	--sidebar-ring: oklch(0.52 0.2 262);
 }
 
-.dark {
-	color-scheme: dark;
-	--background: oklch(0.21 0.04 265);
-	--foreground: oklch(0.97 0.012 90);
-	--card: oklch(0.27 0.05 265);
-	--card-foreground: oklch(0.97 0.012 90);
-	--popover: oklch(0.27 0.05 265);
-	--popover-foreground: oklch(0.97 0.012 90);
-	--primary: oklch(0.7 0.19 28);
-	--primary-foreground: oklch(0.18 0.03 265);
-	--secondary: oklch(0.87 0.16 92);
-	--secondary-foreground: oklch(0.18 0.03 265);
-	--muted: oklch(0.3 0.05 265);
-	--muted-foreground: oklch(0.8 0.02 265);
-	--accent: oklch(0.8 0.12 210);
-	--accent-foreground: oklch(0.18 0.03 265);
-	--destructive: oklch(0.82 0.15 5);
-	--border: oklch(0.62 0.04 265);
-	--input: oklch(0.62 0.04 265);
-	--ring: oklch(0.75 0.15 250);
-	--chart-1: oklch(0.7 0.19 28);
-	--chart-2: oklch(0.85 0.15 88);
-	--chart-3: oklch(0.78 0.12 210);
-	--chart-4: oklch(0.78 0.13 290);
-	--chart-5: oklch(0.75 0.15 150);
-	--sidebar: oklch(0.25 0.05 265);
-	--sidebar-foreground: oklch(0.97 0.012 90);
-	--sidebar-primary: oklch(0.7 0.19 28);
-	--sidebar-primary-foreground: oklch(0.18 0.03 265);
-	--sidebar-accent: oklch(0.87 0.16 92);
-	--sidebar-accent-foreground: oklch(0.18 0.03 265);
-	--sidebar-border: oklch(0.62 0.04 265);
-	--sidebar-ring: oklch(0.75 0.15 250);
+@media screen {
+	.dark {
+		color-scheme: dark;
+		--background: oklch(0.21 0.04 265);
+		--foreground: oklch(0.97 0.012 90);
+		--card: oklch(0.27 0.05 265);
+		--card-foreground: oklch(0.97 0.012 90);
+		--popover: oklch(0.27 0.05 265);
+		--popover-foreground: oklch(0.97 0.012 90);
+		--primary: oklch(0.7 0.19 28);
+		--primary-foreground: oklch(0.18 0.03 265);
+		--secondary: oklch(0.87 0.16 92);
+		--secondary-foreground: oklch(0.18 0.03 265);
+		--muted: oklch(0.3 0.05 265);
+		--muted-foreground: oklch(0.8 0.02 265);
+		--accent: oklch(0.8 0.12 210);
+		--accent-foreground: oklch(0.18 0.03 265);
+		--destructive: oklch(0.82 0.15 5);
+		--border: oklch(0.62 0.04 265);
+		--input: oklch(0.62 0.04 265);
+		--ring: oklch(0.75 0.15 250);
+		--chart-1: oklch(0.7 0.19 28);
+		--chart-2: oklch(0.85 0.15 88);
+		--chart-3: oklch(0.78 0.12 210);
+		--chart-4: oklch(0.78 0.13 290);
+		--chart-5: oklch(0.75 0.15 150);
+		--sidebar: oklch(0.25 0.05 265);
+		--sidebar-foreground: oklch(0.97 0.012 90);
+		--sidebar-primary: oklch(0.7 0.19 28);
+		--sidebar-primary-foreground: oklch(0.18 0.03 265);
+		--sidebar-accent: oklch(0.87 0.16 92);
+		--sidebar-accent-foreground: oklch(0.18 0.03 265);
+		--sidebar-border: oklch(0.62 0.04 265);
+		--sidebar-ring: oklch(0.75 0.15 250);
+	}
 }
 
 @theme inline {
@@ -236,29 +247,6 @@
 	--viewer-panel-height: 90dvh;
 	/* A phone screen's shape: a portrait-only panel on a landscape screen (REQ-417). */
 	--phone-aspect-ratio: 9 / 16;
-	/* The reader (viewer and downloaded file) follows the scheme like every other page (REQ-044).
-	   Its own colours, applied by the `:root:has(.reader)` block below. */
-	--color-reader-background: var(--background);
-	--color-reader-border: var(--border);
-	--color-reader-text: var(--foreground);
-	--color-reader-link: var(--primary);
-	--color-reader-focus: var(--ring);
-	/* Printed comics (REQ-89-2): white paper and dark text, whatever the screen scheme. */
-	--color-print-background: #ffffff;
-	--color-print-text: #1c1b19;
-	/* Margin of the printed A4 page; the panels' height is relative to what is left (REQ-89-1). */
-	--print-page-margin: 12mm;
-	/* Captions are cream boxes, speech bubbles white; both keep dark text. */
-	--color-caption: #fff8dc;
-	--color-caption-text: #1c1c1f;
-	--color-bubble: #ffffff;
-	--color-bubble-text: #1c1c1f;
-	--radius-bubble: 1.125rem;
-	/* Placeholder frames where a comic has no image yet: the cover, then panels cycled by index. */
-	--color-cover-placeholder: #2f4858;
-	--color-panel-placeholder-1: #33658a;
-	--color-panel-placeholder-2: #4f7f9a;
-	--color-panel-placeholder-3: #5e7a44;
 	--progress-duration: 1s;
 	--visually-hidden-size: 1px;
 	--visually-hidden-clip: inset(50%);
@@ -283,69 +271,11 @@
 
 /* A theme picked in the Theme menu is stored and set on <html> before first paint (app.html).
 
-/* The reader (viewer and downloaded file) carries a `.reader` element. Its colours come
-   from the reader tokens, which follow the scheme in use. Its components use those
-   tokens directly: a token can't be overridden here (tusch/custom-property-in-root). */
-:root:has(.reader) {
-	background: var(--color-reader-background);
-	color: var(--color-reader-text);
-}
-
-:root:has(.reader) :focus-visible {
-	outline-color: var(--color-reader-focus);
-}
-
-/* Printed (REQ-89): the viewer and the downloaded file both carry `.reader`, so these
-   rules serve both. The screen-only chrome is hidden in the viewer's own styles. */
+/* Printed, the viewer uses A4 portrait pages (REQ-89-1); its print utilities do the rest. */
 @media print {
 	@page {
 		size: A4 portrait;
 		margin: var(--print-page-margin);
-	}
-
-	:root:has(.reader) {
-		/* Paper is light: native controls and scrollbars must not render dark, whatever the
-		   screen scheme or the Theme choice. The reader tokens then resolve to their light values. */
-		color-scheme: light;
-		background: var(--color-print-background);
-		color: var(--color-print-text);
-		/* Keeps the caption and speech boxes' colours when the browser's "background graphics"
-		   option is off, which is its default. */
-		-webkit-print-color-adjust: exact;
-		print-color-adjust: exact;
-	}
-
-	/* The cover, then one panel per page; no cover or panel is split (REQ-89-1). */
-	.reader .cover,
-	.reader section {
-		break-inside: avoid;
-	}
-
-	.reader section {
-		break-before: page;
-	}
-
-	/* Fits the page: the cover is as tall as a viewer panel, not its 2:3 height. */
-	.reader .cover {
-		block-size: var(--viewer-panel-height);
-	}
-
-	.reader .cover picture,
-	.reader .cover img,
-	.reader .cover .cover-frame {
-		block-size: 100%;
-	}
-
-	.reader .cover img {
-		object-fit: cover;
-	}
-
-	/* Placeholders print as outlined frames with no fill (REQ-89-2, REQ-87-4). The
-	   selectors are longer than the viewer's tone-N rules, which they must beat. */
-	.reader .cover .cover-frame,
-	.reader .picture .frame {
-		background: transparent;
-		border: var(--border-width-thick) solid var(--color-reader-border);
 	}
 }
 

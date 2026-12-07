@@ -56,10 +56,21 @@ brace-less `if`s). Otherwise leave generated files as they are; a library update
 - `mode-watcher` (`<ModeWatcher />` in the root layout) sets the `dark` class on `<html>`
   before first paint: the system scheme until the user picks Light or Dark in the Theme menu
   (REQ-419), which stores the choice.
-- The downloaded comic has no script (REQ-88-2): `comic-html.ts` turns the `.dark` block into
-  a `prefers-color-scheme: dark` media query, so the file follows the system of whoever opens
-  it (REQ-419-7).
-- Printed, the reader is white paper whatever the scheme (REQ-89-2).
+- The dark values are for the screen only (`@media screen` around `.dark`, and the `dark:`
+  variant): printed, every page is light paper whatever the scheme (REQ-89-2).
+- The downloaded comic has no script and no build step (REQ-88-2): `comic-html.ts` copies the
+  theme's `:root` block, and its dark block as a `screen and (prefers-color-scheme: dark)`
+  query, so the file follows the system of whoever opens it (REQ-419-7). Its own rules are in
+  `comic-document.css`, which mirrors the reader's utilities and declares its own tokens
+  (stylelint treats it like `app.css`).
+
+## Reader
+
+The reader (`/comic/[id]/view`) follows the scheme like every page (REQ-044). Captions are
+yellow `Card`s (`secondary`), speech bubbles rounded `Card`s, and the title box the caption's
+colours swapped. Placeholder frames use `--chart-*` (the cover `--chart-4`, panels
+`--chart-1`, `--chart-3`, `--chart-5` by index). Print layout uses `print:` utilities; the one
+`@page` rule (A4 portrait, REQ-89-1) is in `app.css`.
 
 ## Legacy (until #458)
 

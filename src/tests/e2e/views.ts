@@ -1,3 +1,4 @@
+import { tooltipsClosed } from './axe';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import {
@@ -99,14 +100,6 @@ export function viewPath(name: ViewName, comic?: ComicRef): string {
 		throw new Error(`the ${name} view shows a comic: make one first`);
 	}
 	return COMIC_PATHS[name](comic);
-}
-
-/**
- * Tabbing past the icon buttons opens and closes their Tooltips; wait until the last one has
- * faded out, so the view shows the settled page and not a half-transparent tooltip.
- */
-async function tooltipsClosed(page: Page) {
-	await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
 }
 
 async function openGeneratingDialog(page: Page) {

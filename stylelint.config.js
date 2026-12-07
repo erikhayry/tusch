@@ -73,7 +73,7 @@ export default {
 			customSyntax: 'postcss-html',
 		},
 		{
-			files: ['src/app.css'],
+			files: ['src/app.css', 'src/lib/client/export/comic-document.css'],
 			// Raw values are exempt only as custom properties, and only in `:root`.
 			rules: {
 				...tokenRules({ ignoreCustomProperties: true }),
