@@ -22,8 +22,9 @@ test(
 		for (const [index, { name, description }] of STYLE_CARDS().entries()) {
 			await expect(group.getByRole('radio').nth(index)).toHaveAccessibleName(name);
 			await expect(group.getByText(description)).toBeVisible();
-			await expect(createPage.styleRadio(name)).toHaveAttribute('required', '');
 		}
+		// The group is required: shadcn-svelte's radio group marks the group, not each radio.
+		await expect(page.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
 		await expect(createPage.styleRadio(m.styleAnime())).toBeChecked();
 		await expect(page.getByRole('combobox', { name: m.comicStyles() })).toHaveCount(0);
 	},

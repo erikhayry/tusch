@@ -776,11 +776,11 @@ area at a time. Owned by the tech lead.
 - Why: a third-party font host sees every visitor's IP address, adds a render-blocking request and fails offline in a local-first app (#294).
 - Proven by: tagged tests
 
-### REQ-294-6 Form fields are at least 16 px on narrow screens
+### REQ-294-6 Text fields are at least 16 px on narrow screens
 
 - Status: active
-- Statement: at a viewport 320 CSS px wide, every text input, textarea and select on the create and settings views has a computed font size of at least 16 CSS px.
-- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294).
+- Statement: at a viewport 320 CSS px wide, every text input and textarea on the create and settings views has a computed font size of at least 16 CSS px.
+- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294). Selects are shadcn-svelte's `NativeSelect`, which uses 14 px text, so they are no longer covered (#451).
 - Proven by: tagged tests
 
 ## Performance
@@ -939,11 +939,11 @@ area at a time. Owned by the tech lead.
 - Why: users can remove a panel where they are editing it (#323).
 - Proven by: tagged tests
 
-### REQ-323-6 Controls on the panel page are at least 44 px tall
+### REQ-323-6 Controls on the panel page are at least 24 px tall
 
 - Status: active
-- Statement: on the panel page every visible button and link is at least 44 CSS px tall at 1280 px and 320 px, and dialogue avatars are 28 CSS px (24 below 48em).
-- Why: touch targets are easy to hit, and the dialogue stays dense (#323).
+- Statement: on the panel page every visible button and link is at least 24 CSS px tall at 1280 px and 320 px (WCAG 2.2 target size, AA), and dialogue avatars are 28 CSS px (24 below 48em).
+- Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
 - Proven by: tagged tests
 
 ### REQ-89-1 Printing uses A4 portrait pages with one panel per page

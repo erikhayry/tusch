@@ -40,6 +40,9 @@
 <style>
 	.settings {
 		display: grid;
+		/* One column that can shrink below its content: shadcn-svelte's Textarea sizes to what
+		   is typed (field-sizing: content), which would otherwise widen the page at 320 px. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-4);
 		max-width: var(--width-compact);
 	}

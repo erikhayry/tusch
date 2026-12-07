@@ -79,9 +79,9 @@ export async function deletePanel(page: Page, comicId: string, number: number) {
 	await expect(panels).toHaveCount(before - 1);
 }
 
-/** The preview of the current image in a create-image form; it sits right before the "include current image" label. */
+/** The preview of the current image in a create-image form; it sits right before the "include current image" field. */
 export function currentImagePreview(page: Page): Locator {
-	return page.locator('form img:has(+ label)');
+	return page.locator('form img:has(+ input[type="hidden"] + [data-slot="field"])');
 }
 
 /** Assert the preview's `width`/`height` attributes are bare integers and it renders 50 px wide. */

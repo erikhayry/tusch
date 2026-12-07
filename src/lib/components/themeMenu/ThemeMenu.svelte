@@ -28,7 +28,8 @@
 	>
 		<SunMoonIcon aria-hidden="true" />
 	</DropdownMenu.Trigger>
-	<DropdownMenu.Content align="end">
+	<!-- Not portalled: inside the header, the open menu stays in the banner landmark (axe `region`). -->
+	<DropdownMenu.Content align="end" portalProps={{ disabled: true }}>
 		<DropdownMenu.RadioGroup
 			aria-label={m.theme()}
 			value={userPrefersMode.current}

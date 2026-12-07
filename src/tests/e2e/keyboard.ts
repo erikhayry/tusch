@@ -68,7 +68,13 @@ export async function chooseOption(page: Page, target: Locator, label: string): 
  * summary is a Tab stop too (the character gallery's head crops).
  */
 export function focusableControls(page: Page): Locator {
-	return page.locator(
-		'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, [tabindex]:not([tabindex="-1"])',
+	return (
+		page
+			.locator(
+				'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, [tabindex]:not([tabindex="-1"])',
+			)
+			// Bits UI (shadcn-svelte) keeps a hidden native input beside a checkbox or radio group
+			// for the form, and takes the unchecked radios of a group out of the Tab order (#451).
+			.and(page.locator(':not([aria-hidden="true"]):not([tabindex="-1"])'))
 	);
 }

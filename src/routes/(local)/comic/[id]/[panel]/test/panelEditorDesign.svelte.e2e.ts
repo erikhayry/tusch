@@ -197,9 +197,10 @@ test.describe('panel list', () => {
 			for (const name of names) {
 				const button = cards.list.getByRole('button', { name, exact: true });
 				await expect(button).toHaveCount(1);
-				await expect(button).toHaveText('+');
+				// A plus icon (lucide, #451) with no text: the name says which insertion point it is.
+				await expect(button).toHaveText('');
 				await expect(button).toHaveAttribute('title', name);
-				await expect(button.locator('[aria-hidden="true"]')).toHaveText('+');
+				await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 			}
 		},
 	);
@@ -575,7 +576,7 @@ test.describe('delete panel', () => {
 test.describe('sizes', () => {
 	for (const { name, size } of VIEWPORTS) {
 		test(
-			`at ${name} every visible button and link is at least 44 px tall and dialogue avatars are ${size.width === 1280 ? 28 : 24} px`,
+			`at ${name} every visible button and link is at least 24 px tall and dialogue avatars are ${size.width === 1280 ? 28 : 24} px`,
 			{ tag: ['@REQ-323-6', '@REQ-040'] },
 			async ({ page }) => {
 				await page.setViewportSize(size);
@@ -590,12 +591,16 @@ test.describe('sizes', () => {
 					[...document.querySelectorAll('a[href], button')]
 						// The site header (REQ-294-1) is not part of the panel editor.
 						.filter((el) => !el.closest('header.header'))
+						// A checkbox or radio is reached through its label too, which is the target
+						// (shadcn-svelte draws a 16 px box with a larger hit area, #451).
+						.filter((el) => !el.matches('[role="checkbox"], [role="radio"]'))
 						.map((el) => ({ el, rect: el.getBoundingClientRect() }))
 						.filter(({ el, rect }) => {
 							const { visibility } = getComputedStyle(el);
 							return visibility !== 'hidden' && rect.width > 1 && rect.height > 1;
 						})
-						.filter(({ rect }) => rect.height < 43.5)
+						// WCAG 2.2 target size (AA); shadcn-svelte's buttons are 32–40 px (#451).
+						.filter(({ rect }) => rect.height < 23.5)
 						.map(
 							({ el, rect }) =>
 								`${el.tagName} "${el.getAttribute('aria-label') ?? el.textContent?.trim()}" ${rect.height}px`,

@@ -325,7 +325,7 @@
 						<Field.Label for={`style-${id}`} class="w-full flex-col items-stretch overflow-hidden">
 							<!-- Decorative and outside the radio's name, so the name stays the style's name. -->
 							{#if id === ComicStyleEnum.enum.custom}
-								<span class="aspect-4/3 w-full bg-muted" aria-hidden="true"></span>
+								<span class="aspect-4/3 w-full border bg-muted" aria-hidden="true"></span>
 							{:else}
 								<!-- 640 × 480 is the size of every swatch file; the 4:3 ratio reserves the box before it loads. -->
 								<img

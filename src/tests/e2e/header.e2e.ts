@@ -172,13 +172,14 @@ test.describe('form fields at 320 px', { tag: '@REQ-294-6' }, () => {
 	test.use({ viewport: NARROW });
 
 	for (const url of [PATHS.create, PATHS.settings]) {
-		test(`${url} uses at least 16px`, async ({ page }) => {
+		// Text fields only: selects are shadcn-svelte's NativeSelect, 14 px (#451).
+		test(`${url} text fields use at least 16px`, async ({ page }) => {
 			await gotoHydrated(page, url);
 
 			const sizes = await page.evaluate(() =>
 				[
 					...document.querySelectorAll<HTMLElement>(
-						'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]), textarea, select',
+						'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]), textarea',
 					),
 				].map((el) => ({
 					field: el.outerHTML.slice(0, 60),

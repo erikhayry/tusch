@@ -265,7 +265,7 @@
 				{#each group.options as option (option.imageId)}
 					<Toggle
 						variant="outline"
-						class="reference size-12 shrink-0 overflow-hidden p-0 data-[state=on]:border-3 data-[state=on]:border-foreground"
+						class="reference size-11 shrink-0 overflow-hidden p-0 data-[state=on]:border-3 data-[state=on]:border-foreground"
 						pressed={chosen?.imageId === option.imageId}
 						aria-label={m.characterReferenceOption({
 							character: group.characterName,
