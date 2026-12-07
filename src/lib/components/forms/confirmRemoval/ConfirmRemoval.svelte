@@ -35,7 +35,10 @@
 					</AlertDialog.Trigger>
 				{/snippet}
 			</Tooltip.Trigger>
-			<Tooltip.Content>{label}</Tooltip.Content>
+			<!-- Narrower than a 320 px screen, so a long name wraps instead of scrolling the page (REQ-040). -->
+			<Tooltip.Content class="max-w-[calc(100vw-2rem)]" collisionPadding={8}>
+				{label}
+			</Tooltip.Content>
 		</Tooltip.Root>
 	{:else}
 		<AlertDialog.Trigger class={buttonVariants({ variant: danger ? 'destructive' : 'outline' })}>
