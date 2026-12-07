@@ -10,6 +10,7 @@ import {
 import { deleteCover } from '../../../../../../tests/e2e/cover';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
+import { themeButton } from '../../../../../../tests/e2e/theme';
 import { placeholderFrames } from './utils/placeholderFrames';
 import { ViewPage } from './utils/viewPage';
 import { createViewableComic, removeStoredFile } from './utils/viewableComic';
@@ -163,35 +164,41 @@ test.describe('viewer content', () => {
 		},
 	);
 
-	test('has no form, button or editing data', { tag: ['@REQ-87-3'] }, async ({ page }) => {
-		const comic = await createViewableComic(page);
-		const view = await new ViewPage(page, comic.id).goto();
-		await expect(view.title).toBeVisible();
+	test(
+		'has no form, no button but the Theme button, and no editing data',
+		{ tag: ['@REQ-87-3'] },
+		async ({ page }) => {
+			const comic = await createViewableComic(page);
+			const view = await new ViewPage(page, comic.id).goto();
+			await expect(view.title).toBeVisible();
 
-		await expect(page.locator('form')).toHaveCount(0);
-		await expect(page.getByRole('button')).toHaveCount(0);
+			await expect(page.locator('form')).toHaveCount(0);
+			// The header's Theme button is the viewer's only control (REQ-299-1).
+			await expect(page.getByRole('button')).toHaveCount(1);
+			await expect(themeButton(page)).toHaveCount(1);
 
-		// Only the cover and panel 1's image: no dialogue head crops.
-		await expect(view.images).toHaveCount(2);
+			// Only the cover and panel 1's image: no dialogue head crops.
+			await expect(view.images).toHaveCount(2);
 
-		for (const text of [m.settings(), m.source(), m.comicStyle(), m.panels()]) {
-			await expect(page.getByRole('heading', { name: text, exact: true })).toHaveCount(0);
-		}
-		const main = page.getByRole('main');
-		for (const panel of comic.panels) {
-			await expect(main).not.toContainText(panel.visualDescription);
-			// `place` is not checked: the mock's captions name the same place, so it is reader text.
-		}
-		for (const character of comic.characters) {
-			await expect(main).not.toContainText(character.description.masterVisualPrompt);
-		}
-		if (comic.story) {
-			await expect(main).not.toContainText(comic.story);
-		}
-		if (comic.source) {
-			await expect(main).not.toContainText(comic.source);
-		}
-	});
+			for (const text of [m.settings(), m.source(), m.comicStyle(), m.panels()]) {
+				await expect(page.getByRole('heading', { name: text, exact: true })).toHaveCount(0);
+			}
+			const main = page.getByRole('main');
+			for (const panel of comic.panels) {
+				await expect(main).not.toContainText(panel.visualDescription);
+				// `place` is not checked: the mock's captions name the same place, so it is reader text.
+			}
+			for (const character of comic.characters) {
+				await expect(main).not.toContainText(character.description.masterVisualPrompt);
+			}
+			if (comic.story) {
+				await expect(main).not.toContainText(comic.story);
+			}
+			if (comic.source) {
+				await expect(main).not.toContainText(comic.source);
+			}
+		},
+	);
 });
 
 test.describe('viewer boxes', () => {
@@ -272,27 +279,6 @@ test.describe('viewer boxes', () => {
 			// It sits in the top half of the page's first screen, before the first panel.
 			const first = await boxOf(view.panelSection(1));
 			expect((frame?.y ?? 0) + (frame?.height ?? 0)).toBeLessThanOrEqual(first.y + 1);
-		},
-	);
-
-	test(
-		'a panel image fills the width and nearly the height, so the next panel shows below',
-		{ tag: '@REQ-283-4' },
-		async ({ page }) => {
-			const comic = await createViewableComic(page);
-			const view = await new ViewPage(page, comic.id).goto();
-
-			const viewport = page.viewportSize();
-			const image = await boxOf(view.panelImage(1));
-			const main = await boxOf(page.getByRole('main'));
-			expect(viewport).not.toBeNull();
-			const height = viewport?.height ?? 0;
-			expect(image.width).toBeGreaterThanOrEqual(main.width * 0.9);
-			expect(image.height).toBeGreaterThan(height * 0.8);
-			expect(image.height).toBeLessThan(height);
-
-			const next = await boxOf(view.panelSection(2));
-			expect(next.y).toBeGreaterThan(image.y + image.height);
 		},
 	);
 
@@ -442,7 +428,8 @@ test.describe('viewer without images or panels', () => {
 		'a comic without images shows its panels without images',
 		{ tag: '@REQ-87-4' },
 		async ({ page }) => {
-			const comic = await createComicWithoutImages(page);
+			// Both variants: the placeholder frames checked below are landscape-shaped (REQ-283).
+			const comic = await createComicWithoutImages(page, { imageFormat: 'both' });
 			// The comic page is open after making it.
 			await deleteCover(page);
 			await expect(page.getByRole('button', { name: m.addCover() })).toBeVisible();

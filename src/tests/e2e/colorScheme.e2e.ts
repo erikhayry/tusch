@@ -1,7 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { luminance } from './contrast';
 import { gotoHydrated } from './gotoHydrated';
-import { openView, PATHS, VIEW_NAMES } from './views';
+import { PATHS, PLAIN_VIEWS, test } from './views';
 
 /** The root's computed colours: what the whole page inherits. */
 function rootColors(page: Page) {
@@ -18,16 +18,12 @@ function rootColors(page: Page) {
 test.describe('dark colour scheme', { tag: '@REQ-044' }, () => {
 	test.use({ colorScheme: 'dark' });
 
-	for (const name of VIEW_NAMES) {
-		test(`${name} has light text on a dark background`, async ({ page }) => {
-			await openView(page, name);
-			const { background, text } = await rootColors(page);
+	for (const name of PLAIN_VIEWS) {
+		test(`${name} has light text on a dark background and dark native controls`, async ({
+			openView,
+		}) => {
+			const { background, text, colorScheme } = await rootColors(await openView(name));
 			expect(luminance(background)).toBeLessThan(luminance(text));
-		});
-
-		test(`${name} renders native controls dark`, async ({ page }) => {
-			await openView(page, name);
-			const { colorScheme } = await rootColors(page);
 			expect(colorScheme).toContain('dark');
 		});
 	}
@@ -36,11 +32,10 @@ test.describe('dark colour scheme', { tag: '@REQ-044' }, () => {
 test.describe('light colour scheme', { tag: '@REQ-044' }, () => {
 	test.use({ colorScheme: 'light' });
 
-	// The viewer is always dark (view.svelte.e2e.ts).
-	for (const name of VIEW_NAMES.filter((name) => name !== 'view')) {
-		test(`${name} has dark text on a light background`, async ({ page }) => {
-			await openView(page, name);
-			const { background, text } = await rootColors(page);
+	// The reader follows the theme too (REQ-419), so in a light scheme it is light.
+	for (const name of PLAIN_VIEWS) {
+		test(`${name} has dark text on a light background`, async ({ openView }) => {
+			const { background, text } = await rootColors(await openView(name));
 			expect(luminance(text)).toBeLessThan(luminance(background));
 		});
 	}

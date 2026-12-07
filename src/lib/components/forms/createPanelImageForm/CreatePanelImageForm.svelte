@@ -8,19 +8,21 @@
 	import { commitCreatedPanelImageVariant } from '#lib/features/panels/client/workflows/commit-created-panel-image-variant.ts';
 	import { commitGeneratedPanelImage } from '#lib/features/panels/client/workflows/commit-generated-panel-image.ts';
 	import {
+		CHARACTER_REFERENCES_KEY,
 		CREATE_PANEL_IMAGE_ACTION,
 		EXISTING_IMAGE_VALUE_KEY,
 		PHOTO_IMAGE_KEY,
 		PhotoTypeSchema,
-		REFERENCE_IMAGES_KEY,
+		type CharacterReference,
 		type CreatePanelImageResult,
 	} from '#lib/features/panels/contracts/createPanelImage.ts';
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction, type SubmissionProgress } from '#lib/forms/enhance-action.ts';
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
+	import { generatingVariantsLabel } from '#lib/forms/generating-variants.ts';
 	import { variantFailedMessage } from '#lib/forms/variant-failure.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { ImageFormatEnum, ImageVariantEnum, type ImageFormat } from '#lib/types/index.ts';
+	import { ImageVariantEnum } from '#lib/types/index.ts';
 	import {
 		IMAGE_FORMAT_VALUE_KEY,
 		IMAGE_VALUE_KEY,
@@ -62,14 +64,7 @@
 	// Leaving the panel aborts its request in the browser, with no prompt (REQ-301-4).
 	onDestroy(() => dialog.cancel());
 
-	const VARIANT_LABELS: Record<ImageFormat, () => string> = {
-		both: () => m.generatingImageBoth(),
-		portrait: () => m.generatingImagePortrait(),
-		landscape: () => m.generatingImageLandscape(),
-	};
-	const variantsLabel = $derived(
-		VARIANT_LABELS[values[IMAGE_FORMAT_VALUE_KEY] ?? ImageFormatEnum.enum.both](),
-	);
+	const variantsLabel = $derived(generatingVariantsLabel(values[IMAGE_FORMAT_VALUE_KEY]));
 
 	const handleSubmit = withGlobalInstructions(
 		enhanceAction<CreatePanelImageResult>(
@@ -127,17 +122,23 @@
 	 */
 	const prepareSubmit: SubmitFunction<CreatePanelImageResult> = async (input) => {
 		try {
+			// One entry per chosen character, so the prompt can say whose look each crop shows (REQ-412-1).
+			const references: CharacterReference[] = [];
 			for (const group of characterReferences) {
 				const name = referenceFieldName(group.characterId);
 				const chosenId = input.formData.get(name);
 				input.formData.delete(name);
 				const chosen = group.options.find(({ imageId }) => imageId === chosenId);
 				if (chosen) {
-					input.formData.append(
-						REFERENCE_IMAGES_KEY,
-						await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
-					);
+					references.push({
+						characterId: group.characterId,
+						characterName: group.characterName,
+						image: await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
+					});
 				}
+			}
+			if (references.length > 0) {
+				input.formData.append(CHARACTER_REFERENCES_KEY, JSON.stringify(references));
 			}
 			if (baseImage) {
 				input.formData.append(

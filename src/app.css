@@ -43,18 +43,21 @@
 }
 
 :root {
-	/* Warm greys. Every text pair is at least 4.5:1 (the control border 3:1, non-text). */
-	--color-background: #faf9f7;
-	--color-surface: #f1efeb;
-	--color-text: #1c1b19;
-	--color-muted: #5c5852;
-	--color-border: #d9d5ce;
-	--color-control-border: #8c867d;
-	--color-link: #1d4ed8;
-	--color-danger: #b42318;
-	--color-speaker: #5b21b6;
-	/* Kept apart from the link colour so focus can be tuned for the dark scheme alone. */
-	--color-focus: #1d4ed8;
+	/* Warm greys. Every text pair is at least 4.5:1 (the control border 3:1, non-text).
+	   light-dark() picks the scheme in use: the OS's, or the Theme choice's `data-theme`
+	   (see the `color-scheme` rules below). Each token is declared once, here. */
+	--color-background: light-dark(#faf9f7, #141416);
+	--color-surface: light-dark(#f1efeb, #1c1c1f);
+	--color-text: light-dark(#1c1b19, #f4f4f5);
+	--color-muted: light-dark(#5c5852, #a1a1aa);
+	--color-border: light-dark(#d9d5ce, #2e2e33);
+	--color-control-border: light-dark(#8c867d, #8f8f99);
+	--color-link: light-dark(#1d4ed8, #93b4ff);
+	--color-danger: light-dark(#b42318, #fda29b);
+	--color-speaker: light-dark(#5b21b6, #c4b5fd);
+	/* Kept apart from the link colour so focus can be tuned for the dark scheme alone. The dark
+	   value is lighter: #1d4ed8 is about 2.75:1 on the dark background and fails REQ-038. */
+	--color-focus: light-dark(#1d4ed8, #6b9bff);
 
 	--font-family:
 		'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -116,13 +119,15 @@
 	--width-panel-image: 20rem;
 	/* Viewer panel: nearly a full screen, so the next panel peeks in below. */
 	--viewer-panel-height: 90dvh;
-	/* The reader (viewer and downloaded file) is a dark stage in both schemes (REQ-044).
+	/* A phone screen's shape: a portrait-only panel on a landscape screen (REQ-417). */
+	--phone-aspect-ratio: 9 / 16;
+	/* The reader (viewer and downloaded file) follows the scheme like every other page (REQ-044).
 	   Its own colours, applied by the `:root:has(.reader)` block below. */
-	--color-reader-background: #1c1c1f;
-	--color-reader-border: #2e2e33;
-	--color-reader-text: #f4f4f5;
-	--color-reader-link: #93b4ff;
-	--color-reader-focus: #6b9bff;
+	--color-reader-background: light-dark(#f5f4f1, #1c1c1f);
+	--color-reader-border: light-dark(#d9d5ce, #2e2e33);
+	--color-reader-text: light-dark(#1c1b19, #f4f4f5);
+	--color-reader-link: light-dark(#1d4ed8, #93b4ff);
+	--color-reader-focus: light-dark(#1d4ed8, #6b9bff);
 	/* Printed comics (REQ-89-2): white paper and dark text, whatever the screen scheme. */
 	--color-print-background: #ffffff;
 	--color-print-text: #1c1b19;
@@ -145,8 +150,8 @@
 
 	/* The generating-image dialog (REQ-301-1): scrim, card, spinner, bar and note. */
 	--color-scrim: rgb(20 20 22 / 55%);
-	--color-warning-bg: #fef3c7;
-	--color-warning-text: #92400e;
+	--color-warning-bg: light-dark(#fef3c7, #3d2c10);
+	--color-warning-text: light-dark(#92400e, #fde68a);
 	--shadow-dialog: 0 1.25rem 3.75rem rgb(0 0 0 / 25%);
 	--blur-scrim: 0.125rem;
 	--width-dialog: 26.25rem;
@@ -160,35 +165,24 @@
 	--bar-sweep-from: -100%;
 	--bar-sweep-to: 250%;
 
+	/* Follows the OS/browser until the user picks a theme (the Theme menu, REQ-419). */
 	color-scheme: light dark;
 }
 
-/* Dark scheme: follows the OS/browser. Overrides colour tokens only. The focus
-   ring is lighter here: #1d4ed8 is about 2.75:1 on the dark background and fails
-   REQ-038. */
-@media (prefers-color-scheme: dark) {
-	:root {
-		--color-background: #141416;
-		--color-surface: #1c1c1f;
-		--color-text: #f4f4f5;
-		--color-muted: #a1a1aa;
-		--color-border: #2e2e33;
-		--color-control-border: #8f8f99;
-		--color-link: #93b4ff;
-		--color-danger: #fda29b;
-		--color-speaker: #c4b5fd;
-		--color-focus: #6b9bff;
-		--color-warning-bg: #3d2c10;
-		--color-warning-text: #fde68a;
-	}
+/* A theme picked in the Theme menu is stored and set on <html> before first paint (app.html).
+   Setting color-scheme is enough: light-dark() in the tokens above follows it. */
+:root[data-theme='light'] {
+	color-scheme: light;
 }
 
-/* The reader is always dark, whatever the OS asks for (REQ-044): the viewer and the
-   downloaded file both carry a `.reader` element. Higher specificity than the scheme
-   block above, so it wins in both schemes. The reader's own tokens are used by its
-   components directly: a token can't be overridden here (tusch/custom-property-in-root). */
-:root:has(.reader) {
+:root[data-theme='dark'] {
 	color-scheme: dark;
+}
+
+/* The reader (viewer and downloaded file) carries a `.reader` element. Its colours come
+   from the reader tokens, which follow the scheme in use. Its components use those
+   tokens directly: a token can't be overridden here (tusch/custom-property-in-root). */
+:root:has(.reader) {
 	background: var(--color-reader-background);
 	color: var(--color-reader-text);
 }
@@ -206,7 +200,8 @@
 	}
 
 	:root:has(.reader) {
-		/* Paper is light: native controls and scrollbars must not render dark. */
+		/* Paper is light: native controls and scrollbars must not render dark, whatever the
+		   screen scheme or the Theme choice. The reader tokens then resolve to their light values. */
 		color-scheme: light;
 		background: var(--color-print-background);
 		color: var(--color-print-text);

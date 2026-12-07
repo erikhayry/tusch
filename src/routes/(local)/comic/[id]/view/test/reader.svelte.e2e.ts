@@ -21,24 +21,21 @@ async function expectNoAxeViolations(page: Page) {
 	).toEqual([]);
 }
 
-test.describe('the reader is always dark', { tag: ['@REQ-044', '@REQ-035'] }, () => {
-	test('has the same dark colours in the light and the dark scheme, and passes axe in both', async ({
+test.describe('the reader follows the colour scheme', { tag: ['@REQ-044', '@REQ-035'] }, () => {
+	test('is dark in the dark scheme and light in the light one, and passes axe in both', async ({
 		page,
 	}) => {
 		const comic = await createViewableComic(page);
 		const view = new ViewPage(page, comic.id);
-		const seen = [];
 		for (const scheme of ['light', 'dark'] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
 			await view.goto();
 			const colours = await pageColours(page);
-			expect(luminance(colours.background)).toBeLessThan(0.1);
-			expect(luminance(colours.text)).toBeGreaterThan(0.5);
-			expect(colours.colorScheme).toContain('dark');
+			expect(colours.colorScheme).toContain(scheme);
+			const darker = luminance(colours.background) < luminance(colours.text);
+			expect(darker).toBe(scheme === 'dark');
 			await expectNoAxeViolations(page);
-			seen.push({ background: colours.background, text: colours.text });
 		}
-		expect(seen[0]).toEqual(seen[1]);
 	});
 });
 

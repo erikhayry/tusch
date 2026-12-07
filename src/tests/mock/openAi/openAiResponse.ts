@@ -1,3 +1,4 @@
+import type { Character } from '#lib/types/index.ts';
 import type { CharacterBoxes, InitialComic, OpenAiOutput } from '#lib/utils/ai/aiTypes.ts';
 import { MOCK_COVER_IMAGE_BASE64 } from './mockCoverImage';
 import { MOCK_LANDSCAPE_IMAGE_BASE64 } from './mockLandscapeImage';
@@ -270,6 +271,7 @@ const IMAGE_RESPONSE_DATA = {
 			{
 				id: 'a3c916f0-539b-4ab5-86e3-8cc3f72b09f4',
 				panelId: 'ad01f7ac-b88b-41dd-a94a-37bb307278fa',
+				description: null,
 				head: {
 					x: 187,
 					y: 83,
@@ -286,6 +288,7 @@ const IMAGE_RESPONSE_DATA = {
 			{
 				id: '8d5307a9-0215-4f7e-9c93-f13407d2b960',
 				panelId: 'ad01f7ac-b88b-41dd-a94a-37bb307278fa',
+				description: null,
 				head: {
 					x: 387,
 					y: 281,
@@ -302,6 +305,7 @@ const IMAGE_RESPONSE_DATA = {
 			{
 				id: '0a928c58-c171-438a-9783-16b174be9ff2',
 				panelId: 'ad01f7ac-b88b-41dd-a94a-37bb307278fa',
+				description: null,
 				head: {
 					x: 832,
 					y: 421,
@@ -407,6 +411,7 @@ const PANEL_IMAGE_DATA = {
 			{
 				id: 'aaaaaaaa-0000-4000-8000-0000000000c1',
 				panelId: 'ad01f7ac-b88b-41dd-a94a-37bb307278fa',
+				description: null,
 				head: {
 					x: 190,
 					y: 220,
@@ -423,6 +428,7 @@ const PANEL_IMAGE_DATA = {
 			{
 				id: 'aaaaaaaa-0000-4000-8000-0000000000c2',
 				panelId: 'ad01f7ac-b88b-41dd-a94a-37bb307278fa',
+				description: null,
 				head: {
 					x: 810,
 					y: 390,
@@ -467,31 +473,38 @@ export const CREATE_PANEL_IMAGE_RESPONSE: OpenAiOutput = {
 };
 
 /**
+ * A character the canned image crops, with the description the image gives it: `null` when the
+ * look is unchanged, the changed description when the request's instruction changed it (REQ-412-2).
+ */
+export type CannedCharacter = { id: string; description: Character['description'] | null };
+
+/**
  * The panel image with crop positions for the given characters. A comic made
  * through the UI has its own character ids, so the canned ids alone would
  * produce no crops for it. The two canned positions are reused in turn.
  */
-export function createPanelImageResponse(characterIds: string[]): OpenAiOutput {
-	return cannedImageResponse(MOCK_PANEL_IMAGE_BASE64, PANEL_IMAGE_DATA.data, characterIds);
+export function createPanelImageResponse(characters: CannedCharacter[]): OpenAiOutput {
+	return cannedImageResponse(MOCK_PANEL_IMAGE_BASE64, PANEL_IMAGE_DATA.data, characters);
 }
 
 /** The landscape variant (REQ-103-2): the same canned characters, boxes inside 1536×1024. */
-export function createLandscapeImageResponse(characterIds: string[]): OpenAiOutput {
-	return cannedImageResponse(MOCK_LANDSCAPE_IMAGE_BASE64, LANDSCAPE_IMAGE_DATA, characterIds);
+export function createLandscapeImageResponse(characters: CannedCharacter[]): OpenAiOutput {
+	return cannedImageResponse(MOCK_LANDSCAPE_IMAGE_BASE64, LANDSCAPE_IMAGE_DATA, characters);
 }
 
 function cannedImageResponse(
 	base64: string,
 	image: CannedImage,
-	characterIds: string[],
+	characters: CannedCharacter[],
 ): OpenAiOutput {
 	const positions = image.characters;
 	const data = {
 		data: {
 			...image,
-			characters: characterIds.map((id, index) => ({
+			characters: characters.map(({ id, description }, index) => ({
 				...positions[index % positions.length],
 				id,
+				description,
 			})),
 		},
 	};

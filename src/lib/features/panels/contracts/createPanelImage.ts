@@ -1,4 +1,5 @@
-import { readCheckbox, readJsonField, readString, readStringList } from '#lib/forms/form-data.ts';
+import { readCheckbox, readJsonField, readString } from '#lib/forms/form-data.ts';
+import { CharacterLookSchema } from '#lib/features/comics/contracts/characterLook.ts';
 import {
 	COMIC_INSTRUCTIONS_VALUE_KEY,
 	OptionalComicInstructionsSchema,
@@ -46,11 +47,22 @@ export function toPanelImagePrompt(panel: Panel): PanelImagePrompt {
 	return { id, visualDescription, captions, dialogue, place, year, season, timeOfDay };
 }
 
-/** Field holding one data URL per chosen character reference (its full-body crop). */
-export const REFERENCE_IMAGES_KEY = 'referenceImages' as const;
+/** Field holding the JSON list of chosen character references, one per character. */
+export const CHARACTER_REFERENCES_KEY = 'characterReferences' as const;
+
+/**
+ * The full-body crop the user chose for a character, as a data URL. The name travels with it,
+ * so the prompt can say whose look the image is (REQ-412-1).
+ */
+const CharacterReferenceSchema = z.object({
+	characterId: z.string(),
+	characterName: z.string(),
+	image: z.string().startsWith('data:image/'),
+});
+export type CharacterReference = z.infer<typeof CharacterReferenceSchema>;
 
 /** One per character; bounds the request body, which Vercel caps at about 4.5 MB. */
-const MAX_REFERENCE_IMAGES = 10;
+const MAX_CHARACTER_REFERENCES = 10;
 
 /**
  * The photo or drawing the user attached for this one request (REQ-354). The browser
@@ -81,7 +93,11 @@ export const CreatePanelImageValuesSchema = z.object({
 	[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
 	[IMAGE_VALUE_KEY]: z.string().optional(),
 	[INCLUDE_IMAGE_VALUE_KEY]: z.boolean().optional(),
-	[REFERENCE_IMAGES_KEY]: z.array(z.string().startsWith('data:image/')).max(MAX_REFERENCE_IMAGES),
+	/** Optional for API callers, which send no references (REQ-100-2). */
+	[CHARACTER_REFERENCES_KEY]: z
+		.array(CharacterReferenceSchema)
+		.max(MAX_CHARACTER_REFERENCES)
+		.default([]),
 	[PHOTO_IMAGE_KEY]: z.string().startsWith('data:image/').optional(),
 	/** Optional for API callers, which get both variants as before (REQ-103-2). */
 	[IMAGE_FORMAT_VALUE_KEY]: ImageFormatEnum.optional(),
@@ -121,6 +137,8 @@ export const CreatePanelImageResultSchema = z.object({
 	image: ResponsivePanelImageSchema,
 	/** Set when one variant couldn't be made and the other was saved (REQ-103-3). */
 	failedVariant: ImageVariantEnum.optional(),
+	/** Characters whose description the instruction changed; empty when nothing changed (REQ-412-2). */
+	characterLooks: z.array(CharacterLookSchema),
 	output: OpenAiOutputSchema.shape.output,
 });
 export type CreatePanelImageResult = z.infer<typeof CreatePanelImageResultSchema>;
@@ -137,7 +155,7 @@ export function decodeCreatePanelImageValues(formData: FormData) {
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 		[IMAGE_VALUE_KEY]: readString(formData, IMAGE_VALUE_KEY),
 		[INCLUDE_IMAGE_VALUE_KEY]: readCheckbox(formData, INCLUDE_IMAGE_VALUE_KEY),
-		[REFERENCE_IMAGES_KEY]: readStringList(formData, REFERENCE_IMAGES_KEY),
+		[CHARACTER_REFERENCES_KEY]: readJsonField(formData, CHARACTER_REFERENCES_KEY),
 		[PHOTO_IMAGE_KEY]: readString(formData, PHOTO_IMAGE_KEY),
 		[IMAGE_FORMAT_VALUE_KEY]: readString(formData, IMAGE_FORMAT_VALUE_KEY),
 		[EXISTING_IMAGE_VALUE_KEY]: readString(formData, EXISTING_IMAGE_VALUE_KEY),

@@ -1,5 +1,6 @@
 import {
 	CharachterPositionsSchema,
+	CharacterDescriptionSchema,
 	CharacterSchema,
 	ComicSchema,
 	PanelSchema,
@@ -29,11 +30,19 @@ export const InitialComicSchema = z.object({
 });
 export type InitialComic = z.infer<typeof InitialComicSchema>;
 
+// `description` is nullable, not optional: OpenAI's strict structured outputs need every key. It is
+// filled only when the user's instruction changes that character's look (REQ-412-2).
 export const CreateImageSchema = z.object({
 	alt: z.string(),
 	width: z.number(),
 	height: z.number(),
-	characters: z.array(CharachterPositionsSchema),
+	characters: z.array(
+		CharachterPositionsSchema.extend({
+			description: CharacterDescriptionSchema.nullable().describe(
+				"The character's full updated description when the USER INSTRUCTION changes their look; otherwise null",
+			),
+		}),
+	),
 });
 export type CreateImage = z.infer<typeof CreateImageSchema>;
 

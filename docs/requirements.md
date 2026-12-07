@@ -23,13 +23,6 @@ area at a time. Owned by the tech lead.
 - Why: the core feature.
 - Proven by: tagged tests
 
-### REQ-006 A new comic gets a generated cover
-
-- Status: active
-- Statement: creating a comic also generates its cover image; the cover is stored locally and shown on the comic page. The cover gets the variants of the default image format (REQ-103-1): portrait first, then landscape with the portrait cover as reference; if one fails the other is kept, as for panel images (REQ-103-3).
-- Why: every comic has a cover from the start.
-- Proven by: tagged tests
-
 ### REQ-007 Invalid input is rejected with a visible message
 
 - Status: active
@@ -175,7 +168,7 @@ area at a time. Owned by the tech lead.
 ### REQ-87-3 The viewer shows no editing data or controls
 
 - Status: active
-- Statement: the viewer has no form, no button and none of the editing data: visual descriptions, time of day, season, year, style, source/story, character list, setting or dialogue head crops.
+- Statement: the viewer has no form, no button except the "Theme" button in its header (REQ-299-1), and none of the editing data: visual descriptions, time of day, season, year, style, source/story, character list, setting or dialogue head crops.
 - Why: the viewer is read-only and shows the comic, not how it was made.
 - Proven by: tagged tests
 
@@ -189,7 +182,7 @@ area at a time. Owned by the tech lead.
 ### REQ-88-1 The viewer has a "Download comic" link that saves one .html file
 
 - Status: active
-- Statement: the viewer has a "Download comic" link (an `<a download>`, not a button) in its header and another in its ending block (REQ-299-1, REQ-299-2). Activating either saves the comic as one `.html` file named after the comic title (or "Untitled comic") plus `.html`, with characters that aren't allowed in file names replaced. The viewer still has no form and no button (REQ-87-3).
+- Statement: the viewer has a "Download comic" link (an `<a download>`, not a button) in its header and another in its ending block (REQ-299-1, REQ-299-2). Activating either saves the comic as one `.html` file named after the comic title (or "Untitled comic") plus `.html`, with characters that aren't allowed in file names replaced. The viewer still has no form, and no button but the "Theme" button (REQ-87-3).
 - Why: browser "Save as" on the viewer saves broken images, because they are OPFS `blob:` URLs (#88).
 - Proven by: tagged tests
 
@@ -233,13 +226,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: in a viewer speech box, the character's name is a bold label (`<strong>` or `<b>`) before the text, with no head crop. A line of an unknown character shows the text alone.
 - Why: readers need to know who speaks without the editor's head crops (#283).
-- Proven by: tagged tests
-
-### REQ-283-4 Viewer panel images fill the width and nearly the height
-
-- Status: active
-- Statement: on the viewer, a panel image is as wide as the content area and almost as tall as the viewport, but leaves room so the top of the next panel shows below it, whatever its shape. This applies on screen; printed, REQ-89-1 applies.
-- Why: readers see one panel at a time and a hint of the next, as in the reference viewer (#283).
 - Proven by: tagged tests
 
 ### REQ-283-5 Viewer cover is full width with the title as an inverted caption on it
@@ -673,21 +659,21 @@ area at a time. Owned by the tech lead.
 ### REQ-041 A running submission shows what is running
 
 - Status: active
-- Statement: while a form submission runs (except panel image generation and create comic, which show the dialogs of REQ-301-1 and REQ-375-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
+- Statement: while a form submission runs (except panel image generation, cover generation and create comic, which show the dialogs of REQ-301-1, REQ-414-1 and REQ-375-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
 - Why: AI calls take seconds to half a minute; users can't tell what is running or whether it is stuck.
 - Proven by: tagged tests
 
 ### REQ-042 A running submission shows the seconds elapsed
 
 - Status: active
-- Statement: while a form submission runs (except panel image generation and create comic, REQ-301-1 and REQ-375-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
+- Statement: while a form submission runs (except panel image generation, cover generation and create comic, REQ-301-1, REQ-414-1 and REQ-375-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
 - Why: a ticking counter shows the action is alive and how long it has taken.
 - Proven by: tagged tests
 
 ### REQ-043 Screen readers hear the start and the end, not the ticks
 
 - Status: active
-- Statement: a screen reader hears the action's label when a submission starts (panel image generation and create comic: the dialog's announcement, REQ-301-5 and REQ-375-2) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
+- Statement: a screen reader hears the action's label when a submission starts (panel image generation, cover generation and create comic: the dialog's announcement, REQ-301-5, REQ-414-7 and REQ-375-2) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
 - Why: a counter inside a live region would be read out every second.
 - Proven by: tagged tests
 
@@ -762,13 +748,6 @@ area at a time. Owned by the tech lead.
 
 ## Appearance
 
-### REQ-044 Every view except the viewer follows the OS/browser colour scheme
-
-- Status: active
-- Statement: every view except the viewer (REQ-299-1) follows the colour scheme the OS or browser asks for (`prefers-color-scheme`). With a dark preference it shows light text on a dark background and native controls render dark (`color-scheme`); it updates when the preference changes, without a reload. With a light (or no) preference it shows dark text on a light background. There is no toggle and nothing is stored. The viewer and the downloaded file are always dark (`color-scheme: dark`) in both schemes on screen; printed, they use white paper (REQ-89-2).
-- Why: users with a dark system setting otherwise get a bright white page; the reader is a dark stage by design (#299).
-- Proven by: tagged tests
-
 ### REQ-294-1 Every view has a header with the Tusch wordmark
 
 - Status: active
@@ -793,7 +772,7 @@ area at a time. Owned by the tech lead.
 ### REQ-294-4 The header shows icon links on narrow screens
 
 - Status: active
-- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link and a "Settings" icon link; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links can be reached with Tab and lead to `/comic/create` and `/settings`.
+- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link, a "Settings" icon link and the "Theme" icon button; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links and the button can be reached with Tab; the links lead to `/comic/create` and `/settings`.
 - Why: a full navigation doesn't fit at 320 px, but the two main actions must stay reachable (#294).
 - Proven by: tagged tests
 
@@ -844,7 +823,7 @@ area at a time. Owned by the tech lead.
 ### REQ-299-1 The viewer has its own sticky header
 
 - Status: active
-- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, and a "Download comic" link (`<a download>`). It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em both links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
+- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
 - Why: the reader is a stage of its own; the way out and the download stay in reach on a long comic (#299).
 - Proven by: tagged tests
 

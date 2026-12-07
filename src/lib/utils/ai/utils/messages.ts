@@ -1,5 +1,6 @@
 import type { CoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
+import type { CharacterReference } from '#lib/features/panels/contracts/createPanelImage.ts';
 import type { CharacterBoxes } from '#lib/utils/ai/aiTypes.ts';
 import { ComicStyleEnum, type ComicStyle, type Panel } from '#lib/types/index.ts';
 import { STYLES } from '#lib/utils/comicStyles.ts';
@@ -24,6 +25,13 @@ const GLOBAL_HOWS = {
 	],
 };
 
+/**
+ * The model reports a look the USER INSTRUCTION changed, so it is kept for later panel images
+ * (REQ-412-2). Without that, the descriptions made at creation would win again.
+ */
+const LOOK_UPDATE_RULE =
+	'LOOK UPDATE: If the USER INSTRUCTION changes a character\'s look (hair, facial hair, clothing, accessories), set that character\'s "description" to their complete updated description, keeping every trait the instruction does not change. For every other character set "description" to null.';
+
 export const INIT = {
 	WHAT: 'Create a structured comic script based on the attached URL and context.',
 	HOWS: [...GLOBAL_HOWS.PANEL, ...GLOBAL_HOWS.COMIC],
@@ -32,14 +40,25 @@ export const INIT = {
 /** Start of the panel count line; the E2E mock reads the count from it. */
 export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
 
+/**
+ * The reader puts captions in a panel's top-left quarter and speech in its bottom band
+ * (`PanelBoxes.svelte`); the E2E mock gives no image to a request without the rule (REQ-423-1).
+ */
+export const PANEL_CLEAR_AREAS_RULE =
+	'KEEP TEXT AREAS CLEAR: Keep the top-left quarter and the bottom band of the image free of faces, heads and key action; show only background there, so captions and speech bubbles can sit on top.';
+
+/** The cover's title sits top-left (REQ-423-3). */
+export const COVER_CLEAR_AREA_RULE =
+	'KEEP TITLE AREA CLEAR: Keep the top-left corner of the image free of faces, heads and key action; show only background there, so the title can sit on top.';
+
 export const COVER_IMAGE = {
 	WHAT: 'Generate a cover image for the comic based on the attached comic characters, panels, and style.',
-	HOWS: [...GLOBAL_HOWS.IMAGE],
+	HOWS: [...GLOBAL_HOWS.IMAGE, COVER_CLEAR_AREA_RULE],
 };
 
 export const IMAGE = {
 	WHAT: 'Generate a detailed visual prompt and metadata for rendering a single comic panel image.',
-	HOWS: [...GLOBAL_HOWS.IMAGE],
+	HOWS: [...GLOBAL_HOWS.IMAGE, PANEL_CLEAR_AREAS_RULE],
 };
 
 export const PANEL = {
@@ -134,6 +153,7 @@ export function buildPanelImageMessages({
 	panel,
 	instructions,
 	characters,
+	characterReferences = [],
 	style,
 	customStyle,
 	globalInstructions = '',
@@ -145,6 +165,7 @@ export function buildPanelImageMessages({
 	>;
 	instructions: string;
 	characters: CharacterPrompt[];
+	characterReferences?: Pick<CharacterReference, 'characterId' | 'characterName'>[];
 	style: ComicStyle;
 	customStyle?: string;
 	globalInstructions?: string;
@@ -176,11 +197,18 @@ export function buildPanelImageMessages({
 	}
 
 	meta.push(`Characters in comic: ${JSON.stringify(characters)}`);
+	// Each reference image is one attached in the same order; the name says whose look it shows.
+	for (const { characterId, characterName } of characterReferences) {
+		meta.push(
+			`CHARACTER REFERENCE: The attached full-body image of "${characterName}" (id ${characterId}) shows that character. Take their hair and clothes from the reference, not from the description.`,
+		);
+	}
 
 	return [
 		IMAGE.WHAT,
 		...meta,
 		...IMAGE.HOWS,
+		LOOK_UPDATE_RULE,
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),

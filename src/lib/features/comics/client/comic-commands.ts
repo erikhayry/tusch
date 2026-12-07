@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { CharacterLook } from '#lib/features/comics/contracts/characterLook.ts';
 import type {
 	Character,
 	CharacterImage,
@@ -111,6 +112,27 @@ function addCropImages(
 				: current,
 		comic,
 	);
+}
+
+/**
+ * Sets the description of each character the looks name. A look for an unknown character is
+ * skipped rather than failing the whole image (REQ-412-2).
+ */
+function applyCharacterLooks(
+	comic: Outcome<Comic>,
+	looks: readonly CharacterLook[],
+): Outcome<Comic> {
+	if (!comic.ok) {
+		return comic;
+	}
+
+	return ok({
+		...comic.value,
+		characters: comic.value.characters.map((character) => {
+			const look = looks.find(({ id }) => id === character.id);
+			return look ? { ...character, description: look.description } : character;
+		}),
+	});
 }
 
 function updateCharacterImage(
@@ -241,8 +263,34 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			return updateComic(comicId, (comic) => ok({ ...comic, imageFormat }));
 		},
 
+		/** A new cover replaces the old one, which is kept as the one restore point (REQ-413-3). */
 		replaceCover(comicId: string, cover: ResponsivePanelImage): CommandResult {
-			return updateComic(comicId, (comic) => ok({ ...comic, cover }));
+			return updateComic(comicId, (comic) => ok({ ...comic, cover, previousCover: comic.cover }));
+		},
+
+		/** Adds the variant a cover lacks. Neither makes a restore point, so `previousCover` is kept. */
+		setCoverVariant(comicId: string, variant: ImageVariant, asset: PanelImageAsset): CommandResult {
+			return updateComic(comicId, (comic) => {
+				if (!comic.cover) {
+					return fail(CommandFailureCodes['image-not-found'], `Comic ${comicId} has no cover`);
+				}
+
+				return ok({ ...comic, cover: { ...comic.cover, [variant]: asset } });
+			});
+		},
+
+		/** Brings back the cover kept before the latest replacement; the one it replaces goes. */
+		restoreCover(comicId: string): CommandResult {
+			return updateComic(comicId, (comic) => {
+				if (!comic.previousCover) {
+					return fail(
+						CommandFailureCodes['image-not-found'],
+						`Comic ${comicId} has no previous cover`,
+					);
+				}
+
+				return ok({ ...comic, cover: comic.previousCover, previousCover: undefined });
+			});
 		},
 
 		/** Removes one variant of a cover that has two (REQ-280-1); the other one stays. */
@@ -264,8 +312,11 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			});
 		},
 
+		/** Deleting the cover drops the restore point with it (REQ-413-7). */
 		removeCover(comicId: string): CommandResult {
-			return updateComic(comicId, (comic) => ok({ ...comic, cover: undefined }));
+			return updateComic(comicId, (comic) =>
+				ok({ ...comic, cover: undefined, previousCover: undefined }),
+			);
 		},
 
 		replacePanelImage(comicId: string, panelId: string, image: Panel['image']): CommandResult {
@@ -275,14 +326,15 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 		},
 
 		/**
-		 * Replaces a panel image and appends the character crops taken from it
-		 * as one aggregate commit.
+		 * Replaces a panel image, appends the character crops taken from it and applies the
+		 * looks the image changed, as one aggregate commit.
 		 */
 		commitPanelImage(
 			comicId: string,
 			panelId: string,
 			image: ResponsivePanelImage,
 			characterImages: readonly { characterId: string; image: CharacterImage }[],
+			characterLooks: readonly CharacterLook[] = [],
 		): CommandResult {
 			return updateComic(comicId, (comic) => {
 				const withImage = updatePanel(comic, panelId, (panel) =>
@@ -297,7 +349,7 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 					}),
 				);
 
-				return addCropImages(withImage, characterImages);
+				return applyCharacterLooks(addCropImages(withImage, characterImages), characterLooks);
 			});
 		},
 
@@ -357,12 +409,24 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			});
 		},
 
+		/** Also drops every character image cut from the panel, including crops of a replaced image. */
 		removePanelImage(comicId: string, panelId: string): CommandResult {
-			return updateComic(comicId, (comic) =>
-				updatePanel(comic, panelId, (panel) =>
+			return updateComic(comicId, (comic) => {
+				const updated = updatePanel(comic, panelId, (panel) =>
 					ok({ ...panel, image: undefined, imageCropIds: undefined, previousImage: undefined }),
-				),
-			);
+				);
+				if (!updated.ok) {
+					return updated;
+				}
+
+				return ok({
+					...updated.value,
+					characters: updated.value.characters.map((character) => ({
+						...character,
+						images: character.images.filter((image) => image.panelId !== panelId),
+					})),
+				});
+			});
 		},
 
 		/** Brings back the kept previous image and drops the crops of the image it replaces. */

@@ -6,9 +6,11 @@
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
 	import Page from '#lib/components/page/Page.svelte';
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
+	import ThemeMenu from '#lib/components/themeMenu/ThemeMenu.svelte';
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { imageFormatOf, isPhoneShaped } from '#lib/types/image-variants.ts';
 	import type { Data } from '../+page';
 
 	let { data }: { data: Data } = $props();
@@ -19,6 +21,7 @@
 			? m.panelCountOne()
 			: m.panelCount({ count: data.comic.panels.length }),
 	);
+	const imageFormat = $derived(imageFormatOf(data.comic));
 	const editUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}`)));
 	const viewUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}/view`)));
 
@@ -30,7 +33,7 @@
 	}
 </script>
 
-<!-- `.reader` makes the whole document dark (app.css, REQ-044). -->
+<!-- `.reader` makes the document's reader colours follow the scheme in use (app.css, REQ-044). -->
 <div class="reader">
 	<header class="reader-header">
 		<div class="bar">
@@ -53,6 +56,7 @@
 				</svg>
 				<span class="label">{m.downloadComic()}</span>
 			</a>
+			<ThemeMenu />
 		</div>
 	</header>
 
@@ -74,7 +78,7 @@
 			}))}
 			<Section>
 				<Heading class="visually-hidden">{m.panel({ number: index + 1 })}</Heading>
-				<div class="picture">
+				<div class="picture" class:phone={isPhoneShaped(panel.image, imageFormat)}>
 					{#if panel.image}
 						<PanelPicture image={panel.image} alt={panel.image.alt} />
 					{:else}
@@ -217,6 +221,16 @@
 		block-size: var(--viewer-panel-height);
 		margin-block-end: var(--space-2);
 		overflow: hidden;
+	}
+
+	/* On a landscape screen a portrait-only panel is a centred phone-shaped box, not a band
+	   cropped from the middle of the screen (REQ-417). Mirrored in comic-document.css. */
+	@media (orientation: landscape) {
+		.picture.phone {
+			inline-size: auto;
+			aspect-ratio: var(--phone-aspect-ratio);
+			margin-inline: auto;
+		}
 	}
 
 	.picture :global(picture) {

@@ -144,9 +144,7 @@ test.describe('the instructions reach every generation', { tag: '@REQ-372-3' }, 
 	}) => {
 		const { id, panelId } = await createComic(page, INSTRUCTIONS);
 		// Saving a cover writes the whole snapshot, so the made cover must land before the edit below.
-		await expect(
-			page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }),
-		).toBeVisible();
+		await expect(page.getByRole('button', { name: m.deleteCover(), exact: true })).toBeVisible();
 		await markInstructions(page, id);
 
 		await gotoHydrated(page, `/comic/${id}/${panelId}`);
@@ -184,9 +182,9 @@ test.describe('Comic settings', { tag: '@REQ-372-4' }, () => {
 
 		await expect(term(page)).toBeVisible();
 		await expect(term(page).locator('+ dd')).toHaveText(INSTRUCTIONS);
-		await expect(page.getByRole('textbox', { name: m.createComicInstructionsLabel() })).toHaveCount(
-			0,
-		);
+		await expect(
+			page.getByRole('textbox', { name: m.createComicInstructionsLabel(), exact: true }),
+		).toHaveCount(0);
 	});
 
 	test('show no Instructions term for a comic without them', async ({ page }) => {

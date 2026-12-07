@@ -1,8 +1,8 @@
 import {
+	CHARACTER_REFERENCES_KEY,
 	CreatePanelImageValuesSchema,
 	EXISTING_IMAGE_VALUE_KEY,
 	PHOTO_IMAGE_KEY,
-	REFERENCE_IMAGES_KEY,
 } from '#lib/features/panels/contracts/createPanelImage.ts';
 import { CharacterReferenceGroupSchema } from '#lib/features/comics/client/comic-selectors.ts';
 import { GLOBAL_INSTRUCTIONS_VALUE_KEY } from '#lib/features/settings/contracts/globalInstructions.ts';
@@ -16,7 +16,7 @@ export const CreatePanelImageFormPropsSchema = z.object({
 		[INSTRUCTIONS_VALUE_KEY]: true,
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: true,
 		[INCLUDE_IMAGE_VALUE_KEY]: true,
-		[REFERENCE_IMAGES_KEY]: true,
+		[CHARACTER_REFERENCES_KEY]: true,
 		[PHOTO_IMAGE_KEY]: true,
 		[EXISTING_IMAGE_VALUE_KEY]: true,
 	}),
