@@ -11,7 +11,6 @@ import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../../tes
 import { deletePanel, storedComic } from '../../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../../tests/e2e/keyboard';
-import { formParts } from '../utils/characterLook';
 import { gotoPanel } from '../utils/characterReferences';
 
 const panelList = (page: Page) =>
@@ -98,7 +97,8 @@ Then('the popup closes and the new panel shows as panel 2', async ({ page, ctx }
 function sentInstruction(ctx: Ctx) {
 	const sent = ctx.createPanelBodies ?? [];
 	expect(sent, 'one create-panel request was sent').toHaveLength(1);
-	return formParts(sent[0] ?? '').find(({ name }) => name === 'instruction')?.value ?? '';
+	// SvelteKit posts this form url-encoded, not as multipart.
+	return new URLSearchParams(sent[0] ?? '').get('instruction') ?? '';
 }
 
 Then('the AI is told {string} for the new panel', async ({ ctx }, instruction: string) => {

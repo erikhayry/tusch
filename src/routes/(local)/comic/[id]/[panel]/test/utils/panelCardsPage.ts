@@ -10,7 +10,7 @@ export class PanelCardsPage {
 	readonly comicId: string;
 	readonly list: Locator;
 	readonly items: Locator;
-	/** Every link and button in the list, in DOM order. */
+	/** Every visible link and button in the list, in DOM order (a closed popup's buttons are hidden). */
 	readonly controls: Locator;
 
 	constructor(page: Page, comicId: string) {
@@ -18,7 +18,7 @@ export class PanelCardsPage {
 		this.comicId = comicId;
 		this.list = page.getByRole('list', { name: m.panels() });
 		this.items = this.list.getByRole('listitem');
-		this.controls = this.list.locator('a, button');
+		this.controls = this.list.locator('a:visible, button:visible');
 	}
 
 	/** Open the page of the panel at `index` (negative counts from the end). */

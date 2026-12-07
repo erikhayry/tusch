@@ -86,8 +86,11 @@
 </div>
 
 <style>
+	/* The same bottom margin the global `form` rule gave this wrapper when it was the form,
+	   so the "+" strips keep their height in the panel list. */
 	.add-panel {
 		display: flex;
+		margin-block: 0 var(--space-4);
 	}
 
 	.icon-only {
