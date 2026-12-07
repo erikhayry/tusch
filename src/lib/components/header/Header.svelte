@@ -2,7 +2,12 @@
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
-	import { currentPath, languageLinks, localizedHref } from './header-navigation';
+	import {
+		currentPath,
+		languageLinks,
+		localizedHref,
+		type LanguageLink,
+	} from './header-navigation';
 	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
 	import ThemeMenu from '#lib/components/themeMenu/ThemeMenu.svelte';
 	import { breadcrumbProps } from '#lib/components/breadcrumb/breadcrumb-props.ts';
@@ -11,8 +16,26 @@
 	const onHome = $derived(path === '/');
 	const onSettings = $derived(path === '/settings');
 	const languages = $derived(languageLinks(page.url));
+	// Below 48em the wide language nav is hidden; one link to the other language stands in for it.
+	const otherLanguages = $derived(languages.filter((language) => !language.current));
 	const crumbs = $derived(breadcrumbProps(page.route.id, page.data));
 </script>
+
+{#snippet languageAnchor(language: LanguageLink)}
+	<!--
+		A full load, not a client navigation: the messages read the locale from
+		the URL once per document, so client navigation would keep the old language.
+	-->
+	<!-- The visible abbreviation stays part of the name (WCAG 2.5.3): "EN English". -->
+	<a
+		href={resolve(language.href)}
+		aria-current={language.current ? 'true' : undefined}
+		data-sveltekit-reload
+	>
+		<abbr lang={language.lang}>{language.abbreviation}</abbr>
+		<span class="visually-hidden">{language.name()}</span>
+	</a>
+{/snippet}
 
 <header class="header">
 	<div class="bar">
@@ -45,24 +68,14 @@
 		<nav class="wide-only" aria-label={m.languageNavigation()}>
 			<ul class="nav-list">
 				{#each languages as language (language.locale)}
-					<li>
-						<!--
-							A full load, not a client navigation: the messages read the locale from
-							the URL once per document, so client navigation would keep the old language.
-						-->
-						<!-- The visible abbreviation stays part of the name (WCAG 2.5.3): "EN English". -->
-						<a
-							href={resolve(language.href)}
-							aria-current={language.current ? 'true' : undefined}
-							data-sveltekit-reload
-						>
-							<abbr lang={language.lang}>{language.abbreviation}</abbr>
-							<span class="visually-hidden">{language.name()}</span>
-						</a>
-					</li>
+					<li>{@render languageAnchor(language)}</li>
 				{/each}
 			</ul>
 		</nav>
+
+		{#each otherLanguages as language (language.locale)}
+			<div class="narrow-only">{@render languageAnchor(language)}</div>
+		{/each}
 
 		<div class="icon-links narrow-only">
 			<a
@@ -84,7 +97,9 @@
 		</div>
 
 		<!-- At every width, beside the icon links (REQ-419). -->
-		<ThemeMenu />
+		<div class="theme-slot">
+			<ThemeMenu />
+		</div>
 
 		{#if crumbs}
 			<div class="crumbs">
@@ -147,6 +162,11 @@
 		gap: var(--space-2);
 	}
 
+	/* The global button has a top margin (app.css) that pushes this button 8px below the row. */
+	.theme-slot :global(.icon-button) {
+		margin-block-start: 0;
+	}
+
 	.icon-link {
 		display: inline-flex;
 		align-items: center;
@@ -180,6 +200,10 @@
 
 		.narrow-only {
 			display: none;
+		}
+
+		.theme-slot :global(.icon-button) {
+			margin-block-start: var(--space-3);
 		}
 
 		.bar {

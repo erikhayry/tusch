@@ -107,13 +107,18 @@ test.describe('wide screens: language links', { tag: '@REQ-294-3' }, () => {
 test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
 	test.use({ viewport: NARROW });
 
-	test('show only the wordmark and two icon links', async ({ page }) => {
+	test('show the wordmark, the other language and two icon links', async ({ page }) => {
 		const header = new HeaderPage(page);
 		await gotoHydrated(page, `/comic/${await createComic(page)}`);
 
 		await expect(header.bannerLink(m.tusch())).toBeVisible();
 		await expect(header.mainNav()).toBeHidden();
 		await expect(header.languageNav()).toBeHidden();
+		const other = header.bannerLink(m.languageSwedish());
+		await expect(other).toBeVisible();
+		await expect(other.locator('abbr')).toHaveText('SV');
+		await expect(other).toHaveAttribute('data-sveltekit-reload');
+		await expect(header.bannerLink(m.languageEnglish())).toHaveCount(0);
 		for (const name of [m.createNewComic(), m.settings()]) {
 			const link = header.bannerLink(name);
 			await expect(link).toBeVisible();
