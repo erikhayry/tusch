@@ -1,3 +1,7 @@
+import {
+	CharacterPromptSchema,
+	type CharacterPrompt,
+} from '#lib/features/comics/contracts/prompts.ts';
 import type { Crop } from '#lib/types/index.ts';
 import {
 	CharacterBoxesSchema,
@@ -16,6 +20,7 @@ import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
 import { IMAGE_SIZE } from '#lib/utils/ai/utils/settings.ts';
 import {
 	CANNED_COMIC_TITLE,
+	type CannedCharacter,
 	createComicResponse,
 	CREATE_COVER_IMAGE_RESPONSE,
 	CREATE_PANEL_IMAGE_RESPONSE,
@@ -87,10 +92,10 @@ function failIfRequested(messages: string[]): void {
 }
 
 /**
- * Ids of the comic's characters from the panel image prompt, so crops are made
- * for any comic (created or example), like the real model does.
+ * The comic's characters from the panel image prompt, so crops are made for any comic
+ * (created or example), like the real model does.
  */
-function charactersInPrompt(messages: string[]): string[] | undefined {
+function charactersInPrompt(messages: string[]): CharacterPrompt[] | undefined {
 	const prefix = 'Characters in comic: ';
 	const line = messages.find((message) => message.startsWith(prefix));
 	if (!line) {
@@ -101,12 +106,38 @@ function charactersInPrompt(messages: string[]): string[] | undefined {
 		if (!Array.isArray(parsed)) {
 			return undefined;
 		}
-		return parsed.flatMap((character) =>
-			typeof character?.id === 'string' ? [character.id as string] : [],
-		);
+		return parsed.flatMap((character) => {
+			const result = CharacterPromptSchema.safeParse(character);
+			return result.success ? [result.data] : [];
+		});
 	} catch {
 		return undefined;
 	}
+}
+
+/**
+ * The look a non-empty USER INSTRUCTION changes: the first character's hair and clothes take
+ * the instruction, and the others keep theirs (REQ-412-2). Without an instruction, nobody's look
+ * changes. Shown by `testing.md`, "AI is always mocked".
+ */
+function cannedCharacters(messages: string[], characters: CharacterPrompt[]): CannedCharacter[] {
+	const prefix = 'USER INSTRUCTION: ';
+	const instruction = messages
+		.find((message) => message.startsWith(prefix))
+		?.slice(prefix.length)
+		.trim();
+
+	return characters.map(({ id, description }, index) => ({
+		id,
+		description:
+			index === 0 && instruction
+				? {
+						...description,
+						facialFeatures: { ...description.facialFeatures, hairStyleAndColor: instruction },
+						defaultOutfit: { ...description.defaultOutfit, top: instruction },
+					}
+				: null,
+	}));
 }
 
 /**
@@ -203,11 +234,12 @@ const mockAiGateway: AiGateway = {
 				? createLandscapeImageResponse([])
 				: CREATE_COVER_IMAGE_RESPONSE;
 		}
-		const characterIds = charactersInPrompt(messages);
+		const characters = charactersInPrompt(messages);
+		const looks = cannedCharacters(messages, characters ?? []);
 		if (request.size === IMAGE_SIZE.LANDSCAPE) {
-			return createLandscapeImageResponse(characterIds ?? []);
+			return createLandscapeImageResponse(looks);
 		}
-		return characterIds ? createPanelImageResponse(characterIds) : CREATE_PANEL_IMAGE_RESPONSE;
+		return characters ? createPanelImageResponse(looks) : CREATE_PANEL_IMAGE_RESPONSE;
 	},
 	ping: async () => ({ success: true, message: 'test' }),
 	models: async () => MODELS_RESPONSE.data.map(({ id }) => id),

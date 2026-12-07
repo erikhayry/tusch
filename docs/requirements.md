@@ -23,13 +23,6 @@ area at a time. Owned by the tech lead.
 - Why: the core feature.
 - Proven by: tagged tests
 
-### REQ-006 A new comic gets a generated cover
-
-- Status: active
-- Statement: creating a comic also generates its cover image; the cover is stored locally and shown on the comic page. The cover gets the variants of the default image format (REQ-103-1): portrait first, then landscape with the portrait cover as reference; if one fails the other is kept, as for panel images (REQ-103-3).
-- Why: every comic has a cover from the start.
-- Proven by: tagged tests
-
 ### REQ-007 Invalid input is rejected with a visible message
 
 - Status: active
@@ -175,7 +168,7 @@ area at a time. Owned by the tech lead.
 ### REQ-87-3 The viewer shows no editing data or controls
 
 - Status: active
-- Statement: the viewer has no form, no button and none of the editing data: visual descriptions, time of day, season, year, style, source/story, character list, setting or dialogue head crops.
+- Statement: the viewer has no form, no button except the "Theme" button in its header (REQ-299-1), and none of the editing data: visual descriptions, time of day, season, year, style, source/story, character list, setting or dialogue head crops.
 - Why: the viewer is read-only and shows the comic, not how it was made.
 - Proven by: tagged tests
 
@@ -189,7 +182,7 @@ area at a time. Owned by the tech lead.
 ### REQ-88-1 The viewer has a "Download comic" link that saves one .html file
 
 - Status: active
-- Statement: the viewer has a "Download comic" link (an `<a download>`, not a button) in its header and another in its ending block (REQ-299-1, REQ-299-2). Activating either saves the comic as one `.html` file named after the comic title (or "Untitled comic") plus `.html`, with characters that aren't allowed in file names replaced. The viewer still has no form and no button (REQ-87-3).
+- Statement: the viewer has a "Download comic" link (an `<a download>`, not a button) in its header and another in its ending block (REQ-299-1, REQ-299-2). Activating either saves the comic as one `.html` file named after the comic title (or "Untitled comic") plus `.html`, with characters that aren't allowed in file names replaced. The viewer still has no form, and no button but the "Theme" button (REQ-87-3).
 - Why: browser "Save as" on the viewer saves broken images, because they are OPFS `blob:` URLs (#88).
 - Proven by: tagged tests
 
@@ -755,13 +748,6 @@ area at a time. Owned by the tech lead.
 
 ## Appearance
 
-### REQ-044 Every view except the viewer follows the OS/browser colour scheme
-
-- Status: active
-- Statement: every view except the viewer (REQ-299-1) follows the colour scheme the OS or browser asks for (`prefers-color-scheme`). With a dark preference it shows light text on a dark background and native controls render dark (`color-scheme`); it updates when the preference changes, without a reload. With a light (or no) preference it shows dark text on a light background. There is no toggle and nothing is stored. The viewer and the downloaded file are always dark (`color-scheme: dark`) in both schemes on screen; printed, they use white paper (REQ-89-2).
-- Why: users with a dark system setting otherwise get a bright white page; the reader is a dark stage by design (#299).
-- Proven by: tagged tests
-
 ### REQ-294-1 Every view has a header with the Tusch wordmark
 
 - Status: active
@@ -786,7 +772,7 @@ area at a time. Owned by the tech lead.
 ### REQ-294-4 The header shows icon links on narrow screens
 
 - Status: active
-- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link and a "Settings" icon link; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links can be reached with Tab and lead to `/comic/create` and `/settings`.
+- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link, a "Settings" icon link and the "Theme" icon button; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links and the button can be reached with Tab; the links lead to `/comic/create` and `/settings`.
 - Why: a full navigation doesn't fit at 320 px, but the two main actions must stay reachable (#294).
 - Proven by: tagged tests
 
@@ -837,7 +823,7 @@ area at a time. Owned by the tech lead.
 ### REQ-299-1 The viewer has its own sticky header
 
 - Status: active
-- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, and a "Download comic" link (`<a download>`). It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em both links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
+- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
 - Why: the reader is a stage of its own; the way out and the download stay in reach on a long comic (#299).
 - Proven by: tagged tests
 

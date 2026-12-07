@@ -207,7 +207,7 @@ test.describe('panel list', () => {
 
 test.describe('previous and next', () => {
 	test(
-		'at 1280 px ‹ and › sit at the two ends of the panel list and keep the names Prev and Next',
+		'at 1280 px the arrows sit at the two ends of the panel list and keep the names Prev and Next',
 		{ tag: '@REQ-298-2' },
 		async ({ page }) => {
 			await page.setViewportSize(WIDE);

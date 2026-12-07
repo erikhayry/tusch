@@ -7,17 +7,12 @@
 	} from '#lib/features/comics/contracts/setImageFormat.ts';
 	import { enhanceClientCommand } from '#lib/forms/enhance-client-command.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
+	import { ImageFormatEnum } from '#lib/types/index.ts';
 	import { IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
+	import { IMAGE_FORMAT_LABELS } from './imageFormatLabels';
 	import type { ImageFormatFormProps } from './imageFormatFormTypes';
 
 	let { comicId, imageFormat }: ImageFormatFormProps = $props();
-
-	const LABELS: Record<ImageFormat, () => string> = {
-		both: () => m.imageFormatBoth(),
-		portrait: () => m.imageFormatPortrait(),
-		landscape: () => m.imageFormatLandscape(),
-	};
 
 	// No `update()`: the select already shows the saved choice, and a reset would
 	// go back to the option that was selected when the page loaded.
@@ -34,7 +29,9 @@
 		<span>{m.imageFormat()}</span>
 		<select name={IMAGE_FORMAT_VALUE_KEY} aria-describedby="image-format-hint">
 			{#each ImageFormatEnum.options as format (format)}
-				<option value={format} selected={format === imageFormat}>{LABELS[format]()}</option>
+				<option value={format} selected={format === imageFormat}>
+					{IMAGE_FORMAT_LABELS[format]()}
+				</option>
 			{/each}
 		</select>
 	</label>

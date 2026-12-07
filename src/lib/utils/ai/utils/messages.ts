@@ -1,5 +1,6 @@
 import type { CoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
+import type { CharacterReference } from '#lib/features/panels/contracts/createPanelImage.ts';
 import type { CharacterBoxes } from '#lib/utils/ai/aiTypes.ts';
 import { ComicStyleEnum, type ComicStyle, type Panel } from '#lib/types/index.ts';
 import { STYLES } from '#lib/utils/comicStyles.ts';
@@ -23,6 +24,13 @@ const GLOBAL_HOWS = {
 		'NO BORDERS: Do NOT render outer panel frames, gutter borders, or multi-panel splits. Output a clean, single-frame scene.',
 	],
 };
+
+/**
+ * The model reports a look the USER INSTRUCTION changed, so it is kept for later panel images
+ * (REQ-412-2). Without that, the descriptions made at creation would win again.
+ */
+const LOOK_UPDATE_RULE =
+	'LOOK UPDATE: If the USER INSTRUCTION changes a character\'s look (hair, facial hair, clothing, accessories), set that character\'s "description" to their complete updated description, keeping every trait the instruction does not change. For every other character set "description" to null.';
 
 export const INIT = {
 	WHAT: 'Create a structured comic script based on the attached URL and context.',
@@ -145,6 +153,7 @@ export function buildPanelImageMessages({
 	panel,
 	instructions,
 	characters,
+	characterReferences = [],
 	style,
 	customStyle,
 	globalInstructions = '',
@@ -156,6 +165,7 @@ export function buildPanelImageMessages({
 	>;
 	instructions: string;
 	characters: CharacterPrompt[];
+	characterReferences?: Pick<CharacterReference, 'characterId' | 'characterName'>[];
 	style: ComicStyle;
 	customStyle?: string;
 	globalInstructions?: string;
@@ -187,11 +197,18 @@ export function buildPanelImageMessages({
 	}
 
 	meta.push(`Characters in comic: ${JSON.stringify(characters)}`);
+	// Each reference image is one attached in the same order; the name says whose look it shows.
+	for (const { characterId, characterName } of characterReferences) {
+		meta.push(
+			`CHARACTER REFERENCE: The attached full-body image of "${characterName}" (id ${characterId}) shows that character. Take their hair and clothes from the reference, not from the description.`,
+		);
+	}
 
 	return [
 		IMAGE.WHAT,
 		...meta,
 		...IMAGE.HOWS,
+		LOOK_UPDATE_RULE,
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),

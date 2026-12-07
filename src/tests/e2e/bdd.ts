@@ -11,15 +11,29 @@ export type Ctx = {
 	exploration?: Exploration;
 	/** The page the last "I open it" step landed on, for the steps that read it. */
 	opened?: Page;
+	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
+	panelImageRequest?: { body: string; reference?: { characterId: string; full: string } };
 	/** A page other than the test's own, e.g. a downloaded comic opened offline. */
 	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
 	landed?: { path: string; lang: string | null }[];
+	/** The crop files of a panel image, read before it is removed (panelImage.ts). */
+	cropFiles?: string[];
+	/** Whether each page of "the colour scheme follows my system" was dark in a light, then a dark scheme. */
+	schemes?: { light: boolean; dark: boolean }[];
+	/** Whether the page was dark when the theme menu opened. */
+	darkBefore?: boolean;
+	/** Whether a downloaded file had a "Theme" button. */
+	hasThemeMenu?: boolean;
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** The held requests the browser aborted, and the confirm prompts it showed. */
 	aborted?: string[];
 	prompts?: string[];
+	/** The comic's stored cover, as stored, before the first generation and after each one. */
+	covers?: unknown[];
+	/** Body of the last create-cover-image request. */
+	coverRequest?: string;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

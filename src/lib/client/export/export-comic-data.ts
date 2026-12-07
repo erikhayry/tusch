@@ -105,6 +105,7 @@ export async function buildComicData(
 	assets: AssetReader = opfsAssetStore,
 ): Promise<ComicExport> {
 	const cover = await embedImage(assets, comic.cover);
+	const previousCover = await embedImage(assets, comic.previousCover);
 	const panels = await Promise.all(
 		comic.panels.map(async (panel) => ({
 			...panel,
@@ -124,7 +125,7 @@ export async function buildComicData(
 	return {
 		format: COMIC_EXPORT_FORMAT,
 		version: COMIC_EXPORT_VERSION,
-		comic: { ...comic, cover, panels, characters },
+		comic: { ...comic, cover, previousCover, panels, characters },
 	};
 }
 

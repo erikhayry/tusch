@@ -145,6 +145,9 @@ jobs:
     env:
       PLAYWRIGHT_SCREENSHOTS: '1'
       SHARD: ${{ matrix.shard }}/3
+      # Without --shard the blob reports would all be report.zip and overwrite each
+      # other when `test` downloads them into one folder.
+      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -166,11 +169,16 @@ jobs:
       - name: E2E tests
         # Missing baselines are written (not failed) so they can be collected below.
         # bddgen writes a test per scenario in the feature files (docs/rules/testing.md,
-        # "Scenarios"). `test` merges the blob reports.
-        run: >-
-          pnpm exec svelte-kit sync && pnpm exec bddgen &&
-          pnpm exec playwright test --project default --project scenarios --project sentry
-          --shard "$SHARD" --update-snapshots=missing --reporter=list,blob
+        # "Scenarios"). The tests are dealt round-robin into the shards (scripts/ci-shard.mjs),
+        # not Playwright's --shard slices. `test` merges the blob reports.
+        run: |
+          projects=(--project default --project scenarios --project sentry)
+          pnpm exec svelte-kit sync && pnpm exec bddgen
+          pnpm exec playwright test "${projects[@]}" --list --reporter json > all-tests.json
+          node scripts/ci-shard.mjs "$SHARD" all-tests.json > shard-tests.txt
+          echo "Shard $SHARD: $(wc -l < shard-tests.txt) tests"
+          pnpm exec playwright test "${projects[@]}" --test-list shard-tests.txt \
+            --update-snapshots=missing --reporter=list,blob
 
       - name: Fail on new, uncommitted screenshot baselines
         run: |
@@ -207,14 +215,23 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
 
-  # Web vitals, then Bombadil, one at a time on a runner of their own: one measures the
-  # app and the other stresses it, so neither may share the CPU with other tests.
+  # Web vitals (`audit`) and Bombadil (`explore`), each alone on a runner of its own:
+  # one measures the app and the other stresses it, so neither may share the CPU with
+  # other tests, or with each other.
   audit:
     needs: scope
     if: ${{ needs.scope.outputs.scope == 'full' && !inputs.update_screenshots }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     container: mcr.microsoft.com/playwright:v1.63.0-noble
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [audit, explore]
+    env:
+      PROJECT: ${{ matrix.project }}
+      # Both jobs' blob reports land in one folder in `test`: they need their own names.
+      PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.project }}.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -233,17 +250,17 @@ jobs:
 
       - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
 
-      - name: Web vitals and exploring
+      - name: Web vitals or exploring
         run: >-
           pnpm exec svelte-kit sync && pnpm exec bddgen &&
-          pnpm exec playwright test --project audit --project explore --no-deps --workers 1
+          pnpm exec playwright test --project "$PROJECT" --no-deps --workers 1
           --reporter=list,blob
 
       - name: Upload the blob report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: blob-report-audit
+          name: blob-report-${{ matrix.project }}
           path: blob-report/
           if-no-files-found: ignore
           retention-days: 1
@@ -252,7 +269,7 @@ jobs:
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: audit-results
+          name: ${{ matrix.project }}-results
           path: test-results/
           if-no-files-found: ignore
 

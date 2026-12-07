@@ -184,14 +184,10 @@ test.describe('the Custom style reaches every generation', { tag: '@REQ-97-3' },
 				request.method() === 'POST' && request.url().includes(`?/${CREATE_COVER_IMAGE_ACTION}`),
 		);
 		await activate(page, page.getByRole('button', { name: m.addCover(), exact: true }));
-		// The cover form posts URL-encoded (spaces as '+'), so compare decoded values.
-		expect([...new URLSearchParams((await coverRequest).postData() ?? '').values()]).toContain(
-			DESCRIPTION,
-		);
+		// The cover form posts multipart (reference image as a data URL), so values sit raw in the body.
+		expect((await coverRequest).postData() ?? '').toContain(DESCRIPTION);
 		// Saving the cover writes the whole stored snapshot, so it must land before the edit below.
-		await expect(
-			page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }),
-		).toBeVisible();
+		await expect(page.getByRole('button', { name: m.deleteCover(), exact: true })).toBeVisible();
 
 		// Later requests use the stored description in the prompt: put the marker in it.
 		await page.evaluate((marker) => {

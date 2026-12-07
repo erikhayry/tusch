@@ -1,27 +1,40 @@
 import { m } from '#lib/paraglide/messages.js';
-import { ComicSchema, type Comic } from '#lib/types/index.ts';
+import { ComicSchema, type Comic, type ImageFormat } from '#lib/types/index.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from './gotoHydrated';
-import { activate, typeInto } from './keyboard';
+import { activate, chooseOption, typeInto } from './keyboard';
 
 export type CharacterImage = Comic['characters'][number]['images'][number];
 
-const ARTICLE_URL = 'https://example.com/article';
+export const ARTICLE_URL = 'https://example.com/article';
 
 /** What the create form asks for; left out, the form's defaults apply. */
-type ComicOptions = { url?: string; panels?: number };
+type ComicOptions = { url?: string; panels?: number; imageFormat?: ImageFormat };
+
+/** The comic's image format choices, as the user sees them (REQ-103-1, REQ-416-1). */
+export const IMAGE_FORMATS = {
+	both: () => m.imageFormatBoth(),
+	portrait: () => m.imageFormatPortrait(),
+	landscape: () => m.imageFormatLandscape(),
+};
 
 /** Create a comic through the UI (mock AI), as a user does, and return its id. */
 export async function createComic(
 	page: Page,
 	url = ARTICLE_URL,
-	{ panels }: Pick<ComicOptions, 'panels'> = {},
+	{ panels, imageFormat }: Pick<ComicOptions, 'panels' | 'imageFormat'> = {},
 ): Promise<string> {
 	await gotoHydrated(page, '/comic/create');
 	await typeInto(page, page.getByRole('textbox', { name: /url/i }), url);
 	if (panels !== undefined) {
 		const count = page.getByRole('spinbutton', { name: m.createComicPanelCount() });
 		await typeInto(page, count, String(panels));
+	}
+	if (imageFormat !== undefined) {
+		const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
+		// Fail here, clearly, when the choice is missing, instead of tabbing 80 times.
+		await expect(format).toBeVisible();
+		await chooseOption(page, format, IMAGE_FORMATS[imageFormat]());
 	}
 	await activate(page, page.getByRole('button', { name: m.createComicSubmit() }));
 	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
@@ -92,9 +105,9 @@ export async function generatePanelImage(page: Page, comicId: string, panelId: s
 /** A comic made through the UI with no panel image yet (replaces the example without images). */
 export async function createComicWithoutImages(
 	page: Page,
-	{ url = ARTICLE_URL, panels }: ComicOptions = {},
+	{ url = ARTICLE_URL, panels, imageFormat }: ComicOptions = {},
 ): Promise<Comic> {
-	return storedComic(page, await createComic(page, url, { panels }));
+	return storedComic(page, await createComic(page, url, { panels, imageFormat }));
 }
 
 /**
@@ -103,13 +116,15 @@ export async function createComicWithoutImages(
  * complete example. Returns the stored comic, read after the last image is saved.
  *
  * Three panels by default, like the example it replaces: every panel image is a
- * generation, and the views and many tests make this comic first.
+ * generation, and the views and many tests make this comic first. "Portrait and
+ * landscape" by default too, since those tests read both variants (a new comic is
+ * "Portrait only", REQ-416-1).
  */
 export async function createCompleteComic(
 	page: Page,
-	{ url = ARTICLE_URL, panels = 3 }: ComicOptions = {},
+	{ url = ARTICLE_URL, panels = 3, imageFormat = 'both' }: ComicOptions = {},
 ): Promise<Comic> {
-	const comicId = await createComic(page, url, { panels });
+	const comicId = await createComic(page, url, { panels, imageFormat });
 	for (const panel of (await storedComic(page, comicId)).panels) {
 		await generatePanelImage(page, comicId, panel.id);
 	}

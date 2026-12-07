@@ -219,6 +219,8 @@ export const ComicSchema = z.object({
 	story: z.optional(z.string()),
 	/** Has the variants the comic's format asks for, like a panel image (REQ-280-1). */
 	cover: z.optional(ResponsivePanelImageSchema),
+	/** The cover shown just before the latest replacement; one step of undo (REQ-413-3). */
+	previousCover: z.optional(ResponsivePanelImageSchema),
 	style: ComicStyleEnum,
 	/** Only for a `custom` style: the description that replaces the preset rules (REQ-97-3). */
 	customStyle: z.optional(z.string().max(CUSTOM_STYLE_MAX_LENGTH)),

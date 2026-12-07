@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import { currentPath, languageLinks, localizedHref } from './header-navigation';
 	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
+	import ThemeMenu from '#lib/components/themeMenu/ThemeMenu.svelte';
 	import { breadcrumbProps } from '#lib/components/breadcrumb/breadcrumb-props.ts';
 
 	const path = $derived(currentPath(page.url));
@@ -81,6 +82,9 @@
 				</svg>
 			</a>
 		</div>
+
+		<!-- At every width, beside the icon links (REQ-419). -->
+		<ThemeMenu />
 
 		{#if crumbs}
 			<div class="crumbs">
