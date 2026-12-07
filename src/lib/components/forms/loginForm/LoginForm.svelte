@@ -18,8 +18,7 @@
 	} from '#lib/features/settings/contracts/validateApiKey.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import type { FieldMessages } from '#lib/forms/form-failure.ts';
-	import FieldError from '#lib/components/fieldError/FieldError.svelte';
-	import { describedBy } from '#lib/components/fieldError/describedBy.ts';
+	import { describedBy } from '#lib/forms/described-by.ts';
 	import { tick } from 'svelte';
 
 	import { type LoginFormProps } from './loginFormTypes';
@@ -90,7 +89,7 @@
 			/>
 			<Field.Description id="key-hint">{m.keyHint()}</Field.Description>
 		</Field.Field>
-		<FieldError id="key-error" message={fieldErrors.key} />
+		<Field.Error id="key-error" errors={[{ message: fieldErrors.key }]} />
 
 		<Button type="submit" class="mt-3">{m.add()}</Button>
 	</form>

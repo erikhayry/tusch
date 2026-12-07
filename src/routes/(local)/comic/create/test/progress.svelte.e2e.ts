@@ -87,7 +87,7 @@ test(
 		await createPage.submit();
 		await expect(dialog(page)).toBeVisible();
 		await expect(cancel(page)).toBeFocused();
-		expect(await dialog(page).evaluate((el) => el.matches(':modal'))).toBe(true);
+		await expect(dialog(page)).toHaveAttribute('aria-modal', 'true');
 
 		for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Tab']) {
 			await page.keyboard.press(key);
@@ -131,8 +131,8 @@ test(
 );
 
 for (const { motion, expected, absent } of [
-	{ motion: 'no-preference', expected: [900, 1400], absent: [2400] },
-	{ motion: 'reduce', expected: [2400], absent: [900, 1400] },
+	{ motion: 'no-preference', expected: [1000], absent: [2400] },
+	{ motion: 'reduce', expected: [2400], absent: [1000] },
 ] as const) {
 	test(`animation durations with ${motion} motion`, { tag: ['@REQ-375-2'] }, async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: motion });

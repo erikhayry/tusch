@@ -4,8 +4,7 @@
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { invalidateAll } from '$app/navigation';
 	import { enhance, type SubmitFunction } from '$app/forms';
-	import FieldError from '#lib/components/fieldError/FieldError.svelte';
-	import { describedBy } from '#lib/components/fieldError/describedBy.ts';
+	import { describedBy } from '#lib/forms/described-by.ts';
 	import { editComicTitle } from '#lib/features/comics/client/edit-comic-title.ts';
 	import {
 		COMIC_TITLE_VALUE_KEY,
@@ -82,7 +81,7 @@
 				aria-describedby={describedBy([], ERROR_ID, error) || undefined}
 			/>
 		</Field.Field>
-		<FieldError id={ERROR_ID} message={error} />
+		<Field.Error id={ERROR_ID} errors={[{ message: error }]} />
 		<Button type="submit">{m.saveTitle()}</Button>
 		<Button type="button" variant="ghost" onclick={stopEditing}>{m.cancel()}</Button>
 	</form>

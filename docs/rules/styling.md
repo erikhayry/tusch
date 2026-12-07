@@ -68,6 +68,15 @@ blocks and the old tokens (`--color-*`, `--space-*`, …). Those tokens now poin
 variables, so the old components wear the comic palette too. Don't add new uses: new UI is
 library components and Tailwind utilities. #458 deletes the legacy part of `app.css`.
 
+## Feedback
+
+- Errors are an `Alert` (`Error.svelte`); global errors persist until the next submission, so
+  they are not toasts. Field errors are `Field.Error`.
+- Long AI work shows a `Dialog` (`ProgressDialog`) with a `Spinner`, an indeterminate
+  `Progress` and an `Alert` note. It is controlled by the submission: Escape and a click outside
+  are ignored and it has no close button (REQ-301-2); it is mounted only while open.
+- With reduced motion the spinner turns once per 2.4 s (`motion-reduce:`, REQ-301-6).
+
 ## Focus
 
 Library components draw focus with `focus-visible:ring-*` and `outline-none`. Anything else

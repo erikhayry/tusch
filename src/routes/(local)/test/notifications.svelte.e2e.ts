@@ -37,7 +37,7 @@ const UNDECIDED: NotificationSetup = { permission: 'default', answer: 'granted' 
 const addImageButton = (page: Page) => page.getByRole('button', { name: m.addImage() });
 const addCoverButton = (page: Page) => page.getByRole('button', { name: m.addCover() });
 const notifyButton = (scope: Locator) =>
-	scope.getByRole('button', { name: notifyCopy('notifyWhenDone') });
+	scope.getByRole('switch', { name: notifyCopy('notifyWhenDone') });
 const blockedNote = (scope: Locator) => scope.getByText(notifyCopy('notificationsBlocked'));
 
 /** Poll until `count` notifications have been shown, then return them. */
@@ -74,7 +74,7 @@ const SURFACES = [
 
 for (const surface of SURFACES) {
 	test(
-		`${surface.name} offers the button and asks for permission only when it is activated`,
+		`${surface.name} offers the switch and asks for permission only when it is turned on`,
 		{ tag: ['@REQ-92-1'] },
 		async ({ page }) => {
 			await stubNotifications(page, UNDECIDED);
@@ -87,13 +87,15 @@ for (const surface of SURFACES) {
 			await activate(page, notifyButton(scope));
 
 			await expect.poll(async () => (await notificationState(page)).requests).toBe(1);
-			await expect(notifyButton(scope)).toBeHidden();
+			// On and locked: only the browser can take the permission back.
+			await expect(notifyButton(scope)).toBeChecked();
+			await expect(notifyButton(scope)).toBeDisabled();
 			release();
 		},
 	);
 
 	test(
-		`${surface.name} shows the note instead of the button when permission is denied`,
+		`${surface.name} shows the note instead of the switch when permission is denied`,
 		{ tag: ['@REQ-92-4'] },
 		async ({ page }) => {
 			await stubNotifications(page, { permission: 'denied' });
@@ -108,7 +110,7 @@ for (const surface of SURFACES) {
 	);
 
 	test(
-		`${surface.name} shows neither button nor note without Notification`,
+		`${surface.name} shows neither switch nor note without Notification`,
 		{ tag: ['@REQ-92-4'] },
 		async ({ page }) => {
 			await removeNotifications(page);

@@ -41,6 +41,10 @@ export async function openThemeMenu(page: Page): Promise<void> {
  */
 export async function chooseTheme(page: Page, theme: Theme): Promise<void> {
 	await openThemeMenu(page);
+	// The menu moves focus into itself just after it opens; an arrow key before that is lost.
+	await expect
+		.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="menu"]')))
+		.toBe(true);
 	const target = themeChoice(page, theme);
 	for (let step = 0; step < LABELS_COUNT; step++) {
 		if (await target.evaluate((el) => el === document.activeElement)) {

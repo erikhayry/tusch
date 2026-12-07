@@ -879,7 +879,7 @@ area at a time. Owned by the tech lead.
 ### REQ-301-6 Reduced motion slows the spinner and stills the bar
 
 - Status: active
-- Statement: with `prefers-reduced-motion: reduce` the dialog's spinner turns once per 2.4 s and the progress bar has no animation.
+- Statement: the dialog's spinner turns once a second, and once per 2.4 s with `prefers-reduced-motion: reduce`; the progress bar is indeterminate and has no animation (shadcn-svelte `Spinner` and `Progress`, #452).
 - Why: motion-sensitive users get a calmer indicator that still shows work is running (#301).
 - Proven by: tagged tests
 
@@ -1156,10 +1156,10 @@ area at a time. Owned by the tech lead.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
 - Proven by: tagged tests
 
-### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" button
+### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" switch
 
 - Status: active
-- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" button if the browser supports notifications and permission is undecided. Activating it asks for permission and the button disappears once it is granted. The page never asks for permission on load, and the button doesn't take focus from the dialog (REQ-301-2).
+- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" switch if the browser supports notifications and permission is undecided. Turning it on asks for permission; once it is granted the switch stays on and disabled, since only the browser can take the permission back (shadcn-svelte `Switch`, #452). The page never asks for permission on load, and the switch doesn't take focus from the dialog (REQ-301-2).
 - Why: generations take up to 1-2 minutes and users switch tabs; asking only on request keeps the prompt out of the way (#92).
 - Proven by: tagged tests
 
@@ -1180,7 +1180,7 @@ area at a time. Owned by the tech lead.
 ### REQ-92-4 Denied or missing notifications change nothing else
 
 - Status: active
-- Statement: if notification permission is denied, the button is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the button nor the note shows.
+- Statement: if notification permission is denied, the switch is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the switch nor the note shows.
 - Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
 - Proven by: tagged tests
 

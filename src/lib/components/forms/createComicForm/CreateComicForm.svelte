@@ -14,8 +14,7 @@
 	import { resolve } from '$app/paths';
 
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
-	import FieldError from '#lib/components/fieldError/FieldError.svelte';
-	import { describedBy } from '#lib/components/fieldError/describedBy.ts';
+	import { describedBy } from '#lib/forms/described-by.ts';
 	import ProgressDialog from '#lib/components/progressDialog/ProgressDialog.svelte';
 	import { createProgressDialog } from '#lib/components/progressDialog/progress-dialog.svelte.ts';
 	import Section from '#lib/components/relativeHeading/Section.svelte';
@@ -198,7 +197,7 @@
 					placeholder="https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna"
 				/>
 				<Field.Description id="create-comic-url-hint">{m.createComicUrlHint()}</Field.Description>
-				<FieldError id="create-comic-url-error" message={fieldErrors.url} />
+				<Field.Error id="create-comic-url-error" errors={[{ message: fieldErrors.url }]} />
 			</Field.Field>
 			<Field.Separator>{m.createComicOr()}</Field.Separator>
 			<Field.Field>
@@ -233,7 +232,7 @@
 				<Field.Description id="create-comic-story-hint">
 					{m.createComicStoryHint()}
 				</Field.Description>
-				<FieldError id="create-comic-story-error" message={fieldErrors.story} />
+				<Field.Error id="create-comic-story-error" errors={[{ message: fieldErrors.story }]} />
 			</Field.Field>
 			<Field.Field>
 				<div class="story-label">
@@ -264,7 +263,10 @@
 						instructionsError,
 					)}
 				/>
-				<FieldError id="create-comic-instructions-error" message={instructionsError} />
+				<Field.Error
+					id="create-comic-instructions-error"
+					errors={[{ message: instructionsError }]}
+				/>
 			</Field.Field>
 			<Field.Field>
 				<Field.Label for="create-comic-panel-count">{m.createComicPanelCount()}</Field.Label>
@@ -287,7 +289,10 @@
 				<Field.Description id="create-comic-panel-count-hint">
 					{m.createComicPanelCountHint()}
 				</Field.Description>
-				<FieldError id="create-comic-panel-count-error" message={fieldErrors.panelCount} />
+				<Field.Error
+					id="create-comic-panel-count-error"
+					errors={[{ message: fieldErrors.panelCount }]}
+				/>
 			</Field.Field>
 			<Field.Field>
 				<Field.Label for="create-comic-image-format">{m.imageFormat()}</Field.Label>
@@ -312,9 +317,9 @@
 				<Field.Description id="create-comic-image-format-hint">
 					{m.createComicImageFormatHint()}
 				</Field.Description>
-				<FieldError
+				<Field.Error
 					id="create-comic-image-format-error"
-					message={fieldErrors[IMAGE_FORMAT_VALUE_KEY]}
+					errors={[{ message: fieldErrors[IMAGE_FORMAT_VALUE_KEY] }]}
 				/>
 			</Field.Field>
 			<Field.Set>

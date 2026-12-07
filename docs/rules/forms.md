@@ -45,7 +45,9 @@ the request, so a reload right after Save can't lose the change. The form has no
 
 The enhancers own loading (a request counter), error display, duplicate-submit
 protection and failure handling. Components never touch `globalLoading` or
-`globalError`; only `Loader.svelte` and `Error.svelte` read them.
+`globalError`; only `Loader.svelte` (library `Progress` and `Spinner`) and `Error.svelte`
+(library `Alert`, details in a `Collapsible`) read them. A field's server error is the
+library's `Field.Error`, linked from the control with `describedBy` (`forms/described-by.ts`).
 
 The client step runs **only after** a successful action result. Server-backed
 forms call a workflow (`commitGeneratedCover`, `commitGeneratedPanelImage`) or

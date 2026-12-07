@@ -166,7 +166,7 @@ test(
 		await openOverlay(page);
 		const cancel = cancelGenerationButton(page);
 		await expect(cancel).toBeFocused();
-		expect(await generatingDialog(page).evaluate((el) => el.matches(':modal'))).toBe(true);
+		await expect(generatingDialog(page)).toHaveAttribute('aria-modal', 'true');
 
 		for (const key of ['Tab', 'Tab', 'Shift+Tab', 'Tab']) {
 			await page.keyboard.press(key);
@@ -324,8 +324,8 @@ test(
 );
 
 const DURATIONS = [
-	{ motion: 'no-preference', expected: [900, 1400], absent: [2400] },
-	{ motion: 'reduce', expected: [2400], absent: [900, 1400] },
+	{ motion: 'no-preference', expected: [1000], absent: [2400] },
+	{ motion: 'reduce', expected: [2400], absent: [1000] },
 ] as const;
 
 for (const { motion, expected, absent } of DURATIONS) {
