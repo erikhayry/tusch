@@ -52,6 +52,7 @@
 		fallback: (starter) =>
 			starter?.closest('section')?.querySelector<HTMLHeadingElement>('h1, h2, h3, h4, h5, h6') ??
 			undefined,
+		failureTitle: () => m.generationFailedCoverTitle(),
 	});
 
 	// Leaving the comic page aborts the cover in the browser, with no prompt (REQ-414-6).
@@ -155,7 +156,7 @@
 	{variantsLabel}
 {/snippet}
 <ProgressDialog
-	open={dialog.generation !== undefined}
+	open={dialog.open}
 	startedAt={dialog.generation?.startedAt ?? 0}
 	title={m.generatingCoverTitle()}
 	progressLabel={m.generatingCoverProgress()}
@@ -163,4 +164,7 @@
 	announcement={m.generatingCoverAnnouncement()}
 	subtitle={variantsSubtitle}
 	onCancel={() => dialog.cancel()}
+	failure={dialog.failure}
+	onRetry={() => dialog.retry()}
+	onDismiss={() => dialog.dismiss()}
 />

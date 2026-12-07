@@ -13,11 +13,22 @@
 		announcement,
 		subtitle,
 		onCancel,
+		failure,
+		onRetry,
+		onDismiss,
 	}: ProgressDialogProps & { subtitle?: Snippet } = $props();
 
 	const titleId = $props.id();
 	let dialog = $state<HTMLDialogElement>();
+	let retryButton = $state<HTMLButtonElement>();
 	let now = $state(Date.now());
+
+	// A failure takes focus on "Try again": the error is read first, and Enter sends the form again.
+	$effect(() => {
+		if (failure) {
+			retryButton?.focus();
+		}
+	});
 
 	// A modal gets the inert page behind it and focus containment; closing it is the only exit.
 	$effect(() => {
@@ -45,13 +56,17 @@
 
 	const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
-	// Escape would throw away a paid image; Cancel generation is the only exit. Chrome closes a
-	// modal on a second Escape even when the first is cancelled, so both events are blocked.
-	// Tab wraps inside the dialog: the page behind is inert, so Tab past the last control would
-	// leave for the browser's own controls.
+	// Escape would throw away a paid image while the generation runs; Cancel generation is the only
+	// exit then. Once it has failed there is nothing to lose, so Escape closes it (REQ-301-2).
+	// Chrome closes a modal on a second Escape even when the first is cancelled, so both events are
+	// blocked. Tab wraps inside the dialog: the page behind is inert, so Tab past the last control
+	// would leave for the browser's own controls.
 	function onDialogKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
+			if (failure) {
+				onDismiss();
+			}
 			return;
 		}
 		if (event.key !== 'Tab' || !dialog) {
@@ -81,35 +96,51 @@
 	oncancel={(event) => event.preventDefault()}
 >
 	<div class="content">
-		<span class="spinner" aria-hidden="true"></span>
-		<h2 id={titleId} class="title">{title}</h2>
-		{#if subtitle}
-			<p class="subtitle">{@render subtitle()}</p>
+		{#if failure}
+			<h2 id={titleId} class="title">{failure.title}</h2>
+			<!-- The only live text of a failure: the message is read once, the title by the dialog's name. -->
+			<p class="failure-message" role="alert">{failure.message}</p>
+			{#if failure.details}
+				<details class="details">
+					<summary>{m.showDetails()}</summary>
+					<p>{failure.details}</p>
+				</details>
+			{/if}
+			<div class="failure-actions">
+				<button type="button" bind:this={retryButton} onclick={onRetry}>{m.tryAgain()}</button>
+				<button type="button" onclick={onDismiss}>{m.closeDialog()}</button>
+			</div>
+		{:else}
+			<span class="spinner" aria-hidden="true"></span>
+			<h2 id={titleId} class="title">{title}</h2>
+			{#if subtitle}
+				<p class="subtitle">{@render subtitle()}</p>
+			{/if}
+			<!-- The only live text in the dialog; the timer below is deliberately outside any live region. -->
+			<p class="visually-hidden" role="status">{open ? announcement : ''}</p>
+			<div class="timer" role="timer">{clock}</div>
+			<p class="timer-label">{m.generatingImageElapsed()}</p>
+			<div class="track" role="progressbar" aria-label={progressLabel}>
+				<span class="segment"></span>
+			</div>
+			<p class="note">
+				<svg
+					class="note-icon"
+					viewBox="0 0 20 20"
+					width="16"
+					height="16"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+					<path d="M10 9v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+					<circle cx="10" cy="6" r="1" fill="currentColor" />
+				</svg>
+				<span>{note}</span>
+			</p>
+			<NotifyWhenDone />
+			<button type="button" class="cancel" onclick={onCancel}>{m.cancelGeneration()}</button>
 		{/if}
-		<!-- The only live text in the dialog; the timer below is deliberately outside any live region. -->
-		<p class="visually-hidden" role="status">{open ? announcement : ''}</p>
-		<div class="timer" role="timer">{clock}</div>
-		<p class="timer-label">{m.generatingImageElapsed()}</p>
-		<div class="track" role="progressbar" aria-label={progressLabel}>
-			<span class="segment"></span>
-		</div>
-		<p class="note">
-			<svg
-				class="note-icon"
-				viewBox="0 0 20 20"
-				width="16"
-				height="16"
-				aria-hidden="true"
-				focusable="false"
-			>
-				<circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-				<path d="M10 9v5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-				<circle cx="10" cy="6" r="1" fill="currentColor" />
-			</svg>
-			<span>{note}</span>
-		</p>
-		<NotifyWhenDone />
-		<button type="button" class="cancel" onclick={onCancel}>{m.cancelGeneration()}</button>
 	</div>
 </dialog>
 
@@ -217,6 +248,35 @@
 		background: var(--color-background);
 		border: var(--border-width) solid var(--color-danger);
 		border-radius: var(--radius);
+	}
+
+	.failure-message {
+		margin: 0;
+		color: var(--color-danger);
+	}
+
+	.details {
+		max-inline-size: 100%;
+		font-size: var(--font-size-small);
+		color: var(--color-muted);
+		text-align: start;
+	}
+
+	.details p {
+		overflow-wrap: anywhere;
+	}
+
+	.failure-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-2);
+		inline-size: 100%;
+	}
+
+	.failure-actions button {
+		flex: 1 1 auto;
+		min-block-size: var(--control-min-size);
 	}
 
 	@keyframes spin {

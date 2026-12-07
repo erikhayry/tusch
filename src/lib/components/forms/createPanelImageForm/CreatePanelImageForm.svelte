@@ -58,6 +58,7 @@
 			starter
 				?.closest('section.panel')
 				?.querySelector<HTMLHeadingElement>('h1, h2, h3, h4, h5, h6') ?? undefined,
+		failureTitle: () => m.generationFailedImageTitle(),
 	});
 	const progress: SubmissionProgress = dialog.progress;
 
@@ -302,7 +303,7 @@
 	{variantsLabel}
 {/snippet}
 <ProgressDialog
-	open={dialog.generation !== undefined}
+	open={dialog.open}
 	startedAt={dialog.generation?.startedAt ?? 0}
 	title={m.generatingImageTitle()}
 	progressLabel={m.generatingImageProgress()}
@@ -310,6 +311,9 @@
 	announcement={m.generatingImageAnnouncement()}
 	subtitle={panelSubtitle}
 	onCancel={() => dialog.cancel()}
+	failure={dialog.failure}
+	onRetry={() => dialog.retry()}
+	onDismiss={() => dialog.dismiss()}
 />
 
 <style>
