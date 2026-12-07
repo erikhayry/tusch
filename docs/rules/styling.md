@@ -56,8 +56,9 @@ brace-less `if`s). Otherwise leave generated files as they are; a library update
 - `mode-watcher` (`<ModeWatcher />` in the root layout) sets the `dark` class on `<html>`
   before first paint: the system scheme until the user picks Light or Dark in the Theme menu
   (REQ-419), which stores the choice.
-- The dark values are for the screen only (`@media screen` around `.dark`, and the `dark:`
-  variant): printed, every page is light paper whatever the scheme (REQ-89-2).
+- The dark values are for the screen only (`@media screen` around `.dark`): printed, every
+  page is light paper whatever the scheme (REQ-89-2). The `dark:` variant stays the library's
+  one-line form; the printed reader hides the controls that use it.
 - The downloaded comic has no script and no build step (REQ-88-2): `comic-html.ts` copies the
   theme's `:root` block, and its dark block as a `screen and (prefers-color-scheme: dark)`
   query, so the file follows the system of whoever opens it (REQ-419-7). Its own rules are in

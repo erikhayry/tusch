@@ -13,14 +13,7 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource/bangers';
 
-/* Dark is a screen scheme: printed, every page is light paper (REQ-89-2). */
-@custom-variant dark {
-	@media screen {
-		&:is(.dark *) {
-			@slot;
-		}
-	}
-}
+@custom-variant dark (&:is(.dark *));
 
 /* Comic palette: paper, ink, and bold primaries. Every text pair passes 4.5:1 and the ring
    3:1 against the background, in both schemes (REQ-035, REQ-038). */
@@ -62,6 +55,7 @@
 	--sidebar-ring: oklch(0.52 0.2 262);
 }
 
+/* Dark is a screen scheme: printed, every page is light paper (REQ-89-2). */
 @media screen {
 	.dark {
 		color-scheme: dark;
