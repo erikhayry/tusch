@@ -284,9 +284,16 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			index,
 			globalInstructions,
 			comicInstructions,
+			instruction,
 		}: CreatePanelValues): Promise<CreatePanelResult> {
 			const output = await gateway.text({
-				messages: buildPanelMessages(index, panels, globalInstructions, comicInstructions),
+				messages: buildPanelMessages(
+					index,
+					panels,
+					globalInstructions,
+					comicInstructions,
+					instruction,
+				),
 				schemaName: SchemaName.enum.createPanel,
 			});
 
