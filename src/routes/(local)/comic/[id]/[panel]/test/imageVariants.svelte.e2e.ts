@@ -15,6 +15,7 @@ import {
 	setImageFormat,
 	variantCaption,
 } from '../../../../../../tests/e2e/imageFormat';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
@@ -183,6 +184,8 @@ for (const { removed, kept } of REMOVALS) {
 
 			await press(page, removeVariantButton(page, removed));
 
+			await confirmDeletion(page);
+
 			await expect(panelImages(page)).toHaveCount(1);
 			expect(await orientationsOf(panelImages(page))).toEqual([kept]);
 			await expect(variantCaption(page, removed)).toBeHidden();
@@ -213,6 +216,8 @@ test(
 		expect(cropsBefore.length).toBeGreaterThan(0);
 
 		await press(page, removeVariantButton(page, 'portrait'));
+
+		await confirmDeletion(page);
 		await expect(panelImages(page)).toHaveCount(1);
 
 		await expect

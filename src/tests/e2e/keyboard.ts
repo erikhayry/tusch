@@ -78,3 +78,20 @@ export function focusableControls(page: Page): Locator {
 			.and(page.locator(':not([aria-hidden="true"]):not([tabindex="-1"])'))
 	);
 }
+
+/**
+ * Check a radio in a roving-focus group with the keyboard: Tab reaches the checked radio, and
+ * the arrow keys move the check (REQ-037).
+ */
+export async function chooseRadio(page: Page, group: Locator, name: string) {
+	const target = group.getByRole('radio', { name, exact: true });
+	await tabTo(page, group.getByRole('radio', { checked: true }));
+	const count = await group.getByRole('radio').count();
+	for (let step = 0; step < count; step++) {
+		if ((await target.getAttribute('aria-checked')) === 'true') {
+			return;
+		}
+		await page.keyboard.press('ArrowDown');
+	}
+	await expect(target).toBeChecked();
+}

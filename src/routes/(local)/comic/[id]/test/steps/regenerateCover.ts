@@ -101,6 +101,7 @@ When('I delete the cover', async ({ page, ctx }) => {
 	const remove = page.getByRole('button', { name: m.removeLandscapeCover(), exact: true });
 	await onComicPage(page, ctx, remove);
 	await activate(page, remove);
+	await confirmDeletion(page);
 	await activate(page, page.getByRole('button', { name: m.deleteCover(), exact: true }));
 	await confirmDeletion(page);
 });

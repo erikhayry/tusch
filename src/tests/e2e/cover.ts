@@ -12,6 +12,7 @@ export async function deleteCover(page: Page) {
 	const landscape = page.getByRole('button', { name: m.removeLandscapeCover(), exact: true });
 	if (await landscape.isVisible()) {
 		await activate(page, landscape);
+		await confirmDeletion(page);
 	}
 	await activate(page, page.getByRole('button', { name: m.deleteCover(), exact: true }));
 	await confirmDeletion(page);

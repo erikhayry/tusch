@@ -201,7 +201,8 @@ test.describe('panel list', () => {
 				await expect(button).toHaveCount(1);
 				// A plus icon (lucide, #451) with no text: the name says which insertion point it is.
 				await expect(button).toHaveText('');
-				await expect(button).toHaveAttribute('title', name);
+				// The library's Tooltip shows the name on hover and focus, not a title attribute (#455).
+				await expect(button).not.toHaveAttribute('title');
 				await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 			}
 		},
@@ -218,10 +219,14 @@ test.describe('previous and next', () => {
 			const prev = page.getByRole('link', { name: m.previousPanel(), exact: true });
 			const next = page.getByRole('link', { name: m.nextPanel(), exact: true });
 
-			await expect(prev).toHaveText('‹');
-			await expect(next).toHaveText('›');
-			await expect(prev.locator('[aria-hidden="true"]')).toHaveCount(1);
-			await expect(next.locator('[aria-hidden="true"]')).toHaveCount(1);
+			// A chevron icon, hidden from assistive tech; the word is there for screen readers only.
+			for (const [link, name] of [
+				[prev, m.previousPanel()],
+				[next, m.nextPanel()],
+			] as const) {
+				await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+				await expect(link.locator('.sr-only')).toHaveText(name);
+			}
 			const first = await topOf(cards.link(0));
 			const last = await topOf(cards.link((await cards.items.count()) - 1));
 			const list = await topOf(cards.list);
@@ -244,8 +249,11 @@ test.describe('previous and next', () => {
 			await openCreatedComic(page);
 			const prev = page.getByRole('link', { name: m.previousPanel(), exact: true });
 			const next = page.getByRole('link', { name: m.nextPanel(), exact: true });
-			await expect(prev).toHaveText(`← ${m.previousPanel()}`);
-			await expect(next).toHaveText(`${m.nextPanel()} →`);
+			// The word beside an arrow icon that is hidden from assistive tech.
+			await expect(prev).toHaveText(m.previousPanel());
+			await expect(next).toHaveText(m.nextPanel());
+			await expect(prev.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+			await expect(next.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 
 			for (const scrollTo of [0, 300]) {
 				await page.evaluate((y) => window.scrollTo(0, y), scrollTo);

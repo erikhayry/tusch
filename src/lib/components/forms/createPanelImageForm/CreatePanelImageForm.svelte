@@ -238,7 +238,13 @@
 	{/each}
 
 	{#if imageName}
-		<img width={previewSize.width} height={previewSize.height} src={imageUrl} alt="" />
+		<img
+			class="h-auto max-w-full"
+			width={previewSize.width}
+			height={previewSize.height}
+			src={imageUrl}
+			alt=""
+		/>
 		<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
 		<Field.Field orientation="horizontal" class="mt-3">
 			<Checkbox id={INCLUDE_IMAGE_VALUE_KEY} name={INCLUDE_IMAGE_VALUE_KEY} />
@@ -261,11 +267,12 @@
 			{#if chosen}
 				<Field.Description>{m.referencesSelected({ count: 1 })}</Field.Description>
 			{/if}
-			<div class="reference-row">
+			<!-- Scrolls sideways inside its own box; the padding keeps focus rings from being cut off. -->
+			<div class="flex gap-2 overflow-x-auto p-2">
 				{#each group.options as option (option.imageId)}
 					<Toggle
 						variant="outline"
-						class="reference size-11 shrink-0 overflow-hidden p-0 data-[state=on]:border-3 data-[state=on]:border-foreground"
+						class="size-11 shrink-0 [&_img]:size-full [&_img]:object-cover overflow-hidden p-0 data-[state=on]:border-3 data-[state=on]:border-foreground"
 						pressed={chosen?.imageId === option.imageId}
 						aria-label={m.characterReferenceOption({
 							character: group.characterName,
@@ -282,7 +289,8 @@
 
 	<!-- Not on the "missing variant" form: it draws from the variant the panel already has (REQ-279-1). -->
 	{#if !baseImage}
-		<div class="photo">
+		<!-- One shrinking column: a file input's own width would not fit 320 px (REQ-040). -->
+		<div class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
 			<!-- No name: the photo is appended in prepareSubmit, scaled, not as the picked file. -->
 			<Field.Field>
 				<Field.Label for="{uid}-photo">{m.attachPhoto()}</Field.Label>
@@ -295,13 +303,17 @@
 				/>
 			</Field.Field>
 			{#if photo}
-				<img class="photo-preview" src={photo} alt={m.attachedPhotoAlt()} />
+				<img
+					class="h-11 w-auto justify-self-start object-contain"
+					src={photo}
+					alt={m.attachedPhotoAlt()}
+				/>
 				<Button type="button" variant="outline" class="justify-self-start" onclick={clearPhoto}>
 					{m.removePhoto()}
 				</Button>
 			{/if}
 			{#if photoInvalid}
-				<p class="photo-error" role="alert">{m.attachPhotoInvalid()}</p>
+				<p class="m-0 text-sm text-destructive" role="alert">{m.attachPhotoInvalid()}</p>
 			{/if}
 		</div>
 	{/if}
@@ -334,38 +346,3 @@
 	subtitle={panelSubtitle}
 	onCancel={() => dialog.cancel()}
 />
-
-<style>
-	/* A file input's own width doesn't shrink, so it is capped to the column (320 px, REQ-040). */
-	.photo {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-2);
-	}
-
-	.photo-preview {
-		justify-self: start;
-		block-size: var(--control-min-size);
-		inline-size: auto;
-		object-fit: contain;
-	}
-
-	.photo-error {
-		margin: 0;
-		color: var(--color-danger);
-	}
-
-	/* Scrolls sideways inside its own box; the padding keeps focus rings from being cut off. */
-	.reference-row {
-		display: flex;
-		gap: var(--space-2);
-		overflow-x: auto;
-		padding: var(--space-2);
-	}
-
-	:global(.reference img) {
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-	}
-</style>

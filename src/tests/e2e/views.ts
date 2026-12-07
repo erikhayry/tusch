@@ -101,11 +101,20 @@ export function viewPath(name: ViewName, comic?: ComicRef): string {
 	return COMIC_PATHS[name](comic);
 }
 
+/**
+ * Tabbing past the icon buttons opens and closes their Tooltips; wait until the last one has
+ * faded out, so the view shows the settled page and not a half-transparent tooltip.
+ */
+async function tooltipsClosed(page: Page) {
+	await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0);
+}
+
 async function openGeneratingDialog(page: Page) {
 	// Held open for good: the request never returns, so the dialog stays up for the capture.
 	await holdImageRequestsForever(page);
 	await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
 	await expect(generatingDialog(page)).toBeVisible();
+	await tooltipsClosed(page);
 }
 
 async function openAddPanelPopup(page: Page) {
@@ -113,6 +122,7 @@ async function openAddPanelPopup(page: Page) {
 		page,
 		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
 	);
+	await tooltipsClosed(page);
 }
 
 /**

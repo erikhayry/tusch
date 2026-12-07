@@ -160,6 +160,7 @@ test(
 
 		// Two variants: no plain "Remove image" yet (REQ-279-2). Removing one leaves that button.
 		await activate(page, page.getByRole('button', { name: m.removeLandscapeImage(), exact: true }));
+		await confirmDeletion(page);
 		await expect(panelPage.deleteImageButton).toBeVisible();
 
 		await activate(page, panelPage.deleteImageButton);

@@ -52,6 +52,7 @@ async function comicWithoutCover(page: Page, format: ImageFormat) {
 	await gotoHydrated(page, `/comic/${comicId}`);
 	// "Delete Cover" is only offered for a single variant (REQ-280-1).
 	await press(page, removeVariantButton(page, 'landscape'));
+	await confirmDeletion(page);
 	await press(page, deleteCoverButton(page));
 	await confirmDeletion(page);
 	await expect(page.getByRole('button', { name: m.addCover(), exact: true })).toBeVisible();
@@ -137,6 +138,7 @@ test(
 	async ({ page }) => {
 		const comicId = await createBothComic(page);
 		await press(page, removeVariantButton(page, 'landscape'));
+		await confirmDeletion(page);
 		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
 		const { portrait } = await storedCover(page, comicId);
 		if (!portrait) {
@@ -190,6 +192,7 @@ test(
 	async ({ page }) => {
 		const comicId = await createBothComic(page);
 		await press(page, removeVariantButton(page, 'landscape'));
+		await confirmDeletion(page);
 		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
 		const before = await storedCover(page, comicId);
 		await expect(createButton(page, 'portrait')).toBeHidden();
@@ -220,6 +223,8 @@ test(
 		await expect(deleteCoverButton(page)).toBeHidden();
 
 		await press(page, removeVariantButton(page, 'portrait'));
+
+		await confirmDeletion(page);
 
 		await expect(coverImages(page, before.alt)).toHaveCount(1);
 		expect(await orientationsOf(coverImages(page, before.alt))).toEqual(['landscape']);

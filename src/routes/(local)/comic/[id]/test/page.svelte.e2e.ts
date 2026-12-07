@@ -27,6 +27,7 @@ async function openWithPortraitCover(page: Page) {
 		await createComicWithoutImages(page, { imageFormat: 'both' }),
 	).goto();
 	await activate(page, comicPage.removeLandscapeCoverButton);
+	await confirmDeletion(page);
 	await expect(comicPage.initialCoverImage).toHaveCount(1);
 	return comicPage;
 }

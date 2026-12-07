@@ -513,7 +513,7 @@ area at a time. Owned by the tech lead.
 ### REQ-298-2 The panel page links to the previous and next panel
 
 - Status: active
-- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (glyphs are decorative and hidden from assistive tech). From 48em they are ‹ › links at the two ends of the panel list; below 48em they read "← Prev" / "Next →" and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
+- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (their icons are decorative and hidden from assistive tech). From 48em they are chevron icon links at the two ends of the panel list; below 48em they read "Prev" / "Next" beside an arrow icon and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
 - Why: stepping through panels should not need the panel list (#298).
 - Proven by: tagged tests
 
@@ -914,7 +914,7 @@ area at a time. Owned by the tech lead.
 ### REQ-323-2 Add-panel buttons are "+" buttons in the panel list
 
 - Status: active
-- Statement: the add-panel buttons show only "+" (hidden from assistive tech) and are named, and titled, "Add panel before panel 1" or "Add panel after panel <number>"; there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
+- Statement: the add-panel buttons show only a plus icon (hidden from assistive tech) and are named "Add panel before panel 1" or "Add panel after panel <number>", which a Tooltip shows on hover and focus (shadcn-svelte, #455); there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
 - Why: the list stays compact while every insertion point stays reachable and named (#323).
 - Proven by: tagged tests
 

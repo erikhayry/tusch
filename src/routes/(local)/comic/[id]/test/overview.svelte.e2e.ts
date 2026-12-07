@@ -11,6 +11,7 @@ import {
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import {
 	IMAGE_FORMATS,
+	imageFormatGroup,
 	selectedImageFormat,
 	setImageFormat,
 } from '../../../../../tests/e2e/imageFormat';
@@ -136,12 +137,13 @@ test.describe('comic overview headings', () => {
 
 			// With one variant left it offers "Delete Cover", and without a cover "Add Cover".
 			await activate(page, button(m.removeLandscapeCover()));
+			await confirmDeletion(page);
 			await expectInCoverCard([m.deleteCover()]);
 			await activate(page, button(m.deleteCover()));
 			await confirmDeletion(page);
 			const add = page.getByRole('button', { name: m.addCover(), exact: true });
 			expect(await owningCard(add)).toBe(m.cover());
-			const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
+			const format = imageFormatGroup(page);
 			expect(await owningCard(format)).toBe(m.comicSettings());
 		},
 	);
@@ -155,7 +157,7 @@ test.describe('comic overview headings', () => {
 
 			await page.reload();
 			await expect.poll(() => selectedImageFormat(page)).toBe(IMAGE_FORMATS.portrait());
-			const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
+			const format = imageFormatGroup(page);
 			expect(await owningCard(format)).toBe(m.comicSettings());
 		},
 	);

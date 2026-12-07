@@ -76,6 +76,11 @@ library components and Tailwind utilities. #458 deletes the legacy part of `app.
   `Progress` and an `Alert` note. It is controlled by the submission: Escape and a click outside
   are ignored and it has no close button (REQ-301-2); it is mounted only while open.
 - With reduced motion the spinner turns once per 2.4 s (`motion-reduce:`, REQ-301-6).
+- A removal asks first: `ConfirmRemoval` (an `Alert Dialog`) sits inside the form it confirms
+  and its confirm button submits that form by id (`DeleteItemForm`, the remove-variant forms).
+- Icon-only buttons get a `Tooltip` with their name (provider in the root layout).
+- Editing in place opens a `Popover` holding the form (`EditTextFieldForm`, `EditTitleForm`);
+  the Popover moves focus in and back to its trigger. Adding a panel opens a `Dialog`.
 
 ## Focus
 

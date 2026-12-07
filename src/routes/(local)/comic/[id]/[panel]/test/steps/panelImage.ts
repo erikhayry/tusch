@@ -77,6 +77,7 @@ async function removeImage(
 	const landscape = page.getByRole('button', { name: m.removeLandscapeImage(), exact: true });
 	if (await landscape.isVisible()) {
 		await activate(page, landscape);
+		await confirmDeletion(page);
 	}
 	await activate(page, panelPage.deleteImageButton);
 	await confirmDeletion(page);
