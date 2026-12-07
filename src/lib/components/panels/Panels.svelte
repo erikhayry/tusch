@@ -39,7 +39,7 @@
 	const STEP = buttonVariants({
 		variant: 'ghost',
 		class:
-			'fixed bottom-0 z-20 h-11 rounded-none border-t bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
+			'fixed bottom-0 z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
 	});
 
 	let cardList: HTMLOListElement | undefined = $state();
@@ -123,7 +123,11 @@
 		     of the viewport, out of the row. -->
 		<div class="flex min-w-0 items-stretch gap-2 md:items-center">
 			{#if previous}
-				<a class={[STEP, 'start-0']} href={panelHref(previous.id)} aria-label={m.previousPanel()}>
+				<a
+					class={[STEP, 'start-0 text-foreground']}
+					href={panelHref(previous.id)}
+					aria-label={m.previousPanel()}
+				>
 					{@render prevLabel()}
 				</a>
 			{:else}
@@ -185,7 +189,11 @@
 			</ol>
 
 			{#if next}
-				<a class={[STEP, 'end-0']} href={panelHref(next.id)} aria-label={m.nextPanel()}>
+				<a
+					class={[STEP, 'end-0 text-foreground']}
+					href={panelHref(next.id)}
+					aria-label={m.nextPanel()}
+				>
 					{@render nextLabel()}
 				</a>
 			{:else}
