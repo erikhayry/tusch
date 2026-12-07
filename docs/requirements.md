@@ -1250,7 +1250,7 @@ area at a time. Owned by the tech lead.
 ### REQ-374-1 A comic with no panels can get its first panel from the comic page
 
 - Status: active
-- Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
+- Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button opens the add-panel popup (REQ-445-7), and adding from it generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
 - Why: a comic whose panels were all deleted had no way to get one, since the add-panel buttons live on the panel page (#374).
 - Proven by: tagged tests
 
