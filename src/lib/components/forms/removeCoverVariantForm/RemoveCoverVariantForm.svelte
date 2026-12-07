@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
@@ -27,5 +28,5 @@
 <form method="POST" action={`?/${REMOVE_COVER_VARIANT_ACTION}`} use:enhance={handleSubmit}>
 	<input type="hidden" name="comicId" value={comicId} />
 	<input type="hidden" name="variant" value={variant} />
-	<button type="submit">{label}</button>
+	<Button type="submit" variant="destructive">{label}</Button>
 </form>

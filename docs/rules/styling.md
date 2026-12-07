@@ -1,98 +1,92 @@
 # Styling
 
-The global baseline lives in `src/app.css`, imported once in
-`src/routes/+layout.svelte`. No CSS framework, no new dependency.
+The UI is built from [shadcn-svelte](https://shadcn-svelte.com) components (#448), styled
+with Tailwind CSS v4. `src/app.css` holds the Tailwind import, the shadcn-svelte theme and
+the comic palette; it is imported once in `src/routes/+layout.svelte`.
 
-## Variables only
+## The library wins
 
-- Every colour, spacing, font size and family, line height, border width,
-  radius and content width is a CSS custom property declared once in the
-  `:root` token block of `src/app.css`. Everything outside that block uses
-  `var(--…)`. Colour tokens are declared once each, as `light-dark(light, dark)`;
-  the scheme in use is set by `color-scheme` (the OS's, or `data-theme` on
-  `<html>` when the user picked one), so `app.css` has no dark-only block.
-- Keyword values (`display: none`, `0`, `auto`, `100%`, `inherit`) are not
-  "values" for this rule.
-- Media queries can't read custom properties, so breakpoints are defined once,
-  in a comment at the top of `app.css`. That is the only exception.
+- Every visible control, surface and feedback state is a shadcn-svelte component, added with
+  the CLI into `src/lib/components/ui/` (imported as `#lib/components/ui/<name>/index.js`)
+  and used as generated. Don't write a replacement, and don't restyle one with your own CSS.
+- App components (`Comic`, `Panel`, the forms …) are compositions of library components. Lay
+  them out with Tailwind utilities on the library components and on plain wrappers.
+- Where a rule here, a requirement or an older convention contradicts how shadcn-svelte does
+  something, the library's way is adopted and the rule or requirement is rewritten in the same
+  PR (REQ-038 and REQ-328-1 are examples, #451).
+- The shadcn-svelte agent skill (`skills add huntabyte/shadcn-svelte`) gives agents the
+  library's conventions; follow it (`Field` for forms, namespace imports, Svelte 5 runes).
 
-## Palette
+## Adding a component
 
-- Warm greys for backgrounds, surfaces, text and borders (#294). Light and dark
-  come from the same tokens, each a `light-dark()` value. The scheme follows the
-  OS (`prefers-color-scheme`) until the user picks Light or Dark in the Theme menu
-  (REQ-419); the choice is stored in `localStorage` and set on `<html>` before
-  first paint by the inline script in `app.html`.
-- Five semantic colours, each its own token: `--color-link` (links),
-  `--color-danger` (error text and destructive actions such as Remove and ×),
-  `--color-speaker` (dialogue speaker names), `--color-control-border` (field and
-  button borders, 3:1 or better) and `--color-focus`. Link, danger and speaker
-  text must pass 4.5:1 on the surfaces they sit on. Don't reuse one token for another role:
-  a token is changed for its role, not for its look.
-- The reader (the viewer and the downloaded file) follows the scheme like every
-  other page (#299, REQ-044, REQ-419): its `--color-reader-*` tokens are
-  `light-dark()` values, and the reader's components use those tokens directly
-  (a custom property can't be overridden outside the `:root` token block). Printed,
-  it is white paper whatever the scheme (REQ-89-2). Its caption (cream) and speech
-  bubble (white) boxes and the placeholder frames (the cover `#2F4858`, panels
-  `#33658A`, `#4F7F9A`, `#5E7A44`, cycled by panel index) are tokens too, since
-  the design uses them for the reader only.
-- `--color-focus` is used **only** for the focus indicator (`:focus-visible`
-  `outline`). Never for text, links, buttons or state. It keeps 3:1 or better
-  against the background in both schemes; the dark value is lighter than the
-  light one, because the light focus blue is too dark on the dark background.
-- Text colours must pass axe `color-contrast` (REQ-035).
-- Fonts are self-hosted (Inter, `static/fonts/`, OFL licence beside the files).
-  No request to a third-party font host (REQ-294-5).
+`components.json` holds the CLI settings (style `vega`, base colour `neutral`, the `#lib`
+aliases). Add a component with
 
-## Order of work
+```sh
+pnpm dlx shadcn-svelte@latest add <name> --no-deps-install
+pnpm install
+```
 
-1. Semantic HTML first: style elements (`button`, `input`, `select`, `label`,
-   `a`, `main`, `h1`–`h6`, `ul`, `pre`, `img`) before adding classes. A component
-   may use local classes in its own scoped `<style>` for its layout; global
-   classes in `app.css` are not allowed.
-2. Narrow screens second: the base styles target 320 px.
-3. Wide screens last, with `min-width` media queries only (never `max-width`).
+`--no-deps-install` because the CLI asks for the newest dependency versions, which the
+7-day cooldown rejects (`workflow.md`, "Dependencies"): keep the versions pnpm installs.
+Run `pnpm run format` and `eslint --fix` on the new files (the CLI writes double quotes and
+brace-less `if`s). Otherwise leave generated files as they are; a library update replaces them.
 
-## Where styles go
+## Theme and palette
 
-- Global baseline in `src/app.css`.
-- A component gets a scoped `<style>` block only for its own layout, and that
-  block still uses tokens only.
-- Declarations used by more than one component live in one place: a shared
-  component (`components/dangerButton/DangerButton.svelte`), not copied into
-  each component's `<style>` block.
-- Set the outline only under `:focus-visible`; a resting outline breaks the
-  REQ-038 test.
+- The theme variables are shadcn-svelte's (`--background`, `--foreground`, `--primary`,
+  `--secondary`, `--muted`, `--accent`, `--destructive`, `--border`, `--input`, `--ring`,
+  `--chart-1` … `--chart-5`, `--sidebar-*`, `--radius`), in OKLCH: light values in `:root`,
+  dark values in `.dark`, and the Tailwind names that map to them in `@theme inline`. Only
+  their values are Tusch's.
+- The palette is vibrant and playful, like a comic: warm paper background and ink text, a bold
+  comic red as primary, a sunny yellow as secondary, a pop cyan as accent, a magenta-red for
+  destructive actions, a bright blue focus ring, and near-black ink borders. In dark mode the
+  paper turns ink navy and the colours brighten.
+- Every text pair passes 4.5:1 and `--ring` 3:1 against the background, in both schemes
+  (axe `color-contrast`, REQ-035; REQ-038). Fix a failing pair by changing the
+  `-foreground` variable, not by toning the colour down.
+- Fonts come from fontsource, as shadcn-svelte's font items do: Inter
+  (`@fontsource-variable/inter`) as `--font-sans` for text and controls, and Bangers
+  (`@fontsource/bangers`) as `--font-heading` for headings and the wordmark only. Vite bundles
+  them, so they load from the app's origin (REQ-294-5).
+
+## Dark mode
+
+- `mode-watcher` (`<ModeWatcher />` in the root layout) sets the `dark` class on `<html>`
+  before first paint: the system scheme until the user picks Light or Dark in the Theme menu
+  (REQ-419), which stores the choice.
+- The downloaded comic has no script (REQ-88-2): `comic-html.ts` turns the `.dark` block into
+  a `prefers-color-scheme: dark` media query, so the file follows the system of whoever opens
+  it (REQ-419-7).
+- Printed, the reader is white paper whatever the scheme (REQ-89-2).
+
+## Legacy (until #458)
+
+The components that aren't library compositions yet (#452–#457) keep their scoped `<style>`
+blocks and the old tokens (`--color-*`, `--space-*`, …). Those tokens now point at the theme
+variables, so the old components wear the comic palette too. Don't add new uses: new UI is
+library components and Tailwind utilities. #458 deletes the legacy part of `app.css`.
+
+## Focus
+
+Library components draw focus with `focus-visible:ring-*` and `outline-none`. Anything else
+focusable (links, summaries) gets an outline in `--ring` from the base layer of `app.css`.
+Every focusable control shows a visible focus indicator (REQ-038).
 
 ## Stylelint
 
-`pnpm run lint` runs stylelint (`stylelint.config.js`, `pnpm run lint:css`) on
-`src/app.css` and the `<style>` blocks of every `.svelte` file. It enforces:
+`pnpm run lint` runs stylelint (`stylelint.config.js`, `pnpm run lint:css`) on `src/app.css`
+and the remaining `<style>` blocks. It enforces, for that CSS (Tailwind classes in markup
+aren't checked):
 
-- no colour literals (hex, `rgb()`/`hsl()`/…, named colours), no length units
-  (`px`, `rem`, `em`, …) and no percentages other than `100%`, except custom
-  property declarations in the `:root` blocks of `src/app.css` (the token block;
-  `tusch/custom-property-in-root` rejects custom properties elsewhere in that
-  file). `0` and keywords pass. A new value needs a token.
-- no `max-*` or `device-*` media features, range syntax (`width <= …`) or
-  `min-width` value other than the documented `48em` breakpoint
-- `outline*` only in a rule whose selector contains `:focus-visible`
-  (`stylelint-plugins/outline-focus-visible.mjs`; every selector in the list must
-  qualify, and `:not(:focus-visible)` doesn't count); `outline: none` resets are
-  not allowed
-
-Font families, unitless line heights and font weights are not checked; they stay
-with `css-reviewer`.
-
-Judgement checks stay with the `css-reviewer`. `lint-staged` runs
-`stylelint --fix` on staged `.css` and `.svelte` files.
+- no colour literals, length units or percentages other than `100%` outside custom property
+  declarations; in `app.css` custom properties live only in `:root`, `.dark` and `@theme`
+  (`tusch/custom-property-in-root`)
+- no `max-*` or `device-*` media features, range syntax or `min-width` value other than `48em`
+- `outline*` only under `:focus-visible` (`tusch/outline-focus-visible`)
 
 ## Tests
 
-`/reviewer` runs the `css-reviewer` subagent on diffs that touch `.svelte` files
-or CSS. It checks the conventions here that a linter can't judge.
-
-REQ-035, REQ-037, REQ-038, REQ-039 and REQ-040 (no horizontal scroll at 320 px)
-must pass. Every visual change updates the screenshot baselines
-(`testing.md`, "Screenshots").
+REQ-035, REQ-037, REQ-038, REQ-039 and REQ-040 (no horizontal scroll at 320 px) must pass.
+Every visual change updates the screenshot baselines (`testing.md`, "Screenshots").

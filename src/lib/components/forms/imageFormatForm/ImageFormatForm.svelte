@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { enhance } from '$app/forms';
 	import { setImageFormat } from '#lib/features/comics/client/set-image-format.ts';
 	import {
@@ -13,6 +16,7 @@
 	import type { ImageFormatFormProps } from './imageFormatFormTypes';
 
 	let { comicId, imageFormat }: ImageFormatFormProps = $props();
+	const uid = $props.id();
 
 	// No `update()`: the select already shows the saved choice, and a reset would
 	// go back to the option that was selected when the page loaded.
@@ -25,16 +29,21 @@
 
 <form method="POST" action={`?/${SET_IMAGE_FORMAT_ACTION}`} use:enhance={handleSubmit}>
 	<input type="hidden" name="comicId" value={comicId} />
-	<label>
-		<span>{m.imageFormat()}</span>
-		<select name={IMAGE_FORMAT_VALUE_KEY} aria-describedby="image-format-hint">
+	<Field.Field>
+		<Field.Label for="{uid}-format">{m.imageFormat()}</Field.Label>
+		<NativeSelect.Root
+			id="{uid}-format"
+			class="w-full"
+			name={IMAGE_FORMAT_VALUE_KEY}
+			aria-describedby="image-format-hint"
+		>
 			{#each ImageFormatEnum.options as format (format)}
-				<option value={format} selected={format === imageFormat}>
+				<NativeSelect.Option value={format} selected={format === imageFormat}>
 					{IMAGE_FORMAT_LABELS[format]()}
-				</option>
+				</NativeSelect.Option>
 			{/each}
-		</select>
-	</label>
-	<p id="image-format-hint">{m.imageFormatHint()}</p>
-	<button type="submit">{m.saveImageFormat()}</button>
+		</NativeSelect.Root>
+		<Field.Description id="image-format-hint">{m.imageFormatHint()}</Field.Description>
+	</Field.Field>
+	<Button type="submit" class="mt-3">{m.saveImageFormat()}</Button>
 </form>

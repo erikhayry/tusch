@@ -25,7 +25,10 @@
   `src/tests/e2e/keyboard.ts`: `tabTo` (Tab until focused, asserted with
   `toBeFocused()`), `activate` (Enter/Space), `typeInto`, `chooseOption`
   (`<select>`). The one exception is file inputs, which may use
-  `setInputFiles` because a native file dialog can't be driven. Wait for
+  `setInputFiles` because a native file dialog can't be driven. shadcn-svelte
+  menus (`Dropdown Menu`) open with Enter on their trigger, move with the
+  arrow keys and pick with Enter; their choices have the role `menuitemradio`
+  (see `chooseTheme` in `src/tests/e2e/theme.ts`). Wait for
   `gotoHydrated` before pressing keys. A lint rule is deliberately not used;
   this is a convention.
 - Select by role and accessible name using the translation, not raw strings:

@@ -3,6 +3,9 @@
 </script>
 
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
@@ -22,6 +25,7 @@
 	import { type LoginFormProps } from './loginFormTypes';
 
 	let { hasKey, onSaved }: LoginFormProps = $props();
+	const uid = $props.id();
 
 	let success = $state<boolean | null>(null);
 	let statusElement = $state<HTMLElement>();
@@ -65,7 +69,7 @@
 <p role="status" tabindex="-1" bind:this={statusElement}>{statusMessage}</p>
 
 {#if success}
-	<a href={resolve(localizedHref('/comic/create'))}>{m.createNewComic()}</a>
+	<Button href={resolve(localizedHref('/comic/create'))}>{m.createNewComic()}</Button>
 {:else}
 	<form
 		data-testId={loginFormTestId}
@@ -73,9 +77,10 @@
 		action={`?/${BYOK_ACTION}`}
 		use:enhance={handleSubmit}
 	>
-		<label>
-			<span>{m.byok()}</span>
-			<input
+		<Field.Field>
+			<Field.Label for="{uid}-key">{m.byok()}</Field.Label>
+			<Input
+				id="{uid}-key"
 				type="text"
 				name="key"
 				autocomplete="off"
@@ -83,10 +88,10 @@
 				aria-invalid={fieldErrors.key ? 'true' : undefined}
 				aria-describedby={describedBy(['key-hint'], 'key-error', fieldErrors.key)}
 			/>
-		</label>
-		<p id="key-hint">{m.keyHint()}</p>
+			<Field.Description id="key-hint">{m.keyHint()}</Field.Description>
+		</Field.Field>
 		<FieldError id="key-error" message={fieldErrors.key} />
 
-		<button type="submit">{m.add()}</button>
+		<Button type="submit" class="mt-3">{m.add()}</Button>
 	</form>
 {/if}

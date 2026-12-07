@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
@@ -136,18 +140,18 @@
 	{#if imageName}
 		<img width={previewSize.width} height={previewSize.height} src={imageUrl} alt="" />
 		<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
-		<label for={includeImageId}>
-			<input type="checkbox" id={includeImageId} name={INCLUDE_IMAGE_VALUE_KEY} />
-			<span>{m.includeImage()}</span>
-		</label>
+		<Field.Field orientation="horizontal" class="mt-3">
+			<Checkbox id={includeImageId} name={INCLUDE_IMAGE_VALUE_KEY} />
+			<Field.Label for={includeImageId}>{m.includeImage()}</Field.Label>
+		</Field.Field>
 	{/if}
 
-	<label for={instructionsId}>
-		{m.instructions()}
-		<textarea id={instructionsId} name={INSTRUCTIONS_VALUE_KEY} rows={5}></textarea>
-	</label>
+	<Field.Field class="mt-3">
+		<Field.Label for={instructionsId}>{m.instructions()}</Field.Label>
+		<Textarea id={instructionsId} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
+	</Field.Field>
 
-	<button type="submit" bind:this={submitButton}>{label}</button>
+	<Button type="submit" class="mt-3" bind:ref={submitButton}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->

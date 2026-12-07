@@ -5,6 +5,7 @@
 	import Error from '#lib/components/error/Error.svelte';
 	import Loader from '#lib/components/loader/Loader.svelte';
 	import { page } from '$app/state';
+	import { ModeWatcher } from 'mode-watcher';
 
 	let { children } = $props();
 
@@ -19,6 +20,9 @@
 </script>
 
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>
+
+<!-- The Theme menu's choice: sets the library's `dark` class before first paint (REQ-419). -->
+<ModeWatcher />
 
 {#if !onReader}
 	<Header />

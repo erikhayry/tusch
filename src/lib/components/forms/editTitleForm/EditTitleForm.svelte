@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { invalidateAll } from '$app/navigation';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import FieldError from '#lib/components/fieldError/FieldError.svelte';
@@ -14,6 +17,7 @@
 	import type { EditTitleFormProps } from './editTitleFormTypes';
 
 	let { comicId, title }: EditTitleFormProps = $props();
+	const uid = $props.id();
 
 	const ERROR_ID = 'edit-title-error';
 
@@ -65,31 +69,25 @@
 </script>
 
 {#if editing}
-	<form method="POST" use:enhance={handleSubmit}>
+	<form method="POST" class="flex flex-wrap items-end gap-2" use:enhance={handleSubmit}>
 		<input type="hidden" name="comicId" value={comicId} />
-		<label>
-			<span>{m.titleLabel()}</span>
-			<input
-				bind:this={titleInput}
+		<Field.Field class="w-auto grow">
+			<Field.Label for="{uid}-title">{m.titleLabel()}</Field.Label>
+			<Input
+				id="{uid}-title"
+				bind:ref={titleInput}
 				type="text"
 				name={COMIC_TITLE_VALUE_KEY}
 				value={title}
 				aria-describedby={describedBy([], ERROR_ID, error) || undefined}
 			/>
-		</label>
+		</Field.Field>
 		<FieldError id={ERROR_ID} message={error} />
-		<button type="submit">{m.saveTitle()}</button>
-		<button type="button" onclick={stopEditing}>{m.cancel()}</button>
+		<Button type="submit">{m.saveTitle()}</Button>
+		<Button type="button" variant="ghost" onclick={stopEditing}>{m.cancel()}</Button>
 	</form>
 {:else}
-	<button type="button" bind:this={editButton} onclick={startEditing}>{m.editTitle()}</button>
+	<Button type="button" variant="outline" bind:ref={editButton} onclick={startEditing}>
+		{m.editTitle()}
+	</Button>
 {/if}
-
-<style>
-	form {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: var(--space-2);
-	}
-</style>

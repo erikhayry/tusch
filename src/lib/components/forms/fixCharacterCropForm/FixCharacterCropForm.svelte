@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
@@ -55,5 +56,5 @@
 		{/if}
 	{/each}
 
-	<button type="submit" bind:this={submitButton}>{label}</button>
+	<Button type="submit" variant="outline" bind:ref={submitButton}>{label}</Button>
 </form>

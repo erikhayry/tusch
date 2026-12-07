@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import NotifyWhenDone from '#lib/components/notifyWhenDone/NotifyWhenDone.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Snippet } from 'svelte';
@@ -109,7 +110,9 @@
 			<span>{note}</span>
 		</p>
 		<NotifyWhenDone />
-		<button type="button" class="cancel" onclick={onCancel}>{m.cancelGeneration()}</button>
+		<Button type="button" variant="destructive" class="w-full" onclick={onCancel}>
+			{m.cancelGeneration()}
+		</Button>
 	</div>
 </dialog>
 
@@ -206,17 +209,6 @@
 	.note-icon {
 		flex: none;
 		margin-block-start: var(--space-1);
-	}
-
-	.cancel {
-		inline-size: 100%;
-		min-block-size: var(--control-min-size);
-		font-size: var(--font-size-small);
-		font-weight: 500;
-		color: var(--color-danger);
-		background: var(--color-background);
-		border: var(--border-width) solid var(--color-danger);
-		border-radius: var(--radius);
 	}
 
 	@keyframes spin {

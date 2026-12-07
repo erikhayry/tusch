@@ -79,35 +79,36 @@ test('keyboard: a select changes value by typing', { tag: '@REQ-037' }, async ({
 	await expect(model).toHaveValue('gpt-6-luna');
 });
 
-test.describe('keyboard: the focus outline uses the accent colour', { tag: '@REQ-038' }, () => {
+test.describe('keyboard: the focus indicator uses the ring colour', { tag: '@REQ-038' }, () => {
 	for (const colorScheme of ['light', 'dark'] as const) {
 		test.describe(colorScheme, () => {
 			test.use({ colorScheme });
-			test('accent outline with at least 3:1 contrast', async ({ page }) => {
+			test('ring colour with at least 3:1 contrast', async ({ page }) => {
 				await gotoHydrated(page, PATHS.create);
 				const [control] = await visibleControls(page);
 				await tabTo(page, control);
 
-				// Resolve --color-focus through a probe so any colour syntax compares as rgb().
-				const { token, accent, outline, background } = await control.evaluate((el) => {
-					const token = getComputedStyle(document.documentElement).getPropertyValue(
-						'--color-focus',
-					);
+				// shadcn-svelte draws focus with the theme's --ring: the border of a library
+				// control, or the outline of any other element (app.css). A probe resolves the
+				// variable so any colour syntax compares as the computed colour.
+				const { ring, border, outline, outlineStyle, background } = await control.evaluate((el) => {
 					const probe = document.createElement('span');
-					probe.style.color = 'var(--color-focus)';
+					probe.style.color = 'var(--ring)';
 					document.body.append(probe);
-					const accent = getComputedStyle(probe).color;
+					const ring = getComputedStyle(probe).color;
 					probe.remove();
+					const style = getComputedStyle(el);
 					return {
-						token: token.trim(),
-						accent,
-						outline: getComputedStyle(el).outlineColor,
-						background: getComputedStyle(document.documentElement).backgroundColor,
+						ring,
+						border: style.borderTopColor,
+						outline: style.outlineColor,
+						outlineStyle: style.outlineStyle,
+						background: getComputedStyle(document.body).backgroundColor,
 					};
 				});
-				expect(token).not.toBe('');
-				expect(outline).toBe(accent);
-				expect(contrastRatio(accent, background)).toBeGreaterThanOrEqual(3);
+				const indicator = outlineStyle !== 'none' ? outline : border;
+				expect(indicator).toBe(ring);
+				expect(contrastRatio(ring, background)).toBeGreaterThanOrEqual(3);
 			});
 		});
 	}

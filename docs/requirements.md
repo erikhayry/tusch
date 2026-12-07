@@ -886,8 +886,8 @@ area at a time. Owned by the tech lead.
 ### REQ-306-1 The comic style is a radio group of cards
 
 - Status: active
-- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card has a visibly thicker dark border. Arrow keys move the choice and Tab leaves the group in one stop.
-- Why: the styles are compared side by side, with native radio semantics and keyboard behaviour (#306).
+- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card is marked as shadcn-svelte's choice card marks it: a checked radio and a primary-coloured border. Arrow keys move the choice and Tab leaves the group in one stop.
+- Why: the styles are compared side by side, with radio semantics and keyboard behaviour (#306); the cards are shadcn-svelte choice cards (#451).
 - Proven by: tagged tests
 
 ### REQ-306-2 The style cards form a full-width grid
@@ -1099,12 +1099,6 @@ area at a time. Owned by the tech lead.
 - Statement: once the user submits valid input, the field no longer has `aria-invalid="true"` and the field message is gone.
 - Why: a stale error would tell the user something that is no longer true (#201).
 - Proven by: tagged tests
-
-### REQ-328-1 The style cards show no radio circle
-
-- Status: active
-- Statement: on `/comic/create` at every width the style cards show no radio circle: each style radio is visually hidden (rendered no larger than 1 px by 1 px) but stays a native, focusable radio with its style name as accessible name, and the style name starts at the card's left content edge with nothing drawn before it.
-- Why: the thicker border of the checked card (REQ-306-1) already shows the choice, and the circle takes room in the narrow three-column grid (#328).
 
 ### REQ-330-1 The wide container is 1900 px and shares its edges with the header
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { deleteItemWithAssets } from '#lib/features/comics/client/workflows/delete-item.ts';
@@ -6,7 +7,7 @@
 		DELETE_ITEM_ACTION,
 		getDeleteValues,
 	} from '#lib/features/comics/contracts/deleteItem.ts';
-	import DangerButton from '#lib/components/dangerButton/DangerButton.svelte';
+	import TrashIcon from '@lucide/svelte/icons/trash';
 	import { enhanceClientCommand } from '#lib/forms/enhance-client-command.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { DeleteItemFormProps } from './deleteItemFormTypes';
@@ -41,42 +42,10 @@
 	{/each}
 
 	{#if iconOnly}
-		<button type="submit" class="icon-only" aria-label={label}>
-			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-				<path
-					d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-				/>
-			</svg>
-		</button>
+		<Button type="submit" variant="destructive" size="icon" aria-label={label}>
+			<TrashIcon aria-hidden="true" />
+		</Button>
 	{:else}
-		{#if danger}
-			<DangerButton>{label}</DangerButton>
-		{:else}
-			<button type="submit">{label}</button>
-		{/if}
+		<Button type="submit" variant={danger ? 'destructive' : 'outline'}>{label}</Button>
 	{/if}
 </form>
-
-<style>
-	.icon-only {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		min-inline-size: var(--control-min-size);
-		min-block-size: var(--control-min-size);
-		color: var(--color-danger);
-		background: transparent;
-		border: var(--border-width) solid var(--color-control-border);
-		border-radius: var(--radius);
-	}
-
-	.icon-only svg {
-		inline-size: var(--icon-size);
-		block-size: var(--icon-size);
-	}
-</style>

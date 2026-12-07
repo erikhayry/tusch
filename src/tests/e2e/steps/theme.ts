@@ -209,7 +209,7 @@ Then('it has no "Theme" menu', async ({ ctx }) => {
 Then(
 	'I hear three choices {string}, {string} and {string}, with the current one chosen',
 	async ({ page }, first: string, second: string, third: string) => {
-		const choices = page.getByRole('radio');
+		const choices = page.getByRole('menuitemradio');
 		await expect(choices).toHaveCount(3);
 		for (const [index, name] of [first, second, third].entries()) {
 			await expect(choices.nth(index)).toHaveAccessibleName(name);

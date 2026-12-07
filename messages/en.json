@@ -255,5 +255,7 @@
 	"attachPhoto": "Attach photo or drawing",
 	"removePhoto": "Remove photo",
 	"attachedPhotoAlt": "Attached photo",
-	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image."
+	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image.",
+	"rawComicTitle": "Raw comic",
+	"rawComicJson": "Comic JSON"
 }

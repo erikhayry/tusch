@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { enhance } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
@@ -35,31 +37,17 @@
 	let { label, values, iconOnly = true }: CreatePanelFormProps = $props();
 </script>
 
-<form method="POST" action={`?/${CREATE_PANEL_ACTION}`} use:enhance={handleSubmit}>
+<form method="POST" class="flex" action={`?/${CREATE_PANEL_ACTION}`} use:enhance={handleSubmit}>
 	{#each Object.entries(values) as entry (entry[0])}
 		<input type="hidden" name={entry[0]} value={encodeFormValue(entry[1])} />
 	{/each}
 
 	{#if iconOnly}
 		<!-- The sign is decoration: the name (and the tooltip) says which insertion point this is. -->
-		<button type="submit" class="icon-only" aria-label={label} title={label}>
-			<span aria-hidden="true">+</span>
-		</button>
+		<Button type="submit" variant="outline" size="icon" aria-label={label} title={label}>
+			<PlusIcon aria-hidden="true" />
+		</Button>
 	{:else}
-		<button type="submit">{label}</button>
+		<Button type="submit" variant="outline">{label}</Button>
 	{/if}
 </form>
-
-<style>
-	form {
-		display: flex;
-	}
-
-	.icon-only {
-		margin: 0;
-		inline-size: var(--control-min-size);
-		padding: 0;
-		font-size: var(--font-size-h2);
-		line-height: 1;
-	}
-</style>

@@ -162,11 +162,6 @@
 		gap: var(--space-2);
 	}
 
-	/* The global button has a top margin (app.css) that pushes this button 8px below the row. */
-	.theme-slot :global(.icon-button) {
-		margin-block-start: 0;
-	}
-
 	.icon-link {
 		display: inline-flex;
 		align-items: center;
@@ -200,10 +195,6 @@
 
 		.narrow-only {
 			display: none;
-		}
-
-		.theme-slot :global(.icon-button) {
-			margin-block-start: var(--space-3);
 		}
 
 		.bar {

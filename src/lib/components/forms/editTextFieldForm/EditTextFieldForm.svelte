@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { enhance } from '$app/forms';
 	import { applyItemEdit } from '#lib/features/comics/client/item-commands.ts';
 	import { EDIT_TEXT_ACTION, getEditValues } from '#lib/features/panels/contracts/editText.ts';
@@ -25,27 +28,28 @@
 
 	let { values, label, saveActionLabel, editActionLabel, visibleText }: EditTextFieldFormProps =
 		$props();
+	const uid = $props.id();
 </script>
 
 {#if editable}
 	<form method="POST" action={`?/${EDIT_TEXT_ACTION}`} use:enhance={handleSubmit}>
 		{#each Object.entries(values) as entry (entry[0])}
 			{#if entry[0] === 'value'}
-				<label>
-					<span>{label}</span>
-					<input type="text" name={entry[0]} value={entry[1]} />
-				</label>
+				<Field.Field>
+					<Field.Label for="{uid}-value">{label}</Field.Label>
+					<Input id="{uid}-value" type="text" name={entry[0]} value={entry[1]} />
+				</Field.Field>
 			{:else}
 				<input type="hidden" name={entry[0]} value={entry[1]} />
 			{/if}
 		{/each}
 
-		<button type="submit">{saveActionLabel}</button>
-		<button type="button" onclick={toggleEditing}>{m.cancel()}</button>
+		<Button type="submit">{saveActionLabel}</Button>
+		<Button type="button" variant="ghost" onclick={toggleEditing}>{m.cancel()}</Button>
 	</form>
 {:else}
 	<p>{visibleText}</p>
-	<button type="button" onclick={toggleEditing}>
+	<Button type="button" variant="outline" onclick={toggleEditing}>
 		{editActionLabel}
-	</button>
+	</Button>
 {/if}

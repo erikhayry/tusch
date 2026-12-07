@@ -104,6 +104,19 @@ function renderPanel(
 }
 
 /**
+ * app.css for a file with no build step and no script (REQ-88-2). The Tailwind-only lines
+ * (imports, variants, `@theme`) mean nothing outside the build, so they are left out. The
+ * theme's `.dark` block, which mode-watcher switches on in the app, follows the system
+ * scheme of whoever opens the file instead (REQ-419-7).
+ */
+function documentAppCss(css: string): string {
+	return css
+		.replace(/^@import [^;]+;\n/gm, '')
+		.replace(/^@custom-variant [^;]+;\n/gm, '')
+		.replace(/^\.dark \{([^}]*)\}/m, '@media (prefers-color-scheme: dark) {\n:root {$1}\n}');
+}
+
+/**
  * One self-contained HTML document that looks like the viewer: no script, form, button or
  * link, every image a `data:` URL and the CSS inlined (REQ-88-2). Pure: it reads no storage.
  */
@@ -121,7 +134,7 @@ export function renderComicHtml(comic: ExportedComic): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<style>${appCss}
+<style>${documentAppCss(appCss)}
 ${documentCss}</style>
 </head>
 <body class="reader">

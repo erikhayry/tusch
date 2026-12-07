@@ -3,6 +3,9 @@
 </script>
 
 <script lang="ts">
+	import { Toggle } from '#lib/components/ui/toggle/index.js';
+	import RectangleHorizontalIcon from '@lucide/svelte/icons/rectangle-horizontal';
+	import RectangleVerticalIcon from '@lucide/svelte/icons/rectangle-vertical';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
@@ -147,22 +150,19 @@
 						<div class="switch">
 							{#each ImageVariantEnum.options as variant (variant)}
 								<!-- An icon, not the word: the name is the label, and the word stays a caption. -->
-								<button
-									type="button"
-									class="switch-option"
+								<Toggle
+									variant="outline"
 									aria-label={VARIANT_LABELS[variant]()}
 									title={VARIANT_LABELS[variant]()}
-									aria-pressed={shownVariant === variant}
-									onclick={() => (picked = { panelId: panel.id, variant })}
+									pressed={shownVariant === variant}
+									onPressedChange={() => (picked = { panelId: panel.id, variant })}
 								>
-									<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-										{#if variant === ImageVariantEnum.enum.portrait}
-											<rect x="7" y="3" width="10" height="18" />
-										{:else}
-											<rect x="3" y="7" width="18" height="10" />
-										{/if}
-									</svg>
-								</button>
+									{#if variant === ImageVariantEnum.enum.portrait}
+										<RectangleVerticalIcon aria-hidden="true" />
+									{:else}
+										<RectangleHorizontalIcon aria-hidden="true" />
+									{/if}
+								</Toggle>
 							{/each}
 						</div>
 					{/if}
@@ -389,31 +389,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	/* The pressed choice is filled, like the primary button, so it reads without colour. */
-	.switch-option {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		inline-size: var(--control-min-size);
-		margin: 0;
-		padding: 0;
-		color: var(--color-text);
-		background: var(--color-background);
-	}
-
-	.switch-option[aria-pressed='true'] {
-		color: var(--color-background);
-		background: var(--color-text);
-	}
-
-	.switch-option svg {
-		inline-size: var(--icon-size);
-		block-size: var(--icon-size);
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
 	}
 
 	.image-actions {

@@ -9,6 +9,11 @@ Every user action is a native SvelteKit form:
 ```
 
 No form library and no state-management library.
+The fields are shadcn-svelte components (`styling.md`): `Field` (`Field.Field`,
+`Field.Label`, `Field.Description`, `Field.Set`, `Field.Legend`), `Input`, `Textarea`,
+`NativeSelect`, `Checkbox`, `RadioGroup` and `Button`. A select that posts is a
+`NativeSelect`, so its value is in `FormData` as before. Give each control an `id` (from
+`$props.id()` when the form can render more than once) and point its `Field.Label` at it.
 
 ## Contract first
 

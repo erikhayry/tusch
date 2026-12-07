@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
@@ -27,5 +28,5 @@
 <form method="POST" action={`?/${RESTORE_PANEL_IMAGE_ACTION}`} use:enhance={handleSubmit}>
 	<input type="hidden" name="comicId" value={comicId} />
 	<input type="hidden" name="panelId" value={panelId} />
-	<button type="submit">{m.restorePreviousImage()}</button>
+	<Button type="submit" variant="outline">{m.restorePreviousImage()}</Button>
 </form>

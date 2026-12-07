@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
+	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
@@ -48,6 +54,7 @@
 		onSuccess,
 		submitButton = $bindable(),
 	}: CreatePanelImageFormProps & { submitButton?: HTMLButtonElement } = $props();
+	const uid = $props.id();
 
 	// The dialog shows while a request runs, in place of the global loader (REQ-301-1). Focus goes
 	// back to the button that started the image, or the panel heading if that is gone (REQ-301-2).
@@ -226,17 +233,19 @@
 
 	{#if imageName}
 		<img width={previewSize.width} height={previewSize.height} src={imageUrl} alt="" />
-		<label for={INCLUDE_IMAGE_VALUE_KEY}>
-			<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
-			<input type="checkbox" id={INCLUDE_IMAGE_VALUE_KEY} name={INCLUDE_IMAGE_VALUE_KEY} />
-			<span>{m.includeImage()}</span>
-		</label>
+		<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
+		<Field.Field orientation="horizontal" class="mt-3">
+			<Checkbox id={INCLUDE_IMAGE_VALUE_KEY} name={INCLUDE_IMAGE_VALUE_KEY} />
+			<Field.Label for={INCLUDE_IMAGE_VALUE_KEY}>{m.includeImage()}</Field.Label>
+		</Field.Field>
 	{/if}
 
 	{#each characterReferences as group (group.characterId)}
 		{@const chosen = chosenOption(group)}
-		<fieldset class="references">
-			<legend>{m.characterReference({ character: group.characterName })}</legend>
+		<Field.Set class="mt-3">
+			<Field.Legend variant="label">
+				{m.characterReference({ character: group.characterName })}
+			</Field.Legend>
 			<!-- The form reads this field, so the buttons below stay out of the submitted data. -->
 			<input
 				type="hidden"
@@ -244,38 +253,46 @@
 				value={chosen?.imageId ?? ''}
 			/>
 			{#if chosen}
-				<p class="selected">{m.referencesSelected({ count: 1 })}</p>
+				<Field.Description>{m.referencesSelected({ count: 1 })}</Field.Description>
 			{/if}
 			<div class="reference-row">
 				{#each group.options as option (option.imageId)}
-					<button
-						type="button"
-						class="reference"
-						aria-pressed={chosen?.imageId === option.imageId}
+					<Toggle
+						variant="outline"
+						class="reference size-12 shrink-0 overflow-hidden p-0 data-[state=on]:border-3 data-[state=on]:border-foreground"
+						pressed={chosen?.imageId === option.imageId}
 						aria-label={m.characterReferenceOption({
 							character: group.characterName,
 							number: option.panelNumber,
 						})}
-						onclick={() => toggleReference(group.characterId, option.imageId)}
+						onPressedChange={() => toggleReference(group.characterId, option.imageId)}
 					>
 						<Image image={option.head} alt="" />
-					</button>
+					</Toggle>
 				{/each}
 			</div>
-		</fieldset>
+		</Field.Set>
 	{/each}
 
 	<!-- Not on the "missing variant" form: it draws from the variant the panel already has (REQ-279-1). -->
 	{#if !baseImage}
 		<div class="photo">
 			<!-- No name: the photo is appended in prepareSubmit, scaled, not as the picked file. -->
-			<label>
-				{m.attachPhoto()}
-				<input type="file" accept={PHOTO_ACCEPT} bind:this={photoInput} onchange={attachPhoto} />
-			</label>
+			<Field.Field>
+				<Field.Label for="{uid}-photo">{m.attachPhoto()}</Field.Label>
+				<Input
+					id="{uid}-photo"
+					type="file"
+					accept={PHOTO_ACCEPT}
+					bind:ref={photoInput}
+					onchange={attachPhoto}
+				/>
+			</Field.Field>
 			{#if photo}
 				<img class="photo-preview" src={photo} alt={m.attachedPhotoAlt()} />
-				<button type="button" onclick={clearPhoto}>{m.removePhoto()}</button>
+				<Button type="button" variant="outline" class="justify-self-start" onclick={clearPhoto}>
+					{m.removePhoto()}
+				</Button>
 			{/if}
 			{#if photoInvalid}
 				<p class="photo-error" role="alert">{m.attachPhotoInvalid()}</p>
@@ -283,12 +300,12 @@
 		</div>
 	{/if}
 
-	<label for={INSTRUCTIONS_VALUE_KEY}>
-		{m.instructions()}
-		<textarea id={INSTRUCTIONS_VALUE_KEY} name={INSTRUCTIONS_VALUE_KEY} rows={5}></textarea>
-	</label>
+	<Field.Field class="mt-3">
+		<Field.Label for={INSTRUCTIONS_VALUE_KEY}>{m.instructions()}</Field.Label>
+		<Textarea id={INSTRUCTIONS_VALUE_KEY} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
+	</Field.Field>
 
-	<button type="submit" bind:this={submitButton}>{label}</button>
+	<Button type="submit" class="mt-3" bind:ref={submitButton}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->
@@ -313,29 +330,11 @@
 />
 
 <style>
-	.references {
-		display: grid;
-		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		min-inline-size: 0;
-		border: 0;
-	}
-
-	.selected {
-		margin: 0;
-		color: var(--color-muted);
-	}
-
 	/* A file input's own width doesn't shrink, so it is capped to the column (320 px, REQ-040). */
 	.photo {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
-	}
-
-	.photo input {
-		max-inline-size: 100%;
 	}
 
 	.photo-preview {
@@ -358,24 +357,7 @@
 		padding: var(--space-2);
 	}
 
-	.reference {
-		display: block;
-		flex: none;
-		inline-size: var(--control-min-size);
-		block-size: var(--control-min-size);
-		margin: 0;
-		padding: 0;
-		overflow: hidden;
-		background: var(--color-background);
-		border-color: var(--color-control-border);
-	}
-
-	.reference[aria-pressed='true'] {
-		border-width: var(--border-width-thick);
-		border-color: var(--color-text);
-	}
-
-	.reference :global(img) {
+	:global(.reference img) {
 		inline-size: 100%;
 		block-size: 100%;
 		object-fit: cover;
