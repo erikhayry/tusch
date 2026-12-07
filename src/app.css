@@ -4,8 +4,8 @@
  *
  * The theme variables below are the library's (shadcn-svelte, vega preset); only their
  * values are Tusch's. Components are shadcn-svelte components styled with Tailwind
- * utilities. The "Legacy" part at the end keeps the older components working until
- * they move to library components (#452–#457); #458 deletes it.
+ * utilities; this file holds no component styles. The one breakpoint is Tailwind's `md`
+ * (48rem).
  */
 @import 'tailwindcss';
 @import 'tw-animate-css';
@@ -169,133 +169,15 @@
 	}
 }
 
-/* Legacy (#458 deletes this part): the older components' tokens, now pointing at the
-   theme, and the element baseline they were written against. */
-:root {
-	--color-background: var(--background);
-	--color-surface: var(--muted);
-	--color-text: var(--foreground);
-	--color-muted: var(--muted-foreground);
-	--color-border: var(--border);
-	--color-control-border: var(--input);
-	--color-link: var(--primary);
-	--color-danger: var(--destructive);
-	--color-speaker: var(--chart-4);
-	--color-focus: var(--ring);
-
-	/* Also the downloaded file's font, where the Tailwind theme doesn't exist (no build). */
-	--font-family:
-		'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-		sans-serif;
-	--font-family-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-	--font-size-base: 1rem;
-	--font-size-small: 0.875rem;
-	--font-size-h1: 1.75rem;
-	--font-size-h1-wide: 2.25rem;
-	--font-size-h2: 1.375rem;
-	--font-size-h3: 1.125rem;
-	--line-height-base: 1.5;
-	--line-height-heading: 1.25;
-	--font-weight-semibold: 600;
-
-	--space-1: 0.25rem;
-	--space-2: 0.5rem;
-	--space-3: 1rem;
-	--space-4: 1.5rem;
-	--space-5: 2rem;
-
-	--border-width: 1px;
-	--border-width-thick: 3px;
-	--focus-width: 3px;
-	--focus-offset: 2px;
-	--radius: 0.5rem;
-	/* Fully rounded ends for pills; a length larger than any pill is half its height. */
-	--radius-pill: 62.5rem;
-	--icon-size: 1.25rem;
-	--card-min-width: 13.75rem;
-	--card-radius: 0.75rem;
-	--card-cover-aspect-ratio: 3 / 4;
-	/* Comic page: the panel strip's cards (narrow / wide) and the side column of the wide layout. */
-	--strip-card-width-narrow: 9.375rem;
-	--strip-card-width-wide: 11.25rem;
-	--overview-side-column: 22rem;
-	--tile-min-height: 10rem;
-	--transition-duration: 150ms;
-
-	/* Content widths per view. Only the default is applied here; each view sets its own. */
-	--width-compact: 45rem;
-	--width-reader: 70rem;
-	--width-content: 118.75rem;
-	/* Portrait covers are generated at 1024×1536. A placeholder of the same shape keeps rows aligned. */
-	--cover-aspect-ratio: 2 / 3;
-	--control-min-size: 2.75rem;
-	/* Negative margin that makes a text control's box as tall as --control-min-size while its
-	   line stays one line high (the breadcrumb's links, REQ-323 and REQ-311-2). */
-	--crumb-tap-offset: calc(
-		(var(--control-min-size) - var(--font-size-small) * var(--line-height-base)) / -2
-	);
-	/* Room left below a focused field so the sticky form actions don't cover it (below 48em). */
-	--form-actions-clearance: 6rem;
-	--panel-card-width: 8rem;
-	/* Panel editor (#323): dialogue avatars (narrow, then from 48em), the space the fixed
-	   Prev/Next bar needs below 48em, and the widest single image in the image column. */
-	--avatar-size: 1.5rem;
-	--avatar-size-wide: 1.75rem;
-	--pager-clearance: 4.5rem;
-	--width-panel-image: 20rem;
-	/* Viewer panel: nearly a full screen, so the next panel peeks in below. */
-	--viewer-panel-height: 90dvh;
-	/* A phone screen's shape: a portrait-only panel on a landscape screen (REQ-417). */
-	--phone-aspect-ratio: 9 / 16;
-	--progress-duration: 1s;
-	--visually-hidden-size: 1px;
-	--visually-hidden-clip: inset(50%);
-
-	/* The generating-image dialog (REQ-301-1): scrim, card, spinner, bar and note. */
-	--color-scrim: rgb(20 20 22 / 55%);
-	--color-warning-bg: light-dark(#fef3c7, #3d2c10);
-	--color-warning-text: light-dark(#92400e, #fde68a);
-	--shadow-dialog: 0 1.25rem 3.75rem rgb(0 0 0 / 25%);
-	--blur-scrim: 0.125rem;
-	--width-dialog: 26.25rem;
-	--radius-dialog: 1rem;
-	--spinner-size: 2.75rem;
-	--font-size-timer: 2.75rem;
-	--duration-spinner: 0.9s;
-	--duration-spinner-reduced: 2.4s;
-	--duration-bar: 1.4s;
-	--bar-segment: 40%;
-	--bar-sweep-from: -100%;
-	--bar-sweep-to: 250%;
-}
-
-/* A theme picked in the Theme menu is stored and set on <html> before first paint (app.html).
-
-/* Printed, the viewer uses A4 portrait pages (REQ-89-1); its print utilities do the rest. */
-@media print {
-	@page {
-		size: A4 portrait;
-		margin: var(--print-page-margin);
-	}
-}
-
+/* Plain elements outside library components (headings, text, lists, text links), from
+   Tailwind utilities only. Library components set their own type. */
 @layer base {
 	html {
-		font-family: var(--font-family);
-		line-height: var(--line-height-base);
+		@apply leading-normal;
 	}
 
 	body {
-		margin: 0;
-		font-size: var(--font-size-base);
-		overflow-wrap: anywhere;
-	}
-
-	main {
-		display: block;
-		max-inline-size: var(--width-content);
-		margin-inline: auto;
-		padding: var(--space-3);
+		@apply wrap-anywhere;
 	}
 
 	h1,
@@ -304,139 +186,46 @@
 	h4,
 	h5,
 	h6 {
-		line-height: var(--line-height-heading);
-		margin-block: var(--space-4) var(--space-2);
+		@apply mt-6 mb-2 leading-tight;
 	}
 
 	h1 {
-		font-size: var(--font-size-h1);
-		margin-block-start: 0;
+		@apply mt-0 text-3xl md:text-4xl;
 	}
 
 	h2 {
-		font-size: var(--font-size-h2);
+		@apply text-2xl;
 	}
 
 	h3,
 	h4,
 	h5,
 	h6 {
-		font-size: var(--font-size-h3);
+		@apply text-lg;
 	}
 
 	p,
 	ul,
 	ol,
 	figure {
-		margin-block: 0 var(--space-3);
+		@apply mt-0 mb-4;
 	}
 
 	ul,
 	ol {
-		padding-inline-start: var(--space-4);
+		@apply ps-6;
 	}
 
 	/* Plain text links only: library components (data-slot) style their own anchors. */
 	a:not([data-slot]) {
-		color: var(--color-link);
-		text-decoration: underline;
+		@apply text-primary underline;
 	}
+}
 
-	img {
-		display: block;
-		max-inline-size: 100%;
-		block-size: auto;
-	}
-
-	pre {
-		max-inline-size: 100%;
-		margin-block: 0 var(--space-3);
-		padding: var(--space-3);
-		overflow-x: auto;
-		font-family: var(--font-family-mono);
-		font-size: var(--font-size-small);
-		white-space: pre-wrap;
-		overflow-wrap: anywhere;
-		background: var(--color-surface);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius);
-	}
-
-	progress {
-		appearance: none;
-		display: block;
-		inline-size: 100%;
-		block-size: var(--space-3);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius);
-		color: var(--color-text);
-		background: var(--color-surface);
-	}
-
-	progress::-webkit-progress-bar {
-		background: var(--color-surface);
-	}
-
-	progress::-webkit-progress-value {
-		background: var(--color-text);
-	}
-
-	progress::-moz-progress-bar {
-		background: var(--color-text);
-	}
-
-	progress:indeterminate,
-	progress:indeterminate::-webkit-progress-bar,
-	progress:indeterminate::-moz-progress-bar {
-		background: repeating-linear-gradient(
-			-45deg,
-			var(--color-text) 0,
-			var(--color-text) var(--space-2),
-			var(--color-surface) var(--space-2),
-			var(--color-surface) var(--space-3)
-		);
-		background-size: var(--space-4) 100%;
-		animation: progress-slide var(--progress-duration) linear infinite;
-	}
-
-	@keyframes progress-slide {
-		to {
-			background-position-x: var(--space-4);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		input,
-		select,
-		textarea,
-		button {
-			transition: none;
-		}
-
-		progress:indeterminate,
-		progress:indeterminate::-webkit-progress-bar,
-		progress:indeterminate::-moz-progress-bar {
-			animation: none;
-		}
-	}
-
-	/* Reachable by screen readers, invisible on screen. */
-	.visually-hidden {
-		position: absolute;
-		inline-size: var(--visually-hidden-size);
-		block-size: var(--visually-hidden-size);
-		overflow: hidden;
-		clip-path: var(--visually-hidden-clip);
-		white-space: nowrap;
-	}
-
-	@media (min-width: 48em) {
-		main {
-			padding: var(--space-5);
-		}
-
-		h1 {
-			font-size: var(--font-size-h1-wide);
-		}
+/* Printed, the viewer uses A4 portrait pages (REQ-89-1); its print utilities do the rest. */
+@media print {
+	@page {
+		size: A4 portrait;
+		margin: var(--print-page-margin);
 	}
 }

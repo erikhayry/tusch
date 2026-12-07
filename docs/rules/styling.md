@@ -72,12 +72,15 @@ colours swapped. Placeholder frames use `--chart-*` (the cover `--chart-4`, pane
 `--chart-1`, `--chart-3`, `--chart-5` by index). Print layout uses `print:` utilities; the one
 `@page` rule (A4 portrait, REQ-89-1) is in `app.css`.
 
-## Legacy (until #458)
+## No custom CSS
 
-The components that aren't library compositions yet (#452–#457) keep their scoped `<style>`
-blocks and the old tokens (`--color-*`, `--space-*`, …). Those tokens now point at the theme
-variables, so the old components wear the comic palette too. Don't add new uses: new UI is
-library components and Tailwind utilities. #458 deletes the legacy part of `app.css`.
+- No component has a `<style>` block, and `app.css` holds only the imports, the theme
+  variables, shadcn-svelte's base layer, the plain-element typography (Tailwind `@apply`
+  only) and the one `@page` rule (#458).
+- Layout is Tailwind utilities on library components and plain wrappers. A value Tailwind has
+  no utility for is an arbitrary value in the class (`max-w-[70rem]`), not a new token.
+- The one stylesheet outside that is `comic-document.css`, for the downloaded file
+  ("Dark mode").
 
 ## Feedback
 
@@ -96,14 +99,15 @@ library components and Tailwind utilities. #458 deletes the legacy part of `app.
 ## Focus
 
 Library components draw focus with `focus-visible:ring-*` and `outline-none`. Anything else
-focusable (links, summaries) gets an outline in `--ring` from the base layer of `app.css`.
+focusable (plain links, the raw view's `<pre>`) gets an outline in `--ring` from the base layer
+of `app.css`.
 Every focusable control shows a visible focus indicator (REQ-038).
 
 ## Stylelint
 
 `pnpm run lint` runs stylelint (`stylelint.config.js`, `pnpm run lint:css`) on `src/app.css`
-and the remaining `<style>` blocks. It enforces, for that CSS (Tailwind classes in markup
-aren't checked):
+and `comic-document.css` (and would check any `<style>` block). It enforces, for that CSS
+(Tailwind classes in markup aren't checked):
 
 - no colour literals, length units or percentages other than `100%` outside custom property
   declarations; in `app.css` custom properties live only in `:root`, `.dark` and `@theme`
