@@ -932,3 +932,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-07,444,develop,444,claude-haiku-5-5,24,44,7880,1258675,50836,0.0267,1886,success,https://github.com/erikhayry/tusch/actions/runs/47833020581
 2026-12-07,444,reviewer,444,claude-sonnet-5-5,13,26,3010,631247,44011,0.2693,1359,success,https://github.com/erikhayry/tusch/actions/runs/47839191622
 2026-12-07,,tech-lead,reconcile 446,claude-sonnet-5-5,5,10,1212,204573,38756,0.1876,20,success,https://github.com/erikhayry/tusch/actions/runs/47876940573
+2026-12-07,447,plan,447,claude-opus-5-5,27,26,4392,708663,63467,0.7374,42,success,https://github.com/erikhayry/tusch/actions/runs/47878062264
