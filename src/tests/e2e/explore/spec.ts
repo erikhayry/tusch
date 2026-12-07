@@ -5,11 +5,11 @@ import type { State } from '@antithesishq/bombadil/browser';
 
 // Bombadil's default clicking, typing, scrolling and navigation.
 export { defaultActions } from '@antithesishq/bombadil/browser/defaults';
-// Its default properties, except noHttpErrorCodes, which noErrorPages replaces.
+// Its default properties, except noHttpErrorCodes, which noErrorPages replaces, and
+// noUnhandledPromiseRejections, which noUnhandledRejections replaces.
 export {
 	noConsoleErrors,
 	noUncaughtExceptions,
-	noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults/properties';
 
 // A form action that rejects input answers 400 with the page and the field error
@@ -35,3 +35,22 @@ const fitsWidth = extract(
 
 /** No page scrolls sideways at the robot's 320 px width (REQ-040). */
 export const noHorizontalScroll = always(() => fitsWidth.current);
+
+// The robot's own Reload, Back and Forward leave the page, which can abort SvelteKit's
+// import of a page module mid-flight (#415). SvelteKit owns that import, so the app can't
+// catch it. That one rejection, in the state those actions reach, is the robot's doing.
+const LEAVES_PAGE: readonly unknown[] = ['Reload', 'Back', 'Forward'];
+const ABORTED_IMPORT = 'Failed to fetch dynamically imported module';
+
+const rejections = extract((state: State) => ({
+	leftPage: LEAVES_PAGE.includes(state.lastAction),
+	errors: state.errors.uncaughtExceptions
+		.map((e) => `${e.text} ${e.remote_object?.description ?? ''}`)
+		.filter((text) => text.startsWith('Uncaught (in promise)')),
+}));
+
+/** No unhandled promise rejections, except an import aborted by the robot leaving the page. */
+export const noUnhandledRejections = always(() => {
+	const { leftPage, errors } = rejections.current;
+	return errors.every((text) => leftPage && text.includes(ABORTED_IMPORT));
+});
