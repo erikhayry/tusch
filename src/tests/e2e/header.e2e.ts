@@ -178,7 +178,8 @@ test.describe('form fields at 320 px', { tag: '@REQ-294-6' }, () => {
 			const sizes = await page.evaluate(() =>
 				[
 					...document.querySelectorAll<HTMLElement>(
-						'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]), textarea',
+						// Not Bits UI's aria-hidden input behind a radio group: it is never shown (#456).
+						'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=submit]):not([aria-hidden="true"]), textarea',
 					),
 				].map((el) => ({
 					field: el.outerHTML.slice(0, 60),

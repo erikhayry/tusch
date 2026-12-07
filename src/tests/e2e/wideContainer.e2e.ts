@@ -60,7 +60,7 @@ test.describe('wide container at 2400 px', () => {
 
 	test('the settings form stays 45rem wide', { tag: '@REQ-330-2' }, async ({ page }) => {
 		await gotoHydrated(page, '/settings');
-		expect((await box(page.locator('.settings'))).width).toBe(FORM_CAP);
+		expect((await box(page.getByRole('main').locator(':scope > div'))).width).toBe(FORM_CAP);
 	});
 
 	test(

@@ -4,6 +4,7 @@
 
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
@@ -173,236 +174,261 @@
 </script>
 
 <Section data-testId={createComicFormTestId}>
-	<p class="intro">
+	<p class="text-muted-foreground">
 		{m.createComicIntro()}
-		<span class="intro-more">{m.createComicIntroMore()}</span>
+		<!-- The longer intro line only fits beside the wide layout's heading width. -->
+		<span class="hidden md:inline">{m.createComicIntroMore()}</span>
 	</p>
-	<form class="card" method="post" action={`?/${CREATE_COMIC_ACTION}`} use:enhance={handleSubmit}>
-		<Field.Group>
-			<Field.Field>
-				<Field.Label for="create-comic-url">
-					{m.urlToSource()}
-					<span class="optional">{m.optional()}</span>
-				</Field.Label>
-				<Input
-					id="create-comic-url"
-					type="text"
-					name="url"
-					aria-invalid={fieldErrors.url ? 'true' : undefined}
-					aria-describedby={describedBy(
-						['create-comic-url-hint'],
-						'create-comic-url-error',
-						fieldErrors.url,
-					)}
-					placeholder="https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna"
-				/>
-				<Field.Description id="create-comic-url-hint">{m.createComicUrlHint()}</Field.Description>
-				<Field.Error id="create-comic-url-error" errors={[{ message: fieldErrors.url }]} />
-			</Field.Field>
-			<Field.Separator>{m.createComicOr()}</Field.Separator>
-			<Field.Field>
-				<div class="story-label">
-					<Field.Label for="create-comic-story">
-						{m.yourStory()}
-						<span class="optional">{m.optional()}</span>
-					</Field.Label>
-					<!-- Not a live region: it follows typing, and the field's label is what gets announced. -->
-					<Field.Description
-						id="create-comic-story-count"
-						class={storyOver ? 'text-destructive' : undefined}
-					>
-						{m.createComicStoryCount({
-							count: numbers.format(story.length),
-							max: numbers.format(STORY_MAX_LENGTH),
-						})}
-					</Field.Description>
-				</div>
-				<Textarea
-					id="create-comic-story"
-					name="story"
-					rows={6}
-					bind:value={story}
-					aria-invalid={fieldErrors.story ? 'true' : undefined}
-					aria-describedby={describedBy(
-						['create-comic-story-hint', 'create-comic-story-count'],
-						'create-comic-story-error',
-						fieldErrors.story,
-					)}
-				/>
-				<Field.Description id="create-comic-story-hint">
-					{m.createComicStoryHint()}
-				</Field.Description>
-				<Field.Error id="create-comic-story-error" errors={[{ message: fieldErrors.story }]} />
-			</Field.Field>
-			<Field.Field>
-				<div class="story-label">
-					<Field.Label for="create-comic-instructions">
-						{m.createComicInstructionsLabel()}
-					</Field.Label>
-					<!-- Counts like the story's counter (REQ-372-1); the field's label is what gets announced. -->
-					<Field.Description
-						id="create-comic-instructions-count"
-						class={instructionsOver ? 'text-destructive' : undefined}
-					>
-						{m.createComicStoryCount({
-							count: numbers.format(instructions.length),
-							max: numbers.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
-						})}
-					</Field.Description>
-				</div>
-				<Textarea
-					id="create-comic-instructions"
-					name={COMIC_INSTRUCTIONS_VALUE_KEY}
-					rows={3}
-					bind:value={instructions}
-					oninput={() => (instructionsError = undefined)}
-					aria-invalid={instructionsError ? 'true' : undefined}
-					aria-describedby={describedBy(
-						['create-comic-instructions-count'],
-						'create-comic-instructions-error',
-						instructionsError,
-					)}
-				/>
-				<Field.Error
-					id="create-comic-instructions-error"
-					errors={[{ message: instructionsError }]}
-				/>
-			</Field.Field>
-			<Field.Field>
-				<Field.Label for="create-comic-panel-count">{m.createComicPanelCount()}</Field.Label>
-				<Input
-					id="create-comic-panel-count"
-					type="number"
-					name="panelCount"
-					min={PANEL_COUNT_MIN}
-					max={PANEL_COUNT_MAX}
-					step="1"
-					required
-					value={PANEL_COUNT_DEFAULT}
-					aria-invalid={fieldErrors.panelCount ? 'true' : undefined}
-					aria-describedby={describedBy(
-						['create-comic-panel-count-hint'],
-						'create-comic-panel-count-error',
-						fieldErrors.panelCount,
-					)}
-				/>
-				<Field.Description id="create-comic-panel-count-hint">
-					{m.createComicPanelCountHint()}
-				</Field.Description>
-				<Field.Error
-					id="create-comic-panel-count-error"
-					errors={[{ message: fieldErrors.panelCount }]}
-				/>
-			</Field.Field>
-			<Field.Field>
-				<Field.Label for="create-comic-image-format">{m.imageFormat()}</Field.Label>
-				<NativeSelect.Root
-					id="create-comic-image-format"
-					class="w-full"
-					name={IMAGE_FORMAT_VALUE_KEY}
-					bind:value={imageFormat}
-					aria-invalid={fieldErrors[IMAGE_FORMAT_VALUE_KEY] ? 'true' : undefined}
-					aria-describedby={describedBy(
-						['create-comic-image-format-hint'],
-						'create-comic-image-format-error',
-						fieldErrors[IMAGE_FORMAT_VALUE_KEY],
-					)}
-				>
-					{#each ImageFormatEnum.options as format (format)}
-						<NativeSelect.Option value={format}>
-							{IMAGE_FORMAT_LABELS[format]()}
-						</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
-				<Field.Description id="create-comic-image-format-hint">
-					{m.createComicImageFormatHint()}
-				</Field.Description>
-				<Field.Error
-					id="create-comic-image-format-error"
-					errors={[{ message: fieldErrors[IMAGE_FORMAT_VALUE_KEY] }]}
-				/>
-			</Field.Field>
-			<Field.Set>
-				<Field.Legend>{m.comicStyles()}</Field.Legend>
-				<!-- Choice cards (shadcn-svelte Field + RadioGroup): the whole card selects the style. -->
-				<RadioGroup.Root name="style" required bind:value={style} class="grid grid-cols-3 gap-2">
-					{#each ComicStyleEnum.options as id (id)}
-						<Field.Label for={`style-${id}`} class="w-full flex-col items-stretch overflow-hidden">
-							<!-- Decorative and outside the radio's name, so the name stays the style's name. -->
-							{#if id === ComicStyleEnum.enum.custom}
-								<span class="aspect-4/3 w-full border bg-muted" aria-hidden="true"></span>
-							{:else}
-								<!-- 640 × 480 is the size of every swatch file; the 4:3 ratio reserves the box before it loads. -->
-								<img
-									class="aspect-4/3 h-auto w-full max-w-none object-cover"
-									src={SWATCH_SRC[id]}
-									alt=""
-									width="640"
-									height="480"
-									loading="lazy"
-								/>
-							{/if}
-							<Field.Field orientation="horizontal">
-								<RadioGroup.Item
-									value={id}
-									id={`style-${id}`}
-									aria-labelledby={`style-name-${id}`}
-									aria-describedby={`style-description-${id}`}
-								/>
-								<Field.Content>
-									<Field.Title id={`style-name-${id}`}>{STYLE_COPY[id].name()}</Field.Title>
-									<Field.Description id={`style-description-${id}`}>
-										{STYLE_COPY[id].description()}
-									</Field.Description>
-								</Field.Content>
-							</Field.Field>
+	<!-- overflow-visible: the sticky footer needs a card that isn't a scroll container. -->
+	<Card.Root class="overflow-visible">
+		<Card.Content>
+			<!-- Room below a focused field, so the sticky footer doesn't cover it. -->
+			<form
+				class="[&_:is(input,textarea)]:scroll-mb-24"
+				method="post"
+				action={`?/${CREATE_COMIC_ACTION}`}
+				use:enhance={handleSubmit}
+			>
+				<Field.Group>
+					<Field.Field>
+						<Field.Label for="create-comic-url">
+							{m.urlToSource()}
+							<span class="font-normal text-muted-foreground">{m.optional()}</span>
 						</Field.Label>
-					{/each}
-				</RadioGroup.Root>
-			</Field.Set>
-			<!-- Only while Custom is checked, so a preset comic sends no description (REQ-97-1). -->
-			{#if style === ComicStyleEnum.enum.custom}
-				<Field.Field>
-					<div class="story-label">
-						<Field.Label for="create-comic-custom-style">{m.customStyleLabel()}</Field.Label>
-						<!-- Counts like the story's counter (REQ-307-1); the field's label is what gets announced. -->
-						<Field.Description
-							id="create-comic-custom-style-count"
-							class={customStyleOver ? 'text-destructive' : undefined}
-						>
-							{m.createComicStoryCount({
-								count: numbers.format(customStyle.length),
-								max: numbers.format(CUSTOM_STYLE_MAX_LENGTH),
-							})}
+						<Input
+							id="create-comic-url"
+							type="text"
+							name="url"
+							aria-invalid={fieldErrors.url ? 'true' : undefined}
+							aria-describedby={describedBy(
+								['create-comic-url-hint'],
+								'create-comic-url-error',
+								fieldErrors.url,
+							)}
+							placeholder="https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna"
+						/>
+						<Field.Description id="create-comic-url-hint">
+							{m.createComicUrlHint()}
 						</Field.Description>
-					</div>
-					<Textarea
-						id="create-comic-custom-style"
-						name="customStyle"
-						rows={4}
-						required
-						bind:value={customStyle}
-						oninput={() => (customStyleError = undefined)}
-						aria-invalid={customStyleError ? 'true' : undefined}
-						aria-describedby={customStyleError
-							? 'create-comic-custom-style-count create-comic-custom-style-error'
-							: 'create-comic-custom-style-count'}
-					/>
-					{#if customStyleError}
-						<Field.Error id="create-comic-custom-style-error">{customStyleError}</Field.Error>
+						<Field.Error id="create-comic-url-error" errors={[{ message: fieldErrors.url }]} />
+					</Field.Field>
+					<Field.Separator>{m.createComicOr()}</Field.Separator>
+					<Field.Field>
+						<div class="flex flex-wrap items-baseline justify-between gap-2">
+							<Field.Label for="create-comic-story">
+								{m.yourStory()}
+								<span class="font-normal text-muted-foreground">{m.optional()}</span>
+							</Field.Label>
+							<!-- Not a live region: it follows typing, and the field's label is what gets announced. -->
+							<Field.Description
+								id="create-comic-story-count"
+								class={storyOver ? 'text-destructive' : undefined}
+							>
+								{m.createComicStoryCount({
+									count: numbers.format(story.length),
+									max: numbers.format(STORY_MAX_LENGTH),
+								})}
+							</Field.Description>
+						</div>
+						<Textarea
+							id="create-comic-story"
+							name="story"
+							rows={6}
+							bind:value={story}
+							aria-invalid={fieldErrors.story ? 'true' : undefined}
+							aria-describedby={describedBy(
+								['create-comic-story-hint', 'create-comic-story-count'],
+								'create-comic-story-error',
+								fieldErrors.story,
+							)}
+						/>
+						<Field.Description id="create-comic-story-hint">
+							{m.createComicStoryHint()}
+						</Field.Description>
+						<Field.Error id="create-comic-story-error" errors={[{ message: fieldErrors.story }]} />
+					</Field.Field>
+					<Field.Field>
+						<div class="flex flex-wrap items-baseline justify-between gap-2">
+							<Field.Label for="create-comic-instructions">
+								{m.createComicInstructionsLabel()}
+							</Field.Label>
+							<!-- Counts like the story's counter (REQ-372-1); the field's label is what gets announced. -->
+							<Field.Description
+								id="create-comic-instructions-count"
+								class={instructionsOver ? 'text-destructive' : undefined}
+							>
+								{m.createComicStoryCount({
+									count: numbers.format(instructions.length),
+									max: numbers.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
+								})}
+							</Field.Description>
+						</div>
+						<Textarea
+							id="create-comic-instructions"
+							name={COMIC_INSTRUCTIONS_VALUE_KEY}
+							rows={3}
+							bind:value={instructions}
+							oninput={() => (instructionsError = undefined)}
+							aria-invalid={instructionsError ? 'true' : undefined}
+							aria-describedby={describedBy(
+								['create-comic-instructions-count'],
+								'create-comic-instructions-error',
+								instructionsError,
+							)}
+						/>
+						<Field.Error
+							id="create-comic-instructions-error"
+							errors={[{ message: instructionsError }]}
+						/>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="create-comic-panel-count">{m.createComicPanelCount()}</Field.Label>
+						<Input
+							id="create-comic-panel-count"
+							type="number"
+							name="panelCount"
+							min={PANEL_COUNT_MIN}
+							max={PANEL_COUNT_MAX}
+							step="1"
+							required
+							value={PANEL_COUNT_DEFAULT}
+							aria-invalid={fieldErrors.panelCount ? 'true' : undefined}
+							aria-describedby={describedBy(
+								['create-comic-panel-count-hint'],
+								'create-comic-panel-count-error',
+								fieldErrors.panelCount,
+							)}
+						/>
+						<Field.Description id="create-comic-panel-count-hint">
+							{m.createComicPanelCountHint()}
+						</Field.Description>
+						<Field.Error
+							id="create-comic-panel-count-error"
+							errors={[{ message: fieldErrors.panelCount }]}
+						/>
+					</Field.Field>
+					<Field.Field>
+						<Field.Label for="create-comic-image-format">{m.imageFormat()}</Field.Label>
+						<NativeSelect.Root
+							id="create-comic-image-format"
+							class="w-full"
+							name={IMAGE_FORMAT_VALUE_KEY}
+							bind:value={imageFormat}
+							aria-invalid={fieldErrors[IMAGE_FORMAT_VALUE_KEY] ? 'true' : undefined}
+							aria-describedby={describedBy(
+								['create-comic-image-format-hint'],
+								'create-comic-image-format-error',
+								fieldErrors[IMAGE_FORMAT_VALUE_KEY],
+							)}
+						>
+							{#each ImageFormatEnum.options as format (format)}
+								<NativeSelect.Option value={format}>
+									{IMAGE_FORMAT_LABELS[format]()}
+								</NativeSelect.Option>
+							{/each}
+						</NativeSelect.Root>
+						<Field.Description id="create-comic-image-format-hint">
+							{m.createComicImageFormatHint()}
+						</Field.Description>
+						<Field.Error
+							id="create-comic-image-format-error"
+							errors={[{ message: fieldErrors[IMAGE_FORMAT_VALUE_KEY] }]}
+						/>
+					</Field.Field>
+					<Field.Set>
+						<Field.Legend>{m.comicStyles()}</Field.Legend>
+						<!-- Choice cards (shadcn-svelte Field + RadioGroup): the whole card selects the style. -->
+						<RadioGroup.Root
+							name="style"
+							required
+							bind:value={style}
+							class="grid grid-cols-3 gap-2"
+						>
+							{#each ComicStyleEnum.options as id (id)}
+								<Field.Label
+									for={`style-${id}`}
+									class="w-full flex-col items-stretch overflow-hidden"
+								>
+									<!-- Decorative and outside the radio's name, so the name stays the style's name. -->
+									{#if id === ComicStyleEnum.enum.custom}
+										<span class="aspect-4/3 w-full border bg-muted" aria-hidden="true"></span>
+									{:else}
+										<!-- 640 × 480 is the size of every swatch file; the 4:3 ratio reserves the box before it loads. -->
+										<img
+											class="aspect-4/3 h-auto w-full max-w-none object-cover"
+											src={SWATCH_SRC[id]}
+											alt=""
+											width="640"
+											height="480"
+											loading="lazy"
+										/>
+									{/if}
+									<Field.Field orientation="horizontal">
+										<RadioGroup.Item
+											value={id}
+											id={`style-${id}`}
+											aria-labelledby={`style-name-${id}`}
+											aria-describedby={`style-description-${id}`}
+										/>
+										<Field.Content>
+											<Field.Title id={`style-name-${id}`}>{STYLE_COPY[id].name()}</Field.Title>
+											<Field.Description id={`style-description-${id}`}>
+												{STYLE_COPY[id].description()}
+											</Field.Description>
+										</Field.Content>
+									</Field.Field>
+								</Field.Label>
+							{/each}
+						</RadioGroup.Root>
+					</Field.Set>
+					<!-- Only while Custom is checked, so a preset comic sends no description (REQ-97-1). -->
+					{#if style === ComicStyleEnum.enum.custom}
+						<Field.Field>
+							<div class="flex flex-wrap items-baseline justify-between gap-2">
+								<Field.Label for="create-comic-custom-style">{m.customStyleLabel()}</Field.Label>
+								<!-- Counts like the story's counter (REQ-307-1); the field's label is what gets announced. -->
+								<Field.Description
+									id="create-comic-custom-style-count"
+									class={customStyleOver ? 'text-destructive' : undefined}
+								>
+									{m.createComicStoryCount({
+										count: numbers.format(customStyle.length),
+										max: numbers.format(CUSTOM_STYLE_MAX_LENGTH),
+									})}
+								</Field.Description>
+							</div>
+							<Textarea
+								id="create-comic-custom-style"
+								name="customStyle"
+								rows={4}
+								required
+								bind:value={customStyle}
+								oninput={() => (customStyleError = undefined)}
+								aria-invalid={customStyleError ? 'true' : undefined}
+								aria-describedby={customStyleError
+									? 'create-comic-custom-style-count create-comic-custom-style-error'
+									: 'create-comic-custom-style-count'}
+							/>
+							{#if customStyleError}
+								<Field.Error id="create-comic-custom-style-error">{customStyleError}</Field.Error>
+							{/if}
+						</Field.Field>
 					{/if}
-				</Field.Field>
-			{/if}
-		</Field.Group>
-		<p class="needs-key">
-			<span>{m.createComicNeedsKey()}</span> ·
-			<a href={resolve(localizedHref('/settings'))}>{m.settings()}</a>
-		</p>
-		<div class="actions">
-			<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
-			<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
-		</div>
-	</form>
+				</Field.Group>
+				<p class="mt-6 mb-0 text-sm text-muted-foreground">
+					<span>{m.createComicNeedsKey()}</span> ·
+					<a href={resolve(localizedHref('/settings'))}>{m.settings()}</a>
+				</p>
+				<!-- The footer row stays in reach on a phone: it sticks to the bottom of the viewport. -->
+				<div
+					class="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-4 border-t bg-card py-4 md:static"
+				>
+					<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
+					<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
+				</div>
+			</form>
+		</Card.Content>
+	</Card.Root>
 	<!-- Outside the form: its Cancel button must not submit it. -->
 	<ProgressDialog
 		open={dialog.generation !== undefined}
@@ -414,75 +440,3 @@
 		onCancel={() => dialog.cancel()}
 	/>
 </Section>
-
-<style>
-	.intro {
-		color: var(--color-muted);
-	}
-
-	/* The longer intro line only fits beside the wide layout's heading width (48em and up). */
-	.intro-more {
-		display: none;
-	}
-
-	.card {
-		padding: var(--space-3);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--card-radius);
-		background: var(--color-surface);
-	}
-
-	.optional {
-		font-weight: normal;
-		color: var(--color-muted);
-	}
-
-	/* The counter sits on the label's row, at the right edge of the field. */
-	.story-label {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: var(--space-2);
-	}
-
-	.needs-key {
-		margin-block: var(--space-4) 0;
-		font-size: var(--font-size-small);
-		color: var(--color-muted);
-	}
-
-	/* The footer row stays in reach on a phone: it sticks to the bottom of the viewport. */
-	.actions {
-		position: sticky;
-		inset-block-end: 0;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--space-3);
-		margin-block-start: var(--space-4);
-		padding-block: var(--space-3);
-		border-block-start: var(--border-width) solid var(--color-border);
-		background: var(--color-surface);
-	}
-
-	/* Room below a focused field, so the sticky footer doesn't cover it. */
-	form :global(:is(input, textarea)) {
-		scroll-margin-block-end: var(--form-actions-clearance);
-	}
-
-	@media (min-width: 48em) {
-		.intro-more {
-			display: inline;
-		}
-
-		.actions {
-			position: static;
-		}
-
-		.card {
-			padding: var(--space-4);
-		}
-	}
-</style>
