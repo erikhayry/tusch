@@ -68,18 +68,22 @@ test.describe('character references on the panel image form', () => {
 		},
 	);
 
-	test('lists only characters in the panel dialogue', { tag: '@REQ-100-1' }, async ({ page }) => {
-		const { comicId, b, shared, silentInB, comic } = await createComicWithImageOnFirstPanel(page);
-		expect(silentInB.images).not.toEqual([]);
+	test(
+		'on a panel without an image lists only characters in the panel dialogue',
+		{ tag: '@REQ-100-1' },
+		async ({ page }) => {
+			const { comicId, b, shared, silentInB, comic } = await createComicWithImageOnFirstPanel(page);
+			expect(silentInB.images).not.toEqual([]);
 
-		await gotoPanel(page, comicId, b.id);
+			await gotoPanel(page, comicId, b.id);
 
-		await expect(referenceOptions(page, shared.name).first()).toBeVisible();
-		await expect(referenceOptions(page, silentInB.name)).toHaveCount(0);
-		for (const speaker of speakers(comic, b.id)) {
-			await expect(referenceOptions(page, speaker.name)).not.toHaveCount(0);
-		}
-	});
+			await expect(referenceOptions(page, shared.name).first()).toBeVisible();
+			await expect(referenceOptions(page, silentInB.name)).toHaveCount(0);
+			for (const speaker of speakers(comic, b.id)) {
+				await expect(referenceOptions(page, speaker.name)).not.toHaveCount(0);
+			}
+		},
+	);
 
 	test(
 		"does not offer a panel's own crops on its replace form",
