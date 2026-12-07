@@ -83,7 +83,7 @@ function renderBoxes(panel: z.infer<typeof ExportedPanelSchema>, overlay: boolea
 			? `<ul class="speech">${panel.dialogue
 					.map(
 						({ speaker, text }) =>
-							`<li class="box">${speaker ? `<strong>${escapeHtml(speaker)}</strong>` : ''}${escapeHtml(text)}</li>`,
+							`<li class="box">${speaker ? `<strong>${escapeHtml(speaker)}</strong> ` : ''}${escapeHtml(text)}</li>`,
 					)
 					.join('')}</ul>`
 			: '';
