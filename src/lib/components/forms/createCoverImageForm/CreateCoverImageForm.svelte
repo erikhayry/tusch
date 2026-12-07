@@ -115,9 +115,16 @@
 
 	$effect(() => {
 		if (imageName) {
-			readAssetDataUrl(workflowDeps.assets, imageName).then((url) => {
-				imageUrl = url;
-			});
+			// The preview is only a picture of the cover: a missing file (e.g. the comic was
+			// deleted in another tab) shows none, not an uncaught error.
+			readAssetDataUrl(workflowDeps.assets, imageName).then(
+				(url) => {
+					imageUrl = url;
+				},
+				() => {
+					imageUrl = null;
+				},
+			);
 		}
 	});
 </script>
