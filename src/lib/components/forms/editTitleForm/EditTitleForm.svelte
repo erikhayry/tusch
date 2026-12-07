@@ -60,7 +60,8 @@
 
 <Popover.Root bind:open>
 	<Popover.Trigger class={buttonVariants({ variant: 'outline' })}>{m.editTitle()}</Popover.Trigger>
-	<Popover.Content class="w-80 max-w-[calc(100vw-2rem)]">
+	<!-- Fixed: a floating layer never widens the page at 320 px (REQ-040). -->
+	<Popover.Content class="w-80 max-w-[calc(100vw-2rem)]" strategy="fixed" collisionPadding={8}>
 		<form method="POST" class="grid gap-4" use:enhance={handleSubmit}>
 			<input type="hidden" name="comicId" value={comicId} />
 			<Field.Field data-invalid={error ? true : undefined}>

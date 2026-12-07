@@ -33,7 +33,8 @@
 	<Popover.Trigger class={buttonVariants({ variant: 'ghost', size: 'sm' })}>
 		{editActionLabel}
 	</Popover.Trigger>
-	<Popover.Content>
+	<!-- Fixed: a floating layer never widens the page at 320 px (REQ-040). -->
+	<Popover.Content strategy="fixed" collisionPadding={8}>
 		<form
 			method="POST"
 			action={`?/${EDIT_TEXT_ACTION}`}

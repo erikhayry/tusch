@@ -70,8 +70,9 @@
 						</Dialog.Trigger>
 					{/snippet}
 				</Tooltip.Trigger>
-				<!-- Narrower than a 320 px screen, so a long name wraps instead of scrolling the page (REQ-040). -->
-				<Tooltip.Content class="max-w-[calc(100vw-2rem)]" collisionPadding={8}>
+				<!-- Narrower than a 320 px screen, so a long name wraps, and fixed, so it never widens the page
+				     when its button scrolls out of the panel strip (REQ-040). -->
+				<Tooltip.Content class="max-w-[calc(100vw-2rem)]" collisionPadding={8} strategy="fixed">
 					{label}
 				</Tooltip.Content>
 			</Tooltip.Root>

@@ -81,6 +81,12 @@ test.describe('covers on the landing page', () => {
 			const box = await tooltip.boundingBox();
 			expect(box?.x ?? 0).toBeGreaterThan(0);
 			expect((box?.x ?? 0) + (box?.width ?? 320)).toBeLessThan(320);
+			// Fixed, not absolute: when its button moves past the edge (a panel strip scrolling,
+			// a page change), a fixed layer still can't widen the page (Bombadil, #458).
+			await expect(page.locator('[data-bits-floating-content-wrapper]')).toHaveCSS(
+				'position',
+				'fixed',
+			);
 			expect(
 				await page.evaluate(
 					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,

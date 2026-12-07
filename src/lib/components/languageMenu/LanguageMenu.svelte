@@ -32,7 +32,12 @@
 		<ChevronDownIcon aria-hidden="true" />
 	</DropdownMenu.Trigger>
 	<!-- Not portalled: the open menu stays in the banner landmark (axe `region`). -->
-	<DropdownMenu.Content align="end" portalProps={{ disabled: true }} class="w-auto">
+	<DropdownMenu.Content
+		align="end"
+		portalProps={{ disabled: true }}
+		class="w-auto"
+		strategy="fixed"
+	>
 		<DropdownMenu.RadioGroup
 			aria-label={m.languageNavigation()}
 			value={current?.locale}

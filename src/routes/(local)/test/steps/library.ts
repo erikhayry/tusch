@@ -11,7 +11,7 @@ import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
 import { storedComics } from '../../../../tests/e2e/storage';
 import { CreatePage } from '../../comic/create/test/utils/createPage';
 import { LandingPage } from '../utils/landingPage';
-import { confirmDeletion } from '../../../../tests/e2e/confirm';
+import { confirmDeletion, focusedAlertDialog } from '../../../../tests/e2e/confirm';
 
 const MISSING_IMAGE = '/missing-image.svg';
 
@@ -153,7 +153,8 @@ Then(
 );
 
 When('I choose {string}', async ({ page }, name: string) => {
-	await activate(page, page.getByRole('alertdialog').getByRole('button', { name, exact: true }));
+	const dialog = await focusedAlertDialog(page);
+	await activate(page, dialog.getByRole('button', { name, exact: true }));
 });
 
 Then(
