@@ -218,14 +218,6 @@
 		min-inline-size: 0;
 	}
 
-	/* Each crumb is a 44px target (REQ-323) without making the row taller than one line. */
-	.crumbs :global(.label) {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--control-min-size);
-		margin-block: var(--crumb-tap-offset);
-	}
-
 	/* Prev and Next sit at the two ends of the list. */
 	.strip {
 		display: flex;

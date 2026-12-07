@@ -258,5 +258,7 @@
 	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image.",
 	"rawComicTitle": "Raw comic",
 	"rawComicJson": "Comic JSON",
-	"addPanelInstruction": "What should happen in this panel?"
+	"addPanelInstruction": "What should happen in this panel?",
+	"menu": "Menu",
+	"close": "Close"
 }

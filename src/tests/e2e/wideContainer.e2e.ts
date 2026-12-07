@@ -38,7 +38,7 @@ test.describe('wide container at 2400 px', () => {
 			for (const url of await widePages(page)) {
 				await gotoHydrated(page, url);
 				const main = await box(page.locator('main'));
-				const bar = await box(page.locator('header .bar'));
+				const bar = await box(page.getByRole('banner').locator(':scope > div'));
 				expect(main.width, url).toBe(WIDE_CAP);
 				expect(main.x, url).toBe((2400 - WIDE_CAP) / 2);
 				expect(bar.x, url).toBe(main.x);

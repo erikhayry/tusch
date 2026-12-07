@@ -36,8 +36,7 @@ Given('I chose Swedish', async ({ page }) => {
 	if (!page.url().startsWith('http')) {
 		await gotoHydrated(page, '/');
 	}
-	const header = new HeaderPage(page);
-	await activate(page, header.languageNav().getByRole('link', { name: m.languageSwedish() }));
+	await new HeaderPage(page).chooseLanguage(m.languageSwedish());
 	await expectSwedish(page);
 });
 
@@ -136,26 +135,25 @@ const LANGUAGE_NAMES = {
 	SV: (locale: Locale) => m.languageSwedish({}, { locale }),
 } as const;
 
-function languageLink(page: Page, abbreviation: string, locale: Locale) {
+function languageName(abbreviation: string, locale: Locale) {
 	const name = LANGUAGE_NAMES[abbreviation as keyof typeof LANGUAGE_NAMES];
 	if (!name) {
 		throw new Error(`Unknown language "${abbreviation}"`);
 	}
-	return new HeaderPage(page).bannerLink(name(locale));
+	return name(locale);
 }
 
 Then(
-	'the header shows {string}, {string}, the Create New Comic and Settings icons and the Theme button, in that order on one row',
+	'the header shows {string}, the {string} language menu, the Menu button and the Theme button, in that order on one row',
 	async ({ page }, wordmark: string, abbreviation: string) => {
 		const header = new HeaderPage(page);
 		const items = [
 			header.bannerLink(wordmark),
-			languageLink(page, abbreviation, baseLocale),
-			header.bannerLink(m.createNewComic()),
-			header.bannerLink(m.settings()),
+			header.languageButton(),
+			header.menuButton(),
 			header.banner.getByRole('button', { name: m.theme() }),
 		];
-		await expect(languageLink(page, abbreviation, baseLocale)).toContainText(abbreviation);
+		await expect(header.languageButton()).toContainText(abbreviation);
 
 		const boxes = [];
 		for (const item of items) {
@@ -174,21 +172,25 @@ Then(
 	},
 );
 
-Then(
-	"it doesn't show {string} or the Comics and Settings links",
+Then('the Comics and Settings links are in the menu, not in the header', async ({ page }) => {
+	const header = new HeaderPage(page);
+	await expect(header.mainNav()).toBeHidden();
+	const nav = await header.openMenu();
+	for (const name of [m.comics(), m.settings()]) {
+		await expect(nav.getByRole('link', { name, exact: true })).toBeVisible();
+	}
+	// The open menu's navigation is the only one: the header's own stays hidden.
+	await expect(header.mainNav()).toHaveCount(1);
+	await expect(page.getByRole('dialog').getByRole('navigation')).toHaveCount(1);
+});
+
+When(
+	'I choose {string} from the language menu in the header',
 	async ({ page }, abbreviation: string) => {
-		const header = new HeaderPage(page);
-		await expect(languageLink(page, abbreviation, baseLocale)).toHaveCount(0);
-		await expect(header.mainNav()).toBeHidden();
-		await expect(header.languageNav()).toBeHidden();
+		const locale = await currentLocale(page);
+		await new HeaderPage(page).chooseLanguage(languageName(abbreviation, locale), locale);
 	},
 );
-
-When('I choose {string} in the header', async ({ page }, abbreviation: string) => {
-	const link = languageLink(page, abbreviation, await currentLocale(page));
-	await expect(link).toContainText(abbreviation);
-	await activate(page, link);
-});
 
 Then("the comic's page is in English", async ({ page }) => {
 	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
@@ -196,13 +198,7 @@ Then("the comic's page is in English", async ({ page }) => {
 	expect(new URL(page.url()).pathname.startsWith(`/${SWEDISH}`)).toBe(false);
 });
 
-Then(
-	'the header offers {string} instead of {string}',
-	async ({ page }, offered: string, gone: string) => {
-		const locale = await currentLocale(page);
-		const link = languageLink(page, offered, locale);
-		await expect(link).toBeVisible();
-		await expect(link).toContainText(offered);
-		await expect(languageLink(page, gone, locale)).toHaveCount(0);
-	},
-);
+Then('the language menu shows {string}', async ({ page }, abbreviation: string) => {
+	const locale = await currentLocale(page);
+	await expect(new HeaderPage(page).languageButton(locale)).toContainText(abbreviation);
+});

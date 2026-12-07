@@ -68,75 +68,74 @@ test.describe('wide screens: main navigation', { tag: '@REQ-294-2' }, () => {
 	});
 });
 
-test.describe('wide screens: language links', { tag: '@REQ-294-3' }, () => {
-	test.use({ viewport: WIDE });
+test.describe('every width: the language menu', { tag: '@REQ-294-3' }, () => {
+	for (const viewport of [WIDE, NARROW]) {
+		test(`switches the page between English and Swedish at ${viewport.width} px`, async ({
+			page,
+		}) => {
+			await page.setViewportSize(viewport);
+			const header = new HeaderPage(page);
+			await gotoHydrated(page, PATHS.settings);
+			await expect(header.languageButton()).toContainText('EN');
 
-	test('switch the page between English and Swedish', async ({ page }) => {
+			await header.chooseLanguage(m.languageSwedish());
+
+			await expect(page).toHaveURL(
+				(u) => u.pathname === localizeHref(PATHS.settings, { locale: SWEDISH }),
+			);
+			await expect(header.languageButton(SWEDISH)).toContainText('SV');
+
+			await header.chooseLanguage(m.languageEnglish({}, { locale: SWEDISH }), SWEDISH);
+
+			await expect(page).toHaveURL((u) => u.pathname === PATHS.settings);
+			await expect(header.languageButton(ENGLISH)).toContainText('EN');
+		});
+	}
+
+	test('marks the current language as chosen', async ({ page }) => {
 		const header = new HeaderPage(page);
 		await gotoHydrated(page, PATHS.settings);
-		const english = header.languageNav().getByRole('link', { name: m.languageEnglish() });
-		const swedish = header.languageNav().getByRole('link', { name: m.languageSwedish() });
-		await expect(english).toHaveAttribute('aria-current', 'true');
-		await expect(swedish).not.toHaveAttribute('aria-current');
+		await activate(page, header.languageButton());
 
-		await activate(page, swedish);
-
-		await expect(page).toHaveURL(
-			(u) => u.pathname === localizeHref(PATHS.settings, { locale: SWEDISH }),
+		await expect(header.languageChoice(m.languageEnglish())).toHaveAttribute(
+			'aria-checked',
+			'true',
 		);
-		await expect(header.mainNav(SWEDISH)).toBeVisible();
-		await expect(
-			header.languageNav(SWEDISH).getByRole('link', {
-				name: m.languageSwedish({}, { locale: SWEDISH }),
-			}),
-		).toHaveAttribute('aria-current', 'true');
-
-		await activate(
-			page,
-			header.languageNav(SWEDISH).getByRole('link', {
-				name: m.languageEnglish({}, { locale: SWEDISH }),
-			}),
+		await expect(header.languageChoice(m.languageSwedish())).toHaveAttribute(
+			'aria-checked',
+			'false',
 		);
-
-		await expect(page).toHaveURL((u) => u.pathname === PATHS.settings);
-		await expect(header.mainNav(ENGLISH)).toBeVisible();
-		await expect(english).toHaveAttribute('aria-current', 'true');
 	});
 });
 
-test.describe('narrow screens: icon links', { tag: '@REQ-294-4' }, () => {
+test.describe('narrow screens: the menu', { tag: '@REQ-294-4' }, () => {
 	test.use({ viewport: NARROW });
 
-	test('show the wordmark, the other language and two icon links', async ({ page }) => {
+	test('shows the wordmark, the language menu, the menu button and the Theme button', async ({
+		page,
+	}) => {
 		const header = new HeaderPage(page);
 		await gotoHydrated(page, `/comic/${await createComic(page)}`);
 
 		await expect(header.bannerLink(m.tusch())).toBeVisible();
 		await expect(header.mainNav()).toBeHidden();
-		await expect(header.languageNav()).toBeHidden();
-		const other = header.bannerLink(m.languageSwedish());
-		await expect(other).toBeVisible();
-		await expect(other.locator('abbr')).toHaveText('SV');
-		await expect(other).toHaveAttribute('data-sveltekit-reload');
-		await expect(header.bannerLink(m.languageEnglish())).toHaveCount(0);
-		for (const name of [m.createNewComic(), m.settings()]) {
-			const link = header.bannerLink(name);
-			await expect(link).toBeVisible();
-			await expect(link).toHaveAttribute('aria-label', name);
-			await expect(link.locator('[aria-hidden="true"]')).not.toHaveCount(0);
-		}
+		await expect(header.languageButton()).toBeVisible();
+		await expect(header.menuButton()).toBeVisible();
+		await expect(header.banner.getByRole('button', { name: m.theme() })).toBeVisible();
 	});
 
 	for (const [name, target] of [
+		[m.comics(), PATHS.landing],
 		[m.createNewComic(), PATHS.create],
 		[m.settings(), PATHS.settings],
 	] as const) {
-		test(`${name} is reachable by Tab and leads to its page`, async ({ page }) => {
+		test(`${name} is in the menu and leads to its page`, async ({ page }) => {
 			const header = new HeaderPage(page);
 			await gotoHydrated(page, `/comic/${await createComic(page)}`);
-			const link = header.bannerLink(name);
+			const nav = await header.openMenu();
+			const link = nav.getByRole('link', { name, exact: true });
 
-			await tabTo(page, link, 10);
+			await tabTo(page, link, 5);
 			await page.keyboard.press('Enter');
 
 			await expect(page).toHaveURL((u) => u.pathname === target);

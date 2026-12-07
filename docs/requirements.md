@@ -758,14 +758,14 @@ area at a time. Owned by the tech lead.
 ### REQ-294-2 The header has main navigation on wide screens
 
 - Status: active
-- Statement: at 48em and wider the header has a navigation landmark with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
+- Statement: at 48em and wider the header has a navigation landmark (shadcn-svelte `Navigation Menu`, #453) with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
 - Why: the main places are one activation away from every view, and the current place is announced (#294).
 - Proven by: tagged tests
 
-### REQ-294-3 The header switches language on wide screens
+### REQ-294-3 The header switches language at every width
 
 - Status: active
-- Statement: at 48em and wider the header has a language navigation landmark with EN and SV links (accessible names "English" and "Swedish"). Activating one shows the same page in that language, and the link for the current language has `aria-current="true"`.
+- Statement: at every width the header has a language menu (shadcn-svelte `Dropdown Menu`, #453): a button showing the current language's abbreviation (EN or SV), named "Language", that opens radio choices "EN English" and "SV Swedish" with the current one checked. Choosing one shows the same page in that language.
 - Why: the language was reachable only by editing the URL (#294).
 - Proven by: tagged tests
 
@@ -977,7 +977,7 @@ area at a time. Owned by the tech lead.
 ### REQ-311-1 The nested comic views show a breadcrumb in the header
 
 - Status: active
-- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics / <title>", the panel page "Comics / <title> / Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold plain text, not a link, with `aria-current="page"`. The "/" separators are `aria-hidden`.
+- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics › <title>", the panel page "Comics › <title> › Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold text with `aria-current="page"` and no href (shadcn-svelte's `BreadcrumbPage`, a disabled link, #453). The chevron separators are `aria-hidden`.
 - Why: users see where they are and can go up a level (#311).
 - Proven by: tagged tests
 

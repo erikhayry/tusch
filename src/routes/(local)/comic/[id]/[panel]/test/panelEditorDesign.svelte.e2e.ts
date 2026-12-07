@@ -84,7 +84,8 @@ test.describe('breadcrumb', () => {
 
 			const nav = page.getByRole('navigation', { name: m.breadcrumb(), exact: true });
 			await expect(nav).toBeVisible();
-			await expect(nav.getByRole('link')).toHaveText([m.comics(), comic.title]);
+			// The current crumb is shadcn-svelte's BreadcrumbPage, a disabled link with no href (#453).
+			await expect(nav.locator('a[href]')).toHaveText([m.comics(), comic.title]);
 			await expect(nav.getByRole('link', { name: m.comics(), exact: true })).toHaveAttribute(
 				'href',
 				'/',
