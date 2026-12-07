@@ -152,7 +152,7 @@
 						<!-- A ring, not a thicker border, marks the current card, so every thumbnail keeps
 						     its size. -->
 						<a
-							class="flex w-32 flex-none flex-col gap-1 rounded-md border p-1 text-sm aria-[current=page]:border-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-foreground"
+							class="flex w-32 flex-none flex-col gap-1 rounded-md border p-1 text-sm text-foreground no-underline aria-[current=page]:border-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-foreground"
 							href={panelHref(panel.id)}
 							aria-current={index === current.index ? 'page' : undefined}
 						>
