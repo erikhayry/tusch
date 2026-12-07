@@ -50,7 +50,7 @@ async function settle(page: Page) {
  */
 function volatile(page: Page, name: ViewName): Locator[] {
 	const timer = generatingDialog(page).getByRole('timer');
-	return name === 'raw' ? [timer, page.getByRole('textbox')] : [timer];
+	return name === 'raw' ? [timer, page.getByRole('region', { name: m.rawComicJson() })] : [timer];
 }
 
 async function snapshot(openView: OpenView, name: ViewName, file: string = name) {
