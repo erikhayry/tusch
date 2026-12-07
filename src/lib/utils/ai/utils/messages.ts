@@ -80,6 +80,11 @@ function buildComicInstructions(comicInstructions: string): string[] {
 	return comicInstructions ? [`COMIC INSTRUCTIONS: ${comicInstructions}`] : [];
 }
 
+/** The new panel's own instruction from the popup, last; nothing when left empty (REQ-445-3). */
+function buildPanelInstruction(instruction: string): string[] {
+	return instruction.trim() ? [`USER INSTRUCTION: ${instruction}`] : [];
+}
+
 /**
  * A preset's rules, or the user's own description (REQ-97-3). The description replaces the
  * preset rules, so the model isn't given two styles to choose between.
@@ -254,6 +259,7 @@ export function buildPanelMessages(
 	panels: PanelPrompt[],
 	globalInstructions = '',
 	comicInstructions = '',
+	instruction = '',
 ): string[] {
 	return [
 		PANEL.WHAT,
@@ -262,6 +268,7 @@ export function buildPanelMessages(
 		...PANEL.HOWS,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
+		...buildPanelInstruction(instruction),
 	];
 }
 

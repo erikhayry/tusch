@@ -38,7 +38,14 @@
 
 	// The image is large, so it's read from OPFS here, not carried in the form values.
 	const prepareSubmit: SubmitFunction<FixCharacterCropResult> = async (input) => {
-		input.formData.append('image', await readAssetDataUrl(workflowDeps.assets, imageAssetId));
+		try {
+			input.formData.append('image', await readAssetDataUrl(workflowDeps.assets, imageAssetId));
+		} catch {
+			// The image was deleted after this form was drawn. Cancel rather than throw:
+			// a rejection here is an uncaught error on the page.
+			input.cancel();
+			return;
+		}
 		return handleSubmit(input);
 	};
 </script>

@@ -78,6 +78,10 @@ click and type through the mocked app for 2 minutes at 320 px wide, starting at
 state it reaches it checks `src/tests/e2e/explore/spec.ts`: no console errors, no
 error page (a form rejecting input with 400 is expected), no uncaught exceptions
 or unhandled rejections, and no sideways scrolling.
+The one rejection it lets through is a failed import of the app's own
+`/_app/immutable/` module (#415): the robot left the page mid-import, and SvelteKit
+owns that import, so the app can't catch it. One server serves one build, so under
+test that file can't really be missing.
 
 - It runs in its own Playwright project, `explore`, after all the others and
   after the web-vitals audit, so the two don't compete for the CPU. In CI each runs

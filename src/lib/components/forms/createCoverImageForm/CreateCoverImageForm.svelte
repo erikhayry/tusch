@@ -119,9 +119,15 @@
 
 	$effect(() => {
 		if (imageName) {
-			readAssetDataUrl(workflowDeps.assets, imageName).then((url) => {
-				imageUrl = url;
-			});
+			// The preview is only a picture of the image: a missing file shows none, not an error.
+			readAssetDataUrl(workflowDeps.assets, imageName).then(
+				(url) => {
+					imageUrl = url;
+				},
+				() => {
+					imageUrl = null;
+				},
+			);
 		}
 	});
 </script>

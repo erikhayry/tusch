@@ -257,5 +257,6 @@
 	"attachedPhotoAlt": "Bifogat foto",
 	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild.",
 	"rawComicTitle": "Rå serie",
-	"rawComicJson": "Seriens JSON"
+	"rawComicJson": "Seriens JSON",
+	"addPanelInstruction": "Vad ska hända i den här panelen?"
 }
