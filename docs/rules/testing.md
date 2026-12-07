@@ -129,6 +129,12 @@ has it (REQ-423). The mock imports the rule's text from `utils/ai/utils/messages
 The response markers are read per request, never from shared state, since tests
 run in parallel against one server.
 
+A panel image request whose `USER INSTRUCTION` is not empty gets a changed
+description for the comic's first character: the instruction is put in its hair
+and top-of-outfit fields (REQ-412-2). The image's other characters, and every
+request with no instruction, keep their descriptions, so a test can change a
+character's look on a created comic and see it carried into the next panel.
+
 ## Build for real usage
 
 - Features and tests must work for what users actually do: comics they create,

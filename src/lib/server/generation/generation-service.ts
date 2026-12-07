@@ -311,13 +311,14 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			comicInstructions,
 			includeImage,
 			imageUrl,
-			referenceImages,
+			characterReferences,
 			imageFormat = ImageFormatEnum.enum.both,
 			existingImage,
 		}: CreatePanelImageValues): Promise<CreatePanelImageResult> {
 			const prompt = buildPanelImageMessages({
 				panel,
 				characters,
+				characterReferences,
 				instructions,
 				globalInstructions,
 				style,
@@ -333,11 +334,19 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					size: VARIANT_SIZE[variant],
 					imageUrls: [
 						...(includeImage && imageUrl ? [imageUrl] : []),
-						...referenceImages,
+						...characterReferences.map(({ image }) => image),
 						...(reference ? [reference] : []),
 					],
 				}),
 			);
+
+			// Without an instruction nothing can change a look, so the descriptions are left alone (REQ-412-4).
+			const characterLooks =
+				instructions.trim() === ''
+					? []
+					: primary.image.characters.flatMap(({ id, description }) =>
+							description ? [{ id, description }] : [],
+						);
 
 			return interpret(() =>
 				CreatePanelImageResultSchema.parse({
@@ -345,6 +354,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					panelId: panel.id,
 					image: { alt: primary.image.alt, ...variants },
 					failedVariant,
+					characterLooks,
 					output: primary.output,
 				}),
 			);

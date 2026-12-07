@@ -7,9 +7,10 @@
 	import { commitCreatedPanelImageVariant } from '#lib/features/panels/client/workflows/commit-created-panel-image-variant.ts';
 	import { commitGeneratedPanelImage } from '#lib/features/panels/client/workflows/commit-generated-panel-image.ts';
 	import {
+		CHARACTER_REFERENCES_KEY,
 		CREATE_PANEL_IMAGE_ACTION,
 		EXISTING_IMAGE_VALUE_KEY,
-		REFERENCE_IMAGES_KEY,
+		type CharacterReference,
 		type CreatePanelImageResult,
 	} from '#lib/features/panels/contracts/createPanelImage.ts';
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
@@ -117,17 +118,23 @@
 	 */
 	const prepareSubmit: SubmitFunction<CreatePanelImageResult> = async (input) => {
 		try {
+			// One entry per chosen character, so the prompt can say whose look each crop shows (REQ-412-1).
+			const references: CharacterReference[] = [];
 			for (const group of characterReferences) {
 				const name = referenceFieldName(group.characterId);
 				const chosenId = input.formData.get(name);
 				input.formData.delete(name);
 				const chosen = group.options.find(({ imageId }) => imageId === chosenId);
 				if (chosen) {
-					input.formData.append(
-						REFERENCE_IMAGES_KEY,
-						await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
-					);
+					references.push({
+						characterId: group.characterId,
+						characterName: group.characterName,
+						image: await readAssetDataUrl(workflowDeps.assets, chosen.full.src),
+					});
 				}
+			}
+			if (references.length > 0) {
+				input.formData.append(CHARACTER_REFERENCES_KEY, JSON.stringify(references));
 			}
 			if (baseImage) {
 				input.formData.append(

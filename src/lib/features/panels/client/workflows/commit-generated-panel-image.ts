@@ -25,7 +25,12 @@ export interface PanelImageWorkflowDeps extends AssetWorkflowDeps, CharacterCrop
  */
 export function commitGeneratedPanelImage(
 	deps: PanelImageWorkflowDeps,
-	{ comicId, panelId, image }: Pick<CreatePanelImageResult, 'comicId' | 'panelId' | 'image'>,
+	{
+		comicId,
+		panelId,
+		image,
+		characterLooks,
+	}: Pick<CreatePanelImageResult, 'comicId' | 'panelId' | 'image' | 'characterLooks'>,
 ): Promise<WorkflowResult> {
 	return runAssetWorkflow(deps, async (stage) => {
 		if (!getPanel(deps.store.comics, comicId, panelId)) {
@@ -70,6 +75,7 @@ export function commitGeneratedPanelImage(
 		);
 
 		const panelImage: ResponsivePanelImage = { ...stored, alt: image.alt };
-		return () => deps.commands.commitPanelImage(comicId, panelId, panelImage, characterImages);
+		return () =>
+			deps.commands.commitPanelImage(comicId, panelId, panelImage, characterImages, characterLooks);
 	});
 }
