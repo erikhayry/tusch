@@ -28,9 +28,11 @@ export const CharacterReferenceGroupSchema = z.object({
 export type CharacterReferenceGroup = z.infer<typeof CharacterReferenceGroupSchema>;
 
 /**
- * Characters that speak in the panel and have a stored crop from a different
- * panel, with those crops as options. Crops of the panel itself are left out:
- * they would be replaced by the image being generated.
+ * Characters that speak in the panel or appear in its current image, and have a
+ * stored crop from a different panel, with those crops as options. A silent
+ * character in the image is offered too: the user may need its look to stay
+ * consistent. Crops of the panel itself are left out: they would be replaced by
+ * the image being generated.
  */
 export function getCharacterReferenceGroups(
 	comics: readonly Comic[],
@@ -44,8 +46,11 @@ export function getCharacterReferenceGroups(
 	}
 
 	const speakerIds = new Set(panel.dialogue.map(({ characterId }) => characterId));
+	const imageCharacterIds = new Set(
+		primaryVariant(panel.image)?.asset.characters?.map(({ id }) => id),
+	);
 	return comic.characters
-		.filter(({ id }) => speakerIds.has(id))
+		.filter(({ id }) => speakerIds.has(id) || imageCharacterIds.has(id))
 		.map((character) => ({
 			characterId: character.id,
 			characterName: character.name,
