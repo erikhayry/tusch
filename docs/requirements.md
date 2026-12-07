@@ -769,13 +769,6 @@ area at a time. Owned by the tech lead.
 - Why: the language was reachable only by editing the URL (#294).
 - Proven by: tagged tests
 
-### REQ-294-4 The header shows icon links on narrow screens
-
-- Status: active
-- Statement: below 48em the header shows only the wordmark, a "Create New Comic" icon link, a "Settings" icon link and the "Theme" icon button; the navigation and language links are hidden. The icons are hidden from assistive technology and the links are named by `aria-label`. Both links and the button can be reached with Tab; the links lead to `/comic/create` and `/settings`.
-- Why: a full navigation doesn't fit at 320 px, but the two main actions must stay reachable (#294).
-- Proven by: tagged tests
-
 ### REQ-294-5 Fonts load from the app's own origin
 
 - Status: active
