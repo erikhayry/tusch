@@ -36,21 +36,20 @@ const fitsWidth = extract(
 /** No page scrolls sideways at the robot's 320 px width (REQ-040). */
 export const noHorizontalScroll = always(() => fitsWidth.current);
 
-// The robot's own Reload, Back and Forward leave the page, which can abort SvelteKit's
-// import of a page module mid-flight (#415). SvelteKit owns that import, so the app can't
-// catch it. That one rejection, in the state those actions reach, is the robot's doing.
-const LEAVES_PAGE: readonly unknown[] = ['Reload', 'Back', 'Forward'];
-const ABORTED_IMPORT = 'Failed to fetch dynamically imported module';
+// The robot leaves pages fast (a link, a language switch, Reload, Back), which can abort
+// SvelteKit's import of one of the app's own modules mid-flight (#415). SvelteKit owns that
+// import, so the app can't catch it. One preview server serves one build here, so a failed
+// import of an `/_app/immutable/` file can't be a missing file: it is always such an abort.
+const ABORTED_APP_IMPORT =
+	/^Uncaught \(in promise\) TypeError: Failed to fetch dynamically imported module: \S+\/_app\/immutable\//;
 
-const rejections = extract((state: State) => ({
-	leftPage: LEAVES_PAGE.includes(state.lastAction),
-	errors: state.errors.uncaughtExceptions
+const rejections = extract((state: State) =>
+	state.errors.uncaughtExceptions
 		.map((e) => `${e.text} ${e.remote_object?.description ?? ''}`)
 		.filter((text) => text.startsWith('Uncaught (in promise)')),
-}));
+);
 
-/** No unhandled promise rejections, except an import aborted by the robot leaving the page. */
-export const noUnhandledRejections = always(() => {
-	const { leftPage, errors } = rejections.current;
-	return errors.every((text) => leftPage && text.includes(ABORTED_IMPORT));
-});
+/** No unhandled promise rejections, except the app's own import aborted by leaving the page. */
+export const noUnhandledRejections = always(() =>
+	rejections.current.every((text) => ABORTED_APP_IMPORT.test(text)),
+);
