@@ -181,8 +181,8 @@ character's look on a created comic and see it carried into the next panel.
   scan.
 - A check over every view imports `test` from `views.ts` and calls
   `openView(name)`, which returns the view's page. Views of a comic share one
-  comic per worker, made through the UI the first time a test needs it, so the
-  check must only read it; a test that changes a comic makes its own
+  comic per worker, made through the UI the first time a test needs it (that test
+  gets the making's time on top of its own), so the check must only read it; a test that changes a comic makes its own
   (`createCompleteComic`). Narrow views open at phone width, and a check that
   doesn't run `VIEW_ACTIONS` loops over `PLAIN_VIEWS`.
 - Pages render through `Page.svelte`, which sets the document title and the
