@@ -71,9 +71,10 @@ The reader (`/comic/[id]/view`) follows the scheme like every page (REQ-044). Ca
 speech bubbles take their look from the comic's style: colour, corners, border, italic, capitals
 and weight, one table in `components/panelBoxes/boxLooks.ts` (REQ-482-1). The reader turns it into
 Tailwind classes and the downloaded file into inline CSS from the same table, so the two match. The
-colours are theme tokens only (`secondary`, `card`, `muted`, `accent`, and the title box's colours
-swapped for `ink`). The title box is the caption's colours swapped in every style. Placeholder frames use `--chart-*` (the cover `--chart-4`, panels
-`--chart-1`, `--chart-3`, `--chart-5` by index). Print layout uses `print:` utilities; the one
+colours are theme tokens only (`secondary`, `card`, `muted`, `accent`, and `ink` for Noir's dark
+box). The title box is the caption's colours swapped in every style (REQ-283-5). Placeholder
+frames use `--chart-*` (the cover `--chart-4`, panels `--chart-1`, `--chart-3`, `--chart-5` by
+index). Print layout uses `print:` utilities; the one
 `@page` rule (A4 portrait, REQ-89-1) is in `app.css`.
 
 ## No custom CSS

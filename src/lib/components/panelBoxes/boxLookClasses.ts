@@ -1,4 +1,4 @@
-import type { BoxLook } from './boxLooks.ts';
+import type { BoxColour, BoxLook } from './boxLooks.ts';
 
 // Tailwind classes for a box look (REQ-482-1). Each token's classes are written out in full
 // here, so Tailwind finds them in this file.
@@ -15,6 +15,21 @@ const COLOURS = {
 } as const;
 const SHAPES = { square: 'rounded-none', rounded: 'rounded-2xl', oval: 'rounded-full' } as const;
 const BORDERS = { none: 'border-0', thin: 'border', thick: 'border-3' } as const;
+
+// The title box takes the caption's colours swapped (REQ-283-5), so its contrast is the
+// caption's, reversed. Written out in full for Tailwind, as above.
+const TITLE_COLOURS: Record<BoxColour, string> = {
+	secondary: 'bg-secondary-foreground text-secondary',
+	card: 'bg-card-foreground text-card',
+	muted: 'bg-foreground text-muted',
+	accent: 'bg-accent-foreground text-accent',
+	ink: 'bg-secondary text-secondary-foreground',
+};
+
+/** The colour classes of the title box over a comic whose captions have this colour. */
+export function titleColourClasses(captionColour: BoxColour): string {
+	return TITLE_COLOURS[captionColour];
+}
 
 /** The full class string for one box, from its look. */
 export function boxLookClasses(look: BoxLook): string {
