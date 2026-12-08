@@ -20,9 +20,12 @@ test.skip(
 async function settle(page: Page) {
 	// Lazy images only start loading once scrolled near the viewport, and a
 	// full-page screenshot doesn't scroll, so reveal each one first.
-	await page.evaluate(() => {
+	await page.evaluate(async () => {
 		for (const image of document.images) {
 			image.scrollIntoView();
+			// Wait a frame per image: a lazy image scrolled past within one frame never starts loading,
+			// and its load event then never fires.
+			await new Promise((frame) => requestAnimationFrame(() => frame(null)));
 		}
 		window.scrollTo(0, 0);
 	});
