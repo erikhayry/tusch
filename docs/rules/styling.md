@@ -67,9 +67,12 @@ brace-less `if`s). Otherwise leave generated files as they are; a library update
 
 ## Reader
 
-The reader (`/comic/[id]/view`) follows the scheme like every page (REQ-044). Captions are
-yellow `Card`s (`secondary`), speech bubbles rounded `Card`s, and the title box the caption's
-colours swapped. Placeholder frames use `--chart-*` (the cover `--chart-4`, panels
+The reader (`/comic/[id]/view`) follows the scheme like every page (REQ-044). Captions and
+speech bubbles take their look from the comic's style: colour, corners, border, italic, capitals
+and weight, one table in `components/panelBoxes/boxLooks.ts` (REQ-482-1). The reader turns it into
+Tailwind classes and the downloaded file into inline CSS from the same table, so the two match. The
+colours are theme tokens only (`secondary`, `card`, `muted`, `accent`, and the title box's colours
+swapped for `ink`). The title box is the caption's colours swapped in every style. Placeholder frames use `--chart-*` (the cover `--chart-4`, panels
 `--chart-1`, `--chart-3`, `--chart-5` by index). Print layout uses `print:` utilities; the one
 `@page` rule (A4 portrait, REQ-89-1) is in `app.css`.
 
