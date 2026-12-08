@@ -41,6 +41,7 @@
 	"globalInstructionsSaved": "Globala instruktioner sparade",
 	"globalInstructionsHint": "Högst 1000 tecken.",
 	"urlToSource": "Källans URL",
+	"sourceUrlPlaceholder": "https://example.com/artikel",
 	"comicStyles": "Seriestil",
 	"createComicSourceHint": "Ange en URL, en berättelse eller båda. En berättelse är 20–10 000 tecken.",
 	"yourStory": "Din berättelse",

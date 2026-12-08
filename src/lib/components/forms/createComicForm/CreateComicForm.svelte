@@ -205,7 +205,7 @@
 								'create-comic-url-error',
 								fieldErrors.url,
 							)}
-							placeholder="https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna"
+							placeholder={m.sourceUrlPlaceholder()}
 						/>
 						<Field.Description id="create-comic-url-hint">
 							{m.createComicUrlHint()}
