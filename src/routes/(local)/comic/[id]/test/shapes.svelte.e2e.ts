@@ -5,7 +5,7 @@ import {
 	createCompleteComic,
 } from '../../../../../tests/e2e/createdComic';
 import { deleteCover } from '../../../../../tests/e2e/cover';
-import { characterPanelEntries, ComicPage } from './utils/comicPage';
+import { characterSection, ComicPage } from './utils/comicPage';
 
 /** The main shapes of a comic a user makes, as the seeded examples had them (REQ-010). */
 
@@ -44,10 +44,19 @@ test(
 			);
 			expect(panels.length).toBeGreaterThan(0);
 
-			const entries = characterPanelEntries(page, character.name);
+			// One thumbnail per panel, named after the panel it comes from (#472).
+			const entries = characterSection(page, character.name)
+				.getByRole('list', { name: m.characterPanels({ name: character.name }) })
+				.getByRole('listitem');
 			await expect(entries).toHaveCount(panels.length);
 			for (const panel of panels) {
-				await expect(entries.filter({ hasText: panel.editorialTitle })).toHaveCount(1);
+				const number = comic.panels.indexOf(panel) + 1;
+				const title = panel.editorialTitle;
+				await expect(
+					entries.getByLabel(m.characterHeadAlt({ name: character.name, number, title }), {
+						exact: true,
+					}),
+				).toHaveCount(1);
 			}
 		}
 	},

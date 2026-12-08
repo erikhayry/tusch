@@ -273,7 +273,7 @@ area at a time. Owned by the tech lead.
 ### REQ-219-1 A character crop can be fixed with AI
 
 - Status: active
-- Statement: on the comic page, every head crop in a character's gallery whose panel has an image offers a "Fix crop" button inside its expanded `<details>`. Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The gallery still shows one crop for the panel, and the panel page shows the fixed head next to that character's dialogue.
+- Statement: on the comic page, every head crop in a character's gallery whose panel has an image offers a "Fix crop" button in the dialog the head crop opens (#472). Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The gallery still shows one crop for the panel, and the panel page shows the fixed head next to that character's dialogue.
 - Why: a crop is sometimes off (for example only part of the face), and the user shouldn't have to regenerate the panel image to correct it.
 - Proven by: tagged tests
 

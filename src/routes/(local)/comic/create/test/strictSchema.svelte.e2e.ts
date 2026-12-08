@@ -60,10 +60,12 @@ test.describe('text requests use a schema strict mode accepts', () => {
 			const params = { name, number: 1, title: panels[0].editorialTitle };
 			await activate(page, section.getByLabel(m.characterHeadAlt(params), { exact: true }));
 
-			await activate(page, section.getByRole('button', { name: m.fixCharacterCrop(params) }));
+			// The fix and undo actions are in the dialog the head crop opens (#472).
+			const dialog = page.getByRole('dialog');
+			await activate(page, dialog.getByRole('button', { name: m.fixCharacterCrop(params) }));
 
 			await expect(
-				section.getByRole('button', { name: m.undoCharacterCropFix(params) }),
+				dialog.getByRole('button', { name: m.undoCharacterCropFix(params) }),
 			).toBeVisible();
 		},
 	);

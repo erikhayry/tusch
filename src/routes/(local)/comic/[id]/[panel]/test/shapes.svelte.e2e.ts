@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
-import { characterPanelEntries } from '../../test/utils/comicPage';
+import { characterTile } from '../../test/utils/comicPage';
 import { PanelPage } from './utils/panelPage';
 
 const captions = (page: Page) =>
@@ -47,9 +47,7 @@ test(
 		);
 
 		await gotoHydrated(page, `/comic/${comic.id}`);
-		const entry = characterPanelEntries(page, character.name).filter({
-			hasText: panel.editorialTitle,
-		});
+		const entry = characterTile(page, character.name, 1);
 		await expect(entry).toBeVisible();
 		// The stored crop is shown in the character's gallery, so no preview is offered.
 		await expect(
