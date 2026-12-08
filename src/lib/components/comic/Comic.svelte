@@ -146,7 +146,10 @@
 				<Card.Content>
 					<Section>
 						<Heading id="characters" class="mt-0">{m.characters()}</Heading>
-						<ul aria-labelledby="characters">
+						<ul
+							aria-labelledby="characters"
+							class="m-0 grid list-none gap-3 p-0 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+						>
 							<!-- Keyed by id: the store copies the character on every update, and an object key would remount the gallery and close its open crops. -->
 							{#each comic.characters as character (character.id)}
 								<li><Character {character} comicId={comic.id} /></li>

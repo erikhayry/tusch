@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { EXAMPLE_KEPT as EXAMPLE, seedComics } from '../../../../../tests/e2e/examples';
 import { activate } from '../../../../../tests/e2e/keyboard';
-import { characterPanelEntries, ComicPage } from './utils/comicPage';
+import { characterTile, ComicPage } from './utils/comicPage';
 
 /**
  * REQ-014's crop preview needs a panel image that places a character with no stored crop
@@ -23,10 +23,10 @@ test(
 			);
 			expect(panels.length).toBeGreaterThan(0);
 
-			const entries = characterPanelEntries(page, character.name);
 			for (const panel of panels) {
-				const entry = entries.filter({ hasText: panel.editorialTitle });
 				const number = EXAMPLE.panels.indexOf(panel) + 1;
+				const entry = characterTile(page, character.name, number);
+				await expect(entry.getByText(m.characterCropMissing())).toBeVisible();
 				await activate(
 					page,
 					entry.getByRole('button', {

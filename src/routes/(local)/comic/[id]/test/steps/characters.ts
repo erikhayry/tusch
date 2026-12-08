@@ -1,0 +1,159 @@
+import { m } from '#lib/paraglide/messages.js';
+import type { Comic } from '#lib/types/index.ts';
+import { expect } from '@playwright/test';
+import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
+import { generatePanelImage, storedComic } from '../../../../../../tests/e2e/createdComic';
+import { EXAMPLE_KEPT, seedComics } from '../../../../../../tests/e2e/examples';
+import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { activate } from '../../../../../../tests/e2e/keyboard';
+import { characterSection, characterTile, cropDialog } from '../utils/comicPage';
+
+const firstCharacter = (comic: Comic) => {
+	const [character] = comic.characters;
+	if (!character) {
+		throw new Error(`comic ${comic.id} has no characters`);
+	}
+	return character;
+};
+
+const thumbnail = (comic: Comic, name: string, number: number) =>
+	m.characterHeadAlt({ name, number, title: comic.panels[number - 1]?.editorialTitle ?? '' });
+
+Given('its first two panels have an image', async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	for (const panel of comic.panels.slice(0, 2)) {
+		await generatePanelImage(page, comic.id, panel.id);
+	}
+	ctx.comic = await storedComic(page, comic.id);
+});
+
+// An example stored by an earlier visit: its panel images place the characters, but the
+// crops were never stored (only a panel image made in the app stores them, REQ-014).
+Given(
+	'my browser stores an example comic from an earlier visit whose crops were never made',
+	async ({ page, ctx }) => {
+		await seedComics(page, [EXAMPLE_KEPT]);
+		ctx.comic = EXAMPLE_KEPT;
+	},
+);
+
+async function openComicPage(page: import('@playwright/test').Page, comic: Comic) {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await gotoHydrated(page, `/comic/${comic.id}`);
+}
+
+When('I open the comic page at 1280 px', async ({ page, ctx }) => {
+	await openComicPage(page, comicFrom(ctx));
+});
+
+When(
+	"I open the comic page at 1280 px and activate the first character's thumbnail for panel 1",
+	async ({ page, ctx }) => {
+		const comic = comicFrom(ctx);
+		await openComicPage(page, comic);
+		const { name } = firstCharacter(comic);
+		await activate(page, page.getByLabel(thumbnail(comic, name, 1), { exact: true }));
+	},
+);
+
+Then(
+	'each character is a card with its name, {string} and one thumbnail for each of those panels',
+	async ({ page, ctx }, appears: string) => {
+		const comic = comicFrom(ctx);
+		expect(appears).toBe(m.appearsIn({ count: 2 }));
+		for (const { name } of comic.characters) {
+			const card = characterSection(page, name);
+			await expect(card.locator('[data-slot="card"]')).toHaveCount(1);
+			await expect(card.getByRole('heading', { name, exact: true })).toBeVisible();
+			await expect(card.getByText(appears, { exact: true })).toBeVisible();
+			for (const number of [1, 2]) {
+				await expect(
+					card.getByLabel(thumbnail(comic, name, number), { exact: true }),
+				).toBeVisible();
+			}
+		}
+	},
+);
+
+Then(
+	'every thumbnail is the same small square, with its panel number under it',
+	async ({ page, ctx }) => {
+		const comic = comicFrom(ctx);
+		const sizes = new Set<string>();
+		for (const { name } of comic.characters) {
+			for (const number of [1, 2]) {
+				const tile = characterTile(page, name, number);
+				const control = tile.getByLabel(thumbnail(comic, name, number), { exact: true });
+				const box = await control.boundingBox();
+				const label = await tile.getByText(String(number), { exact: true }).boundingBox();
+				expect(box && label).toBeTruthy();
+				if (box && label) {
+					sizes.add(`${Math.round(box.width)}x${Math.round(box.height)}`);
+					expect(Math.round(box.width)).toBe(Math.round(box.height));
+					expect(box.width).toBeLessThanOrEqual(80);
+					expect(label.y).toBeGreaterThanOrEqual(box.y + box.height);
+				}
+			}
+		}
+		expect([...sizes]).toHaveLength(1);
+	},
+);
+
+Then(
+	'a dialog shows the panel image with the crop marked, the full-body crop, a link to panel 1 and a "Fix crop" button',
+	async ({ page, ctx }) => {
+		const comic = comicFrom(ctx);
+		const { name } = firstCharacter(comic);
+		const title = comic.panels[0]?.editorialTitle ?? '';
+		const params = { name, number: 1, title };
+		const dialog = cropDialog(page);
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByRole('heading', { name: m.characterCropTitle(params) })).toBeVisible();
+		const panelImage = dialog.getByRole('img', { name: m.characterPanelImageAlt(params) });
+		await expect(panelImage).toBeVisible();
+		// The head and full-body boxes are drawn over the panel image, inside its box.
+		const marks = panelImage.locator('xpath=..').locator('span[aria-hidden="true"]');
+		await expect(marks).toHaveCount(2);
+		await expect(dialog.getByRole('img', { name: m.characterFullAlt(params) })).toBeVisible();
+		await expect(
+			dialog.getByRole('link', { name: m.characterOpenPanel({ number: 1, title }) }),
+		).toHaveAttribute('href', `/comic/${comic.id}/${comic.panels[0]?.id}`);
+		await expect(dialog.getByRole('button', { name: m.fixCharacterCrop(params) })).toBeVisible();
+	},
+);
+
+Then('Escape closes it and focus is back on the thumbnail', async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	await page.keyboard.press('Escape');
+	await expect(cropDialog(page)).toBeHidden();
+	await expect(
+		page.getByLabel(thumbnail(comic, firstCharacter(comic).name, 1), { exact: true }),
+	).toBeFocused();
+});
+
+Then(
+	`each character's thumbnail for such a panel says "No crop yet" and offers to preview the crop`,
+	async ({ page, ctx }) => {
+		const comic = comicFrom(ctx);
+		for (const character of comic.characters) {
+			const numbers = comic.panels.flatMap((panel, index) =>
+				panel.image?.portrait?.characters?.some(({ id }) => id === character.id) &&
+				!character.images.some(({ panelId }) => panelId === panel.id)
+					? [index + 1]
+					: [],
+			);
+			expect(numbers.length).toBeGreaterThan(0);
+			for (const number of numbers) {
+				const tile = characterTile(page, character.name, number);
+				await expect(tile.getByText(m.characterCropMissing(), { exact: true })).toBeVisible();
+				await expect(
+					tile.getByRole('button', {
+						name: m.characterPreviewCrop({ name: character.name, number }),
+					}),
+				).toBeVisible();
+				// A placeholder, not an empty or broken image.
+				await expect(tile.locator('img')).toHaveCount(0);
+			}
+		}
+	},
+);

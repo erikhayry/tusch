@@ -11,6 +11,7 @@ import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../tests/e2e/storage';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { PanelPage } from '../[panel]/test/utils/panelPage';
+import { cropDialog } from './utils/comicPage';
 
 type Asset = { src: string; width: number; height: number };
 type Crop = {
@@ -95,23 +96,23 @@ function characterSection({ page, params }: Setup): Locator {
 /** The head crop's toggle in the gallery; exact, as the buttons' names contain it. */
 const headControl = (setup: Setup) =>
 	characterSection(setup).getByLabel(m.characterHeadAlt(setup.params), { exact: true });
+// The fix and undo actions are in the crop's dialog, which is portalled out of the card (#472).
 const fixButton = (setup: Setup) =>
-	characterSection(setup).getByRole('button', {
+	cropDialog(setup.page).getByRole('button', {
 		name: cropMessage('fixCharacterCrop', setup.params),
 	});
 const undoButton = (setup: Setup) =>
-	characterSection(setup).getByRole('button', {
+	cropDialog(setup.page).getByRole('button', {
 		name: cropMessage('undoCharacterCropFix', setup.params),
 	});
 
-/** Expand the crop's Collapsible (shadcn-svelte, #454) with the keyboard, unless it is open already. */
+/** Open the crop's dialog with the keyboard, unless it is open already. */
 async function expand(setup: Setup) {
-	const control = headControl(setup);
-	if ((await control.getAttribute('aria-expanded')) === 'true') {
+	if (await cropDialog(setup.page).isVisible()) {
 		return;
 	}
-	await activate(setup.page, control);
-	await expect(control).toHaveAttribute('aria-expanded', 'true');
+	await activate(setup.page, headControl(setup));
+	await expect(cropDialog(setup.page)).toBeVisible();
 }
 
 /** Fail fast and clearly when the button is missing, instead of tabbing 80 times. */
@@ -146,7 +147,7 @@ async function expectFilesGone(page: Page, names: string[]) {
 
 test.describe('fix a character crop', () => {
 	test(
-		'offers "Fix crop" inside the expanded head crop of a created comic',
+		'offers "Fix crop" in the dialog a head crop opens, on a created comic',
 		{ tag: '@REQ-219-1' },
 		async ({ page }) => {
 			const setup = await setUp(page);
