@@ -6,7 +6,7 @@ import { deleteCover } from '../../../../tests/e2e/cover';
 import { storedComic } from '../../../../tests/e2e/createdComic';
 import { seedComics, storedExamples } from '../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
-import { activate } from '../../../../tests/e2e/keyboard';
+import { activate, typeInto } from '../../../../tests/e2e/keyboard';
 import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
 import { storedComics } from '../../../../tests/e2e/storage';
 import { CreatePage } from '../../comic/create/test/utils/createPage';
@@ -91,6 +91,10 @@ Given(
 		await createPage.fillUrl(url);
 		await createPage.setPanelCount(String(count));
 		await createPage.chooseStyle(style);
+		if (style === m.styleCustom()) {
+			// A Custom comic can't be made without its own description.
+			await typeInto(page, createPage.customStyleInput, 'Bold ink with flat colours');
+		}
 		await createPage.submit();
 		await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
 		ctx.comic = await storedComic(page, page.url().split('/').at(-1) ?? '');

@@ -119,7 +119,7 @@ area at a time. Owned by the tech lead.
 ### REQ-236-2 The comic page's headings have no skipped level
 
 - Status: active
-- Statement: on `/comic/<id>` the sections below the title are four cards with an `<h2>` each, in this order: "Panels", "Characters", "Cover", "Comic settings"; a comic without characters has no "Characters" card, so three. Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
+- Statement: on `/comic/<id>` the sections below the title are four cards with an `<h2>` each, in this order: "Cover", "Comic settings", "Panels", "Characters"; a comic without characters has no "Characters" card, so three. Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
 - Why: skipped levels break heading navigation; one `<h2>` per card gives screen-reader users the page's four areas (#297).
 - Proven by: tagged tests
 
@@ -147,7 +147,7 @@ area at a time. Owned by the tech lead.
 ### REQ-297-3 A character shows how many panels it appears in
 
 - Status: active
-- Statement: each character on `/comic/<id>` shows "Appears in 1 panel" or "Appears in N panels", N being the number of panels listed for it (REQ-014).
+- Statement: each character on `/comic/<id>` shows "Appears in 1 panel" or "Appears in N panels", N being the number of panel thumbnails on its card (REQ-014).
 - Why: the character cards say how central a character is (#297).
 - Proven by: tagged tests
 
@@ -259,21 +259,21 @@ area at a time. Owned by the tech lead.
 ### REQ-014 Characters show the panels they appear in
 
 - Status: active
-- Statement: the comic page lists characters with the panels they appear in. For a panel whose image has a position for the character but no stored crop of the character yet, it can preview a crop of that character from the panel image.
+- Statement: the comic page shows each character with a thumbnail for each panel it appears in. For a panel whose image has a position for the character but no stored crop of the character yet, it can preview a crop of that character from the panel image.
 - Why: character consistency across panels.
 - Proven by: tagged tests
 
 ### REQ-101-1 The comic page shows each character's stored images
 
 - Status: active
-- Statement: on the comic page, each character's section shows the head crop of each stored character image, one per panel that still exists, in panel order (the most recent one if a panel image was generated more than once). Each crop's alt text names the character and the panel ("<name> in panel <n>: <editorial title>"). Activating a head crop shows that image's full-body crop. A character with no stored images shows "No images yet".
+- Statement: on the comic page, each character's card shows the head crop of each stored character image, one per panel that still exists, in panel order (the most recent one if a panel image was generated more than once). Each crop's alt text names the character and the panel ("<name> in panel <n>: <editorial title>"). Each head crop is a small same-size thumbnail with its panel number under it; activating it opens a dialog with the panel image (the crop marked), that image's full-body crop and a link to the panel (#472). A character with no stored images shows "No images yet".
 - Why: to check that a character looks the same across panels, all of a character's images must be visible in one place.
 - Proven by: tagged tests
 
 ### REQ-219-1 A character crop can be fixed with AI
 
 - Status: active
-- Statement: on the comic page, every head crop in a character's gallery whose panel has an image offers a "Fix crop" button inside its expanded `<details>`. Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The gallery still shows one crop for the panel, and the panel page shows the fixed head next to that character's dialogue.
+- Statement: on the comic page, every head crop thumbnail in a character's card whose panel has an image offers a "Fix crop" button in the dialog the head crop opens (#472). Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The card still shows one thumbnail for the panel, and the panel page shows the fixed head next to that character's dialogue.
 - Why: a crop is sometimes off (for example only part of the face), and the user shouldn't have to regenerate the panel image to correct it.
 - Proven by: tagged tests
 
@@ -758,7 +758,7 @@ area at a time. Owned by the tech lead.
 ### REQ-294-2 The header has main navigation on wide screens
 
 - Status: active
-- Statement: at 48em and wider the header has a navigation landmark (shadcn-svelte `Navigation Menu`, #453) with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
+- Statement: at 48em and wider the header has a navigation landmark with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
 - Why: the main places are one activation away from every view, and the current place is announced (#294).
 - Proven by: tagged tests
 
@@ -888,13 +888,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card is marked as shadcn-svelte's choice card marks it: a checked radio and a primary-coloured border. Arrow keys move the choice and Tab leaves the group in one stop.
 - Why: the styles are compared side by side, with radio semantics and keyboard behaviour (#306); the cards are shadcn-svelte choice cards (#451).
-- Proven by: tagged tests
-
-### REQ-306-2 The style cards form a full-width grid
-
-- Status: active
-- Statement: the style cards are a grid of three per row at every width, filling the form's width with a gap between them; the eleven cards make rows of 3, 3, 3 and 2, each row filling the form's width from its first column; the checked style is sent as `style` and the created comic has that style.
-- Why: more styles are coming, so the cards wrap instead of changing layout (#306).
 - Proven by: tagged tests
 
 ### REQ-307-1 The story field shows a live character counter

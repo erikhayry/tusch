@@ -8,7 +8,7 @@ import {
 } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
-import { characterPanelEntries, characterSection } from './utils/comicPage';
+import { characterSection, characterTile, cropDialog } from './utils/comicPage';
 import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 /**
@@ -69,9 +69,6 @@ const headControl = (page: Page, comic: Comic, name: string): Locator =>
 
 const previewCrop = (name: string) => m.characterPreviewCrop({ name, number: 1 });
 
-const panelEntry = (page: Page, comic: Comic, name: string): Locator =>
-	characterPanelEntries(page, name).filter({ hasText: firstPanelTitle(comic) });
-
 test.describe('character gallery', () => {
 	test(
 		'a comic without panel images shows "No images yet" and no crops',
@@ -127,9 +124,8 @@ test.describe('character gallery', () => {
 		async ({ page }) => {
 			const comic = await comicWithPanelImage(page);
 			const { name } = characterAt(comic, 0);
-			const section = characterSection(page, name);
 			const control = headControl(page, comic, name);
-			const full = section.getByRole('img', { name: fullAlt(comic, name) });
+			const full = cropDialog(page).getByRole('img', { name: fullAlt(comic, name) });
 			await expect(full).toBeHidden();
 
 			await activate(page, control);
@@ -193,10 +189,10 @@ test.describe('character panel list', () => {
 			const comic = await comicWithPanelImage(page);
 
 			for (const { name } of comic.characters) {
-				const entry = panelEntry(page, comic, name);
+				const entry = characterTile(page, name, 1);
 				await expect(entry).toBeVisible();
 				await expect(entry.getByRole('button', { name: previewCrop(name) })).toHaveCount(0);
-				await expect(entry).not.toContainText('Is generated');
+				await expect(entry.getByText(m.characterCropMissing())).toHaveCount(0);
 			}
 		},
 	);

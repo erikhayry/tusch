@@ -29,6 +29,7 @@
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
 	import Setting from '../setting/Setting.svelte';
+	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { type ComicProps } from './comicTypes';
 
 	let { comic }: ComicProps = $props();
@@ -68,10 +69,119 @@
 
 <!--
 	Four cards (three without characters), each a Section so its <h2> is one level under the
-	page's <h1>. On wide screens the left column holds Panels and Characters, the right one
-	Cover and Comic settings; below the breakpoint the columns stack in this same DOM order.
+	page's <h1>. On wide screens the left column holds Cover and Comic settings, the right one
+	Panels and Characters, since a comic is read cover first (#473). The cover column is first
+	in the DOM too, not moved with order-*, so reading and Tab order follow what you see; below
+	the breakpoint the columns stack in this same order.
 -->
-<div class="overview grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_22rem] md:items-start md:gap-6">
+<div class="overview grid min-w-0 gap-4 md:grid-cols-[22rem_minmax(0,1fr)] md:items-start md:gap-6">
+	<div class="column grid min-w-0 content-start gap-4">
+		<Card.Root class="min-w-0">
+			<Card.Content>
+				<Section class="grid content-start gap-4">
+					<Heading tabindex={-1} class="m-0">{m.cover()}</Heading>
+					{#if comic.cover}
+						{#each storedVariants(comic.cover) as { variant, asset } (variant)}
+							<figure class="m-0 grid gap-1">
+								<Image image={asset} alt={comic.cover.alt} fetchpriority="high" decoding="async" />
+								<figcaption class="text-sm text-muted-foreground">
+									{VARIANT_LABELS[variant]()}
+								</figcaption>
+							</figure>
+						{/each}
+						{#if missingVariant}
+							<CreateCoverImageForm
+								label={CREATE_LABELS[missingVariant]()}
+								baseImage={primaryVariant(comic.cover)?.asset.src}
+								values={coverValues(missingVariant)}
+								onSuccess={() => focusAfterUpdate(() => generateButton)}
+							/>
+							<Separator />
+						{/if}
+						<!-- Regenerating keeps the cover it replaces as the restore point (REQ-413-3). -->
+						<CreateCoverImageForm
+							label={m.generateNewCover()}
+							imageName={primary?.asset.src}
+							imageVariant={primary?.variant}
+							values={coverValues(imageFormat)}
+							bind:submitButton={generateButton}
+						/>
+						<Separator />
+						<!-- The cover's other actions belong together: one row that wraps. -->
+						<div class="flex flex-wrap items-center gap-2">
+							{#if storedVariants(comic.cover).length === 2}
+								{#each storedVariants(comic.cover) as { variant } (variant)}
+									<RemoveCoverVariantForm
+										label={REMOVE_LABELS[variant]()}
+										comicId={comic.id}
+										{variant}
+									/>
+								{/each}
+							{:else}
+								<DeleteItemForm
+									label={m.deleteCover()}
+									values={{
+										comicId: comic.id,
+										type: DB_ITEM_TYPE.enum.coverImage,
+									}}
+								/>
+							{/if}
+							{#if comic.previousCover}
+								<RestoreCoverForm
+									comicId={comic.id}
+									onSuccess={() => focusAfterUpdate(() => generateButton)}
+								/>
+							{/if}
+						</div>
+					{:else}
+						<CreateCoverImageForm values={coverValues(imageFormat)} label={m.addCover()} />
+					{/if}
+				</Section>
+			</Card.Content>
+		</Card.Root>
+
+		<Card.Root class="min-w-0">
+			<Card.Content>
+				<Section class="grid content-start gap-4">
+					<Heading class="m-0">{m.comicSettings()}</Heading>
+					<ImageFormatForm comicId={comic.id} imageFormat={imageFormatOf(comic)} />
+					<Separator />
+					<dl class="m-0 [&_dd]:ms-0 [&_dd]:mb-4 [&_dt]:font-semibold">
+						<dt>{m.comicStyle()}</dt>
+						<dd>
+							{styleName(comic.style)}
+							{#if comic.customStyle}
+								<p class="whitespace-pre-wrap">{comic.customStyle}</p>
+							{/if}
+						</dd>
+
+						{#if comic.instructions}
+							<dt>{m.comicSettingsInstructions()}</dt>
+							<dd>
+								<p class="whitespace-pre-wrap">{comic.instructions}</p>
+							</dd>
+						{/if}
+
+						<dt>{m.source()}</dt>
+						<dd>
+							{#if comic.source}
+								<a target="_blank" rel="external" href={comic.source}>{comic.source}</a>
+							{/if}
+							{#if comic.story}
+								<p class="whitespace-pre-wrap">{comic.story}</p>
+							{/if}
+						</dd>
+					</dl>
+
+					{#if comic.setting}
+						<Heading>{m.setting()}</Heading>
+						<Setting setting={comic.setting} />
+					{/if}
+				</Section>
+			</Card.Content>
+		</Card.Root>
+	</div>
+
 	<div class="column grid min-w-0 content-start gap-4">
 		<Card.Root class="min-w-0">
 			<Card.Content>
@@ -108,7 +218,7 @@
 										</AspectRatio>
 									</a>
 									<div class="flex flex-col items-start gap-1">
-										<p class="m-0 font-semibold break-words">
+										<p class="m-0 font-semibold wrap-anywhere">
 											<span class="text-muted-foreground">{index + 1}</span>
 											{panel.editorialTitle}
 										</p>
@@ -146,7 +256,10 @@
 				<Card.Content>
 					<Section>
 						<Heading id="characters" class="mt-0">{m.characters()}</Heading>
-						<ul aria-labelledby="characters">
+						<ul
+							aria-labelledby="characters"
+							class="m-0 grid list-none gap-3 p-0 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+						>
 							<!-- Keyed by id: the store copies the character on every update, and an object key would remount the gallery and close its open crops. -->
 							{#each comic.characters as character (character.id)}
 								<li><Character {character} comicId={comic.id} /></li>
@@ -156,104 +269,5 @@
 				</Card.Content>
 			</Card.Root>
 		{/if}
-	</div>
-
-	<div class="column grid min-w-0 content-start gap-4">
-		<Card.Root class="min-w-0">
-			<Card.Content>
-				<Section>
-					<Heading tabindex={-1} class="mt-0">{m.cover()}</Heading>
-					{#if comic.cover}
-						{#each storedVariants(comic.cover) as { variant, asset } (variant)}
-							<figure>
-								<Image image={asset} alt={comic.cover.alt} fetchpriority="high" decoding="async" />
-								<figcaption>{VARIANT_LABELS[variant]()}</figcaption>
-							</figure>
-						{/each}
-						{#if missingVariant}
-							<CreateCoverImageForm
-								label={CREATE_LABELS[missingVariant]()}
-								baseImage={primaryVariant(comic.cover)?.asset.src}
-								values={coverValues(missingVariant)}
-								onSuccess={() => focusAfterUpdate(() => generateButton)}
-							/>
-						{/if}
-						<!-- Regenerating keeps the cover it replaces as the restore point (REQ-413-3). -->
-						<CreateCoverImageForm
-							label={m.generateNewCover()}
-							imageName={primary?.asset.src}
-							imageVariant={primary?.variant}
-							values={coverValues(imageFormat)}
-							bind:submitButton={generateButton}
-						/>
-						{#if storedVariants(comic.cover).length === 2}
-							{#each storedVariants(comic.cover) as { variant } (variant)}
-								<RemoveCoverVariantForm
-									label={REMOVE_LABELS[variant]()}
-									comicId={comic.id}
-									{variant}
-								/>
-							{/each}
-						{:else}
-							<DeleteItemForm
-								label={m.deleteCover()}
-								values={{
-									comicId: comic.id,
-									type: DB_ITEM_TYPE.enum.coverImage,
-								}}
-							/>
-						{/if}
-						{#if comic.previousCover}
-							<RestoreCoverForm
-								comicId={comic.id}
-								onSuccess={() => focusAfterUpdate(() => generateButton)}
-							/>
-						{/if}
-					{:else}
-						<CreateCoverImageForm values={coverValues(imageFormat)} label={m.addCover()} />
-					{/if}
-				</Section>
-			</Card.Content>
-		</Card.Root>
-
-		<Card.Root class="min-w-0">
-			<Card.Content>
-				<Section>
-					<Heading class="mt-0">{m.comicSettings()}</Heading>
-					<ImageFormatForm comicId={comic.id} imageFormat={imageFormatOf(comic)} />
-					<dl class="m-0 [&_dd]:ms-0 [&_dd]:mb-4 [&_dt]:font-semibold">
-						<dt>{m.comicStyle()}</dt>
-						<dd>
-							{styleName(comic.style)}
-							{#if comic.customStyle}
-								<p class="whitespace-pre-wrap">{comic.customStyle}</p>
-							{/if}
-						</dd>
-
-						{#if comic.instructions}
-							<dt>{m.comicSettingsInstructions()}</dt>
-							<dd>
-								<p class="whitespace-pre-wrap">{comic.instructions}</p>
-							</dd>
-						{/if}
-
-						<dt>{m.source()}</dt>
-						<dd>
-							{#if comic.source}
-								<a target="_blank" rel="external" href={comic.source}>{comic.source}</a>
-							{/if}
-							{#if comic.story}
-								<p class="whitespace-pre-wrap">{comic.story}</p>
-							{/if}
-						</dd>
-					</dl>
-
-					{#if comic.setting}
-						<Heading>{m.setting()}</Heading>
-						<Setting setting={comic.setting} />
-					{/if}
-				</Section>
-			</Card.Content>
-		</Card.Root>
 	</div>
 </div>

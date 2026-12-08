@@ -205,7 +205,7 @@
 								'create-comic-url-error',
 								fieldErrors.url,
 							)}
-							placeholder="https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna"
+							placeholder={m.sourceUrlPlaceholder()}
 						/>
 						<Field.Description id="create-comic-url-hint">
 							{m.createComicUrlHint()}
@@ -342,7 +342,7 @@
 							name="style"
 							required
 							bind:value={style}
-							class="grid grid-cols-3 gap-2"
+							class="grid grid-cols-1 gap-2 md:grid-cols-3"
 						>
 							{#each ComicStyleEnum.options as id (id)}
 								<Field.Label

@@ -140,6 +140,7 @@
 
 <!-- multipart: the reference image is a large data URL, and urlencoding would inflate it -->
 <form
+	class="flex flex-col gap-3"
 	method="POST"
 	enctype="multipart/form-data"
 	action={`?/${CREATE_COVER_IMAGE_ACTION}`}
@@ -150,20 +151,26 @@
 	{/each}
 
 	{#if imageName}
-		<img width={previewSize.width} height={previewSize.height} src={imageUrl} alt="" />
+		<img
+			class="self-start"
+			width={previewSize.width}
+			height={previewSize.height}
+			src={imageUrl}
+			alt=""
+		/>
 		<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
-		<Field.Field orientation="horizontal" class="mt-3">
+		<Field.Field orientation="horizontal">
 			<Checkbox id={includeImageId} name={INCLUDE_IMAGE_VALUE_KEY} />
 			<Field.Label for={includeImageId}>{m.includeImage()}</Field.Label>
 		</Field.Field>
 	{/if}
 
-	<Field.Field class="mt-3">
+	<Field.Field>
 		<Field.Label for={instructionsId}>{m.instructions()}</Field.Label>
 		<Textarea id={instructionsId} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
 	</Field.Field>
 
-	<Button type="submit" class="mt-3" bind:ref={buttonRef}>{label}</Button>
+	<Button type="submit" class="self-start" bind:ref={buttonRef}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->

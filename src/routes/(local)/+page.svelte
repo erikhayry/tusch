@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import DeleteItemForm from '#lib/components/forms/deleteItemForm/DeleteItemForm.svelte';
+	import ImportComicForm from '#lib/components/forms/importComicForm/ImportComicForm.svelte';
 	import LoginForm from '#lib/components/forms/loginForm/LoginForm.svelte';
 	import Image from '#lib/components/image/Image.svelte';
 	import PlusIcon from '@lucide/svelte/icons/plus';
@@ -56,6 +57,7 @@
 		<div class="mb-4 flex flex-wrap items-center gap-2">
 			<Heading id={comicsListId} class="m-0">{m.yourComics()}</Heading>
 			<Badge variant="secondary">{data.comics.length}</Badge>
+			<ImportComicForm />
 		</div>
 		{#if data.comics.length === 0}
 			<Empty.Root class="mb-4 border p-6">
@@ -91,7 +93,7 @@
 							{/if}
 						</AspectRatio>
 						<Card.Header>
-							<Card.Title class="font-sans font-semibold break-words">{comic.title}</Card.Title>
+							<Card.Title class="font-sans font-semibold wrap-anywhere">{comic.title}</Card.Title>
 							<Card.Description>{comicMetaLine(comic)}</Card.Description>
 						</Card.Header>
 						<Card.Footer class="mt-auto flex flex-wrap gap-2">

@@ -33,6 +33,7 @@
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
 	import FieldActions from './components/fieldActions/FieldActions.svelte';
+	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { type PanelProps } from './panelTypes';
 
 	let {
@@ -228,7 +229,8 @@
 									bind:submitButton={generateImageButton}
 								/>
 							{/if}
-							<div class="image-actions flex flex-wrap items-center gap-4">
+							<Separator />
+							<div class="image-actions flex flex-wrap items-center gap-2">
 								{#if storedVariants(panel.image).length === 2}
 									{#each storedVariants(panel.image) as { variant } (variant)}
 										<RemovePanelImageVariantForm

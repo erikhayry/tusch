@@ -6,6 +6,8 @@
 	import { comicFileName } from '#lib/client/export/comic-html.ts';
 	import { downloadComicHtml } from '#lib/client/export/download-comic.ts';
 	import PanelPicture from '#lib/components/image/PanelPicture.svelte';
+	import { BOX_LOOKS } from '#lib/components/panelBoxes/boxLooks.ts';
+	import { titleColourClasses } from '#lib/components/panelBoxes/boxLookClasses.ts';
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
 	import Page from '#lib/components/page/Page.svelte';
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
@@ -92,9 +94,12 @@
 			{:else}
 				<div class={['absolute inset-0 bg-chart-4', FRAME_PRINT]} aria-hidden="true"></div>
 			{/if}
-			<!-- The caption's colours swapped; inset by the same space on both sides. -->
+			<!-- The caption's colours swapped (REQ-283-5); inset by the same space on both sides. -->
 			<h1
-				class="absolute start-2 top-2 m-0 w-fit max-w-[calc(100%-1rem)] border-3 border-foreground bg-secondary-foreground p-2 font-heading text-2xl wrap-anywhere text-secondary"
+				class={[
+					'absolute start-2 top-2 m-0 w-fit max-w-[calc(100%-1rem)] border-3 border-foreground p-2 font-heading text-2xl wrap-anywhere',
+					titleColourClasses(BOX_LOOKS[data.comic.style].caption.colour),
+				]}
 			>
 				{title}
 			</h1>
@@ -119,7 +124,12 @@
 							aria-hidden="true"
 						></div>
 					{/if}
-					<PanelBoxes captions={panel.captions} dialogue={speech} overlay={true} />
+					<PanelBoxes
+						captions={panel.captions}
+						dialogue={speech}
+						overlay={true}
+						comicStyle={data.comic.style}
+					/>
 				</div>
 			</Section>
 		{/each}
@@ -132,15 +142,15 @@
 			</div>
 			<ul class="m-0 flex list-none flex-wrap justify-center gap-2 p-0 print:hidden">
 				<li>
-					<Button variant="link" href={viewUrl} download={fileName} onclick={downloadComic}>
-						<DownloadIcon aria-hidden="true" />
-						{m.downloadComic()}
-					</Button>
-				</li>
-				<li>
 					<Button variant="link" href={editUrl}>
 						<ArrowLeftIcon aria-hidden="true" />
 						{m.backToEditing()}
+					</Button>
+				</li>
+				<li>
+					<Button variant="link" href={viewUrl} download={fileName} onclick={downloadComic}>
+						<DownloadIcon aria-hidden="true" />
+						{m.downloadComic()}
 					</Button>
 				</li>
 				<li>

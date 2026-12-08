@@ -68,6 +68,7 @@ export async function buildComicHtml(
 		title: comic.title.trim() || m.untitledComic(),
 		lang: getLocale(),
 		imageFormat: imageFormatOf(comic),
+		style: comic.style,
 		cover: await embedImage(assets, comic.cover),
 		panels,
 	};

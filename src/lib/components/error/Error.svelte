@@ -42,7 +42,7 @@
 							{/snippet}
 						</Collapsible.Trigger>
 						<Collapsible.Content>
-							<p class="break-words font-mono text-xs">{globalError.error.details}</p>
+							<p class="font-mono text-xs wrap-anywhere">{globalError.error.details}</p>
 						</Collapsible.Content>
 					</Collapsible.Root>
 				{/if}

@@ -15,6 +15,12 @@ export type Ctx = {
 	createPanelBodies?: string[];
 	/** Size in bytes of the photo file the user attached. */
 	photoSize?: number;
+	/** The "Export comic data" file a step saved (steps/importComic.ts): its name and parsed JSON. */
+	exported?: { fileName: string; json: unknown };
+	/** The file "I import …" chooses; left out, it is the exported one. */
+	importFile?: { name: string; mimeType: string; buffer: Buffer };
+	/** A second browser (its own storage) the scenario imports into. */
+	another?: Page;
 	/** The page the last "I open it" step landed on, for the steps that read it. */
 	opened?: Page;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
@@ -40,6 +46,13 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** The source URL field's placeholder in each language, and whether it fit (sourceUrl.ts). */
+	sourceUrlExamples?: { placeholder: string; fits: boolean }[];
+	/** The style cards' boxes and the form's edges at each width a step opened (styleCards.ts). */
+	styleGrids?: {
+		container: { x: number; right: number };
+		cards: { x: number; right: number; y: number; width: number }[];
+	}[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

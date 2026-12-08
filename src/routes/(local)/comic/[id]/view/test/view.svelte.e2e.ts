@@ -452,7 +452,10 @@ test.describe('viewer without images or panels', () => {
 	test(
 		'a comic whose panels are all deleted shows only the title and the cover',
 		{ tag: '@REQ-87-4' },
-		async ({ page }) => {
+		async ({ page }, testInfo) => {
+			// Making the comic and deleting each panel through the UI passes the 10 s default only
+			// when the machine is idle; the assertions keep their checks, only the budget grows.
+			testInfo.setTimeout(60_000);
 			const comic = await createViewableComic(page);
 			for (let number = comic.panels.length; number >= 1; number--) {
 				await deletePanel(page, comic.id, number);

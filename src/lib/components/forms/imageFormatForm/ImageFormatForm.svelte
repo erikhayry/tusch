@@ -30,7 +30,12 @@
 	);
 </script>
 
-<form method="POST" action={`?/${SET_IMAGE_FORMAT_ACTION}`} use:enhance={handleSubmit}>
+<form
+	class="flex flex-col gap-3"
+	method="POST"
+	action={`?/${SET_IMAGE_FORMAT_ACTION}`}
+	use:enhance={handleSubmit}
+>
 	<input type="hidden" name="comicId" value={comicId} />
 	<Field.Set>
 		<Field.Legend variant="label" id="{uid}-legend">{m.imageFormat()}</Field.Legend>
@@ -52,5 +57,5 @@
 		</RadioGroup.Root>
 		<Field.Description id="{uid}-hint">{m.imageFormatHint()}</Field.Description>
 	</Field.Set>
-	<Button type="submit" class="mt-3">{m.saveImageFormat()}</Button>
+	<Button type="submit" class="self-start">{m.saveImageFormat()}</Button>
 </form>

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.js';
+	import { BOX_LOOKS } from './boxLooks.ts';
+	import { boxLookClasses } from './boxLookClasses.ts';
 	import type { PanelBoxesProps } from './panelBoxesTypes.ts';
 
-	let { captions, dialogue, overlay }: PanelBoxesProps = $props();
+	let { captions, dialogue, overlay, comicStyle }: PanelBoxesProps = $props();
+	const looks = $derived(BOX_LOOKS[comicStyle]);
 
-	/** A Card per box, as tight as its text. Mirrored in comic-document.css. */
-	const BOX =
-		'max-w-full gap-0 rounded-none border-3 border-foreground p-2 text-sm wrap-anywhere ring-0';
 	const LIST = 'm-0 flex max-w-full list-none flex-col items-start gap-2 p-0';
 </script>
 
@@ -23,8 +23,7 @@
 		<ul class={[LIST, overlay && 'col-start-1 row-start-1 m-2 self-start justify-self-start']}>
 			{#each captions as caption, index (index)}
 				<li>
-					<!-- Captions are yellow boxes, like a comic's narration. -->
-					<Card.Root class={[BOX, 'bg-secondary text-secondary-foreground']}>{caption}</Card.Root>
+					<Card.Root class={boxLookClasses(looks.caption)}>{caption}</Card.Root>
 				</li>
 			{/each}
 		</ul>
@@ -33,8 +32,7 @@
 		<ul class={[LIST, overlay && 'col-span-2 row-start-2 m-2 self-end justify-self-start']}>
 			{#each dialogue as line, index (index)}
 				<li>
-					<!-- Speech is a rounded bubble with the speaker's name small and capitalised. -->
-					<Card.Root class={[BOX, 'rounded-2xl italic']}>
+					<Card.Root class={boxLookClasses(looks.speech)}>
 						<p class="m-0">
 							{#if line.speaker}
 								<strong class="text-xs not-italic uppercase">{line.speaker}</strong>

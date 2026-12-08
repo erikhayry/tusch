@@ -62,11 +62,15 @@ export function characterSection(page: Page, name: string): Locator {
 }
 
 /**
- * The entries of a character's list of the panels it appears in. Found by the list's name:
- * once the character has crops, its gallery list comes first.
+ * A character's thumbnail for one panel (REQ-101-1): its stored head crop, or the placeholder
+ * of a panel with no stored crop yet. Found by the panel number under it.
  */
-export function characterPanelEntries(page: Page, name: string): Locator {
+export function characterTile(page: Page, name: string, number: number): Locator {
 	return characterSection(page, name)
-		.getByRole('list', { name: m.characterPanels() })
-		.getByRole('listitem');
+		.getByRole('list', { name: m.characterPanels({ name }) })
+		.getByRole('listitem')
+		.filter({ has: page.getByText(String(number), { exact: true }) });
 }
+
+/** The open crop dialog of a thumbnail (it is portalled out of the character's card). */
+export const cropDialog = (page: Page) => page.getByRole('dialog');
