@@ -12,3 +12,9 @@ Feature: Reading a comic
       | the printed viewer            |
       | the printed downloaded file   |
       | the downloaded file on screen |
+
+  @REQ-474-1
+  Scenario: Back to editing comes first among the end links
+    Given I made a comic from the article "https://example.com/article"
+    When I read it to the end
+    Then the end links are "Back to editing", "Download comic" and "All comics", in that order on screen and by Tab
