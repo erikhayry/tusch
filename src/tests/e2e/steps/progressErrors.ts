@@ -140,6 +140,8 @@ When('I generate a new image for panel {int} and it fails', async ({ page, ctx }
 	await panelWithImage(page, ctx, number);
 	await failRequests(page, ctx, CREATE_IMAGE_REQUEST);
 	await generateNewImage(page, ctx);
+	// Wait for the failure, so a following Escape is pressed after the request has failed.
+	await expect(failedDialog(page, TITLES.image())).toBeVisible();
 });
 
 When(
@@ -212,8 +214,10 @@ async function sentAgain(ctx: Ctx) {
 	ctx.release?.();
 	const sent = ctx.failed?.bodies ?? [];
 	await expect.poll(() => sent.length).toBe(2);
-	// A multipart body repeats a random boundary, which differs per submission.
-	const withoutBoundary = (body: string) => body.replaceAll(body.split('\r\n')[0] ?? '', '');
+	// A multipart body repeats a random boundary, which differs per submission; a urlencoded
+	// body has none, so only strip when it starts with one.
+	const withoutBoundary = (body: string) =>
+		body.startsWith('--') ? body.replaceAll(body.split('\r\n')[0] ?? '', '') : body;
 	const [first = '', second = ''] = sent.map(withoutBoundary);
 	expect(second).toBe(first);
 	return second;
@@ -224,10 +228,11 @@ Then(
 	async ({ page, ctx }, input: string, result: string) => {
 		const body = await sentAgain(ctx);
 		if (ctx.typedText) {
-			expect(body).toContain(ctx.typedText);
+			// A urlencoded body writes spaces as '+' and escapes the text; read it back as typed.
+			expect(decodeURIComponent(body.replaceAll('+', ' '))).toContain(ctx.typedText);
 		}
 		if (input.includes('photo')) {
-			expect(body.match(/data:image\//g)?.length ?? 0).toBe(1);
+			expect(body.match(/name="photoImage"/g)?.length ?? 0).toBe(1);
 		}
 
 		await expect(anyDialog(page)).toBeHidden();

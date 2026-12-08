@@ -7,10 +7,11 @@ import {
 	type BrowserContext,
 	type Page,
 } from '@playwright/test';
-import { activate } from './keyboard';
+import { NO_IMAGE } from './aiFailures';
+import { activate, typeInto } from './keyboard';
 import { openThemeMenu } from './theme';
 import { createCompleteComic } from './createdComic';
-import { generatingDialog, holdImageRequestsForever } from './generatingOverlay';
+import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { setImageFormat } from './imageFormat';
 
@@ -51,6 +52,7 @@ const COMIC_PATHS = {
 	raw: ({ id }: ComicRef) => `/comic/${id}/raw`,
 	'panel-generating': firstPanel,
 	'mobile-panel-generating': firstPanel,
+	'panel-failed': firstPanel,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -73,6 +75,7 @@ export const VIEW_NAMES = [
 	'settings',
 	'panel-generating',
 	'mobile-panel-generating',
+	'panel-failed',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];
@@ -104,6 +107,13 @@ async function openGeneratingDialog(page: Page) {
 	await expect(generatingDialog(page)).toBeVisible();
 }
 
+/** The progress dialog after a generation failed: the AI returned no image on every attempt. */
+async function openFailedImageDialog(page: Page) {
+	await typeInto(page, page.getByRole('textbox', { name: m.instructions() }), NO_IMAGE);
+	await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
+	await expect(failedDialog(page, m.generationFailedImageTitle())).toBeVisible();
+}
+
 /**
  * What a view shows beyond its path, run after the page has loaded and settled. A view
  * that needs an action (an open dialog) is listed here; plain views need nothing.
@@ -112,6 +122,7 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'theme-menu': openThemeMenu,
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
+	'panel-failed': openFailedImageDialog,
 };
 
 /**
