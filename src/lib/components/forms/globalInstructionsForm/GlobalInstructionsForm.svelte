@@ -21,10 +21,14 @@
 	// The page is server-rendered, so the stored text is only known after hydration.
 	// No `maxlength`: an over-long value must reach the contract and show its error.
 	// A `$derived` would read localStorage during hydration and disagree with the server HTML.
-	// eslint-disable-next-line svelte/prefer-writable-derived
+
 	let text = $state('');
+	// Before hydration a click would post the form natively to an action Settings doesn't
+	// have (404), and the field is still empty, so Save stays off until then (#489).
+	let hydrated = $state(false);
 	$effect(() => {
 		text = readGlobalInstructions();
+		hydrated = true;
 	});
 
 	// Counts UTF-16 code units, as the contract's `max` does, so the counter and the
@@ -76,7 +80,7 @@
 				{m.globalInstructionsCount({ count: text.length, max: GLOBAL_INSTRUCTIONS_MAX_LENGTH })}
 			</Field.Description>
 		</Field.Field>
-		<Button type="submit" class="mt-3">{m.saveGlobalInstructions()}</Button>
+		<Button type="submit" class="mt-3" disabled={!hydrated}>{m.saveGlobalInstructions()}</Button>
 		<!-- Always rendered so screen readers announce the text when it appears. -->
 		<p role="status">{saved ? m.globalInstructionsSaved() : ''}</p>
 	</form>
