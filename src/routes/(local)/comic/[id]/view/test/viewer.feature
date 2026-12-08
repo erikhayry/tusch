@@ -45,3 +45,31 @@ Feature: Reading a comic
     And I created the first panel's image
     When I download the comic and open the file on a landscape screen
     Then the first panel is phone-shaped, nearly as tall as the screen and centred
+
+  @REQ-482-1
+  Scenario Outline: A comic's style gives its captions and speech bubbles their look
+    Given I made a comic with 1 panel in the "<style>" style from the article "https://example.com/article"
+    When I read the comic on a landscape screen
+    Then its captions are <captions>
+    And its speech bubbles are <bubbles>
+
+    Examples:
+      | style                 | captions                                         | bubbles                                           |
+      | Classic Marvel        | yellow square boxes with a thick border          | white rounded boxes, thick border, italic         |
+      | Custom                | yellow square boxes with a thick border          | white rounded boxes, thick border, italic         |
+      | Anime                 | white square boxes with a thin border            | white ovals with a thin border                    |
+      | Franco-Belgian        | yellow square boxes with a thin border           | white rounded boxes with a thin border            |
+      | Manga                 | white square boxes with a thin border            | white ovals with a thick border                   |
+      | Noir                  | dark boxes with light text and no border         | white square boxes with a thin border             |
+      | Newspaper strip       | white square boxes, thin border, capital letters | white rounded boxes, thin border, capital letters |
+      | Watercolour storybook | cream rounded boxes with no border               | white rounded boxes with a thin border            |
+      | Webtoon               | cyan rounded boxes with no border                | white ovals with no border                        |
+      | Pop art               | yellow square boxes, thick border, bold capitals | white ovals, thick border, bold capitals          |
+      | Ukiyo-e               | cream square boxes with a thick border           | white square boxes with a thick border            |
+
+  @REQ-482-2
+  Scenario: The downloaded file gives captions and speech bubbles the style's look
+    Given I made a comic with 1 panel in the "Noir" style from the article "https://example.com/article"
+    When I download the comic and open the file on a landscape screen
+    Then its captions are dark boxes with light text and no border
+    And its speech bubbles are white square boxes with a thin border
