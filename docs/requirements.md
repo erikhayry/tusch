@@ -317,7 +317,7 @@ area at a time. Owned by the tech lead.
 ### REQ-100-1 A panel image form offers character references from other panels
 
 - Status: active
-- Statement: on a panel's image form (generate or replace), for each character in that panel's dialogue that has a stored crop from a different panel, the user can choose one of those panels as the character's reference, or none (the default); characters without such a crop aren't listed, and if no character qualifies the picker isn't shown.
+- Statement: on a panel's image form (generate or replace), for each character in that panel's dialogue or in its current image (one with a crop in that image) that has a stored crop from a different panel, the user can choose one of those panels as the character's reference, or none (the default); characters without such a crop aren't listed, and if no character qualifies the picker isn't shown.
 - Why: characters stay consistent across panels (same clothes, hair colour, face).
 - Proven by: tagged tests
 
