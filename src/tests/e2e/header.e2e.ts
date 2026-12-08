@@ -20,8 +20,8 @@ async function expectCurrent(link: Locator, current: boolean) {
 }
 
 test.describe('every view has a header with the wordmark', { tag: '@REQ-294-1' }, () => {
-	// The viewer has its own header instead (REQ-299-1).
-	for (const name of PLAIN_VIEWS.filter((name) => name !== 'view')) {
+	// The viewers (every style's) have their own header instead (REQ-299-1).
+	for (const name of PLAIN_VIEWS.filter((name) => name !== 'view' && name !== 'view-noir')) {
 		test(name, async ({ openView }) => {
 			const page = await openView(name);
 			const header = new HeaderPage(page);
