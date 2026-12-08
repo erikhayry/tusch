@@ -28,17 +28,23 @@
 	);
 
 	let { models, config, hasKey }: ConfigFormProps = $props();
+
+	const currentModels = $derived(Object.entries(config));
 </script>
 
 <Section data-testId={configFormTestId}>
 	<Heading>{m.config()}</Heading>
 
-	<Heading id="currentConfig">{m.currentConfig()}</Heading>
-	<ul aria-labelledby="currentConfig">
-		{#each Object.entries(config) as configEntry (configEntry[0])}
-			<li aria-label={configEntry[0]}>{configEntry[1]}</li>
-		{/each}
-	</ul>
+	<!-- Without a key the models can't be chosen and may not be available with the key added
+		later, so the current choice isn't shown (#469). Nor is an empty list before any save. -->
+	{#if hasKey && currentModels.length > 0}
+		<Heading id="currentConfig">{m.currentConfig()}</Heading>
+		<ul aria-labelledby="currentConfig">
+			{#each currentModels as configEntry (configEntry[0])}
+				<li aria-label={configEntry[0]}>{configEntry[1]}</li>
+			{/each}
+		</ul>
+	{/if}
 
 	<!-- Without a key there are no models to choose from, so the controls are disabled and the
 		hint is their only description (REQ-300-1). Disabled controls are skipped by Tab. -->
