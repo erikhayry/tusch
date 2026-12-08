@@ -953,3 +953,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-08,459,develop,459,claude-haiku-5-5,52,82,35667,3771276,107536,0.2099,2264,failure,https://github.com/erikhayry/tusch/actions/runs/47990310590
 2026-12-08,447,develop,447,claude-haiku-5-5,40,64,16247,2342760,92824,0.0501,2811,failure,https://github.com/erikhayry/tusch/actions/runs/47989404746
 2026-12-08,,tech-lead,reconcile 475,claude-sonnet-5-5,1,0,0,0,0,0.0000,0,failure,https://github.com/erikhayry/tusch/actions/runs/48004901763
+2026-12-08,479,plan,479,claude-opus-5-5,1,0,0,0,0,0.0000,1,failure,https://github.com/erikhayry/tusch/actions/runs/48005985448
