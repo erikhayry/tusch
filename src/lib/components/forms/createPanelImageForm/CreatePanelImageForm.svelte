@@ -228,6 +228,7 @@
 
 <!-- multipart: the reference images are large data URLs that urlencoding would inflate -->
 <form
+	class="flex flex-col gap-3"
 	method="POST"
 	enctype="multipart/form-data"
 	action={`?/${CREATE_PANEL_IMAGE_ACTION}`}
@@ -239,14 +240,14 @@
 
 	{#if imageName}
 		<img
-			class="h-auto max-w-full"
+			class="h-auto max-w-full self-start"
 			width={previewSize.width}
 			height={previewSize.height}
 			src={imageUrl}
 			alt=""
 		/>
 		<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
-		<Field.Field orientation="horizontal" class="mt-3">
+		<Field.Field orientation="horizontal">
 			<Checkbox id={INCLUDE_IMAGE_VALUE_KEY} name={INCLUDE_IMAGE_VALUE_KEY} />
 			<Field.Label for={INCLUDE_IMAGE_VALUE_KEY}>{m.includeImage()}</Field.Label>
 		</Field.Field>
@@ -254,7 +255,7 @@
 
 	{#each characterReferences as group (group.characterId)}
 		{@const chosen = chosenOption(group)}
-		<Field.Set class="mt-3">
+		<Field.Set>
 			<Field.Legend variant="label">
 				{m.characterReference({ character: group.characterName })}
 			</Field.Legend>
@@ -290,7 +291,7 @@
 	<!-- Not on the "missing variant" form: it draws from the variant the panel already has (REQ-279-1). -->
 	{#if !baseImage}
 		<!-- One shrinking column: a file input's own width would not fit 320 px (REQ-040). -->
-		<div class="mt-3 grid grid-cols-[minmax(0,1fr)] gap-2">
+		<div class="grid grid-cols-[minmax(0,1fr)] gap-2">
 			<!-- No name: the photo is appended in prepareSubmit, scaled, not as the picked file. -->
 			<Field.Field>
 				<Field.Label for="{uid}-photo">{m.attachPhoto()}</Field.Label>
@@ -318,12 +319,12 @@
 		</div>
 	{/if}
 
-	<Field.Field class="mt-3">
+	<Field.Field>
 		<Field.Label for={INSTRUCTIONS_VALUE_KEY}>{m.instructions()}</Field.Label>
 		<Textarea id={INSTRUCTIONS_VALUE_KEY} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
 	</Field.Field>
 
-	<Button type="submit" class="mt-3" bind:ref={buttonRef}>{label}</Button>
+	<Button type="submit" class="self-start" bind:ref={buttonRef}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->

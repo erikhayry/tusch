@@ -29,6 +29,7 @@
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
 	import Setting from '../setting/Setting.svelte';
+	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { type ComicProps } from './comicTypes';
 
 	let { comic }: ComicProps = $props();
@@ -77,13 +78,15 @@
 	<div class="column grid min-w-0 content-start gap-4">
 		<Card.Root class="min-w-0">
 			<Card.Content>
-				<Section>
-					<Heading tabindex={-1} class="mt-0">{m.cover()}</Heading>
+				<Section class="grid content-start gap-4">
+					<Heading tabindex={-1} class="m-0">{m.cover()}</Heading>
 					{#if comic.cover}
 						{#each storedVariants(comic.cover) as { variant, asset } (variant)}
-							<figure>
+							<figure class="m-0 grid gap-1">
 								<Image image={asset} alt={comic.cover.alt} fetchpriority="high" decoding="async" />
-								<figcaption>{VARIANT_LABELS[variant]()}</figcaption>
+								<figcaption class="text-sm text-muted-foreground">
+									{VARIANT_LABELS[variant]()}
+								</figcaption>
 							</figure>
 						{/each}
 						{#if missingVariant}
@@ -93,6 +96,7 @@
 								values={coverValues(missingVariant)}
 								onSuccess={() => focusAfterUpdate(() => generateButton)}
 							/>
+							<Separator />
 						{/if}
 						<!-- Regenerating keeps the cover it replaces as the restore point (REQ-413-3). -->
 						<CreateCoverImageForm
@@ -102,29 +106,33 @@
 							values={coverValues(imageFormat)}
 							bind:submitButton={generateButton}
 						/>
-						{#if storedVariants(comic.cover).length === 2}
-							{#each storedVariants(comic.cover) as { variant } (variant)}
-								<RemoveCoverVariantForm
-									label={REMOVE_LABELS[variant]()}
-									comicId={comic.id}
-									{variant}
+						<Separator />
+						<!-- The cover's other actions belong together: one row that wraps. -->
+						<div class="flex flex-wrap items-center gap-2">
+							{#if storedVariants(comic.cover).length === 2}
+								{#each storedVariants(comic.cover) as { variant } (variant)}
+									<RemoveCoverVariantForm
+										label={REMOVE_LABELS[variant]()}
+										comicId={comic.id}
+										{variant}
+									/>
+								{/each}
+							{:else}
+								<DeleteItemForm
+									label={m.deleteCover()}
+									values={{
+										comicId: comic.id,
+										type: DB_ITEM_TYPE.enum.coverImage,
+									}}
 								/>
-							{/each}
-						{:else}
-							<DeleteItemForm
-								label={m.deleteCover()}
-								values={{
-									comicId: comic.id,
-									type: DB_ITEM_TYPE.enum.coverImage,
-								}}
-							/>
-						{/if}
-						{#if comic.previousCover}
-							<RestoreCoverForm
-								comicId={comic.id}
-								onSuccess={() => focusAfterUpdate(() => generateButton)}
-							/>
-						{/if}
+							{/if}
+							{#if comic.previousCover}
+								<RestoreCoverForm
+									comicId={comic.id}
+									onSuccess={() => focusAfterUpdate(() => generateButton)}
+								/>
+							{/if}
+						</div>
 					{:else}
 						<CreateCoverImageForm values={coverValues(imageFormat)} label={m.addCover()} />
 					{/if}
@@ -134,9 +142,10 @@
 
 		<Card.Root class="min-w-0">
 			<Card.Content>
-				<Section>
-					<Heading class="mt-0">{m.comicSettings()}</Heading>
+				<Section class="grid content-start gap-4">
+					<Heading class="m-0">{m.comicSettings()}</Heading>
 					<ImageFormatForm comicId={comic.id} imageFormat={imageFormatOf(comic)} />
+					<Separator />
 					<dl class="m-0 [&_dd]:ms-0 [&_dd]:mb-4 [&_dt]:font-semibold">
 						<dt>{m.comicStyle()}</dt>
 						<dd>
