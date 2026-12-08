@@ -231,7 +231,7 @@ area at a time. Owned by the tech lead.
 ### REQ-283-5 Viewer cover is full width with the title as an inverted caption on it
 
 - Status: active
-- Statement: on the viewer, the cover is as wide as the content area, with space below it before the first panel. The comic's title is the page's `<h1>`, shown as a box over the top-left of the cover with the caption box's colours swapped (light text on a dark box in the light scheme). A comic without a cover shows a cover-coloured placeholder frame, sized like a cover image, with the same box over it.
+- Statement: on the viewer, the cover takes the shape of a panel (REQ-283-4, REQ-417), with space below it before the first panel. The comic's title is the page's `<h1>`, shown as a box over the top-left of the cover with the caption box's colours swapped (light text on a dark box in the light scheme). A comic without a cover shows a cover-coloured placeholder frame, shaped like a panel's frame, with the same box over it.
 - Why: the cover works as the opening panel of the comic (#283).
 - Proven by: tagged tests
 
