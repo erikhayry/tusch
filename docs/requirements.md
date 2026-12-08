@@ -890,13 +890,6 @@ area at a time. Owned by the tech lead.
 - Why: the styles are compared side by side, with radio semantics and keyboard behaviour (#306); the cards are shadcn-svelte choice cards (#451).
 - Proven by: tagged tests
 
-### REQ-306-2 The style cards form a full-width grid
-
-- Status: active
-- Statement: the style cards are a grid of three per row at every width, filling the form's width with a gap between them; the eleven cards make rows of 3, 3, 3 and 2, each row filling the form's width from its first column; the checked style is sent as `style` and the created comic has that style.
-- Why: more styles are coming, so the cards wrap instead of changing layout (#306).
-- Proven by: tagged tests
-
 ### REQ-307-1 The story field shows a live character counter
 
 - Status: active

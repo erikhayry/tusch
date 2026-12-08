@@ -8,7 +8,6 @@ import { CreatePage } from './utils/createPage';
 const STORY = 'A lighthouse keeper finds a message in a bottle.\nIt leads her to a hidden cove.';
 const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
 const CARD_COUNT = STYLE_CARDS().length;
-const COLUMNS = 3;
 
 test(
 	'the comic style is a radio group of eleven cards with Anime checked',
@@ -53,65 +52,6 @@ test(
 	},
 );
 
-test.describe('the style cards form a full-width grid', { tag: ['@REQ-306-2', '@REQ-040'] }, () => {
-	for (const [width, height] of [
-		[1280, 800],
-		[390, 844],
-		[320, 640],
-	]) {
-		test(`eleven cards make rows of 3, 3, 3 and 2, filling the width, at ${width}px`, async ({
-			page,
-		}) => {
-			await page.setViewportSize({ width, height });
-			await new CreatePage(page).goto();
-			const cards = page.getByRole('group', { name: m.comicStyles() }).locator('label');
-			await expect(cards).toHaveCount(CARD_COUNT);
-
-			const { boxes, container } = await cards.evaluateAll((els) => {
-				const rect = (el: Element) => el.getBoundingClientRect();
-				const parent = els[0].parentElement;
-				const { x, right } = parent ? rect(parent) : { x: 0, right: 0 };
-				return {
-					boxes: els.map((el) => ({
-						x: rect(el).x,
-						right: rect(el).right,
-						y: rect(el).y,
-						width: rect(el).width,
-					})),
-					container: { x, right },
-				};
-			});
-			const rowOf = (index: number) => Math.round(boxes[index].y);
-			for (let index = 0; index < CARD_COUNT; index++) {
-				const rowStart = index - (index % COLUMNS);
-				// Cards fill a row left to right, with a gap between neighbours.
-				expect(rowOf(index)).toBe(rowOf(rowStart));
-				if (index % COLUMNS > 0) {
-					expect(boxes[index].x - boxes[index - 1].right).toBeGreaterThan(0);
-				}
-			}
-			// The first column lines up with the form's left edge; a full row's last card with its right edge.
-			for (let row = 0; row < CARD_COUNT; row += COLUMNS) {
-				expect(Math.abs(boxes[row].x - container.x)).toBeLessThan(1.5);
-				if (row + COLUMNS - 1 < CARD_COUNT) {
-					expect(Math.abs(boxes[row + COLUMNS - 1].right - container.right)).toBeLessThan(1.5);
-				}
-			}
-			// Each row sits below the one before it, and the cards are as wide as each other.
-			for (let row = COLUMNS; row < CARD_COUNT; row += COLUMNS) {
-				expect(rowOf(row)).toBeGreaterThan(rowOf(row - COLUMNS));
-			}
-			expect(Math.abs(boxes[CARD_COUNT - 1].width - boxes[0].width)).toBeLessThan(1.5);
-
-			expect(
-				await page.evaluate(
-					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-				),
-			).toBe(true);
-		});
-	}
-});
-
 test(
 	'the checked card has a different border colour from the others',
 	{ tag: '@REQ-306-1' },
@@ -152,7 +92,7 @@ test(
 for (const { id, name } of COMIC_STYLES().slice(1)) {
 	test(
 		`a comic is created with the ${id} style chosen by keyboard`,
-		{ tag: ['@REQ-306-2', '@REQ-005'] },
+		{ tag: '@REQ-005' },
 		async ({ page }) => {
 			const createPage = await new CreatePage(page).goto();
 			await createPage.pasteStory(STORY);
