@@ -14,3 +14,6 @@ bun.lockb
 # Templates and tool-managed config
 plop-templates/
 project.inlang/
+
+# Archify diagrams generated locally; also in .gitignore
+/.archify/
