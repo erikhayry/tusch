@@ -9,6 +9,7 @@ import {
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { characterPanelEntries, characterSection } from './utils/comicPage';
+import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 /**
  * A comic made through the UI; with `times`, its first panel gets an image that many
@@ -159,6 +160,7 @@ test.describe('character gallery', () => {
 			await expect(headControl(page, comic, name)).toHaveCount(1);
 
 			await activate(page, page.getByRole('button', { name: m.deletePanel({ number: 1 }) }));
+			await confirmDeletion(page);
 
 			const section = characterSection(page, name);
 			await expect(headControl(page, comic, name)).toHaveCount(0);

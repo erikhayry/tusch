@@ -11,6 +11,7 @@ import {
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { holdRequest } from '../../../../../../tests/e2e/holdRequest';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 const generatingDialog = (page: Page) =>
 	page.getByRole('dialog', { name: m.generatingCoverTitle() });
@@ -34,6 +35,7 @@ async function startCover(page: Page, ctx: { release?: () => void }) {
 Given('I removed its landscape cover', async ({ page, ctx }) => {
 	await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
 	await activate(page, page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }));
+	await confirmDeletion(page);
 	await expect(page.getByRole('button', { name: m.createLandscapeCover() })).toBeVisible();
 });
 

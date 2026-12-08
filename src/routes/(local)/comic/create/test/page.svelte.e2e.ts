@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
+import { rawComic } from '../../../../../tests/e2e/rawComic';
 import { expect, test, type Page } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
 import { storedComics } from '../../../../../tests/e2e/storage';
@@ -210,7 +211,7 @@ test.describe('a story-only comic', { tag: '@REQ-105-1' }, () => {
 
 		await gotoHydrated(page, `${new URL(page.url()).pathname}/raw`);
 
-		const raw = JSON.parse(await page.getByRole('textbox').inputValue());
+		const raw = await rawComic(page);
 		expect(raw.story).toBe(STORY);
 		expect(raw).not.toHaveProperty('source');
 	});

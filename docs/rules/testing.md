@@ -25,7 +25,10 @@
   `src/tests/e2e/keyboard.ts`: `tabTo` (Tab until focused, asserted with
   `toBeFocused()`), `activate` (Enter/Space), `typeInto`, `chooseOption`
   (`<select>`). The one exception is file inputs, which may use
-  `setInputFiles` because a native file dialog can't be driven. Wait for
+  `setInputFiles` because a native file dialog can't be driven. shadcn-svelte
+  menus (`Dropdown Menu`) open with Enter on their trigger, move with the
+  arrow keys and pick with Enter; their choices have the role `menuitemradio`
+  (see `chooseTheme` in `src/tests/e2e/theme.ts`). Wait for
   `gotoHydrated` before pressing keys. A lint rule is deliberately not used;
   this is a convention.
 - Select by role and accessible name using the translation, not raw strings:
@@ -178,8 +181,8 @@ character's look on a created comic and see it carried into the next panel.
   scan.
 - A check over every view imports `test` from `views.ts` and calls
   `openView(name)`, which returns the view's page. Views of a comic share one
-  comic per worker, made through the UI the first time a test needs it, so the
-  check must only read it; a test that changes a comic makes its own
+  comic per worker, made through the UI the first time a test needs it (that test
+  gets the making's time on top of its own), so the check must only read it; a test that changes a comic makes its own
   (`createCompleteComic`). Narrow views open at phone width, and a check that
   doesn't run `VIEW_ACTIONS` loops over `PLAIN_VIEWS`.
 - Pages render through `Page.svelte`, which sets the document title and the

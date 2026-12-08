@@ -34,15 +34,9 @@
 			width={image.portrait.width}
 			height={image.portrait.height}
 			{alt}
-			class:pending={!portraitUrl}
+			class:invisible={!portraitUrl}
 		/>
 	</picture>
 {:else}
 	<Image image={image.portrait ?? image.landscape} {alt} />
 {/if}
-
-<style>
-	.pending {
-		visibility: hidden;
-	}
-</style>

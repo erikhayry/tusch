@@ -92,7 +92,7 @@ function characterSection({ page, params }: Setup): Locator {
 		.filter({ has: page.getByRole('heading', { name: params.name, exact: true }) });
 }
 
-/** The summary of the head crop in the gallery; exact, as the buttons' names contain it. */
+/** The head crop's toggle in the gallery; exact, as the buttons' names contain it. */
 const headControl = (setup: Setup) =>
 	characterSection(setup).getByLabel(m.characterHeadAlt(setup.params), { exact: true });
 const fixButton = (setup: Setup) =>
@@ -104,14 +104,14 @@ const undoButton = (setup: Setup) =>
 		name: cropMessage('undoCharacterCropFix', setup.params),
 	});
 
-/** Expand the crop's `<details>` with the keyboard, unless it is open already. */
+/** Expand the crop's Collapsible (shadcn-svelte, #454) with the keyboard, unless it is open already. */
 async function expand(setup: Setup) {
-	const details = characterSection(setup).locator('details');
-	if (await details.evaluate((el: HTMLDetailsElement) => el.open)) {
+	const control = headControl(setup);
+	if ((await control.getAttribute('aria-expanded')) === 'true') {
 		return;
 	}
-	await activate(setup.page, headControl(setup));
-	await expect(details).toHaveJSProperty('open', true);
+	await activate(setup.page, control);
+	await expect(control).toHaveAttribute('aria-expanded', 'true');
 }
 
 /** Fail fast and clearly when the button is missing, instead of tabbing 80 times. */

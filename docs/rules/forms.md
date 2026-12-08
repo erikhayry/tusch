@@ -9,6 +9,11 @@ Every user action is a native SvelteKit form:
 ```
 
 No form library and no state-management library.
+The fields are shadcn-svelte components (`styling.md`): `Field` (`Field.Field`,
+`Field.Label`, `Field.Description`, `Field.Set`, `Field.Legend`), `Input`, `Textarea`,
+`NativeSelect`, `Checkbox`, `RadioGroup` and `Button`. A select that posts is a
+`NativeSelect`, so its value is in `FormData` as before. Give each control an `id` (from
+`$props.id()` when the form can render more than once) and point its `Field.Label` at it.
 
 ## Contract first
 
@@ -40,7 +45,9 @@ the request, so a reload right after Save can't lose the change. The form has no
 
 The enhancers own loading (a request counter), error display, duplicate-submit
 protection and failure handling. Components never touch `globalLoading` or
-`globalError`; only `Loader.svelte` and `Error.svelte` read them.
+`globalError`; only `Loader.svelte` (library `Progress` and `Spinner`) and `Error.svelte`
+(library `Alert`, details in a `Collapsible`) read them. A field's server error is the
+library's `Field.Error`, linked from the control with `describedBy` (`forms/described-by.ts`).
 
 The client step runs **only after** a successful action result. Server-backed
 forms call a workflow (`commitGeneratedCover`, `commitGeneratedPanelImage`) or

@@ -1,4 +1,10 @@
 <script lang="ts">
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
+	import * as Dialog from '#lib/components/ui/dialog/index.js';
+	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
@@ -35,109 +41,64 @@
 	);
 
 	let { label, values, iconOnly = true }: CreatePanelFormProps = $props();
+	const uid = $props.id();
 
-	let opener: HTMLButtonElement | undefined = $state();
-	let dialog: HTMLDialogElement | undefined = $state();
+	let open = $state(false);
 
 	// The popup closes as the request starts, so the loader takes over; the form is reset by
 	// `update()` once the panel is in, so the next popup opens empty.
 	const submit: SubmitFunction<CreatePanelResult> = (input) => {
-		dialog?.close();
+		open = false;
 		return handleSubmit(input);
 	};
 </script>
 
-<div class="add-panel">
-	<button
-		type="button"
-		class:icon-only={iconOnly}
-		aria-haspopup="dialog"
-		aria-label={iconOnly ? label : undefined}
-		title={iconOnly ? label : undefined}
-		bind:this={opener}
-		onclick={() => dialog?.showModal()}
-	>
+<!-- Closing by Escape, Cancel or a submit returns focus to the button that opened it. -->
+<Dialog.Root bind:open>
+	<div class="mb-4 flex">
 		{#if iconOnly}
 			<!-- The sign is decoration: the name (and the tooltip) says which insertion point this is. -->
-			<span aria-hidden="true">+</span>
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props })}
+						<Dialog.Trigger
+							{...props}
+							class={buttonVariants({ variant: 'outline', size: 'icon' })}
+							aria-label={label}
+						>
+							<PlusIcon aria-hidden="true" />
+						</Dialog.Trigger>
+					{/snippet}
+				</Tooltip.Trigger>
+				<!-- Narrower than a 320 px screen, so a long name wraps, and fixed, so it never widens the page
+				     when its button scrolls out of the panel strip (REQ-040). -->
+				<Tooltip.Content class="max-w-[calc(100vw-2rem)]" collisionPadding={8} strategy="fixed">
+					{label}
+				</Tooltip.Content>
+			</Tooltip.Root>
 		{:else}
-			{label}
+			<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}>{label}</Dialog.Trigger>
 		{/if}
-	</button>
+	</div>
 
-	<!-- Closing by Escape, Cancel or a submit all return focus to the button that opened it. -->
-	<dialog bind:this={dialog} aria-label={label} onclose={() => opener?.focus()}>
-		<form method="POST" action={`?/${CREATE_PANEL_ACTION}`} use:enhance={submit}>
+	<Dialog.Content showCloseButton={false}>
+		<Dialog.Header>
+			<Dialog.Title>{label}</Dialog.Title>
+		</Dialog.Header>
+		<form method="POST" action={`?/${CREATE_PANEL_ACTION}`} use:enhance={submit} class="grid gap-4">
 			{#each Object.entries(values) as entry (entry[0])}
 				<input type="hidden" name={entry[0]} value={encodeFormValue(entry[1])} />
 			{/each}
 
-			<label>
-				<span>{m.addPanelInstruction()}</span>
-				<textarea name={INSTRUCTION_VALUE_KEY} rows="3"></textarea>
-			</label>
+			<Field.Field>
+				<Field.Label for="{uid}-instruction">{m.addPanelInstruction()}</Field.Label>
+				<Textarea id="{uid}-instruction" name={INSTRUCTION_VALUE_KEY} rows={3} />
+			</Field.Field>
 
-			<div class="actions">
-				<button type="button" onclick={() => dialog?.close()}>{m.cancel()}</button>
-				<button type="submit">{m.addPanel()}</button>
-			</div>
+			<Dialog.Footer>
+				<Dialog.Close class={buttonVariants({ variant: 'ghost' })}>{m.cancel()}</Dialog.Close>
+				<Button type="submit">{m.addPanel()}</Button>
+			</Dialog.Footer>
 		</form>
-	</dialog>
-</div>
-
-<style>
-	/* The same bottom margin the global `form` rule gave this wrapper when it was the form,
-	   so the "+" strips keep their height in the panel list. */
-	.add-panel {
-		display: flex;
-		margin-block: 0 var(--space-4);
-	}
-
-	.icon-only {
-		margin: 0;
-		inline-size: var(--control-min-size);
-		padding: 0;
-		font-size: var(--font-size-h2);
-		line-height: 1;
-	}
-
-	dialog {
-		inline-size: min(calc(100% - var(--space-3) * 2), var(--width-dialog));
-		max-inline-size: none;
-		margin: auto;
-		padding: var(--space-4);
-		border: none;
-		border-radius: var(--radius-dialog);
-		background: var(--color-surface);
-		color: var(--color-text);
-		box-shadow: var(--shadow-dialog);
-	}
-
-	dialog::backdrop {
-		background: var(--color-scrim);
-		backdrop-filter: blur(var(--blur-scrim));
-	}
-
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		margin: 0;
-	}
-
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-1);
-	}
-
-	textarea {
-		inline-size: 100%;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: var(--space-2);
-	}
-</style>
+	</Dialog.Content>
+</Dialog.Root>

@@ -1,12 +1,64 @@
 /*
- * The downloaded file's own rules, placed after app.css. They mirror the viewer's
- * styles (view/+page.svelte and PanelBoxes.svelte): change both together. Tokens only.
+ * The downloaded file's stylesheet (REQ-88-2). The file has no build step, so Tailwind's
+ * utilities aren't there: these rules mirror the viewer's (view/+page.svelte and
+ * PanelBoxes.svelte); change both together. Colours are the theme's, which comic-html.ts
+ * copies from app.css before this sheet.
  */
+
+:root {
+	--doc-space-2: 0.5rem;
+	--doc-space-4: 1rem;
+	--doc-space-8: 2rem;
+	--doc-border: 3px;
+	--doc-radius-bubble: 1rem;
+	--doc-font-small: 0.875rem;
+	--doc-font-xs: 0.75rem;
+	--doc-font-title: 1.5rem;
+	--doc-width: 70rem;
+	--doc-panel-height: 90dvh;
+	--doc-phone-ratio: 9 / 16;
+	--doc-hidden-size: 1px;
+	--doc-hidden-clip: inset(50%);
+}
+
+html {
+	font-family: system-ui, sans-serif;
+	line-height: 1.5;
+}
+
+body {
+	margin: 0;
+	background: var(--background);
+	color: var(--foreground);
+	overflow-wrap: anywhere;
+}
+
+main {
+	display: block;
+	max-inline-size: var(--doc-width);
+	margin-inline: auto;
+	padding: var(--doc-space-4);
+}
+
+img {
+	display: block;
+	max-inline-size: 100%;
+}
+
+.visually-hidden {
+	position: absolute;
+	inline-size: var(--doc-hidden-size);
+	block-size: var(--doc-hidden-size);
+	overflow: hidden;
+	clip-path: var(--doc-hidden-clip);
+	white-space: nowrap;
+}
 
 .cover {
 	position: relative;
 	inline-size: 100%;
-	margin-block-end: var(--space-2);
+	margin-block-end: var(--doc-space-2);
+	break-inside: avoid;
 }
 
 .cover picture {
@@ -18,29 +70,35 @@
 	block-size: auto;
 }
 
+/* The caption's colours swapped. */
 h1 {
 	inline-size: fit-content;
 	max-inline-size: 100%;
 	margin: 0;
-	padding: var(--space-2);
-	border: var(--border-width-thick) solid var(--color-reader-border);
-	background: var(--color-caption-text);
-	color: var(--color-caption);
-	font-size: var(--font-size-h2);
+	padding: var(--doc-space-2);
+	border: var(--doc-border) solid var(--foreground);
+	background: var(--secondary-foreground);
+	color: var(--secondary);
+	font-size: var(--doc-font-title);
 	overflow-wrap: anywhere;
 }
 
 h1.overlay {
 	position: absolute;
-	inset-block-start: var(--space-2);
-	inset-inline-start: var(--space-2);
+	inset-block-start: var(--doc-space-2);
+	inset-inline-start: var(--doc-space-2);
+	max-inline-size: calc(100% - 2 * var(--doc-space-2));
+}
+
+section {
+	break-inside: avoid;
 }
 
 .picture {
 	position: relative;
 	inline-size: 100%;
-	block-size: var(--viewer-panel-height);
-	margin-block-end: var(--space-2);
+	block-size: var(--doc-panel-height);
+	margin-block-end: var(--doc-space-2);
 	overflow: hidden;
 }
 
@@ -55,11 +113,10 @@ h1.overlay {
 	object-fit: cover;
 }
 
-/* The viewer's phone-shaped panel (view/+page.svelte), mirrored here. */
 @media (orientation: landscape) {
 	.picture.phone {
 		inline-size: auto;
-		aspect-ratio: var(--phone-aspect-ratio);
+		aspect-ratio: var(--doc-phone-ratio);
 		margin-inline: auto;
 	}
 }
@@ -68,8 +125,8 @@ h1.overlay {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--space-2);
-	margin-block-start: var(--space-2);
+	gap: var(--doc-space-2);
+	margin-block-start: var(--doc-space-2);
 }
 
 .boxes.overlay {
@@ -85,7 +142,7 @@ h1.overlay {
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--space-2);
+	gap: var(--doc-space-2);
 	margin: 0;
 	padding: 0;
 	list-style: none;
@@ -96,40 +153,69 @@ h1.overlay {
 	grid-area: 1 / 1;
 	align-self: start;
 	justify-self: start;
-	margin: var(--space-2);
-}
-
-.captions .box {
-	background: var(--color-caption);
-	color: var(--color-caption-text);
-}
-
-.speech .box {
-	font-style: italic;
-	background: var(--color-bubble);
-	color: var(--color-bubble-text);
-	border-radius: var(--radius-bubble);
-}
-
-.speech strong {
-	font-size: var(--font-size-small);
-	font-style: normal;
-	text-transform: uppercase;
+	margin: var(--doc-space-2);
 }
 
 .boxes.overlay .speech {
 	grid-area: 2 / 1 / 3 / -1;
 	align-self: end;
 	justify-self: start;
-	margin: var(--space-2);
+	margin: var(--doc-space-2);
 }
 
 .box {
 	max-inline-size: 100%;
-	padding: var(--space-2);
-	border: var(--border-width-thick) solid var(--color-reader-border);
-	background: var(--color-reader-background);
-	color: var(--color-reader-text);
-	font-size: var(--font-size-small);
+	padding: var(--doc-space-2);
+	border: var(--doc-border) solid var(--foreground);
+	font-size: var(--doc-font-small);
 	overflow-wrap: anywhere;
+}
+
+.captions .box {
+	background: var(--secondary);
+	color: var(--secondary-foreground);
+}
+
+.speech .box {
+	font-style: italic;
+	background: var(--card);
+	color: var(--card-foreground);
+	border-radius: var(--doc-radius-bubble);
+}
+
+.speech strong {
+	font-size: var(--doc-font-xs);
+	font-style: normal;
+	text-transform: uppercase;
+}
+
+/* Printed (REQ-89): A4 portrait, light paper (the theme's dark values are screen-only),
+   the cover then one panel per page, boxes keeping their colours. */
+@media print {
+	@page {
+		size: A4 portrait;
+		margin: var(--print-page-margin);
+	}
+
+	:root {
+		color-scheme: light;
+		print-color-adjust: exact;
+	}
+
+	section {
+		break-before: page;
+	}
+
+	.cover {
+		block-size: var(--doc-panel-height);
+	}
+
+	.cover picture,
+	.cover img {
+		block-size: 100%;
+	}
+
+	.cover img {
+		object-fit: cover;
+	}
 }

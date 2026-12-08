@@ -3,7 +3,7 @@ import type { ImageFormat } from '#lib/types/index.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { createComic, IMAGE_FORMATS, imagesFromPanel, storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
-import { activate, chooseOption } from './keyboard';
+import { activate, chooseRadio } from './keyboard';
 
 export { IMAGE_FORMATS };
 export type { ImageFormat };
@@ -15,14 +15,28 @@ export const NO_LANDSCAPE = 'mock-error:no-landscape';
 /** The mock's alt text, shared by every generated panel image. */
 export const MOCK_IMAGE_ALT = 'mock alt text';
 
+/** The comic page's image format choice: shadcn-svelte's Radio Group (#455). */
+export const imageFormatGroup = (page: Page) =>
+	page.getByRole('radiogroup', { name: m.imageFormat(), exact: true });
+
+/** The create form's image format: a native select. */
 export const imageFormatSelect = (page: Page) =>
 	page.getByRole('combobox', { name: m.imageFormat(), exact: true });
 
-/** The label of the option the select shows. */
-export const selectedImageFormat = (page: Page) =>
-	imageFormatSelect(page).evaluate(
-		(element) => (element as HTMLSelectElement).selectedOptions[0]?.textContent?.trim() ?? '',
-	);
+/** The label of the chosen format: the create form's select, or the comic page's checked radio. */
+export async function selectedImageFormat(page: Page): Promise<string> {
+	if ((await imageFormatSelect(page).count()) > 0) {
+		return imageFormatSelect(page).evaluate(
+			(element) => (element as HTMLSelectElement).selectedOptions[0]?.textContent?.trim() ?? '',
+		);
+	}
+	return imageFormatGroup(page)
+		.getByRole('radio', { checked: true })
+		.evaluate((element) => {
+			const id = element.getAttribute('id');
+			return document.querySelector(`label[for="${id}"]`)?.textContent?.trim() ?? '';
+		});
+}
 
 export const saveImageFormatButton = (page: Page) =>
 	page.getByRole('button', { name: m.saveImageFormat(), exact: true });
@@ -31,8 +45,8 @@ export const saveImageFormatButton = (page: Page) =>
 export async function setImageFormat(page: Page, comicId: string, format: ImageFormat) {
 	await gotoHydrated(page, `/comic/${comicId}`);
 	// Fail here, clearly, when the setting is missing, instead of tabbing 80 times.
-	await expect(imageFormatSelect(page)).toBeVisible();
-	await chooseOption(page, imageFormatSelect(page), IMAGE_FORMATS[format]());
+	await expect(imageFormatGroup(page)).toBeVisible();
+	await chooseRadio(page, imageFormatGroup(page), IMAGE_FORMATS[format]());
 	await expect.poll(() => selectedImageFormat(page)).toBe(IMAGE_FORMATS[format]());
 	await activate(page, saveImageFormatButton(page));
 	// The save is a client command: wait until it is stored, or a navigation or reload can outrun it.

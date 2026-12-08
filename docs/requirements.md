@@ -513,7 +513,7 @@ area at a time. Owned by the tech lead.
 ### REQ-298-2 The panel page links to the previous and next panel
 
 - Status: active
-- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (glyphs are decorative and hidden from assistive tech). From 48em they are ‹ › links at the two ends of the panel list; below 48em they read "← Prev" / "Next →" and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
+- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (their icons are decorative and hidden from assistive tech). From 48em they are chevron icon links at the two ends of the panel list; below 48em they read "Prev" / "Next" beside an arrow icon and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
 - Why: stepping through panels should not need the panel list (#298).
 - Proven by: tagged tests
 
@@ -758,14 +758,14 @@ area at a time. Owned by the tech lead.
 ### REQ-294-2 The header has main navigation on wide screens
 
 - Status: active
-- Statement: at 48em and wider the header has a navigation landmark with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
+- Statement: at 48em and wider the header has a navigation landmark (shadcn-svelte `Navigation Menu`, #453) with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
 - Why: the main places are one activation away from every view, and the current place is announced (#294).
 - Proven by: tagged tests
 
-### REQ-294-3 The header switches language on wide screens
+### REQ-294-3 The header switches language at every width
 
 - Status: active
-- Statement: at 48em and wider the header has a language navigation landmark with EN and SV links (accessible names "English" and "Swedish"). Activating one shows the same page in that language, and the link for the current language has `aria-current="true"`.
+- Statement: at every width the header has a language menu (shadcn-svelte `Dropdown Menu`, #453): a button showing the current language's abbreviation (EN or SV), named "Language", that opens radio choices "EN English" and "SV Swedish" with the current one checked. Choosing one shows the same page in that language.
 - Why: the language was reachable only by editing the URL (#294).
 - Proven by: tagged tests
 
@@ -776,11 +776,11 @@ area at a time. Owned by the tech lead.
 - Why: a third-party font host sees every visitor's IP address, adds a render-blocking request and fails offline in a local-first app (#294).
 - Proven by: tagged tests
 
-### REQ-294-6 Form fields are at least 16 px on narrow screens
+### REQ-294-6 Text fields are at least 16 px on narrow screens
 
 - Status: active
-- Statement: at a viewport 320 CSS px wide, every text input, textarea and select on the create and settings views has a computed font size of at least 16 CSS px.
-- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294).
+- Statement: at a viewport 320 CSS px wide, every text input and textarea on the create and settings views has a computed font size of at least 16 CSS px.
+- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294). Selects are shadcn-svelte's `NativeSelect`, which uses 14 px text, so they are no longer covered (#451).
 - Proven by: tagged tests
 
 ## Performance
@@ -816,7 +816,7 @@ area at a time. Owned by the tech lead.
 ### REQ-299-1 The viewer has its own sticky header
 
 - Status: active
-- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
+- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are shadcn-svelte icon buttons, at least 36 px (above the 24 px WCAG 2.2 AA target; #457), named by `aria-label`, with the icons hidden from assistive technology.
 - Why: the reader is a stage of its own; the way out and the download stay in reach on a long comic (#299).
 - Proven by: tagged tests
 
@@ -879,15 +879,15 @@ area at a time. Owned by the tech lead.
 ### REQ-301-6 Reduced motion slows the spinner and stills the bar
 
 - Status: active
-- Statement: with `prefers-reduced-motion: reduce` the dialog's spinner turns once per 2.4 s and the progress bar has no animation.
+- Statement: the dialog's spinner turns once a second, and once per 2.4 s with `prefers-reduced-motion: reduce`; the progress bar is indeterminate and has no animation (shadcn-svelte `Spinner` and `Progress`, #452).
 - Why: motion-sensitive users get a calmer indicator that still shows work is running (#301).
 - Proven by: tagged tests
 
 ### REQ-306-1 The comic style is a radio group of cards
 
 - Status: active
-- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card has a visibly thicker dark border. Arrow keys move the choice and Tab leaves the group in one stop.
-- Why: the styles are compared side by side, with native radio semantics and keyboard behaviour (#306).
+- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card is marked as shadcn-svelte's choice card marks it: a checked radio and a primary-coloured border. Arrow keys move the choice and Tab leaves the group in one stop.
+- Why: the styles are compared side by side, with radio semantics and keyboard behaviour (#306); the cards are shadcn-svelte choice cards (#451).
 - Proven by: tagged tests
 
 ### REQ-306-2 The style cards form a full-width grid
@@ -914,7 +914,7 @@ area at a time. Owned by the tech lead.
 ### REQ-323-2 Add-panel buttons are "+" buttons in the panel list
 
 - Status: active
-- Statement: the add-panel buttons show only "+" (hidden from assistive tech) and are named, and titled, "Add panel before panel 1" or "Add panel after panel <number>"; there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
+- Statement: the add-panel buttons show only a plus icon (hidden from assistive tech) and are named "Add panel before panel 1" or "Add panel after panel <number>", which a Tooltip shows on hover and focus (shadcn-svelte, #455); there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
 - Why: the list stays compact while every insertion point stays reachable and named (#323).
 - Proven by: tagged tests
 
@@ -939,11 +939,11 @@ area at a time. Owned by the tech lead.
 - Why: users can remove a panel where they are editing it (#323).
 - Proven by: tagged tests
 
-### REQ-323-6 Controls on the panel page are at least 44 px tall
+### REQ-323-6 Controls on the panel page are at least 24 px tall
 
 - Status: active
-- Statement: on the panel page every visible button and link is at least 44 CSS px tall at 1280 px and 320 px, and dialogue avatars are 28 CSS px (24 below 48em).
-- Why: touch targets are easy to hit, and the dialogue stays dense (#323).
+- Statement: on the panel page every visible button and link is at least 24 CSS px tall at 1280 px and 320 px (WCAG 2.2 target size, AA), and dialogue avatars are 28 CSS px (24 below 48em).
+- Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
 - Proven by: tagged tests
 
 ### REQ-89-1 Printing uses A4 portrait pages with one panel per page
@@ -977,7 +977,7 @@ area at a time. Owned by the tech lead.
 ### REQ-311-1 The nested comic views show a breadcrumb in the header
 
 - Status: active
-- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics / <title>", the panel page "Comics / <title> / Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold plain text, not a link, with `aria-current="page"`. The "/" separators are `aria-hidden`.
+- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics › <title>", the panel page "Comics › <title> › Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold text with `aria-current="page"` and no href (shadcn-svelte's `BreadcrumbPage`, a disabled link, #453). The chevron separators are `aria-hidden`.
 - Why: users see where they are and can go up a level (#311).
 - Proven by: tagged tests
 
@@ -1100,12 +1100,6 @@ area at a time. Owned by the tech lead.
 - Why: a stale error would tell the user something that is no longer true (#201).
 - Proven by: tagged tests
 
-### REQ-328-1 The style cards show no radio circle
-
-- Status: active
-- Statement: on `/comic/create` at every width the style cards show no radio circle: each style radio is visually hidden (rendered no larger than 1 px by 1 px) but stays a native, focusable radio with its style name as accessible name, and the style name starts at the card's left content edge with nothing drawn before it.
-- Why: the thicker border of the checked card (REQ-306-1) already shows the choice, and the circle takes room in the narrow three-column grid (#328).
-
 ### REQ-330-1 The wide container is 1900 px and shares its edges with the header
 
 - Status: active
@@ -1162,10 +1156,10 @@ area at a time. Owned by the tech lead.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
 - Proven by: tagged tests
 
-### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" button
+### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" switch
 
 - Status: active
-- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" button if the browser supports notifications and permission is undecided. Activating it asks for permission and the button disappears once it is granted. The page never asks for permission on load, and the button doesn't take focus from the dialog (REQ-301-2).
+- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" switch if the browser supports notifications and permission is undecided. Turning it on asks for permission; once it is granted the switch stays on and disabled, since only the browser can take the permission back (shadcn-svelte `Switch`, #452). The page never asks for permission on load, and the switch doesn't take focus from the dialog (REQ-301-2).
 - Why: generations take up to 1-2 minutes and users switch tabs; asking only on request keeps the prompt out of the way (#92).
 - Proven by: tagged tests
 
@@ -1186,7 +1180,7 @@ area at a time. Owned by the tech lead.
 ### REQ-92-4 Denied or missing notifications change nothing else
 
 - Status: active
-- Statement: if notification permission is denied, the button is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the button nor the note shows.
+- Statement: if notification permission is denied, the switch is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the switch nor the note shows.
 - Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
 - Proven by: tagged tests
 

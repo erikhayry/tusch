@@ -104,6 +104,18 @@ function renderPanel(
 }
 
 /**
+ * The theme from app.css, for a file with no build step and no script (REQ-88-2): its light
+ * `:root` block, and its dark block, which mode-watcher switches on in the app, as a media
+ * query that follows the system scheme of whoever opens the file (REQ-419-7). Like the app's,
+ * the dark values are for the screen only, so the file prints on light paper (REQ-89-2).
+ */
+function documentThemeCss(css: string): string {
+	const light = /^:root \{[^}]*\}/m.exec(css)?.[0] ?? '';
+	const dark = /^\t\.dark \{([^}]*)\}/m.exec(css)?.[1] ?? '';
+	return `${light}\n@media screen and (prefers-color-scheme: dark) {\n:root {${dark}}\n}`;
+}
+
+/**
  * One self-contained HTML document that looks like the viewer: no script, form, button or
  * link, every image a `data:` URL and the CSS inlined (REQ-88-2). Pure: it reads no storage.
  */
@@ -121,7 +133,7 @@ export function renderComicHtml(comic: ExportedComic): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<style>${appCss}
+<style>${documentThemeCss(appCss)}
 ${documentCss}</style>
 </head>
 <body class="reader">

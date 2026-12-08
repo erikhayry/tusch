@@ -1,5 +1,5 @@
+import { analyzeSettled } from '../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
 	errorRegion,
@@ -70,7 +70,7 @@ test.describe('when every response has no image', () => {
 
 			await openDetails(page);
 
-			const { violations } = await new AxeBuilder({ page }).analyze();
+			const { violations } = await analyzeSettled(page);
 			expect(
 				violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target) })),
 			).toEqual([]);

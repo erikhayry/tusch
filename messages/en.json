@@ -256,5 +256,11 @@
 	"removePhoto": "Remove photo",
 	"attachedPhotoAlt": "Attached photo",
 	"attachPhotoInvalid": "Choose a PNG, JPEG or WebP image.",
-	"addPanelInstruction": "What should happen in this panel?"
+	"rawComicTitle": "Raw comic",
+	"rawComicJson": "Comic JSON",
+	"addPanelInstruction": "What should happen in this panel?",
+	"menu": "Menu",
+	"close": "Close",
+	"confirmDeletionDescription": "Are you sure? You can’t undo this.",
+	"confirmDeletion": "Yes, remove"
 }

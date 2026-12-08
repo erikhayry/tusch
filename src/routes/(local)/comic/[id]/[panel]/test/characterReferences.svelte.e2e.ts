@@ -1,5 +1,5 @@
+import { analyzeSettled } from '../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
 	createComic,
@@ -235,7 +235,7 @@ test.describe('character references on the panel image form', () => {
 				await gotoPanel(page, comicId, b.id);
 				await expect(referenceOption(page, shared.name, 1)).toBeVisible();
 
-				const { violations } = await new AxeBuilder({ page }).analyze();
+				const { violations } = await analyzeSettled(page);
 
 				expect(
 					violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target) })),

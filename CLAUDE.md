@@ -33,8 +33,7 @@ in `docs/rules/pipeline.md`. On GitHub, `agents.yml`, `pipeline.yml` and
 pipeline on GitHub"). A change to the pipeline itself is made in peppeli.
 
 Tusch's own subagents live in `.claude/agents/`: `a11y-reviewer` (accessibility),
-`css-reviewer` (styling conventions), `ux-reviewer` (flow, states, copy; advisory)
-and `db-expert` (local storage, schemas and OPFS). `docs/rules/pipeline.md` says
+`ux-reviewer` (flow, states, copy; advisory) and `db-expert` (local storage, schemas and OPFS). `docs/rules/pipeline.md` says
 when the reviewer applies each one. peppeli brings `pipeline-expert`.
 
 ## Commands

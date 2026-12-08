@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { analyzeSettled } from '../../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { storedComic } from '../../../../../../../tests/e2e/createdComic';
@@ -44,7 +44,7 @@ export class UntitledPanelPage {
 	}
 
 	async expectNoAxeViolations() {
-		const { violations } = await new AxeBuilder({ page: this.page }).analyze();
+		const { violations } = await analyzeSettled(this.page);
 		expect(
 			violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target.join(' ')) })),
 		).toEqual([]);
