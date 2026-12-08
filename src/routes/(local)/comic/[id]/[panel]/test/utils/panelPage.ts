@@ -8,6 +8,7 @@ import {
 	type ImageFormat,
 } from '../../../../../../../tests/e2e/imageFormat';
 import { activate, typeInto } from '../../../../../../../tests/e2e/keyboard';
+import { confirmDeletion } from '../../../../../../../tests/e2e/confirm';
 
 export class PanelPage {
 	readonly page: Page;
@@ -80,6 +81,7 @@ export class PanelPage {
 
 	async removeCaption() {
 		await activate(this.page, this.deleteCaptionButton);
+		await confirmDeletion(this.page);
 	}
 
 	async editCaption(newCaption: string) {
@@ -90,6 +92,7 @@ export class PanelPage {
 
 	async removeDialogue() {
 		await activate(this.page, this.deleteDialogueButton);
+		await confirmDeletion(this.page);
 	}
 
 	async editDialogue(newDialogue: string) {

@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { createCharacterCrop } from '#lib/features/panels/client/workflows/create-character-crop.ts';
@@ -43,5 +44,5 @@
 	{/each}
 	<img src={imageSrc} alt="" />
 
-	<button type="submit">{label}</button>
+	<Button type="submit" variant="outline">{label}</Button>
 </form>

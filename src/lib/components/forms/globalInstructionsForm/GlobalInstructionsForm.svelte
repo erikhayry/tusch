@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import { enhance } from '$app/forms';
 	import { tick } from 'svelte';
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
@@ -52,32 +55,29 @@
 <Section>
 	<Heading>{m.globalInstructions()}</Heading>
 	<form method="POST" use:enhance={handleSubmit}>
-		<label for="global-instructions">{m.globalInstructionsLabel()}</label>
-		<p id="global-instructions-hint">{m.globalInstructionsHint()}</p>
-		<textarea
-			id="global-instructions"
-			name={GLOBAL_INSTRUCTIONS_VALUE_KEY}
-			rows={5}
-			placeholder={m.globalInstructionsPlaceholder()}
-			aria-describedby="global-instructions-hint global-instructions-count"
-			bind:value={text}></textarea>
-		<!-- Not a live region: it follows typing, and the saved status below is what gets announced. -->
-		<p id="global-instructions-count" class="count" class:over>
-			{m.globalInstructionsCount({ count: text.length, max: GLOBAL_INSTRUCTIONS_MAX_LENGTH })}
-		</p>
-		<button type="submit">{m.saveGlobalInstructions()}</button>
+		<Field.Field>
+			<Field.Label for="global-instructions">{m.globalInstructionsLabel()}</Field.Label>
+			<Field.Description id="global-instructions-hint">
+				{m.globalInstructionsHint()}
+			</Field.Description>
+			<Textarea
+				id="global-instructions"
+				name={GLOBAL_INSTRUCTIONS_VALUE_KEY}
+				rows={5}
+				placeholder={m.globalInstructionsPlaceholder()}
+				aria-describedby="global-instructions-hint global-instructions-count"
+				bind:value={text}
+			/>
+			<!-- Not a live region: it follows typing, and the saved status below is what gets announced. -->
+			<Field.Description
+				id="global-instructions-count"
+				class={over ? 'text-destructive' : undefined}
+			>
+				{m.globalInstructionsCount({ count: text.length, max: GLOBAL_INSTRUCTIONS_MAX_LENGTH })}
+			</Field.Description>
+		</Field.Field>
+		<Button type="submit" class="mt-3">{m.saveGlobalInstructions()}</Button>
 		<!-- Always rendered so screen readers announce the text when it appears. -->
 		<p role="status">{saved ? m.globalInstructionsSaved() : ''}</p>
 	</form>
 </Section>
-
-<style>
-	.count {
-		font-size: var(--font-size-small);
-		color: var(--color-muted);
-	}
-
-	.count.over {
-		color: var(--color-danger);
-	}
-</style>

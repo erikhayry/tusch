@@ -3,14 +3,17 @@ import { luminance } from './contrast';
 import { gotoHydrated } from './gotoHydrated';
 import { PATHS, PLAIN_VIEWS, test } from './views';
 
-/** The root's computed colours: what the whole page inherits. */
+/**
+ * The page's colours: shadcn-svelte's base layer paints `<body>` (#451), and the root carries
+ * the colour scheme that native controls follow.
+ */
 function rootColors(page: Page) {
 	return page.evaluate(() => {
-		const style = getComputedStyle(document.documentElement);
+		const body = getComputedStyle(document.body);
 		return {
-			background: style.backgroundColor,
-			text: style.color,
-			colorScheme: style.colorScheme,
+			background: body.backgroundColor,
+			text: body.color,
+			colorScheme: getComputedStyle(document.documentElement).colorScheme,
 		};
 	});
 }

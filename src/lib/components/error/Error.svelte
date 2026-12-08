@@ -3,38 +3,50 @@
 </script>
 
 <script lang="ts">
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
+	import * as Alert from '#lib/components/ui/alert/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Collapsible from '#lib/components/ui/collapsible/index.js';
 	import { m } from '#lib/paraglide/messages.js';
 
 	import { globalError } from '#lib/utils/states/error.svelte.ts';
 </script>
 
-<div data-testId={errorTestId} aria-live="polite" role="status">
+<!-- The live region stays rendered while empty: a live region must be in the accessibility
+     tree before its content changes for the change to be announced. -->
+<div
+	data-testId={errorTestId}
+	aria-live="polite"
+	role="status"
+	class="mx-auto w-full max-w-[118.75rem] px-4 md:px-6"
+>
 	{#if globalError.error.isError}
-		<p>{m.error()}</p>
-		<p>{globalError.error.message}</p>
-		{#if globalError.error.details}
-			<details>
-				<summary>{m.showDetails()}</summary>
-				<p>{globalError.error.details}</p>
-			</details>
-		{/if}
+		<!-- role="none": the surrounding status region announces it, once. -->
+		<Alert.Root variant="destructive" role="none" class="my-4">
+			<CircleAlertIcon aria-hidden="true" />
+			<Alert.Title>{m.error()}</Alert.Title>
+			<Alert.Description>
+				<p>{globalError.error.message}</p>
+				{#if globalError.error.details}
+					<Collapsible.Root>
+						<Collapsible.Trigger>
+							{#snippet child({ props })}
+								<Button {...props} variant="link" class="group h-auto px-0 text-destructive">
+									{m.showDetails()}
+									<ChevronDownIcon
+										aria-hidden="true"
+										class="transition-transform group-data-[state=open]:rotate-180"
+									/>
+								</Button>
+							{/snippet}
+						</Collapsible.Trigger>
+						<Collapsible.Content>
+							<p class="break-words font-mono text-xs">{globalError.error.details}</p>
+						</Collapsible.Content>
+					</Collapsible.Root>
+				{/if}
+			</Alert.Description>
+		</Alert.Root>
 	{/if}
 </div>
-
-<style>
-	/* An empty region is 0 px tall. Never hide it (display/visibility): a live
-	   region must stay in the accessibility tree for its changes to be announced. */
-	[role='status'] {
-		max-inline-size: var(--width-content);
-		margin-inline: auto;
-		padding-inline: var(--space-3);
-		font-size: var(--font-size-small);
-		color: var(--color-muted);
-	}
-
-	@media (min-width: 48em) {
-		[role='status'] {
-			padding-inline: var(--space-5);
-		}
-	}
-</style>

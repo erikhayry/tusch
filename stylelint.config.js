@@ -1,5 +1,4 @@
-// Mechanical rules from docs/rules/styling.md. Judgement checks are the
-// css-reviewer agent's job.
+// Mechanical rules from docs/rules/styling.md.
 const COLOR_FUNCTIONS = /\b(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(/i;
 const HEX_COLOR = /#[0-9a-f]{3,8}\b/i;
 // Any percentage except 100%.
@@ -73,7 +72,7 @@ export default {
 			customSyntax: 'postcss-html',
 		},
 		{
-			files: ['src/app.css'],
+			files: ['src/app.css', 'src/lib/client/export/comic-document.css'],
 			// Raw values are exempt only as custom properties, and only in `:root`.
 			rules: {
 				...tokenRules({ ignoreCustomProperties: true }),

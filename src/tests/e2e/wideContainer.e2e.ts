@@ -38,7 +38,7 @@ test.describe('wide container at 2400 px', () => {
 			for (const url of await widePages(page)) {
 				await gotoHydrated(page, url);
 				const main = await box(page.locator('main'));
-				const bar = await box(page.locator('header .bar'));
+				const bar = await box(page.getByRole('banner').locator(':scope > div'));
 				expect(main.width, url).toBe(WIDE_CAP);
 				expect(main.x, url).toBe((2400 - WIDE_CAP) / 2);
 				expect(bar.x, url).toBe(main.x);
@@ -54,13 +54,13 @@ test.describe('wide container at 2400 px', () => {
 			const comicId = await createComic(page);
 			await gotoHydrated(page, `/comic/${comicId}/view`);
 			expect((await box(page.locator('main'))).width).toBe(READER_CAP);
-			expect((await box(page.locator('.reader-header .bar'))).width).toBe(READER_CAP);
+			expect((await box(page.getByRole('banner').locator(':scope > div'))).width).toBe(READER_CAP);
 		},
 	);
 
 	test('the settings form stays 45rem wide', { tag: '@REQ-330-2' }, async ({ page }) => {
 		await gotoHydrated(page, '/settings');
-		expect((await box(page.locator('.settings'))).width).toBe(FORM_CAP);
+		expect((await box(page.getByRole('main').locator(':scope > div'))).width).toBe(FORM_CAP);
 	});
 
 	test(

@@ -25,6 +25,7 @@ import {
 	submitAndCaptureBody,
 } from './utils/characterReferences';
 import { PanelCardsPage } from './utils/panelCardsPage';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 const WIDE = { width: 1280, height: 920 };
 const NARROW = { width: 320, height: 640 };
@@ -84,7 +85,8 @@ test.describe('breadcrumb', () => {
 
 			const nav = page.getByRole('navigation', { name: m.breadcrumb(), exact: true });
 			await expect(nav).toBeVisible();
-			await expect(nav.getByRole('link')).toHaveText([m.comics(), comic.title]);
+			// The current crumb is shadcn-svelte's BreadcrumbPage, a disabled link with no href (#453).
+			await expect(nav.locator('a[href]')).toHaveText([m.comics(), comic.title]);
 			await expect(nav.getByRole('link', { name: m.comics(), exact: true })).toHaveAttribute(
 				'href',
 				'/',
@@ -197,9 +199,11 @@ test.describe('panel list', () => {
 			for (const name of names) {
 				const button = cards.list.getByRole('button', { name, exact: true });
 				await expect(button).toHaveCount(1);
-				await expect(button).toHaveText('+');
-				await expect(button).toHaveAttribute('title', name);
-				await expect(button.locator('[aria-hidden="true"]')).toHaveText('+');
+				// A plus icon (lucide, #451) with no text: the name says which insertion point it is.
+				await expect(button).toHaveText('');
+				// The library's Tooltip shows the name on hover and focus, not a title attribute (#455).
+				await expect(button).not.toHaveAttribute('title');
+				await expect(button.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 			}
 		},
 	);
@@ -215,10 +219,14 @@ test.describe('previous and next', () => {
 			const prev = page.getByRole('link', { name: m.previousPanel(), exact: true });
 			const next = page.getByRole('link', { name: m.nextPanel(), exact: true });
 
-			await expect(prev).toHaveText('‹');
-			await expect(next).toHaveText('›');
-			await expect(prev.locator('[aria-hidden="true"]')).toHaveCount(1);
-			await expect(next.locator('[aria-hidden="true"]')).toHaveCount(1);
+			// A chevron icon, hidden from assistive tech; the word is there for screen readers only.
+			for (const [link, name] of [
+				[prev, m.previousPanel()],
+				[next, m.nextPanel()],
+			] as const) {
+				await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+				await expect(link.locator('.sr-only')).toHaveText(name);
+			}
 			const first = await topOf(cards.link(0));
 			const last = await topOf(cards.link((await cards.items.count()) - 1));
 			const list = await topOf(cards.list);
@@ -241,8 +249,11 @@ test.describe('previous and next', () => {
 			await openCreatedComic(page);
 			const prev = page.getByRole('link', { name: m.previousPanel(), exact: true });
 			const next = page.getByRole('link', { name: m.nextPanel(), exact: true });
-			await expect(prev).toHaveText(`← ${m.previousPanel()}`);
-			await expect(next).toHaveText(`${m.nextPanel()} →`);
+			// The word beside an arrow icon that is hidden from assistive tech.
+			await expect(prev).toHaveText(m.previousPanel());
+			await expect(next).toHaveText(m.nextPanel());
+			await expect(prev.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+			await expect(next.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 
 			for (const scrollTo of [0, 300]) {
 				await page.evaluate((y) => window.scrollTo(0, y), scrollTo);
@@ -518,6 +529,7 @@ test.describe('delete panel', () => {
 	async function deletePanelFromPage(page: Page, number: number) {
 		await expect(deleteButton(page, number)).toBeVisible();
 		await activate(page, deleteButton(page, number));
+		await confirmDeletion(page);
 	}
 
 	test(
@@ -575,7 +587,7 @@ test.describe('delete panel', () => {
 test.describe('sizes', () => {
 	for (const { name, size } of VIEWPORTS) {
 		test(
-			`at ${name} every visible button and link is at least 44 px tall and dialogue avatars are ${size.width === 1280 ? 28 : 24} px`,
+			`at ${name} every visible button and link is at least 24 px tall and dialogue avatars are ${size.width === 1280 ? 28 : 24} px`,
 			{ tag: ['@REQ-323-6', '@REQ-040'] },
 			async ({ page }) => {
 				await page.setViewportSize(size);
@@ -590,12 +602,16 @@ test.describe('sizes', () => {
 					[...document.querySelectorAll('a[href], button')]
 						// The site header (REQ-294-1) is not part of the panel editor.
 						.filter((el) => !el.closest('header.header'))
+						// A checkbox or radio is reached through its label too, which is the target
+						// (shadcn-svelte draws a 16 px box with a larger hit area, #451).
+						.filter((el) => !el.matches('[role="checkbox"], [role="radio"]'))
 						.map((el) => ({ el, rect: el.getBoundingClientRect() }))
 						.filter(({ el, rect }) => {
 							const { visibility } = getComputedStyle(el);
 							return visibility !== 'hidden' && rect.width > 1 && rect.height > 1;
 						})
-						.filter(({ rect }) => rect.height < 43.5)
+						// WCAG 2.2 target size (AA); shadcn-svelte's buttons are 32–40 px (#451).
+						.filter(({ rect }) => rect.height < 23.5)
 						.map(
 							({ el, rect }) =>
 								`${el.tagName} "${el.getAttribute('aria-label') ?? el.textContent?.trim()}" ${rect.height}px`,

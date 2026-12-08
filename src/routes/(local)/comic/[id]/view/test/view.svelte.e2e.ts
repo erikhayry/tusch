@@ -11,7 +11,7 @@ import { deleteCover } from '../../../../../../tests/e2e/cover';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { themeButton } from '../../../../../../tests/e2e/theme';
-import { placeholderFrames } from './utils/placeholderFrames';
+import { placeholderFrames, themeColour } from './utils/placeholderFrames';
 import { ViewPage } from './utils/viewPage';
 import { createViewableComic, removeStoredFile } from './utils/viewableComic';
 
@@ -81,9 +81,9 @@ async function expectPlaceholderFrame(page: Page, view: ViewPage, number: number
 	expect(frame.height).toBeGreaterThan(height * 0.8);
 	expect(frame.height).toBeLessThan(height);
 	expectInside(await boxOf(section.getByText(caption, { exact: true })), frame);
-	// The design's panel placeholders, cycled by panel index: #33658A, #4F7F9A, #5E7A44.
-	const colours = ['rgb(51, 101, 138)', 'rgb(79, 127, 154)', 'rgb(94, 122, 68)'];
-	expect(frame.background).toBe(colours[(number - 1) % colours.length]);
+	// Theme colours, cycled by panel index.
+	const tones = ['--chart-1', '--chart-3', '--chart-5'];
+	expect(frame.background).toBe(await themeColour(page, tones[(number - 1) % tones.length]));
 }
 
 test.describe('comic page link', () => {
@@ -274,8 +274,8 @@ test.describe('viewer boxes', () => {
 			expect(frame).toBeDefined();
 			expectInside(title, frame ?? title);
 			expect(frame?.hasImage).toBe(false);
-			// The design's cover placeholder, #2F4858.
-			expect(frame?.background).toBe('rgb(47, 72, 88)');
+			// The cover's placeholder colour is a theme colour.
+			expect(frame?.background).toBe(await themeColour(page, '--chart-4'));
 			// It sits in the top half of the page's first screen, before the first panel.
 			const first = await boxOf(view.panelSection(1));
 			expect((frame?.y ?? 0) + (frame?.height ?? 0)).toBeLessThanOrEqual(first.y + 1);

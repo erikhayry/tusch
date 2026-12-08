@@ -2,8 +2,10 @@ import { m } from '#lib/paraglide/messages.js';
 import { primaryVariant } from '#lib/types/image-variants.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { createComic, storedComic } from '../../../tests/e2e/createdComic';
-import { activate, tabTo } from '../../../tests/e2e/keyboard';
+import { gotoHydrated } from '../../../tests/e2e/gotoHydrated';
+import { activate, tabTo, typeInto } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
+import { confirmDeletion } from '../../../tests/e2e/confirm';
 
 const MISSING_IMAGE = '/missing-image.svg';
 
@@ -51,6 +53,7 @@ test.describe('covers on the landing page', () => {
 
 			await tabTo(page, button);
 			await activate(page, button);
+			await confirmDeletion(page);
 
 			await expect(card).toBeHidden();
 		},
@@ -58,6 +61,38 @@ test.describe('covers on the landing page', () => {
 
 	test.describe('at 320 px', { tag: '@REQ-040' }, () => {
 		test.use({ viewport: { width: 320, height: 640 } });
+
+		test("shows the delete button's tooltip without horizontal scroll", async ({ page }) => {
+			const { id } = await createdComicWithCover(page);
+			// A long title, as a user may give it, makes a name wider than the screen.
+			const title = 'A very long comic title that is much wider than a phone screen';
+			await gotoHydrated(page, `/comic/${id}`);
+			await activate(page, page.getByRole('button', { name: m.editTitle() }));
+			await typeInto(page, page.getByRole('textbox', { name: m.titleLabel() }), title);
+			await activate(page, page.getByRole('button', { name: m.saveTitle() }));
+			await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+			const landingPage = await new LandingPage(page).goto();
+			// Focus opens the Tooltip, which names the icon-only button; a long title wraps.
+			await tabTo(page, landingPage.deleteComicButton(title));
+			const tooltip = page.locator('[data-slot="tooltip-content"]');
+			await expect(tooltip).toContainText(m.deleteComic({ title }));
+			// Clear of both edges: a tooltip that just touches one overflows with a wider font
+			// (Bombadil found it in CI, #458).
+			const box = await tooltip.boundingBox();
+			expect(box?.x ?? 0).toBeGreaterThan(0);
+			expect((box?.x ?? 0) + (box?.width ?? 320)).toBeLessThan(320);
+			// Fixed, not absolute: when its button moves past the edge (a panel strip scrolling,
+			// a page change), a fixed layer still can't widen the page (Bombadil, #458).
+			await expect(page.locator('[data-bits-floating-content-wrapper]')).toHaveCSS(
+				'position',
+				'fixed',
+			);
+			expect(
+				await page.evaluate(
+					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+				),
+			).toBe(true);
+		});
 
 		test('stacks one card per row without horizontal scroll', async ({ page }) => {
 			const { title } = await createdComicWithCover(page);

@@ -3,6 +3,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js';
 import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv } from 'vite';
 
 export default defineConfig(({ mode }) => {
@@ -16,6 +17,7 @@ export default defineConfig(({ mode }) => {
 		server: { host: '127.0.0.1' },
 		preview: { host: '127.0.0.1' },
 		plugins: [
+			tailwindcss(),
 			sentrySvelteKit({
 				adapter: 'vercel',
 				autoUploadSourceMaps: Boolean(SENTRY_AUTH_TOKEN),

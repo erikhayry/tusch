@@ -255,5 +255,12 @@
 	"attachPhoto": "Bifoga foto eller teckning",
 	"removePhoto": "Ta bort foto",
 	"attachedPhotoAlt": "Bifogat foto",
-	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild."
+	"attachPhotoInvalid": "Välj en PNG-, JPEG- eller WebP-bild.",
+	"rawComicTitle": "Rå serie",
+	"rawComicJson": "Seriens JSON",
+	"addPanelInstruction": "Vad ska hända i den här panelen?",
+	"menu": "Meny",
+	"close": "Stäng",
+	"confirmDeletionDescription": "Är du säker? Det går inte att ångra.",
+	"confirmDeletion": "Ja, ta bort"
 }

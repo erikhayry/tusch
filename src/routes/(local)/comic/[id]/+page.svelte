@@ -6,6 +6,10 @@
 	import EditTitleForm from '#lib/components/forms/editTitleForm/EditTitleForm.svelte';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import Page from '#lib/components/page/Page.svelte';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import DownloadIcon from '@lucide/svelte/icons/download';
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { comicCountsLine } from '#lib/features/comics/client/comic-selectors.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { Data } from './+page';
@@ -26,70 +30,32 @@
 <!-- The top row places Back before the <h1> and View comic after it, so the page owns its <h1>. -->
 <Page {title} showTitle={false}>
 	{#if data.comic}
-		<div class="top">
-			<a class="action" href={resolve(localizedHref('/'))}>{m.back()}</a>
-			<div class="heading">
-				<h1>{title}</h1>
+		<div class="mb-6 flex flex-wrap items-start gap-x-6 gap-y-4">
+			<Button variant="outline" href={resolve(localizedHref('/'))}>
+				<ArrowLeftIcon aria-hidden="true" />
+				{m.back()}
+			</Button>
+			<div class="min-w-0 flex-[1_1_13.75rem]">
+				<h1 class="mb-1 break-words">{title}</h1>
 				<EditTitleForm comicId={data.comic.id} title={data.comic.title} />
-				<p class="meta">{comicCountsLine(data.comic)}</p>
+				<p class="m-0 text-sm text-muted-foreground">{comicCountsLine(data.comic)}</p>
 			</div>
-			<div class="actions">
-				<a class="action" href={resolve(localizedHref(`/comic/${data.comic.id}/view`))}>
+			<div class="flex flex-wrap gap-2">
+				<Button variant="outline" href={resolve(localizedHref(`/comic/${data.comic.id}/view`))}>
+					<BookOpenIcon aria-hidden="true" />
 					{m.viewComic()}
-				</a>
-				<a
-					class="action"
+				</Button>
+				<Button
+					variant="outline"
 					href={resolve(localizedHref(`/comic/${data.comic.id}`))}
 					download={exportFileName}
 					onclick={exportComic}
 				>
+					<DownloadIcon aria-hidden="true" />
 					{m.exportComicData()}
-				</a>
+				</Button>
 			</div>
 		</div>
 		<Comic comic={data.comic} />
 	{/if}
 </Page>
-
-<style>
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		gap: var(--space-3) var(--space-4);
-		margin-block-end: var(--space-4);
-	}
-
-	.heading {
-		flex: 1 1 var(--card-min-width);
-		min-inline-size: 0;
-	}
-
-	.heading h1 {
-		margin-block: 0 var(--space-1);
-		overflow-wrap: anywhere;
-	}
-
-	.meta {
-		margin: 0;
-		color: var(--color-muted);
-		font-size: var(--font-size-small);
-	}
-
-	.actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
-
-	.action {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--control-min-size);
-		padding-inline: var(--space-3);
-		border: var(--border-width) solid var(--color-control-border);
-		border-radius: var(--radius);
-		color: var(--color-link);
-		text-decoration: none;
-	}
-</style>

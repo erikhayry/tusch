@@ -5,6 +5,13 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { primaryVariant } from '#lib/types/image-variants.ts';
 	import { MediaQuery } from 'svelte/reactivity';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import { AspectRatio } from '#lib/components/ui/aspect-ratio/index.js';
+	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import Breadcrumb from '../breadcrumb/Breadcrumb.svelte';
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Image from '../image/Image.svelte';
@@ -27,6 +34,13 @@
 	// Matches the project's one breakpoint (styling.md). Read in script because the
 	// Prev/Next text differs by width: the glyph alone from 48em, the word below it.
 	const wide = new MediaQuery('min-width: 48em');
+
+	/** Prev and Next: pinned to the bottom below 48em, in the row from 48em. */
+	const STEP = buttonVariants({
+		variant: 'ghost',
+		class:
+			'fixed bottom-0 z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
+	});
 
 	let cardList: HTMLOListElement | undefined = $state();
 
@@ -56,57 +70,82 @@
 	});
 </script>
 
+{#snippet prevLabel()}
+	{#if wide.current}
+		<ChevronLeftIcon aria-hidden="true" /><span class="sr-only">{m.previousPanel()}</span>
+	{:else}
+		<ArrowLeftIcon aria-hidden="true" />
+		{m.previousPanel()}
+	{/if}
+{/snippet}
+
+{#snippet nextLabel()}
+	{#if wide.current}
+		<ChevronRightIcon aria-hidden="true" /><span class="sr-only">{m.nextPanel()}</span>
+	{:else}
+		{m.nextPanel()}
+		<ArrowRightIcon aria-hidden="true" />
+	{/if}
+{/snippet}
+
 <Section>
 	<!-- Names the list. Visually hidden: the page keeps a heading level between the title and the panel. -->
 	<Heading id="panels-heading" class="sr-only">{m.panels()}</Heading>
-	<div class="chrome">
-		<div class="bar">
-			<a
-				class="back"
+	<!-- Below 48em the bar and the list stay at the top while the panel scrolls under them. -->
+	<div
+		class="sticky top-0 z-10 flex flex-col gap-2 bg-background py-2 md:static md:bg-transparent md:py-0"
+	>
+		<div class="flex min-w-0 items-center gap-4">
+			<Button
+				variant="ghost"
+				size="icon"
+				class="md:hidden"
 				href={resolve(localizedHref(`/comic/${comicId}`))}
 				aria-label={m.backToComic()}
 			>
-				<span aria-hidden="true">←</span>
-			</a>
-			<div class="crumbs">
+				<ArrowLeftIcon aria-hidden="true" />
+			</Button>
+			<div class="hidden min-w-0 md:block">
 				<Breadcrumb {comicId} {comicTitle} panelNumber={current.index + 1} />
 			</div>
-			<a
-				class="read"
+			<Button
+				variant="outline"
+				class="ms-auto"
 				href={resolve(localizedHref(`/comic/${comicId}/view`))}
 				aria-label={m.readThisComic()}
 			>
+				<BookOpenIcon aria-hidden="true" />
 				{m.read()}
-			</a>
+			</Button>
 		</div>
 
-		<div class="strip">
+		<!-- Prev and Next sit at the two ends of the list; below 48em they are pinned to the bottom
+		     of the viewport, out of the row. -->
+		<div class="flex min-w-0 items-stretch gap-2 md:items-center">
 			{#if previous}
-				<a class="step step-prev" href={panelHref(previous.id)} aria-label={m.previousPanel()}>
-					{#if wide.current}
-						<span aria-hidden="true">‹</span>
-					{:else}
-						<span aria-hidden="true">←</span> {m.previousPanel()}
-					{/if}
+				<a
+					class={[STEP, 'start-0 text-foreground']}
+					href={panelHref(previous.id)}
+					aria-label={m.previousPanel()}
+				>
+					{@render prevLabel()}
 				</a>
 			{:else}
-				<span class="step step-prev" aria-disabled="true">
-					{#if wide.current}
-						<span aria-hidden="true">‹</span><span class="sr-only">{m.previousPanel()}</span>
-					{:else}
-						<span aria-hidden="true">←</span> {m.previousPanel()}
-					{/if}
+				<span class={[STEP, 'start-0 text-muted-foreground']} aria-disabled="true">
+					{@render prevLabel()}
 				</span>
 			{/if}
 
+			<!-- One row that scrolls inside its own box. The padding keeps the focus ring from being
+			     clipped; scroll-padding scrolls a card that is only partly visible at an edge. -->
 			<ol
-				class="cards"
+				class="m-0 flex min-w-0 flex-auto scroll-px-8 list-none items-stretch gap-2 overflow-x-auto p-2"
 				aria-labelledby="panels-heading"
 				bind:this={cardList}
 				onfocusin={revealFocused}
 			>
 				{#each panels as panel, index (panel.id)}
-					<li class="card">
+					<li class="flex min-w-0 flex-none items-stretch">
 						<!-- "Before panel 1" comes first; each card is followed by "after panel N". -->
 						{#if index === 0}
 							<CreatePanelForm
@@ -114,12 +153,17 @@
 								label={m.addPanelBefore({ number: 1 })}
 							/>
 						{/if}
+						<!-- A ring, not a thicker border, marks the current card, so every thumbnail keeps
+						     its size. -->
 						<a
-							class="card-link"
+							class="flex w-32 flex-none flex-col gap-1 rounded-md border p-1 text-sm text-foreground no-underline aria-[current=page]:border-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-foreground"
 							href={panelHref(panel.id)}
 							aria-current={index === current.index ? 'page' : undefined}
 						>
-							<span class="thumb">
+							<AspectRatio
+								ratio={2 / 3}
+								class="overflow-hidden rounded-md bg-muted [&_img]:size-full [&_img]:object-cover"
+							>
 								{#if panel.image}
 									<!-- The title names the link, so the image is decorative. -->
 									<Image
@@ -129,9 +173,9 @@
 										decoding="async"
 									/>
 								{:else}
-									<span class="placeholder" aria-hidden="true"></span>
+									<span class="block size-full" aria-hidden="true"></span>
 								{/if}
-							</span>
+							</AspectRatio>
 							{m.panel({ number: index + 1 })}{panel.editorialTitle
 								? ` ${panel.editorialTitle}`
 								: ''}
@@ -145,20 +189,16 @@
 			</ol>
 
 			{#if next}
-				<a class="step step-next" href={panelHref(next.id)} aria-label={m.nextPanel()}>
-					{#if wide.current}
-						<span aria-hidden="true">›</span>
-					{:else}
-						{m.nextPanel()} <span aria-hidden="true">→</span>
-					{/if}
+				<a
+					class={[STEP, 'end-0 text-foreground']}
+					href={panelHref(next.id)}
+					aria-label={m.nextPanel()}
+				>
+					{@render nextLabel()}
 				</a>
 			{:else}
-				<span class="step step-next" aria-disabled="true">
-					{#if wide.current}
-						<span aria-hidden="true">›</span><span class="sr-only">{m.nextPanel()}</span>
-					{:else}
-						{m.nextPanel()} <span aria-hidden="true">→</span>
-					{/if}
+				<span class={[STEP, 'end-0 text-muted-foreground']} aria-disabled="true">
+					{@render nextLabel()}
 				</span>
 			{/if}
 		</div>
@@ -176,203 +216,3 @@
 		{afterDeletePanelId}
 	/>
 </Section>
-
-<style>
-	/* Below 48em the bar and the list stay at the top while the panel scrolls under them. */
-	.chrome {
-		position: sticky;
-		inset-block-start: 0;
-		z-index: 1;
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-2);
-		padding-block: var(--space-2);
-		background: var(--color-background);
-	}
-
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		min-inline-size: 0;
-	}
-
-	.back,
-	.read {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--control-min-size);
-	}
-
-	.back {
-		justify-content: center;
-		min-inline-size: var(--control-min-size);
-	}
-
-	.read {
-		margin-inline-start: auto;
-	}
-
-	.crumbs {
-		display: none;
-		min-inline-size: 0;
-	}
-
-	/* Each crumb is a 44px target (REQ-323) without making the row taller than one line. */
-	.crumbs :global(.label) {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--control-min-size);
-		margin-block: var(--crumb-tap-offset);
-	}
-
-	/* Prev and Next sit at the two ends of the list. */
-	.strip {
-		display: flex;
-		align-items: stretch;
-		gap: var(--space-2);
-		min-inline-size: 0;
-	}
-
-	.step {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		min-inline-size: var(--control-min-size);
-		min-block-size: var(--control-min-size);
-	}
-
-	.step[aria-disabled='true'] {
-		color: var(--color-muted);
-	}
-
-	/* Below 48em Prev and Next are pinned to the bottom of the viewport, out of the row. */
-	.step-prev,
-	.step-next {
-		position: fixed;
-		inset-block-end: 0;
-		z-index: 2;
-		padding-inline: var(--space-3);
-		background: var(--color-background);
-		border-block-start: var(--border-width) solid var(--color-border);
-	}
-
-	.step-prev {
-		inset-inline-start: 0;
-	}
-
-	.step-next {
-		inset-inline-end: 0;
-	}
-
-	:global(#panels-heading) {
-		position: absolute;
-		inline-size: var(--visually-hidden-size);
-		block-size: var(--visually-hidden-size);
-		overflow: hidden;
-		clip-path: var(--visually-hidden-clip);
-		white-space: nowrap;
-	}
-
-	.sr-only {
-		position: absolute;
-		inline-size: var(--visually-hidden-size);
-		block-size: var(--visually-hidden-size);
-		overflow: hidden;
-		clip-path: var(--visually-hidden-clip);
-		white-space: nowrap;
-	}
-
-	/* One row that scrolls inside its own box. The padding keeps the focus outline
-	   (3px + 2px offset) from being clipped by the scroll box. scroll-padding makes
-	   the browser scroll a card that is only partly visible at an edge, so a focused
-	   card is never half hidden. */
-	.cards {
-		display: flex;
-		flex: 1 1 auto;
-		align-items: stretch;
-		gap: var(--space-2);
-		min-inline-size: 0;
-		margin: 0;
-		padding: var(--space-2);
-		overflow-x: auto;
-		scroll-padding-inline: var(--space-5);
-		list-style: none;
-	}
-
-	/* The card, and the "+" buttons either side of it (see CreatePanelForm). */
-	.card {
-		display: flex;
-		flex: none;
-		align-items: stretch;
-		min-inline-size: 0;
-	}
-
-	.card-link {
-		display: flex;
-		flex: none;
-		flex-direction: column;
-		gap: var(--space-1);
-		inline-size: var(--panel-card-width);
-		padding: var(--space-1);
-		border: var(--border-width) solid var(--color-border);
-		border-radius: var(--radius);
-	}
-
-	/* A ring instead of a thicker border: the border would shrink the content box, so
-	   the current card's thumbnail would no longer match the others'. */
-	.card-link[aria-current='page'] {
-		border-color: var(--color-text);
-		box-shadow: 0 0 0 calc(var(--border-width-thick) - var(--border-width)) var(--color-text);
-	}
-
-	/* 2:3 box for both the image and the placeholder, so cards line up. */
-	.thumb {
-		display: block;
-		inline-size: 100%;
-		aspect-ratio: 2 / 3;
-		overflow: hidden;
-		background: var(--color-surface);
-		border-radius: var(--radius);
-	}
-
-	/* The image is rendered by Image.svelte, so it's styled from here via :global. */
-	.thumb :global(img) {
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-	}
-
-	.placeholder {
-		display: block;
-		block-size: 100%;
-	}
-
-	@media (min-width: 48em) {
-		.chrome {
-			position: static;
-			padding-block: 0;
-			background: none;
-		}
-
-		.crumbs {
-			display: block;
-		}
-
-		.back {
-			display: none;
-		}
-
-		.strip {
-			align-items: center;
-		}
-
-		.step {
-			position: static;
-			padding-inline: 0;
-			background: none;
-			border: 0;
-		}
-	}
-</style>

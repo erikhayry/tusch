@@ -1,3 +1,4 @@
+import { tooltipsClosed } from './axe';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import {
@@ -7,6 +8,7 @@ import {
 	type BrowserContext,
 	type Page,
 } from '@playwright/test';
+import { openAddPanel } from './addPanel';
 import { activate } from './keyboard';
 import { openThemeMenu } from './theme';
 import { createCompleteComic } from './createdComic';
@@ -51,6 +53,8 @@ const COMIC_PATHS = {
 	raw: ({ id }: ComicRef) => `/comic/${id}/raw`,
 	'panel-generating': firstPanel,
 	'mobile-panel-generating': firstPanel,
+	// The panel page with the add-panel popup open (REQ-445-1).
+	'add-panel': firstPanel,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -73,6 +77,7 @@ export const VIEW_NAMES = [
 	'settings',
 	'panel-generating',
 	'mobile-panel-generating',
+	'add-panel',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];
@@ -102,6 +107,15 @@ async function openGeneratingDialog(page: Page) {
 	await holdImageRequestsForever(page);
 	await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
 	await expect(generatingDialog(page)).toBeVisible();
+	await tooltipsClosed(page);
+}
+
+async function openAddPanelPopup(page: Page) {
+	await openAddPanel(
+		page,
+		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
+	);
+	await tooltipsClosed(page);
 }
 
 /**
@@ -112,6 +126,7 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'theme-menu': openThemeMenu,
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
+	'add-panel': openAddPanelPopup,
 };
 
 /**
@@ -148,6 +163,9 @@ async function makeComic(
 	return { context, comic };
 }
 
+/** What making a comic through the UI may take on a slow runner, on top of a test's own time. */
+const MAKE_COMIC_TIMEOUT = 30_000;
+
 type OpenViewOptions = {
 	/** Runs on the view's page before it navigates, e.g. to record its requests. */
 	beforeGoto?: (page: Page) => Promise<void> | void;
@@ -159,19 +177,21 @@ type OpenViewOptions = {
  * A static view opens on the test's own `page`, in a fresh context. A view of a comic
  * opens on a new page in a context the worker shares, where the comic was made through
  * the UI the first time a test needed it (no seeded example). Views only read it, so
- * making it again for every test only repeats ~5 s of the same clicks. The page gets
+ * making it again for every test only repeats ~5 s of the same clicks. The test that
+ * makes it gets that time on top of its own. The page gets
  * the test's viewport and colour scheme, and a narrow view a phone-sized viewport.
  */
 export const test = base.extend<
 	{ openView: (name: ViewName, options?: OpenViewOptions) => Promise<Page> },
-	{ madeComic: (kind: ComicKind) => Promise<MadeComic> }
+	{ madeComic: (kind: ComicKind, onMake?: () => void) => Promise<MadeComic> }
 >({
 	madeComic: [
 		async ({ browser }, use, workerInfo) => {
 			const made = new Map<ComicKind, Promise<MadeComic>>();
-			await use((kind) => {
+			await use((kind, onMake) => {
 				let comic = made.get(kind);
 				if (!comic) {
+					onMake?.();
 					comic = makeComic(browser, workerInfo.project.use.baseURL, kind);
 					// A failed attempt must not fail every later test in the worker.
 					comic.catch(() => made.delete(kind));
@@ -187,7 +207,7 @@ export const test = base.extend<
 		},
 		{ scope: 'worker' },
 	],
-	openView: async ({ page, madeComic, viewport, colorScheme }, use) => {
+	openView: async ({ page, madeComic, viewport, colorScheme }, use, testInfo) => {
 		const opened: Page[] = [];
 		await use(async (name, { beforeGoto } = {}) => {
 			let target = page;
@@ -196,7 +216,11 @@ export const test = base.extend<
 				path = PATHS[name];
 			} else {
 				const kind = name === 'panel-single-format' ? 'portrait' : 'default';
-				const { context, comic } = await madeComic(kind);
+				// The test that makes the comic also pays for its clicks: give it their time, so the
+				// view's own checks keep the usual budget (a slow runner timed out here).
+				const { context, comic } = await madeComic(kind, () =>
+					testInfo.setTimeout(testInfo.timeout + MAKE_COMIC_TIMEOUT),
+				);
 				target = await context.newPage();
 				opened.push(target);
 				if (viewport) {

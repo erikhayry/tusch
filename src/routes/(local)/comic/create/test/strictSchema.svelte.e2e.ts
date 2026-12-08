@@ -7,6 +7,7 @@ import {
 } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../tests/e2e/keyboard';
+import { addPanelThroughPopup } from '../../../../../tests/e2e/addPanel';
 
 // The mock gateway builds the text format like the real one, so a schema OpenAI's
 // strict mode rejects fails these requests (#349).
@@ -33,7 +34,10 @@ test.describe('text requests use a schema strict mode accepts', () => {
 			const { panels } = await storedComic(page, comicId);
 			await gotoHydrated(page, `/comic/${comicId}/${panels[0].id}`);
 
-			await activate(page, page.getByRole('button', { name: m.addPanelAfter({ number: 1 }) }));
+			await addPanelThroughPopup(
+				page,
+				page.getByRole('button', { name: m.addPanelAfter({ number: 1 }) }),
+			);
 
 			await expect
 				.poll(async () => (await storedComic(page, comicId)).panels.length)

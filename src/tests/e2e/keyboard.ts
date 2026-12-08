@@ -68,7 +68,30 @@ export async function chooseOption(page: Page, target: Locator, label: string): 
  * summary is a Tab stop too (the character gallery's head crops).
  */
 export function focusableControls(page: Page): Locator {
-	return page.locator(
-		'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, [tabindex]:not([tabindex="-1"])',
+	return (
+		page
+			.locator(
+				'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), details > summary:first-of-type, [tabindex]:not([tabindex="-1"])',
+			)
+			// Bits UI (shadcn-svelte) keeps a hidden native input beside a checkbox or radio group
+			// for the form, and takes the unchecked radios of a group out of the Tab order (#451).
+			.and(page.locator(':not([aria-hidden="true"]):not([tabindex="-1"])'))
 	);
+}
+
+/**
+ * Check a radio in a roving-focus group with the keyboard: Tab reaches the checked radio, and
+ * the arrow keys move the check (REQ-037).
+ */
+export async function chooseRadio(page: Page, group: Locator, name: string) {
+	const target = group.getByRole('radio', { name, exact: true });
+	await tabTo(page, group.getByRole('radio', { checked: true }));
+	const count = await group.getByRole('radio').count();
+	for (let step = 0; step < count; step++) {
+		if ((await target.getAttribute('aria-checked')) === 'true') {
+			return;
+		}
+		await page.keyboard.press('ArrowDown');
+	}
+	await expect(target).toBeChecked();
 }

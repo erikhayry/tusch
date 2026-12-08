@@ -70,8 +70,8 @@ test.describe('story counter', { tag: '@REQ-307-1' }, () => {
 
 		await createPage.pasteStory('x'.repeat(10_000));
 		await expect(createPage.storyCount).toHaveText('10,000 of 10,000');
-		const muted = await tokenColor(createPage.storyCount, '--color-muted');
-		const danger = await tokenColor(createPage.storyCount, '--color-danger');
+		const muted = await tokenColor(createPage.storyCount, '--muted-foreground');
+		const danger = await tokenColor(createPage.storyCount, '--destructive');
 		expect(muted).not.toBe(danger);
 		await expect.poll(() => colorOf(createPage.storyCount)).toBe(muted);
 

@@ -1,6 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import { STYLE_CARDS } from '../../../../../tests/e2e/comicStyles';
 import { storedComics } from '../../../../../tests/e2e/storage';
 import { CreatePage } from './utils/createPage';
 
@@ -19,15 +18,10 @@ test('shows the panel count field with 5 and a hint', { tag: '@REQ-289-1' }, asy
 	);
 	// It sits after the story and before the comic style choice.
 	const fields = page.locator(
-		'form[action$="create-comic"] :is(input[name="url"], textarea, input[type="number"], input[type="radio"])',
+		// The style choice posts through the radio group's one hidden input (shadcn-svelte, #451).
+		'form[action$="create-comic"] :is(input[name="url"], textarea, input[type="number"], input[name="style"])',
 	);
-	const names = [
-		'url',
-		'story',
-		'comicInstructions',
-		'panelCount',
-		...STYLE_CARDS().map(() => 'style'),
-	];
+	const names = ['url', 'story', 'comicInstructions', 'panelCount', 'style'];
 	await expect(fields).toHaveCount(names.length);
 	for (const [index, name] of names.entries()) {
 		await expect(fields.nth(index)).toHaveAttribute('name', name);

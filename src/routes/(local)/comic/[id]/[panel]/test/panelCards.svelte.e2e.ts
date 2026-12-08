@@ -134,9 +134,10 @@ test(
 
 		for (const control of controls) {
 			await tabTo(page, control);
+			// An outline (links, app.css) or shadcn-svelte's ring, a box-shadow (buttons, #451).
 			const outline = await control.evaluate((el) => {
-				const { outlineStyle, outlineWidth } = getComputedStyle(el);
-				return outlineStyle !== 'none' && parseFloat(outlineWidth) > 0;
+				const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(el);
+				return (outlineStyle !== 'none' && parseFloat(outlineWidth) > 0) || boxShadow !== 'none';
 			});
 			expect(outline).toBe(true);
 			if ((await control.evaluate((el) => el.tagName)) === 'A') {

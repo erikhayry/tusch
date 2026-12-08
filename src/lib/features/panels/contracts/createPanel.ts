@@ -15,10 +15,14 @@ import { PanelPromptSchema, toPanelPrompt } from '../../comics/contracts/prompts
 
 export const CREATE_PANEL_ACTION = 'create-panel' as const;
 
+/** The popup's field: what should happen in the new panel. Optional; empty means none (REQ-445-3). */
+export const INSTRUCTION_VALUE_KEY = 'instruction' as const;
+
 export const CreatePanelValuesSchema = z.object({
 	comicId: z.string(),
 	panels: z.array(PanelPromptSchema),
 	index: z.number().int(),
+	[INSTRUCTION_VALUE_KEY]: z.string().optional(),
 	/** Sent only when the comic has instructions (REQ-372-3). */
 	[COMIC_INSTRUCTIONS_VALUE_KEY]: OptionalComicInstructionsSchema,
 	[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
@@ -55,6 +59,7 @@ export function decodeCreatePanelValues(formData: FormData) {
 		comicId: readString(formData, 'comicId'),
 		panels: readJsonField(formData, 'panels'),
 		index: readInteger(formData, 'index'),
+		[INSTRUCTION_VALUE_KEY]: readString(formData, INSTRUCTION_VALUE_KEY),
 		[COMIC_INSTRUCTIONS_VALUE_KEY]: readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 	};
