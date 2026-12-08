@@ -342,7 +342,7 @@
 							name="style"
 							required
 							bind:value={style}
-							class="grid grid-cols-3 gap-2"
+							class="grid grid-cols-1 gap-2 md:grid-cols-3"
 						>
 							{#each ComicStyleEnum.options as id (id)}
 								<Field.Label
