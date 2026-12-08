@@ -69,10 +69,11 @@ test.describe('wide container at 2400 px', () => {
 		async ({ page }) => {
 			const comicId = await createComic(page);
 			await gotoHydrated(page, `/comic/${comicId}`);
-			const [first, side] = await page.locator('.overview > .column').all();
+			// The side column comes first (#473).
+			const [side, main] = await page.locator('.overview > .column').all();
 			const overview = await box(page.locator('.overview'));
 			expect((await box(side)).width).toBe(22 * REM);
-			expect((await box(first)).width).toBeGreaterThan(overview.width - 22 * REM - 3 * REM);
+			expect((await box(main)).width).toBeGreaterThan(overview.width - 22 * REM - 3 * REM);
 		},
 	);
 

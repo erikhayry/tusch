@@ -4,7 +4,7 @@ import { primaryVariant } from '#lib/types/image-variants.ts';
 import type { Locator, Page } from '@playwright/test';
 
 /** The comic page's four cards, as their `<h2>`s, in order (REQ-236-2). */
-export const CARD_HEADINGS = () => [m.panels(), m.characters(), m.cover(), m.comicSettings()];
+export const CARD_HEADINGS = () => [m.cover(), m.comicSettings(), m.panels(), m.characters()];
 
 const plural = (count: number, one: () => string, many: (params: { count: number }) => string) =>
 	count === 1 ? one() : many({ count });
