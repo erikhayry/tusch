@@ -1,7 +1,8 @@
 /*
  * The downloaded file's stylesheet (REQ-88-2). The file has no build step, so Tailwind's
  * utilities aren't there: these rules mirror the viewer's (view/+page.svelte and
- * PanelBoxes.svelte); change both together. Colours are the theme's, which comic-html.ts
+ * PanelBoxes.svelte). Each box's colours, border, corners and type come from its style, as
+ * inline CSS built from boxLooks.ts (REQ-482-2). Colours are the theme's, which comic-html.ts
  * copies from app.css before this sheet.
  */
 
@@ -10,7 +11,9 @@
 	--doc-space-4: 1rem;
 	--doc-space-8: 2rem;
 	--doc-border: 3px;
+	--doc-border-thin: 1px;
 	--doc-radius-bubble: 1rem;
+	--doc-radius-oval: 9999px;
 	--doc-font-small: 0.875rem;
 	--doc-font-xs: 0.75rem;
 	--doc-font-title: 1.5rem;
@@ -166,21 +169,8 @@ section {
 .box {
 	max-inline-size: 100%;
 	padding: var(--doc-space-2);
-	border: var(--doc-border) solid var(--foreground);
 	font-size: var(--doc-font-small);
 	overflow-wrap: anywhere;
-}
-
-.captions .box {
-	background: var(--secondary);
-	color: var(--secondary-foreground);
-}
-
-.speech .box {
-	font-style: italic;
-	background: var(--card);
-	color: var(--card-foreground);
-	border-radius: var(--doc-radius-bubble);
 }
 
 .speech strong {
