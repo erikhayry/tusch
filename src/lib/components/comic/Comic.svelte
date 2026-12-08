@@ -68,96 +68,12 @@
 
 <!--
 	Four cards (three without characters), each a Section so its <h2> is one level under the
-	page's <h1>. On wide screens the left column holds Panels and Characters, the right one
-	Cover and Comic settings; below the breakpoint the columns stack in this same DOM order.
+	page's <h1>. On wide screens the left column holds Cover and Comic settings, the right one
+	Panels and Characters, since a comic is read cover first (#473). The cover column is first
+	in the DOM too, not moved with order-*, so reading and Tab order follow what you see; below
+	the breakpoint the columns stack in this same order.
 -->
-<div class="overview grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_22rem] md:items-start md:gap-6">
-	<div class="column grid min-w-0 content-start gap-4">
-		<Card.Root class="min-w-0">
-			<Card.Content>
-				<Section>
-					<Heading id="panels" class="mt-0">{m.panels()}</Heading>
-					{#if comic.panels.length === 0}
-						<!-- No strip and no hint: there is nothing to select or scroll to. -->
-						<p class="mb-4 text-sm text-muted-foreground">{m.noPanelsYet()}</p>
-						<CreatePanelForm
-							iconOnly={false}
-							label={m.addPanel()}
-							values={toCreatePanelValues(comic.id, comic.panels, 0)}
-						/>
-					{:else}
-						<ul
-							class="m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-2"
-							aria-labelledby="panels"
-						>
-							{#each comic.panels as panel, index (panel)}
-								{@const panelLine = panelCountsLine(panel)}
-								<li
-									class="flex min-w-0 shrink-0 basis-[9.375rem] snap-start flex-col gap-2 md:basis-[11.25rem]"
-								>
-									<a
-										class="block overflow-hidden rounded-md bg-muted"
-										href={resolve(localizedHref(`/comic/${comic.id}/${panel.id}`))}
-										aria-label={panel.editorialTitle}
-									>
-										<AspectRatio
-											ratio={3 / 4}
-											class="flex items-center justify-center p-2 text-center [&_img]:size-full [&_img]:object-cover"
-										>
-											<PanelThumbnail {panel} />
-										</AspectRatio>
-									</a>
-									<div class="flex flex-col items-start gap-1">
-										<p class="m-0 font-semibold break-words">
-											<span class="text-muted-foreground">{index + 1}</span>
-											{panel.editorialTitle}
-										</p>
-										{#if panelLine}
-											<p class="m-0 text-sm text-muted-foreground">{panelLine}</p>
-										{/if}
-										<DeleteItemForm
-											iconOnly
-											label={m.deletePanel({ number: index + 1 })}
-											values={{
-												comicId: comic.id,
-												panelId: panel.id,
-												type: DB_ITEM_TYPE.enum.panels,
-											}}
-										/>
-									</div>
-								</li>
-							{/each}
-						</ul>
-						<!-- Only one hint is shown per width; the other is display: none, so it isn't read. -->
-						<p class="mt-2 mb-0 text-sm text-muted-foreground md:hidden">
-							{m.panelStripHintNarrow()}
-						</p>
-						<p class="mt-2 mb-0 hidden text-sm text-muted-foreground md:block">
-							{m.panelStripHint()}
-						</p>
-					{/if}
-				</Section>
-			</Card.Content>
-		</Card.Root>
-
-		<!-- Omitted without characters: an empty card would only say there is nothing to show. -->
-		{#if comic.characters.length > 0}
-			<Card.Root class="min-w-0">
-				<Card.Content>
-					<Section>
-						<Heading id="characters" class="mt-0">{m.characters()}</Heading>
-						<ul aria-labelledby="characters">
-							<!-- Keyed by id: the store copies the character on every update, and an object key would remount the gallery and close its open crops. -->
-							{#each comic.characters as character (character.id)}
-								<li><Character {character} comicId={comic.id} /></li>
-							{/each}
-						</ul>
-					</Section>
-				</Card.Content>
-			</Card.Root>
-		{/if}
-	</div>
-
+<div class="overview grid min-w-0 gap-4 md:grid-cols-[22rem_minmax(0,1fr)] md:items-start md:gap-6">
 	<div class="column grid min-w-0 content-start gap-4">
 		<Card.Root class="min-w-0">
 			<Card.Content>
@@ -255,5 +171,91 @@
 				</Section>
 			</Card.Content>
 		</Card.Root>
+	</div>
+
+	<div class="column grid min-w-0 content-start gap-4">
+		<Card.Root class="min-w-0">
+			<Card.Content>
+				<Section>
+					<Heading id="panels" class="mt-0">{m.panels()}</Heading>
+					{#if comic.panels.length === 0}
+						<!-- No strip and no hint: there is nothing to select or scroll to. -->
+						<p class="mb-4 text-sm text-muted-foreground">{m.noPanelsYet()}</p>
+						<CreatePanelForm
+							iconOnly={false}
+							label={m.addPanel()}
+							values={toCreatePanelValues(comic.id, comic.panels, 0)}
+						/>
+					{:else}
+						<ul
+							class="m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-2"
+							aria-labelledby="panels"
+						>
+							{#each comic.panels as panel, index (panel)}
+								{@const panelLine = panelCountsLine(panel)}
+								<li
+									class="flex min-w-0 shrink-0 basis-[9.375rem] snap-start flex-col gap-2 md:basis-[11.25rem]"
+								>
+									<a
+										class="block overflow-hidden rounded-md bg-muted"
+										href={resolve(localizedHref(`/comic/${comic.id}/${panel.id}`))}
+										aria-label={panel.editorialTitle}
+									>
+										<AspectRatio
+											ratio={3 / 4}
+											class="flex items-center justify-center p-2 text-center [&_img]:size-full [&_img]:object-cover"
+										>
+											<PanelThumbnail {panel} />
+										</AspectRatio>
+									</a>
+									<div class="flex flex-col items-start gap-1">
+										<p class="m-0 font-semibold break-words">
+											<span class="text-muted-foreground">{index + 1}</span>
+											{panel.editorialTitle}
+										</p>
+										{#if panelLine}
+											<p class="m-0 text-sm text-muted-foreground">{panelLine}</p>
+										{/if}
+										<DeleteItemForm
+											iconOnly
+											label={m.deletePanel({ number: index + 1 })}
+											values={{
+												comicId: comic.id,
+												panelId: panel.id,
+												type: DB_ITEM_TYPE.enum.panels,
+											}}
+										/>
+									</div>
+								</li>
+							{/each}
+						</ul>
+						<!-- Only one hint is shown per width; the other is display: none, so it isn't read. -->
+						<p class="mt-2 mb-0 text-sm text-muted-foreground md:hidden">
+							{m.panelStripHintNarrow()}
+						</p>
+						<p class="mt-2 mb-0 hidden text-sm text-muted-foreground md:block">
+							{m.panelStripHint()}
+						</p>
+					{/if}
+				</Section>
+			</Card.Content>
+		</Card.Root>
+
+		<!-- Omitted without characters: an empty card would only say there is nothing to show. -->
+		{#if comic.characters.length > 0}
+			<Card.Root class="min-w-0">
+				<Card.Content>
+					<Section>
+						<Heading id="characters" class="mt-0">{m.characters()}</Heading>
+						<ul aria-labelledby="characters">
+							<!-- Keyed by id: the store copies the character on every update, and an object key would remount the gallery and close its open crops. -->
+							{#each comic.characters as character (character.id)}
+								<li><Character {character} comicId={comic.id} /></li>
+							{/each}
+						</ul>
+					</Section>
+				</Card.Content>
+			</Card.Root>
+		{/if}
 	</div>
 </div>

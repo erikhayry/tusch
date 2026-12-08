@@ -51,10 +51,11 @@ test.describe('comic overview headings', () => {
 			await expect(h2s).toHaveText(CARD_HEADINGS());
 
 			const h3s = page.getByRole('heading', { level: 3 });
-			const expected = [...comic.characters.map(({ name }) => name)];
-			if (comic.setting) {
-				expected.push(m.setting());
-			}
+			// Comic settings (with Setting) comes before Characters (#473).
+			const expected = [
+				...(comic.setting ? [m.setting()] : []),
+				...comic.characters.map(({ name }) => name),
+			];
 			await expect(h3s).toHaveText(expected);
 			for (const { name } of comic.characters) {
 				expect(await owningCard(page.getByRole('heading', { name, level: 3, exact: true }))).toBe(
