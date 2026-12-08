@@ -42,6 +42,11 @@ export type Ctx = {
 	coverRequest?: string;
 	/** The source URL field's placeholder in each language, and whether it fit (sourceUrl.ts). */
 	sourceUrlExamples?: { placeholder: string; fits: boolean }[];
+	/** The style cards' boxes and the form's edges at each width a step opened (styleCards.ts). */
+	styleGrids?: {
+		container: { x: number; right: number };
+		cards: { x: number; right: number; y: number; width: number }[];
+	}[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
