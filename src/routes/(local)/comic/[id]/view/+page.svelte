@@ -36,6 +36,15 @@
 	/** Printed (REQ-89-2), placeholders are outlined frames with no fill. */
 	const FRAME_PRINT = 'print:border-3 print:border-foreground print:bg-transparent';
 
+	/**
+	 * A picture is full width and nearly screen-tall, cropped to fill; the cover has the same
+	 * shape as a panel (REQ-459). Mirrored in comic-document.css.
+	 */
+	const PICTURE_BOX =
+		'relative mb-2 h-[90dvh] w-full overflow-hidden [&_img]:size-full [&_img]:object-cover [&_picture]:block [&_picture]:h-full';
+	/** On a landscape screen a portrait-only picture is a centred phone-shaped box (REQ-417). */
+	const PHONE_BOX = 'landscape:mx-auto landscape:aspect-9/16 landscape:w-auto';
+
 	function downloadComic(event: MouseEvent) {
 		event.preventDefault();
 		void downloadComicHtml(data.comic);
@@ -69,17 +78,19 @@
 
 	<Page {title} showTitle={false} class="max-w-[70rem]">
 		<!-- The title is an inverted caption over the cover, placed over a frame when there is no
-		     cover. Printed, the cover is as tall as a viewer panel (REQ-89-1). -->
+		     cover. The cover has a panel's shape, so printed it is as tall as a viewer panel
+		     (REQ-89-1). -->
 		<div
-			class="cover relative mb-2 w-full break-inside-avoid [&_img]:h-auto [&_img]:w-full [&_picture]:block print:h-[90dvh] print:[&_img]:h-full print:[&_img]:object-cover print:[&_picture]:h-full"
+			class={[
+				'cover break-inside-avoid',
+				PICTURE_BOX,
+				isPhoneShaped(data.comic.cover, imageFormat) && PHONE_BOX,
+			]}
 		>
 			{#if data.comic.cover}
 				<PanelPicture image={data.comic.cover} alt={data.comic.cover.alt} />
 			{:else}
-				<div
-					class={['block aspect-2/3 w-full bg-chart-4 print:h-full', FRAME_PRINT]}
-					aria-hidden="true"
-				></div>
+				<div class={['absolute inset-0 bg-chart-4', FRAME_PRINT]} aria-hidden="true"></div>
 			{/if}
 			<!-- The caption's colours swapped; inset by the same space on both sides. -->
 			<h1
@@ -99,13 +110,7 @@
 				<!-- Full width, almost full height; the gap below shows the next panel. On a landscape
 				     screen a portrait-only panel is a centred phone-shaped box (REQ-417); mirrored in
 				     comic-document.css. -->
-				<div
-					class={[
-						'picture relative mb-2 h-[90dvh] w-full overflow-hidden [&_img]:size-full [&_img]:object-cover [&_picture]:block [&_picture]:h-full',
-						isPhoneShaped(panel.image, imageFormat) &&
-							'landscape:mx-auto landscape:aspect-9/16 landscape:w-auto',
-					]}
-				>
+				<div class={['picture', PICTURE_BOX, isPhoneShaped(panel.image, imageFormat) && PHONE_BOX]}>
 					{#if panel.image}
 						<PanelPicture image={panel.image} alt={panel.image.alt} />
 					{:else}

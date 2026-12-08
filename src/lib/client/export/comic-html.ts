@@ -121,7 +121,11 @@ function documentThemeCss(css: string): string {
  */
 export function renderComicHtml(comic: ExportedComic): string {
 	const title = escapeHtml(comic.title);
+	// A cover has a panel's shape (REQ-459); without one the file has no frame, as with a panel
+	// that has no image.
 	const cover = comic.cover ? renderImage(comic.cover) : '';
+	const coverPhone = isPhoneShaped(comic.cover, comic.imageFormat) ? ' phone' : '';
+	const coverBox = comic.cover ? ` picture${coverPhone}` : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
 	const panels = comic.panels
 		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat))
@@ -138,7 +142,7 @@ ${documentCss}</style>
 </head>
 <body class="reader">
 <main>
-<div class="cover">${cover}<h1${coverTitleClass}>${title}</h1></div>
+<div class="cover${coverBox}">${cover}<h1${coverTitleClass}>${title}</h1></div>
 ${panels}
 </main>
 </body>
