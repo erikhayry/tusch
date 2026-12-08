@@ -8,7 +8,7 @@ import { confirmDeletion } from '../../../tests/e2e/confirm';
 
 test(
 	'shows the name of a new style on the card of a comic made with it',
-	{ tag: '@REQ-306-2' },
+	{ tag: '@REQ-005' },
 	async ({ page }) => {
 		const createPage = await new CreatePage(page).goto();
 		await createPage.fillUrl('https://example.com/article');
