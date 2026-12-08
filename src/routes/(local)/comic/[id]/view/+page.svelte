@@ -114,7 +114,12 @@
 							aria-hidden="true"
 						></div>
 					{/if}
-					<PanelBoxes captions={panel.captions} dialogue={speech} overlay={true} />
+					<PanelBoxes
+						captions={panel.captions}
+						dialogue={speech}
+						overlay={true}
+						comicStyle={data.comic.style}
+					/>
 				</div>
 			</Section>
 		{/each}

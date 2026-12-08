@@ -1,0 +1,83 @@
+import type { ComicStyle } from '#lib/types/index.ts';
+import { z } from 'zod';
+
+// The look of a caption and a speech bubble, per comic style (REQ-482-1). The reader maps
+// each token to Tailwind classes and the downloaded file to inline CSS, so both read this
+// one table and the values never drift apart.
+
+/** A theme colour; `ink` is the title box's colours swapped (REQ-283-5). */
+export const BoxColourEnum = z.enum(['secondary', 'card', 'muted', 'accent', 'ink']);
+export const BoxShapeEnum = z.enum(['square', 'rounded', 'oval']);
+export const BoxBorderEnum = z.enum(['none', 'thin', 'thick']);
+export type BoxColour = z.infer<typeof BoxColourEnum>;
+export type BoxShape = z.infer<typeof BoxShapeEnum>;
+export type BoxBorder = z.infer<typeof BoxBorderEnum>;
+
+export const BoxLookSchema = z.object({
+	colour: BoxColourEnum,
+	shape: BoxShapeEnum,
+	border: BoxBorderEnum,
+	italic: z.optional(z.boolean()),
+	capitals: z.optional(z.boolean()),
+	bold: z.optional(z.boolean()),
+});
+export type BoxLook = z.infer<typeof BoxLookSchema>;
+
+export const ComicBoxLooksSchema = z.object({
+	caption: BoxLookSchema,
+	speech: BoxLookSchema,
+});
+export type ComicBoxLooks = z.infer<typeof ComicBoxLooksSchema>;
+
+// Custom's text is the user's own words, so it has no preset look: it shares Classic Marvel's.
+const CLASSIC_MARVEL: ComicBoxLooks = {
+	caption: { colour: 'secondary', shape: 'square', border: 'thick' },
+	speech: { colour: 'card', shape: 'rounded', border: 'thick', italic: true },
+};
+
+export const BOX_LOOKS: Record<ComicStyle, ComicBoxLooks> = {
+	anime: {
+		caption: { colour: 'card', shape: 'square', border: 'thin' },
+		speech: { colour: 'card', shape: 'oval', border: 'thin' },
+	},
+	'classic-marvel': CLASSIC_MARVEL,
+	'franco-belgian': {
+		caption: { colour: 'secondary', shape: 'square', border: 'thin' },
+		speech: { colour: 'card', shape: 'rounded', border: 'thin' },
+	},
+	manga: {
+		caption: { colour: 'card', shape: 'square', border: 'thin' },
+		speech: { colour: 'card', shape: 'oval', border: 'thick' },
+	},
+	noir: {
+		caption: { colour: 'ink', shape: 'square', border: 'none' },
+		speech: { colour: 'card', shape: 'square', border: 'thin' },
+	},
+	'newspaper-strip': {
+		caption: { colour: 'card', shape: 'square', border: 'thin', capitals: true },
+		speech: { colour: 'card', shape: 'rounded', border: 'thin', capitals: true },
+	},
+	watercolour: {
+		caption: { colour: 'muted', shape: 'rounded', border: 'none' },
+		speech: { colour: 'card', shape: 'rounded', border: 'thin' },
+	},
+	webtoon: {
+		caption: { colour: 'accent', shape: 'rounded', border: 'none' },
+		speech: { colour: 'card', shape: 'oval', border: 'none' },
+	},
+	'pop-art': {
+		caption: {
+			colour: 'secondary',
+			shape: 'square',
+			border: 'thick',
+			capitals: true,
+			bold: true,
+		},
+		speech: { colour: 'card', shape: 'oval', border: 'thick', capitals: true, bold: true },
+	},
+	'ukiyo-e': {
+		caption: { colour: 'muted', shape: 'square', border: 'thick' },
+		speech: { colour: 'card', shape: 'square', border: 'thick' },
+	},
+	custom: CLASSIC_MARVEL,
+};

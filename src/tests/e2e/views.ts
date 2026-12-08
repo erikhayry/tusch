@@ -50,6 +50,8 @@ const COMIC_PATHS = {
 	// The same panel on a portrait-only comic: the Portrait/Landscape switch (REQ-279-1).
 	'panel-single-format': firstPanel,
 	view: ({ id }: ComicRef) => `/comic/${id}/view`,
+	// The viewer of a Noir comic: the captions and bubbles take Noir's look (REQ-482-1).
+	'view-noir': ({ id }: ComicRef) => `/comic/${id}/view`,
 	raw: ({ id }: ComicRef) => `/comic/${id}/raw`,
 	'panel-generating': firstPanel,
 	'mobile-panel-generating': firstPanel,
@@ -72,6 +74,7 @@ export const VIEW_NAMES = [
 	'mobile-panel',
 	'panel-single-format',
 	'view',
+	'view-noir',
 	'raw',
 	'not-found',
 	'settings',
@@ -141,8 +144,17 @@ export const NARROW_VIEWS: readonly ViewName[] = ['mobile-panel', 'mobile-panel-
 /** The phone-sized viewport the narrow views open at, unless the test's is narrower. */
 const NARROW_VIEWPORT = { width: 390, height: 844 };
 
-/** The views' two comics: one in the default image format, one switched to portrait only. */
-type ComicKind = 'default' | 'portrait';
+/**
+ * The views' comics: one in the default image format, one switched to portrait only, and
+ * one in the Noir style.
+ */
+type ComicKind = 'default' | 'portrait' | 'noir';
+
+/** The comic a view of a comic shows, when it isn't the default one. */
+const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
+	'panel-single-format': 'portrait',
+	'view-noir': 'noir',
+};
 
 type MadeComic = { context: BrowserContext; comic: ComicRef };
 
@@ -154,7 +166,7 @@ async function makeComic(
 ): Promise<MadeComic> {
 	const context = await browser.newContext({ baseURL });
 	const page = await context.newPage();
-	const comic = await createCompleteComic(page);
+	const comic = await createCompleteComic(page, kind === 'noir' ? { style: m.styleNoir() } : {});
 	if (kind === 'portrait') {
 		// The Portrait/Landscape switch on a portrait-only comic (REQ-279-1).
 		await setImageFormat(page, comic.id, 'portrait');
@@ -215,7 +227,7 @@ export const test = base.extend<
 			if (isStaticView(name)) {
 				path = PATHS[name];
 			} else {
-				const kind = name === 'panel-single-format' ? 'portrait' : 'default';
+				const kind = COMIC_KIND_OF_VIEW[name] ?? 'default';
 				// The test that makes the comic also pays for its clicks: give it their time, so the
 				// view's own checks keep the usual budget (a slow runner timed out here).
 				const { context, comic } = await madeComic(kind, () =>
