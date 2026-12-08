@@ -73,15 +73,13 @@ img {
 	block-size: auto;
 }
 
-/* The caption's colours swapped. */
+/* Its colours are the caption's, swapped: set inline by comic-html.ts. */
 h1 {
 	inline-size: fit-content;
 	max-inline-size: 100%;
 	margin: 0;
 	padding: var(--doc-space-2);
 	border: var(--doc-border) solid var(--foreground);
-	background: var(--secondary-foreground);
-	color: var(--secondary);
 	font-size: var(--doc-font-title);
 	overflow-wrap: anywhere;
 }

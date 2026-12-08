@@ -122,6 +122,12 @@ function boxStyle(look: BoxLook): string {
 	return declarations.join(';');
 }
 
+/** The title box's colours: the caption's, swapped (REQ-283-5), as the reader gives them. */
+function titleBoxStyle(captionColour: BoxColour): string {
+	const { background, text } = COLOUR_VARS[captionColour];
+	return `background:${text};color:${background}`;
+}
+
 /** Captions top-left and speech bottom over the picture, or stacked below it (as PanelBoxes). */
 function renderBoxes(
 	panel: z.infer<typeof ExportedPanelSchema>,
@@ -179,6 +185,7 @@ export function renderComicHtml(comic: ExportedComic): string {
 	const cover = comic.cover ? renderImage(comic.cover) : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
 	const looks = BOX_LOOKS[comic.style];
+	const titleStyle = titleBoxStyle(looks.caption.colour);
 	const panels = comic.panels
 		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat, looks))
 		.join('');
@@ -194,7 +201,7 @@ ${documentCss}</style>
 </head>
 <body class="reader">
 <main>
-<div class="cover">${cover}<h1${coverTitleClass}>${title}</h1></div>
+<div class="cover">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
 ${panels}
 </main>
 </body>

@@ -5,7 +5,7 @@ import { z } from 'zod';
 // each token to Tailwind classes and the downloaded file to inline CSS, so both read this
 // one table and the values never drift apart.
 
-/** A theme colour; `ink` is the title box's colours swapped (REQ-283-5). */
+/** A theme colour; `ink` is a dark box with light text (Noir). */
 export const BoxColourEnum = z.enum(['secondary', 'card', 'muted', 'accent', 'ink']);
 export const BoxShapeEnum = z.enum(['square', 'rounded', 'oval']);
 export const BoxBorderEnum = z.enum(['none', 'thin', 'thick']);
