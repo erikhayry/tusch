@@ -40,6 +40,8 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** The source URL field's placeholder in each language, and whether it fit (sourceUrl.ts). */
+	sourceUrlExamples?: { placeholder: string; fits: boolean }[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
