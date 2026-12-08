@@ -91,7 +91,7 @@
 							{/if}
 						</AspectRatio>
 						<Card.Header>
-							<Card.Title class="font-sans font-semibold break-words">{comic.title}</Card.Title>
+							<Card.Title class="font-sans font-semibold wrap-anywhere">{comic.title}</Card.Title>
 							<Card.Description>{comicMetaLine(comic)}</Card.Description>
 						</Card.Header>
 						<Card.Footer class="mt-auto flex flex-wrap gap-2">

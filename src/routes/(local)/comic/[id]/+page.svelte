@@ -37,7 +37,7 @@
 			</Button>
 			<!-- The count line sits close under the title; Edit title keeps a clear gap from both. -->
 			<div class="flex min-w-0 flex-[1_1_13.75rem] flex-col items-start gap-1">
-				<h1 class="m-0 break-words">{title}</h1>
+				<h1 class="m-0 wrap-anywhere">{title}</h1>
 				<p class="m-0 text-sm text-muted-foreground">{comicCountsLine(data.comic)}</p>
 				<div class="mt-2">
 					<EditTitleForm comicId={data.comic.id} title={data.comic.title} />
