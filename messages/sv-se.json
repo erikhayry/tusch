@@ -267,5 +267,10 @@
 	"menu": "Meny",
 	"close": "Stäng",
 	"confirmDeletionDescription": "Är du säker? Det går inte att ångra.",
-	"confirmDeletion": "Ja, ta bort"
+	"confirmDeletion": "Ja, ta bort",
+	"importComic": "Importera serie",
+	"importNotComicFile": "Det här är ingen Tusch-seriefil.",
+	"importDamagedFile": "Seriefilen är skadad och kan inte importeras.",
+	"importNewerVersion": "Seriefilen är gjord med en nyare version av Tusch. Ladda om sidan och försök igen.",
+	"importNoStorage": "Det finns inte tillräckligt med lagringsutrymme i webbläsaren för att importera serien. Ta bort en serie och försök igen."
 }
