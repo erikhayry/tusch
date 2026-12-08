@@ -1,10 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
+	import LibraryBigIcon from '@lucide/svelte/icons/library-big';
 	import MenuIcon from '@lucide/svelte/icons/menu';
+	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { m } from '#lib/paraglide/messages.js';
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
-	import * as NavigationMenu from '#lib/components/ui/navigation-menu/index.js';
 	import * as Sheet from '#lib/components/ui/sheet/index.js';
 	import { currentPath, localizedHref } from './header-navigation';
 	import Breadcrumb from '#lib/components/breadcrumb/Breadcrumb.svelte';
@@ -20,10 +21,29 @@
 	let menuOpen = $state(false);
 
 	const links = $derived([
-		{ href: localizedHref('/'), label: m.comics(), current: onHome },
-		{ href: localizedHref('/settings'), label: m.settings(), current: onSettings },
+		{ href: localizedHref('/'), label: m.comics(), current: onHome, Icon: LibraryBigIcon },
+		{
+			href: localizedHref('/settings'),
+			label: m.settings(),
+			current: onSettings,
+			Icon: SettingsIcon,
+		},
 	]);
 </script>
+
+<!-- The current page is the secondary variant, the others ghost, at every width. -->
+{#snippet navLink(link: (typeof links)[number], extraClass = '', onclick?: () => void)}
+	<Button
+		href={resolve(link.href)}
+		variant={link.current ? 'secondary' : 'ghost'}
+		aria-current={link.current ? 'page' : undefined}
+		class={extraClass}
+		{onclick}
+	>
+		<link.Icon aria-hidden="true" />
+		{link.label}
+	</Button>
+{/snippet}
 
 <header class="header border-b bg-card">
 	<div class="mx-auto flex max-w-[118.75rem] flex-wrap items-center gap-2 px-4 py-2 md:px-6">
@@ -35,17 +55,11 @@
 		</a>
 
 		<!-- Wide screens: the links inline. Narrow screens: the same links in a Sheet. -->
-		<NavigationMenu.Root viewport={false} aria-label={m.mainNavigation()} class="hidden md:flex">
-			<NavigationMenu.List>
-				{#each links as link (link.href)}
-					<NavigationMenu.Item>
-						<NavigationMenu.Link href={resolve(link.href)} active={link.current}>
-							{link.label}
-						</NavigationMenu.Link>
-					</NavigationMenu.Item>
-				{/each}
-			</NavigationMenu.List>
-		</NavigationMenu.Root>
+		<nav aria-label={m.mainNavigation()} class="hidden items-center gap-1 md:flex">
+			{#each links as link (link.href)}
+				{@render navLink(link)}
+			{/each}
+		</nav>
 
 		<div class="ms-auto flex items-center gap-2">
 			{#if onHome}
@@ -67,15 +81,7 @@
 					</Sheet.Header>
 					<nav aria-label={m.mainNavigation()} class="grid gap-1 px-4">
 						{#each links as link (link.href)}
-							<Button
-								href={resolve(link.href)}
-								variant={link.current ? 'secondary' : 'ghost'}
-								aria-current={link.current ? 'page' : undefined}
-								class="justify-start"
-								onclick={() => (menuOpen = false)}
-							>
-								{link.label}
-							</Button>
+							{@render navLink(link, 'justify-start', () => (menuOpen = false))}
 						{/each}
 						<Button
 							href={resolve(localizedHref('/comic/create'))}

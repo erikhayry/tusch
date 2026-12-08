@@ -161,6 +161,14 @@
 	:focus-visible {
 		@apply outline-2 outline-offset-2 outline-ring;
 	}
+
+	/* Tailwind v4's preflight gives buttons the default cursor; shadcn-svelte's documented fix
+	   is this one rule, so every button and button-like trigger shows a pointer. Links have
+	   one already. Disabled controls keep the default. */
+	button:not(:disabled),
+	[role='button']:not([aria-disabled='true']) {
+		@apply cursor-pointer;
+	}
 }
 
 /* Plain elements outside library components (headings, text, lists, text links), from

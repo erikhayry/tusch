@@ -127,15 +127,15 @@
 			</div>
 			<ul class="m-0 flex list-none flex-wrap justify-center gap-2 p-0 print:hidden">
 				<li>
-					<Button variant="link" href={viewUrl} download={fileName} onclick={downloadComic}>
-						<DownloadIcon aria-hidden="true" />
-						{m.downloadComic()}
-					</Button>
-				</li>
-				<li>
 					<Button variant="link" href={editUrl}>
 						<ArrowLeftIcon aria-hidden="true" />
 						{m.backToEditing()}
+					</Button>
+				</li>
+				<li>
+					<Button variant="link" href={viewUrl} download={fileName} onclick={downloadComic}>
+						<DownloadIcon aria-hidden="true" />
+						{m.downloadComic()}
 					</Button>
 				</li>
 				<li>
