@@ -147,7 +147,7 @@ area at a time. Owned by the tech lead.
 ### REQ-297-3 A character shows how many panels it appears in
 
 - Status: active
-- Statement: each character on `/comic/<id>` shows "Appears in 1 panel" or "Appears in N panels", N being the number of panels listed for it (REQ-014).
+- Statement: each character on `/comic/<id>` shows "Appears in 1 panel" or "Appears in N panels", N being the number of panel thumbnails on its card (REQ-014).
 - Why: the character cards say how central a character is (#297).
 - Proven by: tagged tests
 
@@ -259,21 +259,21 @@ area at a time. Owned by the tech lead.
 ### REQ-014 Characters show the panels they appear in
 
 - Status: active
-- Statement: the comic page lists characters with the panels they appear in. For a panel whose image has a position for the character but no stored crop of the character yet, it can preview a crop of that character from the panel image.
+- Statement: the comic page shows each character with a thumbnail for each panel it appears in. For a panel whose image has a position for the character but no stored crop of the character yet, it can preview a crop of that character from the panel image.
 - Why: character consistency across panels.
 - Proven by: tagged tests
 
 ### REQ-101-1 The comic page shows each character's stored images
 
 - Status: active
-- Statement: on the comic page, each character's section shows the head crop of each stored character image, one per panel that still exists, in panel order (the most recent one if a panel image was generated more than once). Each crop's alt text names the character and the panel ("<name> in panel <n>: <editorial title>"). Activating a head crop shows that image's full-body crop. A character with no stored images shows "No images yet".
+- Statement: on the comic page, each character's card shows the head crop of each stored character image, one per panel that still exists, in panel order (the most recent one if a panel image was generated more than once). Each crop's alt text names the character and the panel ("<name> in panel <n>: <editorial title>"). Each head crop is a small same-size thumbnail with its panel number under it; activating it opens a dialog with the panel image (the crop marked), that image's full-body crop and a link to the panel (#472). A character with no stored images shows "No images yet".
 - Why: to check that a character looks the same across panels, all of a character's images must be visible in one place.
 - Proven by: tagged tests
 
 ### REQ-219-1 A character crop can be fixed with AI
 
 - Status: active
-- Statement: on the comic page, every head crop in a character's gallery whose panel has an image offers a "Fix crop" button in the dialog the head crop opens (#472). Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The gallery still shows one crop for the panel, and the panel page shows the fixed head next to that character's dialogue.
+- Statement: on the comic page, every head crop thumbnail in a character's card whose panel has an image offers a "Fix crop" button in the dialog the head crop opens (#472). Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The card still shows one thumbnail for the panel, and the panel page shows the fixed head next to that character's dialogue.
 - Why: a crop is sometimes off (for example only part of the face), and the user shouldn't have to regenerate the panel image to correct it.
 - Proven by: tagged tests
 
