@@ -63,8 +63,11 @@ function storedNames(sources: string[]) {
 
 Given(
 	'I made a comic from the article {string} and exported its data',
-	async ({ page, ctx }, url: string) => {
-		// Panel images too, so the file holds the cover and every panel's images.
+	async ({ page, ctx, $testInfo }, url: string) => {
+		// Panel images too, so the file holds the cover and every panel's images. Making them
+		// through the UI, then importing, passes the 10 s default only when the machine is idle;
+		// set on the test as steps/language.ts does (test.slow() in a step doesn't extend it).
+		$testInfo.setTimeout(60_000);
 		ctx.comic = await createCompleteComic(page, { url });
 		ctx.exported = await exportComicData(page);
 	},
