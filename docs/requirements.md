@@ -758,7 +758,7 @@ area at a time. Owned by the tech lead.
 ### REQ-294-2 The header has main navigation on wide screens
 
 - Status: active
-- Statement: at 48em and wider the header has a navigation landmark (shadcn-svelte `Navigation Menu`, #453) with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
+- Statement: at 48em and wider the header has a navigation landmark with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
 - Why: the main places are one activation away from every view, and the current place is announced (#294).
 - Proven by: tagged tests
 
