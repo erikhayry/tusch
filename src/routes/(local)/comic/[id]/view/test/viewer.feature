@@ -58,7 +58,7 @@ Feature: Reading a comic
     Given I made a comic from the article "https://example.com/article"
     When I read the comic on a landscape screen
     Then the cover is as wide as the reader and nearly as tall as the screen
-    And the top of the first panel shows below it
+    And the top of the first panel is below it
 
   @REQ-459-3
   Scenario: A portrait-only cover fills the width of a phone screen

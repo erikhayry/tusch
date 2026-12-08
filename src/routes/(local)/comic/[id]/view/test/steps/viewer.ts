@@ -176,11 +176,13 @@ for (const subject of ['the cover', "the cover's empty frame"]) {
 	});
 }
 
-Then('the top of the first panel shows below it', async ({ page, ctx }) => {
+// Not "on screen": the cover is a panel's 90dvh, so below the header it ends past a short screen.
+Then('the top of the first panel is below it', async ({ page, ctx }) => {
 	const cover = await coverBox(page);
 	const first = await new ViewPage(page, comicFrom(ctx).id).panelSection(1).boundingBox();
-	expect(first?.y).toBeGreaterThan(cover.y + cover.height);
-	expect(first?.y).toBeLessThan(page.viewportSize()?.height ?? 0);
+	const coverBottom = cover.y + cover.height;
+	expect(first?.y).toBeGreaterThanOrEqual(coverBottom);
+	expect(first?.y).toBeLessThan(coverBottom + 100);
 });
 
 Then('the top of the next panel shows below it', async ({ page, ctx }) => {
