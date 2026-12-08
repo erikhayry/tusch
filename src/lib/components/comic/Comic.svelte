@@ -218,7 +218,7 @@
 										</AspectRatio>
 									</a>
 									<div class="flex flex-col items-start gap-1">
-										<p class="m-0 font-semibold break-words">
+										<p class="m-0 font-semibold wrap-anywhere">
 											<span class="text-muted-foreground">{index + 1}</span>
 											{panel.editorialTitle}
 										</p>
