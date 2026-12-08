@@ -35,6 +35,11 @@ export class LandingPage {
 			});
 	}
 
+	/** The native file input behind "Import comic" (REQ-493); tests choose the file without a dialog. */
+	get importInput(): Locator {
+		return this.page.locator('main input[type="file"]');
+	}
+
 	/** The welcome section (REQ-234-1), found by its heading since it has no other hook. */
 	get welcome(): Locator {
 		return this.page.locator('section').filter({

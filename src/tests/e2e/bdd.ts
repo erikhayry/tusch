@@ -15,6 +15,12 @@ export type Ctx = {
 	createPanelBodies?: string[];
 	/** Size in bytes of the photo file the user attached. */
 	photoSize?: number;
+	/** The "Export comic data" file a step saved (steps/importComic.ts): its name and parsed JSON. */
+	exported?: { fileName: string; json: unknown };
+	/** The file "I import …" chooses; left out, it is the exported one. */
+	importFile?: { name: string; mimeType: string; buffer: Buffer };
+	/** A second browser (its own storage) the scenario imports into. */
+	another?: Page;
 	/** The page the last "I open it" step landed on, for the steps that read it. */
 	opened?: Page;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
