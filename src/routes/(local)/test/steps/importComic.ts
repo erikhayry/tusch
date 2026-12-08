@@ -4,7 +4,7 @@ import { expect, type Browser, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When, type Ctx } from '../../../../tests/e2e/bdd';
 import { errorRegion } from '../../../../tests/e2e/aiFailures';
 import { confirmDeletion } from '../../../../tests/e2e/confirm';
-import { createComic, storedComic } from '../../../../tests/e2e/createdComic';
+import { createComic, createCompleteComic, storedComic } from '../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { activate, tabTo } from '../../../../tests/e2e/keyboard';
 import { storedComics, storedFileBase64, storedFiles } from '../../../../tests/e2e/storage';
@@ -64,7 +64,8 @@ function storedNames(sources: string[]) {
 Given(
 	'I made a comic from the article {string} and exported its data',
 	async ({ page, ctx }, url: string) => {
-		ctx.comic = await storedComic(page, await createComic(page, url, { imageFormat: 'both' }));
+		// Panel images too, so the file holds the cover and every panel's images.
+		ctx.comic = await createCompleteComic(page, { url });
 		ctx.exported = await exportComicData(page);
 	},
 );
@@ -101,6 +102,13 @@ Given('this browser has no storage space left', async ({ page }) => {
 
 When('I import that file from my library', async ({ page, ctx }) => {
 	await importFile(activePage(page, ctx), ctx);
+});
+
+When('I go back to my library', async ({ page, ctx }) => {
+	const target = activePage(page, ctx);
+	// Leaving before the comic page opens would cancel the import still writing its images.
+	await expect(target).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
+	await new LandingPage(target).goto();
 });
 
 When("I import a file that isn't a Tusch comic file from my library", async ({ page, ctx }) => {

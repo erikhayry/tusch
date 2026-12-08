@@ -12,6 +12,7 @@ Feature: Importing a comic
   Scenario: Importing a comic I already have adds a separate copy
     Given I made a comic from the article "https://example.com/article" and exported its data
     When I import that file from my library
+    And I go back to my library
     Then my library shows "Your comics" with 2 next to it
     When I delete the copy from my library
     Then the original still opens with its cover and panel images
