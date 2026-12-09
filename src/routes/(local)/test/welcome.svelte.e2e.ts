@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { createComic } from '../../../tests/e2e/createdComic';
 import { KEY_COPY } from '../../../tests/e2e/keyCopy';
+import { activate } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
 
 const ORIGIN = 'http://localhost:4173';
@@ -58,6 +59,13 @@ test.describe('welcome section', () => {
 
 			await landingPage.saveKey();
 			await expect(landingPage.welcome.getByRole('status')).toHaveText(KEY_COPY.keySaved);
+
+			// No models are saved yet, so the dialog opens and holds focus; closing it hands focus
+			// back to the status, as the key form's button is gone.
+			const dialog = page.getByRole('dialog', { name: KEY_COPY.modelsDialogTitle });
+			await expect(dialog).toBeVisible();
+			await activate(page, dialog.getByRole('button', { name: KEY_COPY.later, exact: true }));
+			await expect(dialog).toHaveCount(0);
 			await expect(landingPage.welcome.getByRole('status')).toBeFocused();
 		},
 	);

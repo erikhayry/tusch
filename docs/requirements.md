@@ -601,7 +601,7 @@ area at a time. Owned by the tech lead.
 ### REQ-234-3 A key can be saved from the welcome section
 
 - Status: active
-- Statement: saving an accepted key in the welcome section replaces the form with "Key saved. You can now create a comic." and a "Create new comic" link; a rejected key shows the invalid-key message and keeps the form.
+- Statement: saving an accepted key in the welcome section replaces the form with "Key saved. You can now create a comic." and a "Create new comic" link; a rejected key shows the invalid-key message and keeps the form. If no models are saved yet, the models dialog opens; when it is closed, focus is on the status (#480).
 - Why: the user can go straight from the first visit to creating a comic (#234).
 - Proven by: tagged tests
 
