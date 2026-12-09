@@ -9,7 +9,9 @@ import {
 	type Page,
 } from '@playwright/test';
 import { openAddPanel } from './addPanel';
+import { KEY_COPY } from './keyCopy';
 import { activate } from './keyboard';
+import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
 import { createCompleteComic } from './createdComic';
 import { generatingDialog, holdImageRequestsForever } from './generatingOverlay';
@@ -26,6 +28,8 @@ export const PATHS = {
 	settings: '/settings',
 	// The home page with the Theme menu open (REQ-419).
 	'theme-menu': '/',
+	// The home page after a key is saved, with the models dialog open (REQ-480-1).
+	'models-dialog': '/',
 } as const;
 
 type StaticViewName = keyof typeof PATHS;
@@ -68,6 +72,7 @@ type ComicViewName = keyof typeof COMIC_PATHS;
 export const VIEW_NAMES = [
 	'landing',
 	'theme-menu',
+	'models-dialog',
 	'create',
 	'comic',
 	'panel',
@@ -113,6 +118,12 @@ async function openGeneratingDialog(page: Page) {
 	await tooltipsClosed(page);
 }
 
+async function openModelsDialog(page: Page) {
+	await new LandingPage(page).saveKey();
+	await expect(page.getByRole('dialog', { name: KEY_COPY.modelsDialogTitle })).toBeVisible();
+	await tooltipsClosed(page);
+}
+
 async function openAddPanelPopup(page: Page) {
 	await openAddPanel(
 		page,
@@ -127,6 +138,7 @@ async function openAddPanelPopup(page: Page) {
  */
 export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
 	'theme-menu': openThemeMenu,
+	'models-dialog': openModelsDialog,
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
 	'add-panel': openAddPanelPopup,

@@ -53,9 +53,16 @@ export class CreatePage {
 		this.noKeyModelsHint = page.getByText(KEY_COPY.noKeyModelsHint);
 		this.modelsHeading = page.getByRole('heading', { name: KEY_COPY.modelsHeading });
 		this.saveKeyButton = page.getByRole('button', { name: KEY_COPY.saveKey });
-		this.saveModelsButton = page.getByRole('button', { name: KEY_COPY.saveModels });
-		this.modelsSelect = page.getByRole('combobox', { name: SETTINGS_COPY.en.selectTextModel });
-		this.imageModelSelect = page.getByRole('combobox', { name: SETTINGS_COPY.en.selectImageModel });
+		// Scoped to the models card: the models dialog opens after a key is saved and repeats
+		// these controls, so an unscoped name matches both (#480).
+		const modelsCard = page.getByTestId('configform-test-id');
+		this.saveModelsButton = modelsCard.getByRole('button', { name: KEY_COPY.saveModels });
+		this.modelsSelect = modelsCard.getByRole('combobox', {
+			name: SETTINGS_COPY.en.selectTextModel,
+		});
+		this.imageModelSelect = modelsCard.getByRole('combobox', {
+			name: SETTINGS_COPY.en.selectImageModel,
+		});
 		this.keyCardHeading = page.getByRole('heading', { name: SETTINGS_COPY.en.keyCardTitle });
 		this.keyBadge = page.getByText(
 			new RegExp(`^(${SETTINGS_COPY.en.keyBadgeSaved}|${SETTINGS_COPY.en.keyBadgeMissing})$`),

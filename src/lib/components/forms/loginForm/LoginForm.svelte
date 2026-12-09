@@ -6,16 +6,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import ModelsDialog from '#lib/components/forms/modelsDialog/ModelsDialog.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	import {
-		BYOK_ACTION,
-		type ValidateApiKeyResult,
-	} from '#lib/features/settings/contracts/validateApiKey.ts';
+	import { loadModelLists } from '#lib/features/settings/client/model-lists.ts';
+	import { BYOK_ACTION, type ByokResult } from '#lib/features/settings/contracts/validateApiKey.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import type { FieldMessages } from '#lib/forms/form-failure.ts';
 	import { describedBy } from '#lib/forms/described-by.ts';
@@ -29,10 +28,12 @@
 	let success = $state<boolean | null>(null);
 	let statusElement = $state<HTMLElement>();
 	let fieldErrors = $state<FieldMessages>({});
+	let modelLists = $state<Awaited<ReturnType<typeof loadModelLists>>>(null);
+	let modelsOpen = $state(false);
 
 	// Failures (invalid input, rate limits, provider errors) surface in the global
 	// error region via the shared enhancer.
-	const handleSubmit = enhanceAction<ValidateApiKeyResult>(
+	const handleSubmit = enhanceAction<ByokResult>(
 		m.loadingValidateKey(),
 		async ({ data }) => {
 			success = data.success;
@@ -45,6 +46,13 @@
 			// body. Move it to the status line, which the screen reader announces too.
 			await tick();
 			statusElement?.focus();
+
+			// Models are offered once: after a save that leaves none chosen. Put-off or a
+			// later key save with models chosen doesn't open it again (REQ-480).
+			if (!data.modelsSaved) {
+				modelLists = await loadModelLists(fetch);
+				modelsOpen = modelLists !== null;
+			}
 		},
 		{
 			onFieldErrors: (messages) => {
@@ -52,6 +60,12 @@
 			},
 		},
 	);
+
+	// The dialog closes onto the status line, as the key form's button is gone.
+	function focusStatus(event: Event) {
+		event.preventDefault();
+		statusElement?.focus();
+	}
 
 	// One status element, always rendered: a live region only announces text that
 	// changes while it is in the DOM.
@@ -66,6 +80,15 @@
 {/if}
 
 <p role="status" tabindex="-1" bind:this={statusElement}>{statusMessage}</p>
+
+{#if modelLists}
+	<ModelsDialog
+		bind:open={modelsOpen}
+		models={modelLists}
+		{onSaved}
+		onCloseAutoFocus={focusStatus}
+	/>
+{/if}
 
 {#if success}
 	<Button href={resolve(localizedHref('/comic/create'))}>{m.createNewComic()}</Button>

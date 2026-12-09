@@ -4,19 +4,17 @@
 
 <script lang="ts">
 	import { Button } from '#lib/components/ui/button/index.js';
-	import * as Field from '#lib/components/ui/field/index.js';
-	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import { enhance } from '$app/forms';
 
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
 	import Section from '#lib/components/relativeHeading/Section.svelte';
+	import ModelFields from '#lib/components/forms/modelFields/ModelFields.svelte';
 	import {
 		CONFIG_ACTION,
 		type SaveModelSettingsResult,
 	} from '#lib/features/settings/contracts/saveModelSettings.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { IMAGE_MODEL_KEY, TEXT_MODEL_KEY } from '#lib/types/index.ts';
 
 	import { type ConfigFormProps } from './configFormTypes';
 
@@ -53,43 +51,7 @@
 	{/if}
 
 	<form method="POST" action={`?/${CONFIG_ACTION}`} use:enhance={handleSubmit}>
-		<Field.Group>
-			<Field.Field>
-				<Field.Label for="select-text-model">{m.selectTextModel()}</Field.Label>
-				<NativeSelect.Root
-					class="w-full"
-					id="select-text-model"
-					name={TEXT_MODEL_KEY}
-					disabled={!hasKey}
-					aria-describedby={hasKey ? 'text-model-help' : 'models-hint'}
-				>
-					{#each models[TEXT_MODEL_KEY] as model, index (index)}
-						<NativeSelect.Option value={model} selected={model === config[TEXT_MODEL_KEY]}>
-							{model}
-						</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
-				<Field.Description id="text-model-help">{m.textModelHelp()}</Field.Description>
-			</Field.Field>
-
-			<Field.Field>
-				<Field.Label for="select-image-model">{m.selectImageModel()}</Field.Label>
-				<NativeSelect.Root
-					class="w-full"
-					id="select-image-model"
-					name={IMAGE_MODEL_KEY}
-					disabled={!hasKey}
-					aria-describedby={hasKey ? 'image-model-help' : 'models-hint'}
-				>
-					{#each models[IMAGE_MODEL_KEY] as model, index (index)}
-						<NativeSelect.Option value={model} selected={model === config[IMAGE_MODEL_KEY]}>
-							{model}
-						</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
-				<Field.Description id="image-model-help">{m.imageModelHelp()}</Field.Description>
-			</Field.Field>
-		</Field.Group>
+		<ModelFields {models} {config} {hasKey} noKeyHintId="models-hint" />
 
 		<Button type="submit" class="mt-4" disabled={!hasKey}>{m.saveConfig()}</Button>
 	</form>
