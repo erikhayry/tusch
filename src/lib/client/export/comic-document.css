@@ -57,20 +57,9 @@ img {
 	white-space: nowrap;
 }
 
+/* A cover with an image is a `.picture` (the panel's box, REQ-459); this keeps it whole on paper. */
 .cover {
-	position: relative;
-	inline-size: 100%;
-	margin-block-end: var(--doc-space-2);
 	break-inside: avoid;
-}
-
-.cover picture {
-	display: block;
-}
-
-.cover img {
-	inline-size: 100%;
-	block-size: auto;
 }
 
 /* Its colours are the caption's, swapped: set inline by comic-html.ts. */
@@ -192,18 +181,5 @@ section {
 
 	section {
 		break-before: page;
-	}
-
-	.cover {
-		block-size: var(--doc-panel-height);
-	}
-
-	.cover picture,
-	.cover img {
-		block-size: 100%;
-	}
-
-	.cover img {
-		object-fit: cover;
 	}
 }

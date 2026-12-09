@@ -134,17 +134,56 @@ Then(
 	},
 );
 
+async function expectFullWidthAndNearlyScreenTall(page: Page, box: Box) {
+	const main = await mainBox(page);
+	const height = page.viewportSize()?.height ?? 0;
+	expect(box.width).toBeGreaterThanOrEqual(main.width * 0.9);
+	expect(box.height).toBeGreaterThan(height * 0.8);
+	expect(box.height).toBeLessThan(height);
+}
+
 Then(
 	'the first panel is as wide as the reader and nearly as tall as the screen',
 	async ({ page, ctx }) => {
-		const box = await firstPanelImageBox(page, comicFrom(ctx).id);
-		const main = await mainBox(page);
-		const height = page.viewportSize()?.height ?? 0;
-		expect(box.width).toBeGreaterThanOrEqual(main.width * 0.9);
-		expect(box.height).toBeGreaterThan(height * 0.8);
-		expect(box.height).toBeLessThan(height);
+		await expectFullWidthAndNearlyScreenTall(
+			page,
+			await firstPanelImageBox(page, comicFrom(ctx).id),
+		);
 	},
 );
+
+/**
+ * The cover: the box holding the comic's `<h1>`, whether it shows an image or an empty frame.
+ * Found by what it holds, not by class names, so it works in the downloaded file too.
+ */
+async function coverBox(page: Page): Promise<Box> {
+	const title = page.getByRole('heading', { level: 1 });
+	await expect(title).toBeVisible();
+	await loadedImageCount(page);
+	return (await title.locator('..').boundingBox()) as Box;
+}
+
+for (const subject of ['the cover', "the cover's empty frame"]) {
+	Then(
+		`${subject} is phone-shaped, nearly as tall as the screen and centred`,
+		async ({ page, ctx }) => {
+			const reader = readerPage(page, ctx.reader);
+			await expectPhoneShapedAndCentred(reader, await coverBox(reader));
+		},
+	);
+	Then(`${subject} is as wide as the reader and nearly as tall as the screen`, async ({ page }) => {
+		await expectFullWidthAndNearlyScreenTall(page, await coverBox(page));
+	});
+}
+
+// Not "on screen": the cover is a panel's 90dvh, so below the header it ends past a short screen.
+Then('the top of the first panel is below it', async ({ page, ctx }) => {
+	const cover = await coverBox(page);
+	const first = await new ViewPage(page, comicFrom(ctx).id).panelSection(1).boundingBox();
+	const coverBottom = cover.y + cover.height;
+	expect(first?.y).toBeGreaterThanOrEqual(coverBottom);
+	expect(first?.y).toBeLessThan(coverBottom + 100);
+});
 
 Then('the top of the next panel shows below it', async ({ page, ctx }) => {
 	const id = comicFrom(ctx).id;

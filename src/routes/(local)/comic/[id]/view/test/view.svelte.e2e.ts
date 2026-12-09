@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+	ARTICLE_URL,
 	createComic,
 	createComicWithoutImages,
 	deletePanel,
@@ -221,7 +222,7 @@ test.describe('viewer boxes', () => {
 	);
 
 	test(
-		'the cover is full width with the title as an inverted caption on it',
+		'the cover has a panel shape with the title as an inverted caption on it',
 		{ tag: '@REQ-283-5' },
 		async ({ page }) => {
 			const comic = await createViewableComic(page);
@@ -230,6 +231,7 @@ test.describe('viewer boxes', () => {
 			const main = await boxOf(page.getByRole('main'));
 			const cover = await boxOf(page.locator('main > .cover img'));
 			expect(cover.width).toBeGreaterThanOrEqual(main.width * 0.9);
+			expect(cover.height).toBeGreaterThan((page.viewportSize()?.height ?? 0) * 0.8);
 			const title = await boxOf(view.title);
 			expectInside(title, cover);
 			expect(title.y + title.height).toBeLessThanOrEqual(cover.y + cover.height / 2 + 1);
@@ -255,7 +257,8 @@ test.describe('viewer boxes', () => {
 		'a comic without a cover shows the title box over a cover-coloured placeholder frame',
 		{ tag: '@REQ-283-5' },
 		async ({ page }) => {
-			const id = await createComic(page);
+			// Not portrait-only: a portrait-only comic's frame is phone-shaped (REQ-459-4).
+			const id = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 			// A comic whose cover was never made: drop it from the stored comic.
 			await page.evaluate((comicId) => {
 				const db = JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}');
