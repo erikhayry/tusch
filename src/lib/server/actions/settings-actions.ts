@@ -7,8 +7,10 @@ import {
 	type SelectedModels,
 } from '#lib/features/settings/contracts/saveModelSettings.ts';
 import {
+	ByokResultSchema,
 	ByokValuesSchema,
 	decodeByokValues,
+	type ByokResult,
 } from '#lib/features/settings/contracts/validateApiKey.ts';
 import { IMAGE_MODEL_KEY, TEXT_MODEL_KEY } from '#lib/types/index.ts';
 import {
@@ -28,7 +30,7 @@ export const ActionSuccessResultSchema = z.object({ success: z.literal(true) });
 export type ActionSuccessResult = z.infer<typeof ActionSuccessResultSchema>;
 
 /** Stores the submitted key and reports whether the provider accepts it. */
-export async function validateApiKeyAction(event: RequestEvent): ActionResult<PingResult> {
+export async function validateApiKeyAction(event: RequestEvent): ActionResult<ByokResult> {
 	const decoded = await decodeForm(event, { decode: decodeByokValues, schema: ByokValuesSchema });
 	if (!decoded.ok) {
 		return decoded.failure;
@@ -50,7 +52,10 @@ export async function validateApiKeyAction(event: RequestEvent): ActionResult<Pi
 		event.cookies.set(...getCookieArgs(KEY_COOKIE_NAME, candidate));
 	}
 
-	return result;
+	return ByokResultSchema.parse({
+		...result,
+		modelsSaved: Object.keys(readSelectedModels(event.cookies)).length > 0,
+	});
 }
 
 /** Only whether a key is stored; the key itself never leaves the server (REQ-029). */
