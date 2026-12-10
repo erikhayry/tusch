@@ -682,7 +682,7 @@ area at a time. Owned by the tech lead.
 ### REQ-033 Routes accept only the actions their forms use
 
 - Status: active
-- Statement: each page accepts POSTs only to the form actions its own forms use (the start page: delete and the key form); any other action name returns 404.
+- Statement: each page accepts POSTs only to the form actions its own forms use (the start page: delete, the key form and the models dialog that follows a key save, #480); any other action name returns 404.
 - Why: limits what a crafted request can trigger (e.g. no AI generation from the settings page).
 - Proven by: tagged tests
 
