@@ -39,6 +39,10 @@ export type Ctx = {
 	hasThemeMenu?: boolean;
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
+	/** How many comics were stored before a step started one (steps/creating.ts). */
+	comicsBefore?: number;
+	/** For each generation after a comic's instructions got a failing marker: did its error show? */
+	generationErrors?: boolean[];
 	/** The held requests the browser aborted, and the confirm prompts it showed. */
 	aborted?: string[];
 	prompts?: string[];

@@ -40,7 +40,7 @@ Given('I chose Swedish', async ({ page }) => {
 	await expectSwedish(page);
 });
 
-When('I make a comic from the article {string}', async ({ page }, url: string) => {
+When('I make a comic in Swedish from the article {string}', async ({ page }, url: string) => {
 	const header = new HeaderPage(page);
 	await activate(page, header.bannerLink(m.createNewComic({}, { locale: SWEDISH })));
 	await typeInto(
