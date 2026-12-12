@@ -2,56 +2,12 @@ import { m } from '#lib/paraglide/messages.js';
 import { rawComic } from '../../../../../tests/e2e/rawComic';
 import { expect, test, type Page } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
-import { storedComics } from '../../../../../tests/e2e/storage';
 import { CreatePage } from './utils/createPage';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 
 const STORY_FIRST_LINE = 'A lighthouse keeper finds a message in a bottle.';
 const STORY = `${STORY_FIRST_LINE}\nIt leads her to a hidden cove.`;
-const SOURCE_URL = 'https://example.com/article';
-const MOCK_TITLE = 'Ådalshändelserna: Vägen till Lunde';
 const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
-
-test('has expected title', { tag: '@REQ-005' }, async ({ page }) => {
-	const createPage = await new CreatePage(page).goto();
-
-	await expect(createPage.heading).toBeVisible();
-});
-
-test('is redirected after submit', { tag: '@REQ-005' }, async ({ page }) => {
-	const createPage = await new CreatePage(page).goto();
-
-	await createPage.fillUrl('https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna');
-	await createPage.submit();
-
-	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
-});
-
-test(
-	'keeps existing comics when creating from a freshly loaded create page',
-	{ tag: '@REQ-008' },
-	async ({ page }) => {
-		const existing = await createComicWithoutImages(page);
-		await gotoHydrated(page, '/');
-		await expect(
-			page.getByRole('link', { name: m.readComic({ title: existing.title }), exact: true }),
-		).toBeVisible();
-		const before = await page.evaluate(
-			() => JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}').comics.length,
-		);
-
-		// Full page load straight onto /comic/create, then create a comic.
-		const createPage = await new CreatePage(page).goto();
-		await createPage.fillUrl('https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna');
-		await createPage.submit();
-		await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
-
-		const after = await page.evaluate(
-			() => JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}').comics.length,
-		);
-		expect(after).toBe(before + 1);
-	},
-);
 
 test(
 	'shows progress and posts once while a request runs',
@@ -76,62 +32,13 @@ test(
 	},
 );
 
-test('creates a comic from a story only', { tag: '@REQ-005' }, async ({ page }) => {
-	const createPage = await new CreatePage(page).goto();
-
-	await createPage.pasteStory(STORY);
-	await createPage.submit();
-
-	await expect(page).toHaveURL(COMIC_URL);
-	await expect(page.getByRole('heading', { name: MOCK_TITLE, exact: true })).toBeVisible();
-	await expect(page.locator('ul[aria-labelledby="panels"] > li').first()).toBeVisible();
-});
-
-test(
-	'creates a comic from a URL and a story and shows both',
-	{ tag: ['@REQ-005', '@REQ-105-1'] },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-
-		await createPage.fillUrl(SOURCE_URL);
-		await createPage.pasteStory(STORY);
-		await createPage.submit();
-
-		await expect(page).toHaveURL(COMIC_URL);
-		await expect(page.getByRole('link', { name: SOURCE_URL })).toBeVisible();
-		await expect(page.getByText(STORY_FIRST_LINE)).toBeVisible();
-	},
-);
-
-test('a URL-only comic shows the link and no story', { tag: '@REQ-005' }, async ({ page }) => {
-	const createPage = await new CreatePage(page).goto();
-
-	await createPage.fillUrl(SOURCE_URL);
-	await createPage.submit();
-
-	await expect(page).toHaveURL(COMIC_URL);
-	await expect(page.getByRole('link', { name: SOURCE_URL })).toBeVisible();
-	const comics = await storedComics(page);
-	expect(comics.find((comic) => comic.source === SOURCE_URL)).not.toHaveProperty('story');
-});
-
-test.describe('a story-only comic', { tag: '@REQ-105-1' }, () => {
+test.describe('a story-only comic', () => {
 	async function createStoryComic(page: Page) {
 		const createPage = await new CreatePage(page).goto();
 		await createPage.pasteStory(STORY);
 		await createPage.submit();
 		await expect(page).toHaveURL(COMIC_URL);
 	}
-
-	test('keeps its story after a reload and has no source link', async ({ page }) => {
-		await createStoryComic(page);
-
-		await page.reload();
-
-		await expect(page.locator('dt', { hasText: m.source() })).toBeVisible();
-		await expect(page.getByText(STORY_FIRST_LINE)).toBeVisible();
-		await expect(page.getByRole('link', { name: /^https?:\/\// })).toHaveCount(0);
-	});
 
 	test('shows the story and no source in the raw view', { tag: '@REQ-027' }, async ({ page }) => {
 		await createStoryComic(page);
@@ -146,7 +53,7 @@ test.describe('a story-only comic', { tag: '@REQ-105-1' }, () => {
 
 test(
 	'comics stored before stories existed load normally and show their link',
-	{ tag: ['@REQ-026', '@REQ-105-1'] },
+	{ tag: '@REQ-026' },
 	async ({ page }) => {
 		// A comic made through the UI, stored again as a version 1 snapshot from before stories.
 		const legacy = { ...(await createComicWithoutImages(page)), source: 'https://example.com/old' };

@@ -53,20 +53,16 @@ test(
 );
 
 for (const { id, name } of COMIC_STYLES().slice(1)) {
-	test(
-		`a comic is created with the ${id} style chosen by keyboard`,
-		{ tag: '@REQ-005' },
-		async ({ page }) => {
-			const createPage = await new CreatePage(page).goto();
-			await createPage.pasteStory(STORY);
-			await createPage.chooseStyle(name);
-			await createPage.submit();
+	test(`a comic is created with the ${id} style chosen by keyboard`, async ({ page }) => {
+		const createPage = await new CreatePage(page).goto();
+		await createPage.pasteStory(STORY);
+		await createPage.chooseStyle(name);
+		await createPage.submit();
 
-			await expect(page).toHaveURL(COMIC_URL);
-			await expect(page.locator('dt', { hasText: m.comicStyle() }).locator('+ dd')).toContainText(
-				name,
-			);
-			expect((await storedComics(page)).map((comic) => comic.style)).toContain(id);
-		},
-	);
+		await expect(page).toHaveURL(COMIC_URL);
+		await expect(page.locator('dt', { hasText: m.comicStyle() }).locator('+ dd')).toContainText(
+			name,
+		);
+		expect((await storedComics(page)).map((comic) => comic.style)).toContain(id);
+	});
 }

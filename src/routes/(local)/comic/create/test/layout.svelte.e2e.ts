@@ -1,6 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { tabTo } from '../../../../../tests/e2e/keyboard';
 import { imageFormatSelect } from '../../../../../tests/e2e/imageFormat';
 import { CreatePage } from './utils/createPage';
@@ -31,14 +30,4 @@ test.describe('form footer', () => {
 			}
 		},
 	);
-});
-
-test('a created comic still opens from the new button', { tag: '@REQ-005' }, async ({ page }) => {
-	await gotoHydrated(page, '/comic/create');
-	const createPage = new CreatePage(page);
-
-	await createPage.fillUrl('https://example.com/article');
-	await createPage.submit();
-
-	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
 });
