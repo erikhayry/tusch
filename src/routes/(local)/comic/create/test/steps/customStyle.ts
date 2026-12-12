@@ -160,7 +160,9 @@ Given(
 
 When(
 	'I make its cover, a panel image and an inserted panel, and later a new panel image',
-	async ({ page, ctx }) => {
+	async ({ page, ctx, $testInfo }) => {
+		// Four generations through the UI take longer than the 10 s default on a busy machine.
+		$testInfo.setTimeout(60_000);
 		const comic = comicFrom(ctx);
 		const [first] = comic.panels;
 		const requests: NonNullable<typeof ctx.imageRequests> = (ctx.imageRequests = []);
