@@ -187,11 +187,11 @@ Then('above 10,000 the count turns red and "Create comic" is still rejected', as
 // REQ-289-1
 
 Then(
-	'{string} sits between the story and the comic style, set to {int}, with the hint {string}',
-	async ({ page }, label: string, count: number, hint: string) => {
+	'{string} sits between the story and the comic style, empty, with the hint {string}',
+	async ({ page }, label: string, hint: string) => {
 		const field = page.getByRole('spinbutton', { name: label, exact: true });
 		await expect(field).toBeVisible();
-		await expect(field).toHaveValue(String(count));
+		await expect(field).toHaveValue('');
 		await expect(field).toHaveAccessibleDescription(hint);
 		// The style choice posts through the radio group's one hidden input (shadcn-svelte, #451).
 		const fields = page.locator(
@@ -216,6 +216,31 @@ Then('its comic page lists {int} panels', async ({ page }, panels: number) => {
 	await expect(page).toHaveURL(COMIC_URL);
 	await expect(page.locator('ul[aria-labelledby="panels"] > li')).toHaveCount(panels);
 });
+
+// REQ-506-1
+
+When(
+	'I make a comic from the article {string} and leave {string} empty',
+	async ({ page }, url: string, label: string) => {
+		const createPage = await openCreatePage(page);
+		expect(label).toBe(`${m.createComicPanelCount()} ${m.optional()}`);
+		await expect(createPage.panelCountInput).toHaveValue('');
+		await createPage.fillUrl(url);
+		await createPage.submit();
+	},
+);
+
+Then(
+	'the comic is made, and its comic page lists the panels the AI chose, from 1 to 30',
+	async ({ page }) => {
+		await expect(page).toHaveURL(COMIC_URL);
+		const panels = page.locator('ul[aria-labelledby="panels"] > li');
+		await expect(panels.first()).toBeVisible();
+		const count = await panels.count();
+		expect(count).toBeGreaterThanOrEqual(1);
+		expect(count).toBeLessThanOrEqual(30);
+	},
+);
 
 // REQ-289-2
 

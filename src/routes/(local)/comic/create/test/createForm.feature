@@ -32,7 +32,7 @@ Feature: The create comic form
   @REQ-289-1
   Scenario: A new comic has the number of panels I chose
     When I open the "Create New Comic" page
-    Then "Number of panels" sits between the story and the comic style, set to 5, with the hint "1–30."
+    Then "Number of panels (optional)" sits between the story and the comic style, empty, with the hint "1–30. Leave empty to let the AI decide."
     When I make a comic with 3 panels from the article "https://example.com/article"
     Then its comic page lists 3 panels
 
@@ -48,7 +48,11 @@ Feature: The create comic form
       | 0     |
       | 31    |
       | 2.5   |
-      |       |
+
+  @REQ-506-1
+  Scenario: The AI picks the number of panels when I leave it empty
+    When I make a comic from the article "https://example.com/article" and leave "Number of panels (optional)" empty
+    Then the comic is made, and its comic page lists the panels the AI chose, from 1 to 30
 
   @REQ-007
   Scenario Outline: Invalid input is rejected with a message

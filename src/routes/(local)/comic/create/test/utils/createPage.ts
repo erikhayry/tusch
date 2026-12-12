@@ -34,7 +34,8 @@ export class CreatePage {
 		this.customStyleInput = page.getByRole('textbox', { name: m.customStyleLabel({}, { locale }) });
 		this.customStyleCount = page.locator('#create-comic-custom-style-count');
 		this.panelCountInput = page.getByRole('spinbutton', {
-			name: m.createComicPanelCount({}, { locale }),
+			name: `${m.createComicPanelCount({}, { locale })} ${m.optional({}, { locale })}`,
+			exact: true,
 		});
 		this.submitButton = page.getByRole('button', { name: m.createComicSubmit({}, { locale }) });
 		this.error = page.getByTestId('error-test-id');
