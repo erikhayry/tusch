@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
+import { baseLocale, localizeHref, locales } from '#lib/paraglide/runtime.js';
 import { ComicSchema } from '#lib/types/index.ts';
 import { expect, type Browser, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When, type Ctx } from '../../../../tests/e2e/bdd';
@@ -25,7 +26,7 @@ function exportedFile(ctx: Ctx) {
 	return ctx.exported;
 }
 
-function jsonFile(json: unknown) {
+export function jsonFile(json: unknown) {
 	return {
 		name: 'comic.json',
 		mimeType: 'application/json',
@@ -34,7 +35,7 @@ function jsonFile(json: unknown) {
 }
 
 /** What a user has after exporting: a comic made and exported in a browser of its own. */
-async function exportInFreshBrowser(browser: Browser, baseURL: string | undefined) {
+export async function exportInFreshBrowser(browser: Browser, baseURL: string | undefined) {
 	const context = await browser.newContext({ baseURL });
 	try {
 		const page = await context.newPage();
@@ -48,9 +49,12 @@ async function exportInFreshBrowser(browser: Browser, baseURL: string | undefine
 /** Choose the file in the library's import control, reached by keyboard like any control. */
 async function importFile(page: Page, ctx: Ctx) {
 	const landingPage = new LandingPage(page);
-	await gotoHydrated(page, '/');
+	// Stay in the language the user chose: the URL decides it.
+	const lang = await page.locator('html').getAttribute('lang');
+	const locale = locales.find((candidate) => candidate === lang) ?? baseLocale;
+	await gotoHydrated(page, localizeHref('/', { locale }));
 	const input = landingPage.importInput;
-	await expect(input).toHaveAccessibleName(m.importComic());
+	await expect(input).toHaveAccessibleName(m.importComic({}, { locale }));
 	await tabTo(page, input);
 	const file = ctx.importFile ?? jsonFile(exportedFile(ctx).json);
 	await input.setInputFiles(file);
