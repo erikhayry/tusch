@@ -45,12 +45,18 @@ export class CreatePage {
 		return this.page.getByRole('radio', { name });
 	}
 
-	/** Arrow from the default (first) style card to the named one, as a keyboard user does. */
+	/** Arrow from the chosen style card (the first, unless the form started with another) to the named one. */
 	async chooseStyle(name: string) {
 		const names = STYLE_CARDS().map((style) => style.name);
-		await tabTo(this.page, this.styleRadio(names[0]));
-		for (let step = 0; step < names.findIndex((candidate) => candidate === name); step++) {
-			await this.page.keyboard.press('ArrowRight');
+		const cards = this.page.getByRole('group', { name: m.comicStyles() });
+		await tabTo(this.page, cards.getByRole('radio', { checked: true }));
+		const checks = await Promise.all(
+			names.map((candidate) => this.styleRadio(candidate).isChecked()),
+		);
+		const from = checks.indexOf(true);
+		const steps = names.findIndex((candidate) => candidate === name) - from;
+		for (let step = 0; step < Math.abs(steps); step++) {
+			await this.page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
 		}
 		await expect(this.styleRadio(name)).toBeChecked();
 

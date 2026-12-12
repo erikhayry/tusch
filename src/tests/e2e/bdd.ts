@@ -83,6 +83,10 @@ export type Ctx = {
 	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
 	/** The image requests (cover, panel image) a step made: the action and its raw body. */
 	imageRequests?: { action: string; body: string }[];
+	/** The comic a "new comic with its characters" step made (steps/fromComic.ts). */
+	newComic?: Comic;
+	/** The body of the create-comic request the last such step sent. */
+	createComicBody?: string;
 	/** The global instructions a step saved. */
 	globalInstructions?: string;
 };

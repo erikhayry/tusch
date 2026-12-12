@@ -8,6 +8,7 @@
 	import Page from '#lib/components/page/Page.svelte';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import BookOpenIcon from '@lucide/svelte/icons/book-open';
+	import UserPlusIcon from '@lucide/svelte/icons/user-plus';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { comicCountsLine } from '#lib/features/comics/client/comic-selectors.ts';
@@ -47,6 +48,13 @@
 				<Button variant="outline" href={resolve(localizedHref(`/comic/${data.comic.id}/view`))}>
 					<BookOpenIcon aria-hidden="true" />
 					{m.viewComic()}
+				</Button>
+				<Button
+					variant="outline"
+					href={resolve(localizedHref(`/comic/create?from=${data.comic.id}`))}
+				>
+					<UserPlusIcon aria-hidden="true" />
+					{m.newComicWithCharacters()}
 				</Button>
 				<Button
 					variant="outline"

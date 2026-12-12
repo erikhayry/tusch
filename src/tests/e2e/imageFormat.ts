@@ -15,6 +15,15 @@ export const NO_LANDSCAPE = 'mock-error:no-landscape';
 /** The mock's alt text, shared by every generated panel image. */
 export const MOCK_IMAGE_ALT = 'mock alt text';
 
+/** The format a scenario names, by the label the user reads. */
+export function formatNamed(label: string): ImageFormat {
+	const found = Object.entries(IMAGE_FORMATS).find(([, text]) => text() === label);
+	if (!found) {
+		throw new Error(`No image format is called "${label}"`);
+	}
+	return found[0] as ImageFormat;
+}
+
 /** The comic page's image format choice: shadcn-svelte's Radio Group (#455). */
 export const imageFormatGroup = (page: Page) =>
 	page.getByRole('radiogroup', { name: m.imageFormat(), exact: true });

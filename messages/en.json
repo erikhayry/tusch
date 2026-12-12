@@ -285,5 +285,12 @@
 	"importNotComicFile": "This isn't a Tusch comic file.",
 	"importDamagedFile": "This comic file is damaged and can't be imported.",
 	"importNewerVersion": "This comic file was made by a newer version of Tusch. Reload the page and try again.",
-	"importNoStorage": "There isn't enough storage space in this browser to import this comic. Delete a comic and try again."
+	"importNoStorage": "There isn't enough storage space in this browser to import this comic. Delete a comic and try again.",
+	"newComicWithCharacters": "New comic with these characters",
+	"createComicCharactersFrom": "Characters from {title}",
+	"createComicStoryKind": "Story",
+	"createComicContinueStory": "Continue the story",
+	"createComicContinueStoryHint": "Picks up where the earlier comic ends. URL and story are optional.",
+	"createComicNewStory": "New story",
+	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story."
 }

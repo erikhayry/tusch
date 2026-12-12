@@ -285,5 +285,12 @@
 	"importNotComicFile": "Det här är ingen Tusch-seriefil.",
 	"importDamagedFile": "Seriefilen är skadad och kan inte importeras.",
 	"importNewerVersion": "Seriefilen är gjord med en nyare version av Tusch. Ladda om sidan och försök igen.",
-	"importNoStorage": "Det finns inte tillräckligt med lagringsutrymme i webbläsaren för att importera serien. Ta bort en serie och försök igen."
+	"importNoStorage": "Det finns inte tillräckligt med lagringsutrymme i webbläsaren för att importera serien. Ta bort en serie och försök igen.",
+	"newComicWithCharacters": "Ny serie med samma figurer",
+	"createComicCharactersFrom": "Figurer från {title}",
+	"createComicStoryKind": "Berättelse",
+	"createComicContinueStory": "Fortsätt berättelsen",
+	"createComicContinueStoryHint": "Fortsätter där den förra serien slutar. URL och berättelse är valfria.",
+	"createComicNewStory": "Ny berättelse",
+	"createComicNewStoryHint": "Samma figurer i en ny berättelse. Kräver en URL eller en berättelse."
 }

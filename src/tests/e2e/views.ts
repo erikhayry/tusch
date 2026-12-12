@@ -61,6 +61,8 @@ const COMIC_PATHS = {
 	'mobile-panel-generating': firstPanel,
 	// The panel page with the add-panel popup open (REQ-445-1).
 	'add-panel': firstPanel,
+	// The create form started from a comic: its characters carry over (REQ-499-1).
+	'create-from': ({ id }: ComicRef) => `/comic/create?from=${id}`,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -86,6 +88,7 @@ export const VIEW_NAMES = [
 	'panel-generating',
 	'mobile-panel-generating',
 	'add-panel',
+	'create-from',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];

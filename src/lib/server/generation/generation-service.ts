@@ -3,6 +3,7 @@ import {
 	type CreateComicResult,
 	type CreateComicValues,
 } from '#lib/features/comics/contracts/createComic.ts';
+import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import {
 	CreateCoverImageResultSchema,
 	toCoverPrompt,
@@ -125,6 +126,24 @@ function isInsideImage(box: Crop, width: number, height: number): boolean {
 	);
 }
 
+/**
+ * The earlier comic's characters come first, exactly as they were given: the model may
+ * echo them back changed, and the new comic must keep their looks (REQ-499-6). The
+ * characters the model adds for the story follow, with ids the earlier comic doesn't have.
+ */
+function keepCharacters(
+	previous: CharacterPrompt[],
+	generated: CharacterPrompt[],
+): Comic['characters'] {
+	const known = new Set(previous.map(({ id }) => id));
+	return [
+		...previous.map((character) => ({ ...character, images: [] })),
+		...generated
+			.filter(({ id }) => !known.has(id))
+			.map((character) => ({ ...character, images: [] })),
+	];
+}
+
 export function createGenerationService(gateway: AiGateway, createId: () => string = generateId) {
 	/**
 	 * One request per variant the format asks for. A failed variant doesn't stop the others
@@ -224,12 +243,14 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			imageFormat,
 			globalInstructions,
 			comicInstructions,
+			previousCharacters,
+			previousPanels,
 		}: CreateComicValues): Promise<CreateComicResult> {
 			// Only a custom style keeps its description; a preset comic never stores one (REQ-97-3).
 			const ownStyle = style === ComicStyleEnum.enum.custom ? customStyle : undefined;
 			const output: OpenAiOutput = await gateway.text({
 				messages: buildInitialMessages(
-					{ url, story, panelCount },
+					{ url, story, panelCount, previousCharacters, previousPanels },
 					style,
 					ownStyle,
 					globalInstructions,
@@ -254,7 +275,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					customStyle: ownStyle,
 					instructions: comicInstructions,
 					imageFormat,
-					characters: initial.characters.map((character) => ({ ...character, images: [] })),
+					characters: keepCharacters(previousCharacters ?? [], initial.characters),
 					panels: initial.panels.map((panel) => ({ ...panel, id: createId() })),
 				};
 			});
