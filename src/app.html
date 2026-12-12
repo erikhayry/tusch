@@ -4,12 +4,19 @@
 	<head>
 		<meta charset="utf-8" />
 
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<!-- viewport-fit=cover runs the page under the notch and the home bar; the padding that keeps
+		     content clear of them is env(safe-area-inset-*) in the components (REQ-479-6). -->
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
 		<meta name="text-scale" content="scale" />
 
-		<meta name="theme-color" content="#f1efeb" />
+		<!-- The paper colour until the mode watcher sets the scheme's (ModeWatcher, +layout.svelte). -->
+		<meta name="theme-color" content="#fefaf0" />
 		<link rel="manifest" href="/manifest.webmanifest" />
+		<!-- iOS home screen: the icon and the title it shows, and an app without the address bar. -->
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-title" content="Tusch" />
+		<meta name="mobile-web-app-capable" content="yes" />
 		%sveltekit.head%
 	</head>
 

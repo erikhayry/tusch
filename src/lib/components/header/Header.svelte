@@ -45,7 +45,10 @@
 	</Button>
 {/snippet}
 
-<header class="header border-b bg-card">
+<!-- The bar's colour runs under the notch; its content is padded clear of it (REQ-479-6). -->
+<header
+	class="header border-b bg-card pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
+>
 	<div class="mx-auto flex max-w-[118.75rem] flex-wrap items-center gap-2 px-4 py-2 md:px-6">
 		<a
 			class="me-2 font-heading text-3xl tracking-wide text-foreground no-underline"
@@ -75,7 +78,12 @@
 					<MenuIcon aria-hidden="true" />
 					<span class="sr-only">{m.menu()}</span>
 				</Sheet.Trigger>
-				<Sheet.Content side="right" showCloseButton={false}>
+				<!-- The menu is full height: its content stays clear of the notch and the home bar (REQ-479-8). -->
+				<Sheet.Content
+					side="right"
+					showCloseButton={false}
+					class="pt-[env(safe-area-inset-top)] pe-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)]"
+				>
 					<Sheet.Header>
 						<Sheet.Title class="font-heading text-2xl tracking-wide">{m.menu()}</Sheet.Title>
 					</Sheet.Header>

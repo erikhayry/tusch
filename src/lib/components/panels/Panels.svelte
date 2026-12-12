@@ -39,7 +39,7 @@
 	const STEP = buttonVariants({
 		variant: 'ghost',
 		class:
-			'fixed bottom-0 z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
+			'fixed bottom-[env(safe-area-inset-bottom)] z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
 	});
 
 	let cardList: HTMLOListElement | undefined = $state();
@@ -93,7 +93,7 @@
 	<Heading id="panels-heading" class="sr-only">{m.panels()}</Heading>
 	<!-- Below 48em the bar and the list stay at the top while the panel scrolls under them. -->
 	<div
-		class="sticky top-0 z-10 flex flex-col gap-2 bg-background py-2 md:static md:bg-transparent md:py-0"
+		class="sticky top-[env(safe-area-inset-top)] z-10 flex flex-col gap-2 bg-background py-2 md:static md:bg-transparent md:py-0"
 	>
 		<div class="flex min-w-0 items-center gap-4">
 			<Button
@@ -124,14 +124,17 @@
 		<div class="flex min-w-0 items-stretch gap-2 md:items-center">
 			{#if previous}
 				<a
-					class={[STEP, 'start-0 text-foreground']}
+					class={[STEP, 'start-[env(safe-area-inset-left)] text-foreground']}
 					href={panelHref(previous.id)}
 					aria-label={m.previousPanel()}
 				>
 					{@render prevLabel()}
 				</a>
 			{:else}
-				<span class={[STEP, 'start-0 text-muted-foreground']} aria-disabled="true">
+				<span
+					class={[STEP, 'start-[env(safe-area-inset-left)] text-muted-foreground']}
+					aria-disabled="true"
+				>
 					{@render prevLabel()}
 				</span>
 			{/if}
@@ -190,14 +193,17 @@
 
 			{#if next}
 				<a
-					class={[STEP, 'end-0 text-foreground']}
+					class={[STEP, 'end-[env(safe-area-inset-right)] text-foreground']}
 					href={panelHref(next.id)}
 					aria-label={m.nextPanel()}
 				>
 					{@render nextLabel()}
 				</a>
 			{:else}
-				<span class={[STEP, 'end-0 text-muted-foreground']} aria-disabled="true">
+				<span
+					class={[STEP, 'end-[env(safe-area-inset-right)] text-muted-foreground']}
+					aria-disabled="true"
+				>
 					{@render nextLabel()}
 				</span>
 			{/if}
