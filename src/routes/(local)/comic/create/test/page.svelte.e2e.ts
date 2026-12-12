@@ -28,33 +28,6 @@ test('is redirected after submit', { tag: '@REQ-005' }, async ({ page }) => {
 });
 
 test(
-	'error message is displayed when submitting with invalid URL',
-	{ tag: '@REQ-007' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		await createPage.fillUrl('INVALID_URL');
-		await createPage.submit();
-
-		await expect(createPage.error).toBeVisible();
-	},
-);
-
-test(
-	'error message is removed when submitting with valid URL',
-	{ tag: '@REQ-007' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		await createPage.fillUrl('INVALID_URL');
-		await createPage.submit();
-
-		await createPage.fillUrl('https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna');
-		await createPage.submit();
-
-		await expect(createPage.error).toBeHidden();
-	},
-);
-
-test(
 	'keeps existing comics when creating from a freshly loaded create page',
 	{ tag: '@REQ-008' },
 	async ({ page }) => {
@@ -160,32 +133,6 @@ test('a URL-only comic shows the link and no story', { tag: '@REQ-005' }, async 
 	await expect(page.getByRole('link', { name: SOURCE_URL })).toBeVisible();
 	const comics = await storedComics(page);
 	expect(comics.find((comic) => comic.source === SOURCE_URL)).not.toHaveProperty('story');
-});
-
-test.describe('rejected input creates nothing', { tag: '@REQ-007' }, () => {
-	const cases: [string, string | undefined][] = [
-		['neither a URL nor a story', undefined],
-		['a story shorter than 20 characters', 'Too short story'],
-		['a story longer than 10,000 characters', 'x'.repeat(10_001)],
-	];
-
-	for (const [name, story] of cases) {
-		test(`shows an error for ${name}`, async ({ page }) => {
-			const createPage = await new CreatePage(page).goto();
-			const before = (await storedComics(page)).length;
-
-			if (story !== undefined) {
-				await createPage.pasteStory(story);
-			}
-			await createPage.submit();
-
-			await expect(createPage.error).toBeVisible();
-			await expect(createPage.error).not.toContainText('{');
-			await expect(createPage.error).not.toContainText('Internal Error');
-			await expect(page).toHaveURL(/\/comic\/create$/);
-			expect((await storedComics(page)).length).toBe(before);
-		});
-	}
 });
 
 test.describe('a story-only comic', { tag: '@REQ-105-1' }, () => {

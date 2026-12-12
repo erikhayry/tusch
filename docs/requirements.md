@@ -23,27 +23,6 @@ area at a time. Owned by the tech lead.
 - Why: the core feature.
 - Proven by: tagged tests
 
-### REQ-007 Invalid input is rejected with a visible message
-
-- Status: active
-- Statement: submitting with neither a URL nor a story, an invalid URL, or a story shorter than 20 or longer than 10,000 characters shows an error and creates nothing; the error clears on the next valid submission.
-- Why: users must know why nothing happened.
-- Proven by: tagged tests
-
-### REQ-289-1 A new comic has the number of panels the user chose
-
-- Status: active
-- Statement: the create form has a required "Number of panels" field after the story and before the comic style choice, prefilled with 5 and hinted "1–30"; the create-comic prompt asks the AI for exactly that many panels, so the created comic lists that many panels.
-- Why: users want to choose how long a new comic is instead of getting 5–10 panels the AI picks.
-- Proven by: tagged tests
-
-### REQ-289-2 An invalid panel count is rejected with a visible message
-
-- Status: active
-- Statement: a panel count that isn't a whole number from 1 to 30 (0, 31, 2.5, empty) is rejected by the server with a message in the error region and no comic is created; the error clears on the next valid submission (as REQ-007).
-- Why: users must know why nothing happened.
-- Proven by: tagged tests
-
 ### REQ-105-1 A comic keeps and shows the story it was created from
 
 - Status: active
@@ -792,27 +771,6 @@ area at a time. Owned by the tech lead.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
 - Proven by: tagged tests
 
-### REQ-296-1 The create page links back to the comics
-
-- Status: active
-- Statement: the create page has a "Back to comics" link to `/` between the header and the `<h1>`, at every width.
-- Why: users who opened the form by mistake need a way out that is visible on the page.
-- Proven by: tagged tests
-
-### REQ-296-2 The create form ends with a key note, Settings and Cancel links and a submit button
-
-- Status: active
-- Statement: the create form ends with a "Needs an OpenAI key" note with a "Settings" link to `/settings`, a "Cancel" link to `/` (creating no comic) and a "Create comic" submit button; below 48em the Cancel/Create row is sticky at the bottom of the viewport, so the button is visible without scrolling at 390 px.
-- Why: the form's exits and the key requirement are visible where users finish the form, and on a phone the submit stays in reach.
-- Proven by: tagged tests
-
-### REQ-296-3 The URL and story fields have their own helper text
-
-- Status: active
-- Statement: the URL and story fields each have their own helper text as their accessible description, and both labels say "(optional)".
-- Why: each field explains itself, and users see that neither is required on its own.
-- Proven by: tagged tests
-
 ### REQ-299-1 The viewer has its own sticky header
 
 - Status: active
@@ -881,13 +839,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the dialog's spinner turns once a second, and once per 2.4 s with `prefers-reduced-motion: reduce`; the progress bar is indeterminate and has no animation (shadcn-svelte `Spinner` and `Progress`, #452).
 - Why: motion-sensitive users get a calmer indicator that still shows work is running (#301).
-- Proven by: tagged tests
-
-### REQ-307-1 The story field shows a live character counter
-
-- Status: active
-- Statement: the story field on `/comic/create` shows a counter "<n> of 10,000" (sv-se "<n> av 10 000", numbers grouped by locale) to the right of its label, starting at 0. It follows what is typed or pasted, is linked to the field with `aria-describedby` after the helper text, and is not a live region (neither it nor an ancestor has `role="status"` or `aria-live`; the label's accessible name doesn't include the count). Above 10,000 it uses the danger colour, and submitting is still rejected (REQ-007).
-- Why: users see the story limit before they submit (#307).
 - Proven by: tagged tests
 
 ### REQ-323-1 The panel page has a breadcrumb
@@ -1035,27 +986,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: an image whose file is no longer stored (REQ-036) is left out of the exported comic: that variant, or the whole image if no variant is left. A character image with a missing head or full crop is dropped; a missing `previous` drops only `previous`. The file still passes `ComicSchema` and the export succeeds.
 - Why: a cleared OPFS must not block exporting the rest of the comic (#90).
-- Proven by: tagged tests
-
-### REQ-201-1 An invalid field is marked and explained next to it
-
-- Status: active
-- Statement: when a server-backed form rejects a field (a story under 20 characters on create comic, an empty API key on Settings), the field gets `aria-invalid="true"` and its accessible description includes a translated message about that field, not the schema library's default English text.
-- Why: users, screen reader users in particular, must be told which field is wrong and why (WCAG 3.3.1, 3.3.3) (#201).
-- Proven by: tagged tests
-
-### REQ-201-2 The generic invalid-input message is translated
-
-- Status: active
-- Statement: the message shown in the error region when submitted values are invalid is in the user's language; in Swedish it is never the English "Submitted values are invalid".
-- Why: Swedish users saw English (#201).
-- Proven by: tagged tests
-
-### REQ-201-3 A corrected field is no longer marked invalid
-
-- Status: active
-- Statement: once the user submits valid input, the field no longer has `aria-invalid="true"` and the field message is gone.
-- Why: a stale error would tell the user something that is no longer true (#201).
 - Proven by: tagged tests
 
 ### REQ-330-1 The wide container is 1900 px and shares its edges with the header

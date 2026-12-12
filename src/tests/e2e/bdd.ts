@@ -52,6 +52,12 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** Whether the create page's back link sat above its heading at each width (createForm.ts). */
+	backLinkAbove?: boolean[];
+	/** How many characters the last "I type and paste a story" step left in the story field. */
+	storyLength?: number;
+	/** The field the last "I submit … on …" step got rejected (createForm.ts). */
+	rejectedField?: 'story' | 'key';
 	/** The source URL field's placeholder in each language, and whether it fit (sourceUrl.ts). */
 	sourceUrlExamples?: { placeholder: string; fits: boolean }[];
 	/** The style cards' boxes and the form's edges at each width a step opened (styleCards.ts). */
