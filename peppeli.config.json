@@ -9,7 +9,7 @@
 			"pnpm run check:changelog",
 			"pnpm run knip"
 		],
-		"test": "pnpm run test:e2e",
+		"test": "pnpm test:affected",
 		"testOne": "pnpm run test:one",
 		"listTests": "pnpm run test:list",
 		"updateSnapshots": "pnpm screenshots:update"
