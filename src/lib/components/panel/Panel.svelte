@@ -33,6 +33,7 @@
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
 	import FieldActions from './components/fieldActions/FieldActions.svelte';
+	import { SEASON_LABELS, TIME_OF_DAY_LABELS } from '../setting/settingLabels.ts';
 	import { Separator } from '#lib/components/ui/separator/index.js';
 	import { type PanelProps } from './panelTypes';
 
@@ -138,8 +139,10 @@
 						<Heading class="m-0">{m.scene()}</Heading>
 						<p class="m-0">{panel.visualDescription}</p>
 						<p class="m-0 flex flex-wrap gap-2">
-							<Badge variant="outline">{m.timeOfDay()}: {panel.timeOfDay}</Badge>
-							<Badge variant="outline">{m.season()}: {panel.season}</Badge>
+							<Badge variant="outline">
+								{m.timeOfDay()}: {TIME_OF_DAY_LABELS[panel.timeOfDay]()}
+							</Badge>
+							<Badge variant="outline">{m.season()}: {SEASON_LABELS[panel.season]()}</Badge>
 							<Badge variant="outline">{m.year()}: {panel.year}</Badge>
 						</p>
 					</Section>
