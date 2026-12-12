@@ -4,7 +4,7 @@ import { addPanelDialog, openAddPanel } from '../addPanel';
 import { Given, test, Then, When, type Ctx } from '../bdd';
 import { createComic, storedComic } from '../createdComic';
 import { gotoHydrated } from '../gotoHydrated';
-import { bottomGap, clearance, setSafeArea, SIDEWAYS, UPRIGHT } from '../safeArea';
+import { bottomGap, clearance, settle, setSafeArea, SIDEWAYS, UPRIGHT } from '../safeArea';
 import { pageColours } from '../../../routes/(local)/comic/[id]/view/test/utils/pageColours';
 import { HeaderPage } from '../utils/headerPage';
 import { LandingPage } from '../../../routes/(local)/test/utils/landingPage';
@@ -331,6 +331,9 @@ When('I open the phone menu and the add-panel dialog', async ({ page, ctx }) => 
 	await gotoHydrated(page, '/');
 	await new HeaderPage(page).openMenu();
 	const all = ['top', 'left', 'right', 'bottom'] as const;
+	const menu = page.getByRole('dialog');
+	await expect(menu).toBeVisible();
+	await settle(menu);
 	ctx.clearance.push({
 		where: 'phone menu',
 		...(await clearance(page, '[role="dialog"]', UPRIGHT.insets, [...all])),
@@ -342,6 +345,7 @@ When('I open the phone menu and the add-panel dialog', async ({ page, ctx }) => 
 		page,
 		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
 	);
+	await settle(addPanelDialog(page));
 	ctx.clearance.push({
 		where: 'add-panel dialog',
 		...(await clearance(page, '[role="dialog"]', UPRIGHT.insets, [...all])),

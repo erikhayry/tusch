@@ -46,6 +46,26 @@ export async function clearance(
 			const height = window.innerHeight;
 			const offenders: string[] = [];
 			let checked = 0;
+			// What a person sees of an element: its box cut to every scroll container that
+			// clips it. A panel scrolled out of a strip is not under the notch.
+			const shown = (element: Element) => {
+				const box = element.getBoundingClientRect();
+				let left = box.left;
+				let top = box.top;
+				let right = box.right;
+				let bottom = box.bottom;
+				for (let node = element.parentElement; node; node = node.parentElement) {
+					const style = getComputedStyle(node);
+					if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+						const clip = node.getBoundingClientRect();
+						left = Math.max(left, clip.left);
+						top = Math.max(top, clip.top);
+						right = Math.min(right, clip.right);
+						bottom = Math.min(bottom, clip.bottom);
+					}
+				}
+				return { left, top, right, bottom };
+			};
 			for (const root of document.querySelectorAll(scope)) {
 				const elements = root.matches(only) ? [root] : [...root.querySelectorAll(only)];
 				for (const element of elements) {
@@ -56,13 +76,17 @@ export async function clearance(
 					if (box.width <= 1 || box.height <= 1) {
 						continue;
 					}
+					const seen = shown(element);
+					if (seen.right - seen.left <= 1 || seen.bottom - seen.top <= 1) {
+						continue;
+					}
 					checked++;
 					const label = `${element.tagName.toLowerCase()} "${(element.textContent ?? '').trim().slice(0, 30) || element.getAttribute('aria-label') || ''}"`;
 					const outside =
-						(edges.includes('left') && box.left < insets.left - 0.5) ||
-						(edges.includes('right') && box.right > width - insets.right + 0.5) ||
-						(edges.includes('top') && box.top < insets.top - 0.5) ||
-						(edges.includes('bottom') && box.bottom > height - insets.bottom + 0.5);
+						(edges.includes('left') && seen.left < insets.left - 0.5) ||
+						(edges.includes('right') && seen.right > width - insets.right + 0.5) ||
+						(edges.includes('top') && seen.top < insets.top - 0.5) ||
+						(edges.includes('bottom') && seen.bottom > height - insets.bottom + 0.5);
 					if (outside) {
 						offenders.push(`${label} at ${Math.round(box.left)},${Math.round(box.top)}`);
 					}
@@ -72,6 +96,25 @@ export async function clearance(
 		},
 		{ scope, insets, edges, only },
 	);
+}
+
+/**
+ * Waits until a box stops moving. A Sheet or Dialog slides in over a few hundred
+ * milliseconds, and a box read mid-slide sits off the screen's edge.
+ */
+export async function settle(locator: Locator) {
+	await locator.evaluate(async (element) => {
+		let last = '';
+		for (let frame = 0; frame < 120; frame++) {
+			const box = JSON.stringify(element.getBoundingClientRect());
+			if (box === last) {
+				return;
+			}
+			last = box;
+			await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+		}
+		throw new Error('The box keeps moving');
+	});
 }
 
 /** The bottom edge of a pinned control, once the page is scrolled to its end. */
