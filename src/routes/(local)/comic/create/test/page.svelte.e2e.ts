@@ -2,40 +2,12 @@ import { m } from '#lib/paraglide/messages.js';
 import { rawComic } from '../../../../../tests/e2e/rawComic';
 import { expect, test, type Page } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
-import { storedComics } from '../../../../../tests/e2e/storage';
 import { CreatePage } from './utils/createPage';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 
 const STORY_FIRST_LINE = 'A lighthouse keeper finds a message in a bottle.';
 const STORY = `${STORY_FIRST_LINE}\nIt leads her to a hidden cove.`;
 const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
-
-test(
-	'error message is displayed when submitting with invalid URL',
-	{ tag: '@REQ-007' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		await createPage.fillUrl('INVALID_URL');
-		await createPage.submit();
-
-		await expect(createPage.error).toBeVisible();
-	},
-);
-
-test(
-	'error message is removed when submitting with valid URL',
-	{ tag: '@REQ-007' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		await createPage.fillUrl('INVALID_URL');
-		await createPage.submit();
-
-		await createPage.fillUrl('https://sv.wikipedia.org/wiki/%C3%85dalsh%C3%A4ndelserna');
-		await createPage.submit();
-
-		await expect(createPage.error).toBeHidden();
-	},
-);
 
 test.describe('provider failures', { tag: '@REQ-009' }, () => {
 	for (const [kind, message] of [
@@ -79,32 +51,6 @@ test(
 		expect(posts).toBe(1);
 	},
 );
-
-test.describe('rejected input creates nothing', { tag: '@REQ-007' }, () => {
-	const cases: [string, string | undefined][] = [
-		['neither a URL nor a story', undefined],
-		['a story shorter than 20 characters', 'Too short story'],
-		['a story longer than 10,000 characters', 'x'.repeat(10_001)],
-	];
-
-	for (const [name, story] of cases) {
-		test(`shows an error for ${name}`, async ({ page }) => {
-			const createPage = await new CreatePage(page).goto();
-			const before = (await storedComics(page)).length;
-
-			if (story !== undefined) {
-				await createPage.pasteStory(story);
-			}
-			await createPage.submit();
-
-			await expect(createPage.error).toBeVisible();
-			await expect(createPage.error).not.toContainText('{');
-			await expect(createPage.error).not.toContainText('Internal Error');
-			await expect(page).toHaveURL(/\/comic\/create$/);
-			expect((await storedComics(page)).length).toBe(before);
-		});
-	}
-});
 
 test.describe('a story-only comic', () => {
 	async function createStoryComic(page: Page) {

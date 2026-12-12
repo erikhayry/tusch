@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const SeasonEnum = z.enum(['spring', 'summer', 'autumn', 'winter']);
 
 export const TimeOfDayEnum = z.enum(['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'night']);
+export type Season = z.infer<typeof SeasonEnum>;
+export type TimeOfDay = z.infer<typeof TimeOfDayEnum>;
 
 /** The built-in styles; each has a description in `utils/comicStyles.ts`. */
 export const PresetStyleEnum = z.enum([
