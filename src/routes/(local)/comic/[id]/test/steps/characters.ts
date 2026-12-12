@@ -1,11 +1,12 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { generatePanelImage, storedComic } from '../../../../../../tests/e2e/createdComic';
 import { EXAMPLE_KEPT, seedComics } from '../../../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
+import { gotoPanel, referenceOption } from '../../[panel]/test/utils/characterReferences';
 import { characterSection, characterTile, cropDialog } from '../utils/comicPage';
 
 const firstCharacter = (comic: Comic) => {
@@ -37,7 +38,7 @@ Given(
 	},
 );
 
-async function openComicPage(page: import('@playwright/test').Page, comic: Comic) {
+async function openComicPage(page: Page, comic: Comic) {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await gotoHydrated(page, `/comic/${comic.id}`);
 }
@@ -155,5 +156,137 @@ Then(
 				await expect(tile.locator('img')).toHaveCount(0);
 			}
 		}
+	},
+);
+
+Given('only its first panel has an image', async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	const [panel] = comic.panels;
+	if (!panel) {
+		throw new Error(`comic ${comic.id} has no panel`);
+	}
+	await generatePanelImage(page, comic.id, panel.id);
+	ctx.comic = await storedComic(page, comic.id);
+});
+
+// Added by issue #497 as `thisIsNotCharacter` ({ name }); until it exists the fallback keeps the
+// failure "button not found" instead of a crash in the test.
+function thisIsNot(name: string): string {
+	const message = (
+		m as unknown as Record<string, ((params: { name: string }) => string) | undefined>
+	).thisIsNotCharacter;
+	return message?.({ name }) ?? `This is not ${name}`;
+}
+
+const characterCard = (page: Page, comic: Comic) =>
+	characterSection(page, firstCharacter(comic).name);
+
+async function pressThisIsNot(page: Page, comic: Comic) {
+	const button = cropDialog(page).getByRole('button', {
+		name: thisIsNot(firstCharacter(comic).name),
+	});
+	// Fail here, clearly, when the button is missing, instead of tabbing until the timeout.
+	await expect(button).toBeVisible();
+	await activate(page, button);
+	return page.getByRole('alertdialog');
+}
+
+When('I press {string} and then {string}', async ({ page, ctx }, label: string, then: string) => {
+	const comic = comicFrom(ctx);
+	expect(label).toBe('This is not <name>');
+	expect(then).toBe(m.cancel());
+	const confirm = await pressThisIsNot(page, comic);
+	await activate(page, confirm.getByRole('button', { name: then, exact: true }));
+	await expect(confirm).toBeHidden();
+});
+
+Then(
+	'the dialog still shows the crop and the card still says {string}',
+	async ({ page, ctx }, appears: string) => {
+		const comic = comicFrom(ctx);
+		const { name } = firstCharacter(comic);
+		const title = comic.panels[0]?.editorialTitle ?? '';
+		await expect(cropDialog(page)).toBeVisible();
+		await expect(
+			cropDialog(page).getByRole('img', { name: m.characterFullAlt({ name, number: 1, title }) }),
+		).toBeVisible();
+		expect(appears).toBe(m.appearsIn({ count: 2 }));
+		await expect(characterCard(page, comic).getByText(appears, { exact: true })).toBeVisible();
+	},
+);
+
+When(
+	"I say the first character's crop in panel 1 is not them and confirm with {string}",
+	async ({ page, ctx }, confirmLabel: string) => {
+		const comic = comicFrom(ctx);
+		expect(confirmLabel).toBe(m.confirmDeletion());
+		await openComicPage(page, comic);
+		await activate(
+			page,
+			page.getByLabel(thumbnail(comic, firstCharacter(comic).name, 1), { exact: true }),
+		);
+		const confirm = await pressThisIsNot(page, comic);
+		await activate(page, confirm.getByRole('button', { name: confirmLabel, exact: true }));
+		await expect(confirm).toBeHidden();
+	},
+);
+
+async function expectOnlyPanel2(page: Page, comic: Comic, appears: string) {
+	const { name } = firstCharacter(comic);
+	const card = characterCard(page, comic);
+	expect(appears).toBe(m.appearsInOne());
+	await expect(card.getByText(appears, { exact: true })).toBeVisible();
+	await expect(card.getByLabel(thumbnail(comic, name, 2), { exact: true })).toBeVisible();
+	await expect(card.getByLabel(thumbnail(comic, name, 1), { exact: true })).toHaveCount(0);
+}
+
+Then(
+	"the dialog closes and the character's card says {string} with only the thumbnail for panel 2",
+	async ({ page, ctx }, appears: string) => {
+		await expect(cropDialog(page)).toBeHidden();
+		await expectOnlyPanel2(page, comicFrom(ctx), appears);
+	},
+);
+
+Then('the change is still there after I reload the page', async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	await gotoHydrated(page, `/comic/${comic.id}`);
+	await expectOnlyPanel2(page, comic, m.appearsInOne());
+});
+
+Then("the character's card says {string}", async ({ page, ctx }, text: string) => {
+	expect(text).toBe(m.characterNoImages());
+	await expect(cropDialog(page)).toBeHidden();
+	await expect(characterCard(page, comicFrom(ctx)).getByText(text, { exact: true })).toBeVisible();
+});
+
+Then("the character's lines in that panel show no head image", async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	const { id, name } = firstCharacter(comic);
+	const panel = comic.panels[0];
+	expect(
+		panel?.dialogue.some(({ characterId }) => characterId === id),
+		'the character has a line in panel 1',
+	).toBe(true);
+	const lines = page.getByRole('list', { name: m.dialogues() });
+	await expect(lines).toBeVisible();
+	await expect(lines.getByRole('img', { name })).toHaveCount(0);
+});
+
+When('I open panel 3 to make its image', async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	const panel = comic.panels[2];
+	if (!panel) {
+		throw new Error(`comic ${comic.id} has no panel 3`);
+	}
+	await gotoPanel(page, comic.id, panel.id);
+});
+
+Then(
+	'the reference images for the first character offer panel 2 but not panel 1',
+	async ({ page, ctx }) => {
+		const { name } = firstCharacter(comicFrom(ctx));
+		await expect(referenceOption(page, name, 2)).toBeVisible();
+		await expect(referenceOption(page, name, 1)).toHaveCount(0);
 	},
 );
