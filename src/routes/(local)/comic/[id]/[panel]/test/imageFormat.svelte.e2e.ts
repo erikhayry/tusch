@@ -77,7 +77,7 @@ const PARTIAL_FAILURES = [
 for (const { marker, kept, failed } of PARTIAL_FAILURES) {
 	test(
 		`${marker} saves the ${kept} image and says which variant failed`,
-		{ tag: ['@REQ-103-3', '@REQ-185-1'] },
+		{ tag: '@REQ-103-3' },
 		async ({ page }) => {
 			const { comicId, panelId } = await generateOnCreatedComic(page, 'both', marker);
 

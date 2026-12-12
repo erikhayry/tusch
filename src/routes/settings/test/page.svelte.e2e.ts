@@ -228,7 +228,7 @@ test(
 
 test(
 	'shows a readable error when key validation is rate limited',
-	{ tag: ['@REQ-009', '@REQ-028'] },
+	{ tag: '@REQ-028' },
 	async ({ page, context }) => {
 		const createPage = await new CreatePage(page).goto();
 

@@ -118,7 +118,7 @@ test(
 
 test(
 	'a failed create keeps the existing image and shows the error',
-	{ tag: ['@REQ-279-1', '@REQ-185-1'] },
+	{ tag: '@REQ-279-1' },
 	async ({ page }) => {
 		const { comicId, panelId } = await comicWithImage(page, 'portrait');
 		await setImageFormat(page, comicId, 'both');

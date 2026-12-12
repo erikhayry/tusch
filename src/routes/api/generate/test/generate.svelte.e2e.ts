@@ -18,7 +18,7 @@ import type { Comic } from '#lib/types/index.ts';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import type { z } from 'zod';
-import { INVALID_TEXT, NO_IMAGE, NO_PANELS } from '../../../../tests/e2e/aiFailures';
+import { INVALID_TEXT, NO_IMAGE } from '../../../../tests/e2e/aiFailures';
 
 const API_KEY = 'sk-test-generation-api-key';
 const STORY = 'A lighthouse keeper discovers that the fog carries messages from the sea.';
@@ -249,15 +249,6 @@ test.describe('generation API', () => {
 				},
 			);
 		}
-
-		test(
-			'a comic response with no panels returns JSON 502 invalid_ai_response',
-			{ tag: ['@REQ-373-1'] },
-			async ({ request }) => {
-				const response = await post(request, 'comic', storyBody(NO_PANELS));
-				await expectJsonFailure(response, 502, 'invalid_ai_response');
-			},
-		);
 	});
 
 	test.describe('invalid input', () => {

@@ -46,6 +46,12 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** What the AI-failure scenarios asked for (steps/aiFailures.ts), e.g. "a panel image". */
+	requested?: string;
+	/** The page's URL, stored files and comic count before an AI request that must save nothing. */
+	unusable?: { url: string; files: string[]; comics: number };
+	/** The events the Sentry stub got, as JSON text. */
+	sentryEvents?: string;
 	/** The source URL field's placeholder in each language, and whether it fit (sourceUrl.ts). */
 	sourceUrlExamples?: { placeholder: string; fits: boolean }[];
 	/** The style cards' boxes and the form's edges at each width a step opened (styleCards.ts). */
