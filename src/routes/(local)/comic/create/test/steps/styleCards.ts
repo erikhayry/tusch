@@ -43,8 +43,8 @@ When(
 							nameTop: name?.getBoundingClientRect().top ?? 0,
 							cardInnerWidth:
 								el.getBoundingClientRect().width -
-								parseFloat(style.borderLeftWidth) -
-								parseFloat(style.borderRightWidth),
+								Number.parseFloat(style.borderLeftWidth) -
+								Number.parseFloat(style.borderRightWidth),
 						};
 					});
 					return {
@@ -113,10 +113,12 @@ Then(
 	async ({ page }) => {
 		await expect(group(page)).toBeVisible();
 		await expect(group(page).getByRole('radio')).toHaveCount(CARD_COUNT);
-		for (const [index, { name, description }] of STYLE_CARDS().entries()) {
-			await expect(group(page).getByRole('radio').nth(index)).toHaveAccessibleName(name);
-			await expect(group(page).getByText(description)).toBeVisible();
-		}
+		await Promise.all(
+			STYLE_CARDS().map(async ({ name, description }, index) => {
+				await expect(group(page).getByRole('radio').nth(index)).toHaveAccessibleName(name);
+				await expect(group(page).getByText(description)).toBeVisible();
+			}),
+		);
 		// shadcn-svelte's radio group marks the group as required, not each radio.
 		await expect(page.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
 	},
@@ -184,34 +186,40 @@ Then(
 			}),
 		)) as { src: string | null; box: { width: number; height: number } | null }[];
 		await page.emulateMedia({ colorScheme: 'dark' });
-		for (const [index, name] of NAMES.slice(0, PRESET_COUNT).entries()) {
-			const image = cardOf(page, name).locator('img');
-			await expect(image).toHaveAttribute('src', pictures[index].src ?? '');
-			const box = await image.boundingBox();
-			expect(box?.width).toBeCloseTo(pictures[index].box?.width ?? 0, 0);
-			expect(box?.height).toBeCloseTo(pictures[index].box?.height ?? 0, 0);
-		}
+		await Promise.all(
+			NAMES.slice(0, PRESET_COUNT).map(async (name, index) => {
+				const image = cardOf(page, name).locator('img');
+				await expect(image).toHaveAttribute('src', pictures[index].src ?? '');
+				const box = await image.boundingBox();
+				expect(box?.width).toBeCloseTo(pictures[index].box?.width ?? 0, 0);
+				expect(box?.height).toBeCloseTo(pictures[index].box?.height ?? 0, 0);
+			}),
+		);
 	},
 );
 
 Then(
 	"the pictures load lazily and a screen reader skips them, so each card's name is only its style's name",
 	async ({ page }) => {
-		for (const { id, name } of STYLE_CARDS().slice(0, PRESET_COUNT)) {
-			const card = cardOf(page, name);
-			await card.scrollIntoViewIfNeeded();
-			const image = card.locator('img');
-			await expect(image).toHaveCount(1);
-			await expect(image).toHaveAttribute('src', new RegExp(`/styles/${id}\\.webp$`));
-			await expect(image).toHaveAttribute('alt', '');
-			await expect(image).toHaveAttribute('loading', 'lazy');
-			await expect(image).toHaveAttribute('width', /^\d+$/);
-			await expect(image).toHaveAttribute('height', /^\d+$/);
-			await expect
-				.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
-				.toBeGreaterThan(0);
-			await expect(new CreatePage(page).styleRadio(name)).toHaveAccessibleName(name);
-		}
+		await Promise.all(
+			STYLE_CARDS()
+				.slice(0, PRESET_COUNT)
+				.map(async ({ id, name }) => {
+					const card = cardOf(page, name);
+					await card.scrollIntoViewIfNeeded();
+					const image = card.locator('img');
+					await expect(image).toHaveCount(1);
+					await expect(image).toHaveAttribute('src', new RegExp(String.raw`/styles/${id}\.webp$`));
+					await expect(image).toHaveAttribute('alt', '');
+					await expect(image).toHaveAttribute('loading', 'lazy');
+					await expect(image).toHaveAttribute('width', /^\d+$/);
+					await expect(image).toHaveAttribute('height', /^\d+$/);
+					await expect
+						.poll(() => image.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth))
+						.toBeGreaterThan(0);
+					await expect(new CreatePage(page).styleRadio(name)).toHaveAccessibleName(name);
+				}),
+		);
 	},
 );
 
@@ -230,7 +238,7 @@ Then(
 				width,
 				height,
 				cardWidth: label?.width ?? 0,
-				border: parseFloat(getComputedStyle(el).borderTopWidth),
+				border: Number.parseFloat(getComputedStyle(el).borderTopWidth),
 				text: el.textContent?.trim() ?? '',
 			};
 		});

@@ -18,6 +18,8 @@ import { CreatePage } from '../utils/createPage';
 const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
 const TYPED = 'Loose ink and flat colour';
 const GLOBAL_INSTRUCTIONS = 'Keep every scene friendly';
+// Sorting action names: the default sort compares UTF-16 code units, and a comparator says so.
+const byText = (a: string, b: string) => a.localeCompare(b);
 
 /** Type into the Custom style text area, replacing what it holds. */
 async function describeStyle(page: Page, createPage: CreatePage, text: string) {
@@ -68,7 +70,8 @@ When('I choose "Anime" again and make the comic', async ({ page, ctx }) => {
 	const createPage = new CreatePage(page);
 	await createPage.fillUrl(ARTICLE_URL);
 	await tabTo(page, createPage.styleRadio(m.styleCustom()));
-	// Custom is the last card, so one ArrowLeft per card before it reaches Anime.
+	// Custom is the last card, so one ArrowLeft per card before it reaches Anime. Each press must
+	// land before the next, so the loop's awaits are the order the UI needs, not a slowdown.
 	for (let presses = 0; presses < STYLE_CARDS().length - 1; presses++) {
 		await page.keyboard.press('ArrowLeft');
 	}
@@ -88,7 +91,7 @@ When('I choose "Anime" again and make the comic', async ({ page, ctx }) => {
 
 Then(
 	`the text area is gone, my description isn't sent, and the comic's style is "Anime" with no description`,
-	async ({ ctx }) => {
+	({ ctx }) => {
 		expect(ctx.customStyle?.shownAfterAnime).toBe(false);
 		expect(ctx.customStyle?.body).not.toContain(TYPED);
 		expect(comicFrom(ctx).style).toBe('anime');
@@ -102,6 +105,8 @@ When(
 		ctx.descriptionTries = [];
 		const tooShort = page.getByText(m.customStyleTooShort(), { exact: true });
 		const tooLong = page.getByText(m.customStyleTooLong(), { exact: true });
+		// Sequential on purpose: each attempt submits the form and reads its answer before the next,
+		// and the request listener belongs to one attempt. The loop's awaits are not a slowdown.
 		for (const text of ['', 'x'.repeat(9), ' '.repeat(20), 'x'.repeat(501)]) {
 			let posted = false;
 			const onRequest = (request: { method(): string; url(): string }) => {
@@ -117,7 +122,7 @@ When(
 				length: text.length,
 				message: (await tooLong.isVisible()) ? m.customStyleTooLong() : m.customStyleTooShort(),
 				posted,
-				onCreatePage: /\/comic\/create$/.test(page.url()),
+				onCreatePage: page.url().endsWith('/comic/create'),
 			});
 		}
 	},
@@ -125,7 +130,7 @@ When(
 
 Then(
 	/^the text area shows "Describe your style in at least 10 characters" \(or "Keep the description to 500 characters or fewer" for 501\) and no comic is made$/,
-	async ({ ctx }) => {
+	({ ctx }) => {
 		expect(ctx.descriptionTries).toHaveLength(4);
 		for (const attempt of ctx.descriptionTries ?? []) {
 			expect(attempt.message).toBe(
@@ -138,6 +143,7 @@ Then(
 );
 
 Then('a description of 10 or of 500 characters makes the comic', async ({ page }) => {
+	// Sequential on purpose: each comic is made from the form before the next one is filled in.
 	for (const text of ['x'.repeat(10), 'y'.repeat(500)]) {
 		const createPage = await fillCustomForm(page, text);
 		await createPage.submit();
@@ -214,16 +220,16 @@ When(
 
 Then(
 	'each of them is made with my description in place of a preset style, and my global instructions still follow it',
-	async ({ ctx }) => {
+	({ ctx }) => {
 		const description = comicFrom(ctx).customStyle;
 		expect(description).toBeTruthy();
-		expect(ctx.imageRequests?.map(({ action }) => action).sort()).toEqual(
+		expect(ctx.imageRequests?.map(({ action }) => action).sort(byText)).toEqual(
 			[
 				CREATE_COVER_IMAGE_ACTION,
 				CREATE_PANEL_IMAGE_ACTION,
 				CREATE_PANEL_IMAGE_ACTION,
 				CREATE_PANEL_IMAGE_ACTION,
-			].sort(),
+			].sort(byText),
 		);
 		// The mock gives no image to a prompt without exactly one style (this one, never a preset)
 		// or with the global instructions before it, so the images above prove the prompt's shape.
@@ -252,7 +258,7 @@ Then(
 			.getByRole('heading', { name: m.comicSettings(), exact: true })
 			.locator('xpath=ancestor::*[self::section or self::div][1]');
 		const shown = page.locator('dt', { hasText: m.comicStyle() }).locator('+ dd');
-		await expect(shown).toHaveText(new RegExp(`^\\s*${style}`));
+		await expect(shown).toHaveText(new RegExp(String.raw`^\s*${style}`));
 		await expect(settings.getByText(comic.customStyle ?? '', { exact: true })).toBeVisible();
 		await expect(page.getByRole('textbox', { name: m.customStyleLabel() })).toHaveCount(0);
 	},
