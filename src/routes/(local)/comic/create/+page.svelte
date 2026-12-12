@@ -6,6 +6,9 @@
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { resolve } from '$app/paths';
+	import type { Data } from './+page';
+
+	let { data }: { data: Data } = $props();
 </script>
 
 <!-- The back link sits above the heading, so the page places its own <h1> (Page's default would come first). -->
@@ -15,5 +18,5 @@
 		{m.backToComics()}
 	</Button>
 	<h1>{m.createNewComic()}</h1>
-	<CreateComicForm />
+	<CreateComicForm source={data.source} />
 </Page>

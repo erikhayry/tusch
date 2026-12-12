@@ -13,6 +13,7 @@ import {
 	COVER_CLEAR_AREA_RULE,
 	COVER_IMAGE,
 	CURRENT_BOXES_PREFIX,
+	EARLIER_CHARACTERS_PREFIX,
 	PANEL_CLEAR_AREAS_RULE,
 	PANEL_COUNT_PREFIX,
 } from '#lib/utils/ai/utils/messages.ts';
@@ -119,28 +120,33 @@ function failIfRequested(messages: string[]): void {
 	}
 }
 
-/**
- * The comic's characters from the panel image prompt, so crops are made for any comic
- * (created or example), like the real model does.
- */
-function charactersInPrompt(messages: string[]): CharacterPrompt[] | undefined {
-	const prefix = 'Characters in comic: ';
+/** The characters JSON on the line that starts with `prefix`; none when the line is missing or broken. */
+function charactersOnLine(messages: string[], prefix: string): CharacterPrompt[] {
 	const line = messages.find((message) => message.startsWith(prefix));
 	if (!line) {
-		return undefined;
+		return [];
 	}
 	try {
 		const parsed: unknown = JSON.parse(line.slice(prefix.length));
 		if (!Array.isArray(parsed)) {
-			return undefined;
+			return [];
 		}
 		return parsed.flatMap((character) => {
 			const result = CharacterPromptSchema.safeParse(character);
 			return result.success ? [result.data] : [];
 		});
 	} catch {
-		return undefined;
+		return [];
 	}
+}
+
+/**
+ * The comic's characters from the panel image prompt, so crops are made for any comic
+ * (created or example), like the real model does.
+ */
+function charactersInPrompt(messages: string[]): CharacterPrompt[] | undefined {
+	const line = messages.find((message) => message.startsWith('Characters in comic: '));
+	return line ? charactersOnLine(messages, 'Characters in comic: ') : undefined;
 }
 
 /**
@@ -245,7 +251,8 @@ const mockAiGateway: AiGateway = {
 			const text = messages.join('\n');
 			const title = text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE;
 			const panelCount = text.includes(NO_PANELS) ? 0 : requestedPanelCount(messages);
-			return createComicResponse(title, panelCount, requestedCharacterCount(text));
+			const earlier = charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX);
+			return createComicResponse(title, panelCount, requestedCharacterCount(text), earlier);
 		}
 		return createPanelResponse();
 	},

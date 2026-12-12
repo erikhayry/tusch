@@ -113,8 +113,49 @@ function buildStyleInstruction(styleKey: ComicStyle, customStyle: string | undef
 	];
 }
 
+/** Start of the earlier comic's characters line; the E2E mock reads them back from it (REQ-499-6). */
+export const EARLIER_CHARACTERS_PREFIX = 'CHARACTERS FROM THE EARLIER COMIC: ';
+/** Start of the earlier comic's panels line, sent only when the story continues (REQ-499-4). */
+export const EARLIER_PANELS_PREFIX = 'PANELS OF THE EARLIER COMIC, CONTINUE AFTER THE LAST ONE: ';
+
+/** The characters a new comic keeps as they are; the model may only add new ones (REQ-499-6). */
+function buildEarlierCharacters(characters: CharacterPrompt[] | undefined): string[] {
+	if (!characters?.length) {
+		return [];
+	}
+
+	return [
+		`${EARLIER_CHARACTERS_PREFIX}${JSON.stringify(characters)}`,
+		'KEEP CHARACTERS: Every character in CHARACTERS FROM THE EARLIER COMIC appears in "characters" unchanged: the same id, name and description. Add a new character only when the story needs one.',
+	];
+}
+
+/** The panels the new comic picks up after; the story continues from the last of them. */
+function buildEarlierPanels(panels: PanelPrompt[] | undefined): string[] {
+	if (panels === undefined) {
+		return [];
+	}
+
+	return [
+		`${EARLIER_PANELS_PREFIX}${JSON.stringify(panels)}`,
+		'CONTINUATION: The new panels follow on from the last panel of the earlier comic, with the same places, tone and story so far. Do not repeat its panels.',
+	];
+}
+
 export function buildInitialMessages(
-	{ url, story, panelCount }: { url?: string; story?: string; panelCount: number },
+	{
+		url,
+		story,
+		panelCount,
+		previousCharacters,
+		previousPanels,
+	}: {
+		url?: string;
+		story?: string;
+		panelCount: number;
+		previousCharacters?: CharacterPrompt[];
+		previousPanels?: PanelPrompt[];
+	},
 	style: ComicStyle,
 	customStyle: string | undefined,
 	globalInstructions = '',
@@ -124,6 +165,8 @@ export function buildInitialMessages(
 		INIT.WHAT,
 		...(url ? [`Source URL: ${url}`] : []),
 		...(story ? [`USER STORY: ${story}`] : []),
+		...buildEarlierCharacters(previousCharacters),
+		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
 		`${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
 		...buildStyleInstruction(style, customStyle),

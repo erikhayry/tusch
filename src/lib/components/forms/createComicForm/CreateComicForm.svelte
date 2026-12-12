@@ -30,11 +30,19 @@
 		PANEL_COUNT_DEFAULT,
 		PANEL_COUNT_MAX,
 		PANEL_COUNT_MIN,
+		PREVIOUS_CHARACTERS_VALUE_KEY,
+		PREVIOUS_PANELS_VALUE_KEY,
+		STORY_KIND_VALUE_KEY,
 		STORY_MAX_LENGTH,
+		StoryKindEnum,
 		type CreateComicResult,
+		type StoryKind,
 	} from '#lib/features/comics/contracts/createComic.ts';
+	import { toCharacterPrompt, toPanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
+	import { encodeFormValue } from '#lib/forms/form-data.ts';
 	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { IMAGE_FORMAT_LABELS } from '#lib/components/forms/imageFormatForm/imageFormatLabels.ts';
+	import type { CreateComicFormProps } from './createComicFormTypes';
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import type { FieldMessages } from '#lib/forms/form-failure.ts';
@@ -100,6 +108,18 @@
 		},
 	};
 
+	/** Copy by story kind: the choice's name and the hint under it (REQ-499-4). */
+	const STORY_KIND_COPY: Record<StoryKind, { name: () => string; hint: () => string }> = {
+		[StoryKindEnum.enum.continue]: {
+			name: () => m.createComicContinueStory(),
+			hint: () => m.createComicContinueStoryHint(),
+		},
+		[StoryKindEnum.enum.new]: {
+			name: () => m.createComicNewStory(),
+			hint: () => m.createComicNewStoryHint(),
+		},
+	};
+
 	/** Swatch image by preset id: a new preset fails to compile until it has one (Custom has none). */
 	const SWATCH_SRC: Record<PresetComicStyle, string> = {
 		anime: '/styles/anime.webp',
@@ -114,6 +134,13 @@
 		'ukiyo-e': '/styles/ukiyo-e.webp',
 	};
 
+	let { source }: CreateComicFormProps = $props();
+
+	// The earlier comic's characters always carry over; its panels only while the story continues.
+	const sourceTitle = $derived(source?.title.trim() || m.untitledComic());
+	const previousCharacters = $derived(source?.characters.map(toCharacterPrompt) ?? []);
+	const previousPanels = $derived(source?.panels.map(toPanelPrompt) ?? []);
+
 	// Counts UTF-16 code units, as the contract's `max` does, so the counter and the
 	// rejection agree. Grouped by locale ("10 000" in sv-se, "10,000" in en).
 	let story = $state('');
@@ -121,9 +148,18 @@
 	const storyOver = $derived(story.length > STORY_MAX_LENGTH);
 
 	// Portrait only by default (REQ-416-1): a new comic makes one image per panel and cover.
-	let imageFormat = $state<ImageFormat>(ImageFormatEnum.enum.portrait);
-	let style = $state<ComicStyle>(ComicStyleEnum.enum.anime);
-	let customStyle = $state('');
+	// A comic made from an earlier one starts with that comic's style and format (REQ-499-2).
+	// A comic saved without a format is `both` (REQ-103-1).
+	// svelte-ignore state_referenced_locally
+	let imageFormat = $state<ImageFormat>(
+		source ? (source.imageFormat ?? ImageFormatEnum.enum.both) : ImageFormatEnum.enum.portrait,
+	);
+	// svelte-ignore state_referenced_locally
+	let style = $state<ComicStyle>(source?.style ?? ComicStyleEnum.enum.anime);
+	// svelte-ignore state_referenced_locally
+	let customStyle = $state(source?.customStyle ?? '');
+	// Continuing is the default for a new comic from an earlier one (REQ-499-4).
+	let storyKind = $state<StoryKind>(StoryKindEnum.enum.continue);
 	const customStyleOver = $derived(customStyle.length > CUSTOM_STYLE_MAX_LENGTH);
 	let customStyleError = $state<string | undefined>();
 	let instructions = $state('');
@@ -189,7 +225,55 @@
 				action={`?/${CREATE_COMIC_ACTION}`}
 				use:enhance={handleSubmit}
 			>
+				{#if source}
+					<input
+						type="hidden"
+						name={PREVIOUS_CHARACTERS_VALUE_KEY}
+						value={encodeFormValue(previousCharacters)}
+					/>
+					<!-- Only while the story continues: a new story gets none of the earlier comic's panels. -->
+					{#if storyKind === StoryKindEnum.enum.continue}
+						<input
+							type="hidden"
+							name={PREVIOUS_PANELS_VALUE_KEY}
+							value={encodeFormValue(previousPanels)}
+						/>
+					{/if}
+				{/if}
 				<Field.Group>
+					{#if source}
+						<p class="m-0 font-medium">{m.createComicCharactersFrom({ title: sourceTitle })}</p>
+						<Field.Set>
+							<Field.Legend variant="label" id="create-comic-story-kind-legend">
+								{m.createComicStoryKind()}
+							</Field.Legend>
+							<RadioGroup.Root
+								name={STORY_KIND_VALUE_KEY}
+								bind:value={storyKind}
+								aria-labelledby="create-comic-story-kind-legend"
+								class="grid grid-cols-1 gap-2"
+							>
+								{#each StoryKindEnum.options as kind (kind)}
+									<Field.Field orientation="horizontal">
+										<RadioGroup.Item
+											value={kind}
+											id={`create-comic-story-kind-${kind}`}
+											aria-labelledby={`create-comic-story-kind-name-${kind}`}
+											aria-describedby={`create-comic-story-kind-hint-${kind}`}
+										/>
+										<Field.Content>
+											<Field.Title id={`create-comic-story-kind-name-${kind}`}>
+												{STORY_KIND_COPY[kind].name()}
+											</Field.Title>
+											<Field.Description id={`create-comic-story-kind-hint-${kind}`}>
+												{STORY_KIND_COPY[kind].hint()}
+											</Field.Description>
+										</Field.Content>
+									</Field.Field>
+								{/each}
+							</RadioGroup.Root>
+						</Field.Set>
+					{/if}
 					<Field.Field>
 						<Field.Label for="create-comic-url">
 							{m.urlToSource()}
