@@ -841,13 +841,6 @@ area at a time. Owned by the tech lead.
 - Why: motion-sensitive users get a calmer indicator that still shows work is running (#301).
 - Proven by: tagged tests
 
-### REQ-306-1 The comic style is a radio group of cards
-
-- Status: active
-- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card is marked as shadcn-svelte's choice card marks it: a checked radio and a primary-coloured border. Arrow keys move the choice and Tab leaves the group in one stop.
-- Why: the styles are compared side by side, with radio semantics and keyboard behaviour (#306); the cards are shadcn-svelte choice cards (#451).
-- Proven by: tagged tests
-
 ### REQ-323-1 The panel page has a breadcrumb
 
 - Status: active
