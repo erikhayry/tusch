@@ -74,6 +74,7 @@
 	"characterFullAlt": "{name}, full body, in panel {number}: {title}",
 	"fixCharacterCrop": "Fix crop of {name} in panel {number}",
 	"undoCharacterCropFix": "Undo crop fix of {name} in panel {number}",
+	"thisIsNotCharacter": "This is not {name}",
 	"removeImage": "Remove Image",
 	"restorePreviousImage": "Restore previous image",
 	"generateNewCover": "Generate new cover",

@@ -18,6 +18,7 @@
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import CreateCharacterImageForm from '../forms/createCharacterImageForm/CreateCharacterImageForm.svelte';
 	import FixCharacterCropForm from '../forms/fixCharacterCropForm/FixCharacterCropForm.svelte';
+	import RemoveCharacterMarkForm from '../forms/removeCharacterMarkForm/RemoveCharacterMarkForm.svelte';
 	import UndoCharacterCropFixForm from '../forms/undoCharacterCropFixForm/UndoCharacterCropFixForm.svelte';
 	import Image from '../image/Image.svelte';
 	import Heading from '../relativeHeading/Heading.svelte';
@@ -54,6 +55,8 @@
 	});
 
 	let fixButtons = $state<Record<string, HTMLButtonElement | undefined>>({});
+	let card = $state<HTMLDivElement | null>(null);
+	let thumbnailList = $state<HTMLElement>();
 
 	/**
 	 * Undo removes its own button, which drops focus to <body>. Wait for the DOM to
@@ -64,24 +67,41 @@
 		fixButtons[characterImageId]?.focus();
 	}
 
+	/**
+	 * Removing a mark takes out the thumbnail its dialog opened from, which would drop focus to
+	 * <body>. Focus the thumbnail that took its place (or the one before it), else the name.
+	 */
+	async function focusAfterMarkRemoved(removedIndex: number) {
+		await tick();
+		const buttons = thumbnailList?.querySelectorAll<HTMLButtonElement>('button') ?? [];
+		const next = buttons[removedIndex] ?? buttons[removedIndex - 1];
+		if (next) {
+			next.focus();
+			return;
+		}
+		card?.querySelector<HTMLElement>('[data-character-name]')?.focus();
+	}
+
 	// A crop box as a share of the panel image, so the marks scale with the shown picture.
 	const percent = (part: number, whole: number) => `${(part / whole) * 100}%`;
 </script>
 
-<Card.Root size="sm" class="h-full min-w-0">
+<Card.Root bind:ref={card} size="sm" class="h-full min-w-0">
 	<Card.Content>
 		<Section class="grid content-start gap-3">
 			<div class="grid gap-1">
-				<Heading class="m-0">{character.name}</Heading>
+				<!-- Focusable in code only: focus lands here when the last mark is removed. -->
+				<Heading class="m-0" tabindex={-1} data-character-name>{character.name}</Heading>
 				<p class="m-0 text-sm text-muted-foreground">{appearsInLabel(panels.length)}</p>
 			</div>
 			{#if tiles.length}
 				<!-- Same-size thumbnails that wrap; each names its panel and opens the crop's dialog. -->
 				<ul
+					bind:this={thumbnailList}
 					class="m-0 flex list-none flex-wrap gap-2 p-0"
 					aria-label={m.characterPanels({ name: character.name })}
 				>
-					{#each tiles as tile (tile.kind === 'stored' ? tile.entry.id : tile.panel.id)}
+					{#each tiles as tile, index (tile.kind === 'stored' ? tile.entry.id : tile.panel.id)}
 						<li class="flex flex-col items-center gap-1">
 							{#if tile.kind === 'stored'}
 								{@const entry = tile.entry}
@@ -165,6 +185,13 @@
 													imageAssetId={primary.src}
 												/>
 											{/if}
+											<RemoveCharacterMarkForm
+												label={m.thisIsNotCharacter({ name: character.name })}
+												{comicId}
+												panelId={entry.panel.id}
+												characterId={character.id}
+												onSuccess={() => focusAfterMarkRemoved(index)}
+											/>
 											{#if entry.canUndoFix}
 												<UndoCharacterCropFixForm
 													label={m.undoCharacterCropFix(params)}

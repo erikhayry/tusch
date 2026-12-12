@@ -169,21 +169,12 @@ Given('only its first panel has an image', async ({ page, ctx }) => {
 	ctx.comic = await storedComic(page, comic.id);
 });
 
-// Added by issue #497 as `thisIsNotCharacter` ({ name }); until it exists the fallback keeps the
-// failure "button not found" instead of a crash in the test.
-function thisIsNot(name: string): string {
-	const message = (
-		m as unknown as Record<string, ((params: { name: string }) => string) | undefined>
-	).thisIsNotCharacter;
-	return message?.({ name }) ?? `This is not ${name}`;
-}
-
 const characterCard = (page: Page, comic: Comic) =>
 	characterSection(page, firstCharacter(comic).name);
 
 async function pressThisIsNot(page: Page, comic: Comic) {
 	const button = cropDialog(page).getByRole('button', {
-		name: thisIsNot(firstCharacter(comic).name),
+		name: m.thisIsNotCharacter({ name: firstCharacter(comic).name }),
 	});
 	// Fail here, clearly, when the button is missing, instead of tabbing until the timeout.
 	await expect(button).toBeVisible();
