@@ -56,6 +56,12 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** What the AI-failure scenarios asked for (steps/aiFailures.ts), e.g. "a panel image". */
+	requested?: string;
+	/** The page's URL, stored files and comic count before an AI request that must save nothing. */
+	unusable?: { url: string; files: string[]; comics: number };
+	/** The events the Sentry stub got, as JSON text. */
+	sentryEvents?: string;
 	/** Whether the create page's back link sat above its heading at each width (createForm.ts). */
 	backLinkAbove?: boolean[];
 	/** How many characters the last "I type and paste a story" step left in the story field. */

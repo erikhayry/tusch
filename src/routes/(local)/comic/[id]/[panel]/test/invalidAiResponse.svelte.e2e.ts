@@ -27,42 +27,20 @@ async function expectStoredImage(page: Page, comicId: string, panelId: string, f
 	expect((await storedFiles(page)).length).toBeGreaterThan(files.length);
 }
 
-test(
-	'retries once when the first response has no image',
-	{ tag: ['@REQ-185-1', '@REQ-015'] },
-	async ({ page }) => {
-		const { comicId, panelId } = await createComicAtFirstPanel(page);
-		const files = await storedFiles(page);
+test('retries once when the first response has no image', { tag: '@REQ-015' }, async ({ page }) => {
+	const { comicId, panelId } = await createComicAtFirstPanel(page);
+	const files = await storedFiles(page);
 
-		await submitWithInstructions(page, addImage(page), NO_IMAGE_ONCE);
+	await submitWithInstructions(page, addImage(page), NO_IMAGE_ONCE);
 
-		await expectStoredImage(page, comicId, panelId, files);
-		await expect(errorRegion(page)).toBeEmpty();
-	},
-);
+	await expectStoredImage(page, comicId, panelId, files);
+	await expect(errorRegion(page)).toBeEmpty();
+});
 
 test.describe('when every response has no image', () => {
 	test(
-		'shows a friendly message and saves nothing',
-		{ tag: ['@REQ-185-2', '@REQ-009'] },
-		async ({ page }) => {
-			const { comicId, panelId } = await createComicAtFirstPanel(page);
-			const url = page.url();
-			const files = await storedFiles(page);
-
-			await submitWithInstructions(page, addImage(page), NO_IMAGE);
-
-			await expectFriendlyAiError(page, m.aiNoImage());
-			await expect(panelImage(page)).toHaveCount(0);
-			expect(await panelImageSrc(page, comicId, panelId)).toBeUndefined();
-			expect(await storedFiles(page)).toEqual(files);
-			expect(page.url()).toBe(url);
-		},
-	);
-
-	test(
 		'hides the technical message until "Show details" is opened',
-		{ tag: ['@REQ-185-2', '@REQ-035'] },
+		{ tag: '@REQ-035' },
 		async ({ page }) => {
 			await createComicAtFirstPanel(page);
 			await submitWithInstructions(page, addImage(page), NO_IMAGE);
@@ -74,23 +52,6 @@ test.describe('when every response has no image', () => {
 			expect(
 				violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target) })),
 			).toEqual([]);
-		},
-	);
-
-	test(
-		'clears the error and adds the image when submitted again',
-		{ tag: ['@REQ-185-2', '@REQ-009'] },
-		async ({ page }) => {
-			const { comicId, panelId } = await createComicAtFirstPanel(page);
-			const files = await storedFiles(page);
-			await submitWithInstructions(page, addImage(page), NO_IMAGE);
-			await expectFriendlyAiError(page, m.aiNoImage());
-
-			await submitWithInstructions(page, addImage(page), '');
-
-			await expectStoredImage(page, comicId, panelId, files);
-			await expect(errorRegion(page).getByText(m.aiNoImage())).toHaveCount(0);
-			await expect(errorRegion(page).getByText(m.showDetails())).toHaveCount(0);
 		},
 	);
 });

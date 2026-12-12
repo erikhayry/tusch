@@ -14,43 +14,6 @@ area at a time. Owned by the tech lead.
 - Requirements that no longer apply are deleted (git history keeps them).
 - `pnpm run check:requirements` (also in CI) checks ids, tags and gaps.
 
-## Creating a comic
-
-### REQ-009 AI provider failures show readable messages
-
-- Status: active
-- Statement: auth, rate-limit and unexpected provider failures show the provider's message in the error region, never raw JSON or "Internal Error", and leave the user where they were.
-- Why: provider problems are common and must be actionable.
-- Proven by: tagged tests
-
-### REQ-185-1 An image request that returns no image is retried once
-
-- Status: active
-- Statement: when the AI response to a panel image or cover image request contains no image, the server retries the request once by itself; the user only sees an error if the second response has no image either.
-- Why: the model sometimes answers without calling the image tool, and a second try usually works (#185).
-- Proven by: tagged tests
-
-### REQ-185-2 An unusable AI response shows a friendly message with details
-
-- Status: active
-- Statement: when the AI returns a response the app can't use (no image, or comic or panel text that doesn't match the schema), the error region shows a translated, user-friendly message and a native `<details>` "Show details" disclosure, collapsed by default, with the technical message. The user stays where they were and nothing is saved; submitting again clears the error.
-- Why: the raw schema issue list breaks REQ-009 and means nothing to the user (#185).
-- Proven by: tagged tests
-
-### REQ-185-3 Unexpected provider failures are reported to Sentry without private data
-
-- Status: active
-- Statement: invalid AI responses and other unexpected provider failures (the 502 path) are reported to Sentry from the server with only the error message and kind, never prompts, AI output or the API key; expected failures (auth, permission, rate limit, invalid input) are not reported.
-- Why: the failures were invisible in Sentry, and reports must respect REQ-029 and `src/lib/sentry-options.ts` (#185).
-- Proven by: tagged tests
-
-### REQ-373-1 A created comic with no panels is rejected
-
-- Status: active
-- Statement: when the AI's create-comic response has no panels, creating the comic fails with `invalid_ai_response` (502) before the cover is generated: the form shows the REQ-185-2 message, the user stays on `/comic/create` and no comic is created; `POST /api/generate/comic` returns the same JSON failure. A stored comic may still have 0 panels (the user deleted them).
-- Why: a pasted URL the model couldn't read produced a comic with 0 panels (#373).
-- Proven by: tagged tests
-
 ## Comic page
 
 ### REQ-010 The comic page shows the comic and its panels
