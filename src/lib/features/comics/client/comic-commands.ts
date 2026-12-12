@@ -135,6 +135,23 @@ function applyCharacterLooks(
 	});
 }
 
+/** The panel image with the character taken out of each variant that marks it. */
+function withoutCharacterMark(
+	image: ResponsivePanelImage,
+	characterId: string,
+): ResponsivePanelImage {
+	const unmark = (asset: PanelImageAsset): PanelImageAsset => ({
+		...asset,
+		characters: asset.characters?.filter(({ id }) => id !== characterId),
+	});
+
+	return {
+		...image,
+		...(image.portrait && { portrait: unmark(image.portrait) }),
+		...(image.landscape && { landscape: unmark(image.landscape) }),
+	};
+}
+
 function updateCharacterImage(
 	comic: Comic,
 	characterId: string,
@@ -587,6 +604,44 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 					});
 				}),
 			);
+		},
+
+		/**
+		 * Says the character is not in the panel: drops it from every variant of the panel image
+		 * and drops every crop taken from that panel, older ones too, so the thumbnail, the count,
+		 * the head beside the lines and the reference all go in one commit.
+		 */
+		removeCharacterMark(comicId: string, panelId: string, characterId: string): CommandResult {
+			return updateComic(comicId, (comic) => {
+				const character = comic.characters.find(({ id }) => id === characterId);
+				if (!character) {
+					return fail(
+						CommandFailureCodes['character-not-found'],
+						`Character ${characterId} not found`,
+					);
+				}
+
+				const droppedCropIds = new Set(
+					character.images.filter((image) => image.panelId === panelId).map(({ id }) => id),
+				);
+				const updated = updatePanel(comic, panelId, (panel) =>
+					ok({
+						...panel,
+						image: panel.image && withoutCharacterMark(panel.image, characterId),
+						imageCropIds: panel.imageCropIds?.filter((id) => !droppedCropIds.has(id)),
+					}),
+				);
+				if (!updated.ok) {
+					return updated;
+				}
+
+				return updateCharacter(updated.value, characterId, (current) =>
+					ok({
+						...current,
+						images: current.images.filter(({ panelId: imagePanelId }) => imagePanelId !== panelId),
+					}),
+				);
+			});
 		},
 
 		removeCharacterImage(comicId: string, characterId: string, imageId: string): CommandResult {
