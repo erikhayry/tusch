@@ -56,7 +56,9 @@
 <!-- Printed (REQ-89): light paper whatever the scheme (the theme's dark values are screen-only),
      the boxes keep their colours with "background graphics" off, and the screen chrome is hidden. -->
 <div class="reader print:scheme-light print:[print-color-adjust:exact]">
-	<header class="sticky top-0 z-10 border-b bg-background print:hidden">
+	<header
+		class="sticky top-0 z-10 border-b bg-background pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] print:hidden"
+	>
 		<div class="mx-auto flex max-w-[70rem] items-center gap-2 px-4 py-2">
 			<!-- Below 48em the icons stand alone; their names come from aria-label. -->
 			<Button variant="ghost" href={editUrl} aria-label={m.backToEditing()}>

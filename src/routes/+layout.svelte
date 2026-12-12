@@ -10,6 +10,10 @@
 
 	let { children } = $props();
 
+	// The browser's bar (theme-color) takes the page's paper or ink navy, so it matches the page
+	// in both schemes (REQ-479-4, REQ-479-5). The same values as --background in app.css.
+	const THEME_COLORS = { light: '#fefaf0', dark: '#0f182b' };
+
 	// The viewer is a dark stage with its own header (REQ-299-1), so the shared one stays off it.
 	const onReader = $derived(page.route.id === '/(local)/comic/[id]/view');
 
@@ -23,7 +27,7 @@
 <svelte:head><link rel="icon" href={favicon} /></svelte:head>
 
 <!-- The Theme menu's choice: sets the library's `dark` class before first paint (REQ-419). -->
-<ModeWatcher />
+<ModeWatcher themeColors={THEME_COLORS} />
 
 <Tooltip.Provider>
 	{#if !onReader}
