@@ -61,7 +61,7 @@ test.describe('form footer', { tag: '@REQ-296-2' }, () => {
 
 	test(
 		'Tab order is URL, story, instructions, panels, image format, style, then the footer',
-		{ tag: ['@REQ-296-2', '@REQ-306-1'] },
+		{ tag: '@REQ-296-2' },
 		async ({ page }) => {
 			const createPage = await new CreatePage(page).goto();
 			const form = page.locator('form');

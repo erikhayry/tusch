@@ -883,13 +883,6 @@ area at a time. Owned by the tech lead.
 - Why: motion-sensitive users get a calmer indicator that still shows work is running (#301).
 - Proven by: tagged tests
 
-### REQ-306-1 The comic style is a radio group of cards
-
-- Status: active
-- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card is marked as shadcn-svelte's choice card marks it: a checked radio and a primary-coloured border. Arrow keys move the choice and Tab leaves the group in one stop.
-- Why: the styles are compared side by side, with radio semantics and keyboard behaviour (#306); the cards are shadcn-svelte choice cards (#451).
-- Proven by: tagged tests
-
 ### REQ-307-1 The story field shows a live character counter
 
 - Status: active
@@ -1021,34 +1014,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: a new service worker takes over on the next load without a prompt and deletes the caches of older versions, so only the current version's cache exists.
 - Why: a deploy must not leave stale files or unbounded storage behind (#93).
-- Proven by: tagged tests
-
-### REQ-97-1 Custom style shows a described text area with a counter
-
-- Status: active
-- Statement: when the Custom style card is checked on `/comic/create`, a required text area "Describe your style" appears below the style cards with a live counter "<n> of 500" that works like the story's (REQ-307-1). It is hidden, and its text is not sent, while a preset style is checked; switching back to a preset creates a comic with that style and no description.
-- Why: users can describe their own style in words (#97).
-- Proven by: tagged tests
-
-### REQ-97-2 A custom style description must be 10 to 500 characters
-
-- Status: active
-- Statement: submitting with Custom checked and a description that is empty, shorter than 10 or longer than 500 characters (after trimming) shows a field error on the text area ("Describe your style in at least 10 characters" or "Keep the description to 500 characters or fewer") and sends no generation request.
-- Why: a useful, bounded description reaches the prompt (#97).
-- Proven by: tagged tests
-
-### REQ-97-3 A custom style replaces the preset rules in every generation
-
-- Status: active
-- Statement: a comic created with Custom stores the description (`style: 'custom'`, `customStyle`), and the description replaces the preset style rules in the prompt of every generation for that comic: create comic, cover, panel images and insert panel, including images made later. Global instructions (REQ-051) still follow it.
-- Why: every image of the comic follows the user's own style (#97).
-- Proven by: tagged tests
-
-### REQ-97-4 A custom style is shown as Custom with its description
-
-- Status: active
-- Statement: a comic with a custom style shows "Custom" as its style on its library card (REQ-295-1) and in "Comic settings" on its page, where the description is shown under it. It can't be edited there.
-- Why: users see which style a comic has (#97).
 - Proven by: tagged tests
 
 ### REQ-90-1 The comic page exports the comic data as one .json file
@@ -1245,18 +1210,4 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button opens the add-panel popup (REQ-445-7), and adding from it generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
 - Why: a comic whose panels were all deleted had no way to get one, since the add-panel buttons live on the panel page (#374).
-- Proven by: tagged tests
-
-### REQ-344-1 Each preset style card shows its swatch
-
-- Status: active
-- Statement: on `/comic/create` each preset style card shows its swatch `static/styles/<style-id>.webp` above its name and description at every width, as a decorative `<img alt="">` with `width`/`height` and `loading="lazy"`, filling the card's full width (edge to edge, top corners following the card radius) at a 4:3 ratio with `object-fit: cover`, centred; the same image in light and dark. The swatch adds nothing to the radio's accessible name.
-- Why: users see what a style looks like before they choose it (#344).
-- Proven by: tagged tests
-
-### REQ-344-2 The Custom card shows a neutral frame instead of a swatch
-
-- Status: active
-- Statement: the Custom style card shows a neutral 4:3 frame in the swatch's place (surface-coloured, bordered in the card's border colour, no image, no icon, hidden from assistive technology), so its name lines up with Ukiyo-e's in the last row.
-- Why: the last row's names stay aligned (#344).
 - Proven by: tagged tests

@@ -52,7 +52,33 @@ export type Ctx = {
 	styleGrids?: {
 		container: { x: number; right: number };
 		cards: { x: number; right: number; y: number; width: number }[];
+		/** Each card's picture and name, in card order; the Custom card has no picture. */
+		swatches: SwatchBox[];
 	}[];
+	/** What a "Custom" style scenario typed, and the create-comic request body it sent (steps/customStyle.ts). */
+	customStyle?: { typed: string; shownAfterAnime: boolean; body: string };
+	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
+	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
+	/** The image requests (cover, panel image) a step made: the action and its raw body. */
+	imageRequests?: { action: string; body: string }[];
+	/** The global instructions a step saved. */
+	globalInstructions?: string;
+};
+
+/** A style card's picture and name as measured in the browser (steps/styleCards.ts). */
+export type SwatchBox = {
+	hasImage: boolean;
+	src: string | null;
+	alt: string | null;
+	loading: string | null;
+	width: string | null;
+	height: string | null;
+	fit: string;
+	imageWidth: number;
+	imageHeight: number;
+	imageTop: number;
+	nameTop: number;
+	cardInnerWidth: number;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
