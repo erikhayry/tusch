@@ -421,7 +421,7 @@
 				</p>
 				<!-- The footer row stays in reach on a phone: it sticks to the bottom of the viewport. -->
 				<div
-					class="sticky bottom-0 mt-6 flex flex-wrap items-center justify-between gap-4 border-t bg-card py-4 md:static"
+					class="sticky bottom-[env(safe-area-inset-bottom)] mt-6 flex flex-wrap items-center justify-between gap-4 border-t bg-card py-4 md:static"
 				>
 					<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
 					<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
