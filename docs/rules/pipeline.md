@@ -70,8 +70,9 @@ Security items besides peppeli's list (blocking if high or critical):
   doesn't use it (REQ-033)
 - no prompts in logs, errors or client bundles
 
-`pnpm run test:e2e` takes about three minutes: run it in the foreground with a
-600000 ms timeout.
+The full suite is CI's job (`workflow.md`, "An agent's GitHub token lasts 60
+minutes"): run `pnpm test:affected` in the foreground with a 600000 ms timeout,
+and rely on the PR's CI run for the rest.
 
 ## Tech lead
 
