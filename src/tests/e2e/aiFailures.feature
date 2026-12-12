@@ -30,7 +30,7 @@ Feature: When the AI fails
     Then I see "<message>" and a collapsed "Show details" with the technical message
     And I stay where I was and nothing is saved
     When I submit again
-    Then the message is gone
+    Then the AI error is gone
 
     Examples:
       | request        | message                                               |

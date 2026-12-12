@@ -190,7 +190,7 @@ When('I submit again', async ({ page, ctx }) => {
 	}
 });
 
-Then('the message is gone', async ({ page, ctx }) => {
+Then('the AI error is gone', async ({ page, ctx }) => {
 	const request = ctx.requested;
 	if (request === 'making a comic') {
 		await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
