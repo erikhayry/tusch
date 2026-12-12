@@ -14,7 +14,7 @@ import { addPanelThroughPopup } from '../../../../../tests/e2e/addPanel';
 test.describe('text requests use a schema strict mode accepts', () => {
 	test(
 		'creating a comic opens it with title, characters and panels',
-		{ tag: ['@REQ-005', '@REQ-349-1'] },
+		{ tag: '@REQ-349-1' },
 		async ({ page }) => {
 			const comicId = await createComic(page);
 

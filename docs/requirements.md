@@ -16,27 +16,6 @@ area at a time. Owned by the tech lead.
 
 ## Creating a comic
 
-### REQ-005 A comic can be created from a source URL or a story
-
-- Status: active
-- Statement: on `/comic/create`, submitting a style, a panel count and a valid URL, a story, or both generates a comic (title, characters, panels) and opens its page. When both are given, the story is extra context on top of the URL.
-- Why: the core feature.
-- Proven by: tagged tests
-
-### REQ-105-1 A comic keeps and shows the story it was created from
-
-- Status: active
-- Statement: a comic created with a story stores the story locally with the comic (it survives a reload), and the comic page shows it in the source section. The source link is shown only when the comic has a URL.
-- Why: the story is the comic's source when there is no article, and users want to see what a comic was based on.
-- Proven by: tagged tests
-
-### REQ-008 Creating a comic never discards existing comics
-
-- Status: active
-- Statement: creating a comic, including from a freshly loaded `/comic/create`, keeps every previously stored comic.
-- Why: regression guard for a data-loss bug (fixed in d72a36b).
-- Proven by: tagged tests
-
 ### REQ-009 AI provider failures show readable messages
 
 - Status: active
@@ -1084,55 +1063,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
 - Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
-- Proven by: tagged tests
-
-### REQ-375-1 Creating a comic opens a progress dialog
-
-- Status: active
-- Statement: submitting the create comic form opens a modal dialog named "Creating comic…" with an `mm:ss` timer counting up from 0:00, a progress bar named "Creating comic", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds (the comic opens) or fails (the error shows).
-- Why: creating a comic takes as long as a panel image; the user needs to see progress and a way out (#375).
-- Proven by: tagged tests
-
-### REQ-375-2 The create comic dialog holds focus and is announced once
-
-- Status: active
-- Statement: while the dialog is open the page behind it can't be focused, Tab stays inside and Escape does nothing; when it closes, focus returns to the create button. A screen reader hears "Creating comic. This can take a couple of minutes." once; the timer is not inside a live region. Reduced motion behaves as REQ-301-6.
-- Why: same as REQ-301-2 and REQ-301-5 for create comic (#375).
-- Proven by: tagged tests
-
-### REQ-375-3 Cancel generation aborts creating a comic
-
-- Status: active
-- Statement: "Cancel generation" aborts the request in the browser and closes the dialog: no comic is created, the form keeps what was typed and no error is shown.
-- Why: the user can back out of a long wait without losing their input (#375).
-- Proven by: tagged tests
-
-### REQ-372-1 The create form has an Instructions field with a counter
-
-- Status: active
-- Statement: `/comic/create` always shows an optional text area "Instructions", after the story and before "Number of panels", with a live counter "<n> of 500" that works like the story's (REQ-307-1).
-- Why: users shape the comic with a short instruction when they create it (#372).
-- Proven by: tagged tests
-
-### REQ-372-2 Instructions must be 500 characters or fewer
-
-- Status: active
-- Statement: submitting instructions longer than 500 characters (after trimming) shows a field error on the text area ("Shorten the instructions to 500 characters or fewer.") and sends no generation request; empty or whitespace-only instructions create a comic with no instructions.
-- Why: a bounded instruction reaches the prompt (#372).
-- Proven by: tagged tests
-
-### REQ-372-3 A comic's instructions reach every generation for it
-
-- Status: active
-- Statement: a comic's instructions are stored with the comic and added to the prompt of every generation for it (create comic, cover, panel images and insert panel, including later ones), after global instructions (REQ-051) and before any per-request instruction. A comic without instructions gets unchanged prompts.
-- Why: every result of the comic follows what the user asked for at creation (#372).
-- Proven by: tagged tests
-
-### REQ-372-4 Instructions are shown read-only in Comic settings
-
-- Status: active
-- Statement: a comic with instructions shows them read-only under an "Instructions" term in "Comic settings" on `/comic/<id>`; a comic without instructions shows no such term.
-- Why: users see what they asked for (#372).
 - Proven by: tagged tests
 
 ### REQ-374-1 A comic with no panels can get its first panel from the comic page
