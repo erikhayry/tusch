@@ -76,6 +76,34 @@ const NO_VARIANT_IMAGE = [
 	{ marker: 'mock-error:no-landscape', size: IMAGE_SIZE.LANDSCAPE },
 ] as const;
 
+/**
+ * The style block of an image prompt (`buildStyleInstruction`) and the global instructions after it.
+ * A request whose style is not exactly one block, or whose global instructions come before it, gets
+ * no image, so a scenario that sees the image proves the prompt carries the comic's style (REQ-97-3).
+ */
+const CUSTOM_STYLE_PREFIX = 'MANDATORY CUSTOM STYLE: ';
+const PRESET_STYLE_PREFIXES = ['MANDATORY MASTER PROMPT PREFIX: ', 'STYLE PRESET: '];
+const GLOBAL_INSTRUCTIONS_PREFIX = 'USER GLOBAL INSTRUCTIONS: ';
+
+function isStyleLine(message: string): boolean {
+	return (
+		message.startsWith(CUSTOM_STYLE_PREFIX) ||
+		PRESET_STYLE_PREFIXES.some((prefix) => message.startsWith(prefix))
+	);
+}
+
+function hasSoundStyle(messages: string[]): boolean {
+	const styles = messages.filter(isStyleLine);
+	const [style] = styles;
+	const description = style?.slice(CUSTOM_STYLE_PREFIX.length).replace(/^"|"$/g, '').trim();
+	const isCustom = style?.startsWith(CUSTOM_STYLE_PREFIX);
+	if (styles.length !== 1 || (isCustom && !description)) {
+		return false;
+	}
+	const global = messages.findIndex((message) => message.startsWith(GLOBAL_INSTRUCTIONS_PREFIX));
+	return global === -1 || global > messages.findIndex(isStyleLine);
+}
+
 /** Used when the request has no boxes to start from (a character the panel image doesn't place). */
 const DEFAULT_BOXES: CharacterBoxes = {
 	head: { x: 190, y: 220, width: 170, height: 200 },
@@ -227,6 +255,9 @@ const mockAiGateway: AiGateway = {
 		// The prompt isn't visible in the UI: no image without the rule proves the request has it (REQ-423).
 		const isCover = messages[0] === COVER_IMAGE.WHAT;
 		if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {
+			return IMAGE_WITHOUT_IMAGE_RESPONSE;
+		}
+		if (!hasSoundStyle(messages)) {
 			return IMAGE_WITHOUT_IMAGE_RESPONSE;
 		}
 		if (isCover) {
