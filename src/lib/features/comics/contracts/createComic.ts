@@ -136,9 +136,16 @@ export function explainCreateComicError(error: z.ZodError): string | undefined {
 		return panelCountError();
 	}
 
-	return error.issues.find((issue) =>
-		['customStyle', COMIC_INSTRUCTIONS_VALUE_KEY].includes(String(issue.path[0])),
-	)?.message;
+	// The "URL or story" rule is a refinement on the whole form, so its issue sits on `url` with code `custom`
+	// (a malformed URL has another code). Its copy is the form's message, not the generic one (REQ-499-5).
+	const missingSource = error.issues.find(
+		(issue) => issue.path[0] === 'url' && issue.code === 'custom',
+	);
+	return (
+		error.issues.find((issue) =>
+			['customStyle', COMIC_INSTRUCTIONS_VALUE_KEY].includes(String(issue.path[0])),
+		)?.message ?? missingSource?.message
+	);
 }
 
 /** The copy for instructions the browser can check before posting, or `undefined` when fine. */

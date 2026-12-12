@@ -232,7 +232,8 @@ When(
 Then('I see {string} and no comic is made', async ({ page, ctx }, message: string) => {
 	const createPage = new CreatePage(page);
 	await expect(createPage.error).toContainText(message);
-	await expect(page).toHaveURL(/\/comic\/create$/);
+	// A form started from a comic keeps its `?from=` query after a failed submit.
+	await expect(page).toHaveURL(/\/comic\/create(\?.*)?$/);
 	// A step that made a comic first says how many there were; otherwise the library is empty.
 	expect(await storedComics(page)).toHaveLength(ctx.comicsBefore ?? 0);
 });
