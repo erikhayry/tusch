@@ -41,7 +41,6 @@ export const STORY_MAX_LENGTH = 10_000;
 
 export const PANEL_COUNT_MIN = 1;
 export const PANEL_COUNT_MAX = 30;
-export const PANEL_COUNT_DEFAULT = 5;
 
 // Messages are read when a value is checked, not when this module loads: the server
 // picks the locale per request, and a module-level `m.*()` would fix it to one language.
@@ -78,10 +77,13 @@ export const CreateComicValuesSchema = z
 		style: ComicStyleEnum,
 		customStyle: z.optional(z.string().trim()),
 		[COMIC_INSTRUCTIONS_VALUE_KEY]: z.optional(ComicInstructionsInputSchema),
-		panelCount: z
-			.int({ error: panelCountError })
-			.min(PANEL_COUNT_MIN, { error: panelCountError })
-			.max(PANEL_COUNT_MAX, { error: panelCountError }),
+		/** Left out when the field is empty: the AI picks the count (REQ-506-1). */
+		panelCount: z.optional(
+			z
+				.int({ error: panelCountError })
+				.min(PANEL_COUNT_MIN, { error: panelCountError })
+				.max(PANEL_COUNT_MAX, { error: panelCountError }),
+		),
 		/** The cover variants to make and the comic keeps (REQ-416-1). Portrait only by default. */
 		[IMAGE_FORMAT_VALUE_KEY]: ImageFormatEnum.default(ImageFormatEnum.enum.portrait),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
@@ -171,6 +173,13 @@ function readCustomStyle(formData: FormData): string {
 	return (readString(formData, 'customStyle') ?? '').trim();
 }
 
+// Blank is "not given", as for the other optional fields; only a filled-in count is read as a number.
+function readPanelCount(formData: FormData): unknown {
+	return blankToUndefined(readString(formData, 'panelCount')) === undefined
+		? undefined
+		: readInteger(formData, 'panelCount');
+}
+
 export function decodeCreateComicValues(formData: FormData) {
 	return {
 		url: blankToUndefined(readString(formData, 'url')),
@@ -180,7 +189,7 @@ export function decodeCreateComicValues(formData: FormData) {
 		[COMIC_INSTRUCTIONS_VALUE_KEY]: blankToUndefined(
 			readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		),
-		panelCount: readInteger(formData, 'panelCount'),
+		panelCount: readPanelCount(formData),
 		[IMAGE_FORMAT_VALUE_KEY]: readString(formData, IMAGE_FORMAT_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 		[STORY_KIND_VALUE_KEY]: readString(formData, STORY_KIND_VALUE_KEY),

@@ -89,7 +89,7 @@
 	"removePortraitCover": "Ta bort stående omslag",
 	"removeLandscapeCover": "Ta bort liggande omslag",
 	"createComicPanelCount": "Antal rutor",
-	"createComicPanelCountHint": "1–30.",
+	"createComicPanelCountHint": "1–30. Lämna tomt så väljer AI:n.",
 	"createComicPanelCountError": "Antal rutor måste vara ett heltal från 1 till 30.",
 	"mainNavigation": "Huvudmeny",
 	"languageNavigation": "Språk",

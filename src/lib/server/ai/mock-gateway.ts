@@ -15,6 +15,7 @@ import {
 	CURRENT_BOXES_PREFIX,
 	EARLIER_CHARACTERS_PREFIX,
 	PANEL_CLEAR_AREAS_RULE,
+	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
 } from '#lib/utils/ai/utils/messages.ts';
 import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
@@ -175,12 +176,16 @@ function cannedCharacters(messages: string[], characters: CharacterPrompt[]): Ca
 }
 
 /**
- * The panel count the create-comic request asks for (`buildInitialMessages`). Without that
- * line the canned six panels are returned, as before.
+ * The panel count the create-comic request asks for (`buildInitialMessages`). With no count
+ * the AI picks it, so the canned panels come back only when that rule is in the prompt
+ * (REQ-506-1); otherwise the comic has no panels and the server rejects it.
  */
 function requestedPanelCount(messages: string[]): number | undefined {
 	const line = messages.find((message) => message.startsWith(PANEL_COUNT_PREFIX));
-	const count = Number.parseInt(line?.slice(PANEL_COUNT_PREFIX.length) ?? '', 10);
+	if (line === undefined) {
+		return messages.includes(PANEL_COUNT_AUTO_RULE) ? undefined : 0;
+	}
+	const count = Number.parseInt(line.slice(PANEL_COUNT_PREFIX.length), 10);
 	return Number.isNaN(count) ? undefined : count;
 }
 
