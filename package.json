@@ -75,8 +75,8 @@
 		"vite": "^8.4.0"
 	},
 	"dependencies": {
-		"@sentry/sveltekit": "^11.20.0",
-		"openai": "^7.65.0",
+		"@sentry/sveltekit": "^11.23.0",
+		"openai": "^7.71.0",
 		"zod": "^4.6.7"
 	},
 	"simple-git-hooks": {
