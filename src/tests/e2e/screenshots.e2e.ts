@@ -67,7 +67,7 @@ async function snapshot(openView: OpenView, name: ViewName, file: string = name)
 	});
 }
 
-test.describe('screenshots', () => {
+test.describe('screenshots', { tag: '@REQ-479-9' }, () => {
 	for (const name of VIEW_NAMES) {
 		if (NARROW_VIEWS.includes(name)) {
 			continue;
