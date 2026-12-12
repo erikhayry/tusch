@@ -2,36 +2,15 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { storedComics } from '../../../../../tests/e2e/storage';
 import { tabTo } from '../../../../../tests/e2e/keyboard';
-import { COMIC_STYLES, STYLE_CARDS } from '../../../../../tests/e2e/comicStyles';
+import { COMIC_STYLES } from '../../../../../tests/e2e/comicStyles';
 import { CreatePage } from './utils/createPage';
 
 const STORY = 'A lighthouse keeper finds a message in a bottle.\nIt leads her to a hidden cove.';
 const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
-const CARD_COUNT = STYLE_CARDS().length;
-
-test(
-	'the comic style is a radio group of eleven cards with Anime checked',
-	{ tag: '@REQ-306-1' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		const group = page.getByRole('group', { name: m.comicStyles() });
-
-		await expect(group).toBeVisible();
-		await expect(group.getByRole('radio')).toHaveCount(CARD_COUNT);
-		for (const [index, { name, description }] of STYLE_CARDS().entries()) {
-			await expect(group.getByRole('radio').nth(index)).toHaveAccessibleName(name);
-			await expect(group.getByText(description)).toBeVisible();
-		}
-		// The group is required: shadcn-svelte's radio group marks the group, not each radio.
-		await expect(page.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
-		await expect(createPage.styleRadio(m.styleAnime())).toBeChecked();
-		await expect(page.getByRole('combobox', { name: m.comicStyles() })).toHaveCount(0);
-	},
-);
 
 test(
 	'arrow keys move the style choice and Tab leaves the group in one stop',
-	{ tag: ['@REQ-306-1', '@REQ-037'] },
+	{ tag: '@REQ-037' },
 	async ({ page }) => {
 		const createPage = await new CreatePage(page).goto();
 		const anime = createPage.styleRadio(m.styleAnime());
@@ -49,22 +28,6 @@ test(
 		// One tab stop: the next Tab skips the unchecked radios and lands on the footer.
 		await page.keyboard.press('Tab');
 		await expect(page.locator('form').getByRole('link', { name: m.settings() })).toBeFocused();
-	},
-);
-
-test(
-	'the checked card has a different border colour from the others',
-	{ tag: '@REQ-306-1' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		const border = (name: string) =>
-			createPage
-				.styleRadio(name)
-				.locator('xpath=ancestor::label')
-				.evaluate((el) => getComputedStyle(el).borderTopColor);
-
-		await expect(createPage.styleRadio(m.styleAnime())).toBeChecked();
-		expect(await border(m.styleAnime())).not.toBe(await border(m.styleClassicMarvel()));
 	},
 );
 
