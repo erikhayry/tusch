@@ -16,18 +16,16 @@
 
 <svelte:head><title>{documentTitle}</title></svelte:head>
 
-<!-- The insets (REQ-479-6, REQ-479-7) are padding here, outside the spacing below, so the
-	     page's own padding stays the same without a notch. -->
+<!-- The page's padding (p-4 md:p-8) plus the notch or home bar (REQ-479-6, REQ-479-7). The insets
+     go into the padding itself: an extra wrapper element would change the DOM every page relies on. -->
 <main
 	class={cn(
-		'mx-auto block max-w-[118.75rem] pt-[env(safe-area-inset-top)] pe-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] ps-[env(safe-area-inset-left)]',
+		'mx-auto block max-w-[118.75rem] pt-[calc(1rem+env(safe-area-inset-top))] pe-[calc(1rem+env(safe-area-inset-right))] pb-[calc(1rem+env(safe-area-inset-bottom))] ps-[calc(1rem+env(safe-area-inset-left))] md:pt-[calc(2rem+env(safe-area-inset-top))] md:pe-[calc(2rem+env(safe-area-inset-right))] md:pb-[calc(2rem+env(safe-area-inset-bottom))] md:ps-[calc(2rem+env(safe-area-inset-left))]',
 		className,
 	)}
 >
-	<div class="p-4 md:p-8">
-		{#if showTitle}
-			<h1>{title}</h1>
-		{/if}
-		{@render children()}
-	</div>
+	{#if showTitle}
+		<h1>{title}</h1>
+	{/if}
+	{@render children()}
 </main>
