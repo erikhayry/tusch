@@ -229,11 +229,12 @@ When(
 	},
 );
 
-Then('I see {string} and no comic is made', async ({ page }, message: string) => {
+Then('I see {string} and no comic is made', async ({ page, ctx }, message: string) => {
 	const createPage = new CreatePage(page);
 	await expect(createPage.error).toContainText(message);
 	await expect(page).toHaveURL(/\/comic\/create$/);
-	expect(await storedComics(page)).toHaveLength(0);
+	// A step that made a comic first says how many there were; otherwise the library is empty.
+	expect(await storedComics(page)).toHaveLength(ctx.comicsBefore ?? 0);
 });
 
 When('I set it to {int} and try again', async ({ page }, count: number) => {

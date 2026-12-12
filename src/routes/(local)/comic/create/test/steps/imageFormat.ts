@@ -1,19 +1,14 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect } from '@playwright/test';
 import { comicFrom, Then, When } from '../../../../../../tests/e2e/bdd';
-import { createComic, IMAGE_FORMATS, storedComic } from '../../../../../../tests/e2e/createdComic';
+import { createComic, storedComic } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
-import { imageFormatSelect, selectedImageFormat } from '../../../../../../tests/e2e/imageFormat';
+import {
+	formatNamed,
+	imageFormatSelect,
+	selectedImageFormat,
+} from '../../../../../../tests/e2e/imageFormat';
 import { CreatePage } from '../utils/createPage';
-
-/** The format a scenario names, by the label the user reads. */
-function formatNamed(label: string) {
-	const found = Object.entries(IMAGE_FORMATS).find(([, text]) => text() === label);
-	if (!found) {
-		throw new Error(`No image format is called "${label}"`);
-	}
-	return found[0] as keyof typeof IMAGE_FORMATS;
-}
 
 When('I open the "Create New Comic" page', async ({ page }) => {
 	await new CreatePage(page).goto();
