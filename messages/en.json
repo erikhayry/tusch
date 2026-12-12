@@ -292,5 +292,6 @@
 	"createComicContinueStory": "Continue the story",
 	"createComicContinueStoryHint": "Picks up where the earlier comic ends. URL and story are optional.",
 	"createComicNewStory": "New story",
-	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story."
+	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story.",
+	"thisIsNotCharacter": "This is not {name}"
 }
