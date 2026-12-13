@@ -207,11 +207,7 @@
 								? ` ${panel.editorialTitle}`
 								: ''}
 						</a>
-						{@render insertPanelForm(
-							index + 1,
-							m.addPanelAfter({ number: index + 1 }),
-							PLUS_AFTER,
-						)}
+						{@render insertPanelForm(index + 1, m.addPanelAfter({ number: index + 1 }), PLUS_AFTER)}
 					</li>
 				{/each}
 			</ol>
