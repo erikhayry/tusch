@@ -19,6 +19,7 @@
 	import { withGlobalInstructions } from '#lib/features/settings/client/global-instructions.ts';
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { cn } from '#lib/utils.js';
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
 	import { type CreatePanelFormProps } from './createPanelFormTypes';
 
@@ -40,7 +41,7 @@
 		),
 	);
 
-	let { label, values, iconOnly = true }: CreatePanelFormProps = $props();
+	let { label, values, iconOnly = true, class: className }: CreatePanelFormProps = $props();
 	const uid = $props.id();
 
 	let open = $state(false);
@@ -55,7 +56,7 @@
 
 <!-- Closing by Escape, Cancel or a submit returns focus to the button that opened it. -->
 <Dialog.Root bind:open>
-	<div class="mb-4 flex">
+	<div class={cn('mb-4 flex', className)}>
 		{#if iconOnly}
 			<!-- The sign is decoration: the name (and the tooltip) says which insertion point this is. -->
 			<Tooltip.Root>
