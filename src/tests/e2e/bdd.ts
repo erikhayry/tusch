@@ -93,6 +93,8 @@ export type Ctx = {
 	newComic?: Comic;
 	/** The body of the create-comic request the last such step sent. */
 	createComicBody?: string;
+	/** Whether each close of the add-character dialog shut it and gave focus back (steps/addCharacter.ts). */
+	dialogRounds?: { closed: boolean; focusBack: boolean }[];
 	/** The global instructions a step saved. */
 	globalInstructions?: string;
 };

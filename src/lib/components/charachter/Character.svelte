@@ -93,6 +93,10 @@
 				<!-- Focusable in code only: focus lands here when the last mark is removed. -->
 				<Heading class="m-0" tabindex={-1} data-character-name>{character.name}</Heading>
 				<p class="m-0 text-sm text-muted-foreground">{appearsInLabel(panels.length)}</p>
+				<!-- Only a character the user wrote has a look kept as typed (REQ-494). -->
+				{#if character.look}
+					<p class="m-0 whitespace-pre-wrap">{character.look}</p>
+				{/if}
 			</div>
 			{#if tiles.length}
 				<!-- Same-size thumbnails that wrap; each names its panel and opens the crop's dialog. -->

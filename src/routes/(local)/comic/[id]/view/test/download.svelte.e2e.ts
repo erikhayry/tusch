@@ -201,7 +201,7 @@ test.describe('downloaded file', () => {
 				await expect(body).not.toContainText(panel.visualDescription);
 			}
 			for (const character of comic.characters) {
-				await expect(body).not.toContainText(character.description.masterVisualPrompt);
+				await expect(body).not.toContainText(character.description!.masterVisualPrompt);
 			}
 			for (const text of [comic.story, comic.source]) {
 				if (text) {

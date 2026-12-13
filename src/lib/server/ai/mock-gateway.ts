@@ -165,7 +165,7 @@ function cannedCharacters(messages: string[], characters: CharacterPrompt[]): Ca
 	return characters.map(({ id, description }, index) => ({
 		id,
 		description:
-			index === 0 && instruction
+			index === 0 && instruction && description
 				? {
 						...description,
 						facialFeatures: { ...description.facialFeatures, hairStyleAndColor: instruction },

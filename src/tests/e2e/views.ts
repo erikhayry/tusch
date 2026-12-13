@@ -10,11 +10,13 @@ import {
 } from '@playwright/test';
 import { NO_IMAGE } from './aiFailures';
 import { openAddPanel } from './addPanel';
+import { openAddCharacter, startChoice, titleField, writeComic } from './writtenComic';
+import { chooseRadio } from './keyboard';
 import { KEY_COPY } from './keyCopy';
 import { activate, typeInto } from './keyboard';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
-import { createCompleteComic } from './createdComic';
+import { createCompleteComic, storedComic } from './createdComic';
 import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { setImageFormat } from './imageFormat';
@@ -31,6 +33,8 @@ export const PATHS = {
 	'theme-menu': '/',
 	// The home page after a key is saved, with the models dialog open (REQ-480-1).
 	'models-dialog': '/',
+	// The create page with "Write it yourself" chosen (REQ-494-1).
+	'create-written': '/comic/create',
 } as const;
 
 type StaticViewName = keyof typeof PATHS;
@@ -65,6 +69,8 @@ const COMIC_PATHS = {
 	// The create form started from a comic: its characters carry over (REQ-499-1).
 	'create-from': ({ id }: ComicRef) => `/comic/create?from=${id}`,
 	'panel-failed': firstPanel,
+	// A comic the user wrote, with its "Add character" popup open (REQ-494-4).
+	'add-character': ({ id }: ComicRef) => `/comic/${id}`,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -92,6 +98,8 @@ export const VIEW_NAMES = [
 	'add-panel',
 	'create-from',
 	'panel-failed',
+	'create-written',
+	'add-character',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];
@@ -130,6 +138,29 @@ async function openModelsDialog(page: Page) {
 	await tooltipsClosed(page);
 }
 
+async function chooseWrittenStart(page: Page) {
+	await chooseRadio(page, startChoice(page), m.createComicWriteYourself());
+	await expect(titleField(page)).toBeVisible();
+	await tooltipsClosed(page);
+}
+
+async function openAddCharacterPopup(page: Page) {
+	// The trigger stays in the page behind the open popup, so only the popup's own wait is checked.
+	await openAddCharacter(page);
+	// The popup and its overlay fade in (`fade-in-0`); axe would read the colours half-faded
+	// and report contrast that the settled popup doesn't have.
+	await page
+		.locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')
+		.evaluateAll((elements) =>
+			Promise.all(
+				elements.flatMap((element) =>
+					element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+				),
+			),
+		);
+	await tooltipsClosed(page);
+}
+
 async function openAddPanelPopup(page: Page) {
 	await openAddPanel(
 		page,
@@ -156,6 +187,8 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'mobile-panel-generating': openGeneratingDialog,
 	'add-panel': openAddPanelPopup,
 	'panel-failed': openFailedImageDialog,
+	'create-written': chooseWrittenStart,
+	'add-character': openAddCharacterPopup,
 };
 
 /**
@@ -174,12 +207,13 @@ const NARROW_VIEWPORT = { width: 390, height: 844 };
  * The views' comics: one in the default image format, one switched to portrait only, and
  * one in the Noir style.
  */
-type ComicKind = 'default' | 'portrait' | 'noir';
+type ComicKind = 'default' | 'portrait' | 'noir' | 'written';
 
 /** The comic a view of a comic shows, when it isn't the default one. */
 const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
 	'panel-single-format': 'portrait',
 	'view-noir': 'noir',
+	'add-character': 'written',
 };
 
 type MadeComic = { context: BrowserContext; comic: ComicRef };
@@ -192,6 +226,12 @@ async function makeComic(
 ): Promise<MadeComic> {
 	const context = await browser.newContext({ baseURL });
 	const page = await context.newPage();
+	// A comic the user wrote has no panels or images: only its title and the characters they add.
+	if (kind === 'written') {
+		const written = await storedComic(page, await writeComic(page, 'The Lost Map'));
+		await page.close();
+		return { context, comic: written };
+	}
 	const comic = await createCompleteComic(page, kind === 'noir' ? { style: m.styleNoir() } : {});
 	if (kind === 'portrait') {
 		// The Portrait/Landscape switch on a portrait-only comic (REQ-279-1).

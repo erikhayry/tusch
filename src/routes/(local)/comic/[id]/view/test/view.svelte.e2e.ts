@@ -190,7 +190,7 @@ test.describe('viewer content', () => {
 				// `place` is not checked: the mock's captions name the same place, so it is reader text.
 			}
 			for (const character of comic.characters) {
-				await expect(main).not.toContainText(character.description.masterVisualPrompt);
+				await expect(main).not.toContainText(character.description!.masterVisualPrompt);
 			}
 			if (comic.story) {
 				await expect(main).not.toContainText(comic.story);

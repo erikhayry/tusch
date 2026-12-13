@@ -167,10 +167,16 @@ export const CharacterDescriptionSchema = z.object({
 		),
 });
 
+/** The longest look a user writes for a character by hand (REQ-494). */
+export const CHARACTER_LOOK_MAX_LENGTH = 500;
+
 export const CharacterSchema = z.object({
 	id: z.uuid(),
 	name: z.string(),
-	description: CharacterDescriptionSchema,
+	/** The AI's structured look. A character the user wrote has `look` instead. */
+	description: z.optional(CharacterDescriptionSchema),
+	/** The user's own words for the look, kept as typed (REQ-494). */
+	look: z.optional(z.string().max(CHARACTER_LOOK_MAX_LENGTH)),
 	images: z.array(CharacterImageSchema),
 });
 export type Character = z.infer<typeof CharacterSchema>;
@@ -249,6 +255,8 @@ export const ComicSchema = z.object({
 	instructions: z.optional(z.string().max(COMIC_INSTRUCTIONS_MAX_LENGTH)),
 	/** Unset for existing and example comics, which mean `both` (REQ-103-1). */
 	imageFormat: z.optional(ImageFormatEnum),
+	/** Set for a comic the user wrote without the AI: its panels and characters are theirs (REQ-494). */
+	written: z.optional(z.literal(true)),
 	/** Set per page by the user, in page order; unset means every page is `one`. */
 	pages: z.optional(z.array(ComicPageSchema)),
 	panels: PanelArraySchema,
