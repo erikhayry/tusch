@@ -293,5 +293,16 @@
 	"createComicContinueStoryHint": "Picks up where the earlier comic ends. URL and story are optional.",
 	"createComicNewStory": "New story",
 	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story.",
-	"thisIsNotCharacter": "This is not {name}"
+	"thisIsNotCharacter": "This is not {name}",
+	"createComicStartLabel": "How do you want to start?",
+	"createComicFromSource": "From an article or story",
+	"createComicFromSourceHint": "The AI writes the panels and characters.",
+	"createComicWriteYourself": "Write it yourself",
+	"createComicWriteYourselfHint": "You write the panels and characters. The AI only draws the images.",
+	"addCharacter": "Add character",
+	"characterNameLabel": "Name",
+	"characterNameRequired": "Enter a name",
+	"characterLookLabel": "Look",
+	"characterLookHint": "Age, hair, face, clothes. Up to 500 characters.",
+	"characterLookRequired": "Describe how they look"
 }

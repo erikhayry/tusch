@@ -293,5 +293,16 @@
 	"createComicContinueStoryHint": "Fortsätter där den förra serien slutar. URL och berättelse är valfria.",
 	"createComicNewStory": "Ny berättelse",
 	"createComicNewStoryHint": "Samma figurer i en ny berättelse. Kräver en URL eller en berättelse.",
-	"thisIsNotCharacter": "Det här är inte {name}"
+	"thisIsNotCharacter": "Det här är inte {name}",
+	"createComicStartLabel": "Hur vill du börja?",
+	"createComicFromSource": "Från en artikel eller berättelse",
+	"createComicFromSourceHint": "AI:n skriver panelerna och figurerna.",
+	"createComicWriteYourself": "Skriv själv",
+	"createComicWriteYourselfHint": "Du skriver panelerna och figurerna. AI:n ritar bara bilderna.",
+	"addCharacter": "Lägg till figur",
+	"characterNameLabel": "Namn",
+	"characterNameRequired": "Ange ett namn",
+	"characterLookLabel": "Utseende",
+	"characterLookHint": "Ålder, hår, ansikte, kläder. Högst 500 tecken.",
+	"characterLookRequired": "Beskriv hur figuren ser ut"
 }
