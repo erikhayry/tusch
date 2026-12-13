@@ -100,9 +100,10 @@
 <Section>
 	<!-- Names the list. Visually hidden: the page keeps a heading level between the title and the panel. -->
 	<Heading id="panels-heading" class="sr-only">{m.panels()}</Heading>
-	<!-- Below 48em the bar and the list stay at the top while the panel scrolls under them. -->
+	<!-- Below 48em the bar and the list stay just under the sticky header (--header-height, set in
+	     Header.svelte) while the panel scrolls under them. -->
 	<div
-		class="sticky top-[env(safe-area-inset-top)] z-10 flex flex-col gap-2 bg-background py-2 md:static md:bg-transparent md:py-0"
+		class="sticky top-[var(--header-height)] z-10 flex flex-col gap-2 bg-background py-2 md:static md:bg-transparent md:py-0"
 	>
 		<div class="flex min-w-0 items-center gap-4">
 			<Button

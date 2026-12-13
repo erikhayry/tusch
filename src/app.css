@@ -176,6 +176,8 @@
 @layer base {
 	html {
 		@apply leading-normal;
+		/* Anchors and focused controls land below the sticky header, not under it (WCAG 2.4.11). */
+		@apply scroll-pt-[var(--header-height)];
 	}
 
 	body {
