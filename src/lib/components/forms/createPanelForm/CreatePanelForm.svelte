@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
 	import * as Dialog from '#lib/components/ui/dialog/index.js';
-	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
-	import PlusIcon from '@lucide/svelte/icons/plus';
+	import PanelInsertTrigger from '#lib/components/panelInsertTrigger/PanelInsertTrigger.svelte';
 	import { enhance } from '$app/forms';
 	import type { SubmitFunction } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
@@ -56,29 +55,7 @@
 <!-- Closing by Escape, Cancel or a submit returns focus to the button that opened it. -->
 <Dialog.Root bind:open>
 	<div class="mb-4 flex">
-		{#if iconOnly}
-			<!-- The sign is decoration: the name (and the tooltip) says which insertion point this is. -->
-			<Tooltip.Root>
-				<Tooltip.Trigger>
-					{#snippet child({ props })}
-						<Dialog.Trigger
-							{...props}
-							class={buttonVariants({ variant: 'outline', size: 'icon' })}
-							aria-label={label}
-						>
-							<PlusIcon aria-hidden="true" />
-						</Dialog.Trigger>
-					{/snippet}
-				</Tooltip.Trigger>
-				<!-- Narrower than a 320 px screen, so a long name wraps, and fixed, so it never widens the page
-				     when its button scrolls out of the panel strip (REQ-040). -->
-				<Tooltip.Content class="max-w-[calc(100vw-2rem)]" collisionPadding={8} strategy="fixed">
-					{label}
-				</Tooltip.Content>
-			</Tooltip.Root>
-		{:else}
-			<Dialog.Trigger class={buttonVariants({ variant: 'outline' })}>{label}</Dialog.Trigger>
-		{/if}
+		<PanelInsertTrigger {label} {iconOnly} />
 	</div>
 
 	<Dialog.Content

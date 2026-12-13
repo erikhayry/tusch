@@ -328,5 +328,7 @@
 	"addSpeechBubble": "Add speech bubble",
 	"speechBubbleCharacter": "Who says it",
 	"speechBubbleText": "What they say",
-	"editScene": "Edit scene"
+	"speechBubbleTextRequired": "Enter what they say",
+	"editScene": "Edit scene",
+	"saveScene": "Save scene"
 }

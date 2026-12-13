@@ -15,6 +15,7 @@
 		getCharacterReferenceGroups,
 		getCharacterName,
 		getImageFormat,
+		isWrittenComic,
 	} from '#lib/features/comics/client/comic-selectors.ts';
 	import { comicStore } from '#lib/features/comics/client/comic-store.svelte.ts';
 	import { toCreatePanelImageValues } from '#lib/features/panels/contracts/createPanelImage.ts';
@@ -23,7 +24,9 @@
 	import { ImageVariantEnum, type ImageVariant } from '#lib/types/index.ts';
 	import { DB_ITEM_TYPE } from '#lib/utils/db/dbTypes.ts';
 	import AddCaptionForm from '../forms/addCaptionForm/AddCaptionForm.svelte';
+	import AddSpeechBubbleForm from '../forms/addSpeechBubbleForm/AddSpeechBubbleForm.svelte';
 	import CreatePanelImageForm from '../forms/createPanelImageForm/CreatePanelImageForm.svelte';
+	import EditSceneForm from '../forms/editSceneForm/EditSceneForm.svelte';
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
 	import RemovePanelImageVariantForm from '../forms/removePanelImageVariantForm/RemovePanelImageVariantForm.svelte';
 	import RestorePanelImageForm from '../forms/restorePanelImageForm/RestorePanelImageForm.svelte';
@@ -53,6 +56,12 @@
 		getCharacterReferenceGroups(comicStore.comics, comicId, panel.id),
 	);
 	const imageFormat = $derived(getImageFormat(comicStore.comics, comicId));
+	// A written comic's scene is edited here and it has speech bubbles to add (REQ-524).
+	const written = $derived(isWrittenComic(comicStore.comics, comicId));
+	// A written panel may have no time, season or year: the badges show only what is there.
+	const hasWhen = $derived(
+		panel.timeOfDay !== undefined || panel.season !== undefined || panel.year !== undefined,
+	);
 
 	/**
 	 * A one-format comic has a Portrait/Landscape switch (REQ-279-1). It starts on the
@@ -138,13 +147,24 @@
 					<Section class="grid content-start gap-4">
 						<Heading class="m-0">{m.scene()}</Heading>
 						<p class="m-0">{panel.visualDescription}</p>
-						<p class="m-0 flex flex-wrap gap-2">
-							<Badge variant="outline">
-								{m.timeOfDay()}: {TIME_OF_DAY_LABELS[panel.timeOfDay]()}
-							</Badge>
-							<Badge variant="outline">{m.season()}: {SEASON_LABELS[panel.season]()}</Badge>
-							<Badge variant="outline">{m.year()}: {panel.year}</Badge>
-						</p>
+						{#if written}
+							<EditSceneForm {comicId} panelId={panel.id} scene={panel.visualDescription} />
+						{/if}
+						{#if hasWhen}
+							<p class="m-0 flex flex-wrap gap-2">
+								{#if panel.timeOfDay}
+									<Badge variant="outline">
+										{m.timeOfDay()}: {TIME_OF_DAY_LABELS[panel.timeOfDay]()}
+									</Badge>
+								{/if}
+								{#if panel.season}
+									<Badge variant="outline">{m.season()}: {SEASON_LABELS[panel.season]()}</Badge>
+								{/if}
+								{#if panel.year}
+									<Badge variant="outline">{m.year()}: {panel.year}</Badge>
+								{/if}
+							</p>
+						{/if}
 					</Section>
 				</Card.Content>
 			</Card.Root>
@@ -334,6 +354,9 @@
 								</li>
 							{/each}
 						</ul>
+						{#if written && characters.length > 0}
+							<AddSpeechBubbleForm {comicId} panelId={panel.id} {characters} />
+						{/if}
 					</Section>
 				</Card.Content>
 			</Card.Root>

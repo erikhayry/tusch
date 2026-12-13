@@ -328,5 +328,7 @@
 	"addSpeechBubble": "Lägg till pratbubbla",
 	"speechBubbleCharacter": "Vem säger det",
 	"speechBubbleText": "Vad figuren säger",
-	"editScene": "Redigera scen"
+	"speechBubbleTextRequired": "Skriv vad figuren säger",
+	"editScene": "Redigera scen",
+	"saveScene": "Spara scen"
 }
