@@ -1,7 +1,15 @@
+import {
+	BOX_LOOKS,
+	type BoxBorder,
+	type BoxColour,
+	type BoxLook,
+	type BoxShape,
+	type ComicBoxLooks,
+} from '#lib/components/panelBoxes/boxLooks.ts';
 import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { isPhoneShaped } from '#lib/types/image-variants.ts';
-import { ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
+import { ComicStyleEnum, ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
 import { z } from 'zod';
 import appCss from '../../../app.css?raw';
 import documentCss from './comic-document.css?raw';
@@ -31,6 +39,7 @@ export const ExportedComicSchema = z.object({
 	title: z.string(),
 	lang: z.string(),
 	imageFormat: ImageFormatEnum,
+	style: ComicStyleEnum,
 	cover: z.optional(EmbeddedImageSchema),
 	panels: z.array(ExportedPanelSchema),
 });
@@ -72,18 +81,69 @@ function renderImage(image: EmbeddedImage): string {
 	return `<img src="${escapeHtml(only.src)}" width="${only.width}" height="${only.height}" alt="${escapeHtml(alt)}">`;
 }
 
+const COLOUR_VARS: Record<BoxColour, { background: string; text: string }> = {
+	secondary: { background: 'var(--secondary)', text: 'var(--secondary-foreground)' },
+	card: { background: 'var(--card)', text: 'var(--card-foreground)' },
+	muted: { background: 'var(--muted)', text: 'var(--foreground)' },
+	accent: { background: 'var(--accent)', text: 'var(--accent-foreground)' },
+	ink: { background: 'var(--secondary-foreground)', text: 'var(--secondary)' },
+};
+const BORDER_WIDTHS: Record<BoxBorder, string> = {
+	none: '0',
+	thin: 'var(--doc-border-thin)',
+	thick: 'var(--doc-border)',
+};
+const RADII: Record<BoxShape, string> = {
+	square: '0',
+	rounded: 'var(--doc-radius-bubble)',
+	oval: 'var(--doc-radius-oval)',
+};
+
+/** A box's look as inline CSS, the same look the reader gives it with Tailwind (boxLooks.ts). */
+function boxStyle(look: BoxLook): string {
+	const { background, text } = COLOUR_VARS[look.colour];
+	const declarations = [
+		`background:${background}`,
+		`color:${text}`,
+		`border-width:${BORDER_WIDTHS[look.border]}`,
+		'border-style:solid',
+		'border-color:var(--foreground)',
+		`border-radius:${RADII[look.shape]}`,
+	];
+	if (look.italic) {
+		declarations.push('font-style:italic');
+	}
+	if (look.capitals) {
+		declarations.push('text-transform:uppercase');
+	}
+	if (look.bold) {
+		declarations.push('font-weight:bold');
+	}
+	return declarations.join(';');
+}
+
+/** The title box's colours: the caption's, swapped (REQ-283-5), as the reader gives them. */
+function titleBoxStyle(captionColour: BoxColour): string {
+	const { background, text } = COLOUR_VARS[captionColour];
+	return `background:${text};color:${background}`;
+}
+
 /** Captions top-left and speech bottom over the picture, or stacked below it (as PanelBoxes). */
-function renderBoxes(panel: z.infer<typeof ExportedPanelSchema>, overlay: boolean): string {
+function renderBoxes(
+	panel: z.infer<typeof ExportedPanelSchema>,
+	overlay: boolean,
+	looks: ComicBoxLooks,
+): string {
 	const captions =
 		panel.captions.length > 0
-			? `<ul class="captions">${panel.captions.map((caption) => `<li class="box">${escapeHtml(caption)}</li>`).join('')}</ul>`
+			? `<ul class="captions">${panel.captions.map((caption) => `<li class="box" style="${boxStyle(looks.caption)}">${escapeHtml(caption)}</li>`).join('')}</ul>`
 			: '';
 	const speech =
 		panel.dialogue.length > 0
 			? `<ul class="speech">${panel.dialogue
 					.map(
 						({ speaker, text }) =>
-							`<li class="box">${speaker ? `<strong>${escapeHtml(speaker)}</strong> ` : ''}${escapeHtml(text)}</li>`,
+							`<li class="box" style="${boxStyle(looks.speech)}">${speaker ? `<strong>${escapeHtml(speaker)}</strong> ` : ''}${escapeHtml(text)}</li>`,
 					)
 					.join('')}</ul>`
 			: '';
@@ -94,13 +154,26 @@ function renderPanel(
 	panel: z.infer<typeof ExportedPanelSchema>,
 	number: number,
 	imageFormat: ImageFormat,
+	looks: ComicBoxLooks,
 ): string {
 	const heading = `<h2 class="visually-hidden">${escapeHtml(m.panel({ number }))}</h2>`;
 	if (!panel.image) {
-		return `<section>${heading}${renderBoxes(panel, false)}</section>`;
+		return `<section>${heading}${renderBoxes(panel, false, looks)}</section>`;
 	}
 	const phone = isPhoneShaped(panel.image, imageFormat) ? ' phone' : '';
-	return `<section>${heading}<div class="picture${phone}">${renderImage(panel.image)}${renderBoxes(panel, true)}</div></section>`;
+	return `<section>${heading}<div class="picture${phone}">${renderImage(panel.image)}${renderBoxes(panel, true, looks)}</div></section>`;
+}
+
+/**
+ * The theme from app.css, for a file with no build step and no script (REQ-88-2): its light
+ * `:root` block, and its dark block, which mode-watcher switches on in the app, as a media
+ * query that follows the system scheme of whoever opens the file (REQ-419-7). Like the app's,
+ * the dark values are for the screen only, so the file prints on light paper (REQ-89-2).
+ */
+function documentThemeCss(css: string): string {
+	const light = /^:root \{[^}]*\}/m.exec(css)?.[0] ?? '';
+	const dark = /^\t\.dark \{([^}]*)\}/m.exec(css)?.[1] ?? '';
+	return `${light}\n@media screen and (prefers-color-scheme: dark) {\n:root {${dark}}\n}`;
 }
 
 /**
@@ -109,10 +182,16 @@ function renderPanel(
  */
 export function renderComicHtml(comic: ExportedComic): string {
 	const title = escapeHtml(comic.title);
+	// A cover has a panel's shape (REQ-459); without one the file has no frame, as with a panel
+	// that has no image.
 	const cover = comic.cover ? renderImage(comic.cover) : '';
+	const coverPhone = isPhoneShaped(comic.cover, comic.imageFormat) ? ' phone' : '';
+	const coverBox = comic.cover ? ` picture${coverPhone}` : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
+	const looks = BOX_LOOKS[comic.style];
+	const titleStyle = titleBoxStyle(looks.caption.colour);
 	const panels = comic.panels
-		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat))
+		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat, looks))
 		.join('');
 
 	return `<!doctype html>
@@ -121,12 +200,12 @@ export function renderComicHtml(comic: ExportedComic): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title>
-<style>${appCss}
+<style>${documentThemeCss(appCss)}
 ${documentCss}</style>
 </head>
 <body class="reader">
 <main>
-<div class="cover">${cover}<h1${coverTitleClass}>${title}</h1></div>
+<div class="cover${coverBox}">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
 ${panels}
 </main>
 </body>

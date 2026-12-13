@@ -2,7 +2,6 @@ import { defineConfig } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 import { SENTRY_APP_PORT, SENTRY_DSN, SENTRY_STUB_PORT } from './src/tests/e2e/sentryStub';
 
-const SENTRY_TESTS = /sentryReports\.svelte\.e2e\.ts$/;
 const WEB_VITALS_TESTS = /webVitals\.e2e\.ts$/;
 
 // Scenarios (docs/rules/testing.md, "Scenarios"): `bddgen` writes a test per scenario
@@ -18,6 +17,15 @@ const SCENARIOS_DIR = defineBddConfig({
 	steps: STEPS,
 	featuresRoot: 'src',
 	outputDir: '.features-gen/scenarios',
+	tags: 'not @sentry',
+});
+// Scenarios that need the preview server with a Sentry DSN (the `sentry` project).
+const SENTRY_DIR = defineBddConfig({
+	features: ['src/routes/**/*.feature', 'src/tests/e2e/*.feature'],
+	steps: STEPS,
+	featuresRoot: 'src',
+	outputDir: '.features-gen/sentry',
+	tags: '@sentry',
 });
 // Bombadil's exploration (testing.md, "Exploring").
 const EXPLORE_DIR = defineBddConfig({
@@ -65,7 +73,7 @@ export default defineConfig({
 		{
 			name: 'default',
 			testMatch: '**/*.e2e.{ts,js}',
-			testIgnore: [SENTRY_TESTS, WEB_VITALS_TESTS],
+			testIgnore: [WEB_VITALS_TESTS],
 		},
 		{
 			name: 'scenarios',
@@ -88,7 +96,7 @@ export default defineConfig({
 		{
 			// One file, one worker at a time: the stub's event list is shared by its tests.
 			name: 'sentry',
-			testMatch: SENTRY_TESTS,
+			testDir: SENTRY_DIR,
 			fullyParallel: false,
 			use: { baseURL: `http://localhost:${SENTRY_APP_PORT}` },
 		},

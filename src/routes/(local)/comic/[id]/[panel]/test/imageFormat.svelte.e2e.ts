@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
 	NO_IMAGE,
 	errorRegion,
+	failedGeneration,
 	submitWithInstructions,
 } from '../../../../../../tests/e2e/aiFailures';
 import {
@@ -77,7 +78,7 @@ const PARTIAL_FAILURES = [
 for (const { marker, kept, failed } of PARTIAL_FAILURES) {
 	test(
 		`${marker} saves the ${kept} image and says which variant failed`,
-		{ tag: ['@REQ-103-3', '@REQ-185-1'] },
+		{ tag: '@REQ-103-3' },
 		async ({ page }) => {
 			const { comicId, panelId } = await generateOnCreatedComic(page, 'both', marker);
 
@@ -107,7 +108,7 @@ test(
 
 		await submitWithInstructions(page, page.getByRole('button', { name: m.addImage() }), NO_IMAGE);
 
-		await expect(errorRegion(page)).toBeVisible();
+		await expect(failedGeneration(page)).toBeVisible();
 		await expect(panelImages(page)).toHaveCount(0);
 		expect(await storedFiles(page)).toEqual(filesBefore);
 		const panel = (await storedComic(page, comicId)).panels.find((p) => p.id === panelId);

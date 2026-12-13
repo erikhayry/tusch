@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { createComic, deletePanel, storedComic } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
-import { activate } from '../../../../../../tests/e2e/keyboard';
+import { addPanelThroughPopup } from '../../../../../../tests/e2e/addPanel';
 
 /** Link text is "Panel <n> <title>"; the mock's "add panel" response has an empty editorialTitle, so its link reads "Panel <n>". */
 
@@ -39,7 +39,7 @@ async function openCreatedComic(page: Page, keepPanels?: number) {
 }
 
 async function insert(page: Page, kind: 'before' | 'after', number: number) {
-	await activate(page, button(page, kind, number));
+	await addPanelThroughPopup(page, button(page, kind, number));
 	await expect(page.getByRole('progressbar')).toBeHidden();
 }
 

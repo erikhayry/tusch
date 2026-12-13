@@ -13,7 +13,9 @@ import {
 	COVER_CLEAR_AREA_RULE,
 	COVER_IMAGE,
 	CURRENT_BOXES_PREFIX,
+	EARLIER_CHARACTERS_PREFIX,
 	PANEL_CLEAR_AREAS_RULE,
+	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
 } from '#lib/utils/ai/utils/messages.ts';
 import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
@@ -76,6 +78,34 @@ const NO_VARIANT_IMAGE = [
 	{ marker: 'mock-error:no-landscape', size: IMAGE_SIZE.LANDSCAPE },
 ] as const;
 
+/**
+ * The style block of an image prompt (`buildStyleInstruction`) and the global instructions after it.
+ * A request whose style is not exactly one block, or whose global instructions come before it, gets
+ * no image, so a scenario that sees the image proves the prompt carries the comic's style (REQ-97-3).
+ */
+const CUSTOM_STYLE_PREFIX = 'MANDATORY CUSTOM STYLE: ';
+const PRESET_STYLE_PREFIXES = ['MANDATORY MASTER PROMPT PREFIX: ', 'STYLE PRESET: '];
+const GLOBAL_INSTRUCTIONS_PREFIX = 'USER GLOBAL INSTRUCTIONS: ';
+
+function isStyleLine(message: string): boolean {
+	return (
+		message.startsWith(CUSTOM_STYLE_PREFIX) ||
+		PRESET_STYLE_PREFIXES.some((prefix) => message.startsWith(prefix))
+	);
+}
+
+function hasSoundStyle(messages: string[]): boolean {
+	const styles = messages.filter(isStyleLine);
+	const [style] = styles;
+	const description = style?.slice(CUSTOM_STYLE_PREFIX.length).replace(/^"|"$/g, '').trim();
+	const isCustom = style?.startsWith(CUSTOM_STYLE_PREFIX);
+	if (styles.length !== 1 || (isCustom && !description)) {
+		return false;
+	}
+	const global = messages.findIndex((message) => message.startsWith(GLOBAL_INSTRUCTIONS_PREFIX));
+	return global === -1 || global > messages.findIndex(isStyleLine);
+}
+
 /** Used when the request has no boxes to start from (a character the panel image doesn't place). */
 const DEFAULT_BOXES: CharacterBoxes = {
 	head: { x: 190, y: 220, width: 170, height: 200 },
@@ -91,28 +121,33 @@ function failIfRequested(messages: string[]): void {
 	}
 }
 
-/**
- * The comic's characters from the panel image prompt, so crops are made for any comic
- * (created or example), like the real model does.
- */
-function charactersInPrompt(messages: string[]): CharacterPrompt[] | undefined {
-	const prefix = 'Characters in comic: ';
+/** The characters JSON on the line that starts with `prefix`; none when the line is missing or broken. */
+function charactersOnLine(messages: string[], prefix: string): CharacterPrompt[] {
 	const line = messages.find((message) => message.startsWith(prefix));
 	if (!line) {
-		return undefined;
+		return [];
 	}
 	try {
 		const parsed: unknown = JSON.parse(line.slice(prefix.length));
 		if (!Array.isArray(parsed)) {
-			return undefined;
+			return [];
 		}
 		return parsed.flatMap((character) => {
 			const result = CharacterPromptSchema.safeParse(character);
 			return result.success ? [result.data] : [];
 		});
 	} catch {
-		return undefined;
+		return [];
 	}
+}
+
+/**
+ * The comic's characters from the panel image prompt, so crops are made for any comic
+ * (created or example), like the real model does.
+ */
+function charactersInPrompt(messages: string[]): CharacterPrompt[] | undefined {
+	const line = messages.find((message) => message.startsWith('Characters in comic: '));
+	return line ? charactersOnLine(messages, 'Characters in comic: ') : undefined;
 }
 
 /**
@@ -141,12 +176,16 @@ function cannedCharacters(messages: string[], characters: CharacterPrompt[]): Ca
 }
 
 /**
- * The panel count the create-comic request asks for (`buildInitialMessages`). Without that
- * line the canned six panels are returned, as before.
+ * The panel count the create-comic request asks for (`buildInitialMessages`). With no count
+ * the AI picks it, so the canned panels come back only when that rule is in the prompt
+ * (REQ-506-1); otherwise the comic has no panels and the server rejects it.
  */
 function requestedPanelCount(messages: string[]): number | undefined {
 	const line = messages.find((message) => message.startsWith(PANEL_COUNT_PREFIX));
-	const count = Number.parseInt(line?.slice(PANEL_COUNT_PREFIX.length) ?? '', 10);
+	if (line === undefined) {
+		return messages.includes(PANEL_COUNT_AUTO_RULE) ? undefined : 0;
+	}
+	const count = Number.parseInt(line.slice(PANEL_COUNT_PREFIX.length), 10);
 	return Number.isNaN(count) ? undefined : count;
 }
 
@@ -217,7 +256,8 @@ const mockAiGateway: AiGateway = {
 			const text = messages.join('\n');
 			const title = text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE;
 			const panelCount = text.includes(NO_PANELS) ? 0 : requestedPanelCount(messages);
-			return createComicResponse(title, panelCount, requestedCharacterCount(text));
+			const earlier = charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX);
+			return createComicResponse(title, panelCount, requestedCharacterCount(text), earlier);
 		}
 		return createPanelResponse();
 	},
@@ -227,6 +267,9 @@ const mockAiGateway: AiGateway = {
 		// The prompt isn't visible in the UI: no image without the rule proves the request has it (REQ-423).
 		const isCover = messages[0] === COVER_IMAGE.WHAT;
 		if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {
+			return IMAGE_WITHOUT_IMAGE_RESPONSE;
+		}
+		if (!hasSoundStyle(messages)) {
 			return IMAGE_WITHOUT_IMAGE_RESPONSE;
 		}
 		if (isCover) {

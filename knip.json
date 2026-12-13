@@ -9,5 +9,8 @@
 		"src/tests/e2e/explore/spec.ts"
 	],
 	"ignoreExportsUsedInFile": true,
-	"ignoreDependencies": ["@lhci/cli"]
+	"ignoreDependencies": ["@lhci/cli"],
+	"ignoreIssues": {
+		"src/lib/components/ui/**": ["exports", "types"]
+	}
 }

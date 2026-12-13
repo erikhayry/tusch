@@ -5,11 +5,11 @@ import type { State } from '@antithesishq/bombadil/browser';
 
 // Bombadil's default clicking, typing, scrolling and navigation.
 export { defaultActions } from '@antithesishq/bombadil/browser/defaults';
-// Its default properties, except noHttpErrorCodes, which noErrorPages replaces.
+// Its default properties, except noHttpErrorCodes, which noErrorPages replaces, and
+// noUnhandledPromiseRejections, which noUnhandledRejections replaces.
 export {
 	noConsoleErrors,
 	noUncaughtExceptions,
-	noUnhandledPromiseRejections,
 } from '@antithesishq/bombadil/browser/defaults/properties';
 
 // A form action that rejects input answers 400 with the page and the field error
@@ -35,3 +35,21 @@ const fitsWidth = extract(
 
 /** No page scrolls sideways at the robot's 320 px width (REQ-040). */
 export const noHorizontalScroll = always(() => fitsWidth.current);
+
+// The robot leaves pages fast (a link, a language switch, Reload, Back), which can abort
+// SvelteKit's import of one of the app's own modules mid-flight (#415). SvelteKit owns that
+// import, so the app can't catch it. One preview server serves one build here, so a failed
+// import of an `/_app/immutable/` file can't be a missing file: it is always such an abort.
+const ABORTED_APP_IMPORT =
+	/^Uncaught \(in promise\) TypeError: Failed to fetch dynamically imported module: \S+\/_app\/immutable\//;
+
+const rejections = extract((state: State) =>
+	state.errors.uncaughtExceptions
+		.map((e) => `${e.text} ${e.remote_object?.description ?? ''}`)
+		.filter((text) => text.startsWith('Uncaught (in promise)')),
+);
+
+/** No unhandled promise rejections, except the app's own import aborted by leaving the page. */
+export const noUnhandledRejections = always(() =>
+	rejections.current.every((text) => ABORTED_APP_IMPORT.test(text)),
+);

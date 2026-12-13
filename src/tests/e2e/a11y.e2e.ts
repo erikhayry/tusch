@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { analyzeSettled } from './axe';
 import { expect } from '@playwright/test';
 import { test, VIEW_ACTIONS, VIEW_NAMES } from './views';
 
@@ -13,7 +13,7 @@ function scanEveryView() {
 			await page.waitForLoadState('networkidle');
 			// Run after the page settles: a held request keeps the network busy for good.
 			await VIEW_ACTIONS[name]?.(page);
-			const { violations } = await new AxeBuilder({ page }).analyze();
+			const { violations } = await analyzeSettled(page);
 			const summary = violations.map(({ id, impact, nodes }) => ({
 				id,
 				impact,

@@ -11,6 +11,7 @@ import {
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import {
 	IMAGE_FORMATS,
+	imageFormatGroup,
 	selectedImageFormat,
 	setImageFormat,
 } from '../../../../../tests/e2e/imageFormat';
@@ -27,6 +28,7 @@ import {
 	precedes,
 	panelStrip,
 } from './utils/overview';
+import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 const NO_CHARACTERS_URL = 'https://example.com/article/mock-error:no-characters';
 const ONE_CHARACTER_URL = 'https://example.com/article/mock-error:one-character';
@@ -39,7 +41,7 @@ const characterItem = (page: Page, name: string) =>
 
 test.describe('comic overview headings', () => {
 	test(
-		'four h2 cards in order, characters and setting are h3, style and source are a list',
+		'five h2 cards in order, characters and setting are h3, style and source are a list',
 		{ tag: ['@REQ-236-2', '@REQ-014'] },
 		async ({ page }) => {
 			const comic = await createComicWithoutImages(page);
@@ -49,10 +51,11 @@ test.describe('comic overview headings', () => {
 			await expect(h2s).toHaveText(CARD_HEADINGS());
 
 			const h3s = page.getByRole('heading', { level: 3 });
-			const expected = [...comic.characters.map(({ name }) => name)];
-			if (comic.setting) {
-				expected.push(m.setting());
-			}
+			// Comic settings (with Setting) comes before Characters (#473).
+			const expected = [
+				...(comic.setting ? [m.setting()] : []),
+				...comic.characters.map(({ name }) => name),
+			];
 			await expect(h3s).toHaveText(expected);
 			for (const { name } of comic.characters) {
 				expect(await owningCard(page.getByRole('heading', { name, level: 3, exact: true }))).toBe(
@@ -71,7 +74,7 @@ test.describe('comic overview headings', () => {
 		},
 	);
 
-	test('a created comic has the same four cards', { tag: '@REQ-236-2' }, async ({ page }) => {
+	test('a created comic has the same five cards', { tag: '@REQ-236-2' }, async ({ page }) => {
 		const comicId = await createComic(page);
 		await gotoHydrated(page, `/comic/${comicId}`);
 
@@ -135,11 +138,13 @@ test.describe('comic overview headings', () => {
 
 			// With one variant left it offers "Delete Cover", and without a cover "Add Cover".
 			await activate(page, button(m.removeLandscapeCover()));
+			await confirmDeletion(page);
 			await expectInCoverCard([m.deleteCover()]);
 			await activate(page, button(m.deleteCover()));
+			await confirmDeletion(page);
 			const add = page.getByRole('button', { name: m.addCover(), exact: true });
 			expect(await owningCard(add)).toBe(m.cover());
-			const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
+			const format = imageFormatGroup(page);
 			expect(await owningCard(format)).toBe(m.comicSettings());
 		},
 	);
@@ -153,7 +158,7 @@ test.describe('comic overview headings', () => {
 
 			await page.reload();
 			await expect.poll(() => selectedImageFormat(page)).toBe(IMAGE_FORMATS.portrait());
-			const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
+			const format = imageFormatGroup(page);
 			expect(await owningCard(format)).toBe(m.comicSettings());
 		},
 	);

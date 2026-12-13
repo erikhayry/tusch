@@ -173,13 +173,6 @@ When(
 	},
 );
 
-When('I choose {string}', async ({ page }, name: string) => {
-	expect([m.tryAgain(), m.closeDialog()]).toContain(name);
-	const button = page.getByRole('button', { name, exact: true });
-	await expect(button).toBeVisible();
-	await activate(page, button);
-});
-
 Then('the dialog says {string} and shows the error', async ({ page, ctx }, quoted: string) => {
 	const dialog = failedDialog(page, titleNamed(quoted));
 	await expect(dialog).toBeVisible();

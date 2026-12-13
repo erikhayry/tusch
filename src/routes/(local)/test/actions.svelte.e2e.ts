@@ -14,7 +14,7 @@ async function postAction(request: APIRequestContext, path: string, action: stri
 }
 
 const ROUTES = [
-	{ path: '/', exposed: ['client', 'byok'], hidden: ['create-comic', 'config'] },
+	{ path: '/', exposed: ['client', 'byok', 'config'], hidden: ['create-comic'] },
 	{ path: '/comic/create', exposed: ['create-comic'], hidden: ['client', 'create-panel'] },
 	{
 		path: `/comic/${COMIC_ID}`,

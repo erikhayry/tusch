@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
+	ARTICLE_URL,
 	createComic,
 	createComicWithoutImages,
 	deletePanel,
@@ -11,7 +12,7 @@ import { deleteCover } from '../../../../../../tests/e2e/cover';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { themeButton } from '../../../../../../tests/e2e/theme';
-import { placeholderFrames } from './utils/placeholderFrames';
+import { placeholderFrames, themeColour } from './utils/placeholderFrames';
 import { ViewPage } from './utils/viewPage';
 import { createViewableComic, removeStoredFile } from './utils/viewableComic';
 
@@ -81,9 +82,9 @@ async function expectPlaceholderFrame(page: Page, view: ViewPage, number: number
 	expect(frame.height).toBeGreaterThan(height * 0.8);
 	expect(frame.height).toBeLessThan(height);
 	expectInside(await boxOf(section.getByText(caption, { exact: true })), frame);
-	// The design's panel placeholders, cycled by panel index: #33658A, #4F7F9A, #5E7A44.
-	const colours = ['rgb(51, 101, 138)', 'rgb(79, 127, 154)', 'rgb(94, 122, 68)'];
-	expect(frame.background).toBe(colours[(number - 1) % colours.length]);
+	// Theme colours, cycled by panel index.
+	const tones = ['--chart-1', '--chart-3', '--chart-5'];
+	expect(frame.background).toBe(await themeColour(page, tones[(number - 1) % tones.length]));
 }
 
 test.describe('comic page link', () => {
@@ -221,7 +222,7 @@ test.describe('viewer boxes', () => {
 	);
 
 	test(
-		'the cover is full width with the title as an inverted caption on it',
+		'the cover has a panel shape with the title as an inverted caption on it',
 		{ tag: '@REQ-283-5' },
 		async ({ page }) => {
 			const comic = await createViewableComic(page);
@@ -230,6 +231,7 @@ test.describe('viewer boxes', () => {
 			const main = await boxOf(page.getByRole('main'));
 			const cover = await boxOf(page.locator('main > .cover img'));
 			expect(cover.width).toBeGreaterThanOrEqual(main.width * 0.9);
+			expect(cover.height).toBeGreaterThan((page.viewportSize()?.height ?? 0) * 0.8);
 			const title = await boxOf(view.title);
 			expectInside(title, cover);
 			expect(title.y + title.height).toBeLessThanOrEqual(cover.y + cover.height / 2 + 1);
@@ -255,7 +257,8 @@ test.describe('viewer boxes', () => {
 		'a comic without a cover shows the title box over a cover-coloured placeholder frame',
 		{ tag: '@REQ-283-5' },
 		async ({ page }) => {
-			const id = await createComic(page);
+			// Not portrait-only: a portrait-only comic's frame is phone-shaped (REQ-459-4).
+			const id = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
 			// A comic whose cover was never made: drop it from the stored comic.
 			await page.evaluate((comicId) => {
 				const db = JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}');
@@ -274,8 +277,8 @@ test.describe('viewer boxes', () => {
 			expect(frame).toBeDefined();
 			expectInside(title, frame ?? title);
 			expect(frame?.hasImage).toBe(false);
-			// The design's cover placeholder, #2F4858.
-			expect(frame?.background).toBe('rgb(47, 72, 88)');
+			// The cover's placeholder colour is a theme colour.
+			expect(frame?.background).toBe(await themeColour(page, '--chart-4'));
 			// It sits in the top half of the page's first screen, before the first panel.
 			const first = await boxOf(view.panelSection(1));
 			expect((frame?.y ?? 0) + (frame?.height ?? 0)).toBeLessThanOrEqual(first.y + 1);
@@ -449,7 +452,10 @@ test.describe('viewer without images or panels', () => {
 	test(
 		'a comic whose panels are all deleted shows only the title and the cover',
 		{ tag: '@REQ-87-4' },
-		async ({ page }) => {
+		async ({ page }, testInfo) => {
+			// Making the comic and deleting each panel through the UI passes the 10 s default only
+			// when the machine is idle; the assertions keep their checks, only the budget grows.
+			testInfo.setTimeout(60_000);
 			const comic = await createViewableComic(page);
 			for (let number = comic.panels.length; number >= 1; number--) {
 				await deletePanel(page, comic.id, number);

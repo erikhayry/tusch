@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright';
+import { analyzeSettled } from '../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { storedComics } from '../../../../../tests/e2e/storage';
@@ -50,7 +50,7 @@ test.describe('comic title', () => {
 			).toBeVisible();
 			await expect(page).toHaveTitle(`${m.untitledComic()} · Tusch`);
 
-			const { violations } = await new AxeBuilder({ page }).analyze();
+			const { violations } = await analyzeSettled(page);
 			expect(violations.map(({ id }) => id)).not.toContain('empty-heading');
 		},
 	);

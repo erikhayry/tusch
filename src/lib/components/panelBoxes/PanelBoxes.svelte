@@ -1,102 +1,47 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { BOX_LOOKS } from './boxLooks.ts';
+	import { boxLookClasses } from './boxLookClasses.ts';
 	import type { PanelBoxesProps } from './panelBoxesTypes.ts';
 
-	let { captions, dialogue, overlay }: PanelBoxesProps = $props();
+	let { captions, dialogue, overlay, comicStyle }: PanelBoxesProps = $props();
+	const looks = $derived(BOX_LOOKS[comicStyle]);
+
+	const LIST = 'm-0 flex max-w-full list-none flex-col items-start gap-2 p-0';
 </script>
 
 <!--
 	Overlay: the grid's top row holds captions (top-left), its bottom row the speech
 	(bottom). Each column is half the picture, so a caption box can't cross the middle.
 -->
-<div class="boxes" class:overlay>
+<div
+	class={overlay
+		? 'absolute inset-0 grid grid-cols-2 grid-rows-2'
+		: 'mt-2 flex flex-col items-start gap-2'}
+>
 	{#if captions.length > 0}
-		<ul class="captions">
+		<ul class={[LIST, overlay && 'col-start-1 row-start-1 m-2 self-start justify-self-start']}>
 			{#each captions as caption, index (index)}
-				<li class="box">{caption}</li>
+				<li>
+					<Card.Root class={boxLookClasses(looks.caption)}>{caption}</Card.Root>
+				</li>
 			{/each}
 		</ul>
 	{/if}
 	{#if dialogue.length > 0}
-		<ul class="speech">
+		<ul class={[LIST, overlay && 'col-span-2 row-start-2 m-2 self-end justify-self-start']}>
 			{#each dialogue as line, index (index)}
-				<li class="box">
-					{#if line.speaker}
-						<strong>{line.speaker}</strong>
-					{/if}
-					{line.text}
+				<li>
+					<Card.Root class={boxLookClasses(looks.speech)}>
+						<p class="m-0">
+							{#if line.speaker}
+								<strong class="text-xs not-italic uppercase">{line.speaker}</strong>
+							{/if}
+							{line.text}
+						</p>
+					</Card.Root>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 </div>
-
-<style>
-	.boxes {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--space-2);
-		margin-block-start: var(--space-2);
-	}
-
-	.overlay {
-		position: absolute;
-		inset: 0;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-		grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-		margin: 0;
-	}
-
-	ul {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: var(--space-2);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		max-inline-size: 100%;
-	}
-
-	.overlay .captions {
-		grid-area: 1 / 1;
-		align-self: start;
-		justify-self: start;
-		margin: var(--space-2);
-	}
-
-	/* Captions are cream boxes; speech is a white bubble with the speaker's name small and capitalised. */
-	.captions .box {
-		background: var(--color-caption);
-		color: var(--color-caption-text);
-	}
-
-	.speech .box {
-		font-style: italic;
-		background: var(--color-bubble);
-		color: var(--color-bubble-text);
-		border-radius: var(--radius-bubble);
-	}
-
-	.speech strong {
-		font-size: var(--font-size-small);
-		font-style: normal;
-		text-transform: uppercase;
-	}
-
-	.overlay .speech {
-		grid-area: 2 / 1 / 3 / -1;
-		align-self: end;
-		justify-self: start;
-		margin: var(--space-2);
-	}
-
-	.box {
-		max-inline-size: 100%;
-		padding: var(--space-2);
-		border: var(--border-width-thick) solid var(--color-reader-border);
-		font-size: var(--font-size-small);
-		overflow-wrap: anywhere;
-	}
-</style>

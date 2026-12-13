@@ -1,9 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
+import { analyzeSettled } from '../../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { storedComic } from '../../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
-import { activate } from '../../../../../../../tests/e2e/keyboard';
+import { addPanelThroughPopup } from '../../../../../../../tests/e2e/addPanel';
 
 /** A user-made comic with an untitled panel added before the first one. */
 export class UntitledPanelPage {
@@ -30,7 +30,7 @@ export class UntitledPanelPage {
 
 	/** The mock's "add panel" response has an empty editorialTitle, as a real comic can. */
 	async addUntitledPanelBeforeFirst() {
-		await activate(this.page, this.addPanelBeforeFirstButton);
+		await addPanelThroughPopup(this.page, this.addPanelBeforeFirstButton);
 		await expect(this.page.getByRole('progressbar')).toBeHidden();
 		await expect
 			.poll(async () =>
@@ -44,7 +44,7 @@ export class UntitledPanelPage {
 	}
 
 	async expectNoAxeViolations() {
-		const { violations } = await new AxeBuilder({ page: this.page }).analyze();
+		const { violations } = await analyzeSettled(this.page);
 		expect(
 			violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target.join(' ')) })),
 		).toEqual([]);

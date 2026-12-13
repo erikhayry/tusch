@@ -8,7 +8,7 @@ const MAX_IMAGE_BYTES = 100 * 1024;
 
 test(
 	'a created comic gets small mock cover and panel images and still gets character crops',
-	{ tag: ['@REQ-005', '@REQ-006', '@REQ-018'] },
+	{ tag: ['@REQ-006', '@REQ-018'] },
 	async ({ page }) => {
 		// "Portrait and landscape", so the cover has both variants (REQ-416-2).
 		await createComic(page, 'https://example.com/a', { imageFormat: 'both' });

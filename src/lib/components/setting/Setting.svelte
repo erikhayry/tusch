@@ -7,6 +7,7 @@
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
 
+	import { SEASON_LABELS, TIME_OF_DAY_LABELS } from './settingLabels';
 	import type { SettingProps } from './settingTypes';
 
 	let props: SettingProps = $props();
@@ -26,14 +27,14 @@
 		<Heading id="seasons">{m.seasons()}</Heading>
 		<ul aria-labelledby="seasons">
 			{#each props.setting.seasons as season, index (index)}
-				<li>{season}</li>
+				<li>{SEASON_LABELS[season]()}</li>
 			{/each}
 		</ul>
 
 		<Heading id="time-of-day">{m.timeOfDay()}</Heading>
 		<ul aria-labelledby="time-of-day">
 			{#each props.setting.timeOfDays as timeOfDay, index (index)}
-				<li>{timeOfDay}</li>
+				<li>{TIME_OF_DAY_LABELS[timeOfDay]()}</li>
 			{/each}
 		</ul>
 

@@ -4,6 +4,7 @@ import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { KEY_COPY } from '../../../../tests/e2e/keyCopy';
 import { activate, typeInto } from '../../../../tests/e2e/keyboard';
 import { LANDING_COPY } from '../../../../tests/e2e/landingCopy';
+import { confirmDeletion } from '../../../../tests/e2e/confirm';
 
 export class LandingPage {
 	readonly page: Page;
@@ -32,6 +33,11 @@ export class LandingPage {
 			page.getByRole('button', {
 				name: m.deleteComic({ title }),
 			});
+	}
+
+	/** The native file input behind "Import comic" (REQ-493); tests choose the file without a dialog. */
+	get importInput(): Locator {
+		return this.page.locator('main input[type="file"]');
 	}
 
 	/** The welcome section (REQ-234-1), found by its heading since it has no other hook. */
@@ -74,6 +80,7 @@ export class LandingPage {
 
 		for (let remaining = await deleteButtons.count(); remaining > 0; remaining--) {
 			await activate(this.page, deleteButtons.first());
+			await confirmDeletion(this.page);
 			await expect(deleteButtons).toHaveCount(remaining - 1);
 		}
 	}

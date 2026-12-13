@@ -14,85 +14,6 @@ area at a time. Owned by the tech lead.
 - Requirements that no longer apply are deleted (git history keeps them).
 - `pnpm run check:requirements` (also in CI) checks ids, tags and gaps.
 
-## Creating a comic
-
-### REQ-005 A comic can be created from a source URL or a story
-
-- Status: active
-- Statement: on `/comic/create`, submitting a style, a panel count and a valid URL, a story, or both generates a comic (title, characters, panels) and opens its page. When both are given, the story is extra context on top of the URL.
-- Why: the core feature.
-- Proven by: tagged tests
-
-### REQ-007 Invalid input is rejected with a visible message
-
-- Status: active
-- Statement: submitting with neither a URL nor a story, an invalid URL, or a story shorter than 20 or longer than 10,000 characters shows an error and creates nothing; the error clears on the next valid submission.
-- Why: users must know why nothing happened.
-- Proven by: tagged tests
-
-### REQ-289-1 A new comic has the number of panels the user chose
-
-- Status: active
-- Statement: the create form has a required "Number of panels" field after the story and before the comic style choice, prefilled with 5 and hinted "1–30"; the create-comic prompt asks the AI for exactly that many panels, so the created comic lists that many panels.
-- Why: users want to choose how long a new comic is instead of getting 5–10 panels the AI picks.
-- Proven by: tagged tests
-
-### REQ-289-2 An invalid panel count is rejected with a visible message
-
-- Status: active
-- Statement: a panel count that isn't a whole number from 1 to 30 (0, 31, 2.5, empty) is rejected by the server with a message in the error region and no comic is created; the error clears on the next valid submission (as REQ-007).
-- Why: users must know why nothing happened.
-- Proven by: tagged tests
-
-### REQ-105-1 A comic keeps and shows the story it was created from
-
-- Status: active
-- Statement: a comic created with a story stores the story locally with the comic (it survives a reload), and the comic page shows it in the source section. The source link is shown only when the comic has a URL.
-- Why: the story is the comic's source when there is no article, and users want to see what a comic was based on.
-- Proven by: tagged tests
-
-### REQ-008 Creating a comic never discards existing comics
-
-- Status: active
-- Statement: creating a comic, including from a freshly loaded `/comic/create`, keeps every previously stored comic.
-- Why: regression guard for a data-loss bug (fixed in d72a36b).
-- Proven by: tagged tests
-
-### REQ-009 AI provider failures show readable messages
-
-- Status: active
-- Statement: auth, rate-limit and unexpected provider failures show the provider's message in the error region, never raw JSON or "Internal Error", and leave the user where they were.
-- Why: provider problems are common and must be actionable.
-- Proven by: tagged tests
-
-### REQ-185-1 An image request that returns no image is retried once
-
-- Status: active
-- Statement: when the AI response to a panel image or cover image request contains no image, the server retries the request once by itself; the user only sees an error if the second response has no image either.
-- Why: the model sometimes answers without calling the image tool, and a second try usually works (#185).
-- Proven by: tagged tests
-
-### REQ-185-2 An unusable AI response shows a friendly message with details
-
-- Status: active
-- Statement: when the AI returns a response the app can't use (no image, or comic or panel text that doesn't match the schema), the error region (for create comic, cover and panel image: the progress dialog, REQ-447-6) shows a translated, user-friendly message and a native `<details>` "Show details" disclosure, collapsed by default, with the technical message. The user stays where they were and nothing is saved; submitting again clears the error.
-- Why: the raw schema issue list breaks REQ-009 and means nothing to the user (#185).
-- Proven by: tagged tests
-
-### REQ-185-3 Unexpected provider failures are reported to Sentry without private data
-
-- Status: active
-- Statement: invalid AI responses and other unexpected provider failures (the 502 path) are reported to Sentry from the server with only the error message and kind, never prompts, AI output or the API key; expected failures (auth, permission, rate limit, invalid input) are not reported.
-- Why: the failures were invisible in Sentry, and reports must respect REQ-029 and `src/lib/sentry-options.ts` (#185).
-- Proven by: tagged tests
-
-### REQ-373-1 A created comic with no panels is rejected
-
-- Status: active
-- Statement: when the AI's create-comic response has no panels, creating the comic fails with `invalid_ai_response` (502) before the cover is generated: the form shows the REQ-185-2 message, the user stays on `/comic/create` and no comic is created; `POST /api/generate/comic` returns the same JSON failure. A stored comic may still have 0 panels (the user deleted them).
-- Why: a pasted URL the model couldn't read produced a comic with 0 panels (#373).
-- Proven by: tagged tests
-
 ## Comic page
 
 ### REQ-010 The comic page shows the comic and its panels
@@ -119,7 +40,7 @@ area at a time. Owned by the tech lead.
 ### REQ-236-2 The comic page's headings have no skipped level
 
 - Status: active
-- Statement: on `/comic/<id>` the sections below the title are four cards with an `<h2>` each, in this order: "Panels", "Characters", "Cover", "Comic settings"; a comic without characters has no "Characters" card, so three. Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
+- Statement: on `/comic/<id>` the sections below the title are five cards with an `<h2>` each, in this order: "Cover", "Comic settings", "Panels", "Pages", "Characters"; a comic without characters has no "Characters" card, so four, and a comic without panels has no "Pages" card (REQ-496). Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
 - Why: skipped levels break heading navigation; one `<h2>` per card gives screen-reader users the page's four areas (#297).
 - Proven by: tagged tests
 
@@ -147,7 +68,7 @@ area at a time. Owned by the tech lead.
 ### REQ-297-3 A character shows how many panels it appears in
 
 - Status: active
-- Statement: each character on `/comic/<id>` shows "Appears in 1 panel" or "Appears in N panels", N being the number of panels listed for it (REQ-014).
+- Statement: each character on `/comic/<id>` shows "Appears in 1 panel" or "Appears in N panels", N being the number of panel thumbnails on its card (REQ-014).
 - Why: the character cards say how central a character is (#297).
 - Proven by: tagged tests
 
@@ -231,7 +152,7 @@ area at a time. Owned by the tech lead.
 ### REQ-283-5 Viewer cover is full width with the title as an inverted caption on it
 
 - Status: active
-- Statement: on the viewer, the cover is as wide as the content area, with space below it before the first panel. The comic's title is the page's `<h1>`, shown as a box over the top-left of the cover with the caption box's colours swapped (light text on a dark box in the light scheme). A comic without a cover shows a cover-coloured placeholder frame, sized like a cover image, with the same box over it.
+- Statement: on the viewer, the cover takes the shape of a panel (REQ-283-4, REQ-417), with space below it before the first panel. The comic's title is the page's `<h1>`, shown as a box over the top-left of the cover with the caption box's colours swapped (light text on a dark box in the light scheme). A comic without a cover shows a cover-coloured placeholder frame, shaped like a panel's frame, with the same box over it.
 - Why: the cover works as the opening panel of the comic (#283).
 - Proven by: tagged tests
 
@@ -259,21 +180,21 @@ area at a time. Owned by the tech lead.
 ### REQ-014 Characters show the panels they appear in
 
 - Status: active
-- Statement: the comic page lists characters with the panels they appear in. For a panel whose image has a position for the character but no stored crop of the character yet, it can preview a crop of that character from the panel image.
+- Statement: the comic page shows each character with a thumbnail for each panel it appears in. For a panel whose image has a position for the character but no stored crop of the character yet, it can preview a crop of that character from the panel image.
 - Why: character consistency across panels.
 - Proven by: tagged tests
 
 ### REQ-101-1 The comic page shows each character's stored images
 
 - Status: active
-- Statement: on the comic page, each character's section shows the head crop of each stored character image, one per panel that still exists, in panel order (the most recent one if a panel image was generated more than once). Each crop's alt text names the character and the panel ("<name> in panel <n>: <editorial title>"). Activating a head crop shows that image's full-body crop. A character with no stored images shows "No images yet".
+- Statement: on the comic page, each character's card shows the head crop of each stored character image, one per panel that still exists, in panel order (the most recent one if a panel image was generated more than once). Each crop's alt text names the character and the panel ("<name> in panel <n>: <editorial title>"). Each head crop is a small same-size thumbnail with its panel number under it; activating it opens a dialog with the panel image (the crop marked), that image's full-body crop and a link to the panel (#472). A character with no stored images shows "No images yet".
 - Why: to check that a character looks the same across panels, all of a character's images must be visible in one place.
 - Proven by: tagged tests
 
 ### REQ-219-1 A character crop can be fixed with AI
 
 - Status: active
-- Statement: on the comic page, every head crop in a character's gallery whose panel has an image offers a "Fix crop" button inside its expanded `<details>`. Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The gallery still shows one crop for the panel, and the panel page shows the fixed head next to that character's dialogue.
+- Statement: on the comic page, every head crop thumbnail in a character's card whose panel has an image offers a "Fix crop" button in the dialog the head crop opens (#472). Activating it asks the AI for new head and full-body boxes for that character in the panel's current image, and replaces both stored crops of that character image. The card still shows one thumbnail for the panel, and the panel page shows the fixed head next to that character's dialogue.
 - Why: a crop is sometimes off (for example only part of the face), and the user shouldn't have to regenerate the panel image to correct it.
 - Proven by: tagged tests
 
@@ -317,7 +238,7 @@ area at a time. Owned by the tech lead.
 ### REQ-100-1 A panel image form offers character references from other panels
 
 - Status: active
-- Statement: on a panel's image form (generate or replace), for each character in that panel's dialogue that has a stored crop from a different panel, the user can choose one of those panels as the character's reference, or none (the default); characters without such a crop aren't listed, and if no character qualifies the picker isn't shown.
+- Statement: on a panel's image form (generate or replace), for each character in that panel's dialogue or in its current image (one with a crop in that image) that has a stored crop from a different panel, the user can choose one of those panels as the character's reference, or none (the default); characters without such a crop aren't listed, and if no character qualifies the picker isn't shown.
 - Why: characters stay consistent across panels (same clothes, hair colour, face).
 - Proven by: tagged tests
 
@@ -513,7 +434,7 @@ area at a time. Owned by the tech lead.
 ### REQ-298-2 The panel page links to the previous and next panel
 
 - Status: active
-- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (glyphs are decorative and hidden from assistive tech). From 48em they are ‹ › links at the two ends of the panel list; below 48em they read "← Prev" / "Next →" and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
+- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (their icons are decorative and hidden from assistive tech). From 48em they are chevron icon links at the two ends of the panel list; below 48em they read "Prev" / "Next" beside an arrow icon and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
 - Why: stepping through panels should not need the panel list (#298).
 - Proven by: tagged tests
 
@@ -601,7 +522,7 @@ area at a time. Owned by the tech lead.
 ### REQ-234-3 A key can be saved from the welcome section
 
 - Status: active
-- Statement: saving an accepted key in the welcome section replaces the form with "Key saved. You can now create a comic." and a "Create new comic" link; a rejected key shows the invalid-key message and keeps the form.
+- Statement: saving an accepted key in the welcome section replaces the form with "Key saved. You can now create a comic." and a "Create new comic" link; a rejected key shows the invalid-key message and keeps the form. If no models are saved yet, the models dialog opens; when it is closed, focus is on the status (#480).
 - Why: the user can go straight from the first visit to creating a comic (#234).
 - Proven by: tagged tests
 
@@ -682,7 +603,7 @@ area at a time. Owned by the tech lead.
 ### REQ-033 Routes accept only the actions their forms use
 
 - Status: active
-- Statement: each page accepts POSTs only to the form actions its own forms use (the start page: delete and the key form); any other action name returns 404.
+- Statement: each page accepts POSTs only to the form actions its own forms use (the start page: delete, the key form and the models dialog that follows a key save, #480); any other action name returns 404.
 - Why: limits what a crafted request can trigger (e.g. no AI generation from the settings page).
 - Proven by: tagged tests
 
@@ -762,10 +683,10 @@ area at a time. Owned by the tech lead.
 - Why: the main places are one activation away from every view, and the current place is announced (#294).
 - Proven by: tagged tests
 
-### REQ-294-3 The header switches language on wide screens
+### REQ-294-3 The header switches language at every width
 
 - Status: active
-- Statement: at 48em and wider the header has a language navigation landmark with EN and SV links (accessible names "English" and "Swedish"). Activating one shows the same page in that language, and the link for the current language has `aria-current="true"`.
+- Statement: at every width the header has a language menu (shadcn-svelte `Dropdown Menu`, #453): a button showing the current language's abbreviation (EN or SV), named "Language", that opens radio choices "EN English" and "SV Swedish" with the current one checked. Choosing one shows the same page in that language.
 - Why: the language was reachable only by editing the URL (#294).
 - Proven by: tagged tests
 
@@ -776,11 +697,11 @@ area at a time. Owned by the tech lead.
 - Why: a third-party font host sees every visitor's IP address, adds a render-blocking request and fails offline in a local-first app (#294).
 - Proven by: tagged tests
 
-### REQ-294-6 Form fields are at least 16 px on narrow screens
+### REQ-294-6 Text fields are at least 16 px on narrow screens
 
 - Status: active
-- Statement: at a viewport 320 CSS px wide, every text input, textarea and select on the create and settings views has a computed font size of at least 16 CSS px.
-- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294).
+- Statement: at a viewport 320 CSS px wide, every text input and textarea on the create and settings views has a computed font size of at least 16 CSS px.
+- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294). Selects are shadcn-svelte's `NativeSelect`, which uses 14 px text, so they are no longer covered (#451).
 - Proven by: tagged tests
 
 ## Performance
@@ -792,31 +713,10 @@ area at a time. Owned by the tech lead.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
 - Proven by: tagged tests
 
-### REQ-296-1 The create page links back to the comics
-
-- Status: active
-- Statement: the create page has a "Back to comics" link to `/` between the header and the `<h1>`, at every width.
-- Why: users who opened the form by mistake need a way out that is visible on the page.
-- Proven by: tagged tests
-
-### REQ-296-2 The create form ends with a key note, Settings and Cancel links and a submit button
-
-- Status: active
-- Statement: the create form ends with a "Needs an OpenAI key" note with a "Settings" link to `/settings`, a "Cancel" link to `/` (creating no comic) and a "Create comic" submit button; below 48em the Cancel/Create row is sticky at the bottom of the viewport, so the button is visible without scrolling at 390 px.
-- Why: the form's exits and the key requirement are visible where users finish the form, and on a phone the submit stays in reach.
-- Proven by: tagged tests
-
-### REQ-296-3 The URL and story fields have their own helper text
-
-- Status: active
-- Statement: the URL and story fields each have their own helper text as their accessible description, and both labels say "(optional)".
-- Why: each field explains itself, and users see that neither is required on its own.
-- Proven by: tagged tests
-
 ### REQ-299-1 The viewer has its own sticky header
 
 - Status: active
-- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are 44 px icon links named by `aria-label`, with the icons hidden from assistive technology.
+- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are shadcn-svelte icon buttons, at least 36 px (above the 24 px WCAG 2.2 AA target; #457), named by `aria-label`, with the icons hidden from assistive technology.
 - Why: the reader is a stage of its own; the way out and the download stay in reach on a long comic (#299).
 - Proven by: tagged tests
 
@@ -879,29 +779,8 @@ area at a time. Owned by the tech lead.
 ### REQ-301-6 Reduced motion slows the spinner and stills the bar
 
 - Status: active
-- Statement: with `prefers-reduced-motion: reduce` the dialog's spinner turns once per 2.4 s and the progress bar has no animation.
+- Statement: the dialog's spinner turns once a second, and once per 2.4 s with `prefers-reduced-motion: reduce`; the progress bar is indeterminate and has no animation (shadcn-svelte `Spinner` and `Progress`, #452).
 - Why: motion-sensitive users get a calmer indicator that still shows work is running (#301).
-- Proven by: tagged tests
-
-### REQ-306-1 The comic style is a radio group of cards
-
-- Status: active
-- Statement: on `/comic/create` the comic style is a required radio group (`<fieldset>` with legend "Comic style") of eleven cards, Anime, Classic Marvel, Franco-Belgian, Manga, Noir, Newspaper strip, Watercolour storybook, Webtoon, Pop art, Ukiyo-e and Custom in that order, each with its name and a one-line description; Anime is checked by default and the checked card has a visibly thicker dark border. Arrow keys move the choice and Tab leaves the group in one stop.
-- Why: the styles are compared side by side, with native radio semantics and keyboard behaviour (#306).
-- Proven by: tagged tests
-
-### REQ-306-2 The style cards form a full-width grid
-
-- Status: active
-- Statement: the style cards are a grid of three per row at every width, filling the form's width with a gap between them; the eleven cards make rows of 3, 3, 3 and 2, each row filling the form's width from its first column; the checked style is sent as `style` and the created comic has that style.
-- Why: more styles are coming, so the cards wrap instead of changing layout (#306).
-- Proven by: tagged tests
-
-### REQ-307-1 The story field shows a live character counter
-
-- Status: active
-- Statement: the story field on `/comic/create` shows a counter "<n> of 10,000" (sv-se "<n> av 10 000", numbers grouped by locale) to the right of its label, starting at 0. It follows what is typed or pasted, is linked to the field with `aria-describedby` after the helper text, and is not a live region (neither it nor an ancestor has `role="status"` or `aria-live`; the label's accessible name doesn't include the count). Above 10,000 it uses the danger colour, and submitting is still rejected (REQ-007).
-- Why: users see the story limit before they submit (#307).
 - Proven by: tagged tests
 
 ### REQ-323-1 The panel page has a breadcrumb
@@ -914,7 +793,7 @@ area at a time. Owned by the tech lead.
 ### REQ-323-2 Add-panel buttons are "+" buttons in the panel list
 
 - Status: active
-- Statement: the add-panel buttons show only "+" (hidden from assistive tech) and are named, and titled, "Add panel before panel 1" or "Add panel after panel <number>"; there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
+- Statement: the add-panel buttons show only a plus icon (hidden from assistive tech) and are named "Add panel before panel 1" or "Add panel after panel <number>", which a Tooltip shows on hover and focus (shadcn-svelte, #455); there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
 - Why: the list stays compact while every insertion point stays reachable and named (#323).
 - Proven by: tagged tests
 
@@ -939,17 +818,17 @@ area at a time. Owned by the tech lead.
 - Why: users can remove a panel where they are editing it (#323).
 - Proven by: tagged tests
 
-### REQ-323-6 Controls on the panel page are at least 44 px tall
+### REQ-323-6 Controls on the panel page are at least 24 px tall
 
 - Status: active
-- Statement: on the panel page every visible button and link is at least 44 CSS px tall at 1280 px and 320 px, and dialogue avatars are 28 CSS px (24 below 48em).
-- Why: touch targets are easy to hit, and the dialogue stays dense (#323).
+- Statement: on the panel page every visible button and link is at least 24 CSS px tall at 1280 px and 320 px (WCAG 2.2 target size, AA), and dialogue avatars are 28 CSS px (24 below 48em).
+- Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
 - Proven by: tagged tests
 
-### REQ-89-1 Printing uses A4 portrait pages with one panel per page
+### REQ-89-1 Printing uses A4 portrait pages with the comic's pages
 
 - Status: active
-- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each panel on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. No cover or panel is split across pages.
+- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each page of the comic on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. In the printed viewer a page holds the panels its layout says (REQ-496-7); the printed downloaded file keeps one panel per page until #525. No cover or page is split across pages.
 - Why: readers can print a comic on paper so it looks like a printed comic (#89).
 - Proven by: tagged tests
 
@@ -977,7 +856,7 @@ area at a time. Owned by the tech lead.
 ### REQ-311-1 The nested comic views show a breadcrumb in the header
 
 - Status: active
-- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics / <title>", the panel page "Comics / <title> / Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold plain text, not a link, with `aria-current="page"`. The "/" separators are `aria-hidden`.
+- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics › <title>", the panel page "Comics › <title> › Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold text with `aria-current="page"` and no href (shadcn-svelte's `BreadcrumbPage`, a disabled link, #453). The chevron separators are `aria-hidden`.
 - Why: users see where they are and can go up a level (#311).
 - Proven by: tagged tests
 
@@ -1030,34 +909,6 @@ area at a time. Owned by the tech lead.
 - Why: a deploy must not leave stale files or unbounded storage behind (#93).
 - Proven by: tagged tests
 
-### REQ-97-1 Custom style shows a described text area with a counter
-
-- Status: active
-- Statement: when the Custom style card is checked on `/comic/create`, a required text area "Describe your style" appears below the style cards with a live counter "<n> of 500" that works like the story's (REQ-307-1). It is hidden, and its text is not sent, while a preset style is checked; switching back to a preset creates a comic with that style and no description.
-- Why: users can describe their own style in words (#97).
-- Proven by: tagged tests
-
-### REQ-97-2 A custom style description must be 10 to 500 characters
-
-- Status: active
-- Statement: submitting with Custom checked and a description that is empty, shorter than 10 or longer than 500 characters (after trimming) shows a field error on the text area ("Describe your style in at least 10 characters" or "Keep the description to 500 characters or fewer") and sends no generation request.
-- Why: a useful, bounded description reaches the prompt (#97).
-- Proven by: tagged tests
-
-### REQ-97-3 A custom style replaces the preset rules in every generation
-
-- Status: active
-- Statement: a comic created with Custom stores the description (`style: 'custom'`, `customStyle`), and the description replaces the preset style rules in the prompt of every generation for that comic: create comic, cover, panel images and insert panel, including images made later. Global instructions (REQ-051) still follow it.
-- Why: every image of the comic follows the user's own style (#97).
-- Proven by: tagged tests
-
-### REQ-97-4 A custom style is shown as Custom with its description
-
-- Status: active
-- Statement: a comic with a custom style shows "Custom" as its style on its library card (REQ-295-1) and in "Comic settings" on its page, where the description is shown under it. It can't be edited there.
-- Why: users see which style a comic has (#97).
-- Proven by: tagged tests
-
 ### REQ-90-1 The comic page exports the comic data as one .json file
 
 - Status: active
@@ -1078,33 +929,6 @@ area at a time. Owned by the tech lead.
 - Statement: an image whose file is no longer stored (REQ-036) is left out of the exported comic: that variant, or the whole image if no variant is left. A character image with a missing head or full crop is dropped; a missing `previous` drops only `previous`. The file still passes `ComicSchema` and the export succeeds.
 - Why: a cleared OPFS must not block exporting the rest of the comic (#90).
 - Proven by: tagged tests
-
-### REQ-201-1 An invalid field is marked and explained next to it
-
-- Status: active
-- Statement: when a server-backed form rejects a field (a story under 20 characters on create comic, an empty API key on Settings), the field gets `aria-invalid="true"` and its accessible description includes a translated message about that field, not the schema library's default English text.
-- Why: users, screen reader users in particular, must be told which field is wrong and why (WCAG 3.3.1, 3.3.3) (#201).
-- Proven by: tagged tests
-
-### REQ-201-2 The generic invalid-input message is translated
-
-- Status: active
-- Statement: the message shown in the error region when submitted values are invalid is in the user's language; in Swedish it is never the English "Submitted values are invalid".
-- Why: Swedish users saw English (#201).
-- Proven by: tagged tests
-
-### REQ-201-3 A corrected field is no longer marked invalid
-
-- Status: active
-- Statement: once the user submits valid input, the field no longer has `aria-invalid="true"` and the field message is gone.
-- Why: a stale error would tell the user something that is no longer true (#201).
-- Proven by: tagged tests
-
-### REQ-328-1 The style cards show no radio circle
-
-- Status: active
-- Statement: on `/comic/create` at every width the style cards show no radio circle: each style radio is visually hidden (rendered no larger than 1 px by 1 px) but stays a native, focusable radio with its style name as accessible name, and the style name starts at the card's left content edge with nothing drawn before it.
-- Why: the thicker border of the checked card (REQ-306-1) already shows the choice, and the circle takes room in the narrow three-column grid (#328).
 
 ### REQ-330-1 The wide container is 1900 px and shares its edges with the header
 
@@ -1162,10 +986,10 @@ area at a time. Owned by the tech lead.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
 - Proven by: tagged tests
 
-### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" button
+### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" switch
 
 - Status: active
-- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" button if the browser supports notifications and permission is undecided. Activating it asks for permission and the button disappears once it is granted. The page never asks for permission on load, and the button doesn't take focus from the dialog (REQ-301-2).
+- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" switch if the browser supports notifications and permission is undecided. Turning it on asks for permission; once it is granted the switch stays on and disabled, since only the browser can take the permission back (shadcn-svelte `Switch`, #452). The page never asks for permission on load, and the switch doesn't take focus from the dialog (REQ-301-2).
 - Why: generations take up to 1-2 minutes and users switch tabs; asking only on request keeps the prompt out of the way (#92).
 - Proven by: tagged tests
 
@@ -1186,7 +1010,7 @@ area at a time. Owned by the tech lead.
 ### REQ-92-4 Denied or missing notifications change nothing else
 
 - Status: active
-- Statement: if notification permission is denied, the button is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the button nor the note shows.
+- Statement: if notification permission is denied, the switch is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the switch nor the note shows.
 - Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
 - Proven by: tagged tests
 
@@ -1204,72 +1028,9 @@ area at a time. Owned by the tech lead.
 - Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
 - Proven by: tagged tests
 
-### REQ-375-1 Creating a comic opens a progress dialog
-
-- Status: active
-- Statement: submitting the create comic form opens a modal dialog named "Creating comic…" with an `mm:ss` timer counting up from 0:00, a progress bar named "Creating comic", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds (the comic opens); when it fails it shows the error (REQ-447-1).
-- Why: creating a comic takes as long as a panel image; the user needs to see progress and a way out (#375).
-- Proven by: tagged tests
-
-### REQ-375-2 The create comic dialog holds focus and is announced once
-
-- Status: active
-- Statement: while the dialog is open the page behind it can't be focused, Tab stays inside and Escape does nothing while it generates (once an error shows it closes the dialog, REQ-447-4); when it closes, focus returns to the create button. A screen reader hears "Creating comic. This can take a couple of minutes." once; the timer is not inside a live region. Reduced motion behaves as REQ-301-6.
-- Why: same as REQ-301-2 and REQ-301-5 for create comic (#375).
-- Proven by: tagged tests
-
-### REQ-375-3 Cancel generation aborts creating a comic
-
-- Status: active
-- Statement: "Cancel generation" aborts the request in the browser and closes the dialog: no comic is created, the form keeps what was typed and no error is shown.
-- Why: the user can back out of a long wait without losing their input (#375).
-- Proven by: tagged tests
-
-### REQ-372-1 The create form has an Instructions field with a counter
-
-- Status: active
-- Statement: `/comic/create` always shows an optional text area "Instructions", after the story and before "Number of panels", with a live counter "<n> of 500" that works like the story's (REQ-307-1).
-- Why: users shape the comic with a short instruction when they create it (#372).
-- Proven by: tagged tests
-
-### REQ-372-2 Instructions must be 500 characters or fewer
-
-- Status: active
-- Statement: submitting instructions longer than 500 characters (after trimming) shows a field error on the text area ("Shorten the instructions to 500 characters or fewer.") and sends no generation request; empty or whitespace-only instructions create a comic with no instructions.
-- Why: a bounded instruction reaches the prompt (#372).
-- Proven by: tagged tests
-
-### REQ-372-3 A comic's instructions reach every generation for it
-
-- Status: active
-- Statement: a comic's instructions are stored with the comic and added to the prompt of every generation for it (create comic, cover, panel images and insert panel, including later ones), after global instructions (REQ-051) and before any per-request instruction. A comic without instructions gets unchanged prompts.
-- Why: every result of the comic follows what the user asked for at creation (#372).
-- Proven by: tagged tests
-
-### REQ-372-4 Instructions are shown read-only in Comic settings
-
-- Status: active
-- Statement: a comic with instructions shows them read-only under an "Instructions" term in "Comic settings" on `/comic/<id>`; a comic without instructions shows no such term.
-- Why: users see what they asked for (#372).
-- Proven by: tagged tests
-
 ### REQ-374-1 A comic with no panels can get its first panel from the comic page
 
 - Status: active
-- Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
+- Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button opens the add-panel popup (REQ-445-7), and adding from it generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
 - Why: a comic whose panels were all deleted had no way to get one, since the add-panel buttons live on the panel page (#374).
-- Proven by: tagged tests
-
-### REQ-344-1 Each preset style card shows its swatch
-
-- Status: active
-- Statement: on `/comic/create` each preset style card shows its swatch `static/styles/<style-id>.webp` above its name and description at every width, as a decorative `<img alt="">` with `width`/`height` and `loading="lazy"`, filling the card's full width (edge to edge, top corners following the card radius) at a 4:3 ratio with `object-fit: cover`, centred; the same image in light and dark. The swatch adds nothing to the radio's accessible name.
-- Why: users see what a style looks like before they choose it (#344).
-- Proven by: tagged tests
-
-### REQ-344-2 The Custom card shows a neutral frame instead of a swatch
-
-- Status: active
-- Statement: the Custom style card shows a neutral 4:3 frame in the swatch's place (surface-coloured, bordered in the card's border colour, no image, no icon, hidden from assistive technology), so its name lines up with Ukiyo-e's in the last row.
-- Why: the last row's names stay aligned (#344).
 - Proven by: tagged tests

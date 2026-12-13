@@ -1,3 +1,4 @@
+import { tooltipsClosed } from './axe';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import {
@@ -8,7 +9,10 @@ import {
 	type Page,
 } from '@playwright/test';
 import { NO_IMAGE } from './aiFailures';
+import { openAddPanel } from './addPanel';
+import { KEY_COPY } from './keyCopy';
 import { activate, typeInto } from './keyboard';
+import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
 import { createCompleteComic } from './createdComic';
 import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
@@ -25,6 +29,8 @@ export const PATHS = {
 	settings: '/settings',
 	// The home page with the Theme menu open (REQ-419).
 	'theme-menu': '/',
+	// The home page after a key is saved, with the models dialog open (REQ-480-1).
+	'models-dialog': '/',
 } as const;
 
 type StaticViewName = keyof typeof PATHS;
@@ -49,9 +55,15 @@ const COMIC_PATHS = {
 	// The same panel on a portrait-only comic: the Portrait/Landscape switch (REQ-279-1).
 	'panel-single-format': firstPanel,
 	view: ({ id }: ComicRef) => `/comic/${id}/view`,
+	// The viewer of a Noir comic: the captions and bubbles take Noir's look (REQ-482-1).
+	'view-noir': ({ id }: ComicRef) => `/comic/${id}/view`,
 	raw: ({ id }: ComicRef) => `/comic/${id}/raw`,
 	'panel-generating': firstPanel,
 	'mobile-panel-generating': firstPanel,
+	// The panel page with the add-panel popup open (REQ-445-1).
+	'add-panel': firstPanel,
+	// The create form started from a comic: its characters carry over (REQ-499-1).
+	'create-from': ({ id }: ComicRef) => `/comic/create?from=${id}`,
 	'panel-failed': firstPanel,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
@@ -64,17 +76,21 @@ type ComicViewName = keyof typeof COMIC_PATHS;
 export const VIEW_NAMES = [
 	'landing',
 	'theme-menu',
+	'models-dialog',
 	'create',
 	'comic',
 	'panel',
 	'mobile-panel',
 	'panel-single-format',
 	'view',
+	'view-noir',
 	'raw',
 	'not-found',
 	'settings',
 	'panel-generating',
 	'mobile-panel-generating',
+	'add-panel',
+	'create-from',
 	'panel-failed',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
@@ -105,6 +121,21 @@ async function openGeneratingDialog(page: Page) {
 	await holdImageRequestsForever(page);
 	await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
 	await expect(generatingDialog(page)).toBeVisible();
+	await tooltipsClosed(page);
+}
+
+async function openModelsDialog(page: Page) {
+	await new LandingPage(page).saveKey();
+	await expect(page.getByRole('dialog', { name: KEY_COPY.modelsDialogTitle })).toBeVisible();
+	await tooltipsClosed(page);
+}
+
+async function openAddPanelPopup(page: Page) {
+	await openAddPanel(
+		page,
+		page.getByRole('button', { name: m.addPanelAfter({ number: 1 }), exact: true }),
+	);
+	await tooltipsClosed(page);
 }
 
 /** The progress dialog after a generation failed: the AI returned no image on every attempt. */
@@ -120,8 +151,10 @@ async function openFailedImageDialog(page: Page) {
  */
 export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
 	'theme-menu': openThemeMenu,
+	'models-dialog': openModelsDialog,
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
+	'add-panel': openAddPanelPopup,
 	'panel-failed': openFailedImageDialog,
 };
 
@@ -137,8 +170,17 @@ export const NARROW_VIEWS: readonly ViewName[] = ['mobile-panel', 'mobile-panel-
 /** The phone-sized viewport the narrow views open at, unless the test's is narrower. */
 const NARROW_VIEWPORT = { width: 390, height: 844 };
 
-/** The views' two comics: one in the default image format, one switched to portrait only. */
-type ComicKind = 'default' | 'portrait';
+/**
+ * The views' comics: one in the default image format, one switched to portrait only, and
+ * one in the Noir style.
+ */
+type ComicKind = 'default' | 'portrait' | 'noir';
+
+/** The comic a view of a comic shows, when it isn't the default one. */
+const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
+	'panel-single-format': 'portrait',
+	'view-noir': 'noir',
+};
 
 type MadeComic = { context: BrowserContext; comic: ComicRef };
 
@@ -150,7 +192,7 @@ async function makeComic(
 ): Promise<MadeComic> {
 	const context = await browser.newContext({ baseURL });
 	const page = await context.newPage();
-	const comic = await createCompleteComic(page);
+	const comic = await createCompleteComic(page, kind === 'noir' ? { style: m.styleNoir() } : {});
 	if (kind === 'portrait') {
 		// The Portrait/Landscape switch on a portrait-only comic (REQ-279-1).
 		await setImageFormat(page, comic.id, 'portrait');
@@ -158,6 +200,9 @@ async function makeComic(
 	await page.close();
 	return { context, comic };
 }
+
+/** What making a comic through the UI may take on a slow runner, on top of a test's own time. */
+const MAKE_COMIC_TIMEOUT = 30_000;
 
 type OpenViewOptions = {
 	/** Runs on the view's page before it navigates, e.g. to record its requests. */
@@ -170,19 +215,21 @@ type OpenViewOptions = {
  * A static view opens on the test's own `page`, in a fresh context. A view of a comic
  * opens on a new page in a context the worker shares, where the comic was made through
  * the UI the first time a test needed it (no seeded example). Views only read it, so
- * making it again for every test only repeats ~5 s of the same clicks. The page gets
+ * making it again for every test only repeats ~5 s of the same clicks. The test that
+ * makes it gets that time on top of its own. The page gets
  * the test's viewport and colour scheme, and a narrow view a phone-sized viewport.
  */
 export const test = base.extend<
 	{ openView: (name: ViewName, options?: OpenViewOptions) => Promise<Page> },
-	{ madeComic: (kind: ComicKind) => Promise<MadeComic> }
+	{ madeComic: (kind: ComicKind, onMake?: () => void) => Promise<MadeComic> }
 >({
 	madeComic: [
 		async ({ browser }, use, workerInfo) => {
 			const made = new Map<ComicKind, Promise<MadeComic>>();
-			await use((kind) => {
+			await use((kind, onMake) => {
 				let comic = made.get(kind);
 				if (!comic) {
+					onMake?.();
 					comic = makeComic(browser, workerInfo.project.use.baseURL, kind);
 					// A failed attempt must not fail every later test in the worker.
 					comic.catch(() => made.delete(kind));
@@ -198,7 +245,7 @@ export const test = base.extend<
 		},
 		{ scope: 'worker' },
 	],
-	openView: async ({ page, madeComic, viewport, colorScheme }, use) => {
+	openView: async ({ page, madeComic, viewport, colorScheme }, use, testInfo) => {
 		const opened: Page[] = [];
 		await use(async (name, { beforeGoto } = {}) => {
 			let target = page;
@@ -206,8 +253,12 @@ export const test = base.extend<
 			if (isStaticView(name)) {
 				path = PATHS[name];
 			} else {
-				const kind = name === 'panel-single-format' ? 'portrait' : 'default';
-				const { context, comic } = await madeComic(kind);
+				const kind = COMIC_KIND_OF_VIEW[name] ?? 'default';
+				// The test that makes the comic also pays for its clicks: give it their time, so the
+				// view's own checks keep the usual budget (a slow runner timed out here).
+				const { context, comic } = await madeComic(kind, () =>
+					testInfo.setTimeout(testInfo.timeout + MAKE_COMIC_TIMEOUT),
+				);
 				target = await context.newPage();
 				opened.push(target);
 				if (viewport) {

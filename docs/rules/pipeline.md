@@ -59,7 +59,6 @@ on GitHub, inline rather than as a subagent):
 | Subagent        | When the diff touches               | Blocking findings                                      |
 | --------------- | ----------------------------------- | ------------------------------------------------------ |
 | `a11y-reviewer` | `.svelte` files, CSS or `messages/` | critical and serious                                   |
-| `css-reviewer`  | `.svelte` files or CSS              | critical and serious                                   |
 | `ux-reviewer`   | `.svelte` files, CSS or `messages/` | none: post as notes, inline where they point at a line |
 | `db-expert`     | a path listed in its Scope          | critical and serious                                   |
 
@@ -71,8 +70,9 @@ Security items besides peppeli's list (blocking if high or critical):
   doesn't use it (REQ-033)
 - no prompts in logs, errors or client bundles
 
-`pnpm run test:e2e` takes about three minutes: run it in the foreground with a
-600000 ms timeout.
+The full suite is CI's job (`workflow.md`, "An agent's GitHub token lasts 60
+minutes"): run `pnpm test:affected` in the foreground with a 600000 ms timeout,
+and rely on the PR's CI run for the rest.
 
 ## Tech lead
 

@@ -72,3 +72,13 @@ Then('the comic keeps its original title', async ({ page, ctx }) => {
 		page.getByRole('heading', { name: comicFrom(ctx).title, level: 1, exact: true }),
 	).toBeVisible();
 });
+
+Then("the page doesn't scroll sideways", async ({ page }) => {
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+			),
+		)
+		.toBe(true);
+});

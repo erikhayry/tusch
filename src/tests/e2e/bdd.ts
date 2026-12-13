@@ -11,8 +11,16 @@ export type Ctx = {
 	exploration?: Exploration;
 	/** Bodies of the create-panel-image requests sent so far (steps/attachPhoto.ts). */
 	requestBodies?: string[];
+	/** Bodies of the create-panel requests sent so far (steps/addPanel.ts). */
+	createPanelBodies?: string[];
 	/** Size in bytes of the photo file the user attached. */
 	photoSize?: number;
+	/** The "Export comic data" file a step saved (steps/importComic.ts): its name and parsed JSON. */
+	exported?: { fileName: string; json: unknown };
+	/** The file "I import …" chooses; left out, it is the exported one. */
+	importFile?: { name: string; mimeType: string; buffer: Buffer };
+	/** A second browser (its own storage) the scenario imports into. */
+	another?: Page;
 	/** The page the last "I open it" step landed on, for the steps that read it. */
 	opened?: Page;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
@@ -29,8 +37,18 @@ export type Ctx = {
 	darkBefore?: boolean;
 	/** Whether a downloaded file had a "Theme" button. */
 	hasThemeMenu?: boolean;
+	/** Whether each page of "installed on a phone" (steps/pwa.ts) kept clear of the notch and home bar. */
+	clearance?: { where: string; checked: number; offenders: string[] }[];
+	/** Whether the page background reached the screen's edges on each page (steps/pwa.ts). */
+	fills?: { where: string; fills: boolean }[];
+	/** The theme-color meta's content and the page's background, each time a step read them. */
+	bars?: { bar: string; page: string }[];
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
+	/** How many comics were stored before a step started one (steps/creating.ts). */
+	comicsBefore?: number;
+	/** For each generation after a comic's instructions got a failing marker: did its error show? */
+	generationErrors?: boolean[];
 	/** The held requests the browser aborted, and the confirm prompts it showed. */
 	aborted?: string[];
 	prompts?: string[];
@@ -44,6 +62,55 @@ export type Ctx = {
 	typedText?: string;
 	/** A panel's stored image before a generation, to see it kept (steps/progressErrors.ts). */
 	panelImage?: unknown;
+	/** What the AI-failure scenarios asked for (steps/aiFailures.ts), e.g. "a panel image". */
+	requested?: string;
+	/** The page's URL, stored files and comic count before an AI request that must save nothing. */
+	unusable?: { url: string; files: string[]; comics: number };
+	/** The events the Sentry stub got, as JSON text. */
+	sentryEvents?: string;
+	/** Whether the create page's back link sat above its heading at each width (createForm.ts). */
+	backLinkAbove?: boolean[];
+	/** How many characters the last "I type and paste a story" step left in the story field. */
+	storyLength?: number;
+	/** The field the last "I submit … on …" step got rejected (createForm.ts). */
+	rejectedField?: 'story' | 'key';
+	/** The source URL field's placeholder in each language, and whether it fit (sourceUrl.ts). */
+	sourceUrlExamples?: { placeholder: string; fits: boolean }[];
+	/** The style cards' boxes and the form's edges at each width a step opened (styleCards.ts). */
+	styleGrids?: {
+		container: { x: number; right: number };
+		cards: { x: number; right: number; y: number; width: number }[];
+		/** Each card's picture and name, in card order; the Custom card has no picture. */
+		swatches: SwatchBox[];
+	}[];
+	/** What a "Custom" style scenario typed, and the create-comic request body it sent (steps/customStyle.ts). */
+	customStyle?: { typed: string; shownAfterAnime: boolean; body: string };
+	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
+	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
+	/** The image requests (cover, panel image) a step made: the action and its raw body. */
+	imageRequests?: { action: string; body: string }[];
+	/** The comic a "new comic with its characters" step made (steps/fromComic.ts). */
+	newComic?: Comic;
+	/** The body of the create-comic request the last such step sent. */
+	createComicBody?: string;
+	/** The global instructions a step saved. */
+	globalInstructions?: string;
+};
+
+/** A style card's picture and name as measured in the browser (steps/styleCards.ts). */
+export type SwatchBox = {
+	hasImage: boolean;
+	src: string | null;
+	alt: string | null;
+	loading: string | null;
+	width: string | null;
+	height: string | null;
+	fit: string;
+	imageWidth: number;
+	imageHeight: number;
+	imageTop: number;
+	nameTop: number;
+	cardInnerWidth: number;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

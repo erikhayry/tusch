@@ -13,6 +13,7 @@ import {
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../tests/e2e/storage';
 import { LandingPage } from '../../../test/utils/landingPage';
+import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 /** A comic in "Portrait and landscape", so its cover has both variants. */
 const createBothComic = (page: Page) => createComic(page, ARTICLE_URL, { imageFormat: 'both' });
@@ -51,7 +52,9 @@ async function comicWithoutCover(page: Page, format: ImageFormat) {
 	await gotoHydrated(page, `/comic/${comicId}`);
 	// "Delete Cover" is only offered for a single variant (REQ-280-1).
 	await press(page, removeVariantButton(page, 'landscape'));
+	await confirmDeletion(page);
 	await press(page, deleteCoverButton(page));
+	await confirmDeletion(page);
 	await expect(page.getByRole('button', { name: m.addCover(), exact: true })).toBeVisible();
 	expect((await storedComic(page, comicId)).cover).toBeUndefined();
 	return comicId;
@@ -135,6 +138,7 @@ test(
 	async ({ page }) => {
 		const comicId = await createBothComic(page);
 		await press(page, removeVariantButton(page, 'landscape'));
+		await confirmDeletion(page);
 		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
 		const { portrait } = await storedCover(page, comicId);
 		if (!portrait) {
@@ -158,11 +162,37 @@ test(
 );
 
 test(
+	'a comic page whose cover file is gone opens without an error',
+	{ tag: '@REQ-280-1' },
+	async ({ page }) => {
+		const comicId = await createBothComic(page);
+		const { portrait } = await storedCover(page, comicId);
+		if (!portrait) {
+			throw new Error('cover has no portrait variant');
+		}
+		// The cover form previews this file; it goes as a delete in another tab would.
+		await page.evaluate(async (name) => {
+			const root = await navigator.storage.getDirectory();
+			await root.removeEntry(name);
+		}, portrait.src);
+		const errors: Error[] = [];
+		page.on('pageerror', (error) => errors.push(error));
+
+		await gotoHydrated(page, `/comic/${comicId}`);
+		// The preview's read fails with no visible sign: give it time to.
+		await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+
+		expect(errors).toEqual([]);
+	},
+);
+
+test(
 	'a cover without its landscape variant offers to create it',
 	{ tag: '@REQ-280-1' },
 	async ({ page }) => {
 		const comicId = await createBothComic(page);
 		await press(page, removeVariantButton(page, 'landscape'));
+		await confirmDeletion(page);
 		await expect.poll(async () => (await storedCover(page, comicId)).landscape).toBeUndefined();
 		const before = await storedCover(page, comicId);
 		await expect(createButton(page, 'portrait')).toBeHidden();
@@ -193,6 +223,8 @@ test(
 		await expect(deleteCoverButton(page)).toBeHidden();
 
 		await press(page, removeVariantButton(page, 'portrait'));
+
+		await confirmDeletion(page);
 
 		await expect(coverImages(page, before.alt)).toHaveCount(1);
 		expect(await orientationsOf(coverImages(page, before.alt))).toEqual(['landscape']);

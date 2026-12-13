@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 export type Frame = {
 	x: number;
@@ -39,4 +39,19 @@ export function placeholderFrames(scope: Locator, minWidth: number): Promise<Fra
 			})
 			.filter((frame) => frame.width >= min);
 	}, minWidth);
+}
+
+/**
+ * The computed colour of a theme variable (`--chart-1` …), as a frame's background reports
+ * it: the placeholders use theme colours (#457).
+ */
+export function themeColour(page: Page, variable: string): Promise<string> {
+	return page.evaluate((name) => {
+		const probe = document.createElement('div');
+		probe.style.backgroundColor = `var(${name})`;
+		document.body.append(probe);
+		const colour = getComputedStyle(probe).backgroundColor;
+		probe.remove();
+		return colour;
+	}, variable);
 }

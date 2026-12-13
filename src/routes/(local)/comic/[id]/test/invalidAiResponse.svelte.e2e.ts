@@ -31,7 +31,7 @@ async function createComicWithoutCover(page: Page) {
 
 test(
 	'retries once when the first cover response has no image',
-	{ tag: ['@REQ-185-1', '@REQ-011'] },
+	{ tag: '@REQ-011' },
 	async ({ page }) => {
 		await createComicWithoutCover(page);
 
@@ -45,7 +45,7 @@ test(
 
 test(
 	'shows a friendly message with details and saves no cover when no response has an image',
-	{ tag: ['@REQ-185-2', '@REQ-011'] },
+	{ tag: '@REQ-011' },
 	async ({ page }) => {
 		const comicId = await createComicWithoutCover(page);
 		const url = page.url();

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
@@ -20,6 +21,12 @@
 		imageAssetId,
 		submitButton = $bindable(),
 	}: FixCharacterCropFormProps & { submitButton?: HTMLButtonElement } = $props();
+	// The library's Button defaults its ref to null, so it can't be bound to this optional prop
+	// directly (Svelte rejects binding undefined to a prop with a default).
+	let buttonRef: HTMLElement | null = $state(null);
+	$effect(() => {
+		submitButton = buttonRef instanceof HTMLButtonElement ? buttonRef : undefined;
+	});
 
 	const handleSubmit = enhanceAction<FixCharacterCropResult>(
 		m.loadingFixCharacterCrop(),
@@ -37,7 +44,14 @@
 
 	// The image is large, so it's read from OPFS here, not carried in the form values.
 	const prepareSubmit: SubmitFunction<FixCharacterCropResult> = async (input) => {
-		input.formData.append('image', await readAssetDataUrl(workflowDeps.assets, imageAssetId));
+		try {
+			input.formData.append('image', await readAssetDataUrl(workflowDeps.assets, imageAssetId));
+		} catch {
+			// The image was deleted after this form was drawn. Cancel rather than throw:
+			// a rejection here is an uncaught error on the page.
+			input.cancel();
+			return;
+		}
 		return handleSubmit(input);
 	};
 </script>
@@ -55,5 +69,5 @@
 		{/if}
 	{/each}
 
-	<button type="submit" bind:this={submitButton}>{label}</button>
+	<Button type="submit" variant="outline" bind:ref={buttonRef}>{label}</Button>
 </form>

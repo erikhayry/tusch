@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect } from '@playwright/test';
 import { createViewableComic } from '../../routes/(local)/comic/[id]/view/test/utils/viewableComic';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
-import { errorRegion } from './aiFailures';
+import { failedGeneration } from './aiFailures';
 import { createComicWithoutImages, storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
@@ -102,7 +102,9 @@ test.describe('the worker leaves other requests alone', { tag: '@REQ-93-3' }, ()
 
 		await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
 
-		await expect(errorRegion(page)).toContainText(m.error());
+		await expect(
+			failedGeneration(page).getByRole('button', { name: m.tryAgain(), exact: true }),
+		).toBeVisible();
 		expect(await storedComic(page, comic.id)).toEqual(before);
 	});
 
@@ -119,7 +121,7 @@ test.describe('the worker leaves other requests alone', { tag: '@REQ-93-3' }, ()
 
 		await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
 
-		await expect(errorRegion(page)).toContainText('mocked by the test');
+		await expect(failedGeneration(page)).toContainText('mocked by the test');
 	});
 
 	test('a mocked page navigation is answered by the mock', async ({ page }) => {

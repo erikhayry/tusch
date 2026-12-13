@@ -1,8 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import DownloadIcon from '@lucide/svelte/icons/download';
 	import { comicFileName } from '#lib/client/export/comic-html.ts';
 	import { downloadComicHtml } from '#lib/client/export/download-comic.ts';
 	import PanelPicture from '#lib/components/image/PanelPicture.svelte';
+	import { cellShape, PAGE_CLASSES } from '#lib/components/comicPages/pageLayoutClasses.ts';
+	import { BOX_LOOKS } from '#lib/components/panelBoxes/boxLooks.ts';
+	import { titleColourClasses } from '#lib/components/panelBoxes/boxLookClasses.ts';
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
 	import Page from '#lib/components/page/Page.svelte';
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
@@ -10,6 +16,7 @@
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { pagesOf } from '#lib/types/comic-pages.ts';
 	import { imageFormatOf, isPhoneShaped } from '#lib/types/image-variants.ts';
 	import type { Data } from '../+page';
 
@@ -22,281 +29,163 @@
 			: m.panelCount({ count: data.comic.panels.length }),
 	);
 	const imageFormat = $derived(imageFormatOf(data.comic));
+	const pages = $derived(pagesOf(data.comic));
 	const editUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}`)));
 	const viewUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}/view`)));
 
 	// The file is built (its images are read first) on click, so the link stays a link
 	// with `download` and no form or button (REQ-87-3). Both "Download comic" links use it.
+	/** A panel without an image: a frame in a theme colour, cycled by panel index. */
+	const TONES = ['bg-chart-1', 'bg-chart-3', 'bg-chart-5'];
+
+	/** Printed (REQ-89-2), placeholders are outlined frames with no fill. */
+	const FRAME_PRINT = 'print:border-3 print:border-foreground print:bg-transparent';
+
+	/**
+	 * A picture is full width and nearly screen-tall, cropped to fill; the cover has the same
+	 * shape as a panel (REQ-459). Mirrored in comic-document.css.
+	 */
+	const PICTURE_BOX =
+		'relative mb-2 h-[90dvh] w-full overflow-hidden [&_img]:size-full [&_img]:object-cover [&_picture]:block [&_picture]:h-full';
+	/** On a landscape screen a portrait-only picture is a centred phone-shaped box (REQ-417). */
+	const PHONE_BOX = 'landscape:mx-auto landscape:aspect-9/16 landscape:w-auto';
+
 	function downloadComic(event: MouseEvent) {
 		event.preventDefault();
 		void downloadComicHtml(data.comic);
 	}
 </script>
 
-<!-- `.reader` makes the document's reader colours follow the scheme in use (app.css, REQ-044). -->
-<div class="reader">
-	<header class="reader-header">
-		<div class="bar">
-			<a class="link" href={editUrl} aria-label={m.backToEditing()}>
-				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-					<path d="M19 12H5M11 6l-6 6 6 6" />
-				</svg>
-				<span class="label">{m.backToEditing()}</span>
-			</a>
-			<p class="title">{title}</p>
-			<a
-				class="link"
+<!-- Printed (REQ-89): light paper whatever the scheme (the theme's dark values are screen-only),
+     the boxes keep their colours with "background graphics" off, and the screen chrome is hidden. -->
+<div class="reader print:scheme-light print:[print-color-adjust:exact]">
+	<header
+		class="sticky top-0 z-10 border-b bg-background pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] print:hidden"
+	>
+		<div class="mx-auto flex max-w-[70rem] items-center gap-2 px-4 py-2">
+			<!-- Below 48em the icons stand alone; their names come from aria-label. -->
+			<Button variant="ghost" href={editUrl} aria-label={m.backToEditing()}>
+				<ArrowLeftIcon aria-hidden="true" />
+				<span class="hidden md:inline">{m.backToEditing()}</span>
+			</Button>
+			<p class="m-0 min-w-0 flex-auto truncate font-semibold">{title}</p>
+			<Button
+				variant="ghost"
 				href={viewUrl}
 				download={fileName}
 				aria-label={m.downloadComic()}
 				onclick={downloadComic}
 			>
-				<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-					<path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
-				</svg>
-				<span class="label">{m.downloadComic()}</span>
-			</a>
+				<DownloadIcon aria-hidden="true" />
+				<span class="hidden md:inline">{m.downloadComic()}</span>
+			</Button>
 			<ThemeMenu />
 		</div>
 	</header>
 
-	<Page {title} showTitle={false}>
-		<!-- The title is an inverted caption over the cover, placed over a frame when there is no cover. -->
-		<div class="cover">
+	<Page {title} showTitle={false} class="max-w-[70rem]">
+		<!-- The title is an inverted caption over the cover, placed over a frame when there is no
+		     cover. The cover has a panel's shape, so printed it is as tall as a viewer panel
+		     (REQ-89-1). -->
+		<div
+			class={[
+				'cover break-inside-avoid',
+				PICTURE_BOX,
+				isPhoneShaped(data.comic.cover, imageFormat) && PHONE_BOX,
+			]}
+		>
 			{#if data.comic.cover}
 				<PanelPicture image={data.comic.cover} alt={data.comic.cover.alt} />
 			{:else}
-				<div class="cover-frame" aria-hidden="true"></div>
+				<div class={['absolute inset-0 bg-chart-4', FRAME_PRINT]} aria-hidden="true"></div>
 			{/if}
-			<h1 class="overlay">{title}</h1>
+			<!-- The caption's colours swapped (REQ-283-5); inset by the same space on both sides. -->
+			<h1
+				class={[
+					'absolute start-2 top-2 m-0 w-fit max-w-[calc(100%-1rem)] border-3 border-foreground p-2 font-heading text-2xl wrap-anywhere',
+					titleColourClasses(BOX_LOOKS[data.comic.style].caption.colour),
+				]}
+			>
+				{title}
+			</h1>
 		</div>
 
-		{#each data.comic.panels as panel, index (panel.id)}
-			{@const speech = panel.dialogue.map((line) => ({
-				speaker: data.comic.characters.find(({ id }) => id === line.characterId)?.name,
-				text: line.text,
-			}))}
-			<Section>
-				<Heading class="visually-hidden">{m.panel({ number: index + 1 })}</Heading>
-				<div class="picture" class:phone={isPhoneShaped(panel.image, imageFormat)}>
-					{#if panel.image}
-						<PanelPicture image={panel.image} alt={panel.image.alt} />
-					{:else}
-						<div class="frame tone-{(index % 3) + 1}" aria-hidden="true"></div>
-					{/if}
-					<PanelBoxes captions={panel.captions} dialogue={speech} overlay={true} />
-				</div>
-			</Section>
+		<!-- A page is one printed page (REQ-89-1). Its panels share it in the layout the user chose
+		     (REQ-496-5, REQ-496-7); on a phone they stack, one per screen (REQ-496-6). A one-panel
+		     page breaks before its section, as before; a grid breaks before the grid. -->
+		{#each pages as comicPage (comicPage.number)}
+			<div
+				class={[
+					'break-inside-avoid',
+					comicPage.layout !== 'one' && 'print:break-before-page',
+					PAGE_CLASSES[comicPage.layout],
+				]}
+			>
+				{#each comicPage.panels as { panel, index }, slot (panel.id)}
+					{@const speech = panel.dialogue.map((line) => ({
+						speaker: data.comic.characters.find(({ id }) => id === line.characterId)?.name,
+						text: line.text,
+					}))}
+					{@const shape = cellShape(comicPage.layout, slot)}
+					<Section class={['break-inside-avoid', shape?.span, !shape && 'print:break-before-page']}>
+						<Heading class="sr-only">{m.panel({ number: index + 1 })}</Heading>
+						<!-- Full width, almost full height; the gap below shows the next panel. On a landscape
+						     screen a portrait-only panel is a centred phone-shaped box (REQ-417); mirrored in
+						     comic-document.css. A grid cell takes its shape instead. -->
+						<div
+							class={[
+								'picture',
+								PICTURE_BOX,
+								shape ? shape.classes : isPhoneShaped(panel.image, imageFormat) && PHONE_BOX,
+							]}
+						>
+							{#if panel.image}
+								<PanelPicture
+									image={panel.image}
+									alt={panel.image.alt}
+									portraitOnScreen={shape?.portraitOnScreen}
+								/>
+							{:else}
+								<div
+									class={['absolute inset-0', TONES[index % TONES.length], FRAME_PRINT]}
+									aria-hidden="true"
+								></div>
+							{/if}
+							<PanelBoxes
+								captions={panel.captions}
+								dialogue={speech}
+								overlay={true}
+								comicStyle={data.comic.style}
+							/>
+						</div>
+					</Section>
+				{/each}
+			</div>
 		{/each}
 
-		<div class="ending">
-			<div class="end-line">
+		<div class="mt-8 mb-6 grid gap-4 text-center">
+			<div class="flex flex-wrap justify-center gap-2 font-heading text-2xl">
 				<span>{m.theEnd()}</span>
 				<span aria-hidden="true">·</span>
 				<span>{countText}</span>
 			</div>
-			<ul class="end-links">
+			<ul class="m-0 flex list-none flex-wrap justify-center gap-2 p-0 print:hidden">
 				<li>
-					<a href={viewUrl} download={fileName} onclick={downloadComic}>{m.downloadComic()}</a>
+					<Button variant="link" href={editUrl}>
+						<ArrowLeftIcon aria-hidden="true" />
+						{m.backToEditing()}
+					</Button>
 				</li>
 				<li>
-					<a href={editUrl}><span aria-hidden="true">←</span> {m.backToEditing()}</a>
+					<Button variant="link" href={viewUrl} download={fileName} onclick={downloadComic}>
+						<DownloadIcon aria-hidden="true" />
+						{m.downloadComic()}
+					</Button>
 				</li>
 				<li>
-					<a href={resolve(localizedHref('/'))}>{m.allComics()}</a>
+					<Button variant="link" href={resolve(localizedHref('/'))}>{m.allComics()}</Button>
 				</li>
 			</ul>
 		</div>
 	</Page>
 </div>
-
-<style>
-	.reader-header {
-		position: sticky;
-		inset-block-start: 0;
-		z-index: 1;
-		background: var(--color-reader-background);
-		border-block-end: var(--border-width) solid var(--color-reader-border);
-	}
-
-	/* Page renders the <main>, so the reader caps it from here (the global main uses --width-content). */
-	.reader :global(main) {
-		max-inline-size: var(--width-reader);
-	}
-
-	.bar {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		max-inline-size: var(--width-reader);
-		margin-inline: auto;
-		padding: var(--space-2) var(--space-3);
-	}
-
-	.title {
-		flex: 1 1 auto;
-		min-inline-size: 0;
-		margin: 0;
-		font-weight: var(--font-weight-semibold);
-		white-space: nowrap;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.link {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		justify-content: center;
-		gap: var(--space-2);
-		min-inline-size: var(--control-min-size);
-		min-block-size: var(--control-min-size);
-		color: var(--color-reader-link);
-		text-decoration: none;
-	}
-
-	.link svg {
-		inline-size: var(--icon-size);
-		block-size: var(--icon-size);
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	/* Below 48em the icons stand alone; their names come from aria-label. */
-	.label {
-		display: none;
-	}
-
-	.cover {
-		position: relative;
-		inline-size: 100%;
-		margin-block-end: var(--space-2);
-	}
-
-	.cover :global(picture) {
-		display: block;
-	}
-
-	.cover :global(img) {
-		inline-size: 100%;
-		block-size: auto;
-	}
-
-	.cover-frame {
-		display: block;
-		inline-size: 100%;
-		aspect-ratio: var(--cover-aspect-ratio);
-		background: var(--color-cover-placeholder);
-	}
-
-	/* Inverted box: the caption's colours swapped (dark box, cream text). */
-	h1 {
-		inline-size: fit-content;
-		max-inline-size: 100%;
-		margin: 0;
-		padding: var(--space-2);
-		border: var(--border-width-thick) solid var(--color-reader-border);
-		background: var(--color-caption-text);
-		color: var(--color-caption);
-		font-size: var(--font-size-h2);
-		overflow-wrap: anywhere;
-	}
-
-	/* Inset by the same space on both sides, so a long title keeps equal margins. */
-	h1.overlay {
-		position: absolute;
-		inset-block-start: var(--space-2);
-		inset-inline-start: var(--space-2);
-		max-inline-size: calc(100% - 2 * var(--space-2));
-	}
-
-	/* Full width, almost full height; the gap below shows the next panel. The picture
-	   is the positioning box for the overlaid boxes. */
-	.picture {
-		position: relative;
-		inline-size: 100%;
-		block-size: var(--viewer-panel-height);
-		margin-block-end: var(--space-2);
-		overflow: hidden;
-	}
-
-	/* On a landscape screen a portrait-only panel is a centred phone-shaped box, not a band
-	   cropped from the middle of the screen (REQ-417). Mirrored in comic-document.css. */
-	@media (orientation: landscape) {
-		.picture.phone {
-			inline-size: auto;
-			aspect-ratio: var(--phone-aspect-ratio);
-			margin-inline: auto;
-		}
-	}
-
-	.picture :global(picture) {
-		display: block;
-		block-size: 100%;
-	}
-
-	.picture :global(img) {
-		inline-size: 100%;
-		block-size: 100%;
-		object-fit: cover;
-	}
-
-	/* A panel without an image: a frame the size of a panel image, cycled by panel index. */
-	.frame {
-		position: absolute;
-		inset: 0;
-	}
-
-	.tone-1 {
-		background: var(--color-panel-placeholder-1);
-	}
-
-	.tone-2 {
-		background: var(--color-panel-placeholder-2);
-	}
-
-	.tone-3 {
-		background: var(--color-panel-placeholder-3);
-	}
-
-	.ending {
-		display: grid;
-		gap: var(--space-3);
-		margin-block: var(--space-5) var(--space-4);
-		text-align: center;
-	}
-
-	.end-line {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: var(--space-2);
-		font-size: var(--font-size-h2);
-		font-weight: var(--font-weight-semibold);
-	}
-
-	.ending a {
-		color: var(--color-reader-link);
-	}
-
-	.end-links {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: var(--space-3);
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	/* Screen controls mean nothing on paper; "The end" and the count stay (REQ-89-3). */
-	@media print {
-		.reader-header,
-		.end-links {
-			display: none;
-		}
-	}
-</style>

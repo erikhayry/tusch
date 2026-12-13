@@ -1,5 +1,7 @@
+import { m } from '#lib/paraglide/messages.js';
 import { expect, type Page } from '@playwright/test';
 import { comicFrom, Then, When } from '../../../../../../../tests/e2e/bdd';
+import { tabTo } from '../../../../../../../tests/e2e/keyboard';
 import { downloadComic, openOffline } from '../utils/downloadedComic';
 import { openPrinted, type PrintTarget } from '../utils/printedComic';
 import { ViewPage } from '../utils/viewPage';
@@ -95,3 +97,39 @@ Then("the name and the line don't touch", async ({ ctx }) => {
 		expect(gap).toEqual({ visible: true });
 	}
 });
+
+/** The end links a scenario names, by the label the user reads. */
+const END_LINKS = {
+	'Back to editing': () => m.backToEditing(),
+	'Download comic': () => m.downloadComic(),
+	'All comics': () => m.allComics(),
+} as const;
+
+When('I read it to the end', async ({ page, ctx }) => {
+	const view = await new ViewPage(page, comicFrom(ctx).id).goto();
+	const end = view.main.getByText(m.theEnd());
+	await end.scrollIntoViewIfNeeded();
+	await expect(end).toBeVisible();
+});
+
+Then(
+	'the end links are {string}, {string} and {string}, in that order on screen and by Tab',
+	async ({ page }, first: string, second: string, third: string) => {
+		const links = [first, second, third].map((label) => {
+			const name = END_LINKS[label as keyof typeof END_LINKS];
+			expect(name, `an end link called "${label}"`).toBeDefined();
+			return page.getByRole('main').getByRole('link', { name: name(), exact: true });
+		});
+		const lefts: number[] = [];
+		for (const link of links) {
+			lefts.push((await link.boundingBox())?.x ?? Number.NaN);
+		}
+		expect([...lefts].sort((a, b) => a - b)).toEqual(lefts);
+		// Tab from the first to each next one: no other stop in between.
+		await tabTo(page, links[0]);
+		for (const link of links.slice(1)) {
+			await page.keyboard.press('Tab');
+			await expect(link).toBeFocused();
+		}
+	},
+);

@@ -19,4 +19,7 @@ export const KEY_COPY = {
 	saveModels: 'Save models',
 	noKeyModelsHint: 'Add your API key above to choose models.',
 	createComic: 'Create new comic',
+	// New in #480 (REQ-480-1): the dialog that asks for models after a key is saved.
+	modelsDialogTitle: 'Choose your AI models',
+	later: 'Later',
 } as const;

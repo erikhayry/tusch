@@ -19,6 +19,15 @@ export const ValidateApiKeyResultSchema = z.object({
 });
 export type ValidateApiKeyResult = z.infer<typeof ValidateApiKeyResultSchema>;
 
+/**
+ * The key form's result. `modelsSaved` tells the page whether to offer the models dialog:
+ * it is read from the cookies, so a save on any page reports the same state.
+ */
+export const ByokResultSchema = ValidateApiKeyResultSchema.extend({
+	modelsSaved: z.boolean(),
+});
+export type ByokResult = z.infer<typeof ByokResultSchema>;
+
 export function decodeByokValues(formData: FormData) {
 	return {
 		key: readString(formData, 'key'),

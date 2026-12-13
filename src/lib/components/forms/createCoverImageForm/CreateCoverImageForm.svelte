@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Textarea } from '#lib/components/ui/textarea/index.js';
+	import { Checkbox } from '#lib/components/ui/checkbox/index.js';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
@@ -38,6 +42,12 @@
 		onSuccess,
 		submitButton = $bindable(),
 	}: CreateCoverImageFormProps & { submitButton?: HTMLButtonElement } = $props();
+	// The library's Button defaults its ref to null, so it can't be bound to this optional prop
+	// directly (Svelte rejects binding undefined to a prop with a default).
+	let buttonRef: HTMLElement | null = $state(null);
+	$effect(() => {
+		submitButton = buttonRef instanceof HTMLButtonElement ? buttonRef : undefined;
+	});
 
 	// Two cover forms can be on one page (a missing variant and "Generate new cover"), so each
 	// instance gets its own ids for the label to point at.
@@ -116,15 +126,22 @@
 
 	$effect(() => {
 		if (imageName) {
-			readAssetDataUrl(workflowDeps.assets, imageName).then((url) => {
-				imageUrl = url;
-			});
+			// The preview is only a picture of the image: a missing file shows none, not an error.
+			readAssetDataUrl(workflowDeps.assets, imageName).then(
+				(url) => {
+					imageUrl = url;
+				},
+				() => {
+					imageUrl = null;
+				},
+			);
 		}
 	});
 </script>
 
 <!-- multipart: the reference image is a large data URL, and urlencoding would inflate it -->
 <form
+	class="flex flex-col gap-3"
 	method="POST"
 	enctype="multipart/form-data"
 	action={`?/${CREATE_COVER_IMAGE_ACTION}`}
@@ -135,20 +152,26 @@
 	{/each}
 
 	{#if imageName}
-		<img width={previewSize.width} height={previewSize.height} src={imageUrl} alt="" />
+		<img
+			class="self-start"
+			width={previewSize.width}
+			height={previewSize.height}
+			src={imageUrl}
+			alt=""
+		/>
 		<input type="hidden" name={IMAGE_VALUE_KEY} value={imageUrl} />
-		<label for={includeImageId}>
-			<input type="checkbox" id={includeImageId} name={INCLUDE_IMAGE_VALUE_KEY} />
-			<span>{m.includeImage()}</span>
-		</label>
+		<Field.Field orientation="horizontal">
+			<Checkbox id={includeImageId} name={INCLUDE_IMAGE_VALUE_KEY} />
+			<Field.Label for={includeImageId}>{m.includeImage()}</Field.Label>
+		</Field.Field>
 	{/if}
 
-	<label for={instructionsId}>
-		{m.instructions()}
-		<textarea id={instructionsId} name={INSTRUCTIONS_VALUE_KEY} rows={5}></textarea>
-	</label>
+	<Field.Field>
+		<Field.Label for={instructionsId}>{m.instructions()}</Field.Label>
+		<Textarea id={instructionsId} name={INSTRUCTIONS_VALUE_KEY} rows={5} />
+	</Field.Field>
 
-	<button type="submit" bind:this={submitButton}>{label}</button>
+	<Button type="submit" class="self-start" bind:ref={buttonRef}>{label}</Button>
 </form>
 
 <!-- Outside the form: its Cancel button must not submit it. -->

@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	NO_IMAGE,
-	errorRegion,
+	failedGeneration,
 	submitWithInstructions,
 } from '../../../../../../tests/e2e/aiFailures';
 import { imagesFromPanel, storedComic } from '../../../../../../tests/e2e/createdComic';
@@ -15,6 +15,7 @@ import {
 	setImageFormat,
 	variantCaption,
 } from '../../../../../../tests/e2e/imageFormat';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
@@ -117,7 +118,7 @@ test(
 
 test(
 	'a failed create keeps the existing image and shows the error',
-	{ tag: ['@REQ-279-1', '@REQ-185-1'] },
+	{ tag: '@REQ-279-1' },
 	async ({ page }) => {
 		const { comicId, panelId } = await comicWithImage(page, 'portrait');
 		await setImageFormat(page, comicId, 'both');
@@ -128,7 +129,7 @@ test(
 		await expect(createButton(page, 'landscape')).toBeVisible();
 		await submitWithInstructions(page, createButton(page, 'landscape'), NO_IMAGE);
 
-		await expect(errorRegion(page)).toBeVisible();
+		await expect(failedGeneration(page)).toBeVisible();
 		await expect(panelImages(page)).toHaveCount(1);
 		expect(await orientationsOf(panelImages(page))).toEqual(['portrait']);
 		expect(await storedImage(page, comicId, panelId)).toEqual(before);
@@ -183,6 +184,8 @@ for (const { removed, kept } of REMOVALS) {
 
 			await press(page, removeVariantButton(page, removed));
 
+			await confirmDeletion(page);
+
 			await expect(panelImages(page)).toHaveCount(1);
 			expect(await orientationsOf(panelImages(page))).toEqual([kept]);
 			await expect(variantCaption(page, removed)).toBeHidden();
@@ -213,6 +216,8 @@ test(
 		expect(cropsBefore.length).toBeGreaterThan(0);
 
 		await press(page, removeVariantButton(page, 'portrait'));
+
+		await confirmDeletion(page);
 		await expect(panelImages(page)).toHaveCount(1);
 
 		await expect

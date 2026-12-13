@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
@@ -29,5 +30,5 @@
 	<input type="hidden" name="characterId" value={values.characterId} />
 	<input type="hidden" name="characterImageId" value={values.characterImageId} />
 
-	<button type="submit">{label}</button>
+	<Button type="submit" variant="outline">{label}</Button>
 </form>

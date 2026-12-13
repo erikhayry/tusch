@@ -1,5 +1,5 @@
+import { analyzeSettled } from '../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
 	createComic,
@@ -68,18 +68,22 @@ test.describe('character references on the panel image form', () => {
 		},
 	);
 
-	test('lists only characters in the panel dialogue', { tag: '@REQ-100-1' }, async ({ page }) => {
-		const { comicId, b, shared, silentInB, comic } = await createComicWithImageOnFirstPanel(page);
-		expect(silentInB.images).not.toEqual([]);
+	test(
+		'on a panel without an image lists only characters in the panel dialogue',
+		{ tag: '@REQ-100-1' },
+		async ({ page }) => {
+			const { comicId, b, shared, silentInB, comic } = await createComicWithImageOnFirstPanel(page);
+			expect(silentInB.images).not.toEqual([]);
 
-		await gotoPanel(page, comicId, b.id);
+			await gotoPanel(page, comicId, b.id);
 
-		await expect(referenceOptions(page, shared.name).first()).toBeVisible();
-		await expect(referenceOptions(page, silentInB.name)).toHaveCount(0);
-		for (const speaker of speakers(comic, b.id)) {
-			await expect(referenceOptions(page, speaker.name)).not.toHaveCount(0);
-		}
-	});
+			await expect(referenceOptions(page, shared.name).first()).toBeVisible();
+			await expect(referenceOptions(page, silentInB.name)).toHaveCount(0);
+			for (const speaker of speakers(comic, b.id)) {
+				await expect(referenceOptions(page, speaker.name)).not.toHaveCount(0);
+			}
+		},
+	);
 
 	test(
 		"does not offer a panel's own crops on its replace form",
@@ -218,8 +222,11 @@ test.describe('character references on the panel image form', () => {
 			const body = await submitAndCaptureBody(page, addImage(page));
 
 			expect(body).toContain(bytes.full);
-			await expect(page.getByText(m.error(), { exact: true })).toBeVisible();
+			await expect(
+				page.getByRole('dialog', { name: m.generationFailedImageTitle() }),
+			).toBeVisible();
 			expect(await storedComic(page, comicId)).toEqual(metadata);
+			await activate(page, page.getByRole('button', { name: m.closeDialog(), exact: true }));
 			expect(await storedFiles(page)).toEqual(files);
 			await expect(addImage(page)).toBeVisible();
 		},
@@ -235,7 +242,7 @@ test.describe('character references on the panel image form', () => {
 				await gotoPanel(page, comicId, b.id);
 				await expect(referenceOption(page, shared.name, 1)).toBeVisible();
 
-				const { violations } = await new AxeBuilder({ page }).analyze();
+				const { violations } = await analyzeSettled(page);
 
 				expect(
 					violations.map(({ id, nodes }) => ({ id, nodes: nodes.map((n) => n.target) })),

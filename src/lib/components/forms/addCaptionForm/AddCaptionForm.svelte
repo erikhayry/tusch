@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Field from '#lib/components/ui/field/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
 	import { enhance } from '$app/forms';
 	import { addCaption } from '#lib/features/panels/client/add-caption.ts';
 	import {
@@ -11,6 +14,7 @@
 	import type { AddCaptionFormProps } from './addCaptionFormTypes';
 
 	let { comicId, panelId }: AddCaptionFormProps = $props();
+	const uid = $props.id();
 
 	// `update()` resets the native form, clearing the input after a successful add.
 	const handleSubmit = enhanceClientCommand(
@@ -24,9 +28,9 @@
 <form method="POST" action={`?/${ADD_CAPTION_ACTION}`} use:enhance={handleSubmit}>
 	<input type="hidden" name="comicId" value={comicId} />
 	<input type="hidden" name="panelId" value={panelId} />
-	<label>
-		<span>{m.newCaption()}</span>
-		<input type="text" name={CAPTION_VALUE_KEY} required />
-	</label>
-	<button type="submit">{m.addCaption()}</button>
+	<Field.Field>
+		<Field.Label for="{uid}-caption">{m.newCaption()}</Field.Label>
+		<Input id="{uid}-caption" type="text" name={CAPTION_VALUE_KEY} required />
+	</Field.Field>
+	<Button type="submit" class="mt-3">{m.addCaption()}</Button>
 </form>

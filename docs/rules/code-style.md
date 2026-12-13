@@ -47,6 +47,9 @@ until it reports no issues, and look up Svelte or SvelteKit APIs with
   `enhance-action.ts`); contracts and components use camelCase/PascalCase
   (`addCaption.ts`, `AddCaptionForm.svelte`). Follow the convention of the
   folder you are in.
+- `src/lib/components/ui/` is shadcn-svelte's CLI output (kebab-case,
+  `button.svelte`, `index.ts`); leave it as generated (`styling.md`, "Adding a
+  component"). knip ignores its unused exports.
 - Schemas end in `Schema` (`AddCaptionValuesSchema`), action names in `_ACTION`.
 - Svelte 5 runes only (`$props`, `$state`, `$derived`, `$effect`); no legacy
   `export let` or stores.

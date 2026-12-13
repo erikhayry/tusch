@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
@@ -26,5 +27,5 @@
 
 <form method="POST" action={`?/${RESTORE_COVER_ACTION}`} use:enhance={handleSubmit}>
 	<input type="hidden" name="comicId" value={comicId} />
-	<button type="submit">{m.restorePreviousCover()}</button>
+	<Button type="submit" variant="outline">{m.restorePreviousCover()}</Button>
 </form>

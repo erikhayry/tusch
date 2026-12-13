@@ -41,6 +41,13 @@ export const INIT = {
 export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
 
 /**
+ * Used in place of the count line when the user leaves the count empty (REQ-506-1). The E2E
+ * mock checks for it, so a request without it gets no panels.
+ */
+export const PANEL_COUNT_AUTO_RULE =
+	'PANEL COUNT: Choose the number of panels yourself, from 1 to 30, so that they fit the source, the USER STORY and the instructions, and form a cohesive narrative arc.';
+
+/**
  * The reader puts captions in a panel's top-left quarter and speech in its bottom band
  * (`PanelBoxes.svelte`); the E2E mock gives no image to a request without the rule (REQ-423-1).
  */
@@ -80,6 +87,11 @@ function buildComicInstructions(comicInstructions: string): string[] {
 	return comicInstructions ? [`COMIC INSTRUCTIONS: ${comicInstructions}`] : [];
 }
 
+/** The new panel's own instruction from the popup, last; nothing when left empty (REQ-445-3). */
+function buildPanelInstruction(instruction: string): string[] {
+	return instruction.trim() ? [`USER INSTRUCTION: ${instruction}`] : [];
+}
+
 /**
  * A preset's rules, or the user's own description (REQ-97-3). The description replaces the
  * preset rules, so the model isn't given two styles to choose between.
@@ -108,8 +120,50 @@ function buildStyleInstruction(styleKey: ComicStyle, customStyle: string | undef
 	];
 }
 
+/** Start of the earlier comic's characters line; the E2E mock reads them back from it (REQ-499-6). */
+export const EARLIER_CHARACTERS_PREFIX = 'CHARACTERS FROM THE EARLIER COMIC: ';
+/** Start of the earlier comic's panels line, sent only when the story continues (REQ-499-4). */
+export const EARLIER_PANELS_PREFIX = 'PANELS OF THE EARLIER COMIC, CONTINUE AFTER THE LAST ONE: ';
+
+/** The characters a new comic keeps as they are; the model may only add new ones (REQ-499-6). */
+function buildEarlierCharacters(characters: CharacterPrompt[] | undefined): string[] {
+	if (!characters?.length) {
+		return [];
+	}
+
+	return [
+		`${EARLIER_CHARACTERS_PREFIX}${JSON.stringify(characters)}`,
+		'KEEP CHARACTERS: Every character in CHARACTERS FROM THE EARLIER COMIC appears in "characters" unchanged: the same id, name and description. Add a new character only when the story needs one.',
+	];
+}
+
+/** The panels the new comic picks up after; the story continues from the last of them. */
+function buildEarlierPanels(panels: PanelPrompt[] | undefined): string[] {
+	if (panels === undefined) {
+		return [];
+	}
+
+	return [
+		`${EARLIER_PANELS_PREFIX}${JSON.stringify(panels)}`,
+		'CONTINUATION: The new panels follow on from the last panel of the earlier comic, with the same places, tone and story so far. Do not repeat its panels.',
+	];
+}
+
 export function buildInitialMessages(
-	{ url, story, panelCount }: { url?: string; story?: string; panelCount: number },
+	{
+		url,
+		story,
+		panelCount,
+		previousCharacters,
+		previousPanels,
+	}: {
+		url?: string;
+		story?: string;
+		/** Undefined when the user left the count empty: the AI picks it (`PANEL_COUNT_AUTO_RULE`). */
+		panelCount?: number;
+		previousCharacters?: CharacterPrompt[];
+		previousPanels?: PanelPrompt[];
+	},
 	style: ComicStyle,
 	customStyle: string | undefined,
 	globalInstructions = '',
@@ -119,8 +173,12 @@ export function buildInitialMessages(
 		INIT.WHAT,
 		...(url ? [`Source URL: ${url}`] : []),
 		...(story ? [`USER STORY: ${story}`] : []),
+		...buildEarlierCharacters(previousCharacters),
+		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
-		`${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
+		panelCount === undefined
+			? PANEL_COUNT_AUTO_RULE
+			: `${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
@@ -254,6 +312,7 @@ export function buildPanelMessages(
 	panels: PanelPrompt[],
 	globalInstructions = '',
 	comicInstructions = '',
+	instruction = '',
 ): string[] {
 	return [
 		PANEL.WHAT,
@@ -262,6 +321,7 @@ export function buildPanelMessages(
 		...PANEL.HOWS,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
+		...buildPanelInstruction(instruction),
 	];
 }
 

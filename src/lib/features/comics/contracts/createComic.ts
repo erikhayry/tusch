@@ -1,4 +1,8 @@
-import { readInteger, readString } from '#lib/forms/form-data.ts';
+import { readInteger, readJsonField, readString } from '#lib/forms/form-data.ts';
+import {
+	CharacterPromptSchema,
+	PanelPromptSchema,
+} from '#lib/features/comics/contracts/prompts.ts';
 import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 import {
 	GLOBAL_INSTRUCTIONS_VALUE_KEY,
@@ -21,12 +25,22 @@ import z from 'zod';
 
 export const CREATE_COMIC_ACTION = 'create-comic' as const;
 
+/**
+ * A new comic made from an earlier one (REQ-499). The earlier comic's characters always
+ * carry over; its panels only when the story continues (`continue`), so the AI picks up
+ * where they end. A new story (`new`) needs a URL or a story, as a plain comic does.
+ */
+export const STORY_KIND_VALUE_KEY = 'storyKind';
+export const StoryKindEnum = z.enum(['continue', 'new']);
+export type StoryKind = z.infer<typeof StoryKindEnum>;
+export const PREVIOUS_CHARACTERS_VALUE_KEY = 'previousCharacters';
+export const PREVIOUS_PANELS_VALUE_KEY = 'previousPanels';
+
 const STORY_MIN_LENGTH = 20;
 export const STORY_MAX_LENGTH = 10_000;
 
 export const PANEL_COUNT_MIN = 1;
 export const PANEL_COUNT_MAX = 30;
-export const PANEL_COUNT_DEFAULT = 5;
 
 // Messages are read when a value is checked, not when this module loads: the server
 // picks the locale per request, and a module-level `m.*()` would fix it to one language.
@@ -63,18 +77,30 @@ export const CreateComicValuesSchema = z
 		style: ComicStyleEnum,
 		customStyle: z.optional(z.string().trim()),
 		[COMIC_INSTRUCTIONS_VALUE_KEY]: z.optional(ComicInstructionsInputSchema),
-		panelCount: z
-			.int({ error: panelCountError })
-			.min(PANEL_COUNT_MIN, { error: panelCountError })
-			.max(PANEL_COUNT_MAX, { error: panelCountError }),
+		/** Left out when the field is empty: the AI picks the count (REQ-506-1). */
+		panelCount: z.optional(
+			z
+				.int({ error: panelCountError })
+				.min(PANEL_COUNT_MIN, { error: panelCountError })
+				.max(PANEL_COUNT_MAX, { error: panelCountError }),
+		),
 		/** The cover variants to make and the comic keeps (REQ-416-1). Portrait only by default. */
 		[IMAGE_FORMAT_VALUE_KEY]: ImageFormatEnum.default(ImageFormatEnum.enum.portrait),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
+		[STORY_KIND_VALUE_KEY]: z.optional(StoryKindEnum),
+		[PREVIOUS_CHARACTERS_VALUE_KEY]: z.optional(z.array(CharacterPromptSchema)),
+		[PREVIOUS_PANELS_VALUE_KEY]: z.optional(z.array(PanelPromptSchema)),
 	})
-	.refine((values) => values.url !== undefined || values.story !== undefined, {
-		error: () => m.createComicSourceHint(),
-		path: ['url'],
-	})
+	.refine(
+		(values) =>
+			values.url !== undefined ||
+			values.story !== undefined ||
+			values[STORY_KIND_VALUE_KEY] === StoryKindEnum.enum.continue,
+		{
+			error: () => m.createComicSourceHint(),
+			path: ['url'],
+		},
+	)
 	.superRefine((values, ctx) => {
 		if (values.style !== ComicStyleEnum.enum.custom) {
 			return;
@@ -112,9 +138,16 @@ export function explainCreateComicError(error: z.ZodError): string | undefined {
 		return panelCountError();
 	}
 
-	return error.issues.find((issue) =>
-		['customStyle', COMIC_INSTRUCTIONS_VALUE_KEY].includes(String(issue.path[0])),
-	)?.message;
+	// The "URL or story" rule is a refinement on the whole form, so its issue sits on `url` with code `custom`
+	// (a malformed URL has another code). Its copy is the form's message, not the generic one (REQ-499-5).
+	const missingSource = error.issues.find(
+		(issue) => issue.path[0] === 'url' && issue.code === 'custom',
+	);
+	return (
+		error.issues.find((issue) =>
+			['customStyle', COMIC_INSTRUCTIONS_VALUE_KEY].includes(String(issue.path[0])),
+		)?.message ?? missingSource?.message
+	);
 }
 
 /** The copy for instructions the browser can check before posting, or `undefined` when fine. */
@@ -140,6 +173,13 @@ function readCustomStyle(formData: FormData): string {
 	return (readString(formData, 'customStyle') ?? '').trim();
 }
 
+// Blank is "not given", as for the other optional fields; only a filled-in count is read as a number.
+function readPanelCount(formData: FormData): unknown {
+	return blankToUndefined(readString(formData, 'panelCount')) === undefined
+		? undefined
+		: readInteger(formData, 'panelCount');
+}
+
 export function decodeCreateComicValues(formData: FormData) {
 	return {
 		url: blankToUndefined(readString(formData, 'url')),
@@ -149,8 +189,11 @@ export function decodeCreateComicValues(formData: FormData) {
 		[COMIC_INSTRUCTIONS_VALUE_KEY]: blankToUndefined(
 			readString(formData, COMIC_INSTRUCTIONS_VALUE_KEY),
 		),
-		panelCount: readInteger(formData, 'panelCount'),
+		panelCount: readPanelCount(formData),
 		[IMAGE_FORMAT_VALUE_KEY]: readString(formData, IMAGE_FORMAT_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
+		[STORY_KIND_VALUE_KEY]: readString(formData, STORY_KIND_VALUE_KEY),
+		[PREVIOUS_CHARACTERS_VALUE_KEY]: readJsonField(formData, PREVIOUS_CHARACTERS_VALUE_KEY),
+		[PREVIOUS_PANELS_VALUE_KEY]: readJsonField(formData, PREVIOUS_PANELS_VALUE_KEY),
 	};
 }

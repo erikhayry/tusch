@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { createComic, storedComic } from './createdComic';
 import { localizeHref } from '#lib/paraglide/runtime.js';
 import { gotoHydrated } from './gotoHydrated';
@@ -9,6 +9,18 @@ import { test, type ViewName } from './views';
 const EMPTY_TITLE_URL = 'https://example.com/article/mock-error:empty-title';
 
 const breadcrumb = (page: Page) => page.getByRole('navigation', { name: m.breadcrumb() });
+
+/**
+ * The last crumb is the current page: shadcn-svelte's `BreadcrumbPage`, a disabled link with
+ * `aria-current="page"` and no href (#453).
+ */
+async function expectCurrentCrumb(nav: Locator, text: string) {
+	const current = nav.getByRole('listitem').last();
+	await expect(current).toHaveText(text);
+	const page = current.locator('[aria-current="page"]');
+	await expect(page).toHaveAttribute('aria-disabled', 'true');
+	await expect(page).not.toHaveAttribute('href');
+}
 
 /** A created comic and its second panel's page, as a user reaches it. */
 async function openSecondPanel(page: Page, url?: string) {
@@ -53,12 +65,10 @@ test.describe('breadcrumb', () => {
 			await expect(nav).toBeVisible();
 			await expect(nav.getByRole('listitem')).toHaveCount(2);
 			await expect(nav.getByRole('link', { name: m.comics() })).toHaveAttribute('href', '/');
-			const current = nav.getByRole('listitem').last();
-			await expect(current).toHaveText(title);
-			await expect(current).toHaveAttribute('aria-current', 'page');
-			await expect(current.getByRole('link')).toHaveCount(0);
-			await expect(nav.getByRole('link')).toHaveCount(1);
-			await expect(nav.locator('[aria-hidden="true"]').first()).toHaveText('/');
+			await expectCurrentCrumb(nav, title);
+			await expect(nav.locator('a[href]')).toHaveCount(1);
+			// shadcn-svelte's separator: a chevron icon in an aria-hidden list item (#453).
+			await expect(nav.locator('li[aria-hidden="true"] svg')).toHaveCount(1);
 		},
 	);
 
@@ -75,10 +85,7 @@ test.describe('breadcrumb', () => {
 				'href',
 				`/comic/${comicId}`,
 			);
-			const current = nav.getByRole('listitem').last();
-			await expect(current).toHaveText(m.panel({ number: 2 }));
-			await expect(current).toHaveAttribute('aria-current', 'page');
-			await expect(nav.getByRole('link', { name: m.panel({ number: 2 }) })).toHaveCount(0);
+			await expectCurrentCrumb(nav, m.panel({ number: 2 }));
 		},
 	);
 

@@ -3,13 +3,15 @@ import { ComicSchema, type Comic, type ImageFormat } from '#lib/types/index.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, typeInto } from './keyboard';
+import { confirmDeletion } from './confirm';
+import { CreatePage } from '../../routes/(local)/comic/create/test/utils/createPage';
 
 export type CharacterImage = Comic['characters'][number]['images'][number];
 
 export const ARTICLE_URL = 'https://example.com/article';
 
-/** What the create form asks for; left out, the form's defaults apply. */
-type ComicOptions = { url?: string; panels?: number; imageFormat?: ImageFormat };
+/** What the create form asks for; left out, the form's defaults apply. `style` is the style card's name. */
+type ComicOptions = { url?: string; panels?: number; imageFormat?: ImageFormat; style?: string };
 
 /** The comic's image format choices, as the user sees them (REQ-103-1, REQ-416-1). */
 export const IMAGE_FORMATS = {
@@ -22,13 +24,16 @@ export const IMAGE_FORMATS = {
 export async function createComic(
 	page: Page,
 	url = ARTICLE_URL,
-	{ panels, imageFormat }: Pick<ComicOptions, 'panels' | 'imageFormat'> = {},
+	{ panels, imageFormat, style }: Pick<ComicOptions, 'panels' | 'imageFormat' | 'style'> = {},
 ): Promise<string> {
 	await gotoHydrated(page, '/comic/create');
 	await typeInto(page, page.getByRole('textbox', { name: /url/i }), url);
 	if (panels !== undefined) {
 		const count = page.getByRole('spinbutton', { name: m.createComicPanelCount() });
 		await typeInto(page, count, String(panels));
+	}
+	if (style !== undefined) {
+		await new CreatePage(page).chooseStyle(style);
 	}
 	if (imageFormat !== undefined) {
 		const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
@@ -76,12 +81,13 @@ export async function deletePanel(page: Page, comicId: string, number: number) {
 	const panels = page.locator('ul[aria-labelledby="panels"] > li');
 	const before = await panels.count();
 	await activate(page, page.getByRole('button', { name: m.deletePanel({ number }) }));
+	await confirmDeletion(page);
 	await expect(panels).toHaveCount(before - 1);
 }
 
-/** The preview of the current image in a create-image form; it sits right before the "include current image" label. */
+/** The preview of the current image in a create-image form; it sits right before the "include current image" field. */
 export function currentImagePreview(page: Page): Locator {
-	return page.locator('form img:has(+ label)');
+	return page.locator('form img:has(+ input[type="hidden"] + [data-slot="field"])');
 }
 
 /** Assert the preview's `width`/`height` attributes are bare integers and it renders 50 px wide. */
@@ -122,9 +128,9 @@ export async function createComicWithoutImages(
  */
 export async function createCompleteComic(
 	page: Page,
-	{ url = ARTICLE_URL, panels = 3, imageFormat = 'both' }: ComicOptions = {},
+	{ url = ARTICLE_URL, panels = 3, imageFormat = 'both', style }: ComicOptions = {},
 ): Promise<Comic> {
-	const comicId = await createComic(page, url, { panels, imageFormat });
+	const comicId = await createComic(page, url, { panels, imageFormat, style });
 	for (const panel of (await storedComic(page, comicId)).panels) {
 		await generatePanelImage(page, comicId, panel.id);
 	}

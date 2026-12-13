@@ -50,5 +50,3 @@ export function languageLinks(url: PageUrl) {
 		};
 	});
 }
-
-export type LanguageLink = ReturnType<typeof languageLinks>[number];

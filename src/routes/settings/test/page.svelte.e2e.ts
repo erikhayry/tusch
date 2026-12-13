@@ -228,7 +228,7 @@ test(
 
 test(
 	'shows a readable error when key validation is rate limited',
-	{ tag: ['@REQ-009', '@REQ-028'] },
+	{ tag: '@REQ-028' },
 	async ({ page, context }) => {
 		const createPage = await new CreatePage(page).goto();
 
@@ -474,7 +474,7 @@ test.describe('global instructions counter', () => {
 			await expect(counter).toHaveText(SETTINGS_COPY.en.count(1001));
 			const danger = await page.evaluate(() => {
 				const probe = document.createElement('span');
-				probe.style.color = 'var(--color-danger)';
+				probe.style.color = 'var(--destructive)';
 				document.body.append(probe);
 				const color = getComputedStyle(probe).color;
 				probe.remove();

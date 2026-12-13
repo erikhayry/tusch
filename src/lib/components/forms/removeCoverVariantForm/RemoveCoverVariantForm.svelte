@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ConfirmRemoval from '../confirmRemoval/ConfirmRemoval.svelte';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
@@ -13,6 +14,9 @@
 
 	let { label, comicId, variant, onSuccess }: RemoveCoverVariantFormProps = $props();
 
+	const formId = $props.id();
+	let open = $state(false);
+
 	const handleSubmit = enhanceClientCommand(
 		m.loadingDelete(),
 		getRemoveCoverVariantValues,
@@ -24,8 +28,14 @@
 	);
 </script>
 
-<form method="POST" action={`?/${REMOVE_COVER_VARIANT_ACTION}`} use:enhance={handleSubmit}>
+<form
+	id={formId}
+	method="POST"
+	action={`?/${REMOVE_COVER_VARIANT_ACTION}`}
+	use:enhance={handleSubmit}
+	onsubmit={() => (open = false)}
+>
 	<input type="hidden" name="comicId" value={comicId} />
 	<input type="hidden" name="variant" value={variant} />
-	<button type="submit">{label}</button>
+	<ConfirmRemoval {label} {formId} danger bind:open />
 </form>

@@ -75,10 +75,16 @@ module.exports = {
 			name: 'not-to-unresolvable',
 			severity: 'error',
 			from: {},
-			// SvelteKit virtual modules ($app/*, $env/*) and generated ./$types.
+			// SvelteKit virtual modules ($app/*, $env/*) and generated ./$types. Lucide's icon
+			// aliases (loader-2, circle-alert) resolve at runtime, but their `types` export names a
+			// .svelte.d.ts that only the canonical icon has, and the resolver doesn't fall back.
 			to: {
 				couldNotResolve: true,
-				pathNot: ['^\\$(app|env|service-worker)(/|$)', '(^|/)\\$types$'],
+				pathNot: [
+					'^\\$(app|env|service-worker)(/|$)',
+					'(^|/)\\$types$',
+					'^@lucide/svelte/icons/[a-z0-9-]+$',
+				],
 			},
 		},
 	],

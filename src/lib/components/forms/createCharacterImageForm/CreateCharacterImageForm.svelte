@@ -3,6 +3,7 @@
 </script>
 
 <script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
 	import { enhance } from '$app/forms';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { createCharacterCrop } from '#lib/features/panels/client/workflows/create-character-crop.ts';
@@ -37,11 +38,19 @@
 	let { label, values }: CreateCharacterImageFormProps = $props();
 </script>
 
-<form method="POST" action={`?/${CREATE_CHARACTER_IMAGE_ACTION}`} use:enhance={handleSubmit}>
+<form
+	class="flex flex-col items-center gap-1"
+	method="POST"
+	action={`?/${CREATE_CHARACTER_IMAGE_ACTION}`}
+	use:enhance={handleSubmit}
+>
 	{#each Object.entries(values) as entry (entry[0])}
 		<input type="hidden" name={entry[0]} value={encodeFormValue(entry[1])} />
 	{/each}
-	<img src={imageSrc} alt="" />
+	<!-- Only once a preview exists: an image without a source shows as a broken box. -->
+	{#if imageSrc}
+		<img class="size-16 rounded-md object-cover" src={imageSrc} alt="" />
+	{/if}
 
-	<button type="submit">{label}</button>
+	<Button type="submit" variant="outline" size="sm">{label}</Button>
 </form>

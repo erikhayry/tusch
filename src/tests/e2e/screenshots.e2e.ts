@@ -20,9 +20,12 @@ test.skip(
 async function settle(page: Page) {
 	// Lazy images only start loading once scrolled near the viewport, and a
 	// full-page screenshot doesn't scroll, so reveal each one first.
-	await page.evaluate(() => {
+	await page.evaluate(async () => {
 		for (const image of document.images) {
 			image.scrollIntoView();
+			// Wait a frame per image: a lazy image scrolled past within one frame never starts loading,
+			// and its load event then never fires.
+			await new Promise((frame) => requestAnimationFrame(() => frame(null)));
 		}
 		window.scrollTo(0, 0);
 	});
@@ -50,7 +53,7 @@ async function settle(page: Page) {
  */
 function volatile(page: Page, name: ViewName): Locator[] {
 	const timer = generatingDialog(page).getByRole('timer');
-	return name === 'raw' ? [timer, page.getByRole('textbox')] : [timer];
+	return name === 'raw' ? [timer, page.getByRole('region', { name: m.rawComicJson() })] : [timer];
 }
 
 async function snapshot(openView: OpenView, name: ViewName, file: string = name) {
@@ -64,7 +67,7 @@ async function snapshot(openView: OpenView, name: ViewName, file: string = name)
 	});
 }
 
-test.describe('screenshots', () => {
+test.describe('screenshots', { tag: '@REQ-479-9' }, () => {
 	for (const name of VIEW_NAMES) {
 		if (NARROW_VIEWS.includes(name)) {
 			continue;

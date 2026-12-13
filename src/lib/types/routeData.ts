@@ -24,6 +24,12 @@ export const ComicPageDataSchema = z.object({
 	comic: ComicSchema,
 });
 
+/** `/comic/create?from=<id>`: the earlier comic a new one keeps the characters of (REQ-499). */
+export const CreatePageDataSchema = z.object({
+	/** Left out when the id is missing or unknown: the page then opens the plain form. */
+	source: ComicSchema.optional(),
+});
+
 export const PanelPageDataSchema = z.object({
 	panel: PanelSchema,
 	panels: z.array(PanelSchema),

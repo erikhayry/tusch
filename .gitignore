@@ -45,3 +45,6 @@ project.inlang/.meta.json
 
 # playwright-bdd: tests generated from the feature files (pnpm exec bddgen)
 /.features-gen/
+
+# Archify diagrams generated locally (the archify skill)
+/.archify/

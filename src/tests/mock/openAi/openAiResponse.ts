@@ -1,3 +1,4 @@
+import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import type { Character } from '#lib/types/index.ts';
 import type { CharacterBoxes, InitialComic, OpenAiOutput } from '#lib/utils/ai/aiTypes.ts';
 import { MOCK_COVER_IMAGE_BASE64 } from './mockCoverImage';
@@ -235,21 +236,32 @@ const COMIC_DATA: { data: InitialComic } = {
 
 export const CANNED_COMIC_TITLE = COMIC_DATA.data.title;
 
+/** The id of the one character the mock adds to a comic made from an earlier one (REQ-499-6). */
+export const ADDED_CHARACTER_ID = '5e8c2f1a-9b3d-4e7f-a6c2-1d4b8e9f0a13';
+
 /**
  * The create-comic response with the given title, panel count and number of the canned
  * characters. The canned panels repeat when more are asked for (ids are replaced by the
- * server anyway).
+ * server anyway). A comic made from an earlier one gets the earlier characters back
+ * unchanged, plus one canned character the story adds.
  */
 export function createComicResponse(
 	title: string,
 	panelCount = COMIC_DATA.data.panels.length,
 	characterCount = COMIC_DATA.data.characters.length,
+	earlierCharacters: CharacterPrompt[] = [],
 ): OpenAiOutput {
-	const { panels } = COMIC_DATA.data;
+	const { panels, characters } = COMIC_DATA.data;
 	const data = {
 		...COMIC_DATA.data,
 		title,
-		characters: COMIC_DATA.data.characters.slice(0, characterCount),
+		characters:
+			earlierCharacters.length > 0
+				? [
+						...earlierCharacters,
+						{ ...characters[0], id: ADDED_CHARACTER_ID, name: 'Mock newcomer' },
+					]
+				: characters.slice(0, characterCount),
 		panels: Array.from({ length: panelCount }, (_, index) => panels[index % panels.length]),
 	};
 	return {

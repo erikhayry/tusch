@@ -39,12 +39,6 @@
 		width={imageData.image?.width}
 		height={imageData.image?.height}
 		alt={imageData.alt}
-		class:pending={!src}
+		class:invisible={!src}
 	/>
 {/if}
-
-<style>
-	.pending {
-		visibility: hidden;
-	}
-</style>
