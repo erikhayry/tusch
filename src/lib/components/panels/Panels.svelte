@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
+	import { comicStore } from '#lib/features/comics/client/comic-store.svelte.ts';
+	import { isWrittenComic } from '#lib/features/comics/client/comic-selectors.ts';
 	import { toCreatePanelValues } from '#lib/features/panels/contracts/createPanel.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { primaryVariant } from '#lib/types/image-variants.ts';
@@ -15,6 +17,7 @@
 	import Breadcrumb from '../breadcrumb/Breadcrumb.svelte';
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Image from '../image/Image.svelte';
+	import AddWrittenPanelForm from '../forms/addWrittenPanelForm/AddWrittenPanelForm.svelte';
 	import CreatePanelForm from '../forms/createPanelForm/CreatePanelForm.svelte';
 	import Panel from '../panel/Panel.svelte';
 	import Section from '../relativeHeading/Section.svelte';
@@ -34,6 +37,9 @@
 	// Matches the project's one breakpoint (styling.md). Read in script because the
 	// Prev/Next text differs by width: the glyph alone from 48em, the word below it.
 	const wide = new MediaQuery('min-width: 48em');
+
+	// A panel the user wrote is added with its scene, not by the AI (REQ-524-1).
+	const written = $derived(isWrittenComic(comicStore.comics, comicId));
 
 	/** Prev and Next: pinned to the bottom below 48em, in the row from 48em. */
 	const STEP = buttonVariants({
@@ -85,6 +91,18 @@
 	{:else}
 		<ArrowLeftIcon aria-hidden="true" />
 		{m.previousPanel()}
+	{/if}
+{/snippet}
+
+{#snippet insertPanelForm(index: number, label: string, className: string)}
+	{#if written}
+		<AddWrittenPanelForm {comicId} {index} {label} class={className} />
+	{:else}
+		<CreatePanelForm
+			class={className}
+			values={toCreatePanelValues(comicId, panels, index, comicInstructions)}
+			{label}
+		/>
 	{/if}
 {/snippet}
 
@@ -161,11 +179,7 @@
 					<li class="flex min-w-0 flex-none items-stretch">
 						<!-- "Before panel 1" comes first; each card is followed by "after panel N". -->
 						{#if index === 0}
-							<CreatePanelForm
-								class={PLUS_BEFORE}
-								values={toCreatePanelValues(comicId, panels, 0, comicInstructions)}
-								label={m.addPanelBefore({ number: 1 })}
-							/>
+							{@render insertPanelForm(0, m.addPanelBefore({ number: 1 }), PLUS_BEFORE)}
 						{/if}
 						<!-- A ring, not a thicker border, marks the current card, so every thumbnail keeps
 						     its size. -->
@@ -194,11 +208,7 @@
 								? ` ${panel.editorialTitle}`
 								: ''}
 						</a>
-						<CreatePanelForm
-							class={PLUS_AFTER}
-							values={toCreatePanelValues(comicId, panels, index + 1, comicInstructions)}
-							label={m.addPanelAfter({ number: index + 1 })}
-						/>
+						{@render insertPanelForm(index + 1, m.addPanelAfter({ number: index + 1 }), PLUS_AFTER)}
 					</li>
 				{/each}
 			</ol>

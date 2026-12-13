@@ -8,6 +8,8 @@ import {
 import z from 'zod';
 import { ImageSizeSchema } from './utils/settings';
 
+// The AI always gives a panel its place and time. A panel the user wrote may lack them (REQ-524),
+// but OpenAI's strict structured outputs reject optional fields, so the AI's schema keeps them required.
 const INITAL_PANEL_SCHEMA = PanelSchema.pick({
 	editorialTitle: true,
 	captions: true,
@@ -18,7 +20,7 @@ const INITAL_PANEL_SCHEMA = PanelSchema.pick({
 	timeOfDay: true,
 	year: true,
 	id: true,
-});
+}).required({ place: true, season: true, timeOfDay: true, year: true });
 
 // The model only describes characters; images come from later requests. A character
 // image's optional `previous` field is rejected by OpenAI's strict structured outputs (#349).

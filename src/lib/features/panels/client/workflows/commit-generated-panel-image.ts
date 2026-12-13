@@ -2,7 +2,7 @@ import {
 	CommandFailureCodes,
 	type ComicCommands,
 } from '#lib/features/comics/client/comic-commands.ts';
-import { getPanel } from '#lib/features/comics/client/comic-selectors.ts';
+import { getComic, getPanel } from '#lib/features/comics/client/comic-selectors.ts';
 import {
 	base64ImageToBlob,
 	runAssetWorkflow,
@@ -75,7 +75,10 @@ export function commitGeneratedPanelImage(
 		);
 
 		const panelImage: ResponsivePanelImage = { ...stored, alt: image.alt };
+		// A comic the user wrote keeps the look they typed: a look the instruction changed is not
+		// saved for it (REQ-524-7; REQ-412-2 applies to comics made from an article).
+		const looks = getComic(deps.store.comics, comicId)?.written ? [] : characterLooks;
 		return () =>
-			deps.commands.commitPanelImage(comicId, panelId, panelImage, characterImages, characterLooks);
+			deps.commands.commitPanelImage(comicId, panelId, panelImage, characterImages, looks);
 	});
 }

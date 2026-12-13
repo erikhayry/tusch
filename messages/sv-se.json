@@ -322,5 +322,13 @@
 	"generationFailedCoverTitle": "Omslaget kunde inte skapas",
 	"generationFailedImageTitle": "Bilden kunde inte skapas",
 	"tryAgain": "Försök igen",
-	"closeDialog": "Stäng"
+	"closeDialog": "Stäng",
+	"writtenPanelSceneLabel": "Vad händer på bilden?",
+	"writtenPanelSceneRequired": "Beskriv vad som händer på bilden",
+	"addSpeechBubble": "Lägg till pratbubbla",
+	"speechBubbleCharacter": "Vem säger det",
+	"speechBubbleText": "Vad figuren säger",
+	"speechBubbleTextRequired": "Skriv vad figuren säger",
+	"editScene": "Redigera scen",
+	"saveScene": "Spara scen"
 }
