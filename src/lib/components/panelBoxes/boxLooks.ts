@@ -1,4 +1,4 @@
-import type { ComicStyle } from '#lib/types/index.ts';
+import type { BoxLooks, Comic, ComicStyle, PresetComicStyle } from '#lib/types/index.ts';
 import { z } from 'zod';
 
 // The look of a caption and a speech bubble, per comic style (REQ-482-1). The reader maps
@@ -81,3 +81,24 @@ export const BOX_LOOKS: Record<ComicStyle, ComicBoxLooks> = {
 	},
 	custom: CLASSIC_MARVEL,
 };
+
+/**
+ * The preset each box takes its look from. A comic that never chose, and a custom one, use
+ * their own style's look (a custom style's is Classic Marvel's, as in BOX_LOOKS).
+ */
+export function boxLookStylesOf(comic: Pick<Comic, 'style' | 'boxLooks'>): BoxLooks {
+	const own: PresetComicStyle = comic.style === 'custom' ? 'classic-marvel' : comic.style;
+	return {
+		caption: comic.boxLooks?.caption ?? own,
+		speech: comic.boxLooks?.speech ?? own,
+	};
+}
+
+/** The looks the reader, the title box and the download use for a comic. */
+export function boxLooksOf(comic: Pick<Comic, 'style' | 'boxLooks'>): ComicBoxLooks {
+	const styles = boxLookStylesOf(comic);
+	return {
+		caption: BOX_LOOKS[styles.caption].caption,
+		speech: BOX_LOOKS[styles.speech].speech,
+	};
+}

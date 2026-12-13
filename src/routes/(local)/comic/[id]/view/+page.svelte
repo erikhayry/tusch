@@ -7,7 +7,7 @@
 	import { downloadComicHtml } from '#lib/client/export/download-comic.ts';
 	import PanelPicture from '#lib/components/image/PanelPicture.svelte';
 	import { cellShape, PAGE_CLASSES } from '#lib/components/comicPages/pageLayoutClasses.ts';
-	import { BOX_LOOKS } from '#lib/components/panelBoxes/boxLooks.ts';
+	import { boxLooksOf } from '#lib/components/panelBoxes/boxLooks.ts';
 	import { titleColourClasses } from '#lib/components/panelBoxes/boxLookClasses.ts';
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
 	import Page from '#lib/components/page/Page.svelte';
@@ -29,6 +29,7 @@
 			: m.panelCount({ count: data.comic.panels.length }),
 	);
 	const imageFormat = $derived(imageFormatOf(data.comic));
+	const looks = $derived(boxLooksOf(data.comic));
 	const pages = $derived(pagesOf(data.comic));
 	const editUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}`)));
 	const viewUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}/view`)));
@@ -103,7 +104,7 @@
 			<h1
 				class={[
 					'absolute start-2 top-2 m-0 w-fit max-w-[calc(100%-1rem)] border-3 border-foreground p-2 font-heading text-2xl wrap-anywhere',
-					titleColourClasses(BOX_LOOKS[data.comic.style].caption.colour),
+					titleColourClasses(looks.caption.colour),
 				]}
 			>
 				{title}
@@ -151,12 +152,7 @@
 									aria-hidden="true"
 								></div>
 							{/if}
-							<PanelBoxes
-								captions={panel.captions}
-								dialogue={speech}
-								overlay={true}
-								comicStyle={data.comic.style}
-							/>
+							<PanelBoxes captions={panel.captions} dialogue={speech} overlay={true} {looks} />
 						</div>
 					</Section>
 				{/each}
