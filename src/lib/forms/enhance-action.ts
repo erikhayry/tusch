@@ -28,10 +28,12 @@ export type ActionSuccessHandler<T> = (parameters: {
 
 /**
  * A form's own progress UI, used instead of the global loader (REQ-301-1). `start` gets
- * the function that aborts the request; `end` runs once, however the request finishes.
+ * the function that aborts the request; `fail` keeps the UI open with the error (REQ-447-1);
+ * `end` runs once, however the request finishes.
  */
 export type SubmissionProgress = {
 	start: (abort: () => void) => void;
+	fail: (shown: { message: string; details?: string }) => void;
 	end: () => void;
 };
 
@@ -107,6 +109,16 @@ export function enhanceAction<T extends Record<string, unknown>>(
 			{ once: true },
 		);
 
+		// A form with its own progress UI shows its failures there, where Try again can send the
+		// request again; the page's error region is only for forms without one.
+		const showFailure = (shown: { message: string; details?: string }) => {
+			if (options.progress) {
+				options.progress.fail(shown);
+			} else {
+				globalError.set(shown.message, shown.details);
+			}
+		};
+
 		return async ({ result, update }) => {
 			resultReceived = true;
 			if (aborted) {
@@ -123,15 +135,21 @@ export function enhanceAction<T extends Record<string, unknown>>(
 					});
 					succeeded = true;
 				} else if (result.type === 'error') {
-					globalError.set(result.error.message);
+					showFailure({ message: result.error.message });
 				} else if (result.type === 'failure') {
 					const failure = toFormFailure(result.data);
-					options.onFieldErrors?.(toFieldMessages(failure));
+					const fieldMessages = toFieldMessages(failure);
+					options.onFieldErrors?.(fieldMessages);
 					if (options.onFailure) {
 						options.onFailure(failure);
 					} else {
 						const shown = toUserMessage(failure);
-						globalError.set(shown.message, shown.details);
+						// A rejected field is marked next to it (REQ-201-1), so the page shows the message.
+						if (Object.keys(fieldMessages).length > 0) {
+							globalError.set(shown.message, shown.details);
+						} else {
+							showFailure(shown);
+						}
 					}
 				}
 			} catch (error) {

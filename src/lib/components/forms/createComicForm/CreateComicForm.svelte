@@ -195,7 +195,10 @@
 	let submitButton: HTMLElement | null = $state(null);
 	// Shown in place of the global loader while the comic is made (REQ-375-1). Focus returns to
 	// the submit button when it closes; leaving the page does not cancel the request.
-	const dialog = createProgressDialog({ starter: () => submitButton ?? undefined });
+	const dialog = createProgressDialog({
+		starter: () => submitButton ?? undefined,
+		failureTitle: () => m.generationFailedComicTitle(),
+	});
 
 	const submit = withGlobalInstructions(
 		enhanceAction<CreateComicResult>(
@@ -613,12 +616,15 @@
 	</Card.Root>
 	<!-- Outside the form: its Cancel button must not submit it. -->
 	<ProgressDialog
-		open={dialog.generation !== undefined}
+		open={dialog.open}
 		startedAt={dialog.generation?.startedAt ?? 0}
 		title={m.creatingComicTitle()}
 		progressLabel={m.creatingComicProgress()}
 		note={m.creatingComicNote()}
 		announcement={m.creatingComicAnnouncement()}
 		onCancel={() => dialog.cancel()}
+		failure={dialog.failure}
+		onRetry={() => dialog.retry()}
+		onDismiss={() => dialog.dismiss()}
 	/>
 </Section>

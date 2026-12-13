@@ -8,15 +8,16 @@ import {
 	type BrowserContext,
 	type Page,
 } from '@playwright/test';
+import { NO_IMAGE } from './aiFailures';
 import { openAddPanel } from './addPanel';
 import { openAddCharacter, startChoice, titleField, writeComic } from './writtenComic';
 import { chooseRadio } from './keyboard';
 import { KEY_COPY } from './keyCopy';
-import { activate } from './keyboard';
+import { activate, typeInto } from './keyboard';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
 import { createCompleteComic, storedComic } from './createdComic';
-import { generatingDialog, holdImageRequestsForever } from './generatingOverlay';
+import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { setImageFormat } from './imageFormat';
 
@@ -67,6 +68,7 @@ const COMIC_PATHS = {
 	'add-panel': firstPanel,
 	// The create form started from a comic: its characters carry over (REQ-499-1).
 	'create-from': ({ id }: ComicRef) => `/comic/create?from=${id}`,
+	'panel-failed': firstPanel,
 	// A comic the user wrote, with its "Add character" popup open (REQ-494-4).
 	'add-character': ({ id }: ComicRef) => `/comic/${id}`,
 } satisfies Record<string, (comic: ComicRef) => string>;
@@ -95,6 +97,7 @@ export const VIEW_NAMES = [
 	'mobile-panel-generating',
 	'add-panel',
 	'create-from',
+	'panel-failed',
 	'create-written',
 	'add-character',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
@@ -166,6 +169,13 @@ async function openAddPanelPopup(page: Page) {
 	await tooltipsClosed(page);
 }
 
+/** The progress dialog after a generation failed: the AI returned no image on every attempt. */
+async function openFailedImageDialog(page: Page) {
+	await typeInto(page, page.getByRole('textbox', { name: m.instructions() }), NO_IMAGE);
+	await activate(page, page.getByRole('button', { name: m.generateNewImage(), exact: true }));
+	await expect(failedDialog(page, m.generationFailedImageTitle())).toBeVisible();
+}
+
 /**
  * What a view shows beyond its path, run after the page has loaded and settled. A view
  * that needs an action (an open dialog) is listed here; plain views need nothing.
@@ -176,6 +186,7 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'panel-generating': openGeneratingDialog,
 	'mobile-panel-generating': openGeneratingDialog,
 	'add-panel': openAddPanelPopup,
+	'panel-failed': openFailedImageDialog,
 	'create-written': chooseWrittenStart,
 	'add-character': openAddCharacterPopup,
 };

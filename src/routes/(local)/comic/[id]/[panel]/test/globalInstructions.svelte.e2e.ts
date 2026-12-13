@@ -17,7 +17,8 @@ test('global instructions reach the panel image prompt', { tag: '@REQ-051' }, as
 	await gotoHydrated(page, `/comic/${comicId}/${panelId}`);
 	await activate(page, page.getByRole('button', { name: m.addImage() }));
 
-	await expect(page.getByTestId('error-test-id')).toContainText(RATE_LIMIT_MESSAGE);
+	await expect(page.getByRole('dialog')).toContainText(RATE_LIMIT_MESSAGE);
+	await activate(page, page.getByRole('button', { name: m.closeDialog(), exact: true }));
 	await expect(page.getByRole('button', { name: m.addImage() })).toBeVisible();
 	await expect(page.getByRole('button', { name: m.removeImage() })).toBeHidden();
 });

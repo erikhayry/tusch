@@ -16,11 +16,24 @@ export async function confirmDeletion(page: Page) {
  * The open alert dialog, once it has taken focus: it moves focus into itself just after it
  * opens, and a Tab before that leaves the dialog and moves where focus returns on close.
  */
-export async function focusedAlertDialog(page: Page) {
-	const dialog = page.getByRole('alertdialog');
+export function focusedAlertDialog(page: Page) {
+	return focusedDialog(page, ['alertdialog']);
+}
+
+/**
+ * The open dialog of either kind (a removal's alert dialog or the progress dialog), once it
+ * has taken focus; see `focusedAlertDialog`.
+ */
+export async function focusedDialog(
+	page: Page,
+	roles: ('alertdialog' | 'dialog')[] = ['alertdialog', 'dialog'],
+) {
+	const [first, ...rest] = roles.map((role) => page.getByRole(role));
+	const dialog = rest.reduce((either, next) => either.or(next), first);
 	await expect(dialog).toBeVisible();
+	const selector = roles.map((role) => `[role="${role}"]`).join(',');
 	await expect
-		.poll(() => page.evaluate(() => !!document.activeElement?.closest('[role="alertdialog"]')))
+		.poll(() => page.evaluate((s) => !!document.activeElement?.closest(s), selector))
 		.toBe(true);
 	return dialog;
 }

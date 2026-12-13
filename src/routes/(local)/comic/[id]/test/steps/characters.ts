@@ -3,6 +3,7 @@ import type { Comic } from '#lib/types/index.ts';
 import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { generatePanelImage, storedComic } from '../../../../../../tests/e2e/createdComic';
+import { focusedAlertDialog } from '../../../../../../tests/e2e/confirm';
 import { EXAMPLE_KEPT, seedComics } from '../../../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
@@ -179,7 +180,9 @@ async function pressThisIsNot(page: Page, comic: Comic) {
 	// Fail here, clearly, when the button is missing, instead of tabbing until the timeout.
 	await expect(button).toBeVisible();
 	await activate(page, button);
-	return page.getByRole('alertdialog');
+	// Wait for the dialog to take focus: a Tab sent before that leaves it, and the Cancel
+	// button is never reached (CI flake on #447).
+	return focusedAlertDialog(page);
 }
 
 When('I press {string} and then {string}', async ({ page, ctx }, label: string, then: string) => {

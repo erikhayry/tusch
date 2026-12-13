@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { storedComic } from './createdComic';
+import { activate } from './keyboard';
 
 /** The form action every cover button posts to. */
 export const CREATE_COVER_REQUEST = /\?\/create-cover-image/;
@@ -43,4 +44,21 @@ export async function storedPanelImage(page: Page, comicId: string, panelId: str
 	const image = (await storedComic(page, comicId)).panels.find((p) => p.id === panelId)?.image;
 	expect(image).toBeDefined();
 	return image;
+}
+
+/** The dialog once a generation failed: it is named by the failure's title (REQ-447-1). */
+export const failedDialog = (page: Page, title: string) =>
+	page.getByRole('dialog', { name: title });
+
+export const tryAgainButton = (page: Page) =>
+	page.getByRole('button', { name: m.tryAgain(), exact: true });
+
+export const closeDialogButton = (page: Page) =>
+	page.getByRole('button', { name: m.closeDialog(), exact: true });
+
+/** The dialog shows a failure: close it, as a user does to get back to the page. */
+export async function closeFailedDialog(page: Page, title: string) {
+	await expect(failedDialog(page, title)).toBeVisible();
+	await activate(page, closeDialogButton(page));
+	await expect(failedDialog(page, title)).toBeHidden();
 }

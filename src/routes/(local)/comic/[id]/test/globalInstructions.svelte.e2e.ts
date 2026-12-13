@@ -20,7 +20,8 @@ test('global instructions reach the cover prompt', { tag: '@REQ-051' }, async ({
 	await gotoHydrated(page, `/comic/${comicId}`);
 	await activate(page, page.getByRole('button', { name: m.addCover() }));
 
-	await expect(page.getByTestId('error-test-id')).toContainText(RATE_LIMIT_MESSAGE);
+	await expect(page.getByRole('dialog')).toContainText(RATE_LIMIT_MESSAGE);
+	await activate(page, page.getByRole('button', { name: m.closeDialog(), exact: true }));
 	await expect(page.getByRole('button', { name: m.addCover() })).toBeVisible();
 	await expect(page.getByRole('button', { name: m.deleteCover() })).toBeHidden();
 });

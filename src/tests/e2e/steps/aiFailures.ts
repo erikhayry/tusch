@@ -4,8 +4,10 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { CreatePage } from '../../../routes/(local)/comic/create/test/utils/createPage';
 import { CreatePage as SettingsPage } from '../../../routes/settings/test/utils/createPage';
 import {
-	errorRegion,
+	closeFailedGeneration,
 	expectFriendlyAiError,
+	expectNoAiError,
+	failedGeneration,
 	INVALID_TEXT,
 	NO_IMAGE,
 	NO_IMAGE_ONCE,
@@ -38,7 +40,7 @@ const addCover = (page: Page) => page.getByRole('button', { name: m.addCover() }
 const cover = (page: Page) =>
 	page.getByRole('img', { name: getImageFromOpenAiResponse(CREATE_COVER_IMAGE_RESPONSE).alt });
 const panelImage = (page: Page) => page.getByRole('img', { name: 'mock alt text' }).first();
-const errorOf = (page: Page) => errorRegion(page);
+const errorOf = (page: Page) => failedGeneration(page);
 
 /** A marker URL on the article's host, as a user pastes it: the mock reads the marker from it. */
 const markedUrl = (url: string, marker: string) => `${new URL(url).origin}/${marker}`;
@@ -106,7 +108,7 @@ Then('the second try succeeds and I see the image, with no error', async ({ page
 		// Both variants: the portrait one needed the retry, and the landscape one is made as well.
 		await expect(cover(page)).toHaveCount(2);
 	}
-	await expect(errorOf(page)).toBeEmpty();
+	await expectNoAiError(page);
 });
 
 Then(
@@ -179,6 +181,7 @@ Then('I stay where I was and nothing is saved', async ({ page, ctx }) => {
 });
 
 When('I submit again', async ({ page, ctx }) => {
+	await closeFailedGeneration(page);
 	if (ctx.requested === 'making a comic') {
 		const createPage = new CreatePage(page);
 		await createPage.fillUrl(ARTICLE_URL);
@@ -199,8 +202,7 @@ Then('the AI error is gone', async ({ page, ctx }) => {
 			request === 'a panel image' ? panelImage(page) : cover(page).first(),
 		).toBeVisible();
 	}
-	await expect(errorOf(page).getByText(m.showDetails())).toHaveCount(0);
-	await expect(errorOf(page)).toBeEmpty();
+	await expectNoAiError(page);
 });
 
 // REQ-185-3 (runs in the `sentry` project: a server with a Sentry DSN, one test at a time)
