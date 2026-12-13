@@ -223,7 +223,8 @@ export async function importComicFile(
 			throw error;
 		}
 
-		const copy = { ...withNewPanelIds(staged, deps.createId), id: comicId };
+		// An imported comic stands alone: the link to the group it came from is dropped (REQ-533).
+		const copy = { ...withNewPanelIds(staged, deps.createId), id: comicId, groupId: undefined };
 		return () => deps.commands.addComic(copy);
 	});
 

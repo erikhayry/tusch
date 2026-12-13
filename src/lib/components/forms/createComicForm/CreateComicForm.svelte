@@ -21,6 +21,7 @@
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { AiNotificationKindEnum } from '#lib/client/notifications/ai-notifications.svelte.ts';
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
+	import { withGroupOf } from '#lib/features/comics/client/comic-selectors.ts';
 	import { createWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitGeneratedComic } from '#lib/features/comics/client/workflows/commit-generated-comic.ts';
@@ -204,7 +205,7 @@
 		enhanceAction<CreateComicResult>(
 			m.loadingCreateComic(),
 			async ({ data, showError }) => {
-				expectWorkflow(await commitGeneratedComic(workflowDeps, data.comic));
+				expectWorkflow(await commitGeneratedComic(workflowDeps, withGroupOf(data.comic, source)));
 				// The comic is saved with the cover variant that was made (REQ-011).
 				if (data.failedVariant) {
 					showError(variantFailedMessage(data.failedVariant));

@@ -158,6 +158,7 @@
 	"panelCountOne": "1 panel",
 	"panelCount": "{count} panels",
 	"comicGroupCount": "{count} comics",
+	"comicGroupLabel": "Comics with {title}'s characters",
 	"styleAnime": "Anime",
 	"styleClassicMarvel": "Classic Marvel",
 	"styleFrancoBelgian": "Franco-Belgian",

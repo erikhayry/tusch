@@ -106,6 +106,7 @@
 	"panelCountOne": "1 ruta",
 	"panelCount": "{count} rutor",
 	"comicGroupCount": "{count} serier",
+	"comicGroupLabel": "Serier med figurerna från {title}",
 	"styleAnime": "Anime",
 	"styleClassicMarvel": "Klassisk Marvel",
 	"styleFrancoBelgian": "Fransk-belgisk",

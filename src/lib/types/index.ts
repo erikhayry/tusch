@@ -243,6 +243,11 @@ export const ComicSchema = z.object({
 	id: z.uuid(),
 	title: z.string(),
 	source: z.optional(z.url()),
+	/**
+	 * The first comic of the group this one was made in with "New comic with these characters"
+	 * (REQ-533). Unset on a comic that started no group; its own id then keys its group.
+	 */
+	groupId: z.optional(z.uuid()),
 	story: z.optional(z.string()),
 	/** Has the variants the comic's format asks for, like a panel image (REQ-280-1). */
 	cover: z.optional(ResponsivePanelImageSchema),

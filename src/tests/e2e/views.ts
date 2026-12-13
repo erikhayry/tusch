@@ -16,7 +16,8 @@ import { KEY_COPY } from './keyCopy';
 import { activate, typeInto } from './keyboard';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
-import { createCompleteComic, storedComic } from './createdComic';
+import { createComic, createCompleteComic, storedComic } from './createdComic';
+import { COMIC_URL, startFrom } from './fromComic';
 import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { setImageFormat } from './imageFormat';
@@ -71,6 +72,8 @@ const COMIC_PATHS = {
 	'panel-failed': firstPanel,
 	// A comic the user wrote, with its "Add character" popup open (REQ-494-4).
 	'add-character': ({ id }: ComicRef) => `/comic/${id}`,
+	// The library with a group of two comics made from each other, and a single one (REQ-533).
+	'library-group': () => '/',
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -100,6 +103,7 @@ export const VIEW_NAMES = [
 	'panel-failed',
 	'create-written',
 	'add-character',
+	'library-group',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];
@@ -207,16 +211,30 @@ const NARROW_VIEWPORT = { width: 390, height: 844 };
  * The views' comics: one in the default image format, one switched to portrait only, and
  * one in the Noir style.
  */
-type ComicKind = 'default' | 'portrait' | 'noir' | 'written';
+type ComicKind = 'default' | 'portrait' | 'noir' | 'written' | 'library';
 
 /** The comic a view of a comic shows, when it isn't the default one. */
 const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
 	'panel-single-format': 'portrait',
 	'view-noir': 'noir',
 	'add-character': 'written',
+	'library-group': 'library',
 };
 
 type MadeComic = { context: BrowserContext; comic: ComicRef };
+
+/**
+ * A library of three comics made through the UI: two made from each other (a group) and one
+ * made on its own. Returns the first, which is the group's first comic (REQ-533).
+ */
+async function makeGroupedLibrary(page: Page): Promise<ComicRef> {
+	const first = await storedComic(page, await createComic(page));
+	const createPage = await startFrom(page, first);
+	await createPage.submit();
+	await expect(page).toHaveURL(COMIC_URL);
+	await createComic(page);
+	return first;
+}
 
 /** Make a complete comic through the UI, in a context of its own that later pages share. */
 async function makeComic(
@@ -226,6 +244,11 @@ async function makeComic(
 ): Promise<MadeComic> {
 	const context = await browser.newContext({ baseURL });
 	const page = await context.newPage();
+	if (kind === 'library') {
+		const comic = await makeGroupedLibrary(page);
+		await page.close();
+		return { context, comic };
+	}
 	// A comic the user wrote has no panels or images: only its title and the characters they add.
 	if (kind === 'written') {
 		const written = await storedComic(page, await writeComic(page, 'The Lost Map'));
