@@ -104,3 +104,10 @@ Feature: Comic library
     When I open my library
     Then my library is empty
     And a copy of the corrupt data is kept aside
+
+  @REQ-532-1
+  Scenario: "Your comics" is the library's main heading
+    Given I made a comic from the article "https://example.com/article"
+    When I open my library
+    Then the page's only main heading is "Your comics"
+    And "Tusch" shows only once on the page, as the header link

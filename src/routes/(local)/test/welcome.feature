@@ -21,3 +21,9 @@ Feature: Welcome section
     And I choose the models "gpt-6-luna" and "gpt-image-2.5-flare" in the dialog that opens and save them
     Then the dialog closes
     And Settings shows the current models "gpt-6-luna" and "gpt-image-2.5-flare"
+
+  @REQ-532-2
+  Scenario: The welcome section sits above the main heading
+    Given I have never used the app
+    When I open my library
+    Then "Welcome to Tusch" is a heading one level below "Your comics", shown above it

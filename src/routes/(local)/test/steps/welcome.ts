@@ -28,3 +28,16 @@ Then('I see no welcome section', async ({ page }) => {
 	await expect(landingPage.welcomeHeading).toHaveCount(0);
 	await expect(landingPage.keyInput).toHaveCount(0);
 });
+
+Then(
+	'{string} is a heading one level below {string}, shown above it',
+	async ({ page }, welcome: string, comics: string) => {
+		const main = page.getByRole('heading', { level: 1, name: comics });
+		await expect(main).toBeVisible();
+		const sub = page.getByRole('heading', { level: 2, name: welcome });
+		await expect(sub).toBeVisible();
+		const subBox = await sub.boundingBox();
+		const mainBox = await main.boundingBox();
+		expect(subBox?.y).toBeLessThan(mainBox?.y ?? 0);
+	},
+);
