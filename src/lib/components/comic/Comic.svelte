@@ -15,6 +15,7 @@
 	import type { ImageFormat, ImageVariant } from '#lib/types/index.ts';
 	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
 	import { DB_ITEM_TYPE, IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
+	import { pagesOf } from '#lib/types/comic-pages.ts';
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
 	import AddCharacterForm from '../forms/addCharacterForm/AddCharacterForm.svelte';
@@ -26,6 +27,7 @@
 	import Image from '../image/Image.svelte';
 	import { AspectRatio } from '#lib/components/ui/aspect-ratio/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
+	import PagesForm from '../forms/pagesForm/PagesForm.svelte';
 	import PanelThumbnail from '../panel/PanelThumbnail.svelte';
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
@@ -36,6 +38,14 @@
 	let { comic }: ComicProps = $props();
 
 	const imageFormat = $derived(imageFormatOf(comic));
+	/** Each page with the panels it holds, by number, for the Pages card (REQ-496-1). */
+	const pages = $derived(
+		pagesOf(comic).map(({ number, layout, panels }) => ({
+			number,
+			layout,
+			panelNumbers: panels.map(({ index }) => index + 1),
+		})),
+	);
 	const primary = $derived(primaryVariant(comic.cover));
 	/** The cover form's values; the instructions and the reference image come from the form. */
 	function coverValues(format: ImageFormat) {
@@ -69,7 +79,7 @@
 </script>
 
 <!--
-	Four cards (three without characters), each a Section so its <h2> is one level under the
+	Five cards (four without characters, and no Pages card without panels), each a Section so its <h2> is one level under the
 	page's <h1>. On wide screens the left column holds Cover and Comic settings, the right one
 	Panels and Characters, since a comic is read cover first (#473). The cover column is first
 	in the DOM too, not moved with order-*, so reading and Tab order follow what you see; below
@@ -250,6 +260,17 @@
 				</Section>
 			</Card.Content>
 		</Card.Root>
+
+		{#if comic.panels.length > 0}
+			<Card.Root class="min-w-0">
+				<Card.Content>
+					<Section class="grid content-start gap-4">
+						<Heading class="m-0">{m.pages()}</Heading>
+						<PagesForm comicId={comic.id} {pages} />
+					</Section>
+				</Card.Content>
+			</Card.Root>
+		{/if}
 
 		<!-- Omitted without characters, unless the user writes them: an empty card would only say there is nothing to show. -->
 		{#if comic.written || comic.characters.length > 0}

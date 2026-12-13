@@ -40,7 +40,7 @@ area at a time. Owned by the tech lead.
 ### REQ-236-2 The comic page's headings have no skipped level
 
 - Status: active
-- Statement: on `/comic/<id>` the sections below the title are four cards with an `<h2>` each, in this order: "Cover", "Comic settings", "Panels", "Characters"; a comic without characters has no "Characters" card, so three. Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
+- Statement: on `/comic/<id>` the sections below the title are five cards with an `<h2>` each, in this order: "Cover", "Comic settings", "Panels", "Pages", "Characters"; a comic without characters has no "Characters" card, so four, and a comic without panels has no "Pages" card (REQ-496). Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
 - Why: skipped levels break heading navigation; one `<h2>` per card gives screen-reader users the page's four areas (#297).
 - Proven by: tagged tests
 
@@ -825,10 +825,10 @@ area at a time. Owned by the tech lead.
 - Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
 - Proven by: tagged tests
 
-### REQ-89-1 Printing uses A4 portrait pages with one panel per page
+### REQ-89-1 Printing uses A4 portrait pages with the comic's pages
 
 - Status: active
-- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each panel on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. No cover or panel is split across pages.
+- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each page of the comic on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. In the printed viewer a page holds the panels its layout says (REQ-496-7); the printed downloaded file keeps one panel per page until #525. No cover or page is split across pages.
 - Why: readers can print a comic on paper so it looks like a printed comic (#89).
 - Proven by: tagged tests
 

@@ -4,6 +4,7 @@ import type {
 	Character,
 	CharacterImage,
 	Comic,
+	ComicPage,
 	ImageFormat,
 	ImageVariant,
 	Panel,
@@ -285,6 +286,11 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 		/** Applies to every panel image made from now on; existing images keep their variants. */
 		setImageFormat(comicId: string, imageFormat: ImageFormat): CommandResult {
 			return updateComic(comicId, (comic) => ok({ ...comic, imageFormat }));
+		},
+
+		/** Stores each page's layout, in page order (REQ-496-1). Pages past the list stay `one`. */
+		setPages(comicId: string, pages: ComicPage[]): CommandResult {
+			return updateComic(comicId, (comic) => ok({ ...comic, pages }));
 		},
 
 		/** A new cover replaces the old one, which is kept as the one restore point (REQ-413-3). */

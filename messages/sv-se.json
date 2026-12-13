@@ -306,5 +306,16 @@
 	"characterLookLabel": "Utseende",
 	"characterLookHint": "Ålder, hår, ansikte, kläder. Högst 500 tecken.",
 	"characterLookRequired": "Beskriv hur figuren ser ut",
-	"characterLookTooLong": "Korta ner utseendet till högst 500 tecken."
+	"characterLookTooLong": "Korta ner utseendet till högst 500 tecken.",
+	"pages": "Sidor",
+	"pageLayout": "Layout för sida {page}",
+	"pageHoldsOne": "Har ruta {panel}",
+	"pageHoldsMany": "Har rutor {panels}",
+	"pagesHint": "Rutorna fyller sidorna i ordning. På en mobil visar läsaren en ruta per skärm.",
+	"savePages": "Spara sidor",
+	"layoutOne": "1 ruta",
+	"layoutTwoStacked": "2 över varandra",
+	"layoutTwoSideBySide": "2 bredvid varandra",
+	"layoutBigAndTwoSmall": "1 stor och 2 små",
+	"layoutFourGrid": "4 i rutnät"
 }

@@ -306,5 +306,16 @@
 	"characterLookLabel": "Look",
 	"characterLookHint": "Age, hair, face, clothes. Up to 500 characters.",
 	"characterLookRequired": "Describe how they look",
-	"characterLookTooLong": "Shorten the look to 500 characters or fewer."
+	"characterLookTooLong": "Shorten the look to 500 characters or fewer.",
+	"pages": "Pages",
+	"pageLayout": "Page {page} layout",
+	"pageHoldsOne": "Holds panel {panel}",
+	"pageHoldsMany": "Holds panels {panels}",
+	"pagesHint": "Panels fill the pages in order. On a phone the reader shows one panel per screen.",
+	"savePages": "Save pages",
+	"layoutOne": "1 panel",
+	"layoutTwoStacked": "2 stacked",
+	"layoutTwoSideBySide": "2 side by side",
+	"layoutBigAndTwoSmall": "1 big and 2 small",
+	"layoutFourGrid": "4 in a grid"
 }
