@@ -5,12 +5,10 @@ import type { State } from '@antithesishq/bombadil/browser';
 
 // Bombadil's default clicking, typing, scrolling and navigation.
 export { defaultActions } from '@antithesishq/bombadil/browser/defaults';
-// Its default properties, except noHttpErrorCodes, which noErrorPages replaces, and
-// noUnhandledPromiseRejections, which noUnhandledRejections replaces.
-export {
-	noConsoleErrors,
-	noUncaughtExceptions,
-} from '@antithesishq/bombadil/browser/defaults/properties';
+// Its default properties, except noHttpErrorCodes (replaced by noErrorPages),
+// noUnhandledPromiseRejections (replaced by noUnhandledRejections) and noConsoleErrors
+// (replaced below).
+export { noUncaughtExceptions } from '@antithesishq/bombadil/browser/defaults/properties';
 
 // A form action that rejects input answers 400 with the page and the field error
 // (REQ-201-1), also when the robot submits before the page hydrates. Any other error
@@ -52,4 +50,21 @@ const rejections = extract((state: State) =>
 /** No unhandled promise rejections, except the app's own import aborted by leaving the page. */
 export const noUnhandledRejections = always(() =>
 	rejections.current.every((text) => ABORTED_APP_IMPORT.test(text)),
+);
+
+// The same aborted import is also logged as a console error (CI run 49113278958), which
+// Bombadil's default noConsoleErrors would report. The log's args hold the message text,
+// so match the serialised args rather than a fixed shape.
+const ABORTED_APP_IMPORT_LOG =
+	/Failed to fetch dynamically imported module: \S+\/_app\/immutable\//;
+
+const consoleErrors = extract((state: State) =>
+	state.console
+		.filter((entry) => entry.level === 'error')
+		.map((entry) => JSON.stringify(entry.args)),
+);
+
+/** No console errors, except the app's own import aborted by leaving the page (#415). */
+export const noConsoleErrors = always(() =>
+	consoleErrors.current.every((text) => ABORTED_APP_IMPORT_LOG.test(text)),
 );

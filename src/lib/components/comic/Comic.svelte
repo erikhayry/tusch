@@ -18,6 +18,7 @@
 	import { pagesOf } from '#lib/types/comic-pages.ts';
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
+	import AddCharacterForm from '../forms/addCharacterForm/AddCharacterForm.svelte';
 	import CreatePanelForm from '../forms/createPanelForm/CreatePanelForm.svelte';
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
 	import ImageFormatForm from '../forms/imageFormatForm/ImageFormatForm.svelte';
@@ -271,21 +272,28 @@
 			</Card.Root>
 		{/if}
 
-		<!-- Omitted without characters: an empty card would only say there is nothing to show. -->
-		{#if comic.characters.length > 0}
+		<!-- Omitted without characters, unless the user writes them: an empty card would only say there is nothing to show. -->
+		{#if comic.written || comic.characters.length > 0}
 			<Card.Root class="min-w-0">
 				<Card.Content>
 					<Section>
 						<Heading id="characters" class="mt-0">{m.characters()}</Heading>
-						<ul
-							aria-labelledby="characters"
-							class="m-0 grid list-none gap-3 p-0 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
-						>
-							<!-- Keyed by id: the store copies the character on every update, and an object key would remount the gallery and close its open crops. -->
-							{#each comic.characters as character (character.id)}
-								<li><Character {character} comicId={comic.id} /></li>
-							{/each}
-						</ul>
+						{#if comic.written}
+							<div class="mb-4">
+								<AddCharacterForm comicId={comic.id} />
+							</div>
+						{/if}
+						{#if comic.characters.length > 0}
+							<ul
+								aria-labelledby="characters"
+								class="m-0 grid list-none gap-3 p-0 sm:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]"
+							>
+								<!-- Keyed by id: the store copies the character on every update, and an object key would remount the gallery and close its open crops. -->
+								{#each comic.characters as character (character.id)}
+									<li><Character {character} comicId={comic.id} /></li>
+								{/each}
+							</ul>
+						{/if}
 					</Section>
 				</Card.Content>
 			</Card.Root>

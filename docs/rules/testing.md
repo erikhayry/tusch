@@ -79,8 +79,8 @@ state it reaches it checks `src/tests/e2e/explore/spec.ts`: no console errors, n
 error page (a form rejecting input with 400 is expected), no uncaught exceptions
 or unhandled rejections, and no sideways scrolling.
 The one rejection it lets through is a failed import of the app's own
-`/_app/immutable/` module (#415): the robot left the page mid-import, and SvelteKit
-owns that import, so the app can't catch it. One server serves one build, so under
+`/_app/immutable/` module (#415), and the console error that same import logs: the
+robot left the page mid-import, and SvelteKit owns that import, so the app can't catch it. One server serves one build, so under
 test that file can't really be missing.
 
 - It runs in its own Playwright project, `explore`, after all the others and

@@ -272,6 +272,13 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			});
 		},
 
+		/** Adds a character the user wrote (REQ-494); it has no images until a panel shows it. */
+		addCharacter(comicId: string, character: Character): CommandResult {
+			return updateComic(comicId, (comic) =>
+				ok({ ...comic, characters: [...comic.characters, character] }),
+			);
+		},
+
 		editTitle(comicId: string, title: string): CommandResult {
 			return updateComic(comicId, (comic) => ok({ ...comic, title }));
 		},
