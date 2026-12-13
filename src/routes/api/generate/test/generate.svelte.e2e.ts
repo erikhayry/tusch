@@ -1,7 +1,4 @@
-import {
-	CreateComicResultSchema,
-	PANEL_COUNT_DEFAULT,
-} from '#lib/features/comics/contracts/createComic.ts';
+import { CreateComicResultSchema } from '#lib/features/comics/contracts/createComic.ts';
 import {
 	CreateCoverImageResultSchema,
 	toCoverPrompt,
@@ -22,6 +19,7 @@ import { INVALID_TEXT, NO_IMAGE } from '../../../../tests/e2e/aiFailures';
 
 const API_KEY = 'sk-test-generation-api-key';
 const STORY = 'A lighthouse keeper discovers that the fog carries messages from the sea.';
+const PANEL_COUNT = 5;
 const bearer = { authorization: `Bearer ${API_KEY}` };
 const TEXT_MODEL_HEADER = 'x-openai-text-model';
 const IMAGE_MODEL_HEADER = 'x-openai-image-model';
@@ -43,7 +41,7 @@ async function generateComic(request: APIRequestContext): Promise<Comic> {
 	const response = await post(request, 'comic', {
 		story: STORY,
 		style: 'anime',
-		panelCount: PANEL_COUNT_DEFAULT,
+		panelCount: PANEL_COUNT,
 	});
 	expect(response.status()).toBe(200);
 	return CreateComicResultSchema.parse(await response.json()).comic;
@@ -52,7 +50,7 @@ async function generateComic(request: APIRequestContext): Promise<Comic> {
 /** A valid body for each endpoint, built from `comic`. */
 function bodiesFor(comic: Comic): Record<Endpoint, unknown> {
 	return {
-		comic: { story: STORY, style: comic.style, panelCount: PANEL_COUNT_DEFAULT },
+		comic: { story: STORY, style: comic.style, panelCount: PANEL_COUNT },
 		'cover-image': { comic: toCoverPrompt(comic), instructions: '' },
 		panel: toCreatePanelValues(comic.id, comic.panels, 1),
 		'panel-image': {
@@ -193,7 +191,7 @@ test.describe('generation API', () => {
 		const storyBody = (marker: string) => ({
 			story: `${STORY} ${marker}`,
 			style: 'anime',
-			panelCount: PANEL_COUNT_DEFAULT,
+			panelCount: PANEL_COUNT,
 		});
 		const PROVIDER_FAILURES: {
 			marker: string;
@@ -255,7 +253,7 @@ test.describe('generation API', () => {
 		const INVALID_BODIES = [
 			{
 				name: 'neither url nor story',
-				data: `{"style":"anime","panelCount":${PANEL_COUNT_DEFAULT}}`,
+				data: `{"style":"anime","panelCount":${PANEL_COUNT}}`,
 				fieldErrors: true,
 			},
 			{
@@ -281,7 +279,7 @@ test.describe('generation API', () => {
 	});
 
 	test.describe('custom style', () => {
-		const CUSTOM_BODY = { story: STORY, style: 'custom', panelCount: PANEL_COUNT_DEFAULT };
+		const CUSTOM_BODY = { story: STORY, style: 'custom', panelCount: PANEL_COUNT };
 
 		test(
 			'rejects a description under 10 characters after trimming with 400',

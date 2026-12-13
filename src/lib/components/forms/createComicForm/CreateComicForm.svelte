@@ -27,7 +27,6 @@
 		CREATE_COMIC_ACTION,
 		explainComicInstructionsError,
 		explainCustomStyleError,
-		PANEL_COUNT_DEFAULT,
 		PANEL_COUNT_MAX,
 		PANEL_COUNT_MIN,
 		PREVIOUS_CHARACTERS_VALUE_KEY,
@@ -366,7 +365,10 @@
 						/>
 					</Field.Field>
 					<Field.Field>
-						<Field.Label for="create-comic-panel-count">{m.createComicPanelCount()}</Field.Label>
+						<Field.Label for="create-comic-panel-count">
+							{m.createComicPanelCount()}
+							<span class="font-normal text-muted-foreground">{m.optional()}</span>
+						</Field.Label>
 						<Input
 							id="create-comic-panel-count"
 							type="number"
@@ -374,8 +376,6 @@
 							min={PANEL_COUNT_MIN}
 							max={PANEL_COUNT_MAX}
 							step="1"
-							required
-							value={PANEL_COUNT_DEFAULT}
 							aria-invalid={fieldErrors.panelCount ? 'true' : undefined}
 							aria-describedby={describedBy(
 								['create-comic-panel-count-hint'],

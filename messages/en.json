@@ -74,7 +74,6 @@
 	"characterFullAlt": "{name}, full body, in panel {number}: {title}",
 	"fixCharacterCrop": "Fix crop of {name} in panel {number}",
 	"undoCharacterCropFix": "Undo crop fix of {name} in panel {number}",
-	"thisIsNotCharacter": "This is not {name}",
 	"removeImage": "Remove Image",
 	"restorePreviousImage": "Restore previous image",
 	"generateNewCover": "Generate new cover",
@@ -142,7 +141,7 @@
 	"removePortraitCover": "Remove portrait cover",
 	"removeLandscapeCover": "Remove landscape cover",
 	"createComicPanelCount": "Number of panels",
-	"createComicPanelCountHint": "1–30.",
+	"createComicPanelCountHint": "1–30. Leave empty to let the AI decide.",
 	"createComicPanelCountError": "Number of panels must be a whole number from 1 to 30.",
 	"mainNavigation": "Main",
 	"languageNavigation": "Language",
@@ -293,5 +292,6 @@
 	"createComicContinueStory": "Continue the story",
 	"createComicContinueStoryHint": "Picks up where the earlier comic ends. URL and story are optional.",
 	"createComicNewStory": "New story",
-	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story."
+	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story.",
+	"thisIsNotCharacter": "This is not {name}"
 }

@@ -41,6 +41,13 @@ export const INIT = {
 export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
 
 /**
+ * Used in place of the count line when the user leaves the count empty (REQ-506-1). The E2E
+ * mock checks for it, so a request without it gets no panels.
+ */
+export const PANEL_COUNT_AUTO_RULE =
+	'PANEL COUNT: Choose the number of panels yourself, from 1 to 30, so that they fit the source, the USER STORY and the instructions, and form a cohesive narrative arc.';
+
+/**
  * The reader puts captions in a panel's top-left quarter and speech in its bottom band
  * (`PanelBoxes.svelte`); the E2E mock gives no image to a request without the rule (REQ-423-1).
  */
@@ -152,7 +159,8 @@ export function buildInitialMessages(
 	}: {
 		url?: string;
 		story?: string;
-		panelCount: number;
+		/** Undefined when the user left the count empty: the AI picks it (`PANEL_COUNT_AUTO_RULE`). */
+		panelCount?: number;
 		previousCharacters?: CharacterPrompt[];
 		previousPanels?: PanelPrompt[];
 	},
@@ -168,7 +176,9 @@ export function buildInitialMessages(
 		...buildEarlierCharacters(previousCharacters),
 		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
-		`${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
+		panelCount === undefined
+			? PANEL_COUNT_AUTO_RULE
+			: `${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),

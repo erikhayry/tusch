@@ -36,7 +36,6 @@
 	"characterFullAlt": "{name}, hel kropp, i ruta {number}: {title}",
 	"fixCharacterCrop": "Rätta beskärning av {name} i ruta {number}",
 	"undoCharacterCropFix": "Ångra rättad beskärning av {name} i ruta {number}",
-	"thisIsNotCharacter": "Det här är inte {name}",
 	"elapsedSeconds": "{seconds} s",
 	"done": "Klart",
 	"characterReference": "Referensbild för {character}",
@@ -90,7 +89,7 @@
 	"removePortraitCover": "Ta bort stående omslag",
 	"removeLandscapeCover": "Ta bort liggande omslag",
 	"createComicPanelCount": "Antal rutor",
-	"createComicPanelCountHint": "1–30.",
+	"createComicPanelCountHint": "1–30. Lämna tomt så väljer AI:n.",
 	"createComicPanelCountError": "Antal rutor måste vara ett heltal från 1 till 30.",
 	"mainNavigation": "Huvudmeny",
 	"languageNavigation": "Språk",
@@ -293,5 +292,6 @@
 	"createComicContinueStory": "Fortsätt berättelsen",
 	"createComicContinueStoryHint": "Fortsätter där den förra serien slutar. URL och berättelse är valfria.",
 	"createComicNewStory": "Ny berättelse",
-	"createComicNewStoryHint": "Samma figurer i en ny berättelse. Kräver en URL eller en berättelse."
+	"createComicNewStoryHint": "Samma figurer i en ny berättelse. Kräver en URL eller en berättelse.",
+	"thisIsNotCharacter": "Det här är inte {name}"
 }
