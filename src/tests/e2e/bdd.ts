@@ -37,11 +37,15 @@ export type Ctx = {
 	darkBefore?: boolean;
 	/** Whether a downloaded file had a "Theme" button. */
 	hasThemeMenu?: boolean;
+	/** The header's top edge and the scroll after a step scrolled a page at each width (steps/header.ts). */
+	headers?: { width: number; top: number; bottom: number; scrolled: number }[];
+	/** Each control Shift+Tab reached: its gap below the header and below it to the screen's end (steps/header.ts). */
+	reached?: { label: string; headerTop: number; gap: number; below: number }[];
 	/** Whether each page of "installed on a phone" (steps/pwa.ts) kept clear of the notch and home bar. */
 	clearance?: { where: string; checked: number; offenders: string[] }[];
 	/** Whether the page background reached the screen's edges on each page (steps/pwa.ts). */
 	fills?: { where: string; fills: boolean }[];
-	/** The theme-color meta's content and the page's background, each time a step read them. */
+	/** The theme-color meta's content and the header's background, each time a step read them. */
 	bars?: { bar: string; page: string }[];
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;

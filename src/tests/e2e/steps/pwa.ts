@@ -52,6 +52,11 @@ async function toRgb(page: Page, colour: string): Promise<Rgb> {
 	}, colour);
 }
 
+/** The header's own background: the colour the browser's bar must match (REQ-479-4). */
+function headerColour(page: Page) {
+	return new HeaderPage(page).banner.evaluate((el) => getComputedStyle(el).backgroundColor);
+}
+
 /** A theme token's colour in the colour scheme the page has now. */
 async function token(page: Page, name: string): Promise<Rgb> {
 	const value = await page.evaluate(
@@ -237,10 +242,9 @@ When(
 			await page.emulateMedia({ colorScheme });
 			await gotoHydrated(page, '/');
 			const { themeColor } = await head(page);
-			const { background } = await pageColours(page);
 			ctx.bars.push({
 				bar: (await toRgb(page, themeColor ?? '')).join(','),
-				page: (await toRgb(page, background)).join(','),
+				page: (await toRgb(page, await headerColour(page))).join(','),
 			});
 		}
 	},
@@ -427,24 +431,30 @@ Then(
 	},
 );
 
-Then("the browser's bar is paper, then ink navy, matching the page", async ({ ctx }) => {
-	expect(ctx.bars).toHaveLength(2);
-	for (const { bar, page } of ctx.bars ?? []) {
-		expect(near(bar.split(',').map(Number) as Rgb, page.split(',').map(Number) as Rgb, 6)).toBe(
-			true,
-		);
-	}
-	const [light, dark] = ctx.bars ?? [];
-	expect(light?.bar).not.toBe(dark?.bar);
-});
+Then(
+	"the browser's bar is the header's white, then its navy, matching the header",
+	async ({ ctx }) => {
+		expect(ctx.bars).toHaveLength(2);
+		for (const { bar, page } of ctx.bars ?? []) {
+			expect(near(bar.split(',').map(Number) as Rgb, page.split(',').map(Number) as Rgb, 6)).toBe(
+				true,
+			);
+		}
+		const [light, dark] = (ctx.bars ?? []).map(({ bar }) => bar.split(',').map(Number) as Rgb);
+		expect(near(light ?? [0, 0, 0], [255, 255, 255], 6), 'white in a light scheme').toBe(true);
+		expect(dark?.[2], 'navy in a dark scheme').toBeGreaterThan(dark?.[0] ?? 255);
+	},
+);
 
-Then("the browser's bar turns ink navy right away", async ({ page }) => {
+Then("the browser's bar turns the header's navy right away", async ({ page }) => {
 	await expect
 		.poll(async () => {
 			const { themeColor } = await head(page);
 			const bar = await toRgb(page, themeColor ?? '');
-			const { background } = await pageColours(page);
-			return { dark: bar[2] > bar[0], matches: near(bar, await toRgb(page, background), 6) };
+			return {
+				dark: bar[2] > bar[0],
+				matches: near(bar, await toRgb(page, await headerColour(page)), 6),
+			};
 		})
 		.toEqual({ dark: true, matches: true });
 });

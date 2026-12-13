@@ -21,3 +21,28 @@ Feature: Header
   Scenario: A disabled button keeps the default cursor
     When I open Settings without an API key saved
     Then the disabled "Save models" button shows the default cursor
+
+  @REQ-539-1
+  Scenario: The header stays at the top while I scroll
+    Given I made a comic from the article "https://example.com/article"
+    When I open the comic's page on a phone and on a wide screen and scroll to the bottom
+    Then the header with "Tusch" is still at the top of the screen
+
+  @REQ-539-2
+  Scenario: Nothing scrolls under the notch
+    Given I installed Tusch on a phone with a notch
+    When I open my library and scroll down
+    Then the header's colour fills the screen above it, behind the notch
+    And no page text shows above the header
+
+  @REQ-539-3
+  Scenario: The panel bar sticks below the header on a phone
+    Given I made a comic from the article "https://example.com/article"
+    When I open its first panel on a phone and scroll down
+    Then "Prev" and "Next" stay just below the header, not hidden behind it
+
+  @REQ-539-4
+  Scenario: The header never hides what I tab to
+    Given I made a comic from the article "https://example.com/article"
+    When I open the comic's page on a phone, scroll to the bottom and tab back up through it
+    Then every control I reach is fully visible below the header

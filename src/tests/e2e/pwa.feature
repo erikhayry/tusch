@@ -24,14 +24,14 @@ Feature: Installed app
   Scenario: The status bar follows my system's colour scheme
     Given I have never chosen a theme
     When I open my library with a light and then a dark colour scheme on my system
-    Then the browser's bar is paper, then ink navy, matching the page
+    Then the browser's bar is the header's white, then its navy, matching the header
 
   @REQ-479-5
   Scenario: The status bar follows my theme choice
     Given my system asks for a light colour scheme
     And I open my library
     When I choose "Dark" from the "Theme" menu in the header
-    Then the browser's bar turns ink navy right away
+    Then the browser's bar turns the header's navy right away
 
   @REQ-479-6
   Scenario: Nothing hides under the notch
