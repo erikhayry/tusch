@@ -19,6 +19,7 @@
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
 	import AddCharacterForm from '../forms/addCharacterForm/AddCharacterForm.svelte';
+	import AddWrittenPanelForm from '../forms/addWrittenPanelForm/AddWrittenPanelForm.svelte';
 	import CreatePanelForm from '../forms/createPanelForm/CreatePanelForm.svelte';
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
 	import ImageFormatForm from '../forms/imageFormatForm/ImageFormatForm.svelte';
@@ -201,11 +202,20 @@
 					{#if comic.panels.length === 0}
 						<!-- No strip and no hint: there is nothing to select or scroll to. -->
 						<p class="mb-4 text-sm text-muted-foreground">{m.noPanelsYet()}</p>
-						<CreatePanelForm
-							iconOnly={false}
-							label={m.addPanel()}
-							values={toCreatePanelValues(comic.id, comic.panels, 0)}
-						/>
+						{#if comic.written}
+							<AddWrittenPanelForm
+								comicId={comic.id}
+								index={0}
+								label={m.addPanel()}
+								iconOnly={false}
+							/>
+						{:else}
+							<CreatePanelForm
+								iconOnly={false}
+								label={m.addPanel()}
+								values={toCreatePanelValues(comic.id, comic.panels, 0)}
+							/>
+						{/if}
 					{:else}
 						<ul
 							class="m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-2"

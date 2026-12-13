@@ -1,4 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
+import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { expect } from '@playwright/test';
 import { Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import {
@@ -56,7 +57,9 @@ Then(
 
 Given('I have not saved an OpenAI key', async ({ page }) => {
 	// Each test starts with fresh storage; the key lives in a cookie, so none means none saved.
-	expect(await page.context().cookies()).toEqual([]);
+	// Other cookies (the language) may exist once a page has loaded.
+	const names = (await page.context().cookies()).map(({ name }) => name);
+	expect(names).not.toContain(KEY_COOKIE_NAME);
 });
 
 When(
