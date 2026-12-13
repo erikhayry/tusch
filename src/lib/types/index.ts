@@ -192,6 +192,7 @@ export const DialogueSchema = z.object({
 	characterId: z.uuid(),
 	text: z.string(),
 });
+export type Dialogue = z.infer<typeof DialogueSchema>;
 
 export const PreviousPanelImageSchema = z.object({
 	image: ResponsivePanelImageSchema,
@@ -205,10 +206,11 @@ export const PanelSchema = z.object({
 	visualDescription: z.string(),
 	captions: z.array(z.string()),
 	dialogue: z.array(DialogueSchema),
-	year: YearSchema,
-	place: z.string(),
-	timeOfDay: TimeOfDayEnum,
-	season: SeasonEnum,
+	// Left out by a panel the user wrote (REQ-524); the AI's panels always have them.
+	year: z.optional(YearSchema),
+	place: z.optional(z.string()),
+	timeOfDay: z.optional(TimeOfDayEnum),
+	season: z.optional(SeasonEnum),
 	style: z.optional(ComicStyleDescriptionSchema),
 	image: z.optional(ResponsivePanelImageSchema),
 	/** Ids of the character crops taken from `image`, so a restore can drop them. */

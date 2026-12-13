@@ -5,6 +5,7 @@ import type {
 	CharacterImage,
 	Comic,
 	ComicPage,
+	Dialogue,
 	ImageFormat,
 	ImageVariant,
 	Panel,
@@ -535,6 +536,22 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 
 					return ok({ ...panel, captions: panel.captions.filter((_, i) => i !== index) });
 				}),
+			);
+		},
+
+		/** Adds a line of speech the user wrote for a character (REQ-524). */
+		addDialogue(comicId: string, panelId: string, dialogue: Dialogue): CommandResult {
+			return updateComic(comicId, (comic) =>
+				updatePanel(comic, panelId, (panel) =>
+					ok({ ...panel, dialogue: [...panel.dialogue, dialogue] }),
+				),
+			);
+		},
+
+		/** Changes what happens in a panel the user wrote (REQ-524). */
+		editScene(comicId: string, panelId: string, scene: string): CommandResult {
+			return updateComic(comicId, (comic) =>
+				updatePanel(comic, panelId, (panel) => ok({ ...panel, visualDescription: scene })),
 			);
 		},
 

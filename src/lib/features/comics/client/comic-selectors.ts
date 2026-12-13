@@ -247,6 +247,11 @@ export function getImageFormat(comics: readonly Comic[], comicId: string): Image
 	return imageFormatOf({ imageFormat: getComic(comics, comicId)?.imageFormat });
 }
 
+/** A comic the user wrote panel by panel, not one the AI made (REQ-524). */
+export function isWrittenComic(comics: readonly Comic[], comicId: string): boolean {
+	return getComic(comics, comicId)?.written === true;
+}
+
 export function getPanelsWithCharachter(
 	comics: readonly Comic[],
 	comicId: string,

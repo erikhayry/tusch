@@ -10,7 +10,13 @@ import {
 } from '@playwright/test';
 import { NO_IMAGE } from './aiFailures';
 import { openAddPanel } from './addPanel';
-import { openAddCharacter, startChoice, titleField, writeComic } from './writtenComic';
+import {
+	FIRST_SCENE,
+	openAddCharacter,
+	startChoice,
+	titleField,
+	writeComicWithPanels,
+} from './writtenComic';
 import { chooseRadio } from './keyboard';
 import { KEY_COPY } from './keyCopy';
 import { activate, typeInto } from './keyboard';
@@ -74,6 +80,10 @@ const COMIC_PATHS = {
 	'add-character': ({ id }: ComicRef) => `/comic/${id}`,
 	// The library with a group of two comics made from each other, and a single one (REQ-533).
 	'library-group': () => '/',
+	// A panel of a comic the user wrote: its scene, and the speech bubble form (REQ-524-4).
+	'written-panel': firstPanel,
+	// A comic the user wrote with no panels yet, and its "Add panel" popup (REQ-524-1).
+	'add-written-panel': ({ id }: ComicRef) => `/comic/${id}`,
 } satisfies Record<string, (comic: ComicRef) => string>;
 
 type ComicViewName = keyof typeof COMIC_PATHS;
@@ -104,6 +114,8 @@ export const VIEW_NAMES = [
 	'create-written',
 	'add-character',
 	'library-group',
+	'written-panel',
+	'add-written-panel',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
 
 export type ViewName = (typeof VIEW_NAMES)[number];
@@ -165,6 +177,12 @@ async function openAddCharacterPopup(page: Page) {
 	await tooltipsClosed(page);
 }
 
+/** The "Add panel" popup of a written comic with no panels: its scene field (REQ-524-1). */
+async function openAddWrittenPanelPopup(page: Page) {
+	await openAddPanel(page, page.getByRole('button', { name: m.addPanel(), exact: true }));
+	await tooltipsClosed(page);
+}
+
 async function openAddPanelPopup(page: Page) {
 	await openAddPanel(
 		page,
@@ -193,6 +211,7 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'panel-failed': openFailedImageDialog,
 	'create-written': chooseWrittenStart,
 	'add-character': openAddCharacterPopup,
+	'add-written-panel': openAddWrittenPanelPopup,
 };
 
 /**
@@ -211,7 +230,7 @@ const NARROW_VIEWPORT = { width: 390, height: 844 };
  * The views' comics: one in the default image format, one switched to portrait only, and
  * one in the Noir style.
  */
-type ComicKind = 'default' | 'portrait' | 'noir' | 'written' | 'library';
+type ComicKind = 'default' | 'portrait' | 'noir' | 'written' | 'written-with-panel' | 'library';
 
 /** The comic a view of a comic shows, when it isn't the default one. */
 const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
@@ -219,6 +238,8 @@ const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
 	'view-noir': 'noir',
 	'add-character': 'written',
 	'library-group': 'library',
+	'add-written-panel': 'written',
+	'written-panel': 'written-with-panel',
 };
 
 type MadeComic = { context: BrowserContext; comic: ComicRef };
@@ -249,9 +270,10 @@ async function makeComic(
 		await page.close();
 		return { context, comic };
 	}
-	// A comic the user wrote has no panels or images: only its title and the characters they add.
-	if (kind === 'written') {
-		const written = await storedComic(page, await writeComic(page, 'The Lost Map'));
+	// A comic the user wrote has no images: only its title, characters and the panels they wrote.
+	if (kind === 'written' || kind === 'written-with-panel') {
+		const scenes = kind === 'written-with-panel' ? [FIRST_SCENE] : [];
+		const written = await writeComicWithPanels(page, { scenes });
 		await page.close();
 		return { context, comic: written };
 	}
