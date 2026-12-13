@@ -322,5 +322,11 @@
 	"generationFailedCoverTitle": "Couldn't generate the cover",
 	"generationFailedImageTitle": "Couldn't generate the image",
 	"tryAgain": "Try again",
-	"closeDialog": "Close"
+	"closeDialog": "Close",
+	"writtenPanelSceneLabel": "What happens in the picture?",
+	"writtenPanelSceneRequired": "Describe what happens in the picture",
+	"addSpeechBubble": "Add speech bubble",
+	"speechBubbleCharacter": "Who says it",
+	"speechBubbleText": "What they say",
+	"editScene": "Edit scene"
 }
