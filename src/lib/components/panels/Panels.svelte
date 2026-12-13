@@ -42,6 +42,15 @@
 			'fixed bottom-[env(safe-area-inset-bottom)] z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
 	});
 
+	// A "+" sits at the middle of the thumbnail, not the card (which has its "Panel N" label
+	// below it). The thumbnail's top is 1 px border + p-1 (4 px) below the card's top, and it is
+	// 118 px wide at 2/3 ratio, so 88.5 px tall; the 36 px button is then moved up by half its size.
+	const PLUS_ALIGNMENT = 'self-start mt-[4.71875rem]';
+	// The row's gap-2 (8 px) only sits between two cards. Each "+" gets 8 px on its inner side,
+	// so it is as far from the image before it as from the image after it (card padding: 5 px).
+	const PLUS_BEFORE = `${PLUS_ALIGNMENT} me-2`;
+	const PLUS_AFTER = `${PLUS_ALIGNMENT} ms-2`;
+
 	let cardList: HTMLOListElement | undefined = $state();
 
 	const previous = $derived(current.index > 0 ? panels[current.index - 1] : undefined);
@@ -152,6 +161,7 @@
 						<!-- "Before panel 1" comes first; each card is followed by "after panel N". -->
 						{#if index === 0}
 							<CreatePanelForm
+								class={PLUS_BEFORE}
 								values={toCreatePanelValues(comicId, panels, 0, comicInstructions)}
 								label={m.addPanelBefore({ number: 1 })}
 							/>
@@ -184,6 +194,7 @@
 								: ''}
 						</a>
 						<CreatePanelForm
+							class={PLUS_AFTER}
 							values={toCreatePanelValues(comicId, panels, index + 1, comicInstructions)}
 							label={m.addPanelAfter({ number: index + 1 })}
 						/>

@@ -396,3 +396,16 @@ Then('its card reads its style and panel count with no "Example" part', async ({
 Then('a copy of the corrupt data is kept aside', async ({ page }) => {
 	expect(await page.evaluate(() => localStorage.getItem('comics_db_invalid'))).toBe('{not json');
 });
+
+Then("the page's only main heading is {string}", async ({ page }, name: string) => {
+	const headings = page.getByRole('heading', { level: 1 });
+	await expect(headings).toHaveCount(1);
+	await expect(headings).toHaveText(name);
+});
+
+Then('{string} shows only once on the page, as the header link', async ({ page }, text: string) => {
+	await expect(page.getByText(text, { exact: true })).toHaveCount(1);
+	await expect(
+		page.getByRole('banner').getByRole('link', { name: text, exact: true }),
+	).toBeVisible();
+});
