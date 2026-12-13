@@ -6,11 +6,16 @@ import { m } from '#lib/paraglide/messages.js';
 
 type Box = { x: number; y: number; width: number; height: number };
 
+/**
+ * The box in page coordinates. The panels are measured after scrolling to each other, so a
+ * viewport position would not compare; the scroll offset is read with the box.
+ */
 async function boxOf(locator: ReturnType<ViewPage['panelSection']>): Promise<Box> {
 	await locator.scrollIntoViewIfNeeded();
 	const box = await locator.boundingBox();
 	expect(box, `${locator} is laid out`).not.toBeNull();
-	return box as Box;
+	const scrollY = await locator.evaluate(() => window.scrollY);
+	return { ...(box as Box), y: (box as Box).y + scrollY };
 }
 
 Then('the first two panels are side by side on one page', async ({ page, ctx }) => {

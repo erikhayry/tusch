@@ -298,6 +298,7 @@
 	"pageLayout": "Layout för sida {page}",
 	"pageHoldsOne": "Har ruta {panel}",
 	"pageHoldsMany": "Har rutor {panels}",
+	"pagesHint": "Rutorna fyller sidorna i ordning. På en mobil visar läsaren en ruta per skärm.",
 	"savePages": "Spara sidor",
 	"layoutOne": "1 ruta",
 	"layoutTwoStacked": "2 över varandra",

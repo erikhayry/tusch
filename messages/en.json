@@ -298,6 +298,7 @@
 	"pageLayout": "Page {page} layout",
 	"pageHoldsOne": "Holds panel {panel}",
 	"pageHoldsMany": "Holds panels {panels}",
+	"pagesHint": "Panels fill the pages in order. On a phone the reader shows one panel per screen.",
 	"savePages": "Save pages",
 	"layoutOne": "1 panel",
 	"layoutTwoStacked": "2 stacked",

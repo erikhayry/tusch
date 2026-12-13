@@ -6,6 +6,7 @@
 	import { comicFileName } from '#lib/client/export/comic-html.ts';
 	import { downloadComicHtml } from '#lib/client/export/download-comic.ts';
 	import PanelPicture from '#lib/components/image/PanelPicture.svelte';
+	import { cellShape, PAGE_CLASSES } from '#lib/components/comicPages/pageLayoutClasses.ts';
 	import { BOX_LOOKS } from '#lib/components/panelBoxes/boxLooks.ts';
 	import { titleColourClasses } from '#lib/components/panelBoxes/boxLookClasses.ts';
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
@@ -15,6 +16,7 @@
 	import Section from '#lib/components/relativeHeading/Section.svelte';
 	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { pagesOf } from '#lib/types/comic-pages.ts';
 	import { imageFormatOf, isPhoneShaped } from '#lib/types/image-variants.ts';
 	import type { Data } from '../+page';
 
@@ -27,6 +29,7 @@
 			: m.panelCount({ count: data.comic.panels.length }),
 	);
 	const imageFormat = $derived(imageFormatOf(data.comic));
+	const pages = $derived(pagesOf(data.comic));
 	const editUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}`)));
 	const viewUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}/view`)));
 
@@ -107,33 +110,57 @@
 			</h1>
 		</div>
 
-		{#each data.comic.panels as panel, index (panel.id)}
-			{@const speech = panel.dialogue.map((line) => ({
-				speaker: data.comic.characters.find(({ id }) => id === line.characterId)?.name,
-				text: line.text,
-			}))}
-			<Section class="break-inside-avoid print:break-before-page">
-				<Heading class="sr-only">{m.panel({ number: index + 1 })}</Heading>
-				<!-- Full width, almost full height; the gap below shows the next panel. On a landscape
-				     screen a portrait-only panel is a centred phone-shaped box (REQ-417); mirrored in
-				     comic-document.css. -->
-				<div class={['picture', PICTURE_BOX, isPhoneShaped(panel.image, imageFormat) && PHONE_BOX]}>
-					{#if panel.image}
-						<PanelPicture image={panel.image} alt={panel.image.alt} />
-					{:else}
+		<!-- A page is one printed page (REQ-89-1). Its panels share it in the layout the user chose
+		     (REQ-496-5, REQ-496-7); on a phone they stack, one per screen (REQ-496-6). A one-panel
+		     page breaks before its section, as before; a grid breaks before the grid. -->
+		{#each pages as comicPage (comicPage.number)}
+			<div
+				class={[
+					'break-inside-avoid',
+					comicPage.layout !== 'one' && 'print:break-before-page',
+					PAGE_CLASSES[comicPage.layout],
+				]}
+			>
+				{#each comicPage.panels as { panel, index }, slot (panel.id)}
+					{@const speech = panel.dialogue.map((line) => ({
+						speaker: data.comic.characters.find(({ id }) => id === line.characterId)?.name,
+						text: line.text,
+					}))}
+					{@const shape = cellShape(comicPage.layout, slot)}
+					<Section class={['break-inside-avoid', shape?.span, !shape && 'print:break-before-page']}>
+						<Heading class="sr-only">{m.panel({ number: index + 1 })}</Heading>
+						<!-- Full width, almost full height; the gap below shows the next panel. On a landscape
+						     screen a portrait-only panel is a centred phone-shaped box (REQ-417); mirrored in
+						     comic-document.css. A grid cell takes its shape instead. -->
 						<div
-							class={['absolute inset-0', TONES[index % TONES.length], FRAME_PRINT]}
-							aria-hidden="true"
-						></div>
-					{/if}
-					<PanelBoxes
-						captions={panel.captions}
-						dialogue={speech}
-						overlay={true}
-						comicStyle={data.comic.style}
-					/>
-				</div>
-			</Section>
+							class={[
+								'picture',
+								PICTURE_BOX,
+								shape ? shape.classes : isPhoneShaped(panel.image, imageFormat) && PHONE_BOX,
+							]}
+						>
+							{#if panel.image}
+								<PanelPicture
+									image={panel.image}
+									alt={panel.image.alt}
+									portraitOnScreen={shape?.portraitOnScreen}
+								/>
+							{:else}
+								<div
+									class={['absolute inset-0', TONES[index % TONES.length], FRAME_PRINT]}
+									aria-hidden="true"
+								></div>
+							{/if}
+							<PanelBoxes
+								captions={panel.captions}
+								dialogue={speech}
+								overlay={true}
+								comicStyle={data.comic.style}
+							/>
+						</div>
+					</Section>
+				{/each}
+			</div>
 		{/each}
 
 		<div class="mt-8 mb-6 grid gap-4 text-center">
