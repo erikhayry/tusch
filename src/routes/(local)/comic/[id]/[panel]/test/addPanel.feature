@@ -47,3 +47,16 @@ Feature: Adding a panel
     When I press "Add panel" on the comic page and add it with the instruction "The cat steals the map"
     Then the new panel shows in the Panels card
     And the AI is told "The cat steals the map" for the new panel
+
+  @REQ-532-3
+  Scenario: The plus buttons sit centred between the panel images
+    Given I made a comic with 2 panels from the article "https://example.com/article"
+    When I open its first panel
+    Then "Add panel after panel 1" is level with the middle of the panel images
+    And it has as much space to the image before it as to the image after it
+
+  @REQ-532-4
+  Scenario: The first plus button is level with the first image
+    Given I made a comic with 2 panels from the article "https://example.com/article"
+    When I open its first panel
+    Then "Add panel before panel 1" is level with the middle of the first panel image

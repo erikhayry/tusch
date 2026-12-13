@@ -40,7 +40,9 @@
 	);
 </script>
 
-<Page title={m.tusch()}>
+<!-- The page's heading is "Your comics", so the app name isn't printed as a second h1. The
+     document title stays "Tusch". -->
+<Page title={m.tusch()} showTitle={false}>
 	{#if data.showWelcome}
 		<Card.Root class="mb-6">
 			<Card.Content>
@@ -55,7 +57,7 @@
 
 	<Section>
 		<div class="mb-4 flex flex-wrap items-center gap-2">
-			<Heading id={comicsListId} class="m-0">{m.yourComics()}</Heading>
+			<h1 id={comicsListId} class="m-0">{m.yourComics()}</h1>
 			<Badge variant="secondary">{data.comics.length}</Badge>
 			<ImportComicForm />
 		</div>

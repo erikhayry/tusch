@@ -12,12 +12,19 @@
 	import { describedBy } from '#lib/forms/described-by.ts';
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
 	import { enhanceLocalCommand } from '#lib/forms/enhance-local-command.ts';
+	import { cn } from '#lib/utils.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { invalidateAll } from '$app/navigation';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { type AddWrittenPanelFormProps } from './addWrittenPanelFormTypes';
 
-	let { comicId, index, label, iconOnly = true }: AddWrittenPanelFormProps = $props();
+	let {
+		comicId,
+		index,
+		label,
+		iconOnly = true,
+		class: className,
+	}: AddWrittenPanelFormProps = $props();
 	const uid = $props.id();
 
 	let open = $state(false);
@@ -48,7 +55,7 @@
 
 <!-- Closing by Escape, Cancel or a submit returns focus to the button that opened it. -->
 <Dialog.Root bind:open>
-	<div class="mb-4 flex">
+	<div class={cn('mb-4 flex', className)}>
 		<PanelInsertTrigger {label} {iconOnly} />
 	</div>
 

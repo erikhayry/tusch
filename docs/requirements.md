@@ -41,7 +41,7 @@ area at a time. Owned by the tech lead.
 
 - Status: active
 - Statement: on `/comic/<id>` the sections below the title are five cards with an `<h2>` each, in this order: "Cover", "Comic settings", "Panels", "Pages", "Characters"; a comic without characters has no "Characters" card, so four, and a comic without panels has no "Pages" card (REQ-496). Each character's name is an `<h3>` in "Characters" and "Setting" is an `<h3>` in "Comic settings". "Style" and "Source" are a description list (`<dt>`/`<dd>`), not headings.
-- Why: skipped levels break heading navigation; one `<h2>` per card gives screen-reader users the page's four areas (#297).
+- Why: skipped levels break heading navigation; one `<h2>` per card gives screen-reader users the page's areas (#297).
 - Proven by: tagged tests
 
 ### REQ-236-3 A comic with an empty title shows "Untitled comic"

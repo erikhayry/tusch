@@ -7,6 +7,8 @@ export const AddWrittenPanelFormPropsSchema = z.object({
 	label: z.string(),
 	/** Icon only (the "+" between panels). Off shows `label` as text. */
 	iconOnly: z.boolean().optional(),
+	/** Added to the trigger's wrapper, so the caller can place it (the "+" between panel cards). */
+	class: z.string().optional(),
 });
 
 export type AddWrittenPanelFormProps = z.infer<typeof AddWrittenPanelFormPropsSchema>;

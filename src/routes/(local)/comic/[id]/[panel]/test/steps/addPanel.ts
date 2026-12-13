@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import {
 	addPanelDialog,
 	addPanelField,
@@ -8,7 +8,7 @@ import {
 	recordCreatePanelBodies,
 } from '../../../../../../../tests/e2e/addPanel';
 import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../../tests/e2e/bdd';
-import { deletePanel, storedComic } from '../../../../../../../tests/e2e/createdComic';
+import { createComic, deletePanel, storedComic } from '../../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../../tests/e2e/keyboard';
 import { gotoPanel } from '../utils/characterReferences';
@@ -170,3 +170,56 @@ When(
 Then('the new panel shows in the Panels card', async ({ page }) => {
 	await expect(panelList(page)).toHaveCount(1);
 });
+
+Given(
+	'I made a comic with {int} panels from the article {string}',
+	async ({ page, ctx }, panels: number, url: string) => {
+		ctx.comic = await storedComic(page, await createComic(page, url, { panels }));
+	},
+);
+
+const TOLERANCE = 1;
+
+/** The thumbnail of each panel card, in order. */
+function thumbnails(page: Page) {
+	return panelList(page).getByRole('link').locator('[data-slot="aspect-ratio"]');
+}
+
+async function box(locator: Locator) {
+	const found = await locator.boundingBox();
+	if (!found) {
+		throw new Error('element has no box');
+	}
+	return found;
+}
+
+Then('{string} is level with the middle of the panel images', async ({ page }, name: string) => {
+	const button = await box(buttonNamed(page, name));
+	const images = thumbnails(page);
+	for (const image of [await box(images.nth(0)), await box(images.nth(1))]) {
+		expect(
+			Math.abs(button.y + button.height / 2 - (image.y + image.height / 2)),
+		).toBeLessThanOrEqual(TOLERANCE);
+	}
+});
+
+Then('it has as much space to the image before it as to the image after it', async ({ page }) => {
+	const button = await box(buttonNamed(page, m.addPanelAfter({ number: 1 })));
+	const images = thumbnails(page);
+	const before = await box(images.nth(0));
+	const after = await box(images.nth(1));
+	const gapBefore = button.x - (before.x + before.width);
+	const gapAfter = after.x - (button.x + button.width);
+	expect(Math.abs(gapBefore - gapAfter)).toBeLessThanOrEqual(TOLERANCE);
+});
+
+Then(
+	'{string} is level with the middle of the first panel image',
+	async ({ page }, name: string) => {
+		const button = await box(buttonNamed(page, name));
+		const image = await box(thumbnails(page).first());
+		expect(
+			Math.abs(button.y + button.height / 2 - (image.y + image.height / 2)),
+		).toBeLessThanOrEqual(TOLERANCE);
+	},
+);
