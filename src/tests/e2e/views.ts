@@ -144,6 +144,17 @@ async function chooseWrittenStart(page: Page) {
 async function openAddCharacterPopup(page: Page) {
 	// The trigger stays in the page behind the open popup, so only the popup's own wait is checked.
 	await openAddCharacter(page);
+	// The popup and its overlay fade in (`fade-in-0`); axe would read the colours half-faded
+	// and report contrast that the settled popup doesn't have.
+	await page
+		.locator('[data-slot="dialog-content"], [data-slot="dialog-overlay"]')
+		.evaluateAll((elements) =>
+			Promise.all(
+				elements.flatMap((element) =>
+					element.getAnimations({ subtree: true }).map((animation) => animation.finished),
+				),
+			),
+		);
 	await tooltipsClosed(page);
 }
 
