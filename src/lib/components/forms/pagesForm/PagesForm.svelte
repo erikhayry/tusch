@@ -26,7 +26,7 @@
 
 <form class="flex flex-col gap-3" method="POST" use:enhance={handleSubmit}>
 	<input type="hidden" name="comicId" value={comicId} />
-	<Field.Description>{m.pagesHint()}</Field.Description>
+	<Field.Description id="{uid}-hint">{m.pagesHint()}</Field.Description>
 	{#each pages as page (page.number)}
 		<Field.Field>
 			<Field.Label for="{uid}-page-{page.number}">
@@ -36,12 +36,15 @@
 				id="{uid}-page-{page.number}"
 				name={PAGE_LAYOUT_VALUE_KEY}
 				value={page.layout}
+				aria-describedby="{uid}-hint {uid}-page-{page.number}-holds"
 			>
 				{#each PageLayoutEnum.options as layout (layout)}
 					<NativeSelect.Option value={layout}>{PAGE_LAYOUT_LABELS[layout]()}</NativeSelect.Option>
 				{/each}
 			</NativeSelect.Root>
-			<Field.Description>{pageHoldsText(page.panelNumbers)}</Field.Description>
+			<Field.Description id="{uid}-page-{page.number}-holds">
+				{pageHoldsText(page.panelNumbers)}
+			</Field.Description>
 		</Field.Field>
 	{/each}
 	<Button type="submit" class="self-start">{m.savePages()}</Button>
