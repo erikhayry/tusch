@@ -293,5 +293,15 @@
 	"createComicContinueStoryHint": "Picks up where the earlier comic ends. URL and story are optional.",
 	"createComicNewStory": "New story",
 	"createComicNewStoryHint": "The same characters in a new story. Needs a URL or a story.",
-	"thisIsNotCharacter": "This is not {name}"
+	"thisIsNotCharacter": "This is not {name}",
+	"pages": "Pages",
+	"pageLayout": "Page {page} layout",
+	"pageHoldsOne": "Holds panel {panel}",
+	"pageHoldsMany": "Holds panels {panels}",
+	"savePages": "Save pages",
+	"layoutOne": "1 panel",
+	"layoutTwoStacked": "2 stacked",
+	"layoutTwoSideBySide": "2 side by side",
+	"layoutBigAndTwoSmall": "1 big and 2 small",
+	"layoutFourGrid": "4 in a grid"
 }

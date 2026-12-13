@@ -825,10 +825,10 @@ area at a time. Owned by the tech lead.
 - Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
 - Proven by: tagged tests
 
-### REQ-89-1 Printing uses A4 portrait pages with one panel per page
+### REQ-89-1 Printing uses A4 portrait pages with the comic's pages
 
 - Status: active
-- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each panel on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. No cover or panel is split across pages.
+- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each page of the comic on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. In the printed viewer a page holds the panels its layout says (REQ-496-7); the printed downloaded file keeps one panel per page until #525. No cover or page is split across pages.
 - Why: readers can print a comic on paper so it looks like a printed comic (#89).
 - Proven by: tagged tests
 
