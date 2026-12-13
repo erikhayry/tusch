@@ -52,6 +52,7 @@
 	"loadingValidateKey": "Checking API key...",
 	"loadingSaveSettings": "Saving settings...",
 	"loadingAddCaption": "Adding caption...",
+	"loadingAddCharacter": "Adding character...",
 	"loadingEdit": "Saving changes...",
 	"loadingDelete": "Deleting...",
 	"loadingRestoreImage": "Restoring image...",
@@ -304,5 +305,6 @@
 	"characterNameRequired": "Enter a name",
 	"characterLookLabel": "Look",
 	"characterLookHint": "Age, hair, face, clothes. Up to 500 characters.",
-	"characterLookRequired": "Describe how they look"
+	"characterLookRequired": "Describe how they look",
+	"characterLookTooLong": "Shorten the look to 500 characters or fewer."
 }

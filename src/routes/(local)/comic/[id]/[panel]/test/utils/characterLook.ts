@@ -22,7 +22,7 @@ export function sentCharacters(body: string) {
 }
 
 /** A character's description as one string, to look for words in it. */
-export function describe(character: { description: unknown }) {
+export function describe(character: { description?: unknown }) {
 	return JSON.stringify(character.description);
 }
 

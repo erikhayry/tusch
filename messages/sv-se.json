@@ -19,6 +19,7 @@
 	"loadingValidateKey": "Kontrollerar API-nyckel...",
 	"loadingSaveSettings": "Sparar inställningar...",
 	"loadingAddCaption": "Lägger till bildtext...",
+	"loadingAddCharacter": "Lägger till figur...",
 	"loadingEdit": "Sparar ändringar...",
 	"loadingDelete": "Tar bort...",
 	"loadingRestoreImage": "Återställer bild...",
@@ -304,5 +305,6 @@
 	"characterNameRequired": "Ange ett namn",
 	"characterLookLabel": "Utseende",
 	"characterLookHint": "Ålder, hår, ansikte, kläder. Högst 500 tecken.",
-	"characterLookRequired": "Beskriv hur figuren ser ut"
+	"characterLookRequired": "Beskriv hur figuren ser ut",
+	"characterLookTooLong": "Korta ner utseendet till högst 500 tecken."
 }

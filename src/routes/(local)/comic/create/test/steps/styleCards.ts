@@ -120,7 +120,9 @@ Then(
 			}),
 		);
 		// shadcn-svelte's radio group marks the group as required, not each radio.
-		await expect(page.getByRole('radiogroup')).toHaveAttribute('aria-required', 'true');
+		await expect(
+			page.getByRole('radiogroup', { name: m.comicStyles(), exact: true }),
+		).toHaveAttribute('aria-required', 'true');
 	},
 );
 

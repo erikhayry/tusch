@@ -25,7 +25,12 @@ const INITAL_PANEL_SCHEMA = PanelSchema.pick({
 export const InitialComicSchema = z.object({
 	style: ComicSchema.shape.style,
 	title: ComicSchema.shape.title,
-	characters: z.array(CharacterSchema.omit({ images: true })),
+	// The AI always describes a character; `look` is only for characters the user wrote (REQ-494).
+	characters: z.array(
+		CharacterSchema.omit({ images: true, look: true }).extend({
+			description: CharacterDescriptionSchema,
+		}),
+	),
 	panels: z.array(INITAL_PANEL_SCHEMA),
 });
 export type InitialComic = z.infer<typeof InitialComicSchema>;
