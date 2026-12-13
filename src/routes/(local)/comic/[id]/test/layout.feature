@@ -11,4 +11,4 @@ Feature: The comic page's layout
   Scenario: On a phone the cards stack cover first
     Given I made a comic from the article "https://example.com/article"
     When I open the comic page on a 320 px wide screen
-    Then the cards read "Cover", "Comic settings", "Panels" and "Characters" from top to bottom
+    Then the cards read "Cover", "Comic settings", "Panels", "Pages" and "Characters" from top to bottom

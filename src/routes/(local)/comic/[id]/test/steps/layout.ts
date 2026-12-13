@@ -9,6 +9,7 @@ const CARDS = {
 	Cover: () => m.cover(),
 	'Comic settings': () => m.comicSettings(),
 	Panels: () => m.panels(),
+	Pages: () => m.pages(),
 	Characters: () => m.characters(),
 } as const;
 
@@ -72,9 +73,9 @@ Then('Tab reaches the Cover card before the Panels card', async ({ page }) => {
 });
 
 Then(
-	'the cards read {string}, {string}, {string} and {string} from top to bottom',
-	async ({ page }, a: string, b: string, c: string, d: string) => {
-		const labels = [a, b, c, d];
+	'the cards read {string}, {string}, {string}, {string} and {string} from top to bottom',
+	async ({ page }, a: string, b: string, c: string, d: string, e: string) => {
+		const labels = [a, b, c, d, e];
 		const tops: number[] = [];
 		for (const label of labels) {
 			tops.push((await boxOf(card(page, label))).y);

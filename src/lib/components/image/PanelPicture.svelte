@@ -3,7 +3,15 @@
 	import type { ResponsivePanelImage } from '#lib/types/index.ts';
 	import Image from './Image.svelte';
 
-	let { image, alt }: { image: ResponsivePanelImage; alt: string } = $props();
+	/**
+	 * A grid cell too narrow for the landscape file shows the portrait one on a landscape
+	 * screen too (REQ-496-5). Printing is always portrait, so it changes nothing there.
+	 */
+	let {
+		image,
+		alt,
+		portraitOnScreen = false,
+	}: { image: ResponsivePanelImage; alt: string; portraitOnScreen?: boolean } = $props();
 
 	let portraitUrl = $state<string | undefined>();
 	let landscapeUrl = $state<string | undefined>();
@@ -28,7 +36,9 @@
 		on the portrait file. The <img> is sized from the portrait file so the box is reserved.
 	-->
 	<picture>
-		<source media="screen and (orientation: landscape)" srcset={landscapeUrl} />
+		{#if !portraitOnScreen}
+			<source media="screen and (orientation: landscape)" srcset={landscapeUrl} />
+		{/if}
 		<img
 			src={portraitUrl}
 			width={image.portrait.width}

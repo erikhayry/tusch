@@ -214,6 +214,25 @@ export type Panel = z.infer<typeof PanelSchema>;
 
 export const PanelArraySchema = z.array(PanelSchema);
 
+/**
+ * How a page arranges its panels (REQ-496-1). A page holds as many panels as its layout
+ * has cells, in comic order; the comic's pages are derived from these (`comic-pages.ts`).
+ */
+export const PageLayoutEnum = z.enum([
+	'one',
+	'two-stacked',
+	'two-side-by-side',
+	'big-and-two-small',
+	'four-grid',
+]);
+export type PageLayout = z.infer<typeof PageLayoutEnum>;
+
+/** A page the user set a layout for. Pages past the stored list are `one` (REQ-496-1). */
+export const ComicPageSchema = z.object({
+	layout: PageLayoutEnum,
+});
+export type ComicPage = z.infer<typeof ComicPageSchema>;
+
 export const ComicSchema = z.object({
 	id: z.uuid(),
 	title: z.string(),
@@ -230,6 +249,8 @@ export const ComicSchema = z.object({
 	instructions: z.optional(z.string().max(COMIC_INSTRUCTIONS_MAX_LENGTH)),
 	/** Unset for existing and example comics, which mean `both` (REQ-103-1). */
 	imageFormat: z.optional(ImageFormatEnum),
+	/** Set per page by the user, in page order; unset means every page is `one`. */
+	pages: z.optional(z.array(ComicPageSchema)),
 	panels: PanelArraySchema,
 	setting: z.optional(SettingSchema),
 	characters: z.array(CharacterSchema),

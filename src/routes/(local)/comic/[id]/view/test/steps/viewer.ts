@@ -142,13 +142,16 @@ async function expectFullWidthAndNearlyScreenTall(page: Page, box: Box) {
 	expect(box.height).toBeLessThan(height);
 }
 
+/** The first panel's image, or its empty frame when the comic's user hasn't made one yet. */
+async function firstPanelBox(page: Page, comicId: string): Promise<Box> {
+	const [panel] = (await storedComic(page, comicId)).panels;
+	return panel?.image ? firstPanelImageBox(page, comicId) : firstPanelFrameBox(page, comicId);
+}
+
 Then(
 	'the first panel is as wide as the reader and nearly as tall as the screen',
 	async ({ page, ctx }) => {
-		await expectFullWidthAndNearlyScreenTall(
-			page,
-			await firstPanelImageBox(page, comicFrom(ctx).id),
-		);
+		await expectFullWidthAndNearlyScreenTall(page, await firstPanelBox(page, comicFrom(ctx).id));
 	},
 );
 
@@ -187,7 +190,7 @@ Then('the top of the first panel is below it', async ({ page, ctx }) => {
 
 Then('the top of the next panel shows below it', async ({ page, ctx }) => {
 	const id = comicFrom(ctx).id;
-	const box = await firstPanelImageBox(page, id);
+	const box = await firstPanelBox(page, id);
 	const next = await new ViewPage(page, id).panelSection(2).boundingBox();
 	expect(next?.y).toBeGreaterThan(box.y + box.height);
 });
