@@ -91,6 +91,8 @@ export type Ctx = {
 	imageRequests?: { action: string; body: string }[];
 	/** The comic a "new comic with its characters" step made (steps/fromComic.ts). */
 	newComic?: Comic;
+	/** Every comic a group scenario made, in the order they were made (steps/comicGroups.ts). */
+	madeComics?: Comic[];
 	/** The body of the create-comic request the last such step sent. */
 	createComicBody?: string;
 	/** Whether each close of the add-character dialog shut it and gave focus back (steps/addCharacter.ts). */

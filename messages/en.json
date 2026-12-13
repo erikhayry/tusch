@@ -157,6 +157,7 @@
 	"emptyLibrary": "No comics yet.",
 	"panelCountOne": "1 panel",
 	"panelCount": "{count} panels",
+	"comicGroupCount": "{count} comics",
 	"styleAnime": "Anime",
 	"styleClassicMarvel": "Classic Marvel",
 	"styleFrancoBelgian": "Franco-Belgian",
