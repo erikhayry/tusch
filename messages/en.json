@@ -317,5 +317,10 @@
 	"layoutTwoStacked": "2 stacked",
 	"layoutTwoSideBySide": "2 side by side",
 	"layoutBigAndTwoSmall": "1 big and 2 small",
-	"layoutFourGrid": "4 in a grid"
+	"layoutFourGrid": "4 in a grid",
+	"generationFailedComicTitle": "Couldn't create the comic",
+	"generationFailedCoverTitle": "Couldn't generate the cover",
+	"generationFailedImageTitle": "Couldn't generate the image",
+	"tryAgain": "Try again",
+	"closeDialog": "Close"
 }

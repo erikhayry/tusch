@@ -2,7 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import {
 	NO_IMAGE,
-	errorRegion,
+	failedGeneration,
 	submitWithInstructions,
 } from '../../../../../../tests/e2e/aiFailures';
 import { imagesFromPanel, storedComic } from '../../../../../../tests/e2e/createdComic';
@@ -129,7 +129,7 @@ test(
 		await expect(createButton(page, 'landscape')).toBeVisible();
 		await submitWithInstructions(page, createButton(page, 'landscape'), NO_IMAGE);
 
-		await expect(errorRegion(page)).toBeVisible();
+		await expect(failedGeneration(page)).toBeVisible();
 		await expect(panelImages(page)).toHaveCount(1);
 		expect(await orientationsOf(panelImages(page))).toEqual(['portrait']);
 		expect(await storedImage(page, comicId, panelId)).toEqual(before);

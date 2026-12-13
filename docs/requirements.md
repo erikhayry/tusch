@@ -744,14 +744,14 @@ area at a time. Owned by the tech lead.
 ### REQ-301-1 Generating a panel image opens a progress dialog
 
 - Status: active
-- Statement: starting a panel image generation ("Generate new image", "Create portrait image" or "Create landscape image") opens a modal dialog named "Generating image…" with the subtitle "Panel <n>", the panel title (omitted if empty) and the variants being made, an `mm:ss` timer counting up from 0:00 once a second, a progress bar named "Generating image", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds or fails; a failure shows the error as before.
+- Statement: starting a panel image generation ("Generate new image", "Create portrait image" or "Create landscape image") opens a modal dialog named "Generating image…" with the subtitle "Panel <n>", the panel title (omitted if empty) and the variants being made, an `mm:ss` timer counting up from 0:00 once a second, a progress bar named "Generating image", a note and a "Cancel generation" button. No global loader bar, label or seconds timer shows meanwhile. The dialog closes when the request succeeds; when it fails it shows the error (REQ-447-1).
 - Why: a panel image takes 1-2 minutes; the user needs to see progress, what is being made and a way out (#301).
 - Proven by: tagged tests
 
 ### REQ-301-2 The dialog holds focus and ignores Escape
 
 - Status: active
-- Statement: while the dialog is open the panel page behind it can't be focused or activated, Tab stays inside the dialog and Escape does nothing. When it closes, focus returns to the button that started it, or to the panel heading if that button is gone.
+- Statement: while the dialog is open the panel page behind it can't be focused or activated, Tab stays inside the dialog and Escape does nothing while it generates (once an error shows it closes the dialog, REQ-447-4). When it closes, focus returns to the button that started it, or to the panel heading if that button is gone.
 - Why: a stray key must not throw away a paid image, and keyboard users keep their place (#301).
 - Proven by: tagged tests
 

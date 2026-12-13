@@ -56,6 +56,12 @@ export type Ctx = {
 	covers?: unknown[];
 	/** Body of the last create-cover-image request. */
 	coverRequest?: string;
+	/** Requests a step made fail (steps/progressErrors.ts): their bodies, and the error they show. */
+	failed?: { bodies: string[]; message: string };
+	/** What the user typed to start a generation, to see it sent again (steps/progressErrors.ts). */
+	typedText?: string;
+	/** A panel's stored image before a generation, to see it kept (steps/progressErrors.ts). */
+	panelImage?: unknown;
 	/** What the AI-failure scenarios asked for (steps/aiFailures.ts), e.g. "a panel image". */
 	requested?: string;
 	/** The page's URL, stored files and comic count before an AI request that must save nothing. */

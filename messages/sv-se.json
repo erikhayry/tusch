@@ -317,5 +317,10 @@
 	"layoutTwoStacked": "2 över varandra",
 	"layoutTwoSideBySide": "2 bredvid varandra",
 	"layoutBigAndTwoSmall": "1 stor och 2 små",
-	"layoutFourGrid": "4 i rutnät"
+	"layoutFourGrid": "4 i rutnät",
+	"generationFailedComicTitle": "Serien kunde inte skapas",
+	"generationFailedCoverTitle": "Omslaget kunde inte skapas",
+	"generationFailedImageTitle": "Bilden kunde inte skapas",
+	"tryAgain": "Försök igen",
+	"closeDialog": "Stäng"
 }

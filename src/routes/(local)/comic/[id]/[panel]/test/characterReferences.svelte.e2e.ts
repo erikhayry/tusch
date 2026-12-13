@@ -222,8 +222,11 @@ test.describe('character references on the panel image form', () => {
 			const body = await submitAndCaptureBody(page, addImage(page));
 
 			expect(body).toContain(bytes.full);
-			await expect(page.getByText(m.error(), { exact: true })).toBeVisible();
+			await expect(
+				page.getByRole('dialog', { name: m.generationFailedImageTitle() }),
+			).toBeVisible();
 			expect(await storedComic(page, comicId)).toEqual(metadata);
+			await activate(page, page.getByRole('button', { name: m.closeDialog(), exact: true }));
 			expect(await storedFiles(page)).toEqual(files);
 			await expect(addImage(page)).toBeVisible();
 		},

@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, type Page } from '@playwright/test';
 import { addPanelThroughPopup } from '../../../../../../tests/e2e/addPanel';
-import { errorRegion } from '../../../../../../tests/e2e/aiFailures';
+import { errorRegion, failedGeneration } from '../../../../../../tests/e2e/aiFailures';
 import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../tests/e2e/bdd';
 import { deleteCover } from '../../../../../../tests/e2e/cover';
 import { ARTICLE_URL, storedComic } from '../../../../../../tests/e2e/createdComic';
@@ -65,12 +65,20 @@ async function startMaking(page: Page, url: string) {
 	return { createPage, release };
 }
 
-/** A request the provider fails: the dialog closes, the error shows, focus is back on the button. */
+/**
+ * A request the provider fails: the dialog shows the error (REQ-447-1), and once it is closed the
+ * user is back on the form with focus on the button.
+ */
 async function failMaking(page: Page) {
 	const { createPage, release } = await startMaking(page, `${ARTICLE_URL}/${FAILING_MARKER}`);
 	release();
-	await expect(createPage.error).toBeVisible();
-	await expect(dialog(page)).toBeHidden();
+	// Named by the failure now, no longer "Creating comic…".
+	const failed = page.getByRole('dialog', { name: m.generationFailedComicTitle() });
+	const close = failed.getByRole('button', { name: m.closeDialog(), exact: true });
+	await expect(close).toBeVisible();
+	await expect(cancelButton(page)).toHaveCount(0);
+	await activate(page, close);
+	await expect(failed).toBeHidden();
 	await expect(page.getByText(m.done(), { exact: true })).toHaveCount(0);
 	await expect(page).toHaveURL(/\/comic\/create$/);
 	return createPage;
@@ -230,9 +238,16 @@ When('I later make a panel image, insert a panel and add a cover', async ({ page
 		},
 		{ comicId: id, marker: FAILING_MARKER },
 	);
+	// A panel image or cover shows its error in the dialog (REQ-447-1); insert panel still on the page.
 	const errorShown = () =>
-		expect(errorRegion(page))
-			.toBeVisible()
+		expect
+			.poll(async () => {
+				const inDialog = await failedGeneration(page)
+					.getByRole('button', { name: m.tryAgain(), exact: true })
+					.isVisible();
+				return inDialog || (await errorRegion(page).innerText()).trim() !== '';
+			})
+			.toBe(true)
 			.then(
 				() => true,
 				() => false,
@@ -320,13 +335,16 @@ Then(
 	},
 );
 
-Then('the dialog closes when the comic opens, or when an error shows', async ({ page, ctx }) => {
-	ctx.release?.();
-	await expect(page).toHaveURL(COMIC_URL);
-	await expect(dialog(page)).toBeHidden();
+Then(
+	'the dialog closes when the comic opens, and shows the error when making it fails',
+	async ({ page, ctx }) => {
+		ctx.release?.();
+		await expect(page).toHaveURL(COMIC_URL);
+		await expect(dialog(page)).toBeHidden();
 
-	await failMaking(page);
-});
+		await failMaking(page);
+	},
+);
 
 Then(
 	"Tab stays in the dialog, Escape does nothing and the page behind can't be reached",

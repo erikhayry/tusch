@@ -56,7 +56,7 @@ Feature: Creating a comic
     When I start making a comic from the article "https://example.com/article"
     Then a "Creating comic…" dialog shows a timer from 0:00, a "Creating comic" progress bar, a note and "Cancel generation"
     And no other loading bar or seconds counter shows
-    And the dialog closes when the comic opens, or when an error shows
+    And the dialog closes when the comic opens, and shows the error when making it fails
 
   @REQ-375-2
   Scenario: The dialog holds focus and is announced once

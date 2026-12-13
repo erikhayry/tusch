@@ -16,7 +16,7 @@ test('global instructions reach the create comic prompt', { tag: '@REQ-051' }, a
 	await createPage.fillUrl('https://example.com/article');
 	await createPage.submit();
 
-	await expect(createPage.error).toContainText(RATE_LIMIT_MESSAGE);
+	await expect(page.getByRole('dialog')).toContainText(RATE_LIMIT_MESSAGE);
 	await expect(page).toHaveURL(/\/comic\/create$/);
 	expect(await storedComicCount(page)).toBe(before);
 });
