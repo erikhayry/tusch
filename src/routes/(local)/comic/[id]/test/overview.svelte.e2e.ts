@@ -41,7 +41,7 @@ const characterItem = (page: Page, name: string) =>
 
 test.describe('comic overview headings', () => {
 	test(
-		'four h2 cards in order, characters and setting are h3, style and source are a list',
+		'five h2 cards in order, characters and setting are h3, style and source are a list',
 		{ tag: ['@REQ-236-2', '@REQ-014'] },
 		async ({ page }) => {
 			const comic = await createComicWithoutImages(page);
@@ -74,7 +74,7 @@ test.describe('comic overview headings', () => {
 		},
 	);
 
-	test('a created comic has the same four cards', { tag: '@REQ-236-2' }, async ({ page }) => {
+	test('a created comic has the same five cards', { tag: '@REQ-236-2' }, async ({ page }) => {
 		const comicId = await createComic(page);
 		await gotoHydrated(page, `/comic/${comicId}`);
 

@@ -78,7 +78,7 @@
 </script>
 
 <!--
-	Four cards (three without characters), each a Section so its <h2> is one level under the
+	Five cards (four without characters, and no Pages card without panels), each a Section so its <h2> is one level under the
 	page's <h1>. On wide screens the left column holds Cover and Comic settings, the right one
 	Panels and Characters, since a comic is read cover first (#473). The cover column is first
 	in the DOM too, not moved with order-*, so reading and Tab order follow what you see; below
