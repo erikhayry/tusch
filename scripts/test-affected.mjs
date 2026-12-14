@@ -38,7 +38,6 @@ const NOTHING = [/^docs\//, /^changelog\//, /^\.github\//, /^\.claude\//, /^[^/]
 /** Checks that visit every view: they run when markup or styles change. */
 const VIEW_CHECKS = [
 	'src/tests/e2e/a11y.e2e.ts',
-	'src/tests/e2e/breadcrumb.e2e.ts',
 	'src/tests/e2e/colorScheme.e2e.ts',
 	'src/tests/e2e/header.e2e.ts',
 	'src/tests/e2e/keyboard.e2e.ts',
@@ -46,6 +45,8 @@ const VIEW_CHECKS = [
 	'src/tests/e2e/reflow.e2e.ts',
 	'src/tests/e2e/screenshots.e2e.ts',
 	'src/tests/e2e/wideContainer.e2e.ts',
+	// Scenarios that check every comic view, run from their generated spec.
+	'.features-gen/scenarios/tests/e2e/breadcrumb.feature.spec.js',
 ];
 
 const SCENARIOS_OUT = '.features-gen/scenarios';

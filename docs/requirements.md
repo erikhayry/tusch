@@ -20,27 +20,6 @@ area at a time. Owned by the tech lead.
 
 ## Persistence and navigation
 
-### REQ-022 Changes persist locally across reloads
-
-- Status: active
-- Statement: comics and every edit to them are stored in the browser (`localStorage` metadata, OPFS images) and survive a reload. Nothing about a comic is stored on the server.
-- Why: local-first; no accounts.
-- Proven by: tagged tests
-
-### REQ-023 Every local comic and panel is directly addressable
-
-- Status: active
-- Statement: opening or reloading `/comic/<id>` or `/comic/<id>/<panel>` works for any locally stored comic, including newly created ones.
-- Why: links and reloads must not lose the user's place.
-- Proven by: tagged tests
-
-### REQ-024 Missing comics and panels show not found
-
-- Status: active
-- Statement: an unknown comic id, an unknown panel id, or a panel id from another comic shows a 404 page.
-- Why: explicit errors instead of broken pages.
-- Proven by: tagged tests
-
 ### REQ-025 Image files never leak or dangle
 
 - Status: active
@@ -53,13 +32,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: if a comic references an image file that is no longer stored, the view shows a neutral "missing image" placeholder instead of a broken image or another comic's picture; example comics show their bundled images. In the dark colour scheme the placeholder has a dark version, so it doesn't show a light-grey box on a dark page.
 - Why: a missing file must be visible, not disguised as a real image.
-- Proven by: tagged tests
-
-### REQ-027 The raw view shows the comic data
-
-- Status: active
-- Statement: `/comic/<id>/raw` shows the comic's stored data as JSON.
-- Why: debugging and export.
 - Proven by: tagged tests
 
 ## Settings and API key
@@ -300,34 +272,6 @@ area at a time. Owned by the tech lead.
 - Why: users see how much of the limit they have used before saving (#300).
 - Proven by: tagged tests
 
-### REQ-311-1 The nested comic views show a breadcrumb in the header
-
-- Status: active
-- Statement: the comic overview (`/comic/<id>`) and the panel page (`/comic/<id>/<panel>`) show a breadcrumb in the header as a second row under the wordmark row (on the panel page from 48em only, see REQ-323-1; below it the narrow top bar replaces it): a `<nav aria-label="Breadcrumb">` holding an `<ol>`. The overview reads "Comics › <title>", the panel page "Comics › <title> › Panel <position>" (1-based, as in the panel list). "Comics" links to `/`, the title (when not current) links to `/comic/<id>`, and the last item is bold text with `aria-current="page"` and no href (shadcn-svelte's `BreadcrumbPage`, a disabled link, #453). The chevron separators are `aria-hidden`.
-- Why: users see where they are and can go up a level (#311).
-- Proven by: tagged tests
-
-### REQ-311-2 A breadcrumb title is one line, and an empty title is named
-
-- Status: active
-- Statement: a breadcrumb title is cut to one line with an ellipsis and the full title stays its accessible name; an empty title shows "Untitled comic".
-- Why: a long title must not push the header taller or off the 320 px screen (#311).
-- Proven by: tagged tests
-
-### REQ-311-3 Other views have no breadcrumb
-
-- Status: active
-- Statement: `/`, `/comic/create`, `/settings`, the viewer and the not-found page have no "Breadcrumb" navigation.
-- Why: they are top level, one level below home with their own back link, or have their own header (#311).
-- Proven by: tagged tests
-
-### REQ-311-4 The panel page has no "Back to Comic" link
-
-- Status: active
-- Statement: from 48em the panel page has no "Back to Comic" link; the breadcrumb's title link replaces it. Below 48em the narrow top bar has a back-arrow link with that name (REQ-323-1).
-- Why: one way up, not two (#311).
-- Proven by: tagged tests
-
 ### REQ-93-1 The app has a web app manifest and icons
 
 - Status: active
@@ -438,13 +382,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: if notification permission is denied, the switch is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the switch nor the note shows.
 - Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
-- Proven by: tagged tests
-
-### REQ-342-1 The breadcrumb nav is named in both languages
-
-- Status: active
-- Statement: on a comic page at 48em or wider the breadcrumb `nav` is named "Breadcrumb" in English and "Brödsmulor" in Swedish.
-- Why: `messages/en.json` had no `breadcrumb` key, so English users got the Swedish name (#342).
 - Proven by: tagged tests
 
 ### REQ-342-2 The locale files have the same keys and every key is used
