@@ -45,7 +45,7 @@ test(
 
 test(
 	'restoring brings back both variants of the previous image',
-	{ tag: ['@REQ-048', '@REQ-025'] },
+	{ tag: ['@REQ-048'] },
 	async ({ page }) => {
 		const { comicId, panelId } = await generateOnCreatedComic(page, 'both');
 		await expect(panelImages(page)).toHaveCount(2);
