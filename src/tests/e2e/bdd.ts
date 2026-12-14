@@ -52,6 +52,9 @@ export type Ctx = {
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
 	cropsBefore?: unknown[];
 	filesBefore?: string[];
+	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
+	panelId?: string;
+	textsBefore?: { captions: string[]; lines: string[] };
 	/** Uncaught page errors a step recorded (steps/coverVariants.ts). */
 	errors?: Error[];
 	/** The page a step started on (steps/panelList.ts). */
