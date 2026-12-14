@@ -4,9 +4,30 @@ import { sentrySvelteKit } from '@sentry/sveltekit/vite';
 import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 
+const INLANG_PROJECT = './project.inlang';
+
+/**
+ * The inlang plugins are local files from node_modules, not CDN URLs, so a network blip can't
+ * break the build (#522). Paraglide only warns when a plugin can't be loaded and then compiles
+ * `messages.js` without `m`, so a missing plugin fails here, loudly, instead.
+ */
+function assertInlangPluginsExist() {
+	const { modules = [] } = JSON.parse(readFileSync(`${INLANG_PROJECT}/settings.json`, 'utf8')) as {
+		modules?: string[];
+	};
+	const missing = modules.filter((module) => !existsSync(module));
+	if (missing.length > 0) {
+		throw new Error(
+			`inlang plugins not found: ${missing.join(', ')}. Run pnpm install; they must be local files, not URLs.`,
+		);
+	}
+}
+
 export default defineConfig(({ mode }) => {
+	assertInlangPluginsExist();
 	// Source maps are uploaded only where SENTRY_AUTH_TOKEN is set (optional, Vercel).
 	const { SENTRY_AUTH_TOKEN } = loadEnv(mode, process.cwd(), 'SENTRY_');
 
@@ -37,7 +58,7 @@ export default defineConfig(({ mode }) => {
 			}),
 
 			paraglideVitePlugin({
-				project: './project.inlang',
+				project: INLANG_PROJECT,
 				outdir: './src/lib/paraglide',
 				emitTsDeclarations: true,
 				// v3 defaults the Vite plugin to virtual message modules. E2E tests import
