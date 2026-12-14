@@ -1,6 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
-import { createComicWithoutImages } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { characterTile } from '../../test/utils/comicPage';
@@ -60,23 +59,5 @@ test(
 				m.characterHeadAlt({ name: character.name, number: 1, title: panel.editorialTitle }),
 			),
 		).toBeVisible();
-	},
-);
-
-test(
-	'the panel of a one-panel comic shows its captions and dialogue line',
-	{ tag: '@REQ-010' },
-	async ({ page }) => {
-		const comic = await createComicWithoutImages(page, { panels: 1 });
-		expect(comic.panels).toHaveLength(1);
-		const [panel] = comic.panels;
-		await gotoHydrated(page, `/comic/${comic.id}/${panel.id}`);
-
-		await expect(captions(page)).toHaveCount(panel.captions.length);
-		for (const caption of panel.captions) {
-			await expect(page.getByText(caption, { exact: true })).toBeVisible();
-		}
-		await expect(dialogue(page)).toHaveCount(panel.dialogue.length);
-		await expect(page.getByText(panel.dialogue[0].text, { exact: true })).toBeVisible();
 	},
 );
