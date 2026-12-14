@@ -282,11 +282,6 @@
 										onSuccess={() => focusAfterUpdate(() => addImageButton)}
 									/>
 								{/if}
-								<UploadPanelImageForm
-									{comicId}
-									panelId={panel.id}
-									onSuccess={() => (uploadedPanelId = panel.id)}
-								/>
 								{#if panel.previousImage}
 									<RestorePanelImageForm
 										{comicId}
@@ -294,6 +289,11 @@
 										onSuccess={() => focusAfterUpdate(() => generateImageButton)}
 									/>
 								{/if}
+								<UploadPanelImageForm
+									{comicId}
+									panelId={panel.id}
+									onSuccess={() => (uploadedPanelId = panel.id)}
+								/>
 							</div>
 						{/if}
 						<!-- Always rendered, outside the branches: an upload moves the form to the other branch. -->
