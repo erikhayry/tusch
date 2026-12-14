@@ -2,10 +2,8 @@ import { defineConfig } from '@playwright/test';
 import { defineBddConfig } from 'playwright-bdd';
 import { SENTRY_APP_PORT, SENTRY_DSN, SENTRY_STUB_PORT } from './src/tests/e2e/sentryStub';
 
-const WEB_VITALS_TESTS = /webVitals\.e2e\.ts$/;
-
 // Scenarios (docs/rules/testing.md, "Scenarios"): `bddgen` writes a test per scenario
-// into .features-gen, which the `scenarios` and `explore` projects run.
+// into .features-gen, which the `scenarios`, `audit` and `explore` projects run.
 // bdd.ts holds the `test` the generated tests import.
 const STEPS = [
 	'src/tests/e2e/bdd.ts',
@@ -33,6 +31,13 @@ const EXPLORE_DIR = defineBddConfig({
 	steps: STEPS,
 	featuresRoot: 'src',
 	outputDir: '.features-gen/explore',
+});
+// The web-vitals audit (testing.md, "Performance").
+const AUDIT_DIR = defineBddConfig({
+	features: 'src/tests/e2e/webVitals/*.feature',
+	steps: STEPS,
+	featuresRoot: 'src',
+	outputDir: '.features-gen/audit',
 });
 
 export default defineConfig({
@@ -73,7 +78,6 @@ export default defineConfig({
 		{
 			name: 'default',
 			testMatch: '**/*.e2e.{ts,js}',
-			testIgnore: [WEB_VITALS_TESTS],
 		},
 		{
 			name: 'scenarios',
@@ -83,7 +87,7 @@ export default defineConfig({
 			// Lighthouse measures the app (testing.md, "Performance"): after the other tests,
 			// so they don't load the CPU it measures. CI runs it in a job of its own.
 			name: 'audit',
-			testMatch: WEB_VITALS_TESTS,
+			testDir: AUDIT_DIR,
 			dependencies: ['default', 'scenarios', 'sentry'],
 		},
 		{
