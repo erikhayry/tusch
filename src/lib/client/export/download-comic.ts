@@ -2,6 +2,7 @@ import { opfsAssetStore } from '#lib/client/assets/opfs-asset-store.ts';
 import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { boxLooksOf } from '#lib/components/panelBoxes/boxLooks.ts';
 import { imageFormatOf } from '#lib/types/image-variants.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { Comic, ImageAsset, ResponsivePanelImage } from '#lib/types/index.ts';
@@ -68,7 +69,7 @@ export async function buildComicHtml(
 		title: comic.title.trim() || m.untitledComic(),
 		lang: getLocale(),
 		imageFormat: imageFormatOf(comic),
-		style: comic.style,
+		looks: boxLooksOf(comic),
 		cover: await embedImage(assets, comic.cover),
 		panels,
 	};
