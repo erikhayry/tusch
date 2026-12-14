@@ -6,10 +6,11 @@ import z, { type ZodSafeParseResult } from 'zod';
 import { CustomStyleSchema } from './createComic';
 
 /**
- * How a new comic starts (REQ-494): from an article or story, through the AI, or written by
- * the user. Only the create form reads it; the choice never reaches the server.
+ * How a new comic starts (REQ-494, REQ-583): from an article or story, through the AI, written
+ * by the user, or a quick strip made in one press. Only the create form reads it; the form
+ * sends the server the layout of a quick strip, not the choice.
  */
-export const ComicStartEnum = z.enum(['article', 'written']);
+export const ComicStartEnum = z.enum(['article', 'written', 'quick']);
 export type ComicStart = z.infer<typeof ComicStartEnum>;
 
 export const TITLE_VALUE_KEY = 'title';

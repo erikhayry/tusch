@@ -248,6 +248,9 @@ export const BoxLooksSchema = z.object({
 });
 export type BoxLooks = z.infer<typeof BoxLooksSchema>;
 
+export const ComicLayoutEnum = z.enum(['strip']);
+export type ComicLayout = z.infer<typeof ComicLayoutEnum>;
+
 export const ComicSchema = z.object({
 	id: z.uuid(),
 	title: z.string(),
@@ -273,6 +276,8 @@ export const ComicSchema = z.object({
 	boxLooks: z.optional(BoxLooksSchema),
 	/** Set for a comic the user wrote without the AI: its panels and characters are theirs (REQ-494). */
 	written: z.optional(z.literal(true)),
+	/** Set for a quick strip: 3 or 4 panels in a row and no cover (REQ-583). Unset means a comic. */
+	layout: z.optional(ComicLayoutEnum),
 	/** Set per page by the user, in page order; unset means every page is `one`. */
 	pages: z.optional(z.array(ComicPageSchema)),
 	panels: PanelArraySchema,
