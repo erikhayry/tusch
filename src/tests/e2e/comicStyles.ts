@@ -28,6 +28,23 @@ export const COMIC_STYLES = () => [
 	{ id: 'webtoon', name: m.styleWebtoon(), description: m.styleWebtoonDescription() },
 	{ id: 'pop-art', name: m.stylePopArt(), description: m.stylePopArtDescription() },
 	{ id: 'ukiyo-e', name: m.styleUkiyoE(), description: m.styleUkiyoEDescription() },
+	{
+		id: 'pencil-sketch',
+		name: m.stylePencilSketch(),
+		description: m.stylePencilSketchDescription(),
+	},
+	{ id: 'linocut', name: m.styleLinocut(), description: m.styleLinocutDescription() },
+	{ id: 'engraving', name: m.styleEngraving(), description: m.styleEngravingDescription() },
+	{ id: 'pixel-art', name: m.stylePixelArt(), description: m.stylePixelArtDescription() },
+	{ id: 'art-nouveau', name: m.styleArtNouveau(), description: m.styleArtNouveauDescription() },
+	{ id: 'risograph', name: m.styleRisograph(), description: m.styleRisographDescription() },
+	{ id: 'crayon', name: m.styleCrayon(), description: m.styleCrayonDescription() },
+	{ id: 'graffiti', name: m.styleGraffiti(), description: m.styleGraffitiDescription() },
+	{
+		id: 'stained-glass',
+		name: m.styleStainedGlass(),
+		description: m.styleStainedGlassDescription(),
+	},
 ];
 
 /** Every card in the create form, in order: the presets, then Custom (REQ-97). */
