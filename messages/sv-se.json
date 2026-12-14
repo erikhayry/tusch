@@ -343,5 +343,10 @@
 	"captionLook": "Bildtexternas utseende",
 	"speechBubbleLook": "Pratbubblornas utseende",
 	"boxLooksHint": "Använd vilken stils utseende som helst. En ny serie börjar med sin egen stils.",
-	"saveBoxLooks": "Spara utseenden"
+	"saveBoxLooks": "Spara utseenden",
+	"ownCaptionColour": "Egen färg för bildtexter",
+	"ownBubbleColour": "Egen färg för pratbubblor",
+	"colourCode": "Färgkod",
+	"ownColourHint": "Är densamma i mörkt läge. Texten blir svart eller vit, det som syns bäst.",
+	"invalidColourCode": "Ange en färgkod som #FFB3C6."
 }

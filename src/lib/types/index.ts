@@ -241,10 +241,18 @@ export const ComicPageSchema = z.object({
 });
 export type ComicPage = z.infer<typeof ComicPageSchema>;
 
-/** The preset style whose look a caption and a speech bubble take (REQ-498-1). */
+/** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
+export const HexColourSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+/**
+ * The preset style whose look a caption and a speech bubble take (REQ-498-1). A set colour
+ * replaces the look's own colour (REQ-540-1, REQ-540-2); unset means the look's colour.
+ */
 export const BoxLooksSchema = z.object({
 	caption: PresetStyleEnum,
 	speech: PresetStyleEnum,
+	captionColour: z.optional(HexColourSchema),
+	speechColour: z.optional(HexColourSchema),
 });
 export type BoxLooks = z.infer<typeof BoxLooksSchema>;
 

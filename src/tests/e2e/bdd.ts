@@ -124,6 +124,22 @@ export type Ctx = {
 		/** Each card's picture and name, in card order; the Custom card has no picture. */
 		swatches: SwatchBox[];
 	}[];
+	/** Whether "I choose the \"Custom\" comic style" ran (steps/stickyBar.ts). */
+	customChosen?: boolean;
+	/** The widths the last "I open … on a N px wide screen, then on a M px wide screen" step used. */
+	screenWidths?: number[];
+	/** Each control a Tab walk reached, its box and the sticky bar's, at each width (steps/stickyBar.ts). */
+	tabStops?: {
+		width: number;
+		stops: {
+			name: string;
+			inBar: boolean;
+			top: number;
+			bottom: number;
+			barTop: number;
+			viewport: number;
+		}[];
+	}[];
 	/** What a "Custom" style scenario typed, and the create-comic request body it sent (steps/customStyle.ts). */
 	customStyle?: { typed: string; shownAfterAnime: boolean; body: string };
 	/** One row per description "I try to make a comic …" sent: its length and what the form said. */

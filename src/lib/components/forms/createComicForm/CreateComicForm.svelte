@@ -299,13 +299,7 @@
 	<!-- overflow-visible: the sticky footer needs a card that isn't a scroll container. -->
 	<Card.Root class="overflow-visible">
 		<Card.Content>
-			<!-- Room below a focused field, so the sticky footer doesn't cover it. -->
-			<form
-				class="[&_:is(input,textarea)]:scroll-mb-24"
-				method="post"
-				action={`?/${CREATE_COMIC_ACTION}`}
-				use:enhance={handleSubmit}
-			>
+			<form method="post" action={`?/${CREATE_COMIC_ACTION}`} use:enhance={handleSubmit}>
 				<!-- A comic written by hand takes the earlier comic's characters in the browser, so none are posted. -->
 				{#if source && !writing}
 					<input
@@ -650,8 +644,10 @@
 						<a href={resolve(localizedHref('/settings'))}>{m.settings()}</a>
 					</p>
 				{/if}
-				<!-- The footer row stays in reach on a phone: it sticks to the bottom of the viewport. -->
+				<!-- The footer row stays in reach on a phone: it sticks to the bottom of the viewport.
+				     data-sticky-footer gives the page room below a focused control (app.css). -->
 				<div
+					data-sticky-footer
 					class="sticky bottom-[env(safe-area-inset-bottom)] mt-6 flex flex-wrap items-center justify-between gap-4 border-t bg-card py-4 md:static"
 				>
 					<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>

@@ -5,6 +5,7 @@ import {
 	type BoxLook,
 	type BoxShape,
 	type ComicBoxLooks,
+	ownTextColour,
 } from '#lib/components/panelBoxes/boxLooks.ts';
 import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -119,7 +120,10 @@ const RADII: Record<BoxShape, string> = {
 
 /** A box's look as inline CSS, the same look the reader gives it with Tailwind (boxLooks.ts). */
 function boxStyle(look: BoxLook): string {
-	const { background, text } = COLOUR_VARS[look.colour];
+	const { background, text } =
+		look.ownColour === undefined
+			? COLOUR_VARS[look.colour]
+			: { background: look.ownColour, text: ownTextColour(look.ownColour) };
 	const declarations = [
 		`background:${background}`,
 		`color:${text}`,
@@ -141,8 +145,11 @@ function boxStyle(look: BoxLook): string {
 }
 
 /** The title box's colours: the caption's, swapped (REQ-283-5), as the reader gives them. */
-function titleBoxStyle(captionColour: BoxColour): string {
-	const { background, text } = COLOUR_VARS[captionColour];
+function titleBoxStyle(caption: BoxLook): string {
+	const { background, text } =
+		caption.ownColour === undefined
+			? COLOUR_VARS[caption.colour]
+			: { background: caption.ownColour, text: ownTextColour(caption.ownColour) };
 	return `background:${text};color:${background}`;
 }
 
@@ -215,7 +222,7 @@ function renderStrip(comic: ExportedComic, title: string): string {
 	const rendered = panels
 		.map((panel, slot) => renderPanel(panel, slot + 1, comic.imageFormat, comic.looks, 'strip'))
 		.join('');
-	const titleStyle = titleBoxStyle(comic.looks.caption.colour);
+	const titleStyle = titleBoxStyle(comic.looks.caption);
 	return `<h1 style="${titleStyle}">${title}</h1>\n<div class="page page-strip">${rendered}</div>`;
 }
 
@@ -228,7 +235,7 @@ function renderComicBody(comic: ExportedComic, title: string): string {
 	const coverBox = comic.cover ? ` picture${coverPhone}` : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
 	const { looks } = comic;
-	const titleStyle = titleBoxStyle(looks.caption.colour);
+	const titleStyle = titleBoxStyle(looks.caption);
 	let number = 0;
 	const pages = comic.pages
 		.map(({ layout, panels }) => {

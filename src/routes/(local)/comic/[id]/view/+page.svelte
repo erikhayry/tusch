@@ -9,7 +9,10 @@
 	import PanelPicture from '#lib/components/image/PanelPicture.svelte';
 	import { cellShape, PAGE_CLASSES } from '#lib/components/comicPages/pageLayoutClasses.ts';
 	import { boxLooksOf } from '#lib/components/panelBoxes/boxLooks.ts';
-	import { titleColourClasses } from '#lib/components/panelBoxes/boxLookClasses.ts';
+	import {
+		titleColourClasses,
+		titleColourStyle,
+	} from '#lib/components/panelBoxes/boxLookClasses.ts';
 	import PanelBoxes from '#lib/components/panelBoxes/PanelBoxes.svelte';
 	import Page from '#lib/components/page/Page.svelte';
 	import Heading from '#lib/components/relativeHeading/Heading.svelte';
@@ -124,8 +127,9 @@
 			<h1
 				class={[
 					'mb-4 w-fit max-w-full border-3 border-foreground p-2 font-heading text-2xl wrap-anywhere',
-					titleColourClasses(looks.caption.colour),
+					titleColourClasses(looks.caption),
 				]}
+				style={titleColourStyle(looks.caption)}
 			>
 				{title}
 			</h1>
@@ -159,8 +163,9 @@
 				<h1
 					class={[
 						'absolute start-2 top-2 m-0 w-fit max-w-[calc(100%-1rem)] border-3 border-foreground p-2 font-heading text-2xl wrap-anywhere',
-						titleColourClasses(looks.caption.colour),
+						titleColourClasses(looks.caption),
 					]}
+					style={titleColourStyle(looks.caption)}
 				>
 					{title}
 				</h1>
