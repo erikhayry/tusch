@@ -43,7 +43,7 @@
   exception; its tests share the stub's event list and run one at a time.
 - Each test starts from fresh storage (Playwright context); the library
   starts empty (#326). Create data through the UI when a test needs a user-made comic
-  (see `createComic` in `(local)/test/navigation.svelte.e2e.ts`).
+  (see `createComic` in `src/tests/e2e/createdComic.ts`).
 
 ## Scenarios
 
