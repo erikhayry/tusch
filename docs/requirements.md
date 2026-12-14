@@ -22,34 +22,6 @@ area at a time. Owned by the tech lead.
 
 ## Settings and API key
 
-### REQ-030 Users choose the text and image models
-
-- Status: active
-- Statement: `/settings` lists available models; the saved text and image models are stored in cookies, survive reload and are shown as the current selection.
-- Why: users pick models their key can use.
-- Proven by: tagged tests
-
-### REQ-050 Global instructions can be saved in the browser
-
-- Status: active
-- Statement: on `/settings` the user can save global instructions (up to 1000 characters) in a labelled text field; they are stored only in the browser (`localStorage`), are shown in the field after a reload, and saving an empty field clears them.
-- Why: users want standing instructions (tone, language) without retyping them for every generation, and nothing about them should leave the device except inside a generation request.
-- Proven by: tagged tests
-
-### REQ-051 Global instructions are added to every AI generation
-
-- Status: active
-- Statement: saved global instructions are added to the prompt of every AI generation (create comic and its cover, generate cover, generate panel image, insert panel), after the app's built-in rules and before any per-request instruction; with none saved, prompts are unchanged.
-- Why: the instructions only help if every generation honours them.
-- Proven by: tagged tests
-
-### REQ-052 Too-long global instructions are rejected
-
-- Status: active
-- Statement: saving global instructions longer than 1000 characters shows an error and keeps the previously saved instructions.
-- Why: an unbounded value would bloat every request; a failed save must not lose what the user had.
-- Proven by: tagged tests
-
 ## Feedback
 
 ### REQ-032 Submissions show progress and can't be doubled
@@ -193,20 +165,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the landing, comic and panel views, audited by Lighthouse (desktop preset) on the production build, meet LCP ≤ 2.5 s, CLS ≤ 0.1 and TBT ≤ 200 ms (median of 3 runs). A view that exceeds a budget fails the check, and the failure names the view and the metric.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
-- Proven by: tagged tests
-
-### REQ-300-1 Model controls are disabled without a key
-
-- Status: active
-- Statement: when no key is stored, the text and image model selects and "Save models" on `/settings` are disabled, and each select is described (`aria-describedby`) by the no-key hint; with a key stored they are enabled.
-- Why: a user without a key can't choose a model, so the controls say so instead of offering an empty list (#300).
-- Proven by: tagged tests
-
-### REQ-300-2 Global instructions show a live character counter
-
-- Status: active
-- Statement: the global instructions field on `/settings` shows a counter "<n> of 1000" that follows what is typed, is linked to the field with `aria-describedby` and is not a live region; above 1000 it uses the danger colour (saving is still rejected, REQ-052).
-- Why: users see how much of the limit they have used before saving (#300).
 - Proven by: tagged tests
 
 ### REQ-93-1 The app has a web app manifest and icons
