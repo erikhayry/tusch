@@ -1,4 +1,10 @@
-import type { BoxLooks, Comic, ComicStyle, PresetComicStyle } from '#lib/types/index.ts';
+import {
+	HexColourSchema,
+	type BoxLooks,
+	type Comic,
+	type ComicStyle,
+	type PresetComicStyle,
+} from '#lib/types/index.ts';
 import { z } from 'zod';
 
 // The look of a caption and a speech bubble, per comic style (REQ-482-1). The reader maps
@@ -20,6 +26,8 @@ export const BoxLookSchema = z.object({
 	italic: z.optional(z.boolean()),
 	capitals: z.optional(z.boolean()),
 	bold: z.optional(z.boolean()),
+	/** The user's own colour for the box (REQ-540-1), which replaces the look's colour token. */
+	ownColour: z.optional(HexColourSchema),
 });
 export type BoxLook = z.infer<typeof BoxLookSchema>;
 
@@ -91,6 +99,8 @@ export function boxLookStylesOf(comic: Pick<Comic, 'style' | 'boxLooks'>): BoxLo
 	return {
 		caption: comic.boxLooks?.caption ?? own,
 		speech: comic.boxLooks?.speech ?? own,
+		captionColour: comic.boxLooks?.captionColour,
+		speechColour: comic.boxLooks?.speechColour,
 	};
 }
 
@@ -98,7 +108,26 @@ export function boxLookStylesOf(comic: Pick<Comic, 'style' | 'boxLooks'>): BoxLo
 export function boxLooksOf(comic: Pick<Comic, 'style' | 'boxLooks'>): ComicBoxLooks {
 	const styles = boxLookStylesOf(comic);
 	return {
-		caption: BOX_LOOKS[styles.caption].caption,
-		speech: BOX_LOOKS[styles.speech].speech,
+		caption: withOwnColour(BOX_LOOKS[styles.caption].caption, styles.captionColour),
+		speech: withOwnColour(BOX_LOOKS[styles.speech].speech, styles.speechColour),
 	};
+}
+
+function withOwnColour(look: BoxLook, ownColour: string | undefined): BoxLook {
+	return ownColour === undefined ? look : { ...look, ownColour };
+}
+
+/**
+ * Black or white, whichever has the higher WCAG contrast on the colour (REQ-540-1), so the
+ * text stays readable for any colour the user picks.
+ */
+export function ownTextColour(hex: string): '#000000' | '#ffffff' {
+	const [red, green, blue] = [1, 3, 5].map((start) => {
+		const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+		return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+	});
+	const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+	const contrastWithBlack = (luminance + 0.05) / 0.05;
+	const contrastWithWhite = 1.05 / (luminance + 0.05);
+	return contrastWithBlack >= contrastWithWhite ? '#000000' : '#ffffff';
 }

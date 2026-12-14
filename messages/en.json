@@ -343,5 +343,10 @@
 	"captionLook": "Caption look",
 	"speechBubbleLook": "Speech bubble look",
 	"boxLooksHint": "Use the look of any style. A new comic starts with its own style's.",
-	"saveBoxLooks": "Save looks"
+	"saveBoxLooks": "Save looks",
+	"ownCaptionColour": "Own colour for captions",
+	"ownBubbleColour": "Own colour for speech bubbles",
+	"colourCode": "Colour code",
+	"ownColourHint": "Stays the same in dark mode. The text turns black or white, whichever reads better.",
+	"invalidColourCode": "Enter a colour code like #FFB3C6."
 }

@@ -69,6 +69,12 @@ When('I read the comic on a landscape screen', async ({ page, ctx }) => {
 	await new ViewPage(page, comicFrom(ctx).id).goto();
 });
 
+When('I read the comic on a landscape screen in the dark scheme', async ({ page, ctx }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.setViewportSize(LANDSCAPE_VIEWPORT);
+	await new ViewPage(page, comicFrom(ctx).id).goto();
+});
+
 When('I read the comic on a phone', async ({ page, ctx }) => {
 	await page.setViewportSize(PORTRAIT_VIEWPORT);
 	await new ViewPage(page, comicFrom(ctx).id).goto();
