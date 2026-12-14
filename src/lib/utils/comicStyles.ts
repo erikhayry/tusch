@@ -140,6 +140,125 @@ export const UKIYO_E_STYLE: ComicStyleDescription = {
 		'STYLE LOCK: Japanese woodblock print style, bold calligraphic black key lines, flat opaque colour areas, layered flat planes, traditional woodblock paper texture, limited palette of indigo, vermilion and ochre, absolute zero 3D shading, absolute zero photorealism',
 };
 
+// The nine added styles: three black and white, six in colour. Like the ones above, the prompts
+// describe technique only; no artist, studio or brand name appears in them.
+export const PENCIL_SKETCH_STYLE: ComicStyleDescription = {
+	id: 'pencil-sketch',
+	linework:
+		'STRICT REQUIREMENT: graphite pencil linework, light varied line pressure, visible hand-drawn construction strokes',
+	coloringStyle:
+		'STRICT REQUIREMENT: pure greyscale graphite, no colour, soft tonal hatching built from pencil strokes',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: smudged graphite shading, soft tonal gradations made by rubbing the pencil, no hard black shadow masses',
+	palette: ['graphite grey', 'paper white', 'charcoal black'],
+	masterStylePrompt:
+		'STYLE LOCK: hand-drawn graphite pencil sketch on drawing paper, black and white only, loose pencil linework, smudged tonal shading, visible paper grain, absolute zero colour, absolute zero ink outlines, absolute zero digital painting, absolute zero 3D render effects',
+};
+
+export const LINOCUT_STYLE: ComicStyleDescription = {
+	id: 'linocut',
+	linework:
+		'STRICT REQUIREMENT: carved relief lines with bold uneven gouge marks, no fine pen lines, edges shown as clean carved cuts',
+	coloringStyle:
+		'STRICT REQUIREMENT: pure black ink on white paper, no colour, flat solid black areas with white carved-out shapes',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: shading made only of parallel gouge strokes or solid black, no gradients, no soft shadows',
+	palette: ['solid black', 'paper white'],
+	masterStylePrompt:
+		'STYLE LOCK: black and white linocut relief print, bold carved gouge marks, solid black masses, white carved-out highlights, uneven printed ink texture, absolute zero colour, absolute zero smooth gradients, absolute zero photorealism, absolute zero 3D render effects',
+};
+
+export const ENGRAVING_STYLE: ComicStyleDescription = {
+	id: 'engraving',
+	linework:
+		'STRICT REQUIREMENT: fine precise engraved lines of even weight, dense parallel hatching and cross-hatching, stippled dots in the lightest areas',
+	coloringStyle:
+		'STRICT REQUIREMENT: pure black lines on white paper, no colour, tone built only from line density and stippling',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: shadows made by denser cross-hatching, highlights left as bare paper, no smooth gradients',
+	palette: ['ink black', 'paper white'],
+	masterStylePrompt:
+		'STYLE LOCK: black and white copperplate engraving, fine parallel hatching and cross-hatching, stippled dots for light tones, dense line shadows, bare paper highlights, absolute zero colour, absolute zero smooth gradients, absolute zero photorealism, absolute zero 3D render effects',
+};
+
+export const PIXEL_ART_STYLE: ComicStyleDescription = {
+	id: 'pixel-art',
+	linework:
+		'STRICT REQUIREMENT: square pixels only, outlines drawn one pixel wide, no anti-aliasing, no curved strokes',
+	coloringStyle:
+		'STRICT REQUIREMENT: few flat colours, each area one solid colour, no gradients, no dithering noise beyond simple checker patterns',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: shading done with one darker palette colour per area, hard pixel-stepped shadow edges, no soft lighting',
+	palette: ['bright cyan', 'warm red', 'deep navy', 'sunny yellow', 'pale cream'],
+	masterStylePrompt:
+		'STYLE LOCK: retro pixel art scene, visible square pixel grid, limited palette of flat colours, one-pixel outlines, hard pixel-stepped shading, old video game sprite look, absolute zero anti-aliasing, absolute zero smooth gradients, absolute zero photorealism, absolute zero 3D render effects',
+};
+
+export const ART_NOUVEAU_STYLE: ComicStyleDescription = {
+	id: 'art-nouveau',
+	linework:
+		'STRICT REQUIREMENT: flowing sinuous organic lines, whiplash curves, fine contour lines around every figure and plant',
+	coloringStyle:
+		'STRICT REQUIREMENT: soft muted colours, flat tints with gentle tonal variation, decorative ornamental borders',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: soft even light, shading shown by flat tonal planes, no harsh shadows',
+	palette: ['soft cream', 'muted sage green', 'dusty rose', 'ochre gold', 'pale blue'],
+	masterStylePrompt:
+		'STYLE LOCK: decorative art nouveau illustration, flowing whiplash contour lines, organic botanical ornament, decorative framing borders, soft muted colour tints, flat tonal planes, absolute zero harsh shadows, absolute zero photorealism, absolute zero 3D render effects',
+};
+
+export const RISOGRAPH_STYLE: ComicStyleDescription = {
+	id: 'risograph',
+	linework:
+		'STRICT REQUIREMENT: bold simple shapes and clean outlines printed in one ink, slight misregistration offset between the two inks',
+	coloringStyle:
+		'STRICT REQUIREMENT: exactly two overprinted flat inks, no third colour, visible grainy ink texture in every fill',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: shading made by overprinting the two inks as flat tones and grain, no gradients, no soft shadows',
+	palette: ['fluorescent pink', 'bright blue', 'paper off-white'],
+	masterStylePrompt:
+		'STYLE LOCK: two-ink duplicator print, grainy overprinted flat colour fills, slight off-register offset between the two inks, speckled ink texture, paper off-white background, absolute zero third colour, absolute zero smooth gradients, absolute zero photorealism, absolute zero 3D render effects',
+};
+
+export const CRAYON_STYLE: ComicStyleDescription = {
+	id: 'crayon',
+	linework:
+		'STRICT REQUIREMENT: wobbly childlike wax crayon outlines, waxy uneven line edges, simple naive drawing',
+	coloringStyle:
+		'STRICT REQUIREMENT: bright wax crayon colour, visible crayon strokes and paper tooth, flat colour with streaky texture',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: shading made by layered crayon strokes in a darker shade, no soft gradients, no realistic lighting',
+	palette: ['bright red', 'sunny yellow', 'sky blue', 'leaf green', 'purple'],
+	masterStylePrompt:
+		'STYLE LOCK: childlike wax crayon drawing, wobbly crayon outlines, visible waxy stroke texture and paper tooth, bright primary colours, naive simple shapes, absolute zero photorealism, absolute zero smooth gradients, absolute zero digital airbrush, absolute zero 3D render effects',
+};
+
+export const GRAFFITI_STYLE: ComicStyleDescription = {
+	id: 'graffiti',
+	linework:
+		'STRICT REQUIREMENT: bold spray-painted outlines with drips and overspray, thick lettering-style strokes, sharp stencil-like edges',
+	coloringStyle:
+		'STRICT REQUIREMENT: loud saturated spray-paint colours, flat fills with spray-can speckle, high-contrast colour pairings',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: hard-edged shadow shapes in a single dark tone, spray highlights in a lighter tone, no soft gradients',
+	palette: ['hot magenta', 'electric yellow', 'cyan', 'lime green', 'black'],
+	masterStylePrompt:
+		'STYLE LOCK: graffiti mural painted on a street wall, spray paint outlines with drips and overspray, loud saturated colours, bold lettering-style strokes, hard-edged shadow shapes, visible brick and concrete wall texture, absolute zero photorealism, absolute zero smooth gradients, absolute zero 3D render effects',
+};
+
+export const STAINED_GLASS_STYLE: ComicStyleDescription = {
+	id: 'stained-glass',
+	linework:
+		'STRICT REQUIREMENT: thick dark lead lines outlining every shape, straight and curved segments, no sketch lines',
+	coloringStyle:
+		'STRICT REQUIREMENT: glowing flat colour panes of translucent glass, one colour per pane, no painted detail beyond the lead lines',
+	shadingAndLighting:
+		'STRICT REQUIREMENT: backlit glow, lighter colour in the centre of each pane, no cast shadows on the panes',
+	palette: ['ruby red', 'cobalt blue', 'emerald green', 'amber yellow', 'deep purple'],
+	masterStylePrompt:
+		'STYLE LOCK: stained glass window panel, glowing translucent coloured glass panes, thick dark lead lines between every shape, backlit glow, flat colour per pane, absolute zero photorealism, absolute zero smooth gradients, absolute zero 3D render effects, absolute zero paper texture',
+};
+
 export const STYLES: Record<PresetComicStyle, ComicStyleDescription> = {
 	[PresetStyleEnum.enum.anime]: ANIME_STYLE,
 	[PresetStyleEnum.enum['classic-marvel']]: CLASSIC_MARVEL_STYLE,
@@ -151,4 +270,13 @@ export const STYLES: Record<PresetComicStyle, ComicStyleDescription> = {
 	[PresetStyleEnum.enum.webtoon]: WEBTOON_STYLE,
 	[PresetStyleEnum.enum['pop-art']]: POP_ART_STYLE,
 	[PresetStyleEnum.enum['ukiyo-e']]: UKIYO_E_STYLE,
+	[PresetStyleEnum.enum['pencil-sketch']]: PENCIL_SKETCH_STYLE,
+	[PresetStyleEnum.enum.linocut]: LINOCUT_STYLE,
+	[PresetStyleEnum.enum.engraving]: ENGRAVING_STYLE,
+	[PresetStyleEnum.enum['pixel-art']]: PIXEL_ART_STYLE,
+	[PresetStyleEnum.enum['art-nouveau']]: ART_NOUVEAU_STYLE,
+	[PresetStyleEnum.enum.risograph]: RISOGRAPH_STYLE,
+	[PresetStyleEnum.enum.crayon]: CRAYON_STYLE,
+	[PresetStyleEnum.enum.graffiti]: GRAFFITI_STYLE,
+	[PresetStyleEnum.enum['stained-glass']]: STAINED_GLASS_STYLE,
 };

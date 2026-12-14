@@ -25,7 +25,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// The ten preset ids (REQ-306-1). The source is `PresetStyleEnum` in
+// The nineteen preset ids (REQ-306-1). The source is `PresetStyleEnum` in
 // src/lib/types/index.ts; this plain Node script can't import it, so the E2E test
 // fails when this list and that enum drift apart.
 const PRESET_STYLES = [
@@ -39,6 +39,15 @@ const PRESET_STYLES = [
 	'webtoon',
 	'pop-art',
 	'ukiyo-e',
+	'pencil-sketch',
+	'linocut',
+	'engraving',
+	'pixel-art',
+	'art-nouveau',
+	'risograph',
+	'crayon',
+	'graffiti',
+	'stained-glass',
 ];
 
 const DEFAULT_BASE_URL = 'http://localhost:5173';

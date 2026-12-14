@@ -79,6 +79,54 @@ export const BOX_LOOKS: Record<ComicStyle, ComicBoxLooks> = {
 		caption: { colour: 'muted', shape: 'square', border: 'thick' },
 		speech: { colour: 'card', shape: 'square', border: 'thick' },
 	},
+	'pencil-sketch': {
+		caption: { colour: 'card', shape: 'rounded', border: 'thin' },
+		speech: { colour: 'card', shape: 'oval', border: 'thin' },
+	},
+	linocut: {
+		caption: { colour: 'ink', shape: 'square', border: 'none', capitals: true },
+		speech: { colour: 'card', shape: 'square', border: 'thick', bold: true },
+	},
+	engraving: {
+		caption: { colour: 'card', shape: 'square', border: 'thin', italic: true },
+		speech: { colour: 'card', shape: 'rounded', border: 'thin', italic: true },
+	},
+	'pixel-art': {
+		caption: { colour: 'accent', shape: 'square', border: 'thick', capitals: true },
+		speech: { colour: 'card', shape: 'square', border: 'thick' },
+	},
+	'art-nouveau': {
+		caption: { colour: 'muted', shape: 'rounded', border: 'thin', italic: true },
+		speech: { colour: 'card', shape: 'oval', border: 'thin', italic: true },
+	},
+	risograph: {
+		caption: {
+			colour: 'secondary',
+			shape: 'square',
+			border: 'none',
+			capitals: true,
+			bold: true,
+		},
+		speech: { colour: 'card', shape: 'rounded', border: 'none' },
+	},
+	crayon: {
+		caption: { colour: 'secondary', shape: 'rounded', border: 'thick' },
+		speech: { colour: 'card', shape: 'oval', border: 'thick' },
+	},
+	graffiti: {
+		caption: {
+			colour: 'accent',
+			shape: 'rounded',
+			border: 'thick',
+			capitals: true,
+			bold: true,
+		},
+		speech: { colour: 'card', shape: 'oval', border: 'thick', capitals: true, bold: true },
+	},
+	'stained-glass': {
+		caption: { colour: 'muted', shape: 'square', border: 'thick', bold: true },
+		speech: { colour: 'card', shape: 'rounded', border: 'thick' },
+	},
 	custom: CLASSIC_MARVEL,
 };
 

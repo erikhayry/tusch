@@ -122,6 +122,15 @@ const STYLE_NAMES: Record<ComicStyle, () => string> = {
 	webtoon: m.styleWebtoon,
 	'pop-art': m.stylePopArt,
 	'ukiyo-e': m.styleUkiyoE,
+	'pencil-sketch': m.stylePencilSketch,
+	linocut: m.styleLinocut,
+	engraving: m.styleEngraving,
+	'pixel-art': m.stylePixelArt,
+	'art-nouveau': m.styleArtNouveau,
+	risograph: m.styleRisograph,
+	crayon: m.styleCrayon,
+	graffiti: m.styleGraffiti,
+	'stained-glass': m.styleStainedGlass,
 	custom: m.styleCustom,
 };
 
