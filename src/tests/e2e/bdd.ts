@@ -69,6 +69,8 @@ export type Ctx = {
 	printed?: Page;
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
+	/** Whether the models dialog opened after a key was saved (settings/test/steps/key.ts). */
+	dialogOpened?: boolean;
 	/** How many comics were stored before a step started one (steps/creating.ts). */
 	comicsBefore?: number;
 	/** For each generation after a comic's instructions got a failing marker: did its error show? */

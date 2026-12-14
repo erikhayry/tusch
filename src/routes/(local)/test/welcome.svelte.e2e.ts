@@ -2,7 +2,6 @@ import { expect, test, type BrowserContext } from '@playwright/test';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { createComic } from '../../../tests/e2e/createdComic';
 import { KEY_COPY } from '../../../tests/e2e/keyCopy';
-import { activate } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
 
 const ORIGIN = 'http://localhost:4173';
@@ -14,62 +13,6 @@ const setKeyCookie = (context: BrowserContext, value: string) =>
 	context.addCookies([{ name: KEY_COOKIE_NAME, value, url: ORIGIN, httpOnly: true }]);
 
 test.describe('welcome section', () => {
-	test(
-		'replaces the form with a confirmation and a create link once the key is accepted',
-		{ tag: ['@REQ-234-3', '@REQ-028'] },
-		async ({ page, context }) => {
-			const landingPage = await new LandingPage(page).goto();
-
-			await landingPage.saveKey();
-
-			await expect(landingPage.welcome.getByText(KEY_COPY.keySaved)).toBeVisible();
-			await expect(
-				landingPage.welcome.getByRole('link', { name: KEY_COPY.createComic }),
-			).toBeVisible();
-			await expect(landingPage.keyInput).toBeHidden();
-			const cookie = await keyCookie(context);
-			expect(decodeURIComponent(cookie?.value ?? '')).toBe('mock key');
-			expect(cookie?.httpOnly).toBe(true);
-		},
-	);
-
-	test(
-		'shows the invalid-key message, keeps the form and stores nothing for a rejected key',
-		{ tag: ['@REQ-234-3', '@REQ-028'] },
-		async ({ page, context }) => {
-			const landingPage = await new LandingPage(page).goto();
-
-			await landingPage.saveKey('an invalid key');
-
-			await expect(landingPage.welcome.getByText(KEY_COPY.invalidKey)).toBeVisible();
-			await expect(landingPage.keyInput).toBeVisible();
-			expect(await keyCookie(context)).toBeUndefined();
-		},
-	);
-
-	test(
-		'announces the result in a status region and keeps focus on it',
-		{ tag: '@REQ-234-3' },
-		async ({ page }) => {
-			const landingPage = await new LandingPage(page).goto();
-
-			await landingPage.saveKey('an invalid key');
-			await expect(landingPage.welcome.getByRole('status')).toHaveText(KEY_COPY.invalidKey);
-			await expect(landingPage.keyInput).toBeVisible();
-
-			await landingPage.saveKey();
-			await expect(landingPage.welcome.getByRole('status')).toHaveText(KEY_COPY.keySaved);
-
-			// No models are saved yet, so the dialog opens and holds focus; closing it hands focus
-			// back to the status, as the key form's button is gone.
-			const dialog = page.getByRole('dialog', { name: KEY_COPY.modelsDialogTitle });
-			await expect(dialog).toBeVisible();
-			await activate(page, dialog.getByRole('button', { name: KEY_COPY.later, exact: true }));
-			await expect(dialog).toHaveCount(0);
-			await expect(landingPage.welcome.getByRole('status')).toBeFocused();
-		},
-	);
-
 	test('is hidden when a key is stored', { tag: '@REQ-234-2' }, async ({ page, context }) => {
 		await setKeyCookie(context, 'mock key');
 
@@ -99,7 +42,7 @@ test.describe('welcome section', () => {
 
 	test(
 		'never exposes the API key, shown or hidden',
-		{ tag: ['@REQ-029', '@REQ-234-2'] },
+		{ tag: ['@REQ-234-2'] },
 		async ({ page, context }) => {
 			const secret = 'sk-secret-welcome-value';
 			const landingPage = await new LandingPage(page).goto();
