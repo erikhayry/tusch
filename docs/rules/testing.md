@@ -5,8 +5,7 @@
 - Write Playwright E2E tests only: scenarios (below) and plain tests. There is no
   unit-test runner: Vitest and all unit/component tests were removed (AW5). Don't
   add `*.spec.ts` files.
-- Every requirement is a scenario, or an entry in `docs/requirements.md` with at
-  least one E2E test.
+- Every requirement is a scenario (see "Requirements").
 - Prove behaviour through the UI (or an HTTP request, as in
   the REQ-033 scenario in `src/tests/e2e/everyView.feature`); inject failures with test-only hooks
   (`mock-error:` markers, `page.addInitScript`, `page.route`) rather than mocks
@@ -213,22 +212,17 @@ character's look on a created comic and see it carried into the next panel.
 
 - **A scenario is a requirement.** It carries one id tag, on the line above
   `Scenario:` (`@REQ-383-1`); the generated test carries it too.
-- **`docs/requirements.md` is the older ledger**, moving to feature files one
-  area at a time (a ticket per area). A requirement moves with its id: the
-  scenario takes the tag and the entry is deleted in the same commit. Add no new
-  entries there.
-- Every plain E2E test proves one or more requirements and carries their ids as
-  Playwright tags:
+- Every plain E2E test proves one or more scenarios' requirements and carries
+  their ids as Playwright tags:
   `test('add caption', { tag: ['@REQ-019', '@REQ-022'] }, async ({ page }) => …)`.
-  Tag a `test.describe` to cover all its tests. It may tag a scenario's id too.
-- A new behaviour needs a scenario in the same PR. Closing a gap in the ledger:
-  tag the test and delete `gap` from the entry.
+  Tag a `test.describe` to cover all its tests.
+- A new behaviour needs a scenario in the same PR.
 - Skipped tests and scenarios must not be tagged; they prove nothing.
 - Ids: REQ-001 … REQ-052 are legacy; new requirements are
   `REQ-<issue>-<n>` (e.g. `@REQ-98-1`), so parallel tickets can't collide.
 - `pnpm run check:requirements` (in CI) fails on unknown, duplicate, malformed or
-  new sequential ids, a scenario without exactly one id, untested ledger entries,
-  stale gaps and tagged skipped tests or scenarios.
+  new sequential ids, a scenario without exactly one id and tagged skipped tests
+  or scenarios.
 - Run the tests for one requirement: `pnpm exec playwright test --grep @REQ-019`,
   or list them with `pnpm run test:list @REQ-019`.
   For an issue-scoped id, anchor the end so `@REQ-98-1` doesn't also match

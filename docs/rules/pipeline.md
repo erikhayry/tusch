@@ -24,8 +24,6 @@ disagree, this file wins.
   (`src/routes/**/test/<area>.feature`), with steps in `test/steps/<area>.ts`
   or, when shared, `src/tests/e2e/steps/` (`testing.md`, "Scenarios"). Plain
   tests live next to the route too: `src/routes/**/test/*.svelte.e2e.ts`.
-- `Changes REQ-0xx` for a requirement still in `docs/requirements.md`: move it to
-  a scenario with its id and delete the entry in the same commit.
 - Follow `testing.md`: page objects, `gotoHydrated`, role and name selectors with
   `m.*()` messages, keyboard-only driving, `await expect(...)`, the mock gateway
   and `mock-error:<kind>` markers for failures, and test-only hooks
