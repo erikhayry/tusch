@@ -263,13 +263,7 @@
 	<!-- overflow-visible: the sticky footer needs a card that isn't a scroll container. -->
 	<Card.Root class="overflow-visible">
 		<Card.Content>
-			<!-- Room below a focused field, so the sticky footer doesn't cover it. -->
-			<form
-				class="[&_:is(input,textarea)]:scroll-mb-24"
-				method="post"
-				action={`?/${CREATE_COMIC_ACTION}`}
-				use:enhance={handleSubmit}
-			>
+			<form method="post" action={`?/${CREATE_COMIC_ACTION}`} use:enhance={handleSubmit}>
 				{#if source}
 					<input
 						type="hidden"
