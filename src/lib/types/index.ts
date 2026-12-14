@@ -241,10 +241,22 @@ export const ComicPageSchema = z.object({
 });
 export type ComicPage = z.infer<typeof ComicPageSchema>;
 
+/** The preset style whose look a caption and a speech bubble take (REQ-498-1). */
+export const BoxLooksSchema = z.object({
+	caption: PresetStyleEnum,
+	speech: PresetStyleEnum,
+});
+export type BoxLooks = z.infer<typeof BoxLooksSchema>;
+
 export const ComicSchema = z.object({
 	id: z.uuid(),
 	title: z.string(),
 	source: z.optional(z.url()),
+	/**
+	 * The first comic of the group this one was made in with "New comic with these characters"
+	 * (REQ-533). Unset on a comic that started no group; its own id then keys its group.
+	 */
+	groupId: z.optional(z.uuid()),
 	story: z.optional(z.string()),
 	/** Has the variants the comic's format asks for, like a panel image (REQ-280-1). */
 	cover: z.optional(ResponsivePanelImageSchema),
@@ -257,6 +269,8 @@ export const ComicSchema = z.object({
 	instructions: z.optional(z.string().max(COMIC_INSTRUCTIONS_MAX_LENGTH)),
 	/** Unset for existing and example comics, which mean `both` (REQ-103-1). */
 	imageFormat: z.optional(ImageFormatEnum),
+	/** Set when the user picks other looks for captions or bubbles; unset means the comic's style (REQ-498-1). */
+	boxLooks: z.optional(BoxLooksSchema),
 	/** Set for a comic the user wrote without the AI: its panels and characters are theirs (REQ-494). */
 	written: z.optional(z.literal(true)),
 	/** Set per page by the user, in page order; unset means every page is `one`. */

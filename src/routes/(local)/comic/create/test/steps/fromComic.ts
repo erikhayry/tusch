@@ -10,26 +10,18 @@ import { storedComics } from '../../../../../../tests/e2e/storage';
 import { activate, chooseRadio } from '../../../../../../tests/e2e/keyboard';
 import { describe } from '../../../[id]/[panel]/test/utils/characterLook';
 import { CreatePage } from '../utils/createPage';
+import {
+	COMIC_URL,
+	STORY,
+	madeComic,
+	newLink,
+	startFrom,
+	storyKind,
+} from '../../../../../../tests/e2e/fromComic';
 
-const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
-const STORY = 'A lighthouse keeper finds a message in a bottle.\nIt leads her to a hidden cove.';
 const CREATE_COMIC_REQUEST = /\?\/create-comic/;
 
-const newLink = (page: Page) =>
-	page.getByRole('link', { name: m.newComicWithCharacters(), exact: true });
-const storyKind = (page: Page) => page.getByRole('radiogroup', { name: m.createComicStoryKind() });
 const styleId = (name: string) => STYLE_CARDS().find((style) => style.name === name)?.id;
-
-/** Open the earlier comic's page and follow its "new comic" link, as a user does. */
-async function startFrom(page: Page, ctx: Ctx) {
-	await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
-	// Fail here, clearly, when the link is missing, instead of tabbing 80 times.
-	await expect(newLink(page)).toBeVisible();
-	await activate(page, newLink(page));
-	await expect(page).toHaveURL(/\/comic\/create/);
-	await expect(new CreatePage(page).heading).toBeVisible();
-	return new CreatePage(page);
-}
 
 /** Remember the create-comic request a step sends, to see what the AI was given. */
 function captureCreateRequest(page: Page, ctx: Ctx) {
@@ -40,15 +32,8 @@ function captureCreateRequest(page: Page, ctx: Ctx) {
 	});
 }
 
-/** The comic the create form just made, read as stored. */
-async function madeComic(page: Page, ctx: Ctx) {
-	await expect(page).toHaveURL(COMIC_URL);
-	ctx.newComic = await storedComic(page, page.url().split('/').at(-1) ?? '');
-	return ctx.newComic;
-}
-
 async function makeNewComic(page: Page, ctx: Ctx) {
-	const createPage = await startFrom(page, ctx);
+	const createPage = await startFrom(page, comicFrom(ctx));
 	await createPage.submit();
 	return madeComic(page, ctx);
 }
@@ -102,7 +87,7 @@ Then(
 );
 
 When('I start a new comic with its characters', async ({ page, ctx }) => {
-	await startFrom(page, ctx);
+	await startFrom(page, comicFrom(ctx));
 	captureCreateRequest(page, ctx);
 });
 
@@ -167,7 +152,7 @@ When(
 	'I start a new comic with its characters, choose {string} and leave the URL and story empty',
 	async ({ page, ctx }, kind: string) => {
 		expect(kind).toBe(m.createComicNewStory());
-		await startFrom(page, ctx);
+		await startFrom(page, comicFrom(ctx));
 		captureCreateRequest(page, ctx);
 		ctx.comicsBefore = (await storedComics(page)).length;
 		await chooseRadio(page, storyKind(page), kind);

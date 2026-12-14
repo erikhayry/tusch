@@ -105,6 +105,8 @@
 	"emptyLibrary": "Inga serier än.",
 	"panelCountOne": "1 ruta",
 	"panelCount": "{count} rutor",
+	"comicGroupCount": "{count} serier",
+	"comicGroupLabel": "Serier med figurerna från {title}",
 	"styleAnime": "Anime",
 	"styleClassicMarvel": "Klassisk Marvel",
 	"styleFrancoBelgian": "Fransk-belgisk",
@@ -330,5 +332,10 @@
 	"speechBubbleText": "Vad figuren säger",
 	"speechBubbleTextRequired": "Skriv vad figuren säger",
 	"editScene": "Redigera scen",
-	"saveScene": "Spara scen"
+	"saveScene": "Spara scen",
+	"boxLooks": "Bildtexter och pratbubblor",
+	"captionLook": "Bildtexternas utseende",
+	"speechBubbleLook": "Pratbubblornas utseende",
+	"boxLooksHint": "Använd vilken stils utseende som helst. En ny serie börjar med sin egen stils.",
+	"saveBoxLooks": "Spara utseenden"
 }

@@ -132,3 +132,21 @@ Then('its speech bubbles are {word} {}', async ({ page, ctx }, word: string, res
 		`${word} ${rest}`,
 	);
 });
+
+Then('the title is a light box with dark text', async ({ page, ctx }) => {
+	comicFrom(ctx);
+	const reader = readerOf(page, ctx.reader);
+	const title = reader.getByRole('heading', { level: 1 });
+	await expect(title).toBeVisible();
+	// The caption's colours swapped (REQ-283-5): the Noir caption is dark on light text.
+	const actual = await title.evaluate((heading) => {
+		const style = getComputedStyle(heading);
+		return { background: style.backgroundColor, color: style.color };
+	});
+	expect(actual.background, 'background').toBe(
+		await themeColour(reader, '--secondary', 'backgroundColor'),
+	);
+	expect(actual.color, 'text colour').toBe(
+		await themeColour(reader, '--secondary-foreground', 'color'),
+	);
+});
