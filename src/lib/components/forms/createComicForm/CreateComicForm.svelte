@@ -188,11 +188,18 @@
 	let customStyle = $state(source?.customStyle ?? '');
 	// Continuing is the default for a new comic from an earlier one (REQ-499-4).
 	let storyKind = $state<StoryKind>(StoryKindEnum.enum.continue);
-	// Writing the comic yourself (REQ-494) is offered only for a new comic, not one that continues another.
+	// Writing the comic yourself (REQ-494) is offered for a new comic too, and for one made from an
+	// earlier comic (REQ-581): it then starts with that comic's characters.
 	let start = $state<ComicStart>(ComicStartEnum.enum.article);
-	const writing = $derived(!source && start === ComicStartEnum.enum.written);
+	const writing = $derived(start === ComicStartEnum.enum.written);
 	// A quick strip (REQ-583) asks only for the source and the style: no instructions, count or format.
+	// It starts a new comic only, so a comic made from an earlier one doesn't offer it.
 	const quick = $derived(!source && start === ComicStartEnum.enum.quick);
+	const startOptions = $derived(
+		source
+			? ComicStartEnum.options.filter((kind) => kind !== ComicStartEnum.enum.quick)
+			: ComicStartEnum.options,
+	);
 	// A strip is drawn in the newspaper style, unless the user picks another one after it.
 	function chooseStart(next: string) {
 		const kind = ComicStartEnum.safeParse(next);
@@ -256,7 +263,7 @@
 
 	// A comic the user writes is made in the browser: no request, no key (REQ-494).
 	const writtenSubmit = enhanceLocalCommand(getWrittenComicValues, (values) => {
-		const comic = createWrittenComic(values);
+		const comic = createWrittenComic(values, source);
 		void goto(resolve(localizedHref(`/comic/${comic.id}`)));
 	});
 
@@ -299,7 +306,8 @@
 				action={`?/${CREATE_COMIC_ACTION}`}
 				use:enhance={handleSubmit}
 			>
-				{#if source}
+				<!-- A comic written by hand takes the earlier comic's characters in the browser, so none are posted. -->
+				{#if source && !writing}
 					<input
 						type="hidden"
 						name={PREVIOUS_CHARACTERS_VALUE_KEY}
@@ -318,37 +326,38 @@
 					<input type="hidden" name={LAYOUT_VALUE_KEY} value={ComicLayoutEnum.enum.strip} />
 				{/if}
 				<Field.Group>
-					{#if !source}
-						<Field.Set>
-							<Field.Legend variant="label" id="create-comic-start-legend">
-								{m.createComicStartLabel()}
-							</Field.Legend>
-							<RadioGroup.Root
-								value={start}
-								onValueChange={chooseStart}
-								aria-labelledby="create-comic-start-legend"
-								class="grid grid-cols-1 gap-2"
-							>
-								{#each ComicStartEnum.options as kind (kind)}
-									<Field.Field orientation="horizontal">
-										<RadioGroup.Item
-											value={kind}
-											id={`create-comic-start-${kind}`}
-											aria-labelledby={`create-comic-start-name-${kind}`}
-											aria-describedby={`create-comic-start-hint-${kind}`}
-										/>
-										<Field.Content>
-											<Field.Title id={`create-comic-start-name-${kind}`}>
-												{START_COPY[kind].name()}
-											</Field.Title>
-											<Field.Description id={`create-comic-start-hint-${kind}`}>
-												{START_COPY[kind].hint()}
-											</Field.Description>
-										</Field.Content>
-									</Field.Field>
-								{/each}
-							</RadioGroup.Root>
-						</Field.Set>
+					<Field.Set>
+						<Field.Legend variant="label" id="create-comic-start-legend">
+							{m.createComicStartLabel()}
+						</Field.Legend>
+						<RadioGroup.Root
+							value={start}
+							onValueChange={chooseStart}
+							aria-labelledby="create-comic-start-legend"
+							class="grid grid-cols-1 gap-2"
+						>
+							{#each startOptions as kind (kind)}
+								<Field.Field orientation="horizontal">
+									<RadioGroup.Item
+										value={kind}
+										id={`create-comic-start-${kind}`}
+										aria-labelledby={`create-comic-start-name-${kind}`}
+										aria-describedby={`create-comic-start-hint-${kind}`}
+									/>
+									<Field.Content>
+										<Field.Title id={`create-comic-start-name-${kind}`}>
+											{START_COPY[kind].name()}
+										</Field.Title>
+										<Field.Description id={`create-comic-start-hint-${kind}`}>
+											{START_COPY[kind].hint()}
+										</Field.Description>
+									</Field.Content>
+								</Field.Field>
+							{/each}
+						</RadioGroup.Root>
+					</Field.Set>
+					{#if source}
+						<p class="m-0 font-medium">{m.createComicCharactersFrom({ title: sourceTitle })}</p>
 					{/if}
 					{#if writing}
 						<Field.Field>
@@ -369,7 +378,6 @@
 					<!-- Article fields: the AI reads them, so a comic written by hand has none (REQ-494). -->
 					{#if !writing}
 						{#if source}
-							<p class="m-0 font-medium">{m.createComicCharactersFrom({ title: sourceTitle })}</p>
 							<Field.Set>
 								<Field.Legend variant="label" id="create-comic-story-kind-legend">
 									{m.createComicStoryKind()}
