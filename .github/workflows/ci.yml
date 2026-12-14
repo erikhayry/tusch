@@ -119,7 +119,7 @@ jobs:
       - name: Lint and format
         run: pnpm run lint
 
-      - name: Requirements ledger
+      - name: Requirement ids
         run: pnpm run check:requirements
 
       - name: Changelog entries

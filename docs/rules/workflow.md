@@ -50,9 +50,9 @@ container, the Svelte plugin, merge rules, SonarCloud) are in
 Specific to Tusch:
 
 - When the pipeline merges `main` into a waiting PR, `messages/*.json` are merged
-  per key and `docs/requirements.md` keeps both sides' lines. If both sides
-  changed a screenshot baseline, `main`'s image is taken and `regenerate.yml`
-  renders the baselines again from the merged code; look at them in the PR's diff.
+  per key. If both sides changed a screenshot baseline, `main`'s image is taken
+  and `regenerate.yml` renders the baselines again from the merged code; look at
+  them in the PR's diff.
 - The PR's SonarCloud result counts like CI: a failed quality gate sends the
   issue back to `/peppeli:develop` with the findings.
 - Only a **human** adding `type:bug` starts the planner. Bugs that agents file as
@@ -108,13 +108,13 @@ Specific to Tusch:
 `ci.yml` runs its jobs side by side, and `test`, the only required check, passes
 only when they all did:
 
-| Job      | Does                                                                                             |
-| -------- | ------------------------------------------------------------------------------------------------ |
-| `scope`  | Decides full or light (below)                                                                    |
-| `checks` | Typecheck, lint, the requirements ledger, changelog entries, knip and the pipeline script checks |
-| `e2e`    | The E2E suite in 3 shards, one runner each                                                       |
-| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                        |
-| `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots`     |
+| Job      | Does                                                                                         |
+| -------- | -------------------------------------------------------------------------------------------- |
+| `scope`  | Decides full or light (below)                                                                |
+| `checks` | Typecheck, lint, the requirement ids, changelog entries, knip and the pipeline script checks |
+| `e2e`    | The E2E suite in 3 shards, one runner each                                                   |
+| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                    |
+| `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots` |
 
 `checks` also fails when a commit by an agent changes `.github/` or `.claude/`
 (`pnpm exec peppeli check-agent-commits`, which also covers `peppeli.config.json`).
