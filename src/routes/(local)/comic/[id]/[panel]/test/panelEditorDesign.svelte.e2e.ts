@@ -109,7 +109,7 @@ test.describe('breadcrumb', () => {
 
 	test(
 		'at 320 px a back-arrow link replaces the breadcrumb and "Read" keeps the name "Read comic"',
-		{ tag: ['@REQ-323-1', '@REQ-298-3'] },
+		{ tag: ['@REQ-323-1'] },
 		async ({ page }) => {
 			await page.setViewportSize(NARROW);
 			const { comicId } = await openCreatedComic(page);
@@ -173,87 +173,6 @@ test.describe('panel list', () => {
 			}
 		},
 	);
-});
-
-test.describe('previous and next', () => {
-	test(
-		'at 1280 px the arrows sit at the two ends of the panel list and keep the names Prev and Next',
-		{ tag: '@REQ-298-2' },
-		async ({ page }) => {
-			await page.setViewportSize(WIDE);
-			const { cards } = await openCreatedComic(page);
-			const prev = page.getByRole('link', { name: m.previousPanel(), exact: true });
-			const next = page.getByRole('link', { name: m.nextPanel(), exact: true });
-
-			// A chevron icon, hidden from assistive tech; the word is there for screen readers only.
-			for (const [link, name] of [
-				[prev, m.previousPanel()],
-				[next, m.nextPanel()],
-			] as const) {
-				await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-				await expect(link.locator('.sr-only')).toHaveText(name);
-			}
-			const first = await topOf(cards.link(0));
-			const last = await topOf(cards.link((await cards.items.count()) - 1));
-			const list = await topOf(cards.list);
-			const prevBox = await topOf(prev);
-			const nextBox = await topOf(next);
-			expect(prevBox.x + prevBox.width).toBeLessThanOrEqual(first.x + 1);
-			expect(nextBox.x).toBeGreaterThanOrEqual(last.x + last.width - 1);
-			for (const box of [prevBox, nextBox]) {
-				expect(box.y).toBeLessThan(list.y + list.height);
-				expect(box.y + box.height).toBeGreaterThan(list.y);
-			}
-		},
-	);
-
-	test(
-		'at 320 px "← Prev" and "Next →" are pinned to the bottom of the viewport while scrolling',
-		{ tag: '@REQ-298-2' },
-		async ({ page }) => {
-			await page.setViewportSize(NARROW);
-			await openCreatedComic(page);
-			const prev = page.getByRole('link', { name: m.previousPanel(), exact: true });
-			const next = page.getByRole('link', { name: m.nextPanel(), exact: true });
-			// The word beside an arrow icon that is hidden from assistive tech.
-			await expect(prev).toHaveText(m.previousPanel());
-			await expect(next).toHaveText(m.nextPanel());
-			await expect(prev.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-			await expect(next.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-
-			for (const scrollTo of [0, 300]) {
-				await page.evaluate((y) => window.scrollTo(0, y), scrollTo);
-				for (const link of [prev, next]) {
-					const box = await topOf(link);
-					expect(box.y + box.height).toBeLessThanOrEqual(NARROW.height + 1);
-					expect(box.y + box.height).toBeGreaterThan(NARROW.height - 80);
-				}
-			}
-		},
-	);
-
-	for (const { edge, index, label } of [
-		{ edge: 'first', index: 0, label: m.previousPanel() },
-		{ edge: 'last', index: -1, label: m.nextPanel() },
-	]) {
-		test(
-			`at 320 px the disabled ${label} on the ${edge} panel is pinned to the bottom too`,
-			{ tag: '@REQ-298-2' },
-			async ({ page }) => {
-				await page.setViewportSize(NARROW);
-				await openCreatedComic(page, index);
-				const disabled = page
-					.locator('[aria-disabled="true"]')
-					.filter({ hasText: label })
-					.filter({ visible: true });
-
-				await expect(disabled).toHaveCount(1);
-				const box = await topOf(disabled);
-				expect(box.y + box.height).toBeLessThanOrEqual(NARROW.height + 1);
-				expect(box.y + box.height).toBeGreaterThan(NARROW.height - 80);
-			},
-		);
-	}
 });
 
 test.describe('image section', () => {

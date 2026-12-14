@@ -152,11 +152,12 @@ Given('I added panels until it has {int}', async ({ page, ctx, $testInfo }, coun
 });
 
 When(
-	/^I open its (first|last) panel on a (\d+) px wide screen$/,
+	/^I open its (first|second|last) panel on a (\d+) px wide screen$/,
 	async ({ page, ctx }, which: string, width: number) => {
 		await page.setViewportSize({ width: Number(width), height: Number(width) >= 768 ? 920 : 640 });
-		await cardsOf(page, ctx).open(which === 'first' ? 0 : -1);
-		ctx.openedPanel = which === 'first' ? 1 : comicFrom(ctx).panels.length;
+		const index = { first: 0, second: 1, last: comicFrom(ctx).panels.length - 1 }[which] ?? 0;
+		await cardsOf(page, ctx).open(index);
+		ctx.openedPanel = index + 1;
 	},
 );
 
