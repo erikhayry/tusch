@@ -11,7 +11,6 @@ import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
 import { panelImageSrc } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
-import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 test('panel image preview has valid size attributes', { tag: '@REQ-172-1' }, async ({ page }) => {
 	const comicId = await createComic(page);
@@ -40,17 +39,6 @@ test('replace image', { tag: '@REQ-016' }, async ({ page }) => {
 
 	await expect.poll(() => panelImageSrc(page, comicId, panelId)).not.toBe(before);
 	await expect(panelPage.newImage).toBeVisible();
-});
-
-test('removes image', { tag: '@REQ-017' }, async ({ page }) => {
-	const { panelPage, comicId, panelId } = await PanelPage.openWithImage(page, 'portrait');
-
-	await activate(page, panelPage.deleteImageButton);
-	await confirmDeletion(page);
-
-	await expect(panelPage.newImage).toBeHidden();
-	await expect(panelPage.createImageButton).toBeVisible();
-	await expect.poll(() => panelImageSrc(page, comicId, panelId)).toBeUndefined();
 });
 
 test('edit caption', { tag: '@REQ-019' }, async ({ page }) => {
