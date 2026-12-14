@@ -18,27 +18,6 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-103-5 The viewer shows the variant that fits the screen
-
-- Status: active
-- Statement: in the viewer (`/comic/<id>/view`) a panel with both variants is a `<picture>` that shows the landscape image when the viewport is landscape and the portrait image otherwise; a panel with one variant shows that one at every size.
-- Why: readers get an image that fits their screen (#103).
-- Proven by: tagged tests
-
-### REQ-280-1 The comic page shows, creates and removes cover variants
-
-- Status: active
-- Statement: the comic page shows every stored cover variant with a visible "Portrait" or "Landscape" caption. When the comic's image format asks for a variant the cover lacks (an example comic, a partial failure, or a format changed later), "Create portrait cover" or "Create landscape cover" generates only that variant, using the existing one as reference, and keeps the existing one. A cover with two variants offers "Remove portrait cover" and "Remove landscape cover"; removing one keeps the other and deletes the removed file from OPFS (REQ-025). With one variant left, "Delete Cover" (REQ-012) applies.
-- Why: users see which variants a cover has and can add or drop one without losing the other (#280).
-- Proven by: tagged tests
-
-### REQ-280-2 The viewer shows the cover variant that fits the screen
-
-- Status: active
-- Statement: in the viewer (`/comic/<id>/view`) a cover with both variants is a `<picture>` that shows the landscape cover when the viewport is landscape and the portrait cover otherwise; a cover with one variant shows that one at every size.
-- Why: readers get a cover that fits their screen (#280).
-- Proven by: tagged tests
-
 ### REQ-018 Generated panel images produce character crops
 
 - Status: active
@@ -58,27 +37,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: on a panel, the user can edit and remove dialogue lines.
 - Why: text is part of the comic.
-- Proven by: tagged tests
-
-### REQ-298-1 The panel page shows the panel's position above its heading
-
-- Status: active
-- Statement: the panel page shows "Panel <number> of <total>" above a heading that is the panel's title ("Panel <number>" when the title is empty).
-- Why: the user sees where they are in the story and what the panel is called (#298).
-- Proven by: tagged tests
-
-### REQ-298-2 The panel page links to the previous and next panel
-
-- Status: active
-- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (their icons are decorative and hidden from assistive tech). From 48em they are chevron icon links at the two ends of the panel list; below 48em they read "Prev" / "Next" beside an arrow icon and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
-- Why: stepping through panels should not need the panel list (#298).
-- Proven by: tagged tests
-
-### REQ-298-3 The panel page links to the reader
-
-- Status: active
-- Statement: the panel page has a "Read comic" link to `/comic/<id>/view`.
-- Why: the user can go from editing a panel to reading the comic in one step (#298).
 - Proven by: tagged tests
 
 ## Persistence and navigation
