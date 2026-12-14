@@ -125,7 +125,8 @@ Then('neither link adds a heading', async ({ page }) => {
 });
 
 When('I follow {string}', async ({ page }, name: string) => {
-	expect(name).toBe(m.viewComic());
+	// The comic page's "View comic" and the panel page's "Read comic" (REQ-298-3).
+	expect([m.viewComic(), m.readThisComic()]).toContain(name);
 	await activate(page, page.getByRole('link', { name, exact: true }));
 });
 
