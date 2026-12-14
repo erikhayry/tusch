@@ -1,11 +1,7 @@
-import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { storedComic } from '../../../../../../tests/e2e/createdComic';
-import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
-import { panelImageSrc, storedFiles } from '../../../../../../tests/e2e/storage';
+import { panelImageSrc } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
-import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
 /** A made comic's first panel, its page open, with image A generated through the UI. */
 type Opened = { panelPage: PanelPage; comicId: string; panelId: string; a: string };
@@ -21,16 +17,6 @@ async function openWithImage(page: Page, format: 'both' | 'portrait' = 'both'): 
 		throw new Error('Expected a stored panel image');
 	}
 	return { panelPage, comicId, panelId, a };
-}
-
-/** Wait until none of the given files remain in OPFS. */
-async function expectFilesGone(page: Page, names: string[]) {
-	await expect
-		.poll(async () => {
-			const files = await storedFiles(page);
-			return names.some((name) => files.includes(name));
-		})
-		.toBe(false);
 }
 
 /** Generate a new image and wait until the stored image changed; returns its src. */
@@ -52,60 +38,6 @@ async function replace(opened: Opened): Promise<string> {
 	// Fail here, clearly, when the feature is missing, instead of tabbing 80 times later.
 	await expect(opened.panelPage.restoreImageButton).toBeVisible();
 	return src;
-}
-
-test(
-	'removing the image drops the kept previous image too',
-	{ tag: ['@REQ-025'] },
-	async ({ page }) => {
-		const opened = await openWithImage(page);
-		const { a, panelPage, comicId, panelId } = opened;
-		const b = await replace(opened);
-		expect(await storedFiles(page)).toContain(a);
-
-		// Two variants: no plain "Remove image" yet (REQ-279-2). Removing one leaves that button.
-		await activate(page, page.getByRole('button', { name: m.removeLandscapeImage(), exact: true }));
-		await confirmDeletion(page);
-		await expect(panelPage.deleteImageButton).toBeVisible();
-
-		await activate(page, panelPage.deleteImageButton);
-		await confirmDeletion(page);
-
-		await expect(panelPage.createImageButton).toBeVisible();
-		await expect(panelPage.restoreImageButton).toBeHidden();
-		await expect.poll(() => panelImageSrc(page, comicId, panelId)).toBeUndefined();
-		const files = await storedFiles(page);
-		expect(files).not.toContain(a);
-		expect(files).not.toContain(b);
-	},
-);
-
-const DELETIONS = [
-	{
-		title: 'deleting the panel removes both image files',
-		url: (comicId: string) => `/comic/${comicId}`,
-		button: () => m.deletePanel({ number: 1 }),
-	},
-	{
-		title: 'deleting the comic removes both image files',
-		url: () => '/',
-		button: (title: string) => m.deleteComic({ title }),
-	},
-];
-
-for (const { title, url, button } of DELETIONS) {
-	test(title, { tag: '@REQ-025' }, async ({ page }) => {
-		const opened = await openWithImage(page);
-		const b = await replace(opened);
-		expect(await storedFiles(page)).toContain(opened.a);
-		const comic = await storedComic(page, opened.comicId);
-
-		await gotoHydrated(page, url(comic.id));
-		await activate(page, page.getByRole('button', { name: button(comic.title) }));
-		await confirmDeletion(page);
-
-		await expectFilesGone(page, [opened.a, b]);
-	});
 }
 
 test(

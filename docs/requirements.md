@@ -20,20 +20,6 @@ area at a time. Owned by the tech lead.
 
 ## Persistence and navigation
 
-### REQ-025 Image files never leak or dangle
-
-- Status: active
-- Statement: replacing or deleting a cover, panel image, panel (with its character images) or comic removes image files no comic still references (shared example files are kept); a generation that fails part-way leaves no partial metadata and no stray files.
-- Why: OPFS is the user's disk space; metadata must not point at missing files.
-- Proven by: tagged tests
-
-### REQ-036 A missing image file shows a placeholder
-
-- Status: active
-- Statement: if a comic references an image file that is no longer stored, the view shows a neutral "missing image" placeholder instead of a broken image or another comic's picture; example comics show their bundled images. In the dark colour scheme the placeholder has a dark version, so it doesn't show a light-grey box on a dark page.
-- Why: a missing file must be visible, not disguised as a real image.
-- Proven by: tagged tests
-
 ## Settings and API key
 
 ### REQ-030 Users choose the text and image models

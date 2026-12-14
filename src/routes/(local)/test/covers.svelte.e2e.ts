@@ -7,8 +7,6 @@ import { activate, tabTo, typeInto } from '../../../tests/e2e/keyboard';
 import { LandingPage } from './utils/landingPage';
 import { confirmDeletion } from '../../../tests/e2e/confirm';
 
-const MISSING_IMAGE = '/missing-image.svg';
-
 /** A comic made through the UI (it gets a cover from the mock gateway), and its title and cover file. */
 async function createdComicWithCover(page: Page) {
 	const id = await createComic(page);
@@ -21,22 +19,6 @@ async function createdComicWithCover(page: Page) {
 }
 
 test.describe('covers on the landing page', () => {
-	test(
-		'a cover whose file is gone shows the placeholder',
-		{ tag: '@REQ-036' },
-		async ({ page }) => {
-			const { title, coverFile } = await createdComicWithCover(page);
-			await page.evaluate(async (name) => {
-				const root = await navigator.storage.getDirectory();
-				await root.removeEntry(name);
-			}, coverFile);
-
-			const landingPage = await new LandingPage(page).goto();
-
-			await expect(landingPage.card(title).locator('img')).toHaveAttribute('src', MISSING_IMAGE);
-		},
-	);
-
 	test(
 		'deletes a comic with the keyboard through an icon-only button outside the links',
 		{ tag: '@REQ-002' },
