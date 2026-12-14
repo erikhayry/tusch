@@ -10,13 +10,19 @@ import {
 	imageFormatSelect,
 	selectedImageFormat,
 } from '../../../../../../tests/e2e/imageFormat';
-import { activate, chooseRadio } from '../../../../../../tests/e2e/keyboard';
+import { activate } from '../../../../../../tests/e2e/keyboard';
 import { storedComics } from '../../../../../../tests/e2e/storage';
 import { startChoice, titleField } from '../../../../../../tests/e2e/writtenComic';
 import { LandingPage } from '../../../../test/utils/landingPage';
 import { CreatePage } from '../utils/createPage';
+import {
+	ARTICLE_COMIC_URL,
+	chooseQuickStrip,
+	fillQuickStrip,
+	quickStripRadio,
+	makeQuickStrip,
+} from '../../../../../../tests/e2e/quickStrip';
 
-const ARTICLE_COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
 const STORY = 'A lighthouse keeper finds a message in a bottle.\nIt leads her to a hidden cove.';
 // The mock gateway fails any request whose prompt holds this marker (docs/rules/testing.md).
 const UPSTREAM_FAILURE = 'mock-error:upstream';
@@ -24,52 +30,6 @@ const CREATE_COMIC_REQUEST = /\?\/create-comic/;
 const CREATE_PANEL_IMAGE_REQUEST = /\?\/create-panel-image/;
 
 const creatingDialog = (page: Page) => page.getByRole('dialog', { name: m.creatingComicTitle() });
-const quickStripRadio = (page: Page) =>
-	startChoice(page).getByRole('radio', { name: m.createComicQuickStrip(), exact: true });
-
-/** Open the create page and choose "Quick strip", as a user does. */
-async function chooseQuickStrip(page: Page) {
-	const createPage = await new CreatePage(page).goto();
-	// Fail here, clearly, when the choice is missing, instead of tabbing 80 times.
-	await expect(startChoice(page)).toBeVisible();
-	await chooseRadio(page, startChoice(page), m.createComicQuickStrip());
-	await expect(quickStripRadio(page)).toBeChecked();
-	return createPage;
-}
-
-/** Fill the quick form from an article or a story, in the given style, without pressing the button. */
-async function fillQuickStrip(
-	page: Page,
-	{ url, story, style }: { url?: string; story?: string; style?: string },
-) {
-	const createPage = await chooseQuickStrip(page);
-	if (url !== undefined) {
-		await createPage.fillUrl(url);
-	}
-	if (story !== undefined) {
-		await createPage.pasteStory(story);
-	}
-	if (style !== undefined) {
-		await createPage.chooseStyle(style);
-	}
-	return createPage;
-}
-
-/** Make a quick strip and return it as stored, once every panel image has been saved. */
-async function makeQuickStrip(
-	page: Page,
-	source: { url?: string; story?: string; style?: string },
-) {
-	const createPage = await fillQuickStrip(page, source);
-	await createPage.submit();
-	await expect(page).toHaveURL(ARTICLE_COMIC_URL);
-	const id = page.url().split('/').at(-1) ?? '';
-	await expect
-		.poll(async () => (await storedComic(page, id)).panels.every((panel) => panel.image))
-		.toBe(true);
-	return storedComic(page, id);
-}
-
 When('I open the "Create New Comic" page and choose "Quick strip"', async ({ page }) => {
 	await chooseQuickStrip(page);
 });

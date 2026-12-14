@@ -22,7 +22,8 @@ import { KEY_COPY } from './keyCopy';
 import { activate, typeInto } from './keyboard';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
-import { createComic, createCompleteComic, storedComic } from './createdComic';
+import { ARTICLE_URL, createComic, createCompleteComic, storedComic } from './createdComic';
+import { makeQuickStrip } from './quickStrip';
 import { COMIC_URL, startFrom } from './fromComic';
 import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
@@ -70,6 +71,8 @@ const COMIC_PATHS = {
 	view: ({ id }: ComicRef) => `/comic/${id}/view`,
 	// The viewer of a Noir comic: the captions and bubbles take Noir's look (REQ-482-1).
 	'view-noir': ({ id }: ComicRef) => `/comic/${id}/view`,
+	// The viewer of a quick strip: its panels side by side in one row (REQ-585-1).
+	'viewer-strip': ({ id }: ComicRef) => `/comic/${id}/view`,
 	raw: ({ id }: ComicRef) => `/comic/${id}/raw`,
 	'panel-generating': firstPanel,
 	'mobile-panel-generating': firstPanel,
@@ -105,6 +108,7 @@ export const VIEW_NAMES = [
 	'panel-single-format',
 	'view',
 	'view-noir',
+	'viewer-strip',
 	'raw',
 	'not-found',
 	'settings',
@@ -242,12 +246,14 @@ const NARROW_VIEWPORT = { width: 390, height: 844 };
  * The views' comics: one in the default image format, one switched to portrait only, and
  * one in the Noir style.
  */
-type ComicKind = 'default' | 'portrait' | 'noir' | 'written' | 'written-with-panel' | 'library';
+type ComicKind =
+	'default' | 'portrait' | 'noir' | 'strip' | 'written' | 'written-with-panel' | 'library';
 
 /** The comic a view of a comic shows, when it isn't the default one. */
 const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
 	'panel-single-format': 'portrait',
 	'view-noir': 'noir',
+	'viewer-strip': 'strip',
 	'add-character': 'written',
 	'library-group': 'library',
 	'add-written-panel': 'written',
@@ -288,6 +294,11 @@ async function makeComic(
 		const written = await writeComicWithPanels(page, { scenes });
 		await page.close();
 		return { context, comic: written };
+	}
+	if (kind === 'strip') {
+		const strip = await makeQuickStrip(page, { url: ARTICLE_URL });
+		await page.close();
+		return { context, comic: strip };
 	}
 	const comic = await createCompleteComic(page, kind === 'noir' ? { style: m.styleNoir() } : {});
 	if (kind === 'portrait') {
