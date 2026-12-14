@@ -111,7 +111,7 @@ for (const target of PRINT_TARGETS) {
 
 		test(
 			'shows the portrait image of a cover and panel with both variants on a landscape page',
-			{ tag: ['@REQ-89-4', '@REQ-103-5', '@REQ-88-3'] },
+			{ tag: ['@REQ-89-4', '@REQ-88-3'] },
 			async ({ page, browser }) => {
 				const comic = await createViewableComic(page);
 				const printed = await openPrinted(target, { page, browser }, comic, LANDSCAPE_VIEWPORT);
