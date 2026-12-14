@@ -40,7 +40,7 @@ const STORY_MIN_LENGTH = 20;
 export const STORY_MAX_LENGTH = 10_000;
 
 export const PANEL_COUNT_MIN = 1;
-export const PANEL_COUNT_MAX = 30;
+export const PANEL_COUNT_MAX = 100;
 
 // Messages are read when a value is checked, not when this module loads: the server
 // picks the locale per request, and a module-level `m.*()` would fix it to one language.
