@@ -5,9 +5,15 @@ import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../tests/
 import { STYLE_CARDS } from '../../../../../../tests/e2e/comicStyles';
 import { createComic, storedComic } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
-import { formatNamed, selectedImageFormat } from '../../../../../../tests/e2e/imageFormat';
+import {
+	formatNamed,
+	imageFormatSelect,
+	selectedImageFormat,
+} from '../../../../../../tests/e2e/imageFormat';
 import { storedComics } from '../../../../../../tests/e2e/storage';
-import { activate, chooseRadio } from '../../../../../../tests/e2e/keyboard';
+import { activate, chooseRadio, typeInto } from '../../../../../../tests/e2e/keyboard';
+import { startChoice, titleField } from '../../../../../../tests/e2e/writtenComic';
+import { expectOneGroup } from '../../../../test/steps/comicGroups';
 import { describe } from '../../../[id]/[panel]/test/utils/characterLook';
 import { CreatePage } from '../utils/createPage';
 import {
@@ -207,5 +213,125 @@ Then(
 		expect(after.title).toBe(before.title);
 		expect(after.characters).toEqual(before.characters);
 		expect(after.panels).toEqual(before.panels);
+	},
+);
+
+async function startAndChooseWriteYourself(page: Page, ctx: Ctx) {
+	const createPage = await startFrom(page, comicFrom(ctx));
+	// Fail here, clearly, when the choice is missing, instead of tabbing 80 times.
+	await expect(
+		startChoice(page).getByRole('radio', { name: m.createComicWriteYourself() }),
+	).toBeVisible();
+	await chooseRadio(page, startChoice(page), m.createComicWriteYourself());
+	await expect(titleField(page)).toBeVisible();
+	return createPage;
+}
+
+When(
+	'I start a new comic with its characters and choose {string}',
+	async ({ page, ctx }, choice: string) => {
+		expect(choice).toBe(m.createComicWriteYourself());
+		await startAndChooseWriteYourself(page, ctx);
+	},
+);
+
+Then(
+	"the form shows {string} and the comic's title, {string}, the comic style and the image format",
+	async ({ page, ctx }, from: string, title: string) => {
+		expect(from).toBe(m.createComicCharactersFrom({ title: '' }).trim());
+		expect(title).toBe(m.titleLabel());
+		await expect(
+			page.getByText(m.createComicCharactersFrom({ title: comicFrom(ctx).title })),
+		).toBeVisible();
+		await expect(titleField(page)).toBeVisible();
+		await expect(new CreatePage(page).styleRadio(m.styleNoir())).toBeVisible();
+		await expect(imageFormatSelect(page)).toBeVisible();
+	},
+);
+
+Then(
+	'it has no {string} or {string} choice, no URL, story, number of panels or instructions field, and no {string} note',
+	async ({ page }, first: string, second: string, note: string) => {
+		expect(first).toBe(m.createComicContinueStory());
+		expect(second).toBe(m.createComicNewStory());
+		expect(note).toBe(m.createComicNeedsKey());
+		const createPage = new CreatePage(page);
+		await expect(storyKind(page)).toHaveCount(0);
+		await expect(page.getByRole('radio', { name: first })).toHaveCount(0);
+		await expect(page.getByRole('radio', { name: second })).toHaveCount(0);
+		await expect(createPage.urlInput).toHaveCount(0);
+		await expect(createPage.storyInput).toHaveCount(0);
+		await expect(createPage.panelCountInput).toHaveCount(0);
+		await expect(createPage.instructionsInput).toHaveCount(0);
+		await expect(page.getByText(note)).toHaveCount(0);
+	},
+);
+
+When(
+	'I start a new comic with its characters and write it myself titled {string}',
+	async ({ page, ctx }, title: string) => {
+		const createPage = await startAndChooseWriteYourself(page, ctx);
+		await typeInto(page, titleField(page), title);
+		await createPage.submit();
+		await madeComic(page, ctx);
+	},
+);
+
+Then(
+	'its comic page opens with the title {string} and {string}',
+	async ({ page, ctx }, title: string, noPanels: string) => {
+		expect(noPanels).toBe(m.noPanelsYet());
+		await expect(page).toHaveURL(COMIC_URL);
+		await expect(page.getByRole('heading', { name: title, level: 1, exact: true })).toBeVisible();
+		await expect(page.getByText(noPanels, { exact: true })).toBeVisible();
+		expect(ctx.newComic?.panels).toEqual([]);
+	},
+);
+
+Then(
+	'it has every earlier character with the same name and look, and no character images',
+	async ({ ctx }) => {
+		const earlier = comicFrom(ctx).characters;
+		const now = ctx.newComic?.characters ?? [];
+		expect(earlier.length).toBeGreaterThan(0);
+		expect(now.map(({ name, description, look }) => ({ name, description, look }))).toEqual(
+			earlier.map(({ name, description, look }) => ({ name, description, look })),
+		);
+		for (const character of now) {
+			expect(character.images).toEqual([]);
+			expect(earlier.map(({ id }) => id)).not.toContain(character.id);
+		}
+	},
+);
+
+Then(
+	"I see one group headed with the earlier comic's title and {string}",
+	async ({ page, ctx }, count: string) => {
+		const earlier = comicFrom(ctx);
+		const made = ctx.newComic;
+		expect(made, 'a step made a new comic').toBeDefined();
+		expect(count).toBe(m.comicGroupCount({ count: 2 }));
+		await gotoHydrated(page, '/');
+		await expectOneGroup(page, earlier, made ? [earlier, made] : [earlier]);
+	},
+);
+
+When(
+	'I start a new comic with its characters, choose {string}, leave {string} empty and press {string}',
+	async ({ page, ctx }, choice: string, title: string, submit: string) => {
+		expect(choice).toBe(m.createComicWriteYourself());
+		expect(title).toBe(m.titleLabel());
+		expect(submit).toBe(m.createComicSubmit());
+		const createPage = await startAndChooseWriteYourself(page, ctx);
+		ctx.comicsBefore = (await storedComics(page)).length;
+		await typeInto(page, titleField(page), '');
+		// Skip the browser's own validation so the app's check is what answers.
+		await page
+			.locator('form')
+			.filter({ has: createPage.submitButton })
+			.evaluate((form) => {
+				form.setAttribute('novalidate', '');
+			});
+		await activate(page, createPage.submitButton);
 	},
 );

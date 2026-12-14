@@ -63,7 +63,7 @@ When('I delete the first comic from my library', async ({ page, ctx }) => {
 });
 
 /** The one group on the page: headed with the comic's title and the count, cards in order. */
-async function expectOneGroup(page: Page, headed: Comic | undefined, comics: Comic[]) {
+export async function expectOneGroup(page: Page, headed: Comic | undefined, comics: Comic[]) {
 	const groups = new LandingPage(page).groups;
 	await expect(groups).toHaveCount(1);
 	const group = groups.first();
