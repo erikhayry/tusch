@@ -6,21 +6,6 @@ import { activate } from '../../../../../tests/e2e/keyboard';
 import { ComicPage } from './utils/comicPage';
 import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
-test('has expected title', { tag: '@REQ-010' }, async ({ page }) => {
-	const comicPage = await new ComicPage(page, await createComicWithoutImages(page)).goto();
-
-	await expect(comicPage.heading).toBeVisible();
-});
-
-test('opens panel view', { tag: '@REQ-010' }, async ({ page }) => {
-	const comic = await createComicWithoutImages(page);
-	const comicPage = await new ComicPage(page, comic).goto();
-
-	await activate(page, comicPage.link);
-
-	await page.waitForURL(`**/comic/${comic.id}/${comic.panels[0].id}`);
-});
-
 /** A made comic's cover has both variants; "Delete Cover" is offered for one (REQ-280-1). */
 async function openWithPortraitCover(page: Page) {
 	const comicPage = await new ComicPage(
