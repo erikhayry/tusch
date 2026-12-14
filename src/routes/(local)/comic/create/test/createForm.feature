@@ -32,21 +32,21 @@ Feature: The create comic form
   @REQ-289-1
   Scenario: A new comic has the number of panels I chose
     When I open the "Create New Comic" page
-    Then "Number of panels (optional)" sits between the story and the comic style, empty, with the hint "1–30. Leave empty to let the AI decide."
-    When I make a comic with 3 panels from the article "https://example.com/article"
-    Then its comic page lists 3 panels
+    Then "Number of panels (optional)" sits between the story and the comic style, empty, with the hint "1–100. Leave empty to let the AI decide."
+    When I make a comic with 100 panels from the article "https://example.com/article"
+    Then its comic page lists 100 panels
 
   @REQ-289-2
-  Scenario Outline: A panel count outside 1 to 30 is rejected
+  Scenario Outline: A panel count outside 1 to 100 is rejected
     When I try to make a comic with "<count>" panels from the article "https://example.com/article"
-    Then I see "Number of panels must be a whole number from 1 to 30." and no comic is made
+    Then I see "Number of panels must be a whole number from 1 to 100." and no comic is made
     When I set it to 3 and try again
     Then the message is gone
 
     Examples:
       | count |
       | 0     |
-      | 31    |
+      | 101   |
       | 2.5   |
 
   @REQ-506-1
