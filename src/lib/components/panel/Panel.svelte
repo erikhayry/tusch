@@ -30,6 +30,7 @@
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
 	import RemovePanelImageVariantForm from '../forms/removePanelImageVariantForm/RemovePanelImageVariantForm.svelte';
 	import RestorePanelImageForm from '../forms/restorePanelImageForm/RestorePanelImageForm.svelte';
+	import UploadPanelImageForm from '../forms/uploadPanelImageForm/UploadPanelImageForm.svelte';
 	import Image from '../image/Image.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -104,6 +105,8 @@
 	let generateImageButton = $state<HTMLButtonElement>();
 	let addImageButton = $state<HTMLButtonElement>();
 	let createVariantButton = $state<HTMLButtonElement>();
+	/** The panel whose image the user last uploaded; its status line says so until another change. */
+	let uploadedPanelId = $state<string>();
 
 	/**
 	 * Deleting unmounts this panel's data before the form's callback runs, so the page
@@ -190,6 +193,12 @@
 								)}
 								bind:submitButton={addImageButton}
 							/>
+							<Separator />
+							<UploadPanelImageForm
+								{comicId}
+								panelId={panel.id}
+								onSuccess={() => (uploadedPanelId = panel.id)}
+							/>
 						{:else}
 							{#if formatVariant}
 								<div class="flex flex-wrap gap-2">
@@ -273,6 +282,11 @@
 										onSuccess={() => focusAfterUpdate(() => addImageButton)}
 									/>
 								{/if}
+								<UploadPanelImageForm
+									{comicId}
+									panelId={panel.id}
+									onSuccess={() => (uploadedPanelId = panel.id)}
+								/>
 								{#if panel.previousImage}
 									<RestorePanelImageForm
 										{comicId}
@@ -282,6 +296,10 @@
 								{/if}
 							</div>
 						{/if}
+						<!-- Always rendered, outside the branches: an upload moves the form to the other branch. -->
+						<p role="status" class="m-0 text-sm text-muted-foreground">
+							{uploadedPanelId === panel.id ? m.imageUploaded() : ''}
+						</p>
 					</Section>
 				</Card.Content>
 			</Card.Root>
