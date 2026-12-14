@@ -178,9 +178,10 @@
 		@apply leading-normal;
 		/* Anchors and focused controls land below the sticky header, not under it (WCAG 2.4.11). */
 		@apply scroll-pt-[var(--header-height)];
-		/* The sticky footer of a form (below 48em) covers the bottom of the view; focus keeps a
-		   control clear of it. Scroll margin on the control doesn't help one already on screen. */
-		@apply scroll-pb-24;
+		/* A form's sticky footer (below 48em) covers the bottom of the view; focus keeps a control
+		   clear of it. Scroll margin on the control doesn't help one already on screen. Only while
+		   such a footer is on the page: elsewhere the padding moves where dialogs scroll to. */
+		@apply has-[[data-sticky-footer]]:scroll-pb-24 md:has-[[data-sticky-footer]]:scroll-pb-0;
 	}
 
 	body {

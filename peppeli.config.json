@@ -35,7 +35,6 @@
 	],
 	"merge": {
 		"json": ["messages/*.json"],
-		"union": ["docs/requirements.md"],
 		"regenerate": {
 			"paths": ["*/__screenshots__/*.png"],
 			"command": "pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=changed"

@@ -4,6 +4,7 @@ import { CREATE_COVER_IMAGE_ACTION } from '#lib/features/comics/contracts/create
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
+import { photoPng } from '../../../../../../tests/e2e/photo';
 import { storedComics, storedFileBase64, storedFiles } from '../../../../../../tests/e2e/storage';
 import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 
@@ -195,3 +196,28 @@ Then('it offers {string} and {string}', async ({ page }, create: string, generat
 	await expect(page.getByRole('button', { name: create, exact: true })).toBeVisible();
 	await expect(generateButton(page)).toBeVisible();
 });
+
+When(
+	'I upload a {int} by {int} PNG image as the cover',
+	async ({ page, ctx }, width: number, height: number) => {
+		await onComicPage(page, ctx, addCoverButton(page).or(generateButton(page)));
+		const covers = (ctx.covers ??= [await currentCover(page, ctx)]);
+		const before = JSON.stringify(covers.at(-1));
+		await page
+			.getByLabel(m.uploadCover(), { exact: true })
+			.setInputFiles(await photoPng(page, { width, height }));
+		await expect.poll(async () => JSON.stringify(await currentCover(page, ctx))).not.toBe(before);
+		covers.push(await currentCover(page, ctx));
+	},
+);
+
+Then(
+	"the comic page shows my image as the portrait cover, described by the comic's title",
+	async ({ page, ctx }) => {
+		const cover = await currentCover(page, ctx);
+		expect(cover.portrait).toBeDefined();
+		expect(cover.landscape).toBeUndefined();
+		expect(cover.alt).toBe(comicFrom(ctx).title);
+		await expect(page.getByRole('img', { name: cover.alt, exact: true })).toHaveCount(1);
+	},
+);

@@ -3,6 +3,7 @@ import { readAssetDataUrl } from '#lib/client/assets/read-data-url.ts';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { boxLooksOf } from '#lib/components/panelBoxes/boxLooks.ts';
+import { pagesOf } from '#lib/types/comic-pages.ts';
 import { imageFormatOf } from '#lib/types/image-variants.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import type { Comic, ImageAsset, ResponsivePanelImage } from '#lib/types/index.ts';
@@ -65,13 +66,18 @@ export async function buildComicHtml(
 			image: await embedImage(assets, panel.image),
 		})),
 	);
+	// Each page takes its panels from the embedded list, in the order the reader places them.
+	const pages = pagesOf(comic).map(({ layout, panels: placed }) => ({
+		layout,
+		panels: placed.map(({ index }) => panels[index]),
+	}));
 	const exported: ExportedComic = {
 		title: comic.title.trim() || m.untitledComic(),
 		lang: getLocale(),
 		imageFormat: imageFormatOf(comic),
 		looks: boxLooksOf(comic),
 		cover: await embedImage(assets, comic.cover),
-		panels,
+		pages,
 	};
 
 	return { fileName: comicFileName(comic.title), html: renderComicHtml(exported) };

@@ -119,13 +119,6 @@ When('I replace its image and reload the page', async ({ page, ctx }) => {
 	await page.reload();
 });
 
-Then('it offers {string}', async ({ page }, restoreName: string) => {
-	expect(restoreName).toBe(m.restorePreviousImage());
-	const panelPage = new PanelPage(page);
-	await expect(panelPage.newImage).toBeVisible();
-	await expect(panelPage.restoreImageButton).toBeVisible();
-});
-
 When('I replace its image again and restore the previous image', async ({ page, ctx }) => {
 	await replace(page, ctx);
 	await restore(page);

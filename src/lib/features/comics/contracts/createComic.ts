@@ -15,6 +15,7 @@ import {
 	ComicStyleEnum,
 	CUSTOM_STYLE_MAX_LENGTH,
 	CUSTOM_STYLE_MIN_LENGTH,
+	ComicLayoutEnum,
 	ImageFormatEnum,
 	ImageVariantEnum,
 } from '#lib/types/index.ts';
@@ -40,7 +41,14 @@ const STORY_MIN_LENGTH = 20;
 export const STORY_MAX_LENGTH = 10_000;
 
 export const PANEL_COUNT_MIN = 1;
-export const PANEL_COUNT_MAX = 30;
+export const PANEL_COUNT_MAX = 100;
+
+/**
+ * A quick strip (REQ-583) is a short newspaper strip: the AI writes 3 or 4 panels, and the
+ * server keeps no more than this many whatever the model returns.
+ */
+export const STRIP_PANEL_MAX = 4;
+export const LAYOUT_VALUE_KEY = 'layout';
 
 // Messages are read when a value is checked, not when this module loads: the server
 // picks the locale per request, and a module-level `m.*()` would fix it to one language.
@@ -88,6 +96,8 @@ export const CreateComicValuesSchema = z
 		[IMAGE_FORMAT_VALUE_KEY]: ImageFormatEnum.default(ImageFormatEnum.enum.portrait),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: GlobalInstructionsSchema,
 		[STORY_KIND_VALUE_KEY]: z.optional(StoryKindEnum),
+		/** Set for a quick strip: the layout decides the panel count and that there is no cover. */
+		[LAYOUT_VALUE_KEY]: z.optional(ComicLayoutEnum),
 		[PREVIOUS_CHARACTERS_VALUE_KEY]: z.optional(z.array(CharacterPromptSchema)),
 		[PREVIOUS_PANELS_VALUE_KEY]: z.optional(z.array(PanelPromptSchema)),
 	})
@@ -193,6 +203,7 @@ export function decodeCreateComicValues(formData: FormData) {
 		[IMAGE_FORMAT_VALUE_KEY]: readString(formData, IMAGE_FORMAT_VALUE_KEY),
 		[GLOBAL_INSTRUCTIONS_VALUE_KEY]: decodeGlobalInstructions(formData),
 		[STORY_KIND_VALUE_KEY]: readString(formData, STORY_KIND_VALUE_KEY),
+		[LAYOUT_VALUE_KEY]: readString(formData, LAYOUT_VALUE_KEY),
 		[PREVIOUS_CHARACTERS_VALUE_KEY]: readJsonField(formData, PREVIOUS_CHARACTERS_VALUE_KEY),
 		[PREVIOUS_PANELS_VALUE_KEY]: readJsonField(formData, PREVIOUS_PANELS_VALUE_KEY),
 	};
