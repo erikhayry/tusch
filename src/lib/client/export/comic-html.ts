@@ -10,7 +10,12 @@ import {
 import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { isPhoneShaped } from '#lib/types/image-variants.ts';
-import { ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
+import {
+	ImageFormatEnum,
+	PageLayoutEnum,
+	type ImageFormat,
+	type PageLayout,
+} from '#lib/types/index.ts';
 import { z } from 'zod';
 import appCss from '../../../app.css?raw';
 import documentCss from './comic-document.css?raw';
@@ -36,13 +41,19 @@ export const ExportedPanelSchema = z.object({
 	image: z.optional(EmbeddedImageSchema),
 });
 
+/** A page with the panels it holds, in comic order (REQ-496-1). */
+export const ExportedPageSchema = z.object({
+	layout: PageLayoutEnum,
+	panels: z.array(ExportedPanelSchema),
+});
+
 export const ExportedComicSchema = z.object({
 	title: z.string(),
 	lang: z.string(),
 	imageFormat: ImageFormatEnum,
 	looks: ComicBoxLooksSchema,
 	cover: z.optional(EmbeddedImageSchema),
-	panels: z.array(ExportedPanelSchema),
+	pages: z.array(ExportedPageSchema),
 });
 export type ExportedComic = z.infer<typeof ExportedComicSchema>;
 
@@ -67,9 +78,13 @@ export function escapeHtml(value: string): string {
 	return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
 }
 
-function renderImage(image: EmbeddedImage): string {
+/**
+ * `portraitOnScreen` is a grid cell too narrow for the landscape file: it shows the portrait
+ * one on a landscape screen too (REQ-496-5), as PanelPicture does.
+ */
+function renderImage(image: EmbeddedImage, portraitOnScreen = false): string {
 	const { alt, portrait, landscape } = image;
-	if (portrait && landscape) {
+	if (portrait && landscape && !portraitOnScreen) {
 		// The browser picks the file by orientation (REQ-103-5); `screen` keeps print on the
 		// portrait file (REQ-89-4). The <img> is sized from the portrait file, as in the viewer,
 		// so the box is reserved.
@@ -135,12 +150,11 @@ function titleBoxStyle(caption: BoxLook): string {
 	return `background:${text};color:${background}`;
 }
 
-/** Captions top-left and speech bottom over the picture, or stacked below it (as PanelBoxes). */
-function renderBoxes(
-	panel: z.infer<typeof ExportedPanelSchema>,
-	overlay: boolean,
-	looks: ComicBoxLooks,
-): string {
+/**
+ * Captions top-left and speech bottom over the picture (as PanelBoxes). A panel with no image
+ * still has its box, so a grid cell or a screen-tall panel keeps its shape.
+ */
+function renderBoxes(panel: z.infer<typeof ExportedPanelSchema>, looks: ComicBoxLooks): string {
 	const captions =
 		panel.captions.length > 0
 			? `<ul class="captions">${panel.captions.map((caption) => `<li class="box" style="${boxStyle(looks.caption)}">${escapeHtml(caption)}</li>`).join('')}</ul>`
@@ -154,21 +168,37 @@ function renderBoxes(
 					)
 					.join('')}</ul>`
 			: '';
-	return `<div class="boxes${overlay ? ' overlay' : ''}">${captions}${speech}</div>`;
+	return `<div class="boxes overlay">${captions}${speech}</div>`;
 }
+
+/**
+ * A grid cell's picture shape on a landscape screen and in print, by the cell's slot in its
+ * page (pageLayoutClasses.ts). Mirrored in comic-document.css.
+ */
+type CellShape = 'wide' | 'tall' | 'square';
+const CELL_SHAPES: Record<PageLayout, CellShape[]> = {
+	one: [],
+	'two-stacked': ['wide', 'wide'],
+	'two-side-by-side': ['tall', 'tall'],
+	'big-and-two-small': ['wide', 'tall', 'tall'],
+	'four-grid': ['square', 'square', 'square', 'square'],
+};
 
 function renderPanel(
 	panel: z.infer<typeof ExportedPanelSchema>,
 	number: number,
 	imageFormat: ImageFormat,
 	looks: ComicBoxLooks,
+	shape: CellShape | undefined,
 ): string {
 	const heading = `<h2 class="visually-hidden">${escapeHtml(m.panel({ number }))}</h2>`;
-	if (!panel.image) {
-		return `<section>${heading}${renderBoxes(panel, false, looks)}</section>`;
-	}
-	const phone = isPhoneShaped(panel.image, imageFormat) ? ' phone' : '';
-	return `<section>${heading}<div class="picture${phone}">${renderImage(panel.image)}${renderBoxes(panel, true, looks)}</div></section>`;
+	const section = shape ? `<section class="${shape}">` : '<section>';
+	// A grid cell has its own shape, so it doesn't take the phone-shaped box of a lone panel.
+	const phone = !shape && isPhoneShaped(panel.image, imageFormat) ? ' phone' : '';
+	const image = panel.image
+		? renderImage(panel.image, shape !== undefined && shape !== 'wide')
+		: '';
+	return `${section}${heading}<div class="picture${phone}">${image}${renderBoxes(panel, looks)}</div></section>`;
 }
 
 /**
@@ -197,8 +227,18 @@ export function renderComicHtml(comic: ExportedComic): string {
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
 	const { looks } = comic;
 	const titleStyle = titleBoxStyle(looks.caption);
-	const panels = comic.panels
-		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat, looks))
+	let number = 0;
+	const pages = comic.pages
+		.map(({ layout, panels }) => {
+			const shapes = CELL_SHAPES[layout];
+			const rendered = panels
+				.map((panel, slot) => {
+					number += 1;
+					return renderPanel(panel, number, comic.imageFormat, looks, shapes[slot]);
+				})
+				.join('');
+			return `<div class="page page-${layout}">${rendered}</div>`;
+		})
 		.join('');
 
 	return `<!doctype html>
@@ -213,7 +253,7 @@ ${documentCss}</style>
 <body class="reader">
 <main>
 <div class="cover${coverBox}">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
-${panels}
+${pages}
 </main>
 </body>
 </html>

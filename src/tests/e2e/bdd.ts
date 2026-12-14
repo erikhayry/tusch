@@ -75,10 +75,19 @@ export type Ctx = {
 	coverFiles?: string[];
 	/** Whether the models dialog opened after a key was saved (settings/test/steps/key.ts). */
 	dialogOpened?: boolean;
+	/** The size of the image the user uploaded, the panel image before it, and the files it added (steps/uploadImage.ts). */
+	upload?: { width: number; height: number };
+	panelImageBefore?: unknown;
+	uploadedFiles?: string[];
+	replacedHeads?: string[];
+	/** Requests to the app that were not page navigations (steps/uploadImage.ts). */
+	serverRequests?: string[];
 	/** The views a step opened with `openView`, and what each requested (steps/headerChecks.ts). */
 	views?: { name: string; page: Page; requests: { url: string; type: string }[] }[];
 	/** How many comics were stored before a step started one (steps/creating.ts). */
 	comicsBefore?: number;
+	/** How many panel image requests a quick strip scenario made fail (steps/quickStrip.ts). */
+	failedPanelRequests?: number;
 	/** For each generation after a comic's instructions got a failing marker: did its error show? */
 	generationErrors?: boolean[];
 	/** The held requests the browser aborted, and the confirm prompts it showed. */

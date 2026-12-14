@@ -50,7 +50,7 @@ Feature: Checks over every view
     Examples:
       | page              | handled                                                         | refused                                                           |
       | my library        | "client", "byok" and "config"                                   | "create-comic"                                                    |
-      | the create page   | "create-comic"                                                  | "client" and "create-panel"                                       |
+      | the create page   | "create-comic" and "create-panel-image"                         | "client" and "create-panel"                                       |
       | a comic's page    | "create-cover-image", "fix-character-crop", "create-panel" and "client" | "create-panel-image" and "config"                         |
       | a panel's page    | "create-panel", "create-panel-image" and "client"               | "create-comic", "create-cover-image" and "fix-character-crop"     |
       | a comic's viewer  | nothing                                                         | "client", "create-panel", "create-cover-image" and "fix-character-crop" |

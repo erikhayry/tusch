@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Set when a quick strip (REQ-583) was saved with some panel images missing. */
+			quickStripImagesFailed?: boolean;
+		}
 		// interface Platform {}
 	}
 }

@@ -17,6 +17,7 @@ import {
 	PANEL_CLEAR_AREAS_RULE,
 	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
+	STRIP_PANEL_COUNT_RULE,
 } from '#lib/utils/ai/utils/messages.ts';
 import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
 import { IMAGE_SIZE } from '#lib/utils/ai/utils/settings.ts';
@@ -175,6 +176,9 @@ function cannedCharacters(messages: string[], characters: CharacterPrompt[]): Ca
 	}));
 }
 
+/** The panels a quick strip gets back: the model's pick within the 3 or 4 the rule asks for (REQ-583). */
+const STRIP_MOCK_PANEL_COUNT = 3;
+
 /**
  * The panel count the create-comic request asks for (`buildInitialMessages`). With no count
  * the AI picks it, so the canned panels come back only when that rule is in the prompt
@@ -183,6 +187,9 @@ function cannedCharacters(messages: string[], characters: CharacterPrompt[]): Ca
 function requestedPanelCount(messages: string[]): number | undefined {
 	const line = messages.find((message) => message.startsWith(PANEL_COUNT_PREFIX));
 	if (line === undefined) {
+		if (messages.includes(STRIP_PANEL_COUNT_RULE)) {
+			return STRIP_MOCK_PANEL_COUNT;
+		}
 		return messages.includes(PANEL_COUNT_AUTO_RULE) ? undefined : 0;
 	}
 	const count = Number.parseInt(line.slice(PANEL_COUNT_PREFIX.length), 10);
