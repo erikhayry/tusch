@@ -111,6 +111,44 @@ section {
 	}
 }
 
+/*
+ * A page holds its panels in its layout on a landscape screen and in print (REQ-496); on a
+ * phone they stack, one per screen. Mirrors pageLayoutClasses.ts: a cell's shape is its
+ * class (wide, tall or square), and the big panel of "1 big and 2 small" spans the top row.
+ */
+.page {
+	display: grid;
+	gap: var(--doc-space-2);
+	break-inside: avoid;
+}
+
+@media (orientation: landscape), print {
+	.page-two-side-by-side,
+	.page-big-and-two-small,
+	.page-four-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.page section.wide .picture {
+		block-size: auto;
+		aspect-ratio: 16 / 9;
+	}
+
+	.page section.tall .picture {
+		block-size: auto;
+		aspect-ratio: 3 / 4;
+	}
+
+	.page section.square .picture {
+		block-size: auto;
+		aspect-ratio: 4 / 5;
+	}
+
+	.page-big-and-two-small > section:first-child {
+		grid-column: 1 / -1;
+	}
+}
+
 .boxes {
 	display: flex;
 	flex-direction: column;
@@ -167,7 +205,8 @@ section {
 }
 
 /* Printed (REQ-89): A4 portrait, light paper (the theme's dark values are screen-only),
-   the cover then one panel per page, boxes keeping their colours. */
+   the cover then each page on its own sheet, boxes keeping their colours. A one-panel page
+   starts with its panel; a grid page starts with its grid (REQ-496-7). */
 @media print {
 	@page {
 		size: A4 portrait;
@@ -179,7 +218,8 @@ section {
 		print-color-adjust: exact;
 	}
 
-	section {
+	.page-one > section,
+	.page:not(.page-one) {
 		break-before: page;
 	}
 }
