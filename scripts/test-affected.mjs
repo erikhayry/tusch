@@ -48,6 +48,7 @@ const VIEW_CHECKS = [
 	// Scenarios that check every comic view, run from their generated spec.
 	'.features-gen/scenarios/tests/e2e/breadcrumb.feature.spec.js',
 	'.features-gen/scenarios/tests/e2e/wideContainer.feature.spec.js',
+	'.features-gen/scenarios/tests/e2e/header.feature.spec.js',
 ];
 
 const SCENARIOS_OUT = '.features-gen/scenarios';

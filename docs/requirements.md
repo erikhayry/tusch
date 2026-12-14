@@ -24,34 +24,6 @@ area at a time. Owned by the tech lead.
 
 ## Feedback
 
-### REQ-032 Submissions show progress and can't be doubled
-
-- Status: active
-- Statement: while a form submission runs, a loading indicator is shown; submitting the same form again before it finishes does nothing.
-- Why: AI calls are slow; duplicate submits would duplicate work.
-- Proven by: tagged tests
-
-### REQ-041 A running submission shows what is running
-
-- Status: active
-- Statement: while a form submission runs (except panel image generation, cover generation and create comic, which show the dialogs of REQ-301-1, REQ-414-1 and REQ-375-1 instead), the global loader shows an indeterminate progress bar (a `<progress>` with no value, named by the label) and a label naming the action, e.g. "Generating panel image...".
-- Why: AI calls take seconds to half a minute; users can't tell what is running or whether it is stuck.
-- Proven by: tagged tests
-
-### REQ-042 A running submission shows the seconds elapsed
-
-- Status: active
-- Statement: while a form submission runs (except panel image generation, cover generation and create comic, REQ-301-1, REQ-414-1 and REQ-375-1), the global loader shows the whole seconds elapsed since submit ("0 s", "1 s", …), updated every second; the bar, label and timer disappear when the submission finishes, whether it succeeds or fails.
-- Why: a ticking counter shows the action is alive and how long it has taken.
-- Proven by: tagged tests
-
-### REQ-043 Screen readers hear the start and the end, not the ticks
-
-- Status: active
-- Statement: a screen reader hears the action's label when a submission starts (panel image generation, cover generation and create comic: the dialog's announcement, REQ-301-5, REQ-414-7 and REQ-375-2) and "Done" when it succeeds; the elapsed seconds are not inside a live region, and "Done" is not announced when the submission fails (the error is).
-- Why: a counter inside a live region would be read out every second.
-- Proven by: tagged tests
-
 ## Security
 
 ### REQ-033 Routes accept only the actions their forms use
@@ -123,41 +95,6 @@ area at a time. Owned by the tech lead.
 
 ## Appearance
 
-### REQ-294-1 Every view has a header with the Tusch wordmark
-
-- Status: active
-- Statement: every view except the viewer has a header (`<header>` banner landmark, outside `<main>`) holding a "Tusch" link that leads to `/`. The viewer has its own header instead (REQ-299-1); REQ-294-2 to REQ-294-4 don't apply to it.
-- Why: users can always get back to the start, and the header is the shared frame of the design (#294).
-- Proven by: tagged tests
-
-### REQ-294-2 The header has main navigation on wide screens
-
-- Status: active
-- Statement: at 48em and wider the header has a navigation landmark with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
-- Why: the main places are one activation away from every view, and the current place is announced (#294).
-- Proven by: tagged tests
-
-### REQ-294-3 The header switches language at every width
-
-- Status: active
-- Statement: at every width the header has a language menu (shadcn-svelte `Dropdown Menu`, #453): a button showing the current language's abbreviation (EN or SV), named "Language", that opens radio choices "EN English" and "SV Swedish" with the current one checked. Choosing one shows the same page in that language.
-- Why: the language was reachable only by editing the URL (#294).
-- Proven by: tagged tests
-
-### REQ-294-5 Fonts load from the app's own origin
-
-- Status: active
-- Statement: no view makes a request to a host other than the app's, so fonts are self-hosted.
-- Why: a third-party font host sees every visitor's IP address, adds a render-blocking request and fails offline in a local-first app (#294).
-- Proven by: tagged tests
-
-### REQ-294-6 Text fields are at least 16 px on narrow screens
-
-- Status: active
-- Statement: at a viewport 320 CSS px wide, every text input and textarea on the create and settings views has a computed font size of at least 16 CSS px.
-- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294). Selects are shadcn-svelte's `NativeSelect`, which uses 14 px text, so they are no longer covered (#451).
-- Proven by: tagged tests
-
 ## Performance
 
 ### REQ-039 Core views meet the web vitals budget
@@ -200,11 +137,4 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: `POST /api/generate/comic` with `style: 'custom'` trims `customStyle` before the 10 to 500 character check, answers a description that is too short after trimming with 400 `invalid_input` and makes no AI request, and returns the trimmed description on the created comic.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
-- Proven by: tagged tests
-
-### REQ-342-2 The locale files have the same keys and every key is used
-
-- Status: active
-- Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
-- Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
 - Proven by: tagged tests
