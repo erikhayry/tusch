@@ -50,12 +50,12 @@ export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
  * Used in place of the count line when the user leaves the count empty (REQ-506-1). The E2E
  * mock checks for it, so a request without it gets no panels.
  */
+export const PANEL_COUNT_AUTO_RULE =
+	'PANEL COUNT: Choose the number of panels yourself, from 1 to 30, so that they fit the source, the USER STORY and the instructions, and form a cohesive narrative arc.';
+
 /** A quick strip (REQ-583): the model picks 3 or 4 short panels; the server keeps at most 4. */
 export const STRIP_PANEL_COUNT_RULE =
 	'PANEL COUNT: Choose 3 or 4 panels yourself, like a newspaper strip: a short story with a clear beginning and end, that fits the source, the USER STORY and the instructions.';
-
-export const PANEL_COUNT_AUTO_RULE =
-	'PANEL COUNT: Choose the number of panels yourself, from 1 to 30, so that they fit the source, the USER STORY and the instructions, and form a cohesive narrative arc.';
 
 /**
  * The reader puts captions in a panel's top-left quarter and speech in its bottom band
