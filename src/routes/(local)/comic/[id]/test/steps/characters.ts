@@ -3,7 +3,7 @@ import type { Comic } from '#lib/types/index.ts';
 import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { generatePanelImage, storedComic } from '../../../../../../tests/e2e/createdComic';
-import { focusedAlertDialog } from '../../../../../../tests/e2e/confirm';
+import { focusedAlertDialog, focusedDialog } from '../../../../../../tests/e2e/confirm';
 import { EXAMPLE_KEPT, seedComics } from '../../../../../../tests/e2e/examples';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../tests/e2e/keyboard';
@@ -39,6 +39,19 @@ Given(
 	},
 );
 
+/**
+ * Open the crop dialog from the first character's thumbnail for panel 1, and wait for it to
+ * take focus: a Tab sent before that moves focus outside it, and the next step's walk to a
+ * button in it can run out of time under load (#536, #531; the same race as #447).
+ */
+async function openCrop(page: Page, comic: Comic) {
+	await activate(
+		page,
+		page.getByLabel(thumbnail(comic, firstCharacter(comic).name, 1), { exact: true }),
+	);
+	return focusedDialog(page, ['dialog']);
+}
+
 async function openComicPage(page: Page, comic: Comic) {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await gotoHydrated(page, `/comic/${comic.id}`);
@@ -53,8 +66,7 @@ When(
 	async ({ page, ctx }) => {
 		const comic = comicFrom(ctx);
 		await openComicPage(page, comic);
-		const { name } = firstCharacter(comic);
-		await activate(page, page.getByLabel(thumbnail(comic, name, 1), { exact: true }));
+		await openCrop(page, comic);
 	},
 );
 
@@ -215,10 +227,7 @@ When(
 		const comic = comicFrom(ctx);
 		expect(confirmLabel).toBe(m.confirmDeletion());
 		await openComicPage(page, comic);
-		await activate(
-			page,
-			page.getByLabel(thumbnail(comic, firstCharacter(comic).name, 1), { exact: true }),
-		);
+		await openCrop(page, comic);
 		const confirm = await pressThisIsNot(page, comic);
 		await activate(page, confirm.getByRole('button', { name: confirmLabel, exact: true }));
 		await expect(confirm).toBeHidden();
