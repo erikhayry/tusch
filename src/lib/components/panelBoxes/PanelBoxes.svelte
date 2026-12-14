@@ -1,6 +1,6 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { boxLookClasses } from './boxLookClasses.ts';
+	import { boxLookClasses, boxLookStyle } from './boxLookClasses.ts';
 	import type { PanelBoxesProps } from './panelBoxesTypes.ts';
 
 	let { captions, dialogue, overlay, looks }: PanelBoxesProps = $props();
@@ -21,7 +21,9 @@
 		<ul class={[LIST, overlay && 'col-start-1 row-start-1 m-2 self-start justify-self-start']}>
 			{#each captions as caption, index (index)}
 				<li>
-					<Card.Root class={boxLookClasses(looks.caption)}>{caption}</Card.Root>
+					<Card.Root class={boxLookClasses(looks.caption)} style={boxLookStyle(looks.caption)}>
+						{caption}
+					</Card.Root>
 				</li>
 			{/each}
 		</ul>
@@ -30,7 +32,7 @@
 		<ul class={[LIST, overlay && 'col-span-2 row-start-2 m-2 self-end justify-self-start']}>
 			{#each dialogue as line, index (index)}
 				<li>
-					<Card.Root class={boxLookClasses(looks.speech)}>
+					<Card.Root class={boxLookClasses(looks.speech)} style={boxLookStyle(looks.speech)}>
 						<p class="m-0">
 							{#if line.speaker}
 								<strong class="text-xs not-italic uppercase">{line.speaker}</strong>
