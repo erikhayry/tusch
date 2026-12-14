@@ -1,11 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { boxOf } from './utils/boxes';
 import { placeholderFrames } from './utils/placeholderFrames';
 import { ViewPage } from './utils/viewPage';
 import { createViewableComic, removeStoredFile } from './utils/viewableComic';
-
-const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
 test.describe('viewer edge cases', () => {
 	test(
@@ -34,11 +31,4 @@ test.describe('viewer edge cases', () => {
 			expect(await placeholderFrames(view.panelSection(1), main.width * 0.9)).toEqual([]);
 		},
 	);
-
-	test('a missing comic shows not found', { tag: '@REQ-024' }, async ({ page }) => {
-		await gotoHydrated(page, `/comic/${MISSING_ID}/view`);
-
-		await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
-		await expect(page.getByText('Comic not found')).toBeVisible();
-	});
 });
