@@ -29,3 +29,10 @@ Feature: Choosing a comic style
     When I open the "Create New Comic" page
     Then the "Custom" card shows an empty bordered 4:3 frame instead of a picture, which a screen reader skips
     And its name lines up with "Ukiyo-e"'s
+
+  @REQ-485-1
+  Scenario: Tabbing through the form on a phone never hides a control behind the "Create comic" bar
+    When I open the "Create New Comic" page on a 320 px wide screen, then on a 390 px wide screen
+    And I choose the "Custom" comic style
+    And I Tab from "Back to comics" to "Create comic"
+    Then each control I reach is fully in view and not covered by the bar with "Cancel" and "Create comic"
