@@ -18,13 +18,6 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-018 Generated panel images produce character crops
-
-- Status: active
-- Statement: generating a panel image also stores head and full-body crops for each known character in it, and the head crop is shown next to that character's dialogue. Crops are cut from the portrait variant if the panel image has one, otherwise from the landscape one (also for REQ-014 previews and crop fixes).
-- Why: character references for later images.
-- Proven by: tagged tests
-
 ## Persistence and navigation
 
 ### REQ-025 Image files never leak or dangle
@@ -277,48 +270,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the global instructions field on `/settings` shows a counter "<n> of 1000" that follows what is typed, is linked to the field with `aria-describedby` and is not a live region; above 1000 it uses the danger colour (saving is still rejected, REQ-052).
 - Why: users see how much of the limit they have used before saving (#300).
-- Proven by: tagged tests
-
-### REQ-323-1 The panel page has a breadcrumb
-
-- Status: active
-- Statement: from 48em the panel page has a `nav` named "Breadcrumb" with "Comics" (link to `/`), the comic title or "Untitled comic" (link to `/comic/<id>`) and "Panel <number>" as the last item, which is not a link and has `aria-current="page"`. It replaces the "Back to Comic" text link; below 48em the narrow top bar has a back-arrow link named "Back to Comic" to the comic page and the "Read" link keeps the name "Read comic".
-- Why: users see where the panel sits and can go up a level in one step (#323).
-- Proven by: tagged tests
-
-### REQ-323-2 Add-panel buttons are "+" buttons in the panel list
-
-- Status: active
-- Statement: the add-panel buttons show only a plus icon (hidden from assistive tech) and are named "Add panel before panel 1" or "Add panel after panel <number>", which a Tooltip shows on hover and focus (shadcn-svelte, #455); there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
-- Why: the list stays compact while every insertion point stays reachable and named (#323).
-- Proven by: tagged tests
-
-### REQ-323-3 The panel page is four headed cards
-
-- Status: active
-- Statement: the panel page groups its content under the headings Scene (description, Time of day, Season and Year), Generate image, Captions and Dialogue, in that order. On a "Portrait and landscape" comic both images show side by side from 48em and stacked below, each with its caption and Remove button, and no Portrait/Landscape switch.
-- Why: the unstructured stack was hard to scan (#323).
-- Proven by: tagged tests
-
-### REQ-323-4 Character references are toggle buttons
-
-- Status: active
-- Statement: each character's references on the image form are 44 by 44 px toggle buttons (`aria-pressed`) named "<character> from panel <number>" in a row that scrolls sideways. Pressing one presses it and releases that character's other one, pressing it again releases it; the group header shows "<n> selected" for the characters with a reference. Generating sends only the pressed references (REQ-100-2).
-- Why: thumbnails are quicker to compare than radio rows, and the choice stays one reference or none per character (#323).
-- Proven by: tagged tests
-
-### REQ-323-5 A panel can be deleted from its page
-
-- Status: active
-- Statement: the panel page has a "Delete Panel <number>" button below the cards that deletes the panel without confirming (as REQ-013), with the cleanup of REQ-047, and then opens the previous panel, the new first panel if it was the first, or the comic page if no panel is left.
-- Why: users can remove a panel where they are editing it (#323).
-- Proven by: tagged tests
-
-### REQ-323-6 Controls on the panel page are at least 24 px tall
-
-- Status: active
-- Statement: on the panel page every visible button and link is at least 24 CSS px tall at 1280 px and 320 px (WCAG 2.2 target size, AA), and dialogue avatars are 28 CSS px (24 below 48em).
-- Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
 - Proven by: tagged tests
 
 ### REQ-93-1 The app has a web app manifest and icons
