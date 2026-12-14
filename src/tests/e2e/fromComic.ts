@@ -2,7 +2,6 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, type Page } from '@playwright/test';
 import { CreatePage } from '../../routes/(local)/comic/create/test/utils/createPage';
-import { type Ctx } from './bdd';
 import { storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate } from './keyboard';
@@ -28,8 +27,11 @@ export async function startFrom(page: Page, source: Comic) {
 	return new CreatePage(page);
 }
 
-/** The comic the create form just made, read as stored. */
-export async function madeComic(page: Page, ctx: Ctx) {
+/**
+ * The comic the create form just made, read as stored. `ctx` is the scenario's `Ctx`, typed
+ * by the one field it sets: importing `Ctx` would make bdd.ts → views.ts → here a cycle.
+ */
+export async function madeComic(page: Page, ctx: { newComic?: Comic }) {
 	await expect(page).toHaveURL(COMIC_URL);
 	ctx.newComic = await storedComic(page, page.url().split('/').at(-1) ?? '');
 	return ctx.newComic;
