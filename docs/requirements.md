@@ -20,49 +20,7 @@ area at a time. Owned by the tech lead.
 
 ## Persistence and navigation
 
-### REQ-025 Image files never leak or dangle
-
-- Status: active
-- Statement: replacing or deleting a cover, panel image, panel (with its character images) or comic removes image files no comic still references (shared example files are kept); a generation that fails part-way leaves no partial metadata and no stray files.
-- Why: OPFS is the user's disk space; metadata must not point at missing files.
-- Proven by: tagged tests
-
-### REQ-036 A missing image file shows a placeholder
-
-- Status: active
-- Statement: if a comic references an image file that is no longer stored, the view shows a neutral "missing image" placeholder instead of a broken image or another comic's picture; example comics show their bundled images. In the dark colour scheme the placeholder has a dark version, so it doesn't show a light-grey box on a dark page.
-- Why: a missing file must be visible, not disguised as a real image.
-- Proven by: tagged tests
-
 ## Settings and API key
-
-### REQ-030 Users choose the text and image models
-
-- Status: active
-- Statement: `/settings` lists available models; the saved text and image models are stored in cookies, survive reload and are shown as the current selection.
-- Why: users pick models their key can use.
-- Proven by: tagged tests
-
-### REQ-050 Global instructions can be saved in the browser
-
-- Status: active
-- Statement: on `/settings` the user can save global instructions (up to 1000 characters) in a labelled text field; they are stored only in the browser (`localStorage`), are shown in the field after a reload, and saving an empty field clears them.
-- Why: users want standing instructions (tone, language) without retyping them for every generation, and nothing about them should leave the device except inside a generation request.
-- Proven by: tagged tests
-
-### REQ-051 Global instructions are added to every AI generation
-
-- Status: active
-- Statement: saved global instructions are added to the prompt of every AI generation (create comic and its cover, generate cover, generate panel image, insert panel), after the app's built-in rules and before any per-request instruction; with none saved, prompts are unchanged.
-- Why: the instructions only help if every generation honours them.
-- Proven by: tagged tests
-
-### REQ-052 Too-long global instructions are rejected
-
-- Status: active
-- Statement: saving global instructions longer than 1000 characters shows an error and keeps the previously saved instructions.
-- Why: an unbounded value would bloat every request; a failed save must not lose what the user had.
-- Proven by: tagged tests
 
 ## Feedback
 
@@ -174,20 +132,6 @@ area at a time. Owned by the tech lead.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
 - Proven by: tagged tests
 
-### REQ-300-1 Model controls are disabled without a key
-
-- Status: active
-- Statement: when no key is stored, the text and image model selects and "Save models" on `/settings` are disabled, and each select is described (`aria-describedby`) by the no-key hint; with a key stored they are enabled.
-- Why: a user without a key can't choose a model, so the controls say so instead of offering an empty list (#300).
-- Proven by: tagged tests
-
-### REQ-300-2 Global instructions show a live character counter
-
-- Status: active
-- Statement: the global instructions field on `/settings` shows a counter "<n> of 1000" that follows what is typed, is linked to the field with `aria-describedby` and is not a live region; above 1000 it uses the danger colour (saving is still rejected, REQ-052).
-- Why: users see how much of the limit they have used before saving (#300).
-- Proven by: tagged tests
-
 ### REQ-93-1 The app has a web app manifest and icons
 
 - Status: active
@@ -249,32 +193,4 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: `POST /api/generate/comic` with `style: 'custom'` trims `customStyle` before the 10 to 500 character check, answers a description that is too short after trimming with 400 `invalid_input` and makes no AI request, and returns the trimmed description on the created comic.
 - Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
-- Proven by: tagged tests
-
-### REQ-92-1 An AI action offers an opt-in "Notify me when it's done" switch
-
-- Status: active
-- Statement: while an AI action runs (create comic, generate cover or a cover variant, generate panel image or a variant, insert panel, fix crop), the panel image dialog and the global loader show a "Notify me when it's done" switch if the browser supports notifications and permission is undecided. Turning it on asks for permission; once it is granted the switch stays on and disabled, since only the browser can take the permission back (shadcn-svelte `Switch`, #452). The page never asks for permission on load, and the switch doesn't take focus from the dialog (REQ-301-2).
-- Why: generations take up to 1-2 minutes and users switch tabs; asking only on request keeps the prompt out of the way (#92).
-- Proven by: tagged tests
-
-### REQ-92-2 A finished AI action in a hidden tab shows one notification
-
-- Status: active
-- Statement: when an AI action (the five in REQ-92-1) finishes while the tab is hidden and permission is granted, one notification is shown: title "<Action> ready" or "<Action> failed", body the comic title (plus "Panel <n>" for panel actions). No notification shows when the tab is visible or when the user cancelled the generation (REQ-301-3).
-- Why: the user is told to come back without being nagged while they watch (#92).
-- Proven by: tagged tests
-
-### REQ-92-3 Clicking the notification opens the page the result belongs to
-
-- Status: active
-- Statement: clicking a notification focuses the tab and opens the comic page for create comic and covers, and the panel page for panel actions.
-- Why: the notification should lead straight to the result (#92).
-- Proven by: tagged tests
-
-### REQ-92-4 Denied or missing notifications change nothing else
-
-- Status: active
-- Statement: if notification permission is denied, the switch is replaced by the note "Notifications are blocked in your browser" and nothing else changes; if `Notification` is missing, neither the switch nor the note shows.
-- Why: users who blocked notifications learn why none come, and unsupported browsers see no dead control (#92).
 - Proven by: tagged tests

@@ -70,6 +70,9 @@ export type Ctx = {
 	printed?: Page;
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
+	/** The files of each image a panel had, and of the cover (steps/files.ts). */
+	imageFiles?: string[][];
+	coverFiles?: string[];
 	/** Whether the models dialog opened after a key was saved (settings/test/steps/key.ts). */
 	dialogOpened?: boolean;
 	/** The views a step opened with `openView`, and what each requested (steps/headerChecks.ts). */
