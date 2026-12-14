@@ -8,6 +8,7 @@ import { deleteCover } from '../../../../../../tests/e2e/cover';
 import {
 	createComicWithoutImages,
 	createCompleteComic,
+	deletePanel,
 	storedComic,
 } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
@@ -20,6 +21,7 @@ import {
 } from '../../../../../../tests/e2e/imageFormat';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { PanelPage } from '../../[panel]/test/utils/panelPage';
+import { createViewableComic } from '../../view/test/utils/viewableComic';
 import { characterSection } from '../utils/comicPage';
 import {
 	ANY_PANEL_META,
@@ -52,10 +54,20 @@ const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
 const MADE: Record<string, (page: Page, url: string) => Promise<Comic>> = {
 	'a complete comic': (page, url) => createCompleteComic(page, { url }),
 	'a comic without a cover or panel images': async (page, url) => {
-		const comic = await createComicWithoutImages(page, { url });
+		// Both variants: the viewer's placeholder frames are then landscape-shaped (REQ-87-4).
+		const comic = await createComicWithoutImages(page, { url, imageFormat: 'both' });
 		// The comic page is open after making it.
 		await deleteCover(page);
 		await expect(page.getByRole('button', { name: m.addCover() })).toBeVisible();
+		return storedComic(page, comic.id);
+	},
+	'a comic with a cover and an image for its first panel': (page, url) =>
+		createViewableComic(page, url),
+	'a comic whose panels I all deleted': async (page, url) => {
+		const comic = await createViewableComic(page, url);
+		for (let number = comic.panels.length; number >= 1; number--) {
+			await deletePanel(page, comic.id, number);
+		}
 		return storedComic(page, comic.id);
 	},
 	'a one-panel comic': (page, url) =>
@@ -63,8 +75,13 @@ const MADE: Record<string, (page: Page, url: string) => Promise<Comic>> = {
 };
 
 Given(
-	/^I made (a complete comic|a comic without a cover or panel images|a one-panel comic) from the article "(.+)"$/,
-	async ({ page, ctx }, kind: string, url: string) => {
+	/^I made (a complete comic|a comic without a cover or panel images|a comic with a cover and an image for its first panel|a comic whose panels I all deleted|a one-panel comic) from the article "(.+)"$/,
+	async ({ page, ctx, $testInfo }, kind: string, url: string) => {
+		if (kind === 'a comic whose panels I all deleted') {
+			// Deleting each panel through the UI passes the 10 s default only on an idle machine;
+			// the checks stay the same, only the budget grows.
+			$testInfo.setTimeout(60_000);
+		}
 		ctx.comic = await MADE[kind](page, url);
 	},
 );
