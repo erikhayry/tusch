@@ -121,3 +121,12 @@ export async function comicWithImage(page: Page, format: ImageFormat) {
 		.toBeGreaterThan(0);
 	return { comicId, panelId };
 }
+
+/** The Portrait/Landscape switch: two controls named by the variant (REQ-279-1). */
+export function variantSwitch(page: Page, variant: 'portrait' | 'landscape') {
+	const name = variant === 'portrait' ? m.portraitImage() : m.landscapeImage();
+	return page
+		.getByRole('radio', { name, exact: true })
+		.or(page.getByRole('tab', { name, exact: true }))
+		.or(page.getByRole('button', { name, exact: true }));
+}

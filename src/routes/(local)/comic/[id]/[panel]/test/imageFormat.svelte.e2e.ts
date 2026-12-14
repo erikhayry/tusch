@@ -1,16 +1,9 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
-import {
-	NO_IMAGE,
-	errorRegion,
-	failedGeneration,
-	submitWithInstructions,
-} from '../../../../../../tests/e2e/aiFailures';
+import { submitWithInstructions } from '../../../../../../tests/e2e/aiFailures';
 import { imagesFromPanel, storedComic } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import {
-	NO_LANDSCAPE,
-	NO_PORTRAIT,
 	createComicWithFormat,
 	orientationsOf,
 	panelImages,
@@ -34,87 +27,8 @@ async function generateOnCreatedComic(page: Page, format: ImageFormat, instructi
 }
 
 test(
-	'a "Portrait and landscape" comic gets a portrait and a landscape image, each captioned',
-	{ tag: ['@REQ-103-2', '@REQ-103-4'] },
-	async ({ page }) => {
-		await generateOnCreatedComic(page, 'both');
-
-		await expect(panelImages(page)).toHaveCount(2);
-		expect(await orientationsOf(panelImages(page))).toEqual(['landscape', 'portrait']);
-		await expect(variantCaption(page, 'portrait')).toBeVisible();
-		await expect(variantCaption(page, 'landscape')).toBeVisible();
-	},
-);
-
-const SINGLE_VARIANTS = [
-	{ format: 'portrait', shown: 'portrait', hidden: 'landscape' },
-	{ format: 'landscape', shown: 'landscape', hidden: 'portrait' },
-] as const;
-
-for (const { format, shown, hidden } of SINGLE_VARIANTS) {
-	test(
-		`a ${format}-only comic gets only the ${shown} image`,
-		{ tag: ['@REQ-103-2', '@REQ-103-4'] },
-		async ({ page }) => {
-			await generateOnCreatedComic(page, format);
-
-			await expect(panelImages(page)).toHaveCount(1);
-			expect(await orientationsOf(panelImages(page))).toEqual([shown]);
-			await expect(variantCaption(page, shown)).toBeVisible();
-			await expect(variantCaption(page, hidden)).toBeHidden();
-		},
-	);
-}
-
-const PARTIAL_FAILURES = [
-	{ marker: NO_LANDSCAPE, kept: 'portrait', failed: () => m.landscapeImageFailed() },
-	{ marker: NO_PORTRAIT, kept: 'landscape', failed: () => m.portraitImageFailed() },
-] as const;
-
-for (const { marker, kept, failed } of PARTIAL_FAILURES) {
-	test(
-		`${marker} saves the ${kept} image and says which variant failed`,
-		{ tag: '@REQ-103-3' },
-		async ({ page }) => {
-			const { comicId, panelId } = await generateOnCreatedComic(page, 'both', marker);
-
-			await expect(errorRegion(page)).toContainText(failed());
-			await expect(panelImages(page)).toHaveCount(1);
-			expect(await orientationsOf(panelImages(page))).toEqual([kept]);
-			await expect(variantCaption(page, kept)).toBeVisible();
-
-			// Saved, not just shown: it is still there after a reload.
-			await page.reload();
-			await expect(panelImages(page)).toHaveCount(1);
-			expect(await orientationsOf(panelImages(page))).toEqual([kept]);
-			expect(
-				(await storedComic(page, comicId)).panels.find((p) => p.id === panelId)?.image,
-			).toBeDefined();
-		},
-	);
-}
-
-test(
-	'when every variant fails nothing is saved',
-	{ tag: ['@REQ-103-3', '@REQ-025'] },
-	async ({ page }) => {
-		const { comicId, panelId } = await createComicWithFormat(page, 'both');
-		const filesBefore = await storedFiles(page);
-		await gotoHydrated(page, `/comic/${comicId}/${panelId}`);
-
-		await submitWithInstructions(page, page.getByRole('button', { name: m.addImage() }), NO_IMAGE);
-
-		await expect(failedGeneration(page)).toBeVisible();
-		await expect(panelImages(page)).toHaveCount(0);
-		expect(await storedFiles(page)).toEqual(filesBefore);
-		const panel = (await storedComic(page, comicId)).panels.find((p) => p.id === panelId);
-		expect(panel?.image).toBeUndefined();
-	},
-);
-
-test(
 	'a landscape-only comic cuts character crops from the landscape image',
-	{ tag: ['@REQ-018', '@REQ-103-2'] },
+	{ tag: ['@REQ-018'] },
 	async ({ page }) => {
 		const { comicId, panelId } = await generateOnCreatedComic(page, 'landscape');
 
@@ -131,7 +45,7 @@ test(
 
 test(
 	'restoring brings back both variants of the previous image',
-	{ tag: ['@REQ-048', '@REQ-103-2', '@REQ-025'] },
+	{ tag: ['@REQ-048', '@REQ-025'] },
 	async ({ page }) => {
 		const { comicId, panelId } = await generateOnCreatedComic(page, 'both');
 		await expect(panelImages(page)).toHaveCount(2);

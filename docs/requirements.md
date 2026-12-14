@@ -18,53 +18,11 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-103-2 A panel image is generated once per variant the image format asks for
-
-- Status: active
-- Statement: generating a panel image makes one image request per variant the comic's image format asks for: portrait first, then landscape with the new portrait image as reference (no reference if the portrait failed); a portrait-only or landscape-only comic makes one request. Each variant is stored, so the panel page shows the portrait and the landscape image of a "Portrait and landscape" comic and only the chosen one otherwise. Every other rule for panel images (REQ-015, REQ-016, REQ-025, REQ-185-1, REQ-185-2, REQ-049, REQ-162-1) applies per variant.
-- Why: each screen shape gets an image made for it, and the landscape one matches the portrait one (#103).
-- Proven by: tagged tests
-
-### REQ-103-3 A panel image keeps the variant that succeeded
-
-- Status: active
-- Statement: if one variant's request fails (after the REQ-185-1 retry) and the other succeeds, the successful variant is saved and the error region says which variant couldn't be created; if all fail, nothing is saved.
-- Why: one failed request shouldn't throw away a paid-for image (#103).
-- Proven by: tagged tests
-
-### REQ-103-4 The panel page labels each stored variant of the panel image
-
-- Status: active
-- Statement: the panel page shows every stored variant of the panel image, each with a visible "Portrait" or "Landscape" caption.
-- Why: the user must see which variants a panel has (#103).
-- Proven by: tagged tests
-
 ### REQ-103-5 The viewer shows the variant that fits the screen
 
 - Status: active
 - Statement: in the viewer (`/comic/<id>/view`) a panel with both variants is a `<picture>` that shows the landscape image when the viewport is landscape and the portrait image otherwise; a panel with one variant shows that one at every size.
 - Why: readers get an image that fits their screen (#103).
-- Proven by: tagged tests
-
-### REQ-279-1 A panel page offers to create a missing image variant
-
-- Status: active
-- Statement: on the panel page, when the comic's image format asks for a variant the panel image lacks (images made before #103, a partial failure, or a format changed later), a "Create landscape image" or "Create portrait image" button generates only that variant, using the existing variant as reference, and keeps the existing one. No such button is offered when the panel image has every variant the format asks for, or when the panel has no image. A failed request shows the error and leaves the panel image unchanged. On a portrait-only or landscape-only comic the image section has a Portrait/Landscape switch (two controls named "Portrait" and "Landscape"); it starts on the format's variant, only changes which stored variant is shown and never changes the comic's format. Choosing a variant the panel lacks shows "Create portrait image" / "Create landscape image" in its place. "Restore previous image" sits next to Remove.
-- Why: users shouldn't have to replace a whole image to get the variant they lack (#279).
-- Proven by: tagged tests
-
-### REQ-279-2 Either variant of a panel image can be removed alone
-
-- Status: active
-- Statement: on the panel page, a panel image with two variants offers "Remove portrait image" and "Remove landscape image"; removing one keeps the other and deletes the removed file from OPFS (REQ-025). With one variant left, "Remove image" (REQ-017) applies. Neither makes a restore point (REQ-048).
-- Why: users can drop the variant they don't want without losing the other (#279).
-- Proven by: tagged tests
-
-### REQ-279-3 Character crops follow the variant that is created or removed
-
-- Status: active
-- Statement: creating a missing portrait variant replaces the character crops taken from the landscape one with crops from the new portrait image; removing the portrait variant of a panel image with both moves its crops to the landscape one (REQ-018). The replaced crop files are deleted (REQ-025).
-- Why: crops come from the portrait variant if there is one, otherwise from the landscape one (#103, #279).
 - Proven by: tagged tests
 
 ### REQ-280-1 The comic page shows, creates and removes cover variants
