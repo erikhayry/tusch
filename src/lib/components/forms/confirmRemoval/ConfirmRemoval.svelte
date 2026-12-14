@@ -17,6 +17,7 @@
 		iconOnly = false,
 		danger = false,
 		open = $bindable(false),
+		listId,
 	}: ConfirmRemovalProps = $props();
 </script>
 
@@ -30,6 +31,7 @@
 						{...props}
 						class={buttonVariants({ variant: 'destructive', size: 'icon' })}
 						aria-label={label}
+						data-removal-list={listId}
 					>
 						<TrashIcon aria-hidden="true" />
 					</AlertDialog.Trigger>
@@ -42,7 +44,10 @@
 			</Tooltip.Content>
 		</Tooltip.Root>
 	{:else}
-		<AlertDialog.Trigger class={buttonVariants({ variant: danger ? 'destructive' : 'outline' })}>
+		<AlertDialog.Trigger
+			class={buttonVariants({ variant: danger ? 'destructive' : 'outline' })}
+			data-removal-list={listId}
+		>
 			{label}
 		</AlertDialog.Trigger>
 	{/if}

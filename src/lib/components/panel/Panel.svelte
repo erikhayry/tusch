@@ -289,7 +289,7 @@
 			<Card.Root size="sm">
 				<Card.Content>
 					<Section class="grid content-start gap-4">
-						<Heading id="panel-caption" class="m-0">{m.captions()}</Heading>
+						<Heading id="panel-caption" tabindex={-1} class="m-0">{m.captions()}</Heading>
 						<ul aria-labelledby="panel-caption" class="m-0 grid gap-2 ps-4">
 							{#each panel.captions as caption, index (index)}
 								<li>
@@ -304,6 +304,7 @@
 										visibleText={caption}
 										editActionLabel={m.editCaption}
 										removeActionLabel={m.deleteCaption}
+										listId="panel-caption"
 										saveActionLabel={m.saveCaption}
 									/>
 								</li>
@@ -317,7 +318,7 @@
 			<Card.Root size="sm">
 				<Card.Content>
 					<Section class="grid content-start gap-4">
-						<Heading id="panel-dialogue" class="m-0">{m.dialogues()}</Heading>
+						<Heading id="panel-dialogue" tabindex={-1} class="m-0">{m.dialogues()}</Heading>
 						<!-- A row per line of dialogue: avatar and speaker, then the text and its actions. -->
 						<ul class="m-0 grid list-none gap-2 p-0" aria-labelledby="panel-dialogue">
 							{#each panel.dialogue as dialogue, index (dialogue)}
@@ -349,6 +350,7 @@
 										visibleText={dialogue.text}
 										editActionLabel={m.editDialogue}
 										removeActionLabel={m.deleteDialogue}
+										listId="panel-dialogue"
 										saveActionLabel={m.saveDialogue}
 									/>
 								</li>

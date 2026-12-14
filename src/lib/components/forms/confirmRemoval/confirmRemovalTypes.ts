@@ -6,6 +6,8 @@ export const ConfirmRemovalPropsSchema = z.object({
 	iconOnly: z.boolean().optional(),
 	danger: z.boolean().optional(),
 	open: z.boolean().optional(),
+	/** Marks the trigger as one of a list's removal buttons (`DeleteItemForm`'s `listId`). */
+	listId: z.string().optional(),
 });
 
 export type ConfirmRemovalProps = z.infer<typeof ConfirmRemovalPropsSchema>;
