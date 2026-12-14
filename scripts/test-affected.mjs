@@ -41,7 +41,8 @@ const VIEW_CHECKS = [
 	'src/tests/e2e/colorScheme.e2e.ts',
 	'src/tests/e2e/header.e2e.ts',
 	'src/tests/e2e/keyboard.e2e.ts',
-	'src/tests/e2e/pwa.e2e.ts',
+	// Scenarios now (REQ-93-1..4); the generated spec runs like the plain check it replaced.
+	'.features-gen/scenarios/tests/e2e/pwa.feature.spec.js',
 	'src/tests/e2e/reflow.e2e.ts',
 	'src/tests/e2e/screenshots.e2e.ts',
 	// Scenarios that check every comic view, run from their generated spec.
