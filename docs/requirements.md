@@ -26,72 +26,9 @@ area at a time. Owned by the tech lead.
 
 ## Security
 
-### REQ-033 Routes accept only the actions their forms use
-
-- Status: active
-- Statement: each page accepts POSTs only to the form actions its own forms use (the start page: delete, the key form and the models dialog that follows a key save, #480); any other action name returns 404.
-- Why: limits what a crafted request can trigger (e.g. no AI generation from the settings page).
-- Proven by: tagged tests
-
 ## Generation API
 
-### REQ-71-1 Generation steps are available as stateless JSON endpoints
-
-- Status: active
-- Statement: `POST /api/generate/comic`, `/api/generate/cover-image`, `/api/generate/panel` and `/api/generate/panel-image` accept a JSON body with the same fields as the matching form contract and return the same result as the matching form action, as JSON with status 200; they store nothing on the server.
-- Why: scripts (e.g. a nightly comic, #230) need to drive generation without the UI (#71).
-- Proven by: tagged tests
-
-### REQ-71-2 Generation endpoints take the OpenAI key only from the Authorization header
-
-- Status: active
-- Statement: each generation endpoint reads the OpenAI key only from an `Authorization: Bearer <key>` header; a request without one (or with a non-Bearer one, even with a key cookie) gets 401 with a JSON `{ code, message }` and no AI request is made, and the key never appears in a response.
-- Why: no server key or cookie fallback, so nobody can spend someone else's credits, and a cross-site page can't trigger generation (#71).
-- Proven by: tagged tests
-
-### REQ-71-3 Generation endpoint failures are readable JSON
-
-- Status: active
-- Statement: generation endpoint failures are JSON `{ code, message }` (plus `fieldErrors` for invalid input) with the same codes and HTTP statuses as the form actions (400 `invalid_input`, 401 `provider_auth`, 429 `rate_limited`, 502 `ai_no_image` / `invalid_ai_response`, 502 for unexpected provider failures), never HTML, raw provider JSON or "Internal Error".
-- Why: scripts need stable codes to react to, and the failures must stay as readable as in the forms (#71).
-- Proven by: tagged tests
-
-### REQ-358-1 Generation endpoints take the models from request headers
-
-- Status: active
-- Statement: each generation endpoint takes the text model from `X-OpenAI-Text-Model` and the image model from `X-OpenAI-Image-Model` and uses them for its AI requests; a request without both gets 400 `invalid_input` with a message naming the headers, and no AI request is made.
-- Why: the endpoints ignore cookies, so without the headers no model is sent and OpenAI rejects every request (#358).
-- Proven by: tagged tests
-
 ## Accessibility
-
-### REQ-035 Every view passes an axe scan
-
-- Status: active
-- Statement: every view (landing, create, comic, view, panel, raw, not found, settings) has no axe violations, in both the light and the dark colour scheme: each has a page title, a main landmark, labelled form controls and sufficient colour contrast.
-- Why: screen-reader and keyboard users must be able to use every view; tests select by role and name, so missing labels break both.
-- Proven by: tagged tests
-
-### REQ-037 Every control can be operated with the keyboard alone
-
-- Status: active
-- Statement: every interactive control (links, buttons, form fields, selects) can be reached with Tab, in a sensible order, and operated with the keyboard alone (Enter/Space, typing, arrow keys).
-- Why: keyboard-only users must be able to use every view; axe doesn't check operability. The E2E suite itself drives the UI by keyboard, so it doubles as this check.
-- Proven by: tagged tests
-
-### REQ-038 The focused control has a visible focus indicator
-
-- Status: active
-- Statement: when a control receives focus by keyboard, it shows a visible indicator (non-zero outline or box-shadow, distinct from its unfocused state). The indicator uses the accent colour in both colour schemes, and the accent has at least 3:1 contrast against the background of the active scheme.
-- Why: keyboard users must see where they are (WCAG 2.4.7); axe doesn't check it.
-- Proven by: tagged tests
-
-### REQ-040 No view scrolls horizontally at 320 px
-
-- Status: active
-- Statement: at a viewport 320 CSS px wide, no view (landing, create, comic, view, panel, raw, not found, settings) scrolls horizontally: the document is no wider than the viewport, and long content such as the raw JSON wraps or scrolls inside its own box. On the comic page only the panel strip scrolls sideways, inside its card.
-- Why: WCAG 1.4.10 (Reflow); users on narrow screens or at high zoom must not have to scroll in two directions.
-- Proven by: tagged tests
 
 ## Appearance
 
@@ -102,11 +39,4 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the landing, comic and panel views, audited by Lighthouse (desktop preset) on the production build, meet LCP ≤ 2.5 s, CLS ≤ 0.1 and TBT ≤ 200 ms (median of 3 runs). A view that exceeds a budget fails the check, and the failure names the view and the metric.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
-- Proven by: tagged tests
-
-### REQ-343-1 The JSON endpoint trims a custom style before checking it
-
-- Status: active
-- Statement: `POST /api/generate/comic` with `style: 'custom'` trims `customStyle` before the 10 to 500 character check, answers a description that is too short after trimming with 400 `invalid_input` and makes no AI request, and returns the trimmed description on the created comic.
-- Why: REQ-97-2 says the length is checked after trimming, which must hold for every entry point, not only the form (#343).
 - Proven by: tagged tests

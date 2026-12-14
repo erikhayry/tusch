@@ -20,8 +20,8 @@ from it).
 
 ## Automated baseline
 
-`src/tests/e2e/a11y.e2e.ts` runs axe on every view in `src/tests/e2e/views.ts`
-(REQ-035). Run it with `pnpm exec playwright test a11y`. A failure there is
+The REQ-035 scenario in `src/tests/e2e/everyView.feature` runs axe on every view
+in `src/tests/e2e/views.ts`. Run it with `pnpm run test:one "@REQ-035( |$)"`. A failure there is
 always **critical**. axe catches maybe a third of real problems, so the
 checklist below is the main work.
 
