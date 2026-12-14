@@ -72,6 +72,8 @@ export type Ctx = {
 	/** The files of each image a panel had, and of the cover (steps/files.ts). */
 	imageFiles?: string[][];
 	coverFiles?: string[];
+	/** Whether the models dialog opened after a key was saved (settings/test/steps/key.ts). */
+	dialogOpened?: boolean;
 	/** How many comics were stored before a step started one (steps/creating.ts). */
 	comicsBefore?: number;
 	/** For each generation after a comic's instructions got a failing marker: did its error show? */

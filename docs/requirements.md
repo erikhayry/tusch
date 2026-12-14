@@ -18,71 +18,15 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-018 Generated panel images produce character crops
-
-- Status: active
-- Statement: generating a panel image also stores head and full-body crops for each known character in it, and the head crop is shown next to that character's dialogue. Crops are cut from the portrait variant if the panel image has one, otherwise from the landscape one (also for REQ-014 previews and crop fixes).
-- Why: character references for later images.
-- Proven by: tagged tests
-
 ## Persistence and navigation
 
 ## Settings and API key
-
-### REQ-028 Users bring their own validated OpenAI key
-
-- Status: active
-- Statement: on `/settings` or in the start page's welcome section (REQ-234-1), the user enters an OpenAI API key; it is stored (HTTP-only cookie) only after the provider accepts it. A rejected key shows an error and keeps any previous key.
-- Why: no shared key; an invalid key must never become active.
-- Proven by: tagged tests
-
-### REQ-029 The API key is never exposed to the browser
-
-- Status: active
-- Statement: the key never appears in page HTML, page data or `document.cookie`.
-- Why: security.
-- Proven by: tagged tests
 
 ### REQ-030 Users choose the text and image models
 
 - Status: active
 - Statement: `/settings` lists available models; the saved text and image models are stored in cookies, survive reload and are shown as the current selection.
 - Why: users pick models their key can use.
-- Proven by: tagged tests
-
-### REQ-031 Settings work before a key is stored
-
-- Status: active
-- Statement: `/settings` renders (with empty model lists) when no key is stored, so the user can enter one.
-- Why: otherwise a new user can't get started.
-- Proven by: tagged tests
-
-### REQ-234-3 A key can be saved from the welcome section
-
-- Status: active
-- Statement: saving an accepted key in the welcome section replaces the form with "Key saved. You can now create a comic." and a "Create new comic" link; a rejected key shows the invalid-key message and keeps the form. If no models are saved yet, the models dialog opens; when it is closed, focus is on the status (#480).
-- Why: the user can go straight from the first visit to creating a comic (#234).
-- Proven by: tagged tests
-
-### REQ-234-4 Settings shows whether a key is saved
-
-- Status: active
-- Statement: the "OpenAI API key" card heading on `/settings` has a text badge, "Key saved" when a key is stored and "No key yet" otherwise (same text at every width). When a key is stored, `/settings` also shows "A key is saved. Enter a new one to replace it." above the key field as helper text; without a key it doesn't. The key itself is never shown.
-- Why: users can't otherwise tell whether a key is already stored (#234).
-- Proven by: tagged tests
-
-### REQ-234-5 Settings uses plain labels
-
-- Status: active
-- Statement: on `/settings` the key card is headed "OpenAI API key" and its field is labelled "OpenAI API key", as on the start page (placeholder "sk-…") with a hint on where the key is stored and where to get one, the key button is "Save key", the "AI models" card has "Text model" and "Image model" selects, each with a helper, and a "Save models" button, when no key is stored the card shows "Add your API key above to choose models.", and the instructions card's button is "Save instructions". The copy is in both locales.
-- Why: "BYOK", "Add" and "Config" don't say what they mean (#234).
-- Proven by: tagged tests
-
-### REQ-034 Settings is reachable from the start page
-
-- Status: active
-- Statement: the start page links to Settings; the Settings page is titled "Settings" and links back to the start page.
-- Why: users must find where to add their key without typing `/settings`.
 - Proven by: tagged tests
 
 ### REQ-050 Global instructions can be saved in the browser
@@ -265,48 +209,6 @@ area at a time. Owned by the tech lead.
 - Why: users see how much of the limit they have used before saving (#300).
 - Proven by: tagged tests
 
-### REQ-323-1 The panel page has a breadcrumb
-
-- Status: active
-- Statement: from 48em the panel page has a `nav` named "Breadcrumb" with "Comics" (link to `/`), the comic title or "Untitled comic" (link to `/comic/<id>`) and "Panel <number>" as the last item, which is not a link and has `aria-current="page"`. It replaces the "Back to Comic" text link; below 48em the narrow top bar has a back-arrow link named "Back to Comic" to the comic page and the "Read" link keeps the name "Read comic".
-- Why: users see where the panel sits and can go up a level in one step (#323).
-- Proven by: tagged tests
-
-### REQ-323-2 Add-panel buttons are "+" buttons in the panel list
-
-- Status: active
-- Statement: the add-panel buttons show only a plus icon (hidden from assistive tech) and are named "Add panel before panel 1" or "Add panel after panel <number>", which a Tooltip shows on hover and focus (shadcn-svelte, #455); there is one before the first panel and one after each panel, all inside the panel list, and none elsewhere on the page. The comic page has no add-panel button, except the one of REQ-374-1 when the comic has no panels.
-- Why: the list stays compact while every insertion point stays reachable and named (#323).
-- Proven by: tagged tests
-
-### REQ-323-3 The panel page is four headed cards
-
-- Status: active
-- Statement: the panel page groups its content under the headings Scene (description, Time of day, Season and Year), Generate image, Captions and Dialogue, in that order. On a "Portrait and landscape" comic both images show side by side from 48em and stacked below, each with its caption and Remove button, and no Portrait/Landscape switch.
-- Why: the unstructured stack was hard to scan (#323).
-- Proven by: tagged tests
-
-### REQ-323-4 Character references are toggle buttons
-
-- Status: active
-- Statement: each character's references on the image form are 44 by 44 px toggle buttons (`aria-pressed`) named "<character> from panel <number>" in a row that scrolls sideways. Pressing one presses it and releases that character's other one, pressing it again releases it; the group header shows "<n> selected" for the characters with a reference. Generating sends only the pressed references (REQ-100-2).
-- Why: thumbnails are quicker to compare than radio rows, and the choice stays one reference or none per character (#323).
-- Proven by: tagged tests
-
-### REQ-323-5 A panel can be deleted from its page
-
-- Status: active
-- Statement: the panel page has a "Delete Panel <number>" button below the cards that deletes the panel without confirming (as REQ-013), with the cleanup of REQ-047, and then opens the previous panel, the new first panel if it was the first, or the comic page if no panel is left.
-- Why: users can remove a panel where they are editing it (#323).
-- Proven by: tagged tests
-
-### REQ-323-6 Controls on the panel page are at least 24 px tall
-
-- Status: active
-- Statement: on the panel page every visible button and link is at least 24 CSS px tall at 1280 px and 320 px (WCAG 2.2 target size, AA), and dialogue avatars are 28 CSS px (24 below 48em).
-- Why: touch targets are easy to hit, and the dialogue stays dense (#323). The buttons are shadcn-svelte's own sizes (32–40 px), which replaced the 44 px minimum (#451).
-- Proven by: tagged tests
-
 ### REQ-93-1 The app has a web app manifest and icons
 
 - Status: active
@@ -333,27 +235,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: a new service worker takes over on the next load without a prompt and deletes the caches of older versions, so only the current version's cache exists.
 - Why: a deploy must not leave stale files or unbounded storage behind (#93).
-- Proven by: tagged tests
-
-### REQ-330-1 The wide container is 1900 px and shares its edges with the header
-
-- Status: active
-- Statement: on landing, comic, panel, create and raw, the header bar, loader, error bar and `<main>` are capped at 1900 px (118.75rem), centred, and share the same left and right edges. At 1280 px `<main>` fills the window (no 1120 px cap).
-- Why: wide screens showed wide empty margins beside a 1120 px column (#330).
-- Proven by: tagged tests
-
-### REQ-330-2 The viewer and settings keep their own width caps
-
-- Status: active
-- Statement: at any window width, the viewer (`/comic/[id]/view`) `<main>` and its reader bar stay 70rem wide, and the `/settings` form stays 45rem wide.
-- Why: viewer panels fill the width (REQ-283-4) and would become huge; a settings form is not meant to stretch (#330).
-- Proven by: tagged tests
-
-### REQ-330-3 On wide screens only the main column grows
-
-- Status: active
-- Statement: on the comic page the overview side column stays 22rem wide and the main column takes the rest; on the panel page the panel image column stays 20rem wide.
-- Why: widening the container must not stretch the narrow side and image columns (#330).
 - Proven by: tagged tests
 
 ### REQ-316-1 A script makes one swatch image per preset style through the JSON API

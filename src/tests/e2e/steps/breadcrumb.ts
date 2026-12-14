@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { localizeHref } from '#lib/paraglide/runtime.js';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { comicFrom, Then, When } from '../bdd';
+import { comicFrom, Then, When, type Ctx } from '../bdd';
 import { gotoHydrated } from '../gotoHydrated';
 import { activate } from '../keyboard';
 
@@ -59,18 +59,19 @@ When(
 	},
 );
 
-const VIEWS: Record<string, (comicId: string) => string> = {
+// Only "its viewer" needs a comic; the other pages open without one.
+const VIEWS: Record<string, (ctx: Ctx) => string> = {
 	'my library': () => '/',
 	'the create page': () => '/comic/create',
 	Settings: () => '/settings',
-	'its viewer': (comicId) => `/comic/${comicId}/view`,
+	'its viewer': (ctx) => `/comic/${comicFrom(ctx).id}/view`,
 	"a comic that doesn't exist": () => '/comic/no-such-comic',
 };
 
 When(
 	/^I go to (my library|the create page|Settings|its viewer|a comic that doesn't exist)$/,
 	async ({ page, ctx }, view: string) => {
-		await page.goto(VIEWS[view]?.(comicFrom(ctx).id) ?? '/');
+		await page.goto(VIEWS[view]?.(ctx) ?? '/');
 	},
 );
 

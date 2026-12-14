@@ -27,23 +27,6 @@ async function generateOnCreatedComic(page: Page, format: ImageFormat, instructi
 }
 
 test(
-	'a landscape-only comic cuts character crops from the landscape image',
-	{ tag: ['@REQ-018'] },
-	async ({ page }) => {
-		const { comicId, panelId } = await generateOnCreatedComic(page, 'landscape');
-
-		await expect(panelImages(page)).toHaveCount(1);
-		await expect
-			.poll(async () => imagesFromPanel(await storedComic(page, comicId), panelId).length)
-			.toBeGreaterThan(0);
-		// The crops were measured on the landscape image: the head shown next to the dialogue is a real image.
-		const heads = page.getByRole('list', { name: m.dialogues() }).getByRole('img');
-		await expect(heads.first()).toBeVisible();
-		await expect.poll(() => orientationsOf(heads).then((o) => o.length)).toBeGreaterThan(0);
-	},
-);
-
-test(
 	'restoring brings back both variants of the previous image',
 	{ tag: ['@REQ-048'] },
 	async ({ page }) => {

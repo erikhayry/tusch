@@ -239,7 +239,7 @@ test.describe('generation API', () => {
 		for (const { marker, status, code, endpoint, body } of PROVIDER_FAILURES) {
 			test(
 				`${marker} returns JSON ${status} from /api/generate/${endpoint}`,
-				{ tag: ['@REQ-71-2', '@REQ-71-3', '@REQ-029'] },
+				{ tag: ['@REQ-71-2', '@REQ-71-3'] },
 				async ({ request }) => {
 					const comic = await generateComic(request);
 					const response = await post(request, endpoint, body(comic, marker));
