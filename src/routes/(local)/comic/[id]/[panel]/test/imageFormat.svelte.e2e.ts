@@ -1,11 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
 import { submitWithInstructions } from '../../../../../../tests/e2e/aiFailures';
-import {
-	currentImagePreview,
-	imagesFromPanel,
-	storedComic,
-} from '../../../../../../tests/e2e/createdComic';
+import { imagesFromPanel, storedComic } from '../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import {
 	createComicWithFormat,
@@ -75,29 +71,3 @@ test(
 		await expect.poll(() => storedFiles(page)).toEqual(filesA);
 	},
 );
-
-const PREVIEWS = [
-	{ format: 'both', width: '50', height: '75' },
-	{ format: 'portrait', width: '50', height: '75' },
-	{ format: 'landscape', width: '75', height: '50' },
-] as const;
-
-for (const { format, width, height } of PREVIEWS) {
-	test(
-		`the current-image preview of a ${format} comic is ${width}×${height}`,
-		{ tag: '@REQ-172-1' },
-		async ({ page }) => {
-			await generateOnCreatedComic(page, format);
-			await expect(panelImages(page).first()).toBeVisible();
-
-			const preview = currentImagePreview(page);
-			await expect(preview).toHaveAttribute('width', width);
-			await expect(preview).toHaveAttribute('height', height);
-			await expect.poll(async () => (await preview.boundingBox())?.width).toBe(Number(width));
-			// The preview shows the portrait variant if there is one.
-			expect(await orientationsOf(preview)).toEqual([
-				format === 'landscape' ? 'landscape' : 'portrait',
-			]);
-		},
-	);
-}

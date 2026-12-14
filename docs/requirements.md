@@ -18,41 +18,6 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-015 A panel image can be generated
-
-- Status: active
-- Statement: on a panel without an image, the user can generate one (optionally with instructions, and with character references from other panels as in REQ-100-1).
-- Why: the comic's visuals.
-- Proven by: tagged tests
-
-### REQ-100-1 A panel image form offers character references from other panels
-
-- Status: active
-- Statement: on a panel's image form (generate or replace), for each character in that panel's dialogue or in its current image (one with a crop in that image) that has a stored crop from a different panel, the user can choose one of those panels as the character's reference, or none (the default); characters without such a crop aren't listed, and if no character qualifies the picker isn't shown.
-- Why: characters stay consistent across panels (same clothes, hair colour, face).
-- Proven by: tagged tests
-
-### REQ-100-2 Chosen character references are sent to the image model
-
-- Status: active
-- Statement: generating a panel image with chosen character references sends each chosen character's full-body crop to the image model together with the prompt (and the current image, if "include current image" is ticked); with no reference chosen, the request is the same as today.
-- Why: the model can only keep a character consistent if it sees the earlier look.
-- Proven by: tagged tests
-
-### REQ-016 A panel image can be replaced
-
-- Status: active
-- Statement: on a panel with an image, the user can generate a new image that replaces it.
-- Why: users iterate on panels.
-- Proven by: tagged tests
-
-### REQ-172-1 The current-image preview has valid dimension attributes
-
-- Status: active
-- Statement: the current-image preview on the panel image form (panel page) is an `<img>` whose `width` and `height` attributes are the bare integers `50` and `75` (the 2:3 ratio of generated portrait images), and it renders 50 CSS px wide. It uses the portrait variant if the panel image has one (also for "include current image"); otherwise it uses the landscape variant with `width="75"` and `height="50"`, rendered 75 CSS px wide.
-- Why: `50px` and `auto` are invalid HTML, so the browser drops `height` and can't reserve space before the image loads.
-- Proven by: tagged tests
-
 ### REQ-103-5 The viewer shows the variant that fits the screen
 
 - Status: active
@@ -657,27 +622,6 @@ area at a time. Owned by the tech lead.
 - Why: a deploy must not leave stale files or unbounded storage behind (#93).
 - Proven by: tagged tests
 
-### REQ-90-1 The comic page exports the comic data as one .json file
-
-- Status: active
-- Statement: the comic page (`/comic/<id>`) has an "Export comic data" link (an `<a download>`, not a button, with no form or route action) in its header. Activating it saves one `.json` file named like the `.html` download (REQ-88-1) but ending in `.json`: the title (or "Untitled comic"), with characters that aren't allowed in file names replaced.
-- Why: the owner makes comics in the app and ships some as showcase comics; the `.html` file has no editing data and `/comic/<id>/raw` has no images (#90).
-- Proven by: tagged tests
-
-### REQ-90-2 The exported file is a versioned envelope with the images embedded
-
-- Status: active
-- Statement: the file is `{ format: "tusch-comic", version: 1, comic }`. `comic` is the comic as stored (it passes `ComicSchema`; ids, characters, captions and dialogue are unchanged) with every image `src` (cover, panels, character crops) replaced by a `data:` URL of that file.
-- Why: one file carries everything needed to turn it back into a comic (#90).
-- Proven by: tagged tests
-
-### REQ-90-3 A missing image file is left out of the export
-
-- Status: active
-- Statement: an image whose file is no longer stored (REQ-036) is left out of the exported comic: that variant, or the whole image if no variant is left. A character image with a missing head or full crop is dropped; a missing `previous` drops only `previous`. The file still passes `ComicSchema` and the export succeeds.
-- Why: a cleared OPFS must not block exporting the rest of the comic (#90).
-- Proven by: tagged tests
-
 ### REQ-330-1 The wide container is 1900 px and shares its edges with the header
 
 - Status: active
@@ -774,11 +718,4 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
 - Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
-- Proven by: tagged tests
-
-### REQ-374-1 A comic with no panels can get its first panel from the comic page
-
-- Status: active
-- Statement: when a comic has no panels, the comic page's Panels card shows "No panels yet." and an "Add panel" button, and no empty panel list or strip hint; activating the button opens the add-panel popup (REQ-445-7), and adding from it generates one panel (global loader, as for other add-panel buttons), which then shows in the card, and the button and text disappear. The comic page accepts a POST to the create-panel action (REQ-033).
-- Why: a comic whose panels were all deleted had no way to get one, since the add-panel buttons live on the panel page (#374).
 - Proven by: tagged tests

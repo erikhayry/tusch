@@ -399,7 +399,7 @@ test.describe('character references', () => {
 
 	test(
 		'a toggle presses and releases its character’s other choice, pressing it again clears it, and the header counts characters',
-		{ tag: ['@REQ-323-4', '@REQ-100-2'] },
+		{ tag: ['@REQ-323-4'] },
 		async ({ page }) => {
 			const { character } = await openThirdPanel(page);
 			if (!character) {
@@ -435,7 +435,7 @@ test.describe('character references', () => {
 
 	test(
 		'the toggles are 44 by 44 px in a row that scrolls sideways, and generating sends only the pressed one',
-		{ tag: ['@REQ-323-4', '@REQ-100-2'] },
+		{ tag: ['@REQ-323-4'] },
 		async ({ page }) => {
 			const { comicId, a, character } = await openThirdPanel(page);
 			if (!character) {

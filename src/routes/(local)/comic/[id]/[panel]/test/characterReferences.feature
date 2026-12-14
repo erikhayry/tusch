@@ -28,3 +28,30 @@ Feature: Character references on the panel image form
     And I generated an image for panel 1
     When I open panel 2
     Then a character who doesn't speak in panel 2 is not offered as a reference
+
+  @REQ-100-1
+  Scenario: The panel image form offers character references from other panels
+    Given I made a comic from the article "https://example.com/article"
+    When I open panel 2
+    Then its image form offers no character references
+    Given I generated an image for panel 1
+    When I open panel 2
+    Then a character who speaks in panel 2 is offered as "<name> from panel 1", released, with its head crop as thumbnail
+    When I open panel 1
+    Then its image form offers no character references
+    When I delete panel 1 on the comic's page
+    And I open the panel that was panel 2
+    Then its image form offers no character references
+
+  @REQ-100-2
+  Scenario Outline: Chosen character references are sent to the image model
+    Given I made a comic from the article "https://example.com/article"
+    And I generated an image for panel 1
+    When I <action>
+    Then <sent>
+
+    Examples:
+      | action                                                                                               | sent                                                                                    |
+      | add panel 2's image with a shared speaker's reference from panel 1 chosen                            | the AI gets that character's full-body crop and no other crop, and the image is saved   |
+      | add panel 2's image with no reference chosen                                                         | the AI gets no character crop, and the image is saved                                   |
+      | replace panel 2's image, including the current image, with a shared speaker's reference from panel 1 | the AI gets the current image and that character's full-body crop, and the image is new |
