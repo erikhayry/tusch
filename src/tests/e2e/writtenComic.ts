@@ -4,7 +4,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { CreatePage } from '../../routes/(local)/comic/create/test/utils/createPage';
 import { imageFormatSelect, IMAGE_FORMATS } from './imageFormat';
 import { openAddPanel, addPanelDialog } from './addPanel';
-import { storedComic } from './createdComic';
+import { budgetSetupStep, storedComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, chooseRadio, typeInto } from './keyboard';
 
@@ -82,6 +82,7 @@ export const addPanelSubmit = (page: Page) =>
  * panels, else after its last panel, as a user does. Returns once the panel is saved.
  */
 export async function addWrittenPanel(page: Page, comicId: string, scene: string) {
+	budgetSetupStep();
 	const before = (await storedComic(page, comicId)).panels;
 	const last = before.at(-1);
 	if (last) {
@@ -143,6 +144,7 @@ export async function writeComicWithPanels(
 	page: Page,
 	{ character, scenes }: { character?: { name: string; look: string }; scenes: string[] },
 ) {
+	budgetSetupStep();
 	const id = await writeComic(page, 'The Lost Map');
 	if (character) {
 		await addCharacter(page, character.name, character.look);

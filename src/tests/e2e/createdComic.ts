@@ -1,6 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
 import { ComicSchema, type Comic, type ImageFormat } from '#lib/types/index.ts';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from './gotoHydrated';
 import { activate, chooseOption, typeInto } from './keyboard';
 import { confirmDeletion } from './confirm';
@@ -9,6 +9,28 @@ import { CreatePage } from '../../routes/(local)/comic/create/test/utils/createP
 export type CharacterImage = Comic['characters'][number]['images'][number];
 
 export const ARTICLE_URL = 'https://example.com/article';
+
+/** What one step of setting up a comic through the UI may take on a loaded runner (#534). */
+const SETUP_STEP_TIMEOUT = 10_000;
+
+/**
+ * Give the running test the time a setup step takes, on top of its own budget. A test that
+ * makes its comic through the UI pays for those clicks, so its own checks keep the usual
+ * 10 s: under load (4 workers on 4 CPUs) making the comic alone used it up (#534, #421).
+ * Outside a test, e.g. in a worker fixture, there is no budget to extend.
+ */
+export function budgetSetupStep() {
+	let info;
+	try {
+		info = test.info();
+	} catch {
+		return;
+	}
+	// 0 means no timeout (e.g. --debug); adding to it would set one.
+	if (info.timeout > 0) {
+		info.setTimeout(info.timeout + SETUP_STEP_TIMEOUT);
+	}
+}
 
 /** What the create form asks for; left out, the form's defaults apply. `style` is the style card's name. */
 type ComicOptions = { url?: string; panels?: number; imageFormat?: ImageFormat; style?: string };
@@ -26,6 +48,7 @@ export async function createComic(
 	url = ARTICLE_URL,
 	{ panels, imageFormat, style }: Pick<ComicOptions, 'panels' | 'imageFormat' | 'style'> = {},
 ): Promise<string> {
+	budgetSetupStep();
 	await gotoHydrated(page, '/comic/create');
 	await typeInto(page, page.getByRole('textbox', { name: /url/i }), url);
 	if (panels !== undefined) {
@@ -77,6 +100,7 @@ export function imagesFromPanel(comic: Comic, panelId: string): CharacterImage[]
 }
 
 export async function deletePanel(page: Page, comicId: string, number: number) {
+	budgetSetupStep();
 	await gotoHydrated(page, `/comic/${comicId}`);
 	const panels = page.locator('ul[aria-labelledby="panels"] > li');
 	const before = await panels.count();
@@ -99,6 +123,7 @@ export async function expectValidPreviewSize(preview: Locator) {
 
 /** Generate the panel's image through the UI; the mock returns crops for the comic's characters. */
 export async function generatePanelImage(page: Page, comicId: string, panelId: string) {
+	budgetSetupStep();
 	await gotoHydrated(page, `/comic/${comicId}/${panelId}`);
 	await activate(page, page.getByRole('button', { name: m.addImage() }));
 	// `.first()`: a "Portrait and landscape" comic shows two images with the same alt text.
