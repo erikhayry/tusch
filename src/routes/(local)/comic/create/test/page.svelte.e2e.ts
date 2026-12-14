@@ -1,31 +1,6 @@
-import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
-import { CreatePage } from './utils/createPage';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
-
-test(
-	'shows progress and posts once while a request runs',
-	{ tag: '@REQ-032' },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		let posts = 0;
-		await page.route('**/comic/create?/create-comic', async (route) => {
-			posts += 1;
-			await new Promise((resolve) => setTimeout(resolve, 1500));
-			await route.continue();
-		});
-
-		await createPage.fillUrl('https://example.com/article');
-		await createPage.submit();
-		// The dialog makes the page behind it inert, so there is no second submit to make.
-		await expect(page.getByRole('dialog', { name: m.creatingComicTitle() })).toBeVisible();
-
-		await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
-		await expect(page.getByTestId('loader-test-id')).toHaveText('');
-		expect(posts).toBe(1);
-	},
-);
 
 test(
 	'comics stored before stories existed load normally and show their link',

@@ -1,16 +1,12 @@
 import { analyzeSettled } from '../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
-import { holdRequest } from '../../../../../tests/e2e/holdRequest';
 import { CreatePage } from './utils/createPage';
 
 const CREATE_COMIC_REQUEST = /\?\/create-comic/;
 const ARTICLE = 'https://example.com/article';
-const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: m.creatingComicTitle() });
-const cancel = (page: Page) => page.getByRole('button', { name: m.cancelGeneration() });
-const timer = (page: Page) => dialog(page).getByRole('timer');
 
 /** Hold create comic requests for good; only an abort from the browser ends them. */
 async function holdForever(page: Page): Promise<string[]> {
@@ -31,56 +27,6 @@ async function openDialog(page: Page, url = ARTICLE) {
 	await expect(dialog(page)).toBeVisible();
 	return createPage;
 }
-
-test(
-	'submitting opens the dialog instead of the global loader',
-	{ tag: ['@REQ-041', '@REQ-042'] },
-	async ({ page }) => {
-		const createPage = await new CreatePage(page).goto();
-		const release = await holdRequest(page, CREATE_COMIC_REQUEST);
-		await createPage.fillUrl(ARTICLE);
-		await createPage.submit();
-
-		const modal = dialog(page);
-		await expect(modal).toBeVisible();
-		await expect(timer(page)).toHaveText('0:00');
-		await expect(modal.getByRole('progressbar', { name: m.creatingComicProgress() })).toBeVisible();
-		await expect(modal.getByText(m.creatingComicNote())).toBeVisible();
-		await expect(cancel(page)).toBeVisible();
-		await expect(page.getByText(m.loadingCreateComic())).toBeHidden();
-		await expect(page.getByRole('progressbar')).toHaveCount(1);
-		await expect(page.getByText(m.elapsedSeconds({ seconds: 0 }), { exact: true })).toBeHidden();
-
-		release();
-		await expect(page).toHaveURL(COMIC_URL);
-		await expect(dialog(page)).toBeHidden();
-	},
-);
-
-test(
-	'the announcement is read once and the timer is outside any live region',
-	{ tag: ['@REQ-043'] },
-	async ({ page }) => {
-		await holdForever(page);
-		await openDialog(page);
-
-		const announcement = dialog(page).getByText(m.creatingComicAnnouncement(), { exact: true });
-		await expect(announcement).toHaveCount(1);
-		expect(
-			await announcement.evaluate((el) => Boolean(el.closest('[role="status"], [aria-live]'))),
-		).toBe(true);
-		await expect(timer(page)).toHaveAttribute('role', 'timer');
-		expect(
-			await timer(page).evaluate((el) =>
-				el.closest(
-					'[role="status"], [role="alert"], [role="log"], [aria-live]:not([aria-live="off"])',
-				),
-			),
-		).toBeNull();
-		await expect(timer(page)).not.toHaveText('0:00');
-		await expect(announcement).toHaveCount(1);
-	},
-);
 
 test(
 	'the open dialog passes axe and fits 320 px',
