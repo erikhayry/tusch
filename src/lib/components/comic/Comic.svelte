@@ -27,6 +27,7 @@
 	import ImageFormatForm from '../forms/imageFormatForm/ImageFormatForm.svelte';
 	import RemoveCoverVariantForm from '../forms/removeCoverVariantForm/RemoveCoverVariantForm.svelte';
 	import RestoreCoverForm from '../forms/restoreCoverForm/RestoreCoverForm.svelte';
+	import UploadCoverForm from '../forms/uploadCoverForm/UploadCoverForm.svelte';
 	import Image from '../image/Image.svelte';
 	import { AspectRatio } from '#lib/components/ui/aspect-ratio/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
@@ -63,6 +64,8 @@
 	}
 	let generateButton = $state<HTMLButtonElement>();
 	let addCoverButton = $state<HTMLButtonElement>();
+	/** Set after the user uploads a cover; the status line says so until another change. */
+	let coverUploaded = $state(false);
 	/** The variant the format asks for that the cover lacks (REQ-280-1). */
 	const missingVariant = $derived(
 		comic.cover ? missingVariantFor(comic.cover, imageFormat) : undefined,
@@ -142,6 +145,7 @@
 									onSuccess={() => focusAfterUpdate(() => addCoverButton)}
 								/>
 							{/if}
+							<UploadCoverForm comicId={comic.id} onSuccess={() => (coverUploaded = true)} />
 							{#if comic.previousCover}
 								<RestoreCoverForm
 									comicId={comic.id}
@@ -155,7 +159,12 @@
 							label={m.addCover()}
 							bind:submitButton={addCoverButton}
 						/>
+						<Separator />
+						<UploadCoverForm comicId={comic.id} onSuccess={() => (coverUploaded = true)} />
 					{/if}
+					<p role="status" class="m-0 text-sm text-muted-foreground">
+						{coverUploaded ? m.imageUploaded() : ''}
+					</p>
 				</Section>
 			</Card.Content>
 		</Card.Root>

@@ -26,6 +26,7 @@ const CommandFailureCodeSchema = z.enum([
 	'panel-not-found',
 	'character-not-found',
 	'image-not-found',
+	'invalid-image',
 	'invalid-index',
 	'storage-failed',
 ]);
