@@ -35,10 +35,11 @@
 	<Field.Field data-invalid={error ? true : undefined}>
 		<Field.Label for="{id}-code">{m.colourCode()}</Field.Label>
 		<div class="flex items-center gap-2">
+			<!-- Named by its box, not "Colour code": the picker is a textbox to assistive tech too. -->
 			<input
 				type="color"
 				class="h-9 w-12 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-1"
-				aria-label={m.colourCode()}
+				aria-label={label}
 				value={pickerValue(code)}
 				oninput={(event) => {
 					code = event.currentTarget.value.toUpperCase();

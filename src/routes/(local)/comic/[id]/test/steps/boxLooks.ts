@@ -81,7 +81,7 @@ async function giveOwnColour(page: Page, comicId: string, which: Box, code: stri
 	// Fail here, clearly, when the setting is missing, instead of tabbing through the page.
 	await expect(ownColourCheckbox(page, which)).toBeVisible();
 	if (!(await ownColourCheckbox(page, which).isChecked())) {
-		await activate(page, ownColourCheckbox(page, which));
+		await activate(page, ownColourCheckbox(page, which), 'Space');
 	}
 	await expect(page.getByText(m.ownColourHint(), { exact: true }).first()).toBeVisible();
 	await typeInto(page, colourCodeField(page), code);
@@ -119,7 +119,7 @@ When(
 		const comic = comicFrom(ctx);
 		await gotoHydrated(page, `/comic/${comic.id}`);
 		await expect(ownColourCheckbox(page, which)).toBeChecked();
-		await activate(page, ownColourCheckbox(page, which));
+		await activate(page, ownColourCheckbox(page, which), 'Space');
 		await saveLooks(page);
 		await expect
 			.poll(async () => JSON.stringify(await storedComic(page, comic.id)))
