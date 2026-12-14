@@ -102,3 +102,18 @@ Feature: The cover, panels and characters on the comic page
     And the panel image's file is gone
     And their images and files from panel 2 are kept
     And after a reload the images from panel 1 are still gone
+
+  @REQ-280-1
+  Scenario Outline: The comic page shows, creates and removes cover variants
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its landscape cover
+    When I open its comic page and <action>
+    Then <result>
+
+    Examples:
+      | action                                                              | result                                                                                          |
+      | look at its cover                                                   | the portrait cover shows with its "Portrait" caption, and only "Create landscape cover" is offered |
+      | create the landscape cover                                          | both covers show with their captions, the portrait one is the same file as before, and no create button is left |
+      | create the landscape cover and remove the portrait cover            | only the landscape cover is left, the portrait file is deleted, and "Delete Cover" applies      |
+      | create the landscape cover after the portrait cover's file is gone  | no landscape cover is made, and the page shows no error                                         |
+      | open it again after the portrait cover's file is gone               | the comic page opens without an error                                                           |
