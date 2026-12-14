@@ -12,7 +12,7 @@
 	import { DB_ITEM_TYPE } from '#lib/utils/db/dbTypes.ts';
 	import type { ComicCardProps } from './comicCardTypes.ts';
 
-	let { comic, eager }: ComicCardProps = $props();
+	let { comic, eager, listId }: ComicCardProps = $props();
 
 	const cover = $derived(primaryVariant(comic.cover));
 </script>
@@ -61,6 +61,7 @@
 				type: DB_ITEM_TYPE.enum.comics,
 			}}
 			label={m.deleteComic({ title: comic.title })}
+			{listId}
 			iconOnly
 		/>
 	</Card.Footer>

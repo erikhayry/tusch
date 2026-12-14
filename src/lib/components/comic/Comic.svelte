@@ -62,6 +62,7 @@
 		};
 	}
 	let generateButton = $state<HTMLButtonElement>();
+	let addCoverButton = $state<HTMLButtonElement>();
 	/** The variant the format asks for that the cover lacks (REQ-280-1). */
 	const missingVariant = $derived(
 		comic.cover ? missingVariantFor(comic.cover, imageFormat) : undefined,
@@ -138,6 +139,7 @@
 										comicId: comic.id,
 										type: DB_ITEM_TYPE.enum.coverImage,
 									}}
+									onSuccess={() => focusAfterUpdate(() => addCoverButton)}
 								/>
 							{/if}
 							{#if comic.previousCover}
@@ -148,7 +150,11 @@
 							{/if}
 						</div>
 					{:else}
-						<CreateCoverImageForm values={coverValues(imageFormat)} label={m.addCover()} />
+						<CreateCoverImageForm
+							values={coverValues(imageFormat)}
+							label={m.addCover()}
+							bind:submitButton={addCoverButton}
+						/>
 					{/if}
 				</Section>
 			</Card.Content>
@@ -202,7 +208,7 @@
 		<Card.Root class="min-w-0">
 			<Card.Content>
 				<Section>
-					<Heading id="panels" class="mt-0">{m.panels()}</Heading>
+					<Heading id="panels" tabindex={-1} class="mt-0">{m.panels()}</Heading>
 					{#if comic.panels.length === 0}
 						<!-- No strip and no hint: there is nothing to select or scroll to. -->
 						<p class="mb-4 text-sm text-muted-foreground">{m.noPanelsYet()}</p>
@@ -252,6 +258,7 @@
 										{/if}
 										<DeleteItemForm
 											iconOnly
+											listId="panels"
 											label={m.deletePanel({ number: index + 1 })}
 											values={{
 												comicId: comic.id,

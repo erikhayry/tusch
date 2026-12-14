@@ -56,7 +56,7 @@
 
 	<div>
 		<div class="mb-4 flex flex-wrap items-center gap-2">
-			<h1 id={comicsListId} class="m-0">{m.yourComics()}</h1>
+			<h1 id={comicsListId} tabindex="-1" class="m-0">{m.yourComics()}</h1>
 			<Badge variant="secondary">{data.comics.length}</Badge>
 			<ImportComicForm />
 		</div>
@@ -77,7 +77,7 @@
 				<ul class={gridClass} aria-label={m.comicGroupLabel({ title: first?.title ?? '' })}>
 					{#each group.comics as comic (comic.id)}
 						<li class="min-w-0">
-							<ComicCard {comic} eager={eagerCoverIds.has(comic.id)} />
+							<ComicCard {comic} eager={eagerCoverIds.has(comic.id)} listId={comicsListId} />
 						</li>
 					{/each}
 				</ul>
@@ -86,7 +86,7 @@
 		<ul class={gridClass} aria-labelledby={comicsListId}>
 			{#each data.singles as comic (comic.id)}
 				<li class="min-w-0">
-					<ComicCard {comic} eager={eagerCoverIds.has(comic.id)} />
+					<ComicCard {comic} eager={eagerCoverIds.has(comic.id)} listId={comicsListId} />
 				</li>
 			{/each}
 			<li class="min-w-0">

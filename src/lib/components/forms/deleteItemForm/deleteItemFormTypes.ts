@@ -8,6 +8,12 @@ export const DeleteItemFormPropsSchema = z.object({
 	/** Text button in the danger colour (`destructive`), for removing content. */
 	danger: z.boolean().optional(),
 	values: DeleteValuesSchema,
+	/**
+	 * The id of the heading that names the list this item is in. Removing the item takes its
+	 * button away, so focus moves to the same button on the item that took its place, else on
+	 * the one before it, else to that heading (which needs `tabindex="-1"`).
+	 */
+	listId: z.string().optional(),
 	onSuccess: z.function({ input: [], output: z.void() }).optional(),
 });
 

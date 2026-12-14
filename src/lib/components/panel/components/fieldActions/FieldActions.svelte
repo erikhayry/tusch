@@ -9,6 +9,7 @@
 		saveActionLabel,
 		removeActionLabel,
 		visibleText,
+		listId,
 	}: FieldActionsProps = $props();
 	let number = $derived(values.index + 1);
 </script>
@@ -23,6 +24,7 @@
 
 <DeleteItemForm
 	iconOnly
+	{listId}
 	label={removeActionLabel({ number })}
 	values={{
 		comicId: values.comicId,

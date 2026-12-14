@@ -16,6 +16,8 @@ export const FieldActionsPropsSchema = z.object({
 	saveActionLabel: LabelSchema,
 	removeActionLabel: LabelSchema,
 	visibleText: z.string(),
+	/** The id of the list's heading, where focus goes when the last item is removed. */
+	listId: z.string(),
 });
 
 export type FieldActionsProps = z.infer<typeof FieldActionsPropsSchema>;
