@@ -62,6 +62,13 @@ area at a time. Owned by the tech lead.
 
 ## Performance
 
+### REQ-039 Core views meet the web vitals budget
+
+- Status: active
+- Statement: the landing, comic and panel views, audited by Lighthouse (desktop preset) on the production build, meet LCP ≤ 2.5 s, CLS ≤ 0.1 and TBT ≤ 200 ms (median of 3 runs). A view that exceeds a budget fails the check, and the failure names the view and the metric.
+- Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
+- Proven by: tagged tests
+
 ### REQ-316-1 A script makes one swatch image per preset style through the JSON API
 
 - Status: active
