@@ -4,6 +4,7 @@ import type {
 	Character,
 	CharacterImage,
 	Comic,
+	BoxLooks,
 	ComicPage,
 	Dialogue,
 	ImageFormat,
@@ -287,6 +288,11 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 		/** Applies to every panel image made from now on; existing images keep their variants. */
 		setImageFormat(comicId: string, imageFormat: ImageFormat): CommandResult {
 			return updateComic(comicId, (comic) => ok({ ...comic, imageFormat }));
+		},
+
+		/** Picks the look of captions and of speech bubbles, each from any preset style (REQ-498-1). */
+		setBoxLooks(comicId: string, boxLooks: BoxLooks): CommandResult {
+			return updateComic(comicId, (comic) => ok({ ...comic, boxLooks }));
 		},
 
 		/** Stores each page's layout, in page order (REQ-496-1). Pages past the list stay `one`. */

@@ -1,5 +1,5 @@
 import {
-	BOX_LOOKS,
+	ComicBoxLooksSchema,
 	type BoxBorder,
 	type BoxColour,
 	type BoxLook,
@@ -9,7 +9,7 @@ import {
 import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { isPhoneShaped } from '#lib/types/image-variants.ts';
-import { ComicStyleEnum, ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
+import { ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
 import { z } from 'zod';
 import appCss from '../../../app.css?raw';
 import documentCss from './comic-document.css?raw';
@@ -39,7 +39,7 @@ export const ExportedComicSchema = z.object({
 	title: z.string(),
 	lang: z.string(),
 	imageFormat: ImageFormatEnum,
-	style: ComicStyleEnum,
+	looks: ComicBoxLooksSchema,
 	cover: z.optional(EmbeddedImageSchema),
 	panels: z.array(ExportedPanelSchema),
 });
@@ -188,7 +188,7 @@ export function renderComicHtml(comic: ExportedComic): string {
 	const coverPhone = isPhoneShaped(comic.cover, comic.imageFormat) ? ' phone' : '';
 	const coverBox = comic.cover ? ` picture${coverPhone}` : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
-	const looks = BOX_LOOKS[comic.style];
+	const { looks } = comic;
 	const titleStyle = titleBoxStyle(looks.caption.colour);
 	const panels = comic.panels
 		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat, looks))

@@ -1,11 +1,9 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.js';
-	import { BOX_LOOKS } from './boxLooks.ts';
 	import { boxLookClasses } from './boxLookClasses.ts';
 	import type { PanelBoxesProps } from './panelBoxesTypes.ts';
 
-	let { captions, dialogue, overlay, comicStyle }: PanelBoxesProps = $props();
-	const looks = $derived(BOX_LOOKS[comicStyle]);
+	let { captions, dialogue, overlay, looks }: PanelBoxesProps = $props();
 
 	const LIST = 'm-0 flex max-w-full list-none flex-col items-start gap-2 p-0';
 </script>

@@ -4,6 +4,7 @@
 	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { toCoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
 	import { panelCountsLine, styleName } from '#lib/features/comics/client/comic-selectors.ts';
+	import { boxLookStylesOf } from '#lib/components/panelBoxes/boxLooks.ts';
 	import { toCreatePanelValues } from '#lib/features/panels/contracts/createPanel.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
@@ -22,6 +23,7 @@
 	import AddWrittenPanelForm from '../forms/addWrittenPanelForm/AddWrittenPanelForm.svelte';
 	import CreatePanelForm from '../forms/createPanelForm/CreatePanelForm.svelte';
 	import DeleteItemForm from '../forms/deleteItemForm/DeleteItemForm.svelte';
+	import BoxLooksForm from '../forms/boxLooksForm/BoxLooksForm.svelte';
 	import ImageFormatForm from '../forms/imageFormatForm/ImageFormatForm.svelte';
 	import RemoveCoverVariantForm from '../forms/removeCoverVariantForm/RemoveCoverVariantForm.svelte';
 	import RestoreCoverForm from '../forms/restoreCoverForm/RestoreCoverForm.svelte';
@@ -157,6 +159,8 @@
 				<Section class="grid content-start gap-4">
 					<Heading class="m-0">{m.comicSettings()}</Heading>
 					<ImageFormatForm comicId={comic.id} imageFormat={imageFormatOf(comic)} />
+					<Separator />
+					<BoxLooksForm comicId={comic.id} boxLooks={boxLookStylesOf(comic)} />
 					<Separator />
 					<dl class="m-0 [&_dd]:ms-0 [&_dd]:mb-4 [&_dt]:font-semibold">
 						<dt>{m.comicStyle()}</dt>
