@@ -55,6 +55,8 @@ export type Ctx = {
 	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
 	panelId?: string;
 	textsBefore?: { captions: string[]; lines: string[] };
+	/** Uncaught page errors a step recorded (steps/coverVariants.ts). */
+	errors?: Error[];
 	/** The page a step started on (steps/panelList.ts). */
 	url?: string;
 	/** The number of the panel a step opened (steps/panelList.ts). */
