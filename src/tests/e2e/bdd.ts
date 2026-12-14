@@ -79,6 +79,8 @@ export type Ctx = {
 	views?: { name: string; page: Page; requests: { url: string; type: string }[] }[];
 	/** How many comics were stored before a step started one (steps/creating.ts). */
 	comicsBefore?: number;
+	/** How many panel image requests a quick strip scenario made fail (steps/quickStrip.ts). */
+	failedPanelRequests?: number;
 	/** For each generation after a comic's instructions got a failing marker: did its error show? */
 	generationErrors?: boolean[];
 	/** The held requests the browser aborted, and the confirm prompts it showed. */
