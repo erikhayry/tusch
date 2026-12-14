@@ -17,7 +17,7 @@ async function startEditing(page: Page, comicId: string, text: string) {
 	await typeInto(page, titleField(page), text);
 }
 
-async function changeTitle(page: Page, comicId: string, text: string) {
+export async function changeTitle(page: Page, comicId: string, text: string) {
 	await startEditing(page, comicId, text);
 	await activate(page, page.getByRole('button', { name: m.saveTitle() }));
 }

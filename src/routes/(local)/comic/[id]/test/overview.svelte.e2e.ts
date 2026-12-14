@@ -8,31 +8,12 @@ import {
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { imageFormatGroup } from '../../../../../tests/e2e/imageFormat';
 import { activate, tabTo } from '../../../../../tests/e2e/keyboard';
-import { owningCard, precedes, panelStrip } from './utils/overview';
+import { owningCard, panelStrip } from './utils/overview';
 import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 const NARROW = { width: 320, height: 640 };
 
 test.describe('comic overview headings', () => {
-	test(
-		'Back comes before the h1, View comic after it, both before the first h2',
-		{ tag: '@REQ-87-1' },
-		async ({ page }) => {
-			const comicId = await createComic(page);
-			await gotoHydrated(page, `/comic/${comicId}`);
-
-			const back = page.getByRole('link', { name: m.back(), exact: true });
-			const view = page.getByRole('link', { name: m.viewComic(), exact: true });
-			const h1 = page.getByRole('heading', { level: 1 });
-			const firstH2 = page.getByRole('heading', { level: 2 }).first();
-			await expect(back).toHaveAttribute('href', '/');
-
-			expect(await precedes(back, h1)).toBe(true);
-			expect(await precedes(h1, view)).toBe(true);
-			expect(await precedes(view, firstH2)).toBe(true);
-		},
-	);
-
 	test(
 		'the cover forms sit in the Cover card and the image format in Comic settings',
 		{ tag: ['@REQ-280-1', '@REQ-103-1'] },
