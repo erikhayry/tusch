@@ -13,9 +13,9 @@ import { activate } from '../../../../../../../tests/e2e/keyboard';
  * A comic made through the UI with a cover and a generated image on panel 1:
  * what a real user has, not a bundled example.
  */
-export async function createViewableComic(page: Page): Promise<Comic> {
+export async function createViewableComic(page: Page, url = ARTICLE_URL): Promise<Comic> {
 	// Both variants: the download and print tests read the portrait and the landscape image.
-	const id = await createComic(page, ARTICLE_URL, { imageFormat: 'both' });
+	const id = await createComic(page, url, { imageFormat: 'both' });
 	if (!(await storedComic(page, id)).cover) {
 		await activate(page, page.getByRole('button', { name: m.addCover() }));
 		await expect.poll(async () => (await storedComic(page, id)).cover).toBeDefined();
