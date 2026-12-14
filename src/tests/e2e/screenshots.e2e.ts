@@ -61,13 +61,14 @@ async function snapshot(
 	name: ViewName,
 	file: string = name,
 	action: ((page: Page) => Promise<void>) | undefined = VIEW_ACTIONS[name],
+	fullPage = true,
 ) {
 	const page = await openView(name);
 	await settle(page);
 	// After settling: a view's action can hold a request open, which keeps the network busy.
 	await action?.(page);
 	await expect(page).toHaveScreenshot(`${file}.png`, {
-		fullPage: true,
+		fullPage,
 		mask: volatile(page, name),
 	});
 }
@@ -107,11 +108,16 @@ test.describe('screenshots', { tag: '@REQ-479-9' }, () => {
 			await snapshot(openView, 'theme-menu', 'theme-menu-narrow');
 		});
 
-		// The create form's narrow layout keeps "Create comic" in reach (REQ-296-2). Scrolled to
-		// the end first: the sticky bar is then drawn at the end of the form (REQ-485-1).
+		// The create form's narrow layout keeps "Create comic" in reach (REQ-296-2). The screen
+		// scrolled to the end of the form, as a phone shows it: a full-page shot draws the sticky
+		// header or the sticky bar where the scroll leaves it, mid-page (REQ-485-1).
 		test('create-narrow', async ({ openView }) => {
-			await snapshot(openView, 'create', 'create-narrow', (page) =>
-				page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)),
+			await snapshot(
+				openView,
+				'create',
+				'create-narrow',
+				(page) => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)),
+				false,
 			);
 		});
 
