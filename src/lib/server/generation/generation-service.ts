@@ -1,5 +1,6 @@
 import {
 	CreateComicResultSchema,
+	STRIP_PANEL_MAX,
 	type CreateComicResult,
 	type CreateComicValues,
 } from '#lib/features/comics/contracts/createComic.ts';
@@ -26,6 +27,7 @@ import {
 	type FixCharacterCropValues,
 } from '#lib/features/panels/contracts/fixCharacterCrop.ts';
 import {
+	ComicLayoutEnum,
 	ComicStyleEnum,
 	ImageFormatEnum,
 	type Comic,
@@ -243,6 +245,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			imageFormat,
 			globalInstructions,
 			comicInstructions,
+			layout,
 			previousCharacters,
 			previousPanels,
 		}: CreateComicValues): Promise<CreateComicResult> {
@@ -250,7 +253,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			const ownStyle = style === ComicStyleEnum.enum.custom ? customStyle : undefined;
 			const output: OpenAiOutput = await gateway.text({
 				messages: buildInitialMessages(
-					{ url, story, panelCount, previousCharacters, previousPanels },
+					{ url, story, panelCount, layout, previousCharacters, previousPanels },
 					style,
 					ownStyle,
 					globalInstructions,
@@ -265,6 +268,11 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 				if (initial.panels.length === 0) {
 					throw new Error('the comic has no panels');
 				}
+				// A quick strip keeps at most 4 panels, whatever the model returned (REQ-583).
+				const panels =
+					layout === ComicLayoutEnum.enum.strip
+						? initial.panels.slice(0, STRIP_PANEL_MAX)
+						: initial.panels;
 				return {
 					id: createId(),
 					source: url,
@@ -275,10 +283,16 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					customStyle: ownStyle,
 					instructions: comicInstructions,
 					imageFormat,
+					layout,
 					characters: keepCharacters(previousCharacters ?? [], initial.characters),
-					panels: initial.panels.map((panel) => ({ ...panel, id: createId() })),
+					panels: panels.map((panel) => ({ ...panel, id: createId() })),
 				};
 			});
+
+			// A quick strip has no cover: its panel images are made one request each, from the browser (REQ-583).
+			if (layout === ComicLayoutEnum.enum.strip) {
+				return interpret(() => CreateComicResultSchema.parse({ comic, output: '' }));
+			}
 
 			// A comic's cover has the variants its format asks for (REQ-006, REQ-416-2).
 			const { image: cover, failedVariant } = await createCoverImage({

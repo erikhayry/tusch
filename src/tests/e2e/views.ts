@@ -42,6 +42,8 @@ export const PATHS = {
 	'models-dialog': '/',
 	// The create page with "Write it yourself" chosen (REQ-494-1).
 	'create-written': '/comic/create',
+	// The create page with "Quick strip" chosen (REQ-583-1).
+	'create-quick': '/comic/create',
 } as const;
 
 type StaticViewName = keyof typeof PATHS;
@@ -112,6 +114,7 @@ export const VIEW_NAMES = [
 	'create-from',
 	'panel-failed',
 	'create-written',
+	'create-quick',
 	'add-character',
 	'library-group',
 	'written-panel',
@@ -157,6 +160,14 @@ async function openModelsDialog(page: Page) {
 async function chooseWrittenStart(page: Page) {
 	await chooseRadio(page, startChoice(page), m.createComicWriteYourself());
 	await expect(titleField(page)).toBeVisible();
+	await tooltipsClosed(page);
+}
+
+async function chooseQuickStart(page: Page) {
+	await chooseRadio(page, startChoice(page), m.createComicQuickStrip());
+	await expect(
+		startChoice(page).getByRole('radio', { name: m.createComicQuickStrip() }),
+	).toBeChecked();
 	await tooltipsClosed(page);
 }
 
@@ -210,6 +221,7 @@ export const VIEW_ACTIONS: Partial<Record<ViewName, (page: Page) => Promise<void
 	'add-panel': openAddPanelPopup,
 	'panel-failed': openFailedImageDialog,
 	'create-written': chooseWrittenStart,
+	'create-quick': chooseQuickStart,
 	'add-character': openAddCharacterPopup,
 	'add-written-panel': openAddWrittenPanelPopup,
 };

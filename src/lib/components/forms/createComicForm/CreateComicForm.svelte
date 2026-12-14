@@ -25,6 +25,7 @@
 	import { createWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitGeneratedComic } from '#lib/features/comics/client/workflows/commit-generated-comic.ts';
+	import { commitQuickStrip } from '#lib/features/comics/client/workflows/commit-quick-strip.ts';
 	import {
 		CREATE_COMIC_ACTION,
 		explainComicInstructionsError,
@@ -34,6 +35,7 @@
 		PREVIOUS_CHARACTERS_VALUE_KEY,
 		PREVIOUS_PANELS_VALUE_KEY,
 		STORY_KIND_VALUE_KEY,
+		LAYOUT_VALUE_KEY,
 		STORY_MAX_LENGTH,
 		StoryKindEnum,
 		type CreateComicResult,
@@ -60,6 +62,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import {
 		COMIC_INSTRUCTIONS_MAX_LENGTH,
+		ComicLayoutEnum,
 		ComicStyleEnum,
 		CUSTOM_STYLE_MAX_LENGTH,
 		ImageFormatEnum,
@@ -129,7 +132,7 @@
 		},
 	};
 
-	/** Copy by start: the choice's name and the hint under it (REQ-494-1). */
+	/** Copy by start: the choice's name and the hint under it (REQ-494-1, REQ-583-1). */
 	const START_COPY: Record<ComicStart, { name: () => string; hint: () => string }> = {
 		[ComicStartEnum.enum.article]: {
 			name: () => m.createComicFromSource(),
@@ -138,6 +141,10 @@
 		[ComicStartEnum.enum.written]: {
 			name: () => m.createComicWriteYourself(),
 			hint: () => m.createComicWriteYourselfHint(),
+		},
+		[ComicStartEnum.enum.quick]: {
+			name: () => m.createComicQuickStrip(),
+			hint: () => m.createComicQuickStripHint(),
 		},
 	};
 
@@ -185,6 +192,25 @@
 	// earlier comic (REQ-581): it then starts with that comic's characters.
 	let start = $state<ComicStart>(ComicStartEnum.enum.article);
 	const writing = $derived(start === ComicStartEnum.enum.written);
+	// A quick strip (REQ-583) asks only for the source and the style: no instructions, count or format.
+	// It starts a new comic only, so a comic made from an earlier one doesn't offer it.
+	const quick = $derived(!source && start === ComicStartEnum.enum.quick);
+	const startOptions = $derived(
+		source
+			? ComicStartEnum.options.filter((kind) => kind !== ComicStartEnum.enum.quick)
+			: ComicStartEnum.options,
+	);
+	// A strip is drawn in the newspaper style, unless the user picks another one after it.
+	function chooseStart(next: string) {
+		const kind = ComicStartEnum.safeParse(next);
+		if (!kind.success) {
+			return;
+		}
+		start = kind.data;
+		if (kind.data === ComicStartEnum.enum.quick) {
+			style = ComicStyleEnum.enum['newspaper-strip'];
+		}
+	}
 	let title = $state('');
 	let titleError = $state<string | undefined>();
 	const customStyleOver = $derived(customStyle.length > CUSTOM_STYLE_MAX_LENGTH);
@@ -206,7 +232,16 @@
 		enhanceAction<CreateComicResult>(
 			m.loadingCreateComic(),
 			async ({ data, showError }) => {
-				expectWorkflow(await commitGeneratedComic(workflowDeps, withGroupOf(data.comic, source)));
+				const comic = withGroupOf(data.comic, source);
+				// A quick strip's images are made after the comic is saved; its page then says which are missing.
+				if (comic.layout === ComicLayoutEnum.enum.strip) {
+					const missingImages = await commitQuickStrip(workflowDeps, comic);
+					await goto(resolve(localizedHref(`/comic/${comic.id}`)), {
+						state: { quickStripImagesFailed: missingImages > 0 },
+					});
+					return;
+				}
+				expectWorkflow(await commitGeneratedComic(workflowDeps, comic));
 				// The comic is saved with the cover variant that was made (REQ-011).
 				if (data.failedVariant) {
 					showError(variantFailedMessage(data.failedVariant));
@@ -287,17 +322,21 @@
 						/>
 					{/if}
 				{/if}
+				{#if quick}
+					<input type="hidden" name={LAYOUT_VALUE_KEY} value={ComicLayoutEnum.enum.strip} />
+				{/if}
 				<Field.Group>
 					<Field.Set>
 						<Field.Legend variant="label" id="create-comic-start-legend">
 							{m.createComicStartLabel()}
 						</Field.Legend>
 						<RadioGroup.Root
-							bind:value={start}
+							value={start}
+							onValueChange={chooseStart}
 							aria-labelledby="create-comic-start-legend"
 							class="grid grid-cols-1 gap-2"
 						>
-							{#each ComicStartEnum.options as kind (kind)}
+							{#each startOptions as kind (kind)}
 								<Field.Field orientation="horizontal">
 									<RadioGroup.Item
 										value={kind}
@@ -430,96 +469,100 @@
 								errors={[{ message: fieldErrors.story }]}
 							/>
 						</Field.Field>
-						<Field.Field>
-							<div class="flex flex-wrap items-baseline justify-between gap-2">
-								<Field.Label for="create-comic-instructions">
-									{m.createComicInstructionsLabel()}
+						{#if !quick}
+							<Field.Field>
+								<div class="flex flex-wrap items-baseline justify-between gap-2">
+									<Field.Label for="create-comic-instructions">
+										{m.createComicInstructionsLabel()}
+									</Field.Label>
+									<!-- Counts like the story's counter (REQ-372-1); the field's label is what gets announced. -->
+									<Field.Description
+										id="create-comic-instructions-count"
+										class={instructionsOver ? 'text-destructive' : undefined}
+									>
+										{m.createComicStoryCount({
+											count: numbers.format(instructions.length),
+											max: numbers.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
+										})}
+									</Field.Description>
+								</div>
+								<Textarea
+									id="create-comic-instructions"
+									name={COMIC_INSTRUCTIONS_VALUE_KEY}
+									rows={3}
+									bind:value={instructions}
+									oninput={() => (instructionsError = undefined)}
+									aria-invalid={instructionsError ? 'true' : undefined}
+									aria-describedby={describedBy(
+										['create-comic-instructions-count'],
+										'create-comic-instructions-error',
+										instructionsError,
+									)}
+								/>
+								<Field.Error
+									id="create-comic-instructions-error"
+									errors={[{ message: instructionsError }]}
+								/>
+							</Field.Field>
+							<Field.Field>
+								<Field.Label for="create-comic-panel-count">
+									{m.createComicPanelCount()}
+									<span class="font-normal text-muted-foreground">{m.optional()}</span>
 								</Field.Label>
-								<!-- Counts like the story's counter (REQ-372-1); the field's label is what gets announced. -->
-								<Field.Description
-									id="create-comic-instructions-count"
-									class={instructionsOver ? 'text-destructive' : undefined}
-								>
-									{m.createComicStoryCount({
-										count: numbers.format(instructions.length),
-										max: numbers.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
-									})}
+								<Input
+									id="create-comic-panel-count"
+									type="number"
+									name="panelCount"
+									min={PANEL_COUNT_MIN}
+									max={PANEL_COUNT_MAX}
+									step="1"
+									aria-invalid={fieldErrors.panelCount ? 'true' : undefined}
+									aria-describedby={describedBy(
+										['create-comic-panel-count-hint'],
+										'create-comic-panel-count-error',
+										fieldErrors.panelCount,
+									)}
+								/>
+								<Field.Description id="create-comic-panel-count-hint">
+									{m.createComicPanelCountHint()}
 								</Field.Description>
-							</div>
-							<Textarea
-								id="create-comic-instructions"
-								name={COMIC_INSTRUCTIONS_VALUE_KEY}
-								rows={3}
-								bind:value={instructions}
-								oninput={() => (instructionsError = undefined)}
-								aria-invalid={instructionsError ? 'true' : undefined}
-								aria-describedby={describedBy(
-									['create-comic-instructions-count'],
-									'create-comic-instructions-error',
-									instructionsError,
-								)}
-							/>
-							<Field.Error
-								id="create-comic-instructions-error"
-								errors={[{ message: instructionsError }]}
-							/>
-						</Field.Field>
+								<Field.Error
+									id="create-comic-panel-count-error"
+									errors={[{ message: fieldErrors.panelCount }]}
+								/>
+							</Field.Field>
+						{/if}
+					{/if}
+					{#if !quick}
 						<Field.Field>
-							<Field.Label for="create-comic-panel-count">
-								{m.createComicPanelCount()}
-								<span class="font-normal text-muted-foreground">{m.optional()}</span>
-							</Field.Label>
-							<Input
-								id="create-comic-panel-count"
-								type="number"
-								name="panelCount"
-								min={PANEL_COUNT_MIN}
-								max={PANEL_COUNT_MAX}
-								step="1"
-								aria-invalid={fieldErrors.panelCount ? 'true' : undefined}
+							<Field.Label for="create-comic-image-format">{m.imageFormat()}</Field.Label>
+							<NativeSelect.Root
+								id="create-comic-image-format"
+								class="w-full"
+								name={IMAGE_FORMAT_VALUE_KEY}
+								bind:value={imageFormat}
+								aria-invalid={fieldErrors[IMAGE_FORMAT_VALUE_KEY] ? 'true' : undefined}
 								aria-describedby={describedBy(
-									['create-comic-panel-count-hint'],
-									'create-comic-panel-count-error',
-									fieldErrors.panelCount,
+									['create-comic-image-format-hint'],
+									'create-comic-image-format-error',
+									fieldErrors[IMAGE_FORMAT_VALUE_KEY],
 								)}
-							/>
-							<Field.Description id="create-comic-panel-count-hint">
-								{m.createComicPanelCountHint()}
+							>
+								{#each ImageFormatEnum.options as format (format)}
+									<NativeSelect.Option value={format}>
+										{IMAGE_FORMAT_LABELS[format]()}
+									</NativeSelect.Option>
+								{/each}
+							</NativeSelect.Root>
+							<Field.Description id="create-comic-image-format-hint">
+								{m.createComicImageFormatHint()}
 							</Field.Description>
 							<Field.Error
-								id="create-comic-panel-count-error"
-								errors={[{ message: fieldErrors.panelCount }]}
+								id="create-comic-image-format-error"
+								errors={[{ message: fieldErrors[IMAGE_FORMAT_VALUE_KEY] }]}
 							/>
 						</Field.Field>
 					{/if}
-					<Field.Field>
-						<Field.Label for="create-comic-image-format">{m.imageFormat()}</Field.Label>
-						<NativeSelect.Root
-							id="create-comic-image-format"
-							class="w-full"
-							name={IMAGE_FORMAT_VALUE_KEY}
-							bind:value={imageFormat}
-							aria-invalid={fieldErrors[IMAGE_FORMAT_VALUE_KEY] ? 'true' : undefined}
-							aria-describedby={describedBy(
-								['create-comic-image-format-hint'],
-								'create-comic-image-format-error',
-								fieldErrors[IMAGE_FORMAT_VALUE_KEY],
-							)}
-						>
-							{#each ImageFormatEnum.options as format (format)}
-								<NativeSelect.Option value={format}>
-									{IMAGE_FORMAT_LABELS[format]()}
-								</NativeSelect.Option>
-							{/each}
-						</NativeSelect.Root>
-						<Field.Description id="create-comic-image-format-hint">
-							{m.createComicImageFormatHint()}
-						</Field.Description>
-						<Field.Error
-							id="create-comic-image-format-error"
-							errors={[{ message: fieldErrors[IMAGE_FORMAT_VALUE_KEY] }]}
-						/>
-					</Field.Field>
 					<Field.Set>
 						<Field.Legend id="create-comic-styles-legend">{m.comicStyles()}</Field.Legend>
 						<!-- Choice cards (shadcn-svelte Field + RadioGroup): the whole card selects the style. -->
