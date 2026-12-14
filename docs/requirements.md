@@ -36,60 +36,11 @@ area at a time. Owned by the tech lead.
 
 ## Settings and API key
 
-### REQ-028 Users bring their own validated OpenAI key
-
-- Status: active
-- Statement: on `/settings` or in the start page's welcome section (REQ-234-1), the user enters an OpenAI API key; it is stored (HTTP-only cookie) only after the provider accepts it. A rejected key shows an error and keeps any previous key.
-- Why: no shared key; an invalid key must never become active.
-- Proven by: tagged tests
-
-### REQ-029 The API key is never exposed to the browser
-
-- Status: active
-- Statement: the key never appears in page HTML, page data or `document.cookie`.
-- Why: security.
-- Proven by: tagged tests
-
 ### REQ-030 Users choose the text and image models
 
 - Status: active
 - Statement: `/settings` lists available models; the saved text and image models are stored in cookies, survive reload and are shown as the current selection.
 - Why: users pick models their key can use.
-- Proven by: tagged tests
-
-### REQ-031 Settings work before a key is stored
-
-- Status: active
-- Statement: `/settings` renders (with empty model lists) when no key is stored, so the user can enter one.
-- Why: otherwise a new user can't get started.
-- Proven by: tagged tests
-
-### REQ-234-3 A key can be saved from the welcome section
-
-- Status: active
-- Statement: saving an accepted key in the welcome section replaces the form with "Key saved. You can now create a comic." and a "Create new comic" link; a rejected key shows the invalid-key message and keeps the form. If no models are saved yet, the models dialog opens; when it is closed, focus is on the status (#480).
-- Why: the user can go straight from the first visit to creating a comic (#234).
-- Proven by: tagged tests
-
-### REQ-234-4 Settings shows whether a key is saved
-
-- Status: active
-- Statement: the "OpenAI API key" card heading on `/settings` has a text badge, "Key saved" when a key is stored and "No key yet" otherwise (same text at every width). When a key is stored, `/settings` also shows "A key is saved. Enter a new one to replace it." above the key field as helper text; without a key it doesn't. The key itself is never shown.
-- Why: users can't otherwise tell whether a key is already stored (#234).
-- Proven by: tagged tests
-
-### REQ-234-5 Settings uses plain labels
-
-- Status: active
-- Statement: on `/settings` the key card is headed "OpenAI API key" and its field is labelled "OpenAI API key", as on the start page (placeholder "sk-…") with a hint on where the key is stored and where to get one, the key button is "Save key", the "AI models" card has "Text model" and "Image model" selects, each with a helper, and a "Save models" button, when no key is stored the card shows "Add your API key above to choose models.", and the instructions card's button is "Save instructions". The copy is in both locales.
-- Why: "BYOK", "Add" and "Config" don't say what they mean (#234).
-- Proven by: tagged tests
-
-### REQ-034 Settings is reachable from the start page
-
-- Status: active
-- Statement: the start page links to Settings; the Settings page is titled "Settings" and links back to the start page.
-- Why: users must find where to add their key without typing `/settings`.
 - Proven by: tagged tests
 
 ### REQ-050 Global instructions can be saved in the browser
