@@ -534,7 +534,7 @@ test.describe('delete panel', () => {
 
 	test(
 		'Delete Panel 2 removes it without confirming and opens panel 1',
-		{ tag: ['@REQ-323-5', '@REQ-013', '@REQ-047'] },
+		{ tag: ['@REQ-323-5'] },
 		async ({ page }) => {
 			const { cards, comicId, panels } = await openCreatedComic(page, 1, PANEL_COUNT);
 			await generatePanelImage(page, comicId, panels[1].id);
@@ -559,7 +559,7 @@ test.describe('delete panel', () => {
 
 	test(
 		'deleting the first panel opens the new first panel',
-		{ tag: ['@REQ-323-5', '@REQ-013'] },
+		{ tag: ['@REQ-323-5'] },
 		async ({ page }) => {
 			const { comicId, panels } = await openCreatedComic(page, 0, PANEL_COUNT);
 
@@ -572,7 +572,7 @@ test.describe('delete panel', () => {
 
 	test(
 		'deleting the only panel opens the comic page',
-		{ tag: ['@REQ-323-5', '@REQ-013'] },
+		{ tag: ['@REQ-323-5'] },
 		async ({ page }) => {
 			const { comicId } = await openCreatedComic(page, 0, 1);
 

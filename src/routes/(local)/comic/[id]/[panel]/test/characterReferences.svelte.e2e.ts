@@ -104,7 +104,7 @@ test.describe('character references on the panel image form', () => {
 
 	test(
 		'stops offering a deleted panel as a reference',
-		{ tag: ['@REQ-100-1', '@REQ-047'] },
+		{ tag: ['@REQ-100-1'] },
 		async ({ page }) => {
 			const { comicId, b, shared } = await createComicWithImageOnFirstPanel(page);
 			await gotoPanel(page, comicId, b.id);
