@@ -2,7 +2,13 @@ import type { CoverPrompt } from '#lib/features/comics/contracts/createCoverImag
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import type { CharacterReference } from '#lib/features/panels/contracts/createPanelImage.ts';
 import type { CharacterBoxes } from '#lib/utils/ai/aiTypes.ts';
-import { ComicStyleEnum, type ComicStyle, type Panel } from '#lib/types/index.ts';
+import {
+	ComicLayoutEnum,
+	ComicStyleEnum,
+	type ComicLayout,
+	type ComicStyle,
+	type Panel,
+} from '#lib/types/index.ts';
 import { STYLES } from '#lib/utils/comicStyles.ts';
 import type { ResponseInputItem } from 'openai/resources/responses/responses.mjs';
 import { OPEN_AI_ROLE, OPEN_AI_TYPE } from './settings';
@@ -44,6 +50,10 @@ export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
  * Used in place of the count line when the user leaves the count empty (REQ-506-1). The E2E
  * mock checks for it, so a request without it gets no panels.
  */
+/** A quick strip (REQ-583): the model picks 3 or 4 short panels; the server keeps at most 4. */
+export const STRIP_PANEL_COUNT_RULE =
+	'PANEL COUNT: Choose 3 or 4 panels yourself, like a newspaper strip: a short story with a clear beginning and end, that fits the source, the USER STORY and the instructions.';
+
 export const PANEL_COUNT_AUTO_RULE =
 	'PANEL COUNT: Choose the number of panels yourself, from 1 to 30, so that they fit the source, the USER STORY and the instructions, and form a cohesive narrative arc.';
 
@@ -149,11 +159,24 @@ function buildEarlierPanels(panels: PanelPrompt[] | undefined): string[] {
 	];
 }
 
+/** The panel-count line of an initial prompt: a quick strip's rule, the user's count, or the AI's choice. */
+function panelCountRule(panelCount: number | undefined, layout: ComicLayout | undefined): string[] {
+	if (layout === ComicLayoutEnum.enum.strip) {
+		return [STRIP_PANEL_COUNT_RULE];
+	}
+	return [
+		panelCount === undefined
+			? PANEL_COUNT_AUTO_RULE
+			: `${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
+	];
+}
+
 export function buildInitialMessages(
 	{
 		url,
 		story,
 		panelCount,
+		layout,
 		previousCharacters,
 		previousPanels,
 	}: {
@@ -161,6 +184,8 @@ export function buildInitialMessages(
 		story?: string;
 		/** Undefined when the user left the count empty: the AI picks it (`PANEL_COUNT_AUTO_RULE`). */
 		panelCount?: number;
+		/** A quick strip picks its own count (`STRIP_PANEL_COUNT_RULE`) whatever `panelCount` says. */
+		layout?: ComicLayout;
 		previousCharacters?: CharacterPrompt[];
 		previousPanels?: PanelPrompt[];
 	},
@@ -176,9 +201,7 @@ export function buildInitialMessages(
 		...buildEarlierCharacters(previousCharacters),
 		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
-		panelCount === undefined
-			? PANEL_COUNT_AUTO_RULE
-			: `${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
+		...panelCountRule(panelCount, layout),
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
