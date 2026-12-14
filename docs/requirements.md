@@ -26,13 +26,6 @@ area at a time. Owned by the tech lead.
 
 ## Security
 
-### REQ-033 Routes accept only the actions their forms use
-
-- Status: active
-- Statement: each page accepts POSTs only to the form actions its own forms use (the start page: delete, the key form and the models dialog that follows a key save, #480); any other action name returns 404.
-- Why: limits what a crafted request can trigger (e.g. no AI generation from the settings page).
-- Proven by: tagged tests
-
 ## Generation API
 
 ### REQ-71-1 Generation steps are available as stateless JSON endpoints
@@ -64,34 +57,6 @@ area at a time. Owned by the tech lead.
 - Proven by: tagged tests
 
 ## Accessibility
-
-### REQ-035 Every view passes an axe scan
-
-- Status: active
-- Statement: every view (landing, create, comic, view, panel, raw, not found, settings) has no axe violations, in both the light and the dark colour scheme: each has a page title, a main landmark, labelled form controls and sufficient colour contrast.
-- Why: screen-reader and keyboard users must be able to use every view; tests select by role and name, so missing labels break both.
-- Proven by: tagged tests
-
-### REQ-037 Every control can be operated with the keyboard alone
-
-- Status: active
-- Statement: every interactive control (links, buttons, form fields, selects) can be reached with Tab, in a sensible order, and operated with the keyboard alone (Enter/Space, typing, arrow keys).
-- Why: keyboard-only users must be able to use every view; axe doesn't check operability. The E2E suite itself drives the UI by keyboard, so it doubles as this check.
-- Proven by: tagged tests
-
-### REQ-038 The focused control has a visible focus indicator
-
-- Status: active
-- Statement: when a control receives focus by keyboard, it shows a visible indicator (non-zero outline or box-shadow, distinct from its unfocused state). The indicator uses the accent colour in both colour schemes, and the accent has at least 3:1 contrast against the background of the active scheme.
-- Why: keyboard users must see where they are (WCAG 2.4.7); axe doesn't check it.
-- Proven by: tagged tests
-
-### REQ-040 No view scrolls horizontally at 320 px
-
-- Status: active
-- Statement: at a viewport 320 CSS px wide, no view (landing, create, comic, view, panel, raw, not found, settings) scrolls horizontally: the document is no wider than the viewport, and long content such as the raw JSON wraps or scrolls inside its own box. On the comic page only the panel strip scrolls sideways, inside its card.
-- Why: WCAG 1.4.10 (Reflow); users on narrow screens or at high zoom must not have to scroll in two directions.
-- Proven by: tagged tests
 
 ## Appearance
 
