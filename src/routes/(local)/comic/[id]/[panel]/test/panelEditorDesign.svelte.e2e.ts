@@ -8,10 +8,9 @@ import {
 } from '../../../../../../tests/e2e/createdComic';
 import {
 	comicWithImage,
-	orientationOf,
 	panelImages,
 	variantCaption,
-	type ImageFormat,
+	variantSwitch,
 } from '../../../../../../tests/e2e/imageFormat';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { panelImageSrc, storedFiles } from '../../../../../../tests/e2e/storage';
@@ -64,15 +63,6 @@ async function topOf(locator: Locator) {
 		throw new Error(`${locator} has no box`);
 	}
 	return box;
-}
-
-/** The Portrait/Landscape switch: two controls named by the variant (REQ-279-1). */
-function variantSwitch(page: Page, variant: 'portrait' | 'landscape') {
-	const name = variant === 'portrait' ? m.portraitImage() : m.landscapeImage();
-	return page
-		.getByRole('radio', { name, exact: true })
-		.or(page.getByRole('tab', { name, exact: true }))
-		.or(page.getByRole('button', { name, exact: true }));
 }
 
 test.describe('breadcrumb', () => {
@@ -139,7 +129,7 @@ test.describe('breadcrumb', () => {
 
 	test(
 		'at 320 px the top bar and the panel list stay in view while scrolling',
-		{ tag: ['@REQ-323-1', '@REQ-238-2'] },
+		{ tag: ['@REQ-323-1'] },
 		async ({ page }) => {
 			await page.setViewportSize(NARROW);
 			const { cards } = await openCreatedComic(page);
@@ -156,33 +146,9 @@ test.describe('breadcrumb', () => {
 });
 
 test.describe('panel list', () => {
-	for (const { name, size } of VIEWPORTS) {
-		test(
-			`at ${name} the list is one row above the content and marks only the current card`,
-			{ tag: ['@REQ-238-2', '@REQ-040'] },
-			async ({ page }) => {
-				await page.setViewportSize(size);
-				const { cards, panels } = await openCreatedComic(page);
-				expect(panels.length).toBeGreaterThanOrEqual(PANEL_COUNT);
-
-				expect(await cards.rowSpread()).toBeLessThanOrEqual(1);
-				await expect(cards.list.locator('a[aria-current]')).toHaveCount(1);
-				await expect(cards.link(1)).toHaveAttribute('aria-current', 'page');
-				const listBox = await topOf(cards.list);
-				const headings = await topOf(heading(page, (await cards.cardTitles())[1]));
-				expect(listBox.y + listBox.height).toBeLessThanOrEqual(headings.y);
-				const doc = await page.evaluate(() => ({
-					scrollWidth: document.documentElement.scrollWidth,
-					clientWidth: document.documentElement.clientWidth,
-				}));
-				expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth);
-			},
-		);
-	}
-
 	test(
 		'offers exactly one "+" button per insertion point, all in the list',
-		{ tag: ['@REQ-323-2', '@REQ-021'] },
+		{ tag: ['@REQ-323-2'] },
 		async ({ page }) => {
 			const { cards, panels } = await openCreatedComic(page, 0, PANEL_COUNT);
 			expect(panels).toHaveLength(PANEL_COUNT);
@@ -291,42 +257,6 @@ test.describe('previous and next', () => {
 });
 
 test.describe('image section', () => {
-	for (const { format, other } of [
-		{ format: 'portrait', other: 'landscape' },
-		{ format: 'landscape', other: 'portrait' },
-	] as const satisfies readonly { format: ImageFormat; other: 'portrait' | 'landscape' }[]) {
-		test(
-			`a ${format}-only comic can switch to ${other}, which shows "Create ${other} image" and never changes the format`,
-			{ tag: '@REQ-279-1' },
-			async ({ page }) => {
-				const { comicId, panelId } = await comicWithImage(page, format);
-				await gotoPanel(page, comicId, panelId);
-				await expect(panelImages(page)).toHaveCount(1);
-				expect(await orientationOf(panelImages(page))).toBe(format);
-
-				// Fail here, clearly, when the switch is missing, instead of tabbing 80 times.
-				await expect(variantSwitch(page, other)).toBeVisible();
-				await activate(page, variantSwitch(page, other));
-
-				const create = page.getByRole('button', {
-					name: other === 'portrait' ? m.createPortraitImage() : m.createLandscapeImage(),
-					exact: true,
-				});
-				await expect(create).toBeVisible();
-				await expect(panelImages(page)).toHaveCount(0);
-				await page.reload();
-				await expect(panelImages(page)).toHaveCount(1);
-				expect(await orientationOf(panelImages(page))).toBe(format);
-				expect((await storedComic(page, comicId)).imageFormat).toBe(format);
-
-				await activate(page, variantSwitch(page, other));
-				await activate(page, variantSwitch(page, format));
-				await expect(panelImages(page)).toHaveCount(1);
-				expect((await storedComic(page, comicId)).imageFormat).toBe(format);
-			},
-		);
-	}
-
 	test(
 		'"Restore previous image" sits next to Remove',
 		{ tag: ['@REQ-279-1', '@REQ-048'] },
@@ -358,7 +288,7 @@ test.describe('image section', () => {
 	]) {
 		test(
 			`a "Portrait and landscape" comic shows both images ${sideBySide ? 'side by side' : 'stacked'} at ${name}, each with a caption and Remove button, and no switch`,
-			{ tag: ['@REQ-323-3', '@REQ-103-4', '@REQ-279-2'] },
+			{ tag: ['@REQ-323-3'] },
 			async ({ page }) => {
 				await page.setViewportSize(size);
 				const { comicId, panelId } = await comicWithImage(page, 'both');
