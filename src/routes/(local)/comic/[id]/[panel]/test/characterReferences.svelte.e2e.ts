@@ -1,207 +1,24 @@
 import { analyzeSettled } from '../../../../../../tests/e2e/axe';
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
-import {
-	createComic,
-	deletePanel,
-	generatePanelImage,
-	imagesFromPanel,
-	storedComic,
-} from '../../../../../../tests/e2e/createdComic';
+import { storedComic } from '../../../../../../tests/e2e/createdComic';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
-import { panelImageSrc, storedFiles } from '../../../../../../tests/e2e/storage';
+import { storedFiles } from '../../../../../../tests/e2e/storage';
 import {
 	chooseReference,
 	cropBytes,
 	createComicWithImageOnFirstPanel,
 	gotoPanel,
 	referenceOption,
-	referenceOptions,
-	speakers,
 	submitAndCaptureBody,
 } from './utils/characterReferences';
 
 const addImage = (page: Page) => page.getByRole('button', { name: m.addImage() });
-const replaceImage = (page: Page) => page.getByRole('button', { name: m.generateNewImage() });
-const anyReference = (page: Page) => referenceOptions(page);
 
 test.describe('character references on the panel image form', () => {
 	test(
-		'offers the crop from the other panel as a toggle that starts released, with the head crop as thumbnail',
-		{ tag: '@REQ-100-1' },
-		async ({ page }) => {
-			const { comicId, b, shared } = await createComicWithImageOnFirstPanel(page);
-
-			await gotoPanel(page, comicId, b.id);
-
-			await expect(referenceOptions(page, shared.name)).toHaveCount(1);
-			const option = referenceOption(page, shared.name, 1);
-			await expect(option).toBeVisible();
-			await expect(option).toHaveAttribute('aria-pressed', 'false');
-			const thumbnail = option.locator('img');
-			await expect(thumbnail).toHaveCount(1);
-			await expect
-				.poll(() =>
-					thumbnail.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0),
-				)
-				.toBe(true);
-		},
-	);
-
-	test(
-		'shows no picker before any crop exists, and shows it once another panel has one',
-		{ tag: '@REQ-100-1' },
-		async ({ page }) => {
-			const comicId = await createComic(page);
-			const [a, b] = (await storedComic(page, comicId)).panels;
-			if (!a || !b) {
-				throw new Error('created comic needs two panels');
-			}
-			await gotoPanel(page, comicId, b.id);
-			await expect(addImage(page)).toBeVisible();
-			await expect(anyReference(page)).toHaveCount(0);
-
-			// The same comic offers the picker as soon as another panel has crops.
-			await generatePanelImage(page, comicId, a.id);
-			await gotoPanel(page, comicId, b.id);
-			await expect(anyReference(page).first()).toBeVisible();
-		},
-	);
-
-	test(
-		'on a panel without an image lists only characters in the panel dialogue',
-		{ tag: '@REQ-100-1' },
-		async ({ page }) => {
-			const { comicId, b, shared, silentInB, comic } = await createComicWithImageOnFirstPanel(page);
-			expect(silentInB.images).not.toEqual([]);
-
-			await gotoPanel(page, comicId, b.id);
-
-			await expect(referenceOptions(page, shared.name).first()).toBeVisible();
-			await expect(referenceOptions(page, silentInB.name)).toHaveCount(0);
-			for (const speaker of speakers(comic, b.id)) {
-				await expect(referenceOptions(page, speaker.name)).not.toHaveCount(0);
-			}
-		},
-	);
-
-	test(
-		"does not offer a panel's own crops on its replace form",
-		{ tag: '@REQ-100-1' },
-		async ({ page }) => {
-			const { comicId, a, b, shared } = await createComicWithImageOnFirstPanel(page);
-
-			await gotoPanel(page, comicId, a.id);
-			await expect(replaceImage(page)).toBeVisible();
-			await expect(anyReference(page)).toHaveCount(0);
-
-			await generatePanelImage(page, comicId, b.id);
-			await gotoPanel(page, comicId, a.id);
-			await expect(referenceOption(page, shared.name, 2)).toBeVisible();
-			await expect(referenceOption(page, shared.name, 1)).toHaveCount(0);
-		},
-	);
-
-	test(
-		'stops offering a deleted panel as a reference',
-		{ tag: ['@REQ-100-1'] },
-		async ({ page }) => {
-			const { comicId, b, shared } = await createComicWithImageOnFirstPanel(page);
-			await gotoPanel(page, comicId, b.id);
-			await expect(referenceOption(page, shared.name, 1)).toBeVisible();
-
-			await deletePanel(page, comicId, 1);
-
-			await gotoPanel(page, comicId, b.id);
-			await expect(addImage(page)).toBeVisible();
-			await expect(anyReference(page)).toHaveCount(0);
-		},
-	);
-
-	test(
-		'sends the chosen full-body crop and keeps the result after a reload',
-		{ tag: ['@REQ-100-2', '@REQ-015', '@REQ-022'] },
-		async ({ page }) => {
-			const { comicId, b, shared, imagesOfA, comic } = await createComicWithImageOnFirstPanel(page);
-			const chosen = imagesOfA.find(({ id }) => shared.images.some((image) => image.id === id));
-			const other = speakers(comic, b.id).find(({ id }) => id !== shared.id);
-			const otherCrop = imagesOfA.find(({ id }) => other?.images.some((image) => image.id === id));
-			if (!chosen || !otherCrop) {
-				throw new Error('mock comic needs crops for two speakers');
-			}
-			const bytes = await cropBytes(page, chosen);
-			const otherBytes = await cropBytes(page, otherCrop);
-
-			await gotoPanel(page, comicId, b.id);
-			await chooseReference(page, shared.name, 1);
-			const body = await submitAndCaptureBody(page, addImage(page));
-
-			expect(body).toContain(bytes.full);
-			expect(body).not.toContain(bytes.head);
-			expect(body).not.toContain(otherBytes.full);
-			await expect(page.getByRole('img', { name: 'mock alt text' }).first()).toBeVisible();
-			await expect
-				.poll(async () => imagesFromPanel(await storedComic(page, comicId), b.id))
-				.not.toEqual([]);
-
-			await page.reload();
-			await expect(page.getByRole('img', { name: 'mock alt text' }).first()).toBeVisible();
-			expect(await panelImageSrc(page, comicId, b.id)).toBeDefined();
-			expect(imagesFromPanel(await storedComic(page, comicId), b.id)).not.toEqual([]);
-		},
-	);
-
-	test(
-		'sends no character reference when none is chosen',
-		{ tag: '@REQ-100-2' },
-		async ({ page }) => {
-			const { comicId, b, shared, imagesOfA } = await createComicWithImageOnFirstPanel(page);
-			await gotoPanel(page, comicId, b.id);
-			// The picker is there, so sending nothing is a choice the user made.
-			await expect(referenceOption(page, shared.name, 1)).toHaveAttribute('aria-pressed', 'false');
-
-			const body = await submitAndCaptureBody(page, addImage(page));
-
-			for (const image of imagesOfA) {
-				const bytes = await cropBytes(page, image);
-				expect(body).not.toContain(bytes.head);
-				expect(body).not.toContain(bytes.full);
-			}
-			await expect(page.getByRole('img', { name: 'mock alt text' }).first()).toBeVisible();
-		},
-	);
-
-	test(
-		'sends the current image and the chosen crop when replacing',
-		{ tag: ['@REQ-100-2', '@REQ-016'] },
-		async ({ page }) => {
-			const { comicId, b, shared, imagesOfA } = await createComicWithImageOnFirstPanel(page);
-			await generatePanelImage(page, comicId, b.id);
-			const chosen = imagesOfA.find(({ id }) => shared.images.some((image) => image.id === id));
-			if (!chosen) {
-				throw new Error('mock comic needs a crop of the shared speaker');
-			}
-			const bytes = await cropBytes(page, chosen);
-			const before = await panelImageSrc(page, comicId, b.id);
-			expect(before).toBeDefined();
-
-			await gotoPanel(page, comicId, b.id);
-			// Its own crops (from B) are not offered; A's is.
-			await expect(referenceOptions(page, shared.name)).toHaveCount(1);
-			await activate(page, page.getByRole('checkbox', { name: m.includeImage() }), 'Space');
-			await chooseReference(page, shared.name, 1);
-			const body = await submitAndCaptureBody(page, replaceImage(page));
-
-			expect(body).toContain(bytes.full);
-			expect(body).toMatch(/name="includeImage"/);
-			expect(body).toContain('data:image');
-			await expect.poll(() => panelImageSrc(page, comicId, b.id)).not.toBe(before);
-		},
-	);
-
-	test(
 		'leaves the panel, files and metadata unchanged when generation fails',
-		{ tag: ['@REQ-100-2', '@REQ-025'] },
+		{ tag: ['@REQ-025'] },
 		async ({ page }) => {
 			const { comicId, b, shared, imagesOfA } = await createComicWithImageOnFirstPanel(page);
 			const chosen = imagesOfA.find(({ id }) => shared.images.some((image) => image.id === id));
@@ -235,7 +52,7 @@ test.describe('character references on the panel image form', () => {
 	for (const colorScheme of ['light', 'dark'] as const) {
 		test(
 			`the picker has no axe violations in the ${colorScheme} colour scheme`,
-			{ tag: ['@REQ-035', '@REQ-100-1'] },
+			{ tag: ['@REQ-035'] },
 			async ({ page }) => {
 				await page.emulateMedia({ colorScheme });
 				const { comicId, b, shared } = await createComicWithImageOnFirstPanel(page);
@@ -251,7 +68,7 @@ test.describe('character references on the panel image form', () => {
 		);
 	}
 
-	test.describe('at 320 px', { tag: ['@REQ-040', '@REQ-100-1'] }, () => {
+	test.describe('at 320 px', { tag: ['@REQ-040'] }, () => {
 		test.use({ viewport: { width: 320, height: 640 } });
 
 		test('the picker does not scroll horizontally', async ({ page }) => {

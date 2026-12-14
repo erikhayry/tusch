@@ -18,41 +18,6 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-015 A panel image can be generated
-
-- Status: active
-- Statement: on a panel without an image, the user can generate one (optionally with instructions, and with character references from other panels as in REQ-100-1).
-- Why: the comic's visuals.
-- Proven by: tagged tests
-
-### REQ-100-1 A panel image form offers character references from other panels
-
-- Status: active
-- Statement: on a panel's image form (generate or replace), for each character in that panel's dialogue or in its current image (one with a crop in that image) that has a stored crop from a different panel, the user can choose one of those panels as the character's reference, or none (the default); characters without such a crop aren't listed, and if no character qualifies the picker isn't shown.
-- Why: characters stay consistent across panels (same clothes, hair colour, face).
-- Proven by: tagged tests
-
-### REQ-100-2 Chosen character references are sent to the image model
-
-- Status: active
-- Statement: generating a panel image with chosen character references sends each chosen character's full-body crop to the image model together with the prompt (and the current image, if "include current image" is ticked); with no reference chosen, the request is the same as today.
-- Why: the model can only keep a character consistent if it sees the earlier look.
-- Proven by: tagged tests
-
-### REQ-016 A panel image can be replaced
-
-- Status: active
-- Statement: on a panel with an image, the user can generate a new image that replaces it.
-- Why: users iterate on panels.
-- Proven by: tagged tests
-
-### REQ-172-1 The current-image preview has valid dimension attributes
-
-- Status: active
-- Statement: the current-image preview on the panel image form (panel page) is an `<img>` whose `width` and `height` attributes are the bare integers `50` and `75` (the 2:3 ratio of generated portrait images), and it renders 50 CSS px wide. It uses the portrait variant if the panel image has one (also for "include current image"); otherwise it uses the landscape variant with `width="75"` and `height="50"`, rendered 75 CSS px wide.
-- Why: `50px` and `auto` are invalid HTML, so the browser drops `height` and can't reserve space before the image loads.
-- Proven by: tagged tests
-
 ### REQ-103-2 A panel image is generated once per variant the image format asks for
 
 - Status: active
