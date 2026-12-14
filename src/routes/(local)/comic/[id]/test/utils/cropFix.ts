@@ -1,6 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { expect, type Locator, type Page } from '@playwright/test';
+import { budgetSetupStep } from '../../../../../../tests/e2e/createdComic';
 import { activate } from '../../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../../tests/e2e/storage';
 import { characterSection, cropDialog } from './comicPage';
@@ -85,6 +86,8 @@ export async function activateVisible(page: Page, button: Locator) {
 
 /** Fix the crop and wait until the stored head crop is a new file. */
 export async function fixCrop(page: Page, crop: CropOf): Promise<Crop> {
+	// An AI round trip through the UI, like making an image (#559).
+	budgetSetupStep();
 	const before = await currentCrop(page, crop);
 	await openCropDialog(page, crop);
 	await activateVisible(page, fixButton(page, crop));

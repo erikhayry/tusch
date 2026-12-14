@@ -55,6 +55,14 @@ export type Ctx = {
 	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
 	panelId?: string;
 	textsBefore?: { captions: string[]; lines: string[] };
+	/** The page a step started on (steps/panelList.ts). */
+	url?: string;
+	/** The number of the panel a step opened (steps/panelList.ts). */
+	openedPanel?: number;
+	/** The panel titles before a step changed the list (steps/panelList.ts). */
+	panelTitles?: string[];
+	/** The link names the panel list should show (steps/panelList.ts). */
+	expectedLinks?: string[];
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** How many comics were stored before a step started one (steps/creating.ts). */
