@@ -1,31 +1,13 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Page } from '@playwright/test';
+import { createComic as createComicThroughUi, storedComic } from '../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../tests/e2e/gotoHydrated';
-import { activate, typeInto } from '../../../tests/e2e/keyboard';
 
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
-async function storedComics(
-	page: Page,
-): Promise<{ id: string; title: string; panels: { id: string }[] }[]> {
-	return page.evaluate(
-		() => JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}').comics,
-	);
-}
-
 /** Create a comic through the UI (mock AI) and return it as stored locally. */
 async function createComic(page: Page) {
-	await gotoHydrated(page, '/comic/create');
-	await typeInto(page, page.getByRole('textbox', { name: /url/i }), 'https://example.com/article');
-	await activate(page, page.getByRole('button', { name: m.createComicSubmit() }));
-	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
-
-	const id = page.url().split('/').at(-1)!;
-	const comic = (await storedComics(page)).find((stored) => stored.id === id);
-	if (!comic) {
-		throw new Error('created comic was not persisted');
-	}
-	return comic;
+	return storedComic(page, await createComicThroughUi(page));
 }
 
 test.describe('direct navigation', () => {
