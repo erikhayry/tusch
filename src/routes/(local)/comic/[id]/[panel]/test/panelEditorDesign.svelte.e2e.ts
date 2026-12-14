@@ -129,7 +129,7 @@ test.describe('breadcrumb', () => {
 
 	test(
 		'at 320 px the top bar and the panel list stay in view while scrolling',
-		{ tag: ['@REQ-323-1', '@REQ-238-2'] },
+		{ tag: ['@REQ-323-1'] },
 		async ({ page }) => {
 			await page.setViewportSize(NARROW);
 			const { cards } = await openCreatedComic(page);
@@ -146,33 +146,9 @@ test.describe('breadcrumb', () => {
 });
 
 test.describe('panel list', () => {
-	for (const { name, size } of VIEWPORTS) {
-		test(
-			`at ${name} the list is one row above the content and marks only the current card`,
-			{ tag: ['@REQ-238-2', '@REQ-040'] },
-			async ({ page }) => {
-				await page.setViewportSize(size);
-				const { cards, panels } = await openCreatedComic(page);
-				expect(panels.length).toBeGreaterThanOrEqual(PANEL_COUNT);
-
-				expect(await cards.rowSpread()).toBeLessThanOrEqual(1);
-				await expect(cards.list.locator('a[aria-current]')).toHaveCount(1);
-				await expect(cards.link(1)).toHaveAttribute('aria-current', 'page');
-				const listBox = await topOf(cards.list);
-				const headings = await topOf(heading(page, (await cards.cardTitles())[1]));
-				expect(listBox.y + listBox.height).toBeLessThanOrEqual(headings.y);
-				const doc = await page.evaluate(() => ({
-					scrollWidth: document.documentElement.scrollWidth,
-					clientWidth: document.documentElement.clientWidth,
-				}));
-				expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth);
-			},
-		);
-	}
-
 	test(
 		'offers exactly one "+" button per insertion point, all in the list',
-		{ tag: ['@REQ-323-2', '@REQ-021'] },
+		{ tag: ['@REQ-323-2'] },
 		async ({ page }) => {
 			const { cards, panels } = await openCreatedComic(page, 0, PANEL_COUNT);
 			expect(panels).toHaveLength(PANEL_COUNT);
