@@ -8,7 +8,7 @@
 - Every requirement is a scenario, or an entry in `docs/requirements.md` with at
   least one E2E test.
 - Prove behaviour through the UI (or an HTTP request, as in
-  `(local)/test/actions.svelte.e2e.ts`); inject failures with test-only hooks
+  the REQ-033 scenario in `src/tests/e2e/everyView.feature`); inject failures with test-only hooks
   (`mock-error:` markers, `page.addInitScript`, `page.route`) rather than mocks
   of internal modules.
 - `pnpm generate page` scaffolds a route with an E2E test and a page object.
@@ -173,10 +173,12 @@ character's look on a created comic and see it carried into the next panel.
 
 ## Accessibility
 
-- `src/tests/e2e/a11y.e2e.ts` runs axe (`@axe-core/playwright`) on every view
-  in `src/tests/e2e/views.ts`, in both the light and the dark colour scheme, and
-  fails on **any** violation (REQ-035). It runs
-  locally too, unlike the screenshots.
+- The REQ-035 scenario (`src/tests/e2e/everyView.feature`) runs axe
+  (`@axe-core/playwright`) on every view in `src/tests/e2e/views.ts`, in both the
+  light and the dark colour scheme, and fails on **any** violation. The same file
+  holds the other checks over every view: Tab order and focus indicators (REQ-037,
+  REQ-038), no sideways scrolling at 320 px (REQ-040) and the route action maps
+  (REQ-033). It runs locally too, unlike the screenshots.
 - A new view goes in `views.ts`, which gives it both a screenshot and an axe
   scan.
 - A check over every view imports `test` from `views.ts` and calls
