@@ -14,6 +14,10 @@ export class LandingPage {
 	readonly card: (title: string) => Locator;
 	readonly readLink: (title: string) => Locator;
 	readonly editLink: (title: string) => Locator;
+	/** The groups of comics made from each other (REQ-533): the innermost sections with an h2. */
+	readonly groups: Locator;
+	/** A comic's card wherever it sits, found by its Edit link; the innermost list item. */
+	readonly cardOf: (comicId: string) => Locator;
 	readonly deleteComicButton: (title: string) => Locator;
 
 	constructor(page: Page) {
@@ -29,6 +33,18 @@ export class LandingPage {
 			page.getByRole('link', { name: LANDING_COPY.editComic(title), exact: true });
 		// A comic's card is the cell that holds its "Read <title>" link.
 		this.card = (title: string) => this.cards.filter({ has: this.readLink(title) });
+		this.groups = page
+			.getByRole('main')
+			.locator('section')
+			.filter({ has: page.getByRole('heading', { level: 2 }) })
+			.filter({ has: page.getByRole('link', { name: /^Read / }) })
+			.filter({ hasNot: page.locator('section') });
+		this.cardOf = (comicId: string) =>
+			page
+				.getByRole('main')
+				.getByRole('listitem')
+				.filter({ has: page.locator(`a[href$="/comic/${comicId}"]`) })
+				.last();
 		this.deleteComicButton = (title: string) =>
 			page.getByRole('button', {
 				name: m.deleteComic({ title }),

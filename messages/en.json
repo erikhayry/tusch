@@ -127,11 +127,6 @@
 	"imageFormatPortrait": "Portrait only",
 	"imageFormatLandscape": "Landscape only",
 	"saveImageFormat": "Save image format",
-	"boxLooks": "Captions and speech bubbles",
-	"captionLook": "Caption look",
-	"speechBubbleLook": "Speech bubble look",
-	"boxLooksHint": "Use the look of any style. A new comic starts with its own style's.",
-	"saveBoxLooks": "Save looks",
 	"imageFormatHint": "Applies to images generated from now on. Existing images keep their variants.",
 	"createComicImageFormatHint": "Which images the comic gets. You can change it later in Comic settings.",
 	"portraitImage": "Portrait",
@@ -162,6 +157,8 @@
 	"emptyLibrary": "No comics yet.",
 	"panelCountOne": "1 panel",
 	"panelCount": "{count} panels",
+	"comicGroupCount": "{count} comics",
+	"comicGroupLabel": "Comics with {title}'s characters",
 	"styleAnime": "Anime",
 	"styleClassicMarvel": "Classic Marvel",
 	"styleFrancoBelgian": "Franco-Belgian",
@@ -335,5 +332,10 @@
 	"speechBubbleText": "What they say",
 	"speechBubbleTextRequired": "Enter what they say",
 	"editScene": "Edit scene",
-	"saveScene": "Save scene"
+	"saveScene": "Save scene",
+	"boxLooks": "Captions and speech bubbles",
+	"captionLook": "Caption look",
+	"speechBubbleLook": "Speech bubble look",
+	"boxLooksHint": "Use the look of any style. A new comic starts with its own style's.",
+	"saveBoxLooks": "Save looks"
 }

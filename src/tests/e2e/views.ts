@@ -22,7 +22,8 @@ import { KEY_COPY } from './keyCopy';
 import { activate, typeInto } from './keyboard';
 import { LandingPage } from '../../routes/(local)/test/utils/landingPage';
 import { openThemeMenu } from './theme';
-import { createCompleteComic } from './createdComic';
+import { createComic, createCompleteComic, storedComic } from './createdComic';
+import { COMIC_URL, startFrom } from './fromComic';
 import { failedDialog, generatingDialog, holdImageRequestsForever } from './generatingOverlay';
 import { gotoHydrated } from './gotoHydrated';
 import { setImageFormat } from './imageFormat';
@@ -77,6 +78,8 @@ const COMIC_PATHS = {
 	'panel-failed': firstPanel,
 	// A comic the user wrote, with its "Add character" popup open (REQ-494-4).
 	'add-character': ({ id }: ComicRef) => `/comic/${id}`,
+	// The library with a group of two comics made from each other, and a single one (REQ-533).
+	'library-group': () => '/',
 	// A panel of a comic the user wrote: its scene, and the speech bubble form (REQ-524-4).
 	'written-panel': firstPanel,
 	// A comic the user wrote with no panels yet, and its "Add panel" popup (REQ-524-1).
@@ -110,6 +113,7 @@ export const VIEW_NAMES = [
 	'panel-failed',
 	'create-written',
 	'add-character',
+	'library-group',
 	'written-panel',
 	'add-written-panel',
 ] as const satisfies readonly (StaticViewName | ComicViewName)[];
@@ -226,18 +230,32 @@ const NARROW_VIEWPORT = { width: 390, height: 844 };
  * The views' comics: one in the default image format, one switched to portrait only, and
  * one in the Noir style.
  */
-type ComicKind = 'default' | 'portrait' | 'noir' | 'written' | 'written-with-panel';
+type ComicKind = 'default' | 'portrait' | 'noir' | 'written' | 'written-with-panel' | 'library';
 
 /** The comic a view of a comic shows, when it isn't the default one. */
 const COMIC_KIND_OF_VIEW: Partial<Record<ViewName, ComicKind>> = {
 	'panel-single-format': 'portrait',
 	'view-noir': 'noir',
 	'add-character': 'written',
+	'library-group': 'library',
 	'add-written-panel': 'written',
 	'written-panel': 'written-with-panel',
 };
 
 type MadeComic = { context: BrowserContext; comic: ComicRef };
+
+/**
+ * A library of three comics made through the UI: two made from each other (a group) and one
+ * made on its own. Returns the first, which is the group's first comic (REQ-533).
+ */
+async function makeGroupedLibrary(page: Page): Promise<ComicRef> {
+	const first = await storedComic(page, await createComic(page));
+	const createPage = await startFrom(page, first);
+	await createPage.submit();
+	await expect(page).toHaveURL(COMIC_URL);
+	await createComic(page);
+	return first;
+}
 
 /** Make a complete comic through the UI, in a context of its own that later pages share. */
 async function makeComic(
@@ -247,6 +265,11 @@ async function makeComic(
 ): Promise<MadeComic> {
 	const context = await browser.newContext({ baseURL });
 	const page = await context.newPage();
+	if (kind === 'library') {
+		const comic = await makeGroupedLibrary(page);
+		await page.close();
+		return { context, comic };
+	}
 	// A comic the user wrote has no images: only its title, characters and the panels they wrote.
 	if (kind === 'written' || kind === 'written-with-panel') {
 		const scenes = kind === 'written-with-panel' ? [FIRST_SCENE] : [];

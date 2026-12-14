@@ -9,6 +9,7 @@ import {
 	type Panel,
 } from '#lib/types/index.ts';
 import { imageFormatOf, primaryVariant } from '#lib/types/image-variants.ts';
+import type { LibraryGroup } from '#lib/types/routeData.ts';
 import { z } from 'zod';
 
 export const CharacterReferenceGroupSchema = z.object({
@@ -77,6 +78,37 @@ export function getCharacterReferenceGroups(
 
 export function getComics(comics: readonly Comic[]): Comic[] {
 	return [...comics];
+}
+
+/** The comic's group key: the first comic's id, or its own id when it started no group. */
+const groupKeyOf = (comic: Comic) => comic.groupId ?? comic.id;
+
+/**
+ * The library's comics split into groups of comics made from each other (REQ-533) and the
+ * single comics. A group needs two or more comics left, so a lone comic left behind by a
+ * delete is a single. Both keep the order the comics were made in.
+ */
+export function getLibraryEntries(comics: readonly Comic[]): {
+	groups: LibraryGroup[];
+	singles: Comic[];
+} {
+	const membersByKey = new Map<string, Comic[]>();
+	for (const comic of comics) {
+		const key = groupKeyOf(comic);
+		membersByKey.set(key, [...(membersByKey.get(key) ?? []), comic]);
+	}
+
+	return {
+		groups: [...membersByKey.values()]
+			.filter((members) => members.length > 1)
+			.map((members) => ({ comics: members })),
+		singles: comics.filter((comic) => membersByKey.get(groupKeyOf(comic))?.length === 1),
+	};
+}
+
+/** The comic made from `source` joins the source's group, or starts one with it (REQ-533-1). */
+export function withGroupOf(comic: Comic, source: Comic | undefined): Comic {
+	return source ? { ...comic, groupId: groupKeyOf(source) } : comic;
 }
 
 const STYLE_NAMES: Record<ComicStyle, () => string> = {

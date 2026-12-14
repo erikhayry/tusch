@@ -14,8 +14,17 @@ export const ComicsServerDataSchema = z.object({
 	hasKey: z.boolean(),
 });
 
+/** Comics made from each other (REQ-533): two or more, in the order they were made. */
+export const LibraryGroupSchema = z.object({
+	comics: z.array(ComicSchema).min(2),
+});
+export type LibraryGroup = z.infer<typeof LibraryGroupSchema>;
+
 export const ComicsPageDataSchema = ComicsServerDataSchema.extend({
 	comics: z.array(ComicSchema),
+	groups: z.array(LibraryGroupSchema),
+	/** The comics that aren't in a group, in the order they were made. */
+	singles: z.array(ComicSchema),
 	/** No key and only bundled examples: the start page greets the visitor (REQ-234-1). */
 	showWelcome: z.boolean(),
 });

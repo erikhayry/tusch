@@ -141,8 +141,11 @@ Then('my library lists both comics', async ({ page }) => {
 	const comics = await storedComics(page);
 	expect(comics).toHaveLength(2);
 	const landingPage = await new LandingPage(page).goto();
+	// Searched in the whole library: the new comic is in the earlier one's group (REQ-533).
 	for (const { id } of comics) {
-		await expect(landingPage.cards.locator(`a[href="/comic/${id}/view"]`)).toBeVisible();
+		await expect(
+			landingPage.page.getByRole('main').locator(`a[href="/comic/${id}/view"]`),
+		).toBeVisible();
 	}
 });
 
