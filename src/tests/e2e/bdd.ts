@@ -60,6 +60,8 @@ export type Ctx = {
 	panelTitles?: string[];
 	/** The link names the panel list should show (steps/panelList.ts). */
 	expectedLinks?: string[];
+	/** The comic opened in print media, in the viewer or its downloaded file (steps/viewerChrome.ts). */
+	printed?: Page;
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** How many comics were stored before a step started one (steps/creating.ts). */
