@@ -18,20 +18,6 @@ area at a time. Owned by the tech lead.
 
 ## Panel page
 
-### REQ-019 Captions can be added, edited and removed
-
-- Status: active
-- Statement: on a panel, the user can add a caption, edit any caption and remove any caption.
-- Why: text is part of the comic.
-- Proven by: tagged tests
-
-### REQ-020 Dialogue can be edited and removed
-
-- Status: active
-- Statement: on a panel, the user can edit and remove dialogue lines.
-- Why: text is part of the comic.
-- Proven by: tagged tests
-
 ## Persistence and navigation
 
 ### REQ-022 Changes persist locally across reloads
@@ -300,20 +286,6 @@ area at a time. Owned by the tech lead.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
 - Proven by: tagged tests
 
-### REQ-299-1 The viewer has its own sticky header
-
-- Status: active
-- Statement: the viewer has one sticky header (`<header>` banner landmark) with a "Back to editing" link to `/comic/<id>`, the comic title (or "Untitled comic") as plain text, not a heading, on one line with an ellipsis, a "Download comic" link (`<a download>`) and the "Theme" button. It has no "Tusch" wordmark and no main navigation, and stays visible at the top while scrolling. Below 48em the links are shadcn-svelte icon buttons, at least 36 px (above the 24 px WCAG 2.2 AA target; #457), named by `aria-label`, with the icons hidden from assistive technology.
-- Why: the reader is a stage of its own; the way out and the download stay in reach on a long comic (#299).
-- Proven by: tagged tests
-
-### REQ-299-2 The viewer ends with an ending block
-
-- Status: active
-- Statement: after the last panel the viewer shows an ending block with "The end", the panel count ("1 panel" / "N panels"), and the links "Download comic" (the same file as the header link), "Back to editing" (`/comic/<id>`) and "All comics" (`/`). A decorative "·" and arrow are hidden from assistive technology.
-- Why: readers reach an end and know where to go next (#299).
-- Proven by: tagged tests
-
 ### REQ-300-1 Model controls are disabled without a key
 
 - Status: active
@@ -326,34 +298,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the global instructions field on `/settings` shows a counter "<n> of 1000" that follows what is typed, is linked to the field with `aria-describedby` and is not a live region; above 1000 it uses the danger colour (saving is still rejected, REQ-052).
 - Why: users see how much of the limit they have used before saving (#300).
-- Proven by: tagged tests
-
-### REQ-89-1 Printing uses A4 portrait pages with the comic's pages
-
-- Status: active
-- Statement: printing the viewer or the downloaded file uses A4 portrait pages: the cover with its title box on page 1, then each page of the comic on a page of its own, scaled to fit within the page with its caption and speech boxes still over the image. In the printed viewer a page holds the panels its layout says (REQ-496-7); the printed downloaded file keeps one panel per page until #525. No cover or page is split across pages.
-- Why: readers can print a comic on paper so it looks like a printed comic (#89).
-- Proven by: tagged tests
-
-### REQ-89-2 Printed pages are white with dark text
-
-- Status: active
-- Statement: printed, the viewer and the downloaded file have a white page background and dark text, images in colour, caption and speech boxes with their screen look, and cover or panel placeholders drawn as an outlined frame with no fill.
-- Why: white paper and no fills save ink and stay readable (#89).
-- Proven by: tagged tests
-
-### REQ-89-3 Printing hides the viewer's chrome
-
-- Status: active
-- Statement: printed, the viewer's sticky header and the ending block's links are hidden; "The end" and the panel count are still printed. There is no print control (REQ-87-3); users print with the browser.
-- Why: screen controls mean nothing on paper (#89).
-- Proven by: tagged tests
-
-### REQ-89-4 Printing shows the portrait variant
-
-- Status: active
-- Statement: printed, a cover or panel with both variants shows the portrait one, in the viewer and the downloaded file, whatever the page orientation.
-- Why: the pages are portrait, so the portrait image fits them (#89).
 - Proven by: tagged tests
 
 ### REQ-311-1 The nested comic views show a breadcrumb in the header
