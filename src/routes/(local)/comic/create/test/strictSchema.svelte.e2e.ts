@@ -47,7 +47,7 @@ test.describe('text requests use a schema strict mode accepts', () => {
 
 	test(
 		'fixing a character crop on a created comic shows the fixed crop and offers Undo',
-		{ tag: ['@REQ-349-1', '@REQ-219-2'] },
+		{ tag: ['@REQ-349-1'] },
 		async ({ page }) => {
 			const comicId = await createComic(page);
 			const { panels, characters } = await storedComic(page, comicId);

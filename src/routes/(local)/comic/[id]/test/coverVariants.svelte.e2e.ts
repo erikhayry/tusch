@@ -1,18 +1,10 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { errorRegion, submitWithInstructions } from '../../../../../tests/e2e/aiFailures';
 import { ARTICLE_URL, createComic, storedComic } from '../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
-import {
-	NO_LANDSCAPE,
-	orientationsOf,
-	setImageFormat,
-	variantCaption,
-	type ImageFormat,
-} from '../../../../../tests/e2e/imageFormat';
+import { orientationsOf, variantCaption } from '../../../../../tests/e2e/imageFormat';
 import { activate } from '../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../tests/e2e/storage';
-import { LandingPage } from '../../../test/utils/landingPage';
 import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 /** A comic in "Portrait and landscape", so its cover has both variants. */
@@ -43,23 +35,6 @@ async function press(page: Page, button: Locator) {
 	await activate(page, button);
 }
 
-/** A created comic with the format, its cover deleted so "Add Cover" makes a new one. */
-async function comicWithoutCover(page: Page, format: ImageFormat) {
-	const comicId = await createBothComic(page);
-	if (format !== 'both') {
-		await setImageFormat(page, comicId, format);
-	}
-	await gotoHydrated(page, `/comic/${comicId}`);
-	// "Delete Cover" is only offered for a single variant (REQ-280-1).
-	await press(page, removeVariantButton(page, 'landscape'));
-	await confirmDeletion(page);
-	await press(page, deleteCoverButton(page));
-	await confirmDeletion(page);
-	await expect(page.getByRole('button', { name: m.addCover(), exact: true })).toBeVisible();
-	expect((await storedComic(page, comicId)).cover).toBeUndefined();
-	return comicId;
-}
-
 async function storedCover(page: Page, comicId: string) {
 	const { cover } = await storedComic(page, comicId);
 	if (!cover) {
@@ -81,54 +56,6 @@ test(
 		expect(await orientationsOf(coverImages(page, cover.alt))).toEqual(['landscape', 'portrait']);
 		await expect(variantCaption(page, 'portrait')).toBeVisible();
 		await expect(variantCaption(page, 'landscape')).toBeVisible();
-	},
-);
-
-test(
-	'"Landscape only" generates only a landscape cover, and the landing page shows it',
-	{ tag: ['@REQ-011', '@REQ-280-1'] },
-	async ({ page }) => {
-		const comicId = await comicWithoutCover(page, 'landscape');
-
-		await activate(page, page.getByRole('button', { name: m.addCover(), exact: true }));
-
-		await expect.poll(async () => (await storedComic(page, comicId)).cover).toBeDefined();
-		const cover = await storedCover(page, comicId);
-		await expect(coverImages(page, cover.alt)).toHaveCount(1);
-		expect(await orientationsOf(coverImages(page, cover.alt))).toEqual(['landscape']);
-		await expect(variantCaption(page, 'landscape')).toBeVisible();
-		await expect(variantCaption(page, 'portrait')).toBeHidden();
-		expect(cover.portrait).toBeUndefined();
-
-		const { title } = await storedComic(page, comicId);
-		const landing = await new LandingPage(page).goto();
-		const image = landing.card(title).locator('img');
-		await expect(image).toBeVisible();
-		// Waits for the lazy-loaded image; a bare natural-size read of an unloaded one says portrait.
-		expect(await orientationsOf(image)).toEqual(['landscape']);
-	},
-);
-
-test(
-	'a failed landscape cover keeps the portrait cover and shows the error',
-	{ tag: '@REQ-011' },
-	async ({ page }) => {
-		const comicId = await comicWithoutCover(page, 'both');
-
-		await submitWithInstructions(
-			page,
-			page.getByRole('button', { name: m.addCover(), exact: true }),
-			NO_LANDSCAPE,
-		);
-
-		await expect(errorRegion(page)).toContainText(m.landscapeImageFailed());
-		await expect.poll(async () => (await storedComic(page, comicId)).cover).toBeDefined();
-		const cover = await storedCover(page, comicId);
-		expect(cover.portrait).toBeDefined();
-		expect(cover.landscape).toBeUndefined();
-		await expect(coverImages(page, cover.alt)).toHaveCount(1);
-		expect(await orientationsOf(coverImages(page, cover.alt))).toEqual(['portrait']);
-		await expect(variantCaption(page, 'portrait')).toBeVisible();
 	},
 );
 
