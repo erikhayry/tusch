@@ -191,12 +191,12 @@ character's look on a created comic and see it carried into the next panel.
 
 ## Performance
 
-- `src/tests/e2e/webVitals.e2e.ts` (REQ-039) audits `landing`, `comic` and
+- The REQ-039 scenario (`src/tests/e2e/webVitals/webVitals.feature`) audits `landing`, `comic` and
   `panel` from `views.ts` with Lighthouse CI (`@lhci/cli`, desktop preset,
   Playwright's Chromium, median of 3 runs) against the preview server on port
   4173 and fails on any metric over budget. Like Bombadil ("Exploring"), it is a
-  non-Playwright tool driven from a tagged Playwright test
-  (`webVitals/audit.ts`), so `check:requirements` sees it.
+  non-Playwright tool (`webVitals/audit.ts`) driven from a tagged scenario,
+  so `check:requirements` sees it.
 - The budget (LCP 2500 ms, CLS 0.1, TBT 200 ms) lives in
   `src/tests/e2e/webVitals/budget.ts`. A view that misses it gets a temporary
   entry in `VIEW_BUDGET_OVERRIDES` above its measured median, linking the ticket
