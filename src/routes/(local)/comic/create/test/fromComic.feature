@@ -53,3 +53,31 @@ Feature: A new comic with the same characters
     When I make a new comic with its characters
     Then my library lists both comics
     And the earlier comic has the same title, characters and panels as before
+
+  @REQ-581-1
+  Scenario: Writing it yourself is offered for a new comic with these characters
+    Given I made a comic from the article "https://example.com/article"
+    When I start a new comic with its characters and choose "Write it yourself"
+    Then the form shows "Characters from" and the comic's title, "Title", the comic style and the image format
+    And it has no "Continue the story" or "New story" choice, no URL, story, number of panels or instructions field, and no "Needs an OpenAI key" note
+
+  @REQ-581-2
+  Scenario: A comic I write from an earlier one starts with its characters and no panels
+    Given I made a comic from the article "https://example.com/article"
+    And I have not saved an OpenAI key
+    When I start a new comic with its characters and write it myself titled "Part Two"
+    Then its comic page opens with the title "Part Two" and "No panels yet."
+    And it has every earlier character with the same name and look, and no character images
+
+  @REQ-581-3
+  Scenario: A comic I write from an earlier one joins its group in my library
+    Given I made a comic from the article "https://example.com/article"
+    When I start a new comic with its characters and write it myself titled "Part Two"
+    Then I see one group headed with the earlier comic's title and "2 comics"
+    And the earlier comic has the same title, characters and panels as before
+
+  @REQ-581-4
+  Scenario: A comic I write from an earlier one still needs a title
+    Given I made a comic from the article "https://example.com/article"
+    When I start a new comic with its characters, choose "Write it yourself", leave "Title" empty and press "Create comic"
+    Then "Title" says "Enter a title" and no comic is made
