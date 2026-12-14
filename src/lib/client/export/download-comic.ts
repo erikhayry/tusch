@@ -76,6 +76,7 @@ export async function buildComicHtml(
 		lang: getLocale(),
 		imageFormat: imageFormatOf(comic),
 		looks: boxLooksOf(comic),
+		layout: comic.layout,
 		cover: await embedImage(assets, comic.cover),
 		pages,
 	};

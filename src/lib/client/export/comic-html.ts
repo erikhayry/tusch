@@ -10,6 +10,7 @@ import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts'
 import { m } from '#lib/paraglide/messages.js';
 import { isPhoneShaped } from '#lib/types/image-variants.ts';
 import {
+	ComicLayoutEnum,
 	ImageFormatEnum,
 	PageLayoutEnum,
 	type ImageFormat,
@@ -51,6 +52,8 @@ export const ExportedComicSchema = z.object({
 	lang: z.string(),
 	imageFormat: ImageFormatEnum,
 	looks: ComicBoxLooksSchema,
+	/** A quick strip has no cover and its panels in one row (REQ-585-1). */
+	layout: z.optional(ComicLayoutEnum),
 	cover: z.optional(EmbeddedImageSchema),
 	pages: z.array(ExportedPageSchema),
 });
@@ -168,7 +171,7 @@ function renderBoxes(panel: z.infer<typeof ExportedPanelSchema>, looks: ComicBox
  * A grid cell's picture shape on a landscape screen and in print, by the cell's slot in its
  * page (pageLayoutClasses.ts). Mirrored in comic-document.css.
  */
-type CellShape = 'wide' | 'tall' | 'square';
+type CellShape = 'wide' | 'tall' | 'square' | 'strip';
 const CELL_SHAPES: Record<PageLayout, CellShape[]> = {
 	one: [],
 	'two-stacked': ['wide', 'wide'],
@@ -206,12 +209,18 @@ function documentThemeCss(css: string): string {
 	return `${light}\n@media screen and (prefers-color-scheme: dark) {\n:root {${dark}}\n}`;
 }
 
-/**
- * One self-contained HTML document that looks like the viewer: no script, form, button or
- * link, every image a `data:` URL and the CSS inlined (REQ-88-2). Pure: it reads no storage.
- */
-export function renderComicHtml(comic: ExportedComic): string {
-	const title = escapeHtml(comic.title);
+/** A quick strip: its title, then every panel in one row, in reading order (REQ-585-1). */
+function renderStrip(comic: ExportedComic, title: string): string {
+	const panels = comic.pages.flatMap((page) => page.panels);
+	const rendered = panels
+		.map((panel, slot) => renderPanel(panel, slot + 1, comic.imageFormat, comic.looks, 'strip'))
+		.join('');
+	const titleStyle = titleBoxStyle(comic.looks.caption.colour);
+	return `<h1 style="${titleStyle}">${title}</h1>\n<div class="page page-strip">${rendered}</div>`;
+}
+
+/** A comic: its cover, then its pages (REQ-459, REQ-496). */
+function renderComicBody(comic: ExportedComic, title: string): string {
 	// A cover has a panel's shape (REQ-459); without one the file has no frame, as with a panel
 	// that has no image.
 	const cover = comic.cover ? renderImage(comic.cover) : '';
@@ -233,6 +242,20 @@ export function renderComicHtml(comic: ExportedComic): string {
 			return `<div class="page page-${layout}">${rendered}</div>`;
 		})
 		.join('');
+	return `<div class="cover${coverBox}">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
+${pages}`;
+}
+
+/**
+ * One self-contained HTML document that looks like the viewer: no script, form, button or
+ * link, every image a `data:` URL and the CSS inlined (REQ-88-2). Pure: it reads no storage.
+ */
+export function renderComicHtml(comic: ExportedComic): string {
+	const title = escapeHtml(comic.title);
+	const body =
+		comic.layout === ComicLayoutEnum.enum.strip
+			? renderStrip(comic, title)
+			: renderComicBody(comic, title);
 
 	return `<!doctype html>
 <html lang="${escapeHtml(comic.lang)}">
@@ -245,8 +268,7 @@ ${documentCss}</style>
 </head>
 <body class="reader">
 <main>
-<div class="cover${coverBox}">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
-${pages}
+${body}
 </main>
 </body>
 </html>
