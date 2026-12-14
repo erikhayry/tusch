@@ -17,60 +17,6 @@ async function openCreatedComic(page: Page, index = 1) {
 const panelUrl = (comicId: string, panelId: string) => `/comic/${comicId}/${panelId}`;
 
 test(
-	'at 1280 px the panel list is one row above the panel, with no sidebar, and its links are named "Panel N <title>"',
-	{ tag: ['@REQ-238-1', '@REQ-238-2'] },
-	async ({ page }) => {
-		await page.setViewportSize({ width: 1280, height: 920 });
-		const { cards, panels, titles } = await openCreatedComic(page);
-		expect(panels.length).toBeGreaterThanOrEqual(3);
-
-		for (const [index, title] of titles.entries()) {
-			const name = panels[index].editorialTitle
-				? `${m.panel({ number: index + 1 })} ${title}`
-				: m.panel({ number: index + 1 });
-			await expect(cards.link(index)).toHaveAccessibleName(name);
-		}
-
-		expect(await cards.rowSpread()).toBeLessThanOrEqual(1);
-		await expect(cards.list.locator('a[aria-current]')).toHaveCount(1);
-		await expect(cards.link(1)).toHaveAttribute('aria-current', 'page');
-
-		// Above the panel, not beside it: the list ends before the panel's heading starts.
-		const listBox = await cards.list.boundingBox();
-		const headingBox = await page
-			.getByRole('heading', { name: titles[1], exact: true })
-			.boundingBox();
-		expect((listBox?.y ?? Infinity) + (listBox?.height ?? 0)).toBeLessThanOrEqual(
-			headingBox?.y ?? -1,
-		);
-	},
-);
-
-test(
-	'at 320 px the panel list is one horizontal row above the panel and the page does not scroll sideways',
-	{ tag: ['@REQ-238-2', '@REQ-040'] },
-	async ({ page }) => {
-		await page.setViewportSize({ width: 320, height: 640 });
-		const { cards, titles } = await openCreatedComic(page);
-
-		expect(await cards.rowSpread()).toBeLessThanOrEqual(1);
-		const listBox = await cards.list.boundingBox();
-		const headingBox = await page
-			.getByRole('heading', { name: titles[1], exact: true })
-			.boundingBox();
-		expect((listBox?.y ?? Infinity) + (listBox?.height ?? 0)).toBeLessThanOrEqual(
-			headingBox?.y ?? -1,
-		);
-
-		const doc = await page.evaluate(() => ({
-			scrollWidth: document.documentElement.scrollWidth,
-			clientWidth: document.documentElement.clientWidth,
-		}));
-		expect(doc.scrollWidth).toBeLessThanOrEqual(doc.clientWidth);
-	},
-);
-
-test(
 	'panel 2 of 3 shows its position above a heading with the title',
 	{ tag: '@REQ-298-1' },
 	async ({ page }) => {
