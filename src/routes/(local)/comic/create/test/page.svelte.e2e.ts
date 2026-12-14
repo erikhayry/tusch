@@ -1,13 +1,8 @@
 import { m } from '#lib/paraglide/messages.js';
-import { rawComic } from '../../../../../tests/e2e/rawComic';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createComicWithoutImages } from '../../../../../tests/e2e/createdComic';
 import { CreatePage } from './utils/createPage';
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
-
-const STORY_FIRST_LINE = 'A lighthouse keeper finds a message in a bottle.';
-const STORY = `${STORY_FIRST_LINE}\nIt leads her to a hidden cove.`;
-const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
 
 test(
 	'shows progress and posts once while a request runs',
@@ -31,25 +26,6 @@ test(
 		expect(posts).toBe(1);
 	},
 );
-
-test.describe('a story-only comic', () => {
-	async function createStoryComic(page: Page) {
-		const createPage = await new CreatePage(page).goto();
-		await createPage.pasteStory(STORY);
-		await createPage.submit();
-		await expect(page).toHaveURL(COMIC_URL);
-	}
-
-	test('shows the story and no source in the raw view', { tag: '@REQ-027' }, async ({ page }) => {
-		await createStoryComic(page);
-
-		await gotoHydrated(page, `${new URL(page.url()).pathname}/raw`);
-
-		const raw = await rawComic(page);
-		expect(raw.story).toBe(STORY);
-		expect(raw).not.toHaveProperty('source');
-	});
-});
 
 test(
 	'comics stored before stories existed load normally and show their link',

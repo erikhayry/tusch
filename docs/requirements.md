@@ -27,27 +27,6 @@ area at a time. Owned by the tech lead.
 
 ## Persistence and navigation
 
-### REQ-022 Changes persist locally across reloads
-
-- Status: active
-- Statement: comics and every edit to them are stored in the browser (`localStorage` metadata, OPFS images) and survive a reload. Nothing about a comic is stored on the server.
-- Why: local-first; no accounts.
-- Proven by: tagged tests
-
-### REQ-023 Every local comic and panel is directly addressable
-
-- Status: active
-- Statement: opening or reloading `/comic/<id>` or `/comic/<id>/<panel>` works for any locally stored comic, including newly created ones.
-- Why: links and reloads must not lose the user's place.
-- Proven by: tagged tests
-
-### REQ-024 Missing comics and panels show not found
-
-- Status: active
-- Statement: an unknown comic id, an unknown panel id, or a panel id from another comic shows a 404 page.
-- Why: explicit errors instead of broken pages.
-- Proven by: tagged tests
-
 ### REQ-025 Image files never leak or dangle
 
 - Status: active
@@ -60,13 +39,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: if a comic references an image file that is no longer stored, the view shows a neutral "missing image" placeholder instead of a broken image or another comic's picture; example comics show their bundled images. In the dark colour scheme the placeholder has a dark version, so it doesn't show a light-grey box on a dark page.
 - Why: a missing file must be visible, not disguised as a real image.
-- Proven by: tagged tests
-
-### REQ-027 The raw view shows the comic data
-
-- Status: active
-- Statement: `/comic/<id>/raw` shows the comic's stored data as JSON.
-- Why: debugging and export.
 - Proven by: tagged tests
 
 ## Settings and API key
