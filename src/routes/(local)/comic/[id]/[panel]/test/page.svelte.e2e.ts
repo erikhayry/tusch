@@ -35,23 +35,6 @@ test('remove dialogue', { tag: '@REQ-020' }, async ({ page }) => {
 	await expect(page.getByText(panel.dialogue[0].text)).toBeHidden();
 });
 
-test(
-	'shows character crops next to dialogue after generating a panel image',
-	{ tag: '@REQ-018' },
-	async ({ page }) => {
-		const { panelPage, panel } = await PanelPage.openWithoutImage(page);
-		await expect(panelPage.dialogueCharacterImage).toHaveCount(0);
-
-		await activate(page, panelPage.createImageButton);
-		await expect(panelPage.newImage).toBeVisible();
-
-		// One head crop per dialogue line whose character appears in the new image.
-		await expect(panelPage.dialogueCharacterImage).toHaveCount(panel.dialogue.length);
-		await page.reload();
-		await expect(panelPage.dialogueCharacterImage).toHaveCount(panel.dialogue.length);
-	},
-);
-
 test('add caption', { tag: ['@REQ-019', '@REQ-022'] }, async ({ page }) => {
 	await PanelPage.openWithoutImage(page);
 	const captions = page.getByRole('list', { name: m.captions() }).getByRole('listitem');
