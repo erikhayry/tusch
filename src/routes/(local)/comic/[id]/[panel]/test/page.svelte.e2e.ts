@@ -1,45 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
-import {
-	createComic,
-	currentImagePreview,
-	expectValidPreviewSize,
-	generatePanelImage,
-	storedComic,
-} from '../../../../../../tests/e2e/createdComic';
-import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
-import { panelImageSrc } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
-
-test('panel image preview has valid size attributes', { tag: '@REQ-172-1' }, async ({ page }) => {
-	const comicId = await createComic(page);
-	const [panel] = (await storedComic(page, comicId)).panels;
-	await generatePanelImage(page, comicId, panel.id);
-	await gotoHydrated(page, `/comic/${comicId}/${panel.id}`);
-
-	await expectValidPreviewSize(currentImagePreview(page));
-});
-
-test('creates image', { tag: '@REQ-015' }, async ({ page }) => {
-	const { panelPage } = await PanelPage.openWithoutImage(page);
-	await expect(panelPage.newImage).toBeHidden();
-
-	await activate(page, panelPage.createImageButton);
-
-	await expect(panelPage.newImage).toBeVisible();
-});
-
-test('replace image', { tag: '@REQ-016' }, async ({ page }) => {
-	const { panelPage, comicId, panelId } = await PanelPage.openWithImage(page, 'both');
-	const before = await panelImageSrc(page, comicId, panelId);
-	expect(before).toBeTruthy();
-
-	await activate(page, panelPage.replaceImageButton);
-
-	await expect.poll(() => panelImageSrc(page, comicId, panelId)).not.toBe(before);
-	await expect(panelPage.newImage).toBeVisible();
-});
 
 test('edit caption', { tag: '@REQ-019' }, async ({ page }) => {
 	const { panelPage } = await PanelPage.openWithoutImage(page);

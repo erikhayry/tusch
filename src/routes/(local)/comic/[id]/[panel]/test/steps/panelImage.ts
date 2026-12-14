@@ -2,13 +2,20 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../../tests/e2e/bdd';
 import {
+	errorRegion,
+	NO_IMAGE_ONCE,
+	submitWithInstructions,
+} from '../../../../../../../tests/e2e/aiFailures';
+import {
+	currentImagePreview,
 	generatePanelImage,
 	imagesFromPanel,
 	storedComic,
 } from '../../../../../../../tests/e2e/createdComic';
+import { orientationsOf } from '../../../../../../../tests/e2e/imageFormat';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
 import { activate } from '../../../../../../../tests/e2e/keyboard';
-import { storedFiles } from '../../../../../../../tests/e2e/storage';
+import { panelImageSrc, storedFiles } from '../../../../../../../tests/e2e/storage';
 import { characterSection } from '../../../test/utils/comicPage';
 import { referenceOption, speakers } from '../utils/characterReferences';
 import { PanelPage } from '../utils/panelPage';
@@ -172,3 +179,74 @@ Then('the characters themselves are still in the comic', async ({ page, ctx }) =
 		await expect(characterSection(page, name)).toBeVisible();
 	}
 });
+
+// REQ-015
+
+When(
+	/^I open panel (\d+) and (add its image|add its image with the instructions ".*"|add its image, and the AI's first answer has no image)$/,
+	async ({ page, ctx }, number: string, how: string) => {
+		const comic = comicFrom(ctx);
+		await gotoPanelNumber(page, comic, Number(number));
+		const add = new PanelPage(page).createImageButton;
+		if (how === 'add its image') {
+			await activate(page, add);
+		} else {
+			// The mock answers the first request without an image when the marker is in the prompt.
+			const instructions = /"(.*)"$/.exec(how)?.[1];
+			await submitWithInstructions(page, add, instructions ?? NO_IMAGE_ONCE);
+		}
+	},
+);
+
+Then(
+	"panel {int} shows its image, and its characters' crops are saved, also after a reload",
+	async ({ page, ctx }, number: number) => {
+		const { id, panels } = comicFrom(ctx);
+		const panelId = panelAt({ panels }, number).id;
+		const panelPage = new PanelPage(page);
+		for (const reload of [false, true]) {
+			if (reload) {
+				await page.reload();
+			}
+			await expect(panelPage.newImage).toBeVisible();
+			await expect.poll(() => panelImageSrc(page, id, panelId)).toBeDefined();
+			expect(imagesFromPanel(await storedComic(page, id), panelId)).not.toEqual([]);
+		}
+		await expect(errorRegion(page)).toBeEmpty();
+	},
+);
+
+// REQ-016
+
+When('I replace the image of panel {int}', async ({ page, ctx }, number: number) => {
+	const comic = comicFrom(ctx);
+	const panelId = panelAt(comic, number).id;
+	await gotoPanelNumber(page, comic, number);
+	ctx.panelImage = await panelImageSrc(page, comic.id, panelId);
+	expect(ctx.panelImage).toBeTruthy();
+	await activate(page, new PanelPage(page).replaceImageButton);
+});
+
+Then(
+	'panel {int} shows a new image file in place of the old one',
+	async ({ page, ctx }, number: number) => {
+		const comic = comicFrom(ctx);
+		const panelId = panelAt(comic, number).id;
+		await expect.poll(() => panelImageSrc(page, comic.id, panelId)).not.toBe(ctx.panelImage);
+		await expect(new PanelPage(page).newImage).toBeVisible();
+		expect(await storedFiles(page)).toContain(await panelImageSrc(page, comic.id, panelId));
+	},
+);
+
+// REQ-172-1
+
+Then(
+	/^the current-image preview is the (portrait|landscape) image, (\d+) by (\d+), rendered \2 px wide$/,
+	async ({ page }, variant: string, width: string, height: string) => {
+		const preview = currentImagePreview(page);
+		await expect(preview).toHaveAttribute('width', String(width));
+		await expect(preview).toHaveAttribute('height', String(height));
+		await expect.poll(async () => (await preview.boundingBox())?.width).toBe(Number(width));
+		expect(await orientationsOf(preview)).toEqual([variant]);
+	},
+);
