@@ -29,6 +29,29 @@
 			Icon: SettingsIcon,
 		},
 	]);
+	// The header is sticky, so the page under it needs its height: the panel bar's `top` and the
+	// scroll padding for anchors read --header-height. The height varies (the breadcrumb wraps),
+	// so it is measured, and measured again when it changes.
+	let header: HTMLElement | undefined = $state();
+
+	$effect(() => {
+		const el = header;
+		if (!el) {
+			return;
+		}
+		const measure = () => {
+			document.documentElement.style.setProperty(
+				'--header-height',
+				`${el.getBoundingClientRect().height}px`,
+			);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => {
+			observer.disconnect();
+		};
+	});
 </script>
 
 <!-- The current page is the secondary variant, the others ghost, at every width. -->
@@ -45,9 +68,11 @@
 	</Button>
 {/snippet}
 
-<!-- The bar's colour runs under the notch; its content is padded clear of it (REQ-479-6). -->
+<!-- Sticky at every width: the bar's colour fills the notch area above it, and its content is padded
+     clear of the notch (REQ-479-6). The page scrolls under it, so it stays on top. -->
 <header
-	class="header border-b bg-card pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
+	bind:this={header}
+	class="header sticky top-0 z-20 border-b bg-card pt-[env(safe-area-inset-top)] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)]"
 >
 	<div class="mx-auto flex max-w-[118.75rem] flex-wrap items-center gap-2 px-4 py-2 md:px-6">
 		<a

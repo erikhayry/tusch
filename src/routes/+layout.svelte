@@ -10,9 +10,9 @@
 
 	let { children } = $props();
 
-	// The browser's bar (theme-color) takes the page's paper or ink navy, so it matches the page
-	// in both schemes (REQ-479-4, REQ-479-5). The same values as --background in app.css.
-	const THEME_COLORS = { light: '#fefaf0', dark: '#0f182b' };
+	// The browser's bar (theme-color) takes the header's white or navy, so it matches the header
+	// in both schemes (REQ-479-4, REQ-479-5). The same values as --card in app.css.
+	const THEME_COLORS = { light: '#ffffff', dark: '#1a263f' };
 
 	// app.html has the one theme-color meta, for the first paint. ModeWatcher's themeColors prop
 	// would add a second one, so the layout keeps the existing meta in step with the mode instead.
