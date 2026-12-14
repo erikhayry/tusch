@@ -39,53 +39,11 @@ area at a time. Owned by the tech lead.
 - Why: readers get a cover that fits their screen (#280).
 - Proven by: tagged tests
 
-### REQ-017 A panel image can be removed
-
-- Status: active
-- Statement: removing a panel image leaves the panel without an image and offers to generate one.
-- Why: users can start a panel image over.
-- Proven by: tagged tests
-
 ### REQ-018 Generated panel images produce character crops
 
 - Status: active
 - Statement: generating a panel image also stores head and full-body crops for each known character in it, and the head crop is shown next to that character's dialogue. Crops are cut from the portrait variant if the panel image has one, otherwise from the landscape one (also for REQ-014 previews and crop fixes).
 - Why: character references for later images.
-- Proven by: tagged tests
-
-### REQ-048 A replaced panel image can be restored
-
-- Status: active
-- Statement: after a panel image is replaced, the panel page offers "Restore previous image", which brings back the image shown just before the latest replacement, with all the variants it had. It is a single step: once restored, or once the panel image is replaced again, removed, or the panel or comic deleted, only the newest previous image or none is kept. It survives a reload. A panel image that was never replaced offers nothing to restore.
-- Why: a worse new image shouldn't destroy the one the user had.
-- Proven by: tagged tests
-
-### REQ-049 Restoring a panel image drops the crops of the replaced image
-
-- Status: active
-- Statement: restoring a previous panel image removes the character crops created from the replaced image and keeps the crops from earlier images, so dialogue heads match the image that's shown.
-- Why: crops of an image that is gone would be stray files and wrong references.
-- Proven by: tagged tests
-
-### REQ-162-1 Dialogue heads show the crop from the current panel image
-
-- Status: active
-- Statement: after a panel image is replaced, the head crop shown next to each dialogue line is the one created from the current panel image, not one from an earlier image of that panel.
-- Why: the head must match the image that's shown.
-- Proven by: tagged tests
-
-### REQ-176-1 Focus moves to "Generate new image" after restoring a panel image
-
-- Status: active
-- Statement: after "Restore previous image" succeeds on the panel page, keyboard focus moves to that panel's "Generate new image" button instead of falling to the document body. If the restore fails, nothing changes and focus stays on the restore button.
-- Why: WCAG 2.4.3 (Focus Order); the restore button unmounts, and keyboard and screen-reader users must keep their place.
-- Proven by: tagged tests
-
-### REQ-176-2 Focus moves to "Add image" after removing a panel image
-
-- Status: active
-- Statement: after "Remove Image" succeeds on the panel page, keyboard focus moves to that panel's "Add image" button instead of falling to the document body. If the removal fails, nothing changes and focus stays on the remove button.
-- Why: WCAG 2.4.3 (Focus Order); the image block is replaced by the "Add image" form, and keyboard and screen-reader users must keep their place.
 - Proven by: tagged tests
 
 ### REQ-019 Captions can be added, edited and removed

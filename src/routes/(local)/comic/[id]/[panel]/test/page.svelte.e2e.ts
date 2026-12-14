@@ -1,20 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
-import { panelImageSrc } from '../../../../../../tests/e2e/storage';
 import { PanelPage } from './utils/panelPage';
-import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
-
-test('removes image', { tag: '@REQ-017' }, async ({ page }) => {
-	const { panelPage, comicId, panelId } = await PanelPage.openWithImage(page, 'portrait');
-
-	await activate(page, panelPage.deleteImageButton);
-	await confirmDeletion(page);
-
-	await expect(panelPage.newImage).toBeHidden();
-	await expect(panelPage.createImageButton).toBeVisible();
-	await expect.poll(() => panelImageSrc(page, comicId, panelId)).toBeUndefined();
-});
 
 test('edit caption', { tag: '@REQ-019' }, async ({ page }) => {
 	const { panelPage } = await PanelPage.openWithoutImage(page);
