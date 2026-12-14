@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { comicFrom, Then, When } from '../bdd';
+import { comicFrom, Then, When, type Ctx } from '../bdd';
 import { gotoHydrated } from '../gotoHydrated';
 
 const REM = 16;
@@ -14,10 +14,11 @@ async function boxOf(locator: Locator) {
 
 const headerBar = (page: Page) => page.getByRole('banner').locator(':scope > div');
 
-const VIEWS: Record<string, (comic: { id: string; panels: { id: string }[] }) => string> = {
+// Only the views of a comic need one.
+const VIEWS: Record<string, (ctx: Ctx) => string> = {
 	'the create page': () => '/comic/create',
-	'its raw view': (comic) => `/comic/${comic.id}/raw`,
-	'the viewer': (comic) => `/comic/${comic.id}/view`,
+	'its raw view': (ctx) => `/comic/${comicFrom(ctx).id}/raw`,
+	'the viewer': (ctx) => `/comic/${comicFrom(ctx).id}/view`,
 	Settings: () => '/settings',
 };
 
@@ -27,7 +28,7 @@ When(
 	/^I open (the create page|its raw view|the viewer|Settings) on a (\d+) px wide screen$/,
 	async ({ page, ctx }, view: string, width: number) => {
 		await page.setViewportSize({ width: Number(width), height: 1200 });
-		await gotoHydrated(page, VIEWS[view]?.(comicFrom(ctx)) ?? '/');
+		await gotoHydrated(page, VIEWS[view]?.(ctx) ?? '/');
 	},
 );
 

@@ -67,41 +67,6 @@ area at a time. Owned by the tech lead.
 
 ## Appearance
 
-### REQ-294-1 Every view has a header with the Tusch wordmark
-
-- Status: active
-- Statement: every view except the viewer has a header (`<header>` banner landmark, outside `<main>`) holding a "Tusch" link that leads to `/`. The viewer has its own header instead (REQ-299-1); REQ-294-2 to REQ-294-4 don't apply to it.
-- Why: users can always get back to the start, and the header is the shared frame of the design (#294).
-- Proven by: tagged tests
-
-### REQ-294-2 The header has main navigation on wide screens
-
-- Status: active
-- Statement: at 48em and wider the header has a navigation landmark with a "Comics" link (`/`) and a "Settings" link (`/settings`); the link for the current page has `aria-current="page"` and the other has none. On `/` the header also has a "Create New Comic" link to `/comic/create`.
-- Why: the main places are one activation away from every view, and the current place is announced (#294).
-- Proven by: tagged tests
-
-### REQ-294-3 The header switches language at every width
-
-- Status: active
-- Statement: at every width the header has a language menu (shadcn-svelte `Dropdown Menu`, #453): a button showing the current language's abbreviation (EN or SV), named "Language", that opens radio choices "EN English" and "SV Swedish" with the current one checked. Choosing one shows the same page in that language.
-- Why: the language was reachable only by editing the URL (#294).
-- Proven by: tagged tests
-
-### REQ-294-5 Fonts load from the app's own origin
-
-- Status: active
-- Statement: no view makes a request to a host other than the app's, so fonts are self-hosted.
-- Why: a third-party font host sees every visitor's IP address, adds a render-blocking request and fails offline in a local-first app (#294).
-- Proven by: tagged tests
-
-### REQ-294-6 Text fields are at least 16 px on narrow screens
-
-- Status: active
-- Statement: at a viewport 320 CSS px wide, every text input and textarea on the create and settings views has a computed font size of at least 16 CSS px.
-- Why: smaller field text makes iOS Safari zoom the page when a field gets focus (#294). Selects are shadcn-svelte's `NativeSelect`, which uses 14 px text, so they are no longer covered (#451).
-- Proven by: tagged tests
-
 ## Performance
 
 ### REQ-039 Core views meet the web vitals budget
@@ -109,34 +74,6 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the landing, comic and panel views, audited by Lighthouse (desktop preset) on the production build, meet LCP ≤ 2.5 s, CLS ≤ 0.1 and TBT ≤ 200 ms (median of 3 runs). A view that exceeds a budget fails the check, and the failure names the view and the metric.
 - Why: nothing else stops a change from making the app slow or visually unstable. TBT is the lab proxy for INP, which Lighthouse navigation audits can't measure.
-- Proven by: tagged tests
-
-### REQ-93-1 The app has a web app manifest and icons
-
-- Status: active
-- Statement: every page links a web app manifest (`<link rel="manifest">`, plus a `theme-color` meta) with name and short name "Tusch", `display: standalone`, start URL `/`, theme and background colours, and 192 px, 512 px and maskable PNG icons and an SVG icon, each of which returns an image.
-- Why: the browser offers to install Tusch as an app (#93).
-- Proven by: tagged tests
-
-### REQ-93-2 The app opens offline after one online visit
-
-- Status: active
-- Statement: a service worker caches the built app shell and static files on install, so after one online visit the landing page, a comic, a panel page and the viewer load and show stored comics, their titles, panels and images, with the network off.
-- Why: Tusch is local-first, so reading comics must not need a network (#93).
-- Proven by: tagged tests
-
-### REQ-93-3 The service worker leaves other requests to the network
-
-- Status: active
-- Statement: the service worker handles only same-origin `GET` requests for build and static files, page navigations and the `__data.json` of pages outside `/settings` and `/api` (network first, the last online copy as fallback; it holds only the `hasKey` flag, never the key). Form posts (`?/…`), `/api/…`, `/settings` and every other request go to the network untouched, so an AI action offline shows the existing error and leaves the comic unchanged, and `page.route` mocks still apply.
-- Why: the API key and AI results must never be cached or touched by the worker (REQ-029), and tests must be able to mock requests (#93).
-- Proven by: tagged tests
-
-### REQ-93-4 A new service worker takes over and deletes old caches
-
-- Status: active
-- Statement: a new service worker takes over on the next load without a prompt and deletes the caches of older versions, so only the current version's cache exists.
-- Why: a deploy must not leave stale files or unbounded storage behind (#93).
 - Proven by: tagged tests
 
 ### REQ-316-1 A script makes one swatch image per preset style through the JSON API
@@ -165,11 +102,4 @@ area at a time. Owned by the tech lead.
 - Status: active
 - Statement: the structured-output schema of every text request the server sends to the AI provider (create comic, insert panel, fix character crop) is accepted by OpenAI's strict mode, so creating a comic, inserting a panel and fixing a character crop work on a comic the user created. The mock gateway builds the same text format as the real one, so a rejected schema fails the request in E2E too.
 - Why: `previous` on character images made the API reject every create-comic request in production (#349).
-- Proven by: tagged tests
-
-### REQ-342-2 The locale files have the same keys and every key is used
-
-- Status: active
-- Statement: `messages/en.json` and `messages/sv-se.json` have the same keys (ignoring `$schema`) and every key is used as `m.<key>` in `src/**/*.{ts,svelte}` (not `src/lib/paraglide/`). `pnpm run lint:messages` (`scripts/check-messages.mjs`, reads `messages/` and `src/` from the working directory; part of `pnpm run lint`) exits non-zero and names the key and the file otherwise.
-- Why: a key in one locale file only shows users the other language, and nothing caught it (#342).
 - Proven by: tagged tests

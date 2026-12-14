@@ -1,6 +1,7 @@
 import type { Comic } from '#lib/types/index.ts';
-import type { Page } from '@playwright/test';
+import { mergeTests, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
+import { test as viewsTest } from './views';
 
 /** A finished Bombadil run (steps/explore.ts): its exit code, output and trace file. */
 type Exploration = { code: number | null; output: string; trace: string };
@@ -74,6 +75,8 @@ export type Ctx = {
 	coverFiles?: string[];
 	/** Whether the models dialog opened after a key was saved (settings/test/steps/key.ts). */
 	dialogOpened?: boolean;
+	/** The views a step opened with `openView`, and what each requested (steps/headerChecks.ts). */
+	views?: { name: string; page: Page; requests: { url: string; type: string }[] }[];
 	/** How many comics were stored before a step started one (steps/creating.ts). */
 	comicsBefore?: number;
 	/** For each generation after a comic's instructions got a failing marker: did its error show? */
@@ -146,14 +149,20 @@ export type SwatchBox = {
 	cardInnerWidth: number;
 };
 
-/** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
-export const test = base.extend<{ ctx: Ctx }>({
-	// Playwright reads the fixtures a fixture needs from this pattern; `ctx` needs none.
-	// eslint-disable-next-line no-empty-pattern
-	ctx: async ({}, use) => {
-		await use({});
-	},
-});
+/**
+ * The `test` every scenario runs with; playwright-bdd's generated tests import it. It has
+ * `openView` from views.ts, so a scenario can check every view as the plain view checks do.
+ */
+export const test = mergeTests(
+	base.extend<{ ctx: Ctx }>({
+		// Playwright reads the fixtures a fixture needs from this pattern; `ctx` needs none.
+		// eslint-disable-next-line no-empty-pattern
+		ctx: async ({}, use) => {
+			await use({});
+		},
+	}),
+	viewsTest,
+);
 
 export const { Given, When, Then } = createBdd(test);
 
