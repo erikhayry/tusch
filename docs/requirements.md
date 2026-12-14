@@ -46,20 +46,6 @@ area at a time. Owned by the tech lead.
 - Why: character references for later images.
 - Proven by: tagged tests
 
-### REQ-019 Captions can be added, edited and removed
-
-- Status: active
-- Statement: on a panel, the user can add a caption, edit any caption and remove any caption.
-- Why: text is part of the comic.
-- Proven by: tagged tests
-
-### REQ-020 Dialogue can be edited and removed
-
-- Status: active
-- Statement: on a panel, the user can edit and remove dialogue lines.
-- Why: text is part of the comic.
-- Proven by: tagged tests
-
 ### REQ-021 A generated panel can be inserted after any panel or before the first
 
 - Status: active

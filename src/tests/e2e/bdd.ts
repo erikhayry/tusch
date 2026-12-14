@@ -52,6 +52,9 @@ export type Ctx = {
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
 	cropsBefore?: unknown[];
 	filesBefore?: string[];
+	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
+	panelId?: string;
+	textsBefore?: { captions: string[]; lines: string[] };
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** How many comics were stored before a step started one (steps/creating.ts). */
