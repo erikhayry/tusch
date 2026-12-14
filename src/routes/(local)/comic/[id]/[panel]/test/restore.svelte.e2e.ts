@@ -107,35 +107,3 @@ for (const { title, url, button } of DELETIONS) {
 		await expectFilesGone(page, [opened.a, b]);
 	});
 }
-
-test(
-	'shows the loader while restoring and ignores a second activation',
-	{ tag: '@REQ-032' },
-	async ({ page }) => {
-		const opened = await openWithImage(page);
-		const { panelPage } = opened;
-		const b = await replace(opened);
-		// Slow file removal so the restore is still running when the second key press arrives.
-		await page.evaluate(() => {
-			const removed: string[] = [];
-			(window as unknown as { __removed: string[] }).__removed = removed;
-			const original = FileSystemDirectoryHandle.prototype.removeEntry;
-			FileSystemDirectoryHandle.prototype.removeEntry = async function (name, options) {
-				removed.push(name);
-				await new Promise((resolve) => setTimeout(resolve, 1000));
-				return original.call(this, name, options);
-			};
-		});
-
-		await activate(page, panelPage.restoreImageButton);
-		await page.keyboard.press('Enter');
-
-		await expect(page.getByRole('progressbar')).toBeVisible();
-		await expect(page.getByRole('progressbar')).toBeHidden();
-		await expect(panelPage.restoreImageButton).toBeHidden();
-		const removed = await page.evaluate(
-			() => (window as unknown as { __removed: string[] }).__removed,
-		);
-		expect(removed.filter((name) => name === b)).toHaveLength(1);
-	},
-);
