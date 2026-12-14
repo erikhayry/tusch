@@ -39,27 +39,6 @@ area at a time. Owned by the tech lead.
 - Why: text is part of the comic.
 - Proven by: tagged tests
 
-### REQ-298-1 The panel page shows the panel's position above its heading
-
-- Status: active
-- Statement: the panel page shows "Panel <number> of <total>" above a heading that is the panel's title ("Panel <number>" when the title is empty).
-- Why: the user sees where they are in the story and what the panel is called (#298).
-- Proven by: tagged tests
-
-### REQ-298-2 The panel page links to the previous and next panel
-
-- Status: active
-- Statement: the panel page has a "Prev" link to the previous panel and a "Next" link to the next one (their icons are decorative and hidden from assistive tech). From 48em they are chevron icon links at the two ends of the panel list; below 48em they read "Prev" / "Next" beside an arrow icon and are pinned to the bottom of the viewport. On the first (last) panel, Prev (Next) is shown but is not a link and is marked `aria-disabled="true"`.
-- Why: stepping through panels should not need the panel list (#298).
-- Proven by: tagged tests
-
-### REQ-298-3 The panel page links to the reader
-
-- Status: active
-- Statement: the panel page has a "Read comic" link to `/comic/<id>/view`.
-- Why: the user can go from editing a panel to reading the comic in one step (#298).
-- Proven by: tagged tests
-
 ## Persistence and navigation
 
 ### REQ-022 Changes persist locally across reloads
