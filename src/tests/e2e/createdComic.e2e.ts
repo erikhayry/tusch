@@ -10,7 +10,7 @@ const ALLOWED = [
 	// Only an example has these shapes, which no comic made through the UI reaches:
 	'src/routes/(local)/comic/[id]/test/examplePreview.svelte.e2e.ts', // REQ-014's crop preview
 	'src/routes/(local)/comic/[id]/test/steps/characters.ts', // REQ-472-3's missing-crop placeholder
-	'src/routes/(local)/comic/[id]/view/test/exampleDownload.svelte.e2e.ts', // REQ-88-2's bundled images
+	'src/routes/(local)/comic/[id]/view/test/steps/viewerContent.ts', // REQ-88-2's bundled images
 	'src/routes/(local)/comic/[id]/test/steps/title.ts', // REQ-398-6 renames an example comic
 	'src/tests/e2e/examples.ts', // the helper those tests share
 	'src/tests/e2e/createdComic.e2e.ts', // this file names the paths below

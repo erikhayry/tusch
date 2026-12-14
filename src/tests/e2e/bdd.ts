@@ -25,6 +25,8 @@ export type Ctx = {
 	opened?: Page;
 	/** The body of the create-panel-image request the last step sent, and the crop it chose. */
 	panelImageRequest?: { body: string; reference?: { characterId: string; full: string } };
+	/** The text of the .html file the last download saved (steps/viewerContent.ts). */
+	downloadedHtml?: string;
 	/** A page other than the test's own, e.g. a downloaded comic opened offline. */
 	reader?: Page;
 	/** Each page a step landed on (language.ts): its path and `<html lang>`. */
