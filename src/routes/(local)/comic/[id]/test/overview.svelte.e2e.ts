@@ -35,7 +35,7 @@ test.describe('comic overview headings', () => {
 
 	test(
 		'the cover forms sit in the Cover card and the image format in Comic settings',
-		{ tag: ['@REQ-012', '@REQ-280-1', '@REQ-103-1'] },
+		{ tag: ['@REQ-280-1', '@REQ-103-1'] },
 		async ({ page }) => {
 			const button = (name: string) => page.getByRole('button', { name, exact: true });
 			const expectInCoverCard = async (names: string[]) => {

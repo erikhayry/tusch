@@ -47,6 +47,9 @@ export type Ctx = {
 	fills?: { where: string; fills: boolean }[];
 	/** The theme-color meta's content and the header's background, each time a step read them. */
 	bars?: { bar: string; page: string }[];
+	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
+	cropsBefore?: unknown[];
+	filesBefore?: string[];
 	/** Lets a held AI request through (steps/cover.ts). */
 	release?: () => void;
 	/** How many comics were stored before a step started one (steps/creating.ts). */
