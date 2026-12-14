@@ -12,7 +12,7 @@ const dialogue = (page: Page) =>
 
 test(
 	'a panel without an image shows captions, dialogue and the control to generate an image',
-	{ tag: ['@REQ-010', '@REQ-015'] },
+	{ tag: ['@REQ-010'] },
 	async ({ page }) => {
 		const { panel } = await PanelPage.openWithoutImage(page);
 		expect(panel.image).toBeUndefined();
@@ -33,7 +33,7 @@ test(
 
 test(
 	'generating the first panel image shows the mock image and a character crop',
-	{ tag: ['@REQ-015', '@REQ-018'] },
+	{ tag: ['@REQ-018'] },
 	async ({ page }) => {
 		const { panelPage, comic, panel } = await PanelPage.openWithoutImage(page);
 		const [character] = comic.characters;
