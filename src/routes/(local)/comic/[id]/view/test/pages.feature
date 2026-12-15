@@ -4,7 +4,7 @@ Feature: Pages in the reader
   Scenario: The reader shows a page's panels side by side on a landscape screen
     Given I made a comic from the article "https://example.com/article"
     And I created the first panel's image
-    And I set page 1's layout to "2 side by side" and saved the pages
+    And I put panels 1 and 2 on page 1 as "2 side by side"
     When I read the comic on a landscape screen
     Then the first two panels are side by side on one page
     And the first panel's image fills its half of the page
@@ -21,7 +21,15 @@ Feature: Pages in the reader
   @REQ-496-7
   Scenario: Printing the reader follows the page layouts
     Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "1 big and 2 small" and saved the pages
+    And I put panels 1, 2 and 3 on page 1 as "1 big and 2 small"
     When I open it in the printed viewer
     Then the second printed page holds panels 1, 2 and 3, with panel 1 the big one
     And the third printed page holds panel 4
+
+  # A comic of 3 panels: "the panels that were 1 and 3" are all it shows.
+  @REQ-593-12
+  Scenario: The reader shows only the panels on a page
+    Given I made a comic with 3 panels from the article "https://example.com/article"
+    And I moved panel 2 to "Page 1, on the side"
+    When I read the comic on a landscape screen
+    Then it shows the panels that were 1 and 3, one page each, and no empty page

@@ -144,3 +144,22 @@ Then(
 Then('the third printed page holds panel {int}', async ({ ctx }, number: number) => {
 	expect((await printedPagesOf(ctx))[2]?.panels).toEqual([number]);
 });
+
+Then(
+	'it shows the panels that were {int} and {int}, one page each, and no empty page',
+	async ({ page: appPage, ctx }, first: number, second: number) => {
+		// In the downloaded file the comic is read in its own page.
+		const page = ctx.reader ?? appPage;
+		const view = new ViewPage(page, comicFrom(ctx).id);
+		// Panel numbers follow the pages, so a panel on the side keeps its number and is left out.
+		await expect(view.panelHeadings).toHaveCount(2);
+		const [one, two] = [first, second].map((number) => view.panelSection(number));
+		await expect(one).toHaveCount(1);
+		await expect(two).toHaveCount(1);
+		const upper = await boxOf(one);
+		const lower = await boxOf(two);
+		// One page each, the second below the first, with no page-sized gap between them.
+		expect(lower.y).toBeGreaterThanOrEqual(upper.y + upper.height - 1);
+		expect(lower.y - (upper.y + upper.height)).toBeLessThan(upper.height / 2);
+	},
+);
