@@ -65,7 +65,7 @@
 				{/each}
 			</NativeSelect.Root>
 			<!-- The page's grid, small: a thumbnail links to its panel, an empty cell says so. -->
-			<ol class={['m-0 list-none p-0', PREVIEW_PAGE_CLASSES[page.layout]]}>
+			<ol class={['m-0 w-full max-w-48 list-none p-0', PREVIEW_PAGE_CLASSES[page.layout]]}>
 				{#each page.slots as slot, index (index)}
 					<li
 						class={[
