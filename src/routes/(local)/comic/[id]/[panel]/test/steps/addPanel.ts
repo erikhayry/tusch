@@ -142,6 +142,13 @@ Then(
 );
 
 When('I press {string}', async ({ page }, name: string) => {
+	// "Add page" adds the page at once; every other button this step presses opens a popup.
+	if (name === m.addPage()) {
+		// Fail here, clearly, when the button is missing, instead of tabbing 80 times.
+		await expect(buttonNamed(page, name)).toBeVisible();
+		await activate(page, buttonNamed(page, name));
+		return;
+	}
 	await openAddPanel(page, buttonNamed(page, name));
 });
 

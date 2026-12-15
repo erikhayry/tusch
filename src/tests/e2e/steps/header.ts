@@ -83,7 +83,8 @@ Then(
 					'button:not(:disabled), [role="button"], [data-slot="button"]',
 				),
 			]
-				.filter((el) => el.checkVisibility())
+				// Disabled controls keep the default cursor (REQ-468-4), as app.css leaves them.
+				.filter((el) => el.checkVisibility() && !el.matches(':disabled, [aria-disabled="true"]'))
 				.map((el) => ({
 					control: el.outerHTML.slice(0, 80),
 					cursor: getComputedStyle(el).cursor,

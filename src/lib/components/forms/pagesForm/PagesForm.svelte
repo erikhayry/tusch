@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
+	import { localizedHref } from '#lib/components/header/header-navigation.ts';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Field from '#lib/components/ui/field/index.js';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
-	import { invalidateAll } from '$app/navigation';
-	import { enhance } from '$app/forms';
 	import { setPages } from '#lib/features/comics/client/set-pages.ts';
 	import {
 		getSetPagesValues,
@@ -12,20 +14,30 @@
 	import { enhanceLocalCommand } from '#lib/forms/enhance-local-command.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { PageLayoutEnum } from '#lib/types/index.ts';
-	import { PAGE_LAYOUT_LABELS, pageHoldsText } from './pageLabels';
+	import { DB_ITEM_TYPE } from '#lib/utils/db/dbTypes.ts';
+	import AddPageForm from '../addPageForm/AddPageForm.svelte';
+	import DeleteItemForm from '../deleteItemForm/DeleteItemForm.svelte';
+	import { PAGE_LAYOUT_LABELS } from './pageLabels';
 	import type { PagesFormProps } from './pagesFormTypes';
 
 	let { comicId, pages }: PagesFormProps = $props();
 	const uid = $props.id();
+	const saveId = `${uid}-save`;
 
-	// The page's load reads the store, so it runs again to show which panels each page holds now.
+	// The layout selects are outside this form and point at it with `form`: a page's delete form
+	// sits in the page, and a form can't hold another form.
+	// The page's load reads the store, so it runs again to show the panels each page holds now.
 	const handleSubmit = enhanceLocalCommand(getSetPagesValues, setPages, {
 		onSuccess: () => void invalidateAll(),
 	});
+
+	const isEmpty = (page: PagesFormProps['pages'][number]) =>
+		page.side.length === 0 && page.slots.every((slot) => slot === null);
+
+	const panelHref = (id: string) => resolve(localizedHref(`/comic/${comicId}/${id}`));
 </script>
 
-<form class="flex flex-col gap-3" method="POST" use:enhance={handleSubmit}>
-	<input type="hidden" name="comicId" value={comicId} />
+<div class="flex flex-col gap-3">
 	<Field.Description id="{uid}-hint">{m.pagesHint()}</Field.Description>
 	{#each pages as page (page.number)}
 		<Field.Field>
@@ -35,17 +47,55 @@
 			<NativeSelect.Root
 				id="{uid}-page-{page.number}"
 				name={PAGE_LAYOUT_VALUE_KEY}
+				form={saveId}
 				value={page.layout}
-				aria-describedby="{uid}-hint {uid}-page-{page.number}-holds"
+				aria-describedby="{uid}-hint"
 			>
 				{#each PageLayoutEnum.options as layout (layout)}
 					<NativeSelect.Option value={layout}>{PAGE_LAYOUT_LABELS[layout]()}</NativeSelect.Option>
 				{/each}
 			</NativeSelect.Root>
-			<Field.Description id="{uid}-page-{page.number}-holds">
-				{pageHoldsText(page.panelNumbers)}
-			</Field.Description>
+			<ol class="m-0 grid list-none gap-2 p-0">
+				{#each page.slots as slot, index (index)}
+					<li class="flex flex-wrap items-center gap-x-2">
+						<span class="text-sm text-muted-foreground">{m.pageSlot({ slot: index + 1 })}</span>
+						{#if slot}
+							<a href={panelHref(slot.id)}>{m.panel({ number: slot.number })}</a>
+						{:else}
+							<span>{m.emptySlot()}</span>
+						{/if}
+					</li>
+				{/each}
+			</ol>
+			{#if page.side.length > 0}
+				<div class="grid gap-1">
+					<span class="text-sm text-muted-foreground">{m.onTheSide()}</span>
+					<ul aria-label={m.onTheSide()} class="m-0 flex list-none flex-wrap gap-x-3 p-0">
+						{#each page.side as panel (panel.id)}
+							<li><a href={panelHref(panel.id)}>{m.panel({ number: panel.number })}</a></li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+			{#if isEmpty(page)}
+				<div>
+					<DeleteItemForm
+						label={m.deletePage({ page: page.number })}
+						values={{ comicId, pageNumber: page.number, type: DB_ITEM_TYPE.enum.pages }}
+						danger
+					/>
+				</div>
+			{/if}
 		</Field.Field>
 	{/each}
-	<Button type="submit" class="self-start">{m.savePages()}</Button>
-</form>
+	<form
+		id={saveId}
+		class="flex flex-wrap items-center gap-2"
+		method="POST"
+		use:enhance={handleSubmit}
+	>
+		<input type="hidden" name="comicId" value={comicId} />
+		<Button type="submit">{m.savePages()}</Button>
+	</form>
+	<AddPageForm {comicId} />
+</div>

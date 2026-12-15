@@ -1,4 +1,4 @@
-import { ComicSchema } from '#lib/types/index.ts';
+import { StoredComicSchema } from '#lib/types/comic-pages.ts';
 import { z } from 'zod';
 
 /** Identifies the export file; an importer rejects anything else (REQ-90-2). */
@@ -12,6 +12,7 @@ export const COMIC_EXPORT_VERSION = 1;
 export const ComicExportSchema = z.object({
 	format: z.literal(COMIC_EXPORT_FORMAT),
 	version: z.literal(COMIC_EXPORT_VERSION),
-	comic: ComicSchema,
+	/** Files exported before pages held their own panels are read through `StoredComicSchema`. */
+	comic: StoredComicSchema,
 });
 export type ComicExport = z.infer<typeof ComicExportSchema>;

@@ -1,18 +1,109 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect } from '@playwright/test';
-import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
-import { deletePanel } from '../../../../../../tests/e2e/createdComic';
-import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../tests/e2e/bdd';
 import {
-	holdsLocator,
+	ARTICLE_URL,
+	createComic,
+	deletePanel,
+	storedComic,
+} from '../../../../../../tests/e2e/createdComic';
+import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
+import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { activate } from '../../../../../../tests/e2e/keyboard';
+import {
+	expectHolds,
+	expectNoPanels,
+	expectSide,
+	expectSlots,
 	layoutLabel,
+	movePanel,
+	pageCount,
+	pageGroup,
 	pageLayoutSelect,
+	saveAsBeforePagesOwnedPanels,
 	selectedLayout,
 	setPageLayout,
+	sidePanelNumber,
 } from '../../../../../../tests/e2e/pages';
+import { panelStrip } from '../utils/overview';
 
 /** "1, 2 and 3" or "1 and 2": the panel numbers a scenario reads. */
 const numbersIn = (text: string) => text.match(/\d+/g)?.map(Number) ?? [];
+
+/** The panel a scenario calls "panel 3" or "the panel that was 3": its number when the comic was made. */
+function originally(ctx: Ctx, number: number) {
+	return comicFrom(ctx).panels[number - 1];
+}
+
+/** The panel the new-panel steps added: the one the comic was made without. */
+async function addedPanel(page: Parameters<typeof storedComic>[0], ctx: Ctx) {
+	const comic = comicFrom(ctx);
+	const added = (await storedComic(page, comic.id)).panels.filter(
+		({ id }) => !comic.panels.some((made) => made.id === id),
+	);
+	expect(added, 'one panel was added').toHaveLength(1);
+	return added[0];
+}
+
+When('I go back to the comic page', async ({ page, ctx }) => {
+	await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
+});
+
+const MOVE = /^I (?:move|moved) panel (\d+) to "([^"]+)"$/;
+const MOVE_SIDE = /^I (?:move|moved) the panel on page (\d+)'s side to "([^"]+)"$/;
+const PUT = /^I put panels ([\d, and]+) on page (\d+) as "([^"]+)"$/;
+
+/** Move panel `number` and remember it, for the steps that say "that panel" or "it". */
+async function move(page: Parameters<typeof movePanel>[0], ctx: Ctx, number: number, to: string) {
+	const comic = comicFrom(ctx);
+	await gotoHydrated(page, `/comic/${comic.id}`);
+	ctx.panelId = (await storedComic(page, comic.id)).panels[number - 1].id;
+	await movePanel(page, comic.id, number, to);
+}
+
+// One step for "I move …" and "I moved …": a step matches whatever keyword the scenario starts with.
+Given(MOVE, async ({ page, ctx }, number: string, to: string) => {
+	await move(page, ctx, Number(number), to);
+});
+
+Given(MOVE_SIDE, async ({ page, ctx }, side: string, to: string) => {
+	const comic = comicFrom(ctx);
+	await gotoHydrated(page, `/comic/${comic.id}`);
+	await move(page, ctx, await sidePanelNumber(page, comic.id, Number(side)), to);
+});
+
+// "I put panels 1, 2 and 3 on page 1 as …": the layout, then each later panel moved into its slot
+// (panel numbers follow the pages, so the panels keep their numbers while they are moved in).
+Given(PUT, async ({ page, ctx }, list: string, target: string, layout: string) => {
+	await setPageLayout(page, comicFrom(ctx).id, Number(target), layout);
+	for (const number of numbersIn(list).slice(1)) {
+		await move(page, ctx, number, `Page ${target}, slot ${number}`);
+	}
+});
+
+Given(
+	/^I have a comic saved before pages held their own panels, with page 1's layout "([^"]+)"$/,
+	async ({ page, ctx }, layout: string) => {
+		ctx.comic = await storedComic(
+			page,
+			await createComic(page, ARTICLE_URL, { imageFormat: 'both' }),
+		);
+		await saveAsBeforePagesOwnedPanels(page, ctx.comic.id, layout);
+	},
+);
+
+When('I delete page {int} and confirm', async ({ page }, number: number) => {
+	await activate(
+		page,
+		page.getByRole('button', { name: m.deletePage({ page: number }), exact: true }),
+	);
+	await confirmDeletion(page);
+});
+
+When('I can move a panel to {string}', async ({ page, ctx }, to: string) => {
+	// The first panel into page 4's only slot: it is there, the empty page's slot is not a dead end.
+	await move(page, ctx, 1, to);
+});
 
 Given(
 	/^I set page (\d+)'s layout to "([^"]+)" and saved the pages$/,
@@ -49,8 +140,8 @@ Then("every page's layout is {string}", async ({ page, ctx }, layout: string) =>
 });
 
 Then('every page holds one panel', async ({ page, ctx }) => {
-	for (let number = 1; number <= comicFrom(ctx).panels.length; number++) {
-		await expect(holdsLocator(page, [number])).toBeVisible();
+	for (const [index, panel] of comicFrom(ctx).panels.entries()) {
+		await expectSlots(page, index + 1, [panel]);
 	}
 });
 
@@ -59,30 +150,133 @@ Then("page {int}'s layout is {string}", async ({ page }, number: number, layout:
 	await expect.poll(() => selectedLayout(page, number)).toBe(layoutLabel(layout));
 });
 
-Then(/^page (\d+) holds panels? ([\d, and]+)$/, async ({ page }, number: string, list: string) => {
-	const panels = numbersIn(list);
-	await expect(pageLayoutSelect(page, Number(number))).toBeVisible();
-	await expect(holdsLocator(page, panels)).toBeVisible();
+const holdsBy = (ctx: Ctx, numbers: number[]) => numbers.map((number) => originally(ctx, number));
+
+Then(
+	'page {int} holds panel {int} and an empty slot',
+	async ({ page, ctx }, number: number, panel: number) => {
+		await expectSlots(page, number, [originally(ctx, panel), null]);
+	},
+);
+
+Then('page {int} holds panel {int}', async ({ page, ctx }, number: number, panel: number) => {
+	await expectHolds(page, number, [originally(ctx, panel)]);
 });
 
 Then(
-	/^page (\d+) holds panel (\d+) and its layout is "([^"]+)"$/,
-	async ({ page }, number: string, panel: string, layout: string) => {
-		await expect(holdsLocator(page, [Number(panel)])).toBeVisible();
-		await expect.poll(() => selectedLayout(page, Number(number))).toBe(layoutLabel(layout));
+	'page {int} holds panel {int}, with panel {int} on the side',
+	async ({ page, ctx }, number: number, panel: number, side: number) => {
+		await expectSlots(page, number, [originally(ctx, panel)]);
+		await expectSide(page, number, [originally(ctx, side)]);
+	},
+);
+
+Then(
+	'page {int} holds panel {int}, with the panel that was {int} on the side',
+	async ({ page, ctx }, number: number, panel: number, side: number) => {
+		await expectSlots(page, number, [originally(ctx, panel)]);
+		await expectSide(page, number, [originally(ctx, side)]);
 	},
 );
 
 Then(
 	'page {int} holds the panels that were {int} and {int}',
 	async ({ page, ctx }, number: number, first: number, second: number) => {
-		// Numbers are by position, so after the delete the two panels are 1 and 2 …
-		await expect(holdsLocator(page, [number, number + 1])).toBeVisible();
-		// … and they are the ones that came after the deleted panel, in order.
-		const { panels } = comicFrom(ctx);
-		const strip = page.getByRole('list', { name: m.panels(), exact: true }).getByRole('link');
-		await expect(strip).toHaveCount(panels.length - 1);
-		await expect(strip.nth(0)).toHaveAccessibleName(panels[first - 1].editorialTitle);
-		await expect(strip.nth(1)).toHaveAccessibleName(panels[second - 1].editorialTitle);
+		await expectSlots(page, number, holdsBy(ctx, [first, second]));
+	},
+);
+
+Then(
+	'page {int} holds the panel that was {int}',
+	async ({ page, ctx }, number: number, was: number) => {
+		await expectHolds(page, number, [originally(ctx, was)]);
+	},
+);
+
+Then('page {int} has no panels', async ({ page }, number: number) => {
+	await expectNoPanels(page, number);
+});
+
+Then(
+	/^page (\d+) holds the panel that was (\d+) and page (\d+) the panel that was (\d+)$/,
+	async ({ page, ctx }, first: string, was: string, second: string, other: string) => {
+		await expectHolds(page, Number(first), [originally(ctx, Number(was))]);
+		await expectHolds(page, Number(second), [originally(ctx, Number(other))]);
+	},
+);
+
+Then(
+	"that panel's card under {string} says {string}",
+	async ({ page, ctx }, card: string, text: string) => {
+		expect(card).toBe(m.panels());
+		expect(text).toBe(m.notOnAPage());
+		const panel = panelStrip(page)
+			.getByRole('listitem')
+			.filter({ has: page.locator(`a[href$="/${ctx.panelId}"]`) });
+		await expect(panel).toContainText(text);
+	},
+);
+
+Then(
+	'page {int} holds it again and page {int} has nothing on the side',
+	async ({ page, ctx }, number: number, other: number) => {
+		await expectSlots(page, number, [{ id: ctx.panelId ?? '' }]);
+		await expectSide(page, other, []);
+	},
+);
+
+Then(
+	'page {int} holds only the new panel and its layout is {string}',
+	async ({ page, ctx }, number: number, layout: string) => {
+		await expectHolds(page, number, [await addedPanel(page, ctx)]);
+		await expect.poll(() => selectedLayout(page, number)).toBe(layoutLabel(layout));
+	},
+);
+
+Then(
+	'page {int} holds panel {int} and the new panel',
+	async ({ page, ctx }, number: number, panel: number) => {
+		await expectSlots(page, number, [originally(ctx, panel), await addedPanel(page, ctx)]);
+	},
+);
+
+Then(
+	"page {int}'s layout is {string} and it has no panels",
+	async ({ page }, number: number, layout: string) => {
+		await expect(pageLayoutSelect(page, number)).toBeVisible();
+		await expect.poll(() => selectedLayout(page, number)).toBe(layoutLabel(layout));
+		await expectNoPanels(page, number);
+	},
+);
+
+Then('the comic has {int} pages', async ({ page }, count: number) => {
+	await expect(pageCount(page)).toHaveCount(count);
+});
+
+Then(
+	'pages {int} and {int}, which hold panels, have no {string} button',
+	async ({ page }, first: number, second: number, name: string) => {
+		expect(m.deletePage({ page: first })).toContain(name);
+		for (const number of [first, second]) {
+			await expect(pageGroup(page, number)).toBeVisible();
+			await expect(
+				page.getByRole('button', { name: m.deletePage({ page: number }), exact: true }),
+			).toHaveCount(0);
+		}
+	},
+);
+
+Then(
+	"page {int}'s first slot is empty and its second still holds the panel that was {int}",
+	async ({ page, ctx }, number: number, was: number) => {
+		await expectSlots(page, number, [null, originally(ctx, was)]);
+	},
+);
+
+Then(
+	/^page (\d+) holds panels (\d+) and (\d+) and page (\d+) holds panel (\d+)$/,
+	async ({ page, ctx }, first: string, a: string, b: string, second: string, c: string) => {
+		await expectSlots(page, Number(first), holdsBy(ctx, [Number(a), Number(b)]));
+		await expectSlots(page, Number(second), holdsBy(ctx, [Number(c)]));
 	},
 );

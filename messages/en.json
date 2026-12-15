@@ -342,9 +342,7 @@
 	"characterLookTooLong": "Shorten the look to 500 characters or fewer.",
 	"pages": "Pages",
 	"pageLayout": "Page {page} layout",
-	"pageHoldsOne": "Holds panel {panel}",
-	"pageHoldsMany": "Holds panels {panels}",
-	"pagesHint": "Panels fill the pages in order. On a phone the reader shows one panel per screen.",
+	"pagesHint": "Each page holds its own panels. Panels on the side aren't read. On a phone the reader shows one panel per screen.",
 	"savePages": "Save pages",
 	"layoutOne": "1 panel",
 	"layoutTwoStacked": "2 stacked",
@@ -386,5 +384,15 @@
 	"quickGenerationNote": "Usually takes less than a minute. Stay on this page.",
 	"generationFailedPanelTitle": "Couldn't add the panel",
 	"generationFailedCropTitle": "Couldn't fix the crop",
-	"generationFailedKeyTitle": "Couldn't check the API key"
+	"generationFailedKeyTitle": "Couldn't check the API key",
+	"pageSlot": "Slot {slot}",
+	"emptySlot": "Empty",
+	"onTheSide": "On the side",
+	"movePanelTo": "Move panel {number} to",
+	"movePanel": "Move panel {number}",
+	"moveToSlot": "Page {page}, slot {slot}",
+	"moveToSide": "Page {page}, on the side",
+	"notOnAPage": "Not on a page",
+	"addPage": "Add page",
+	"deletePage": "Delete page {page}"
 }

@@ -10,6 +10,7 @@ export function decodeDeleteValues(formData: FormData) {
 		comicId: readString(formData, 'comicId'),
 		panelId: readString(formData, 'panelId'),
 		index: readInteger(formData, 'index'),
+		pageNumber: readInteger(formData, 'pageNumber'),
 		type: readString(formData, 'type'),
 	};
 }

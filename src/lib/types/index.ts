@@ -239,8 +239,7 @@ export type Panel = z.infer<typeof PanelSchema>;
 export const PanelArraySchema = z.array(PanelSchema);
 
 /**
- * How a page arranges its panels (REQ-496-1). A page holds as many panels as its layout
- * has cells, in comic order; the comic's pages are derived from these (`comic-pages.ts`).
+ * How a page arranges its panels (REQ-496-1): one panel per cell, so the layout sets the slots.
  */
 export const PageLayoutEnum = z.enum([
 	'one',
@@ -251,10 +250,29 @@ export const PageLayoutEnum = z.enum([
 ]);
 export type PageLayout = z.infer<typeof PageLayoutEnum>;
 
-/** A page the user set a layout for. Pages past the stored list are `one` (REQ-496-1). */
-export const ComicPageSchema = z.object({
-	layout: PageLayoutEnum,
-});
+/** The cells each layout has: a page has one slot per cell (REQ-496-1). */
+export const PANELS_PER_LAYOUT: Record<PageLayout, number> = {
+	one: 1,
+	'two-stacked': 2,
+	'two-side-by-side': 2,
+	'big-and-two-small': 3,
+	'four-grid': 4,
+};
+
+/**
+ * A page the user set up (REQ-593). Its slots hold the panel in each cell, by id, or null for an
+ * empty cell; its side holds panels that are kept but not read. The comic's panels are in page
+ * order (each page's slots, then its side), so a panel's number follows its page.
+ */
+export const ComicPageSchema = z
+	.object({
+		layout: PageLayoutEnum,
+		slots: z.array(z.uuid().nullable()),
+		side: z.array(z.uuid()),
+	})
+	.refine((page) => page.slots.length === PANELS_PER_LAYOUT[page.layout], {
+		message: 'A page has one slot for each cell of its layout',
+	});
 export type ComicPage = z.infer<typeof ComicPageSchema>;
 
 /** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
@@ -302,7 +320,7 @@ export const ComicSchema = z.object({
 	written: z.optional(z.literal(true)),
 	/** Set for a quick strip: 3 or 4 panels in a row and no cover (REQ-583). Unset means a comic. */
 	layout: z.optional(ComicLayoutEnum),
-	/** Set per page by the user, in page order; unset means every page is `one`. */
+	/** Set once the user changes a page; unset means every panel is on a page of its own (REQ-593). */
 	pages: z.optional(z.array(ComicPageSchema)),
 	panels: PanelArraySchema,
 	setting: z.optional(SettingSchema),
