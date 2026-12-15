@@ -18,6 +18,8 @@
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import type { FieldMessages } from '#lib/forms/form-failure.ts';
 	import { describedBy } from '#lib/forms/described-by.ts';
+	import ProgressDialog from '#lib/components/progressDialog/ProgressDialog.svelte';
+	import { createProgressDialog } from '#lib/components/progressDialog/progress-dialog.svelte.ts';
 	import { tick } from 'svelte';
 
 	import { type LoginFormProps } from './loginFormTypes';
@@ -30,11 +32,18 @@
 	let fieldErrors = $state<FieldMessages>({});
 	let modelLists = $state<Awaited<ReturnType<typeof loadModelLists>>>(null);
 	let modelsOpen = $state(false);
+	let submitRef = $state<HTMLElement | null>(null);
 
-	// Failures (invalid input, rate limits, provider errors) surface in the global
-	// error region via the shared enhancer.
+	// A provider failure shows in the dialog, and Try again sends the key again (REQ-449-4).
+	// A key OpenAI rejects is an answer, not a failure: the field shows it (REQ-449-5).
+	const dialog = createProgressDialog({
+		starter: () => (submitRef instanceof HTMLButtonElement ? submitRef : undefined),
+		failureTitle: () => m.generationFailedKeyTitle(),
+	});
+
+	// Invalid input (a rejected field) surfaces next to the field via the shared enhancer.
 	const handleSubmit = enhanceAction<ByokResult>(
-		m.loadingValidateKey(),
+		m.checkingKeyTitle(),
 		async ({ data }) => {
 			success = data.success;
 			if (!data.success) {
@@ -55,6 +64,7 @@
 			}
 		},
 		{
+			progress: dialog.progress,
 			onFieldErrors: (messages) => {
 				fieldErrors = messages;
 			},
@@ -69,9 +79,9 @@
 
 	// One status element, always rendered: a live region only announces text that
 	// changes while it is in the DOM.
-	const statusMessage = $derived(
-		success === true ? m.keyAdded() : success === false ? m.invalidKey() : '',
-	);
+	const statusMessage = $derived(success === true ? m.keyAdded() : '');
+	// A rejected key is marked under its field, with the field's error role (REQ-449-5).
+	const keyError = $derived(fieldErrors.key ?? (success === false ? m.invalidKey() : undefined));
 </script>
 
 <!-- Shown after a save on Settings too: the page data reloads and reports the stored key. -->
@@ -107,13 +117,27 @@
 				name="key"
 				autocomplete="off"
 				placeholder={m.keyPlaceholder()}
-				aria-invalid={fieldErrors.key ? 'true' : undefined}
-				aria-describedby={describedBy(['key-hint'], 'key-error', fieldErrors.key)}
+				aria-invalid={keyError ? 'true' : undefined}
+				aria-describedby={describedBy(['key-hint'], 'key-error', keyError)}
 			/>
 			<Field.Description id="key-hint">{m.keyHint()}</Field.Description>
 		</Field.Field>
-		<Field.Error id="key-error" errors={[{ message: fieldErrors.key }]} />
+		<Field.Error id="key-error" errors={[{ message: keyError }]} />
 
-		<Button type="submit" class="mt-3">{m.add()}</Button>
+		<Button type="submit" class="mt-3" bind:ref={submitRef}>{m.add()}</Button>
 	</form>
 {/if}
+
+<!-- Outside the form and the success branch: the dialog stays up while the key is checked. -->
+<ProgressDialog
+	open={dialog.open}
+	startedAt={dialog.generation?.startedAt ?? 0}
+	title={m.checkingKeyTitle()}
+	progressLabel={m.checkingKeyProgress()}
+	note={m.quickGenerationNote()}
+	announcement={m.checkingKeyAnnouncement()}
+	onCancel={() => dialog.cancel()}
+	failure={dialog.failure}
+	onRetry={() => dialog.retry()}
+	onDismiss={() => dialog.dismiss()}
+/>

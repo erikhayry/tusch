@@ -11,7 +11,7 @@ import { LANDING_COPY, metaLine } from '../../../../tests/e2e/landingCopy';
 import { storedComics } from '../../../../tests/e2e/storage';
 import { CreatePage } from '../../comic/create/test/utils/createPage';
 import { LandingPage } from '../utils/landingPage';
-import { confirmDeletion, focusedDialog } from '../../../../tests/e2e/confirm';
+import { confirmDeletion, focusedOpenDialog } from '../../../../tests/e2e/confirm';
 
 const MISSING_IMAGE = '/missing-image.svg';
 
@@ -158,7 +158,7 @@ Then(
 
 // Shared by every dialog's buttons: a removal's Cancel, the progress dialog's Try again and Close.
 When('I choose {string}', async ({ page }, name: string) => {
-	const dialog = await focusedDialog(page);
+	const dialog = await focusedOpenDialog(page);
 	await activate(page, dialog.getByRole('button', { name, exact: true }));
 });
 

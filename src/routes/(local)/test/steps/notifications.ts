@@ -46,7 +46,7 @@ const blockedNote = (scope: Locator) => scope.getByText(notifyCopy('notification
 
 const SURFACES: Record<string, (page: Page) => Locator> = {
 	'the panel image dialog': (page) => generatingDialog(page),
-	'the loader': (page) => page.getByTestId('loader-test-id'),
+	'the progress dialog': (page) => page.getByRole('dialog', { name: m.addingPanelTitle() }),
 };
 
 async function shownNotifications(page: Page) {
@@ -69,7 +69,7 @@ Given(
 	},
 );
 
-// REQ-92-1, REQ-92-4: an action held open, so its dialog or the loader stays up.
+// REQ-92-1, REQ-92-4: an action held open, so its dialog so its dialog stays up.
 
 When(
 	/^I start (an image for panel 1|inserting a panel after panel 1) of a comic I made, and it is still running$/,
@@ -89,7 +89,7 @@ When(
 );
 
 Then(
-	/^(the panel image dialog|the loader) offers "([^"]*)", and nothing has asked for permission yet$/,
+	/^(the panel image dialog|the progress dialog) offers "([^"]*)", and nothing has asked for permission yet$/,
 	async ({ page, ctx }, where: string, label: string) => {
 		expect(label).toBe(notifyCopy('notifyWhenDone'));
 		ctx.url = where;
@@ -114,7 +114,7 @@ Then(
 );
 
 Then(
-	/^(the panel image dialog|the loader) shows ("[^"]*" and no switch|neither a switch nor a note), and nothing has asked for permission$/,
+	/^(the panel image dialog|the progress dialog) shows ("[^"]*" and no switch|neither a switch nor a note), and nothing has asked for permission$/,
 	async ({ page }, where: string, shows: string) => {
 		const scope = SURFACES[where]?.(page) ?? page.locator('body');
 		await expect(notifySwitch(scope)).toHaveCount(0);
