@@ -355,5 +355,18 @@
 	"ownBubbleColour": "Egen färg för pratbubblor",
 	"colourCode": "Färgkod",
 	"ownColourHint": "Är densamma i mörkt läge. Texten blir svart eller vit, det som syns bäst.",
-	"invalidColourCode": "Ange en färgkod som #FFB3C6."
+	"invalidColourCode": "Ange en färgkod som #FFB3C6.",
+	"addingPanelTitle": "Lägger till ruta…",
+	"addingPanelProgress": "Lägger till ruta",
+	"addingPanelAnnouncement": "Lägger till ruta. Det kan ta upp till en minut.",
+	"fixingCropTitle": "Rättar beskärning…",
+	"fixingCropProgress": "Rättar beskärning",
+	"fixingCropAnnouncement": "Rättar beskärning. Det kan ta upp till en minut.",
+	"checkingKeyTitle": "Kontrollerar API-nyckel…",
+	"checkingKeyProgress": "Kontrollerar API-nyckel",
+	"checkingKeyAnnouncement": "Kontrollerar API-nyckel. Det kan ta upp till en minut.",
+	"quickGenerationNote": "Tar oftast under en minut. Stanna på sidan.",
+	"generationFailedPanelTitle": "Rutan kunde inte läggas till",
+	"generationFailedCropTitle": "Beskärningen kunde inte rättas",
+	"generationFailedKeyTitle": "API-nyckeln kunde inte kontrolleras"
 }

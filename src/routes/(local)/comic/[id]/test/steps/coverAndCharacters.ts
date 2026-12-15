@@ -19,6 +19,7 @@ import {
 	storedComic,
 	type CharacterImage,
 } from '../../../../../../tests/e2e/createdComic';
+import { closeFailedDialog, failedDialog } from '../../../../../../tests/e2e/generatingOverlay';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import {
 	formatNamed,
@@ -509,12 +510,15 @@ Then(
 	async ({ page, ctx }, error: string, undo: string) => {
 		const crop = cropOf(comicFrom(ctx));
 		expect(m.undoCharacterCropFix(crop.params)).toContain(undo);
+		// The failure shows in the progress dialog (REQ-449); close it to see the crops again.
+		const failed = failedDialog(page, m.generationFailedCropTitle());
+		await expect(failed).toBeVisible();
 		if (error.startsWith('"')) {
-			await expect(errorRegion(page)).toContainText(error.slice(1, -1));
+			await expect(failed).toContainText(error.slice(1, -1));
 		} else {
-			await expect(errorRegion(page)).toBeVisible();
-			await expect(errorRegion(page)).not.toContainText('{');
+			await expect(failed).not.toContainText('{');
 		}
+		await closeFailedDialog(page, m.generationFailedCropTitle());
 		expect(await currentCrop(page, crop)).toEqual(cropsBefore(ctx)[0]);
 		await expect(undoButton(page, crop)).toHaveCount(0);
 	},

@@ -8,24 +8,28 @@ import {
 	CREATE_COVER_REQUEST,
 	CREATE_IMAGE_REQUEST,
 	cancelGenerationButton,
-	closeDialogButton,
 	failedDialog,
 	storedPanelImage,
 	tryAgainButton,
 } from '../generatingOverlay';
+import { focusedOpenDialog } from '../confirm';
 import { gotoHydrated } from '../gotoHydrated';
 import { activate, typeInto } from '../keyboard';
 import { photoPng } from '../photo';
+import { KEY_COPY } from '../keyCopy';
+import { quickDialog } from '../quickGenerations';
+import { cropOf, undoButton } from '../../../routes/(local)/comic/[id]/test/utils/cropFix';
+import { FAILURE_MESSAGE, failRequests } from '../stubbedFailure';
 
 const CREATE_COMIC_REQUEST = /\?\/create-comic/;
-
-/** What the stubbed failure says; the dialog must show it (REQ-447-1). */
-const FAILURE_MESSAGE = 'The AI provider is unavailable right now';
 
 const TITLES = {
 	comic: () => m.generationFailedComicTitle(),
 	cover: () => m.generationFailedCoverTitle(),
 	image: () => m.generationFailedImageTitle(),
+	panel: () => m.generationFailedPanelTitle(),
+	crop: () => m.generationFailedCropTitle(),
+	key: () => m.generationFailedKeyTitle(),
 };
 
 // The scenario text quotes the copy; look it up so a reworded message fails here, not silently.
@@ -41,45 +45,6 @@ function titleNamed(quoted: string): string {
 
 /** The dialog the user sees now, whatever it is named: generating, or failed. */
 const anyDialog = (page: Page) => page.getByRole('dialog');
-
-/**
- * Answer the action's requests with an action failure, as the server does for a provider
- * error: the first `failTimes` of them (all, by default). With `holdRest`, later requests
- * wait for `release()`, so the dialog the retry opens stays up to be looked at.
- */
-async function failRequests(
-	page: Page,
-	ctx: Ctx,
-	url: RegExp,
-	{ failTimes = Infinity, holdRest = false } = {},
-) {
-	const failed = { bodies: [] as string[], message: FAILURE_MESSAGE };
-	ctx.failed = failed;
-	let release: () => void = () => {};
-	const released = new Promise<void>((resolve) => {
-		release = resolve;
-	});
-	ctx.release = release;
-	await page.route(url, async (route) => {
-		failed.bodies.push(route.request().postData() ?? '');
-		if (failed.bodies.length <= failTimes) {
-			// SvelteKit's serialised action result: `{ code, message }` as a devalue string.
-			await route.fulfill({
-				contentType: 'application/json',
-				body: JSON.stringify({
-					type: 'failure',
-					status: 502,
-					data: JSON.stringify([{ code: 1, message: 2 }, 'upstream_error', FAILURE_MESSAGE]),
-				}),
-			});
-			return;
-		}
-		if (holdRest) {
-			await released;
-		}
-		await route.continue();
-	});
-}
 
 async function startComic(page: Page, fill: (createPage: CreatePage) => Promise<unknown>) {
 	const createPage = await new CreatePage(page).goto();
@@ -183,9 +148,10 @@ Then(
 	'it has a {string} and a {string} button, and no timer, progress bar or {string}',
 	async ({ page }, retry: string, close: string, cancel: string) => {
 		expect([retry, close, cancel]).toEqual([m.tryAgain(), m.closeDialog(), m.cancelGeneration()]);
-		const dialog = anyDialog(page);
+		// Focus is in the failure: a crop fix's dialog is open under it, with a Close of its own.
+		const dialog = await focusedOpenDialog(page);
 		await expect(tryAgainButton(page)).toBeVisible();
-		await expect(closeDialogButton(page)).toBeVisible();
+		await expect(dialog.getByRole('button', { name: close, exact: true })).toBeVisible();
 		await expect(cancelGenerationButton(page)).toHaveCount(0);
 		await expect(dialog.getByRole('timer')).toHaveCount(0);
 		await expect(dialog.getByRole('progressbar')).toHaveCount(0);
@@ -228,9 +194,22 @@ Then(
 			expect(body.match(/name="photoImage"/g)?.length ?? 0).toBe(1);
 		}
 
-		await expect(anyDialog(page)).toBeHidden();
+		// The crop dialog stays open under a fixed crop's progress dialog, so name the one that ends.
+		await expect(ctx.quick ? quickDialog(page, ctx) : anyDialog(page)).toBeHidden();
 		const comic = comicFrom(ctx);
-		if (result === 'the new comic opens') {
+		if (result === 'panel 2 shows') {
+			await expect(
+				page
+					.getByRole('list', { name: m.panels() })
+					.getByRole('link', { name: m.panel({ number: 2 }) }),
+			).toBeVisible();
+		} else if (result.startsWith('the crop dialog offers')) {
+			expect(m.undoCharacterCropFix(cropOf(comic).params)).toContain(result.split('"')[1]);
+			await expect(undoButton(page, cropOf(comic))).toBeVisible();
+		} else if (result.startsWith('I see')) {
+			expect(result.split('"')[1]).toBe(KEY_COPY.keySaved);
+			await expect(page.getByText(KEY_COPY.keySaved)).toBeVisible();
+		} else if (result === 'the new comic opens') {
 			await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
 		} else if (result === 'the new cover shows') {
 			await expect

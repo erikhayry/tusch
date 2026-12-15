@@ -57,7 +57,7 @@ Feature: The OpenAI key
     Examples:
       | key            | result                                                                                                           |
       | sk-new-key     | the models dialog had opened, and the form gave way to "Key saved. You can now create a comic.", focused, and a "Create new comic" link |
-      | an invalid key | no dialog had opened, and the welcome section says "OpenAI didn't accept this key. Check it and try again." above its form |
+      | an invalid key | no dialog had opened, and the welcome section says "OpenAI didn't accept this key. Check it and try again." under its key field |
 
   @REQ-234-4
   Scenario Outline: Settings shows whether a key is saved
