@@ -1,6 +1,6 @@
 import { readString } from '#lib/forms/form-data.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { CUSTOM_STYLE_MAX_LENGTH } from '#lib/types/index.ts';
+import { CUSTOM_STYLE_MAX_LENGTH, STYLE_NAME_MAX_LENGTH } from '#lib/types/index.ts';
 import z from 'zod';
 import { CustomStyleSchema } from './createComic';
 
@@ -19,7 +19,11 @@ export const GenerateStyleValuesSchema = z.object({
 });
 export type GenerateStyleValues = z.output<typeof GenerateStyleValuesSchema>;
 
+/** The short name made with the description; it titles the saved card (REQ-604-1). */
+export const StyleNameSchema = z.string().trim().min(1).max(STYLE_NAME_MAX_LENGTH);
+
 export const GenerateStyleResultSchema = z.object({
+	name: StyleNameSchema,
 	description: CustomStyleSchema,
 	/** A base64 picture; absent when only the description could be made (REQ-602-6). */
 	picture: z.optional(z.string()),

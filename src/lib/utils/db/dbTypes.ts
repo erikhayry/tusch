@@ -4,6 +4,7 @@ import z from 'zod';
 export const STORAGE = {
 	COMICS: 'comics_db',
 	CONFIG: 'config_db',
+	SAVED_STYLES: 'saved_styles_db',
 } as const;
 
 export const ComicEntriesSchema = z.array(z.tuple([z.string(), ComicSchema]));

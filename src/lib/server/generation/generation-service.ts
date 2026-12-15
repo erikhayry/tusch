@@ -24,6 +24,7 @@ import {
 } from '#lib/features/panels/contracts/createPanelImage.ts';
 import {
 	GenerateStyleResultSchema,
+	StyleNameSchema,
 	type GenerateStyleResult,
 	type GenerateStyleValues,
 } from '#lib/features/comics/contracts/generateStyle.ts';
@@ -457,9 +458,13 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 				schemaName: SchemaName.enum.styleDescription,
 			});
 			// Checked like the description the user types: a model answer outside 10 to 500 characters is no style (REQ-97-2).
-			const description = interpret(() =>
-				CustomStyleSchema.parse(getStyleDescriptionFromOpenAiResponse(output)),
-			);
+			const { name, description } = interpret(() => {
+				const style = getStyleDescriptionFromOpenAiResponse(output);
+				return {
+					name: StyleNameSchema.parse(style.name),
+					description: CustomStyleSchema.parse(style.description),
+				};
+			});
 
 			let picture: string | undefined;
 			try {
@@ -476,7 +481,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 				}
 			}
 
-			return interpret(() => GenerateStyleResultSchema.parse({ description, picture }));
+			return interpret(() => GenerateStyleResultSchema.parse({ name, description, picture }));
 		},
 
 		validateApiKey(): Promise<PingResult> {

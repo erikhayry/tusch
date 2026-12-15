@@ -137,6 +137,7 @@ export const STYLE_DESCRIPTION = {
 	WHAT: 'WHAT: Write a description of a comic art style from the few words given in STYLE WORDS.',
 	HOWS: [
 		'RULES: Write one to three sentences that keep the meaning of the words and describe the drawing: line, colour, light, texture and mood. Keep it under 500 characters. Return it as "description".',
+		'RULES: Give the style a short name of two or three words, under 40 characters, that keeps the words. Return it as "name".',
 	],
 };
 
