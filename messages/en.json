@@ -322,8 +322,6 @@
 	"characterLookTooLong": "Shorten the look to 500 characters or fewer.",
 	"pages": "Pages",
 	"pageLayout": "Page {page} layout",
-	"pageHoldsOne": "Holds panel {panel}",
-	"pageHoldsMany": "Holds panels {panels}",
 	"pagesHint": "Each page holds its own panels. Panels on the side aren't read. On a phone the reader shows one panel per screen.",
 	"savePages": "Save pages",
 	"pageSlot": "Slot {slot}",

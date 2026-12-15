@@ -18,6 +18,9 @@ export function applyItemDelete(
 		case DB_ITEM_TYPE.enum.panels:
 			expectCommitted(commands.deletePanel(values.comicId, values.panelId));
 			return;
+		case DB_ITEM_TYPE.enum.pages:
+			expectCommitted(commands.deletePage(values.comicId, values.pageNumber));
+			return;
 		case DB_ITEM_TYPE.enum.dialogue:
 			expectCommitted(commands.deleteDialogue(values.comicId, values.panelId, values.index));
 			return;

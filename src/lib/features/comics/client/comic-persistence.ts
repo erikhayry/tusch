@@ -1,9 +1,11 @@
 import { browser } from '$app/env';
 import { ComicSchema, type Comic } from '#lib/types/index.ts';
+import { StoredComicSchema } from '#lib/types/comic-pages.ts';
 import { ComicEntriesSchema, STORAGE } from '#lib/utils/db/dbTypes.ts';
 import z from 'zod';
 
-export const COMIC_SNAPSHOT_VERSION = 1;
+/** Version 2 stores each page's slots and side (REQ-593); version 1 is read through `StoredComicSchema`. */
+export const COMIC_SNAPSHOT_VERSION = 2;
 const INVALID_SNAPSHOT_KEY = `${STORAGE.COMICS}_invalid`;
 
 export const ComicSnapshotSchema = z.object({
@@ -12,9 +14,15 @@ export const ComicSnapshotSchema = z.object({
 });
 export type ComicSnapshot = z.infer<typeof ComicSnapshotSchema>;
 
+const LegacySnapshotSchema = z.object({
+	version: z.literal(1),
+	comics: z.array(StoredComicSchema),
+});
+
 export type ComicSnapshotRead =
 	| { status: 'missing' }
-	| { status: 'loaded'; comics: Comic[] }
+	/** `upgraded`: saved in an older format, so the caller writes it again in the current one. */
+	| { status: 'loaded'; comics: Comic[]; upgraded: boolean }
 	| { status: 'invalid'; reason: string; raw: string };
 
 export interface ComicSnapshotStorage {
@@ -42,13 +50,21 @@ export function readComicSnapshot(raw: string | null): ComicSnapshotRead {
 			return { status: 'invalid', reason: 'invalid legacy comics', raw };
 		}
 
-		return { status: 'loaded', comics: legacy.data.map(([, comic]) => comic) };
+		return { status: 'loaded', comics: legacy.data.map(([, comic]) => comic), upgraded: true };
 	}
 
 	const version =
 		typeof parsed === 'object' && parsed !== null && 'version' in parsed
 			? parsed.version
 			: undefined;
+	if (version === 1) {
+		const legacy = LegacySnapshotSchema.safeParse(parsed);
+		if (!legacy.success) {
+			return { status: 'invalid', reason: 'invalid comics', raw };
+		}
+
+		return { status: 'loaded', comics: legacy.data.comics, upgraded: true };
+	}
 	if (version !== COMIC_SNAPSHOT_VERSION) {
 		return { status: 'invalid', reason: `unsupported version ${String(version)}`, raw };
 	}
@@ -58,7 +74,7 @@ export function readComicSnapshot(raw: string | null): ComicSnapshotRead {
 		return { status: 'invalid', reason: 'invalid comics', raw };
 	}
 
-	return { status: 'loaded', comics: snapshot.data.comics };
+	return { status: 'loaded', comics: snapshot.data.comics, upgraded: false };
 }
 
 export function serializeComicSnapshot(comics: Comic[]): string {

@@ -322,8 +322,6 @@
 	"characterLookTooLong": "Korta ner utseendet till högst 500 tecken.",
 	"pages": "Sidor",
 	"pageLayout": "Layout för sida {page}",
-	"pageHoldsOne": "Har ruta {panel}",
-	"pageHoldsMany": "Har rutor {panels}",
 	"pagesHint": "Varje sida har sina egna rutor. Rutor vid sidan visas inte i läsaren. På en mobil visar läsaren en ruta per skärm.",
 	"savePages": "Spara sidor",
 	"pageSlot": "Plats {slot}",
