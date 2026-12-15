@@ -1,10 +1,10 @@
-import { PageLayoutEnum } from '#lib/types/index.ts';
+import { PageLayoutEnum, PanelSchema } from '#lib/types/index.ts';
 import { z } from 'zod';
 
-/** A panel as the Pages card names it: its id, which its link ends with, and its number in the comic. */
-const PagePanelSchema = z.object({
-	id: z.string(),
-	number: z.number().int(),
+/** A panel placed on a page: the panel and its number in the comic, from 0 (its index). */
+const PlacedPanelSchema = z.object({
+	panel: PanelSchema,
+	index: z.number().int(),
 });
 
 export const PagesFormPropsSchema = z.object({
@@ -14,9 +14,9 @@ export const PagesFormPropsSchema = z.object({
 			number: z.number().int(),
 			layout: PageLayoutEnum,
 			/** One per cell of the layout, in order: the panel in it, or null for an empty cell. */
-			slots: z.array(PagePanelSchema.nullable()),
-			/** The panels on the side of the page, which are not read. */
-			side: z.array(PagePanelSchema),
+			slots: z.array(PlacedPanelSchema.nullable()),
+			/** The panels on the side of the page, which are not read: their row says so (REQ-593-5). */
+			side: z.array(PlacedPanelSchema),
 		}),
 	),
 });

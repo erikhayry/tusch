@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { localizedHref } from '#lib/components/header/header-navigation.ts';
+	import { styleName } from '#lib/features/comics/client/comic-selectors.ts';
 	import { COMIC_INSTRUCTIONS_VALUE_KEY } from '#lib/features/comics/contracts/comicInstructions.ts';
 	import { toCoverPrompt } from '#lib/features/comics/contracts/createCoverImage.ts';
-	import { panelCountsLine, styleName } from '#lib/features/comics/client/comic-selectors.ts';
 	import { boxLookStylesOf } from '#lib/components/panelBoxes/boxLooks.ts';
 	import { toCreatePanelValues } from '#lib/features/panels/contracts/createPanel.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -17,8 +15,6 @@
 	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
 	import { DB_ITEM_TYPE, IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 	import { pagesOf } from '#lib/types/comic-pages.ts';
-	import MovePanelForm from '../forms/movePanelForm/MovePanelForm.svelte';
-	import { moveDestinations } from '../forms/movePanelForm/moveDestinations.ts';
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
 	import AddCharacterForm from '../forms/addCharacterForm/AddCharacterForm.svelte';
@@ -31,10 +27,8 @@
 	import RestoreCoverForm from '../forms/restoreCoverForm/RestoreCoverForm.svelte';
 	import UploadCoverForm from '../forms/uploadCoverForm/UploadCoverForm.svelte';
 	import Image from '../image/Image.svelte';
-	import { AspectRatio } from '#lib/components/ui/aspect-ratio/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import PagesForm from '../forms/pagesForm/PagesForm.svelte';
-	import PanelThumbnail from '../panel/PanelThumbnail.svelte';
 	import Heading from '../relativeHeading/Heading.svelte';
 	import Section from '../relativeHeading/Section.svelte';
 	import Setting from '../setting/Setting.svelte';
@@ -45,21 +39,6 @@
 
 	const imageFormat = $derived(imageFormatOf(comic));
 	const placedPages = $derived(pagesOf(comic));
-	/** Each page's slots and side by panel, for the Pages card (REQ-593). */
-	const pages = $derived(
-		placedPages.map(({ number, layout, slots, side }) => ({
-			number,
-			layout,
-			slots: slots.map((placed) =>
-				placed ? { id: placed.panel.id, number: placed.index + 1 } : null,
-			),
-			side: side.map(({ panel, index }) => ({ id: panel.id, number: index + 1 })),
-		})),
-	);
-	/** The panels on a page's side: not read, so their card says so (REQ-593-5). */
-	const sidePanelIds = $derived(
-		new Set(placedPages.flatMap(({ side }) => side.map(({ panel }) => panel.id))),
-	);
 	const primary = $derived(primaryVariant(comic.cover));
 	/** The cover form's values; the instructions and the reference image come from the form. */
 	function coverValues(format: ImageFormat) {
@@ -96,12 +75,13 @@
 </script>
 
 <!--
-	Five cards (four without characters, and no Pages card without panels), each a Section so its <h2> is one level under the
+	Four cards (three without characters), each a Section so its <h2> is one level under the
 	page's <h1>. On wide screens the left column holds Cover and Comic settings, the right one
-	Panels and Characters, since a comic is read cover first (#473). The cover column is first
+	Pages and Characters, since a comic is read cover first (#473). The cover column is first
 	in the DOM too, not moved with order-*, so reading and Tab order follow what you see; below
 	the breakpoint the columns stack in this same order.
 -->
+
 <div class="overview grid min-w-0 gap-4 md:grid-cols-[22rem_minmax(0,1fr)] md:items-start md:gap-6">
 	<div class="column grid min-w-0 content-start gap-4">
 		<Card.Root class="min-w-0">
@@ -226,11 +206,10 @@
 	<div class="column grid min-w-0 content-start gap-4">
 		<Card.Root class="min-w-0">
 			<Card.Content>
-				<Section>
-					<Heading id="panels" tabindex={-1} class="mt-0">{m.panels()}</Heading>
+				<Section class="grid content-start gap-4">
+					<Heading id="pages" tabindex={-1} class="m-0">{m.pages()}</Heading>
 					{#if comic.panels.length === 0}
-						<!-- No strip and no hint: there is nothing to select or scroll to. -->
-						<p class="mb-4 text-sm text-muted-foreground">{m.noPanelsYet()}</p>
+						<p class="m-0 text-sm text-muted-foreground">{m.noPanelsYet()}</p>
 						{#if comic.written}
 							<AddWrittenPanelForm
 								comicId={comic.id}
@@ -246,80 +225,11 @@
 							/>
 						{/if}
 					{:else}
-						<ul
-							class="m-0 flex list-none snap-x snap-mandatory gap-4 overflow-x-auto p-2"
-							aria-labelledby="panels"
-						>
-							{#each comic.panels as panel, index (panel)}
-								{@const panelLine = panelCountsLine(panel)}
-								<li
-									class="flex min-w-0 shrink-0 basis-[9.375rem] snap-start flex-col gap-2 md:basis-[11.25rem]"
-								>
-									<a
-										class="block overflow-hidden rounded-md bg-muted"
-										href={resolve(localizedHref(`/comic/${comic.id}/${panel.id}`))}
-										aria-label={panel.editorialTitle}
-									>
-										<AspectRatio
-											ratio={3 / 4}
-											class="flex items-center justify-center p-2 text-center [&_img]:size-full [&_img]:object-cover"
-										>
-											<PanelThumbnail {panel} />
-										</AspectRatio>
-									</a>
-									<div class="flex flex-col items-start gap-1">
-										<p class="m-0 font-semibold wrap-anywhere">
-											<span class="text-muted-foreground">{index + 1}</span>
-											{panel.editorialTitle}
-										</p>
-										{#if panelLine}
-											<p class="m-0 text-sm text-muted-foreground">{panelLine}</p>
-										{/if}
-										{#if sidePanelIds.has(panel.id)}
-											<p class="m-0 text-sm text-muted-foreground">{m.notOnAPage()}</p>
-										{/if}
-										<DeleteItemForm
-											iconOnly
-											listId="panels"
-											label={m.deletePanel({ number: index + 1 })}
-											values={{
-												comicId: comic.id,
-												panelId: panel.id,
-												type: DB_ITEM_TYPE.enum.panels,
-											}}
-										/>
-										<MovePanelForm
-											comicId={comic.id}
-											panelId={panel.id}
-											number={index + 1}
-											destinations={moveDestinations(placedPages, panel.id)}
-										/>
-									</div>
-								</li>
-							{/each}
-						</ul>
-						<!-- Only one hint is shown per width; the other is display: none, so it isn't read. -->
-						<p class="mt-2 mb-0 text-sm text-muted-foreground md:hidden">
-							{m.panelStripHintNarrow()}
-						</p>
-						<p class="mt-2 mb-0 hidden text-sm text-muted-foreground md:block">
-							{m.panelStripHint()}
-						</p>
+						<PagesForm comicId={comic.id} pages={placedPages} />
 					{/if}
 				</Section>
 			</Card.Content>
 		</Card.Root>
-
-		{#if comic.panels.length > 0}
-			<Card.Root class="min-w-0">
-				<Card.Content>
-					<Section class="grid content-start gap-4">
-						<Heading class="m-0">{m.pages()}</Heading>
-						<PagesForm comicId={comic.id} {pages} />
-					</Section>
-				</Card.Content>
-			</Card.Root>
-		{/if}
 
 		<!-- Omitted without characters, unless the user writes them: an empty card would only say there is nothing to show. -->
 		{#if comic.written || comic.characters.length > 0}
