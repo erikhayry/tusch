@@ -45,6 +45,10 @@ async function addedPanel(page: Parameters<typeof storedComic>[0], ctx: Ctx) {
 	return added[0];
 }
 
+When('I go back to the comic page', async ({ page, ctx }) => {
+	await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
+});
+
 const MOVE = /^I (?:move|moved) panel (\d+) to "([^"]+)"$/;
 const MOVE_SIDE = /^I (?:move|moved) the panel on page (\d+)'s side to "([^"]+)"$/;
 const PUT = /^I put panels ([\d, and]+) on page (\d+) as "([^"]+)"$/;

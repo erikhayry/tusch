@@ -93,12 +93,14 @@ Feature: Pages
     Given I made a comic from the article "https://example.com/article"
     And I set page 1's layout to "2 side by side" and saved the pages
     When I add a panel after panel 1 and leave the instruction empty
+    And I go back to the comic page
     Then page 1 holds panel 1 and the new panel
 
   @REQ-593-10
   Scenario: A new panel after a full page gets a page of its own
     Given I made a comic from the article "https://example.com/article"
     When I add a panel after panel 1 and leave the instruction empty
+    And I go back to the comic page
     Then page 2 holds only the new panel and its layout is "1 panel"
     And page 3 holds the panel that was 2
 
