@@ -41,11 +41,10 @@
 	// A panel the user wrote is added with its scene, not by the AI (REQ-524-1).
 	const written = $derived(isWrittenComic(comicStore.comics, comicId));
 
-	/** Prev and Next: pinned to the bottom below 48em, in the row from 48em. */
+	/** Prev and Next: 44 px tall below 48em, where their bar is pinned to the bottom. */
 	const STEP = buttonVariants({
 		variant: 'ghost',
-		class:
-			'fixed bottom-[env(safe-area-inset-bottom)] z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
+		class: 'h-11 rounded-none no-underline md:h-9 md:rounded-md',
 	});
 
 	// A "+" sits at the middle of the thumbnail, not the card (which has its "Panel N" label
@@ -147,28 +146,46 @@
 			</Button>
 		</div>
 
-		<!-- Prev and Next sit at the two ends of the list; below 48em they are pinned to the bottom
-		     of the viewport, out of the row. -->
 		<div class="flex min-w-0 items-stretch gap-2 md:items-center">
-			{#if previous}
-				<a
-					class={[STEP, 'start-[env(safe-area-inset-left)] text-foreground']}
-					href={panelHref(previous.id)}
-					aria-label={m.previousPanel()}
-				>
-					{@render prevLabel()}
-				</a>
-			{:else}
-				<span
-					class={[STEP, 'start-[env(safe-area-inset-left)] text-muted-foreground']}
-					aria-disabled="true"
-				>
-					{@render prevLabel()}
-				</span>
-			{/if}
+			<!-- Prev and Next form one bar pinned to the bottom of the viewport below 48em. Its
+			     background reaches the screen's bottom edge and its padding keeps the links above the
+			     home bar. From 48em the bar has no box (`md:contents`), so the links sit in the row
+			     either side of the list, Next moved last (`md:order-last`). -->
+			<div
+				data-bottom-bar
+				class="fixed inset-x-0 bottom-0 z-20 flex justify-between border-t bg-background ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] md:contents"
+			>
+				{#if previous}
+					<a
+						class={[STEP, 'text-foreground']}
+						href={panelHref(previous.id)}
+						aria-label={m.previousPanel()}
+					>
+						{@render prevLabel()}
+					</a>
+				{:else}
+					<span class={[STEP, 'text-muted-foreground']} aria-disabled="true">
+						{@render prevLabel()}
+					</span>
+				{/if}
+
+				{#if next}
+					<a
+						class={[STEP, 'text-foreground md:order-last']}
+						href={panelHref(next.id)}
+						aria-label={m.nextPanel()}
+					>
+						{@render nextLabel()}
+					</a>
+				{:else}
+					<span class={[STEP, 'text-muted-foreground md:order-last']} aria-disabled="true">
+						{@render nextLabel()}
+					</span>
+				{/if}
+			</div>
 
 			<!-- One row that scrolls inside its own box. The padding keeps the focus ring from being
-			     clipped; scroll-padding scrolls a card that is only partly visible at an edge. -->
+		     clipped; scroll-padding scrolls a card that is only partly visible at an edge. -->
 			<ol
 				class="m-0 flex min-w-0 flex-auto scroll-px-8 list-none items-stretch gap-2 overflow-x-auto p-2"
 				aria-labelledby="panels-heading"
@@ -182,7 +199,7 @@
 							{@render insertPanelForm(0, m.addPanelBefore({ number: 1 }), PLUS_BEFORE)}
 						{/if}
 						<!-- A ring, not a thicker border, marks the current card, so every thumbnail keeps
-						     its size. -->
+					     its size. -->
 						<a
 							class="flex w-32 flex-none flex-col gap-1 rounded-md border p-1 text-sm text-foreground no-underline aria-[current=page]:border-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-foreground"
 							href={panelHref(panel.id)}
@@ -212,23 +229,6 @@
 					</li>
 				{/each}
 			</ol>
-
-			{#if next}
-				<a
-					class={[STEP, 'end-[env(safe-area-inset-right)] text-foreground']}
-					href={panelHref(next.id)}
-					aria-label={m.nextPanel()}
-				>
-					{@render nextLabel()}
-				</a>
-			{:else}
-				<span
-					class={[STEP, 'end-[env(safe-area-inset-right)] text-muted-foreground']}
-					aria-disabled="true"
-				>
-					{@render nextLabel()}
-				</span>
-			{/if}
 		</div>
 	</div>
 
