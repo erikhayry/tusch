@@ -183,15 +183,17 @@ export const ENGRAVING_STYLE: ComicStyleDescription = {
 
 export const PIXEL_ART_STYLE: ComicStyleDescription = {
 	id: 'pixel-art',
+	// The model draws at full image size, where a "pixel" is invisible; naming a coarse
+	// art resolution makes each pixel a block you can see even on a small card (#611).
 	linework:
-		'STRICT REQUIREMENT: square pixels only, outlines drawn one pixel wide, no anti-aliasing, no curved strokes',
+		'STRICT REQUIREMENT: the whole image is drawn at a very low resolution of about 160 × 100 pixels and scaled up without smoothing, so every pixel is a large hard-edged square block clearly visible to the eye; outlines one block wide, staircase steps on every diagonal and curve, no anti-aliasing',
 	coloringStyle:
-		'STRICT REQUIREMENT: few flat colours, each area one solid colour, no gradients, no dithering noise beyond simple checker patterns',
+		'STRICT REQUIREMENT: at most 16 flat colours in the whole image, each area one solid colour, no gradients, no dithering noise beyond simple checker patterns',
 	shadingAndLighting:
-		'STRICT REQUIREMENT: shading done with one darker palette colour per area, hard pixel-stepped shadow edges, no soft lighting',
+		'STRICT REQUIREMENT: shading done with one darker palette colour per area, hard block-stepped shadow edges, no soft lighting',
 	palette: ['bright cyan', 'warm red', 'deep navy', 'sunny yellow', 'pale cream'],
 	masterStylePrompt:
-		'STYLE LOCK: retro pixel art scene, visible square pixel grid, limited palette of flat colours, one-pixel outlines, hard pixel-stepped shading, old video game sprite look, absolute zero anti-aliasing, absolute zero smooth gradients, absolute zero photorealism, absolute zero 3D render effects',
+		'STYLE LOCK: 16-bit video game screen, low-resolution pixel art of about 160 × 100 pixels scaled up, every pixel a large visible square block, chunky simplified shapes and faces with very little detail, limited palette of flat colours, staircase-stepped edges, absolute zero anti-aliasing, absolute zero smooth lines, absolute zero smooth gradients, absolute zero fine detail, absolute zero photorealism, absolute zero 3D render effects',
 };
 
 export const ART_NOUVEAU_STYLE: ComicStyleDescription = {
