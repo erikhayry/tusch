@@ -1,4 +1,5 @@
 import type { Comic } from '#lib/types/index.ts';
+import type { Mark } from '../../routes/(local)/comic/[id]/test/utils/cropFix';
 import { mergeTests, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 import { test as viewsTest } from './views';
@@ -55,6 +56,8 @@ export type Ctx = {
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
 	cropsBefore?: unknown[];
 	filesBefore?: string[];
+	/** The crop dialog's marks before a crop fix (coverAndCharacters.ts). */
+	marksBefore?: Mark[];
 	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
 	panelId?: string;
 	textsBefore?: { captions: string[]; lines: string[] };
@@ -144,6 +147,11 @@ export type Ctx = {
 	}[];
 	/** What a "Custom" style scenario typed, and the create-comic request body it sent (steps/customStyle.ts). */
 	customStyle?: { typed: string; shownAfterAnime: boolean; body: string };
+	/** What a generate-style scenario typed and the description it left in the form (steps/generateStyle.ts). */
+	releaseGenerating?: () => void;
+	generateRequests?: string[];
+	pictureBefore?: string | null;
+	generatedStyle?: { words: string; description: string };
 	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
 	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
 	/** The image requests (cover, panel image) a step made: the action and its raw body. */

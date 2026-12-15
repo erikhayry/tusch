@@ -2,6 +2,7 @@ import { CREATE_COMIC_ACTION } from '#lib/features/comics/contracts/createComic.
 import { CREATE_COVER_IMAGE_ACTION } from '#lib/features/comics/contracts/createCoverImage.ts';
 import { CREATE_PANEL_IMAGE_ACTION } from '#lib/features/panels/contracts/createPanelImage.ts';
 import { m } from '#lib/paraglide/messages.js';
+import type { Comic } from '#lib/types/index.ts';
 import { expect, type Page } from '@playwright/test';
 import { addPanelThroughPopup } from '../../../../../../tests/e2e/addPanel';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
@@ -249,17 +250,21 @@ Then('its card in my library shows the style {string}', async ({ page, ctx }, st
 	).toBeVisible();
 });
 
+/** Open the comic's page and check its "Comic settings" show the style and its description. */
+export async function expectSettingsShowStyle(page: Page, comic: Comic, style: string) {
+	await gotoHydrated(page, `/comic/${comic.id}`);
+	const settings = page
+		.getByRole('heading', { name: m.comicSettings(), exact: true })
+		.locator('xpath=ancestor::*[self::section or self::div][1]');
+	const shown = page.locator('dt', { hasText: m.comicStyle() }).locator('+ dd');
+	await expect(shown).toHaveText(new RegExp(String.raw`^\s*${style}`));
+	await expect(settings.getByText(comic.customStyle ?? '', { exact: true })).toBeVisible();
+	await expect(page.getByRole('textbox', { name: m.customStyleLabel() })).toHaveCount(0);
+}
+
 Then(
 	`its "Comic settings" show the style {string} with my description under it, which I can't edit there`,
 	async ({ page, ctx }, style: string) => {
-		const comic = comicFrom(ctx);
-		await gotoHydrated(page, `/comic/${comic.id}`);
-		const settings = page
-			.getByRole('heading', { name: m.comicSettings(), exact: true })
-			.locator('xpath=ancestor::*[self::section or self::div][1]');
-		const shown = page.locator('dt', { hasText: m.comicStyle() }).locator('+ dd');
-		await expect(shown).toHaveText(new RegExp(String.raw`^\s*${style}`));
-		await expect(settings.getByText(comic.customStyle ?? '', { exact: true })).toBeVisible();
-		await expect(page.getByRole('textbox', { name: m.customStyleLabel() })).toHaveCount(0);
+		await expectSettingsShowStyle(page, comicFrom(ctx), style);
 	},
 );

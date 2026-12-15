@@ -27,9 +27,15 @@ const cancelButton = (page: Page) => page.getByRole('button', { name: m.cancelGe
 /** Make a comic through the create form, as a user does, and return it as stored. */
 async function makeComic(
 	page: Page,
-	{ url, story, instructions }: { url?: string; story?: string; instructions?: string },
+	{
+		url,
+		story,
+		instructions,
+		keepForm,
+	}: { url?: string; story?: string; instructions?: string; keepForm?: boolean },
 ) {
-	const createPage = await new CreatePage(page).goto();
+	// A generated style lives in the form only (REQ-602), so opening the page again would lose it.
+	const createPage = keepForm ? new CreatePage(page) : await new CreatePage(page).goto();
 	if (url !== undefined) {
 		await createPage.fillUrl(url);
 	}
@@ -89,7 +95,7 @@ const instructionsTerm = (page: Page) =>
 	page.locator('dt', { hasText: m.comicSettingsInstructions() });
 
 When('I make a comic from the article {string}', async ({ page, ctx }, url: string) => {
-	ctx.comic = await makeComic(page, { url });
+	ctx.comic = await makeComic(page, { url, keepForm: ctx.generatedStyle !== undefined });
 });
 
 When('I make a comic from a story', async ({ page, ctx }) => {

@@ -235,6 +235,8 @@ export function getCharacterGalleryImages(
 	number: number;
 	head: ImageAsset;
 	full: ImageAsset;
+	/** The boxes of the last crop fix, if any; they replace the panel image's boxes as the marks. */
+	boxes: CharacterImage['boxes'];
 	/** True after a crop fix, while its undo step is kept. */
 	canUndoFix: boolean;
 }[] {
@@ -253,6 +255,7 @@ export function getCharacterGalleryImages(
 						number: index + 1,
 						head: image.head,
 						full: image.full,
+						boxes: image.boxes,
 						canUndoFix: image.previous !== undefined,
 					},
 				]
