@@ -23,14 +23,16 @@ export function initializeComics({ store, storage }: ComicBootstrapDeps) {
 	}
 
 	const stored = snapshot.status === 'loaded' ? snapshot.comics : [];
+	const upgraded = snapshot.status === 'loaded' && snapshot.upgraded;
 	// Visitors from before #326 have the bundled examples stored. An example they didn't
 	// change is removed; one they edited is an ordinary comic from here on.
 	const comics = stored.filter((comic) => !isUnchangedBundledExample(comic));
 	store.replace(comics);
 
 	// Save only when something changed: a fresh visit stores nothing until the user
-	// makes a comic. Corrupt data is overwritten here, after its copy was kept aside.
-	if (snapshot.status === 'invalid' || comics.length !== stored.length) {
+	// makes a comic. Corrupt data is overwritten here, after its copy was kept aside, and
+	// an older format is saved again in the current one.
+	if (snapshot.status === 'invalid' || comics.length !== stored.length || upgraded) {
 		try {
 			storage.write(serializeComicSnapshot(comics));
 		} catch (error) {

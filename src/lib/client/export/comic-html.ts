@@ -37,15 +37,17 @@ export const EmbeddedImageSchema = z.object({
 export type EmbeddedImage = z.infer<typeof EmbeddedImageSchema>;
 
 export const ExportedPanelSchema = z.object({
+	/** The panel's number in the comic, which the file keeps even when a panel on the side is left out. */
+	number: z.number().int(),
 	captions: z.array(z.string()),
 	dialogue: z.array(SpeechLineSchema),
 	image: z.optional(EmbeddedImageSchema),
 });
 
-/** A page with the panels it holds, in comic order (REQ-496-1). */
+/** A page's slots in cell order: the panel in each, or null for an empty cell (REQ-593-1). */
 export const ExportedPageSchema = z.object({
 	layout: PageLayoutEnum,
-	panels: z.array(ExportedPanelSchema),
+	slots: z.array(ExportedPanelSchema.nullable()),
 });
 
 export const ExportedComicSchema = z.object({
@@ -216,11 +218,22 @@ function documentThemeCss(css: string): string {
 	return `${light}\n@media screen and (prefers-color-scheme: dark) {\n:root {${dark}}\n}`;
 }
 
+/**
+ * A cell with no panel: it keeps its place and shape in the grid, so the panels beside it stay
+ * where they are, and it prints blank (REQ-593-1).
+ */
+function renderEmptyCell(shape: CellShape | undefined): string {
+	const section = shape ? `<section class="${shape}">` : '<section>';
+	return `${section}<div class="picture"></div></section>`;
+}
+
 /** A quick strip: its title, then every panel in one row, in reading order (REQ-585-1). */
 function renderStrip(comic: ExportedComic, title: string): string {
-	const panels = comic.pages.flatMap((page) => page.panels);
+	const panels = comic.pages.flatMap((page) =>
+		page.slots.flatMap((panel) => (panel ? [panel] : [])),
+	);
 	const rendered = panels
-		.map((panel, slot) => renderPanel(panel, slot + 1, comic.imageFormat, comic.looks, 'strip'))
+		.map((panel) => renderPanel(panel, panel.number, comic.imageFormat, comic.looks, 'strip'))
 		.join('');
 	const titleStyle = titleBoxStyle(comic.looks.caption);
 	return `<h1 style="${titleStyle}">${title}</h1>\n<div class="page page-strip">${rendered}</div>`;
@@ -236,15 +249,15 @@ function renderComicBody(comic: ExportedComic, title: string): string {
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
 	const { looks } = comic;
 	const titleStyle = titleBoxStyle(looks.caption);
-	let number = 0;
 	const pages = comic.pages
-		.map(({ layout, panels }) => {
+		.map(({ layout, slots }) => {
 			const shapes = CELL_SHAPES[layout];
-			const rendered = panels
-				.map((panel, slot) => {
-					number += 1;
-					return renderPanel(panel, number, comic.imageFormat, looks, shapes[slot]);
-				})
+			const rendered = slots
+				.map((panel, slot) =>
+					panel
+						? renderPanel(panel, panel.number, comic.imageFormat, looks, shapes[slot])
+						: renderEmptyCell(shapes[slot]),
+				)
 				.join('');
 			return `<div class="page page-${layout}">${rendered}</div>`;
 		})

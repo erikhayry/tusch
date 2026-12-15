@@ -35,7 +35,10 @@
 	);
 	const imageFormat = $derived(imageFormatOf(data.comic));
 	const looks = $derived(boxLooksOf(data.comic));
-	const pages = $derived(pagesOf(data.comic));
+	/** A page with no panel in a cell is left out; its cells would only be blank (REQ-593-12). */
+	const pages = $derived(
+		pagesOf(data.comic).filter(({ slots }) => slots.some((placed) => placed !== null)),
+	);
 	const isStrip = $derived(data.comic.layout === ComicLayoutEnum.enum.strip);
 	const editUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}`)));
 	const viewUrl = $derived(resolve(localizedHref(`/comic/${data.comic.id}/view`)));
@@ -173,7 +176,8 @@
 
 			<!-- A page is one printed page (REQ-89-1). Its panels share it in the layout the user chose
 			     (REQ-496-5, REQ-496-7); on a phone they stack, one per screen (REQ-496-6). A one-panel
-			     page breaks before its section, as before; a grid breaks before the grid. -->
+			     page breaks before its section, as before; a grid breaks before the grid. The side of a
+			     page is not read (REQ-593-1). -->
 			{#each pages as comicPage (comicPage.number)}
 				<div
 					class={[
@@ -182,25 +186,35 @@
 						PAGE_CLASSES[comicPage.layout],
 					]}
 				>
-					{#each comicPage.panels as { panel, index }, slot (panel.id)}
+					{#each comicPage.slots as placed, slot (slot)}
 						{@const shape = cellShape(comicPage.layout, slot)}
-						<Section
-							class={['break-inside-avoid', shape?.span, !shape && 'print:break-before-page']}
-						>
-							<Heading class="sr-only">{m.panel({ number: index + 1 })}</Heading>
-							<!-- Full width, almost full height; the gap below shows the next panel. On a landscape
-							     screen a portrait-only panel is a centred phone-shaped box (REQ-417); mirrored in
-							     comic-document.css. A grid cell takes its shape instead. -->
-							{@render panelPicture(
-								panel,
-								index,
-								[
-									PICTURE_BOX,
-									shape ? shape.classes : isPhoneShaped(panel.image, imageFormat) && PHONE_BOX,
-								],
-								shape?.portraitOnScreen,
-							)}
-						</Section>
+						{#if placed}
+							<Section
+								class={['break-inside-avoid', shape?.span, !shape && 'print:break-before-page']}
+							>
+								<Heading class="sr-only">{m.panel({ number: placed.index + 1 })}</Heading>
+								<!-- Full width, almost full height; the gap below shows the next panel. On a landscape
+								     screen a portrait-only panel is a centred phone-shaped box (REQ-417); mirrored in
+								     comic-document.css. A grid cell takes its shape instead. -->
+								{@render panelPicture(
+									placed.panel,
+									placed.index,
+									[
+										PICTURE_BOX,
+										shape
+											? shape.classes
+											: isPhoneShaped(placed.panel.image, imageFormat) && PHONE_BOX,
+									],
+									shape?.portraitOnScreen,
+								)}
+							</Section>
+						{:else}
+							<!-- An empty cell keeps its place in the grid and prints blank (REQ-593-1). -->
+							<div
+								class={['break-inside-avoid', shape?.span, shape?.classes]}
+								aria-hidden="true"
+							></div>
+						{/if}
 					{/each}
 				</div>
 			{/each}

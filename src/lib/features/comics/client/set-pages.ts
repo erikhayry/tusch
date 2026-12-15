@@ -6,10 +6,5 @@ export function setPages(
 	{ comicId, layouts }: SetPagesValues,
 	commands: Pick<ComicCommands, 'setPages'> = comicCommands,
 ): void {
-	expectCommitted(
-		commands.setPages(
-			comicId,
-			layouts.map((layout) => ({ layout })),
-		),
-	);
+	expectCommitted(commands.setPages(comicId, layouts));
 }

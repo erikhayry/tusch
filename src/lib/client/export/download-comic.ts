@@ -57,7 +57,8 @@ export async function buildComicHtml(
 	assets: AssetReader = opfsAssetStore,
 ): Promise<{ fileName: string; html: string }> {
 	const panels = await Promise.all(
-		comic.panels.map(async (panel) => ({
+		comic.panels.map(async (panel, index) => ({
+			number: index + 1,
 			captions: panel.captions,
 			dialogue: panel.dialogue.map((line) => ({
 				speaker: comic.characters.find(({ id }) => id === line.characterId)?.name,
@@ -66,11 +67,14 @@ export async function buildComicHtml(
 			image: await embedImage(assets, panel.image),
 		})),
 	);
-	// Each page takes its panels from the embedded list, in the order the reader places them.
-	const pages = pagesOf(comic).map(({ layout, panels: placed }) => ({
-		layout,
-		panels: placed.map(({ index }) => panels[index]),
-	}));
+	// Each page takes its panels from the embedded list, in the cells the reader places them. A page
+	// with no panel in a cell is left out, as the reader leaves it out (REQ-593-12).
+	const pages = pagesOf(comic)
+		.filter(({ slots }) => slots.some((placed) => placed !== null))
+		.map(({ layout, slots }) => ({
+			layout,
+			slots: slots.map((placed) => (placed ? (panels[placed.index] ?? null) : null)),
+		}));
 	const exported: ExportedComic = {
 		title: comic.title.trim() || m.untitledComic(),
 		lang: getLocale(),

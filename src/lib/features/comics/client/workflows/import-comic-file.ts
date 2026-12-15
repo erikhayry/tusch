@@ -159,8 +159,8 @@ async function mapComicImages(comic: Comic, map: SourceMap): Promise<Comic> {
 }
 
 /**
- * Gives every panel a new id and points its character images at the new ids. Other
- * ids (characters, crops) stay: they only have to be unique within the comic.
+ * Gives every panel a new id and points its character images and its pages at the new ids.
+ * Other ids (characters, crops) stay: they only have to be unique within the comic.
  */
 function withNewPanelIds(comic: Comic, createId: () => string): Comic {
 	const panelIds = new Map(comic.panels.map((panel) => [panel.id, createId()]));
@@ -169,6 +169,11 @@ function withNewPanelIds(comic: Comic, createId: () => string): Comic {
 	return {
 		...comic,
 		panels: comic.panels.map((panel) => ({ ...panel, id: renewed(panel.id) })),
+		pages: comic.pages?.map((page) => ({
+			...page,
+			slots: page.slots.map((slot) => (slot === null ? null : renewed(slot))),
+			side: page.side.map(renewed),
+		})),
 		characters: comic.characters.map((character) => ({
 			...character,
 			images: character.images.map((image) => ({ ...image, panelId: renewed(image.panelId) })),

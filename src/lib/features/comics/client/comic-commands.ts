@@ -1,14 +1,25 @@
 import { z } from 'zod';
 import type { CharacterLook } from '#lib/features/comics/contracts/characterLook.ts';
+import {
+	emptyPage,
+	insertPanelIn,
+	isEmptyPage,
+	layoutPage,
+	movePanelIn,
+	removePanelIn,
+	storedPagesOf,
+	withPages,
+	type PanelDestination,
+} from '#lib/types/comic-pages.ts';
 import type {
 	Character,
 	CharacterImage,
 	Comic,
 	BoxLooks,
-	ComicPage,
 	Dialogue,
 	ImageFormat,
 	ImageVariant,
+	PageLayout,
 	Panel,
 	PanelImageAsset,
 	ResponsivePanelImage,
@@ -28,6 +39,8 @@ const CommandFailureCodeSchema = z.enum([
 	'image-not-found',
 	'invalid-image',
 	'invalid-index',
+	'page-not-found',
+	'page-not-empty',
 	'storage-failed',
 ]);
 
@@ -56,6 +69,13 @@ function fail(code: CommandFailureCode, message: string): CommandFailure {
 
 function isIndex<T>(items: readonly T[], index: number): boolean {
 	return Number.isInteger(index) && index >= 0 && index < items.length;
+}
+
+/** The panel before the new one in the comic, or the one after it when the new one goes in front. */
+function neighbourOf(panels: readonly Panel[], index: number) {
+	const before = index === 0;
+	const id = panels[before ? 0 : index - 1]?.id;
+	return id === undefined ? undefined : { id, before };
 }
 
 function updatePanel(
@@ -243,16 +263,27 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			return commit(ok(comics.filter(({ id }) => id !== comicId)));
 		},
 
+		/** Adds the panel next to its neighbour in the comic; the pages place it (REQ-593-9, REQ-593-10). */
 		insertPanel(comicId: string, panel: Panel, index: number): CommandResult {
 			return updateComic(comicId, (comic) => {
 				if (!Number.isInteger(index) || index < 0 || index > comic.panels.length) {
 					return fail(CommandFailureCodes['invalid-index'], `Panel index ${index} is out of range`);
 				}
 
-				return ok({
-					...comic,
-					panels: [...comic.panels.slice(0, index), panel, ...comic.panels.slice(index)],
-				});
+				const pages = insertPanelIn(
+					storedPagesOf(comic),
+					panel.id,
+					neighbourOf(comic.panels, index),
+				);
+				return ok(
+					withPages(
+						{
+							...comic,
+							panels: [...comic.panels.slice(0, index), panel, ...comic.panels.slice(index)],
+						},
+						pages,
+					),
+				);
 			});
 		},
 
@@ -264,14 +295,68 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 
 				// Same update as the panel removal so the crops and the panel go in one commit;
 				// the asset workflow then deletes the crop files that are no longer referenced.
+				// Its slot stays, empty (REQ-496-4).
+				const removed = withPages(
+					{ ...comic, panels: comic.panels.filter(({ id }) => id !== panelId) },
+					removePanelIn(storedPagesOf(comic), panelId),
+				);
 				return ok({
-					...comic,
-					panels: comic.panels.filter(({ id }) => id !== panelId),
+					...removed,
 					characters: comic.characters.map((character) => ({
 						...character,
 						images: character.images.filter((image) => image.panelId !== panelId),
 					})),
 				});
+			});
+		},
+
+		/** Moves a panel to a slot or the side of a page; a slot's panel swaps places with it (REQ-593). */
+		movePanel(comicId: string, panelId: string, destination: PanelDestination): CommandResult {
+			return updateComic(comicId, (comic) => {
+				const pages = storedPagesOf(comic);
+				if (!comic.panels.some(({ id }) => id === panelId)) {
+					return fail(CommandFailureCodes['panel-not-found'], `Panel ${panelId} not found`);
+				}
+				const target = pages[destination.page - 1];
+				if (!target) {
+					return fail(CommandFailureCodes['page-not-found'], `Page ${destination.page} not found`);
+				}
+				if ('slot' in destination && destination.slot > target.slots.length) {
+					return fail(
+						CommandFailureCodes['invalid-index'],
+						`Page ${destination.page} has no slot ${destination.slot}`,
+					);
+				}
+
+				return ok(withPages(comic, movePanelIn(pages, panelId, destination)));
+			});
+		},
+
+		/** Adds an empty page after the last one (REQ-593-7). */
+		addPage(comicId: string): CommandResult {
+			return updateComic(comicId, (comic) =>
+				ok(withPages(comic, [...storedPagesOf(comic), emptyPage()])),
+			);
+		},
+
+		/** Deletes a page only when nothing is on it, slot or side (REQ-593-8). */
+		deletePage(comicId: string, pageNumber: number): CommandResult {
+			return updateComic(comicId, (comic) => {
+				const pages = storedPagesOf(comic);
+				const page = pages[pageNumber - 1];
+				if (!page) {
+					return fail(CommandFailureCodes['page-not-found'], `Page ${pageNumber} not found`);
+				}
+				if (!isEmptyPage(page)) {
+					return fail(CommandFailureCodes['page-not-empty'], `Page ${pageNumber} holds panels`);
+				}
+
+				return ok(
+					withPages(
+						comic,
+						pages.filter((_, index) => index !== pageNumber - 1),
+					),
+				);
 			});
 		},
 
@@ -296,9 +381,27 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			return updateComic(comicId, (comic) => ok({ ...comic, boxLooks }));
 		},
 
-		/** Stores each page's layout, in page order (REQ-496-1). Pages past the list stay `one`. */
-		setPages(comicId: string, pages: ComicPage[]): CommandResult {
-			return updateComic(comicId, (comic) => ok({ ...comic, pages }));
+		/**
+		 * Sets each page's layout, in page order (REQ-496-1). Panels keep their slots; those that
+		 * no longer fit move to the side, so no panel moves to another page (REQ-593-1).
+		 */
+		setPages(comicId: string, layouts: PageLayout[]): CommandResult {
+			return updateComic(comicId, (comic) => {
+				const pages = storedPagesOf(comic);
+				if (layouts.length !== pages.length) {
+					return fail(
+						CommandFailureCodes['invalid-index'],
+						`Expected ${pages.length} page layouts, got ${layouts.length}`,
+					);
+				}
+
+				return ok(
+					withPages(
+						comic,
+						pages.map((page, index) => layoutPage(page, layouts[index] ?? page.layout)),
+					),
+				);
+			});
 		},
 
 		/** A new cover replaces the old one, which is kept as the one restore point (REQ-413-3). */

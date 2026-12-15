@@ -16,6 +16,7 @@ export const DB_ITEM_TYPE = z.enum([
 	'comics',
 	'panelImage',
 	'coverImage',
+	'pages',
 ]);
 
 export const CreateCharacterImageValueSchema = z.object({
@@ -57,6 +58,14 @@ export const DeleteValuesSchema = z
 		z.object({
 			comicId: z.string(),
 			type: z.enum([DB_ITEM_TYPE.enum.coverImage]),
+		}),
+	)
+	.or(
+		z.object({
+			comicId: z.string(),
+			/** The page's number, 1-based, as the user reads it (REQ-593-8). */
+			pageNumber: z.number().int().positive(),
+			type: z.enum([DB_ITEM_TYPE.enum.pages]),
 		}),
 	);
 export type DeleteValues = z.infer<typeof DeleteValuesSchema>;

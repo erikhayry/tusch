@@ -17,6 +17,8 @@
 	import { focusAfterUpdate } from '#lib/forms/focus-after-update.ts';
 	import { DB_ITEM_TYPE, IMAGE_FORMAT_VALUE_KEY } from '#lib/utils/db/dbTypes.ts';
 	import { pagesOf } from '#lib/types/comic-pages.ts';
+	import MovePanelForm from '../forms/movePanelForm/MovePanelForm.svelte';
+	import { moveDestinations } from '../forms/movePanelForm/moveDestinations.ts';
 	import Character from '../charachter/Character.svelte';
 	import CreateCoverImageForm from '../forms/createCoverImageForm/CreateCoverImageForm.svelte';
 	import AddCharacterForm from '../forms/addCharacterForm/AddCharacterForm.svelte';
@@ -42,13 +44,21 @@
 	let { comic }: ComicProps = $props();
 
 	const imageFormat = $derived(imageFormatOf(comic));
-	/** Each page with the panels it holds, by number, for the Pages card (REQ-496-1). */
+	const placedPages = $derived(pagesOf(comic));
+	/** Each page's slots and side by panel, for the Pages card (REQ-593). */
 	const pages = $derived(
-		pagesOf(comic).map(({ number, layout, panels }) => ({
+		placedPages.map(({ number, layout, slots, side }) => ({
 			number,
 			layout,
-			panelNumbers: panels.map(({ index }) => index + 1),
+			slots: slots.map((placed) =>
+				placed ? { id: placed.panel.id, number: placed.index + 1 } : null,
+			),
+			side: side.map(({ panel, index }) => ({ id: panel.id, number: index + 1 })),
 		})),
+	);
+	/** The panels on a page's side: not read, so their card says so (REQ-593-5). */
+	const sidePanelIds = $derived(
+		new Set(placedPages.flatMap(({ side }) => side.map(({ panel }) => panel.id))),
 	);
 	const primary = $derived(primaryVariant(comic.cover));
 	/** The cover form's values; the instructions and the reference image come from the form. */
@@ -265,6 +275,9 @@
 										{#if panelLine}
 											<p class="m-0 text-sm text-muted-foreground">{panelLine}</p>
 										{/if}
+										{#if sidePanelIds.has(panel.id)}
+											<p class="m-0 text-sm text-muted-foreground">{m.notOnAPage()}</p>
+										{/if}
 										<DeleteItemForm
 											iconOnly
 											listId="panels"
@@ -274,6 +287,12 @@
 												panelId: panel.id,
 												type: DB_ITEM_TYPE.enum.panels,
 											}}
+										/>
+										<MovePanelForm
+											comicId={comic.id}
+											panelId={panel.id}
+											number={index + 1}
+											destinations={moveDestinations(placedPages, panel.id)}
 										/>
 									</div>
 								</li>
