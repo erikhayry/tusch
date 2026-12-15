@@ -115,7 +115,8 @@
 									title: entry.panel.editorialTitle,
 								}}
 								{@const primary = primaryVariant(entry.panel.image)?.asset}
-								{@const current = primary?.characters?.find(({ id }) => id === character.id)}
+								{@const current =
+									entry.boxes ?? primary?.characters?.find(({ id }) => id === character.id)}
 								<Dialog.Root>
 									<Dialog.Trigger
 										aria-label={m.characterHeadAlt(params)}
