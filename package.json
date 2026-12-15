@@ -28,6 +28,7 @@
 		"test:failed": "svelte-kit sync && bddgen && playwright test --no-deps --last-failed",
 		"test:list": "bddgen && playwright test --no-deps --list --grep",
 		"screenshots:update": "scripts/update-screenshots.sh",
+		"swatches:update": "scripts/update-swatches.sh",
 		"generate": "plop"
 	},
 	"devDependencies": {
