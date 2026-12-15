@@ -10,7 +10,7 @@ import { PATHS, PLAIN_VIEWS } from '../views';
 const PER_VIEW = 10_000;
 
 // The viewers (every style's) have their own header instead (REQ-299-1).
-const VIEWER = ['view', 'view-noir'];
+const VIEWER = ['view', 'view-noir', 'viewer-strip'];
 
 When(
 	/^I open each view( but the viewer)?$/,

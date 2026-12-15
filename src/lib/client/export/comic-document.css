@@ -149,6 +149,28 @@ section {
 	}
 }
 
+/*
+ * A quick strip's row (REQ-585-1): two columns on a phone, one row of equal cells on a wide
+ * screen and in print, as the viewer's strip (view/+page.svelte). Its cells are one height.
+ */
+.page-strip {
+	margin-block-start: var(--doc-space-4);
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.page-strip .picture {
+	block-size: auto;
+	aspect-ratio: 3 / 4;
+}
+
+@media (min-width: 48em), print {
+	.page-strip {
+		grid-template-columns: none;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(0, 1fr);
+	}
+}
+
 .boxes {
 	display: flex;
 	flex-direction: column;
@@ -219,7 +241,7 @@ section {
 	}
 
 	.page-one > section,
-	.page:not(.page-one) {
+	.page:not(.page-one):not(.page-strip) {
 		break-before: page;
 	}
 }
