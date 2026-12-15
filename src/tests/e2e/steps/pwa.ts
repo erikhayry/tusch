@@ -487,7 +487,9 @@ Then(
  */
 async function unfilled(bar: Locator, across: string | null): Promise<string[]> {
 	return bar.evaluate((element, acrossSelector) => {
-		if (getComputedStyle(element).position === 'static') {
+		// From 48em the bar is `md:contents` (no box) or static: it is in the page flow, not pinned.
+		const style = getComputedStyle(element);
+		if (style.position === 'static' || style.display === 'contents') {
 			return [];
 		}
 		const problems: string[] = [];
