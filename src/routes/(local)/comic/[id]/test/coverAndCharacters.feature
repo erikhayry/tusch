@@ -117,3 +117,20 @@ Feature: The cover, panels and characters on the comic page
       | create the landscape cover and remove the portrait cover            | only the landscape cover is left, the portrait file is deleted, and "Delete Cover" applies      |
       | create the landscape cover after the portrait cover's file is gone  | no landscape cover is made, and the page shows no error                                         |
       | open it again after the portrait cover's file is gone               | the comic page opens without an error                                                           |
+
+  @REQ-228-1
+  Scenario: A second crop fix starts from the first fix
+    Given I made a comic from the article "https://example.com/article"
+    And only its first panel has an image
+    And I fixed the first character's crop for panel 1
+    When I reload the comic page and fix the crop again
+    Then both stored crops are smaller than after the first fix
+
+  @REQ-228-2
+  Scenario: The crop dialog marks the crop it shows
+    Given I made a comic from the article "https://example.com/article"
+    And only its first panel has an image
+    When I fix the first character's crop for panel 1 and reload the comic page
+    Then the marks on the panel image in its dialog are where the fixed crops were cut
+    When I undo the crop fix
+    Then the marks are back where they were before the fix

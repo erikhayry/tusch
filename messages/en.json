@@ -220,6 +220,8 @@
 	"customStyleTooShort": "Describe your style in at least 10 characters",
 	"customStyleTooLong": "Keep the description to 500 characters or fewer",
 	"generateStyle": "Generate style",
+	"saveStyle": "Save style",
+	"deleteStyle": "Delete style",
 	"generateStyleAgain": "Generate again",
 	"generatingStyle": "Generating style…",
 	"generateStyleNeedsWords": "Write a few words about the style first",

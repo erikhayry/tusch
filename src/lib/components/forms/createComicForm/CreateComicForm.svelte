@@ -10,7 +10,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -25,12 +25,23 @@
 	import { withGroupOf } from '#lib/features/comics/client/comic-selectors.ts';
 	import { createWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 	import { stylePictureUrl } from '#lib/features/comics/client/style-picture.ts';
+	import { deleteStyle, saveStyle } from '#lib/features/comics/client/workflows/save-style.ts';
+	import { readSavedStyles, type SavedStyle } from '#lib/features/comics/client/saved-styles.ts';
 	import {
 		explainGenerateStyleError,
 		GENERATE_STYLE_ACTION,
 		STYLE_WORDS_VALUE_KEY,
 		type GenerateStyleResult,
 	} from '#lib/features/comics/contracts/generateStyle.ts';
+	import {
+		DELETE_STYLE_ID_VALUE_KEY,
+		getDeleteStyleValues,
+		getSaveStyleValues,
+		SAVE_STYLE_DESCRIPTION_VALUE_KEY,
+		SAVE_STYLE_NAME_VALUE_KEY,
+		SAVE_STYLE_PICTURE_VALUE_KEY,
+	} from '#lib/features/comics/contracts/savedStyles.ts';
+	import ConfirmRemoval from '../confirmRemoval/ConfirmRemoval.svelte';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitGeneratedComic } from '#lib/features/comics/client/workflows/commit-generated-comic.ts';
 	import { commitQuickStrip } from '#lib/features/comics/client/workflows/commit-quick-strip.ts';
@@ -190,21 +201,38 @@
 	let imageFormat = $state<ImageFormat>(
 		source ? (source.imageFormat ?? ImageFormatEnum.enum.both) : ImageFormatEnum.enum.portrait,
 	);
+	// The card chosen: a preset, Custom, or a saved style (`savedStyleValue`).
 	// svelte-ignore state_referenced_locally
-	let style = $state<ComicStyle>(source?.style ?? ComicStyleEnum.enum.anime);
+	let styleChoice = $state<string>(source?.style ?? ComicStyleEnum.enum.anime);
 	// svelte-ignore state_referenced_locally
 	let customStyle = $state(source?.customStyle ?? '');
 	// The example picture of a Custom style, as an object URL: made from the words, kept in this form only (REQ-602-1).
 	let stylePicture = $state<string | undefined>();
+	// The same picture as the server sent it (base64), and the name made with it: what "Save style" keeps (REQ-604-1).
+	let stylePictureBase64 = $state<string | undefined>();
+	let styleName = $state<string | undefined>();
 	// Shown when the description was made but its picture wasn't (REQ-602-6).
 	let stylePictureFailed = $state(false);
-	// Once a description exists the button says "Generate again" (REQ-602-3).
+	// Once a description exists the button says "Generate again" (REQ-602-3), and "Save style" shows (REQ-604-2).
 	let styleGenerated = $state(false);
 	let styleGenerating = $state(false);
+	// Saved styles are read from storage; each card's picture is an object URL, like the Custom picture.
+	let savedStyles = $state<SavedStyle[]>(readSavedStyles());
+	let savedPictures = $state<Record<string, string>>({});
+	let deleteOpen = $state(false);
+	// The saved card chosen, if any. It posts as Custom with its own description, so a comic made in it
+	// keeps the words even after the style is deleted (REQ-604-3).
+	const savedChosen = $derived(
+		savedStyles.find((saved) => savedStyleValue(saved.id) === styleChoice),
+	);
+	const postedStyle = $derived(savedChosen ? ComicStyleEnum.enum.custom : styleChoice);
 	// Each picture is an object URL: released when a new one replaces it, and when the form goes.
 	onDestroy(() => {
 		if (stylePicture) {
 			URL.revokeObjectURL(stylePicture);
+		}
+		for (const url of Object.values(savedPictures)) {
+			URL.revokeObjectURL(url);
 		}
 	});
 	// Continuing is the default for a new comic from an earlier one (REQ-499-4).
@@ -229,7 +257,7 @@
 		}
 		start = kind.data;
 		if (kind.data === ComicStartEnum.enum.quick) {
-			style = ComicStyleEnum.enum['newspaper-strip'];
+			styleChoice = ComicStyleEnum.enum['newspaper-strip'];
 		}
 	}
 	let title = $state('');
@@ -288,13 +316,23 @@
 		void goto(resolve(localizedHref(`/comic/${comic.id}`)));
 	});
 
-	// The generated description replaces the words; a failed picture leaves the frame empty (REQ-602-1, REQ-602-6).
+	function savedStyleValue(id: string): string {
+		return `saved-${id}`;
+	}
+
+	function cardId(value: string): string {
+		return `style-${value}`;
+	}
+
+	// The description, picture and name are kept until the style is saved or the Custom card is cleared.
 	const generate = enhanceAction<GenerateStyleResult>(
 		m.generatingStyle(),
 		({ data }) => {
 			customStyle = data.description;
 			customStyleError = undefined;
 			styleGenerated = true;
+			styleName = data.name;
+			stylePictureBase64 = data.picture;
 			stylePictureFailed = data.picture === undefined;
 			if (stylePicture) {
 				URL.revokeObjectURL(stylePicture);
@@ -326,6 +364,74 @@
 			await handleResult(callback);
 		};
 	};
+
+	/** Reads a saved card's picture from OPFS once; a missing one leaves its frame empty. */
+	async function loadPicture(style: SavedStyle) {
+		if (!style.picture) {
+			return;
+		}
+		try {
+			const url = await workflowDeps.assets.readUrl(style.picture);
+			savedPictures = { ...savedPictures, [style.id]: url };
+		} catch {
+			// No picture to show: the card keeps its empty frame.
+		}
+	}
+	// The saved cards' pictures are read once the page is up, as the stored styles are.
+	onMount(() => {
+		for (const style of savedStyles) {
+			void loadPicture(style);
+		}
+	});
+
+	/** Empties the Custom card: no words, no picture, no name, and nothing to save. */
+	function clearCustomStyle() {
+		customStyle = '';
+		customStyleError = undefined;
+		styleGenerated = false;
+		styleName = undefined;
+		stylePictureBase64 = undefined;
+		stylePictureFailed = false;
+		if (stylePicture) {
+			URL.revokeObjectURL(stylePicture);
+			stylePicture = undefined;
+		}
+	}
+
+	/**
+	 * Focus moves to a card when the button that had it goes (Save, Delete), so the keyboard
+	 * keeps its place in the group.
+	 */
+	async function focusCard(value: string) {
+		await tick();
+		document.getElementById(cardId(value))?.focus();
+	}
+
+	// Local only: the picture is written to OPFS and the card to storage, with no request (REQ-604-1).
+	const saveSubmit = enhanceLocalCommand(getSaveStyleValues, async (values) => {
+		const saved = await saveStyle(workflowDeps, values);
+		savedStyles = readSavedStyles();
+		void loadPicture(saved);
+		clearCustomStyle();
+		styleChoice = savedStyleValue(saved.id);
+		await focusCard(styleChoice);
+	});
+
+	// Local only: removes the card and its picture; comics made in the style keep their own copy (REQ-604-4).
+	const deleteSubmit = enhanceLocalCommand(getDeleteStyleValues, async ({ id }) => {
+		const cleanup = await deleteStyle(workflowDeps, id);
+		if (!cleanup.ok) {
+			console.warn('Could not remove the style picture', cleanup.failed);
+		}
+		const url = savedPictures[id];
+		if (url) {
+			URL.revokeObjectURL(url);
+		}
+		savedPictures = Object.fromEntries(Object.entries(savedPictures).filter(([key]) => key !== id));
+		savedStyles = readSavedStyles();
+		styleChoice = ComicStyleEnum.enum.anime;
+		await focusCard(styleChoice);
+	});
 
 	// The description is checked here, before the request, so an invalid one posts nothing (REQ-97-2).
 	const handleSubmit: SubmitFunction<CreateComicResult> = (input) => {
@@ -620,14 +726,51 @@
 					<Field.Set>
 						<Field.Legend id="create-comic-styles-legend">{m.comicStyles()}</Field.Legend>
 						<!-- Choice cards (shadcn-svelte Field + RadioGroup): the whole card selects the style. -->
+						<!-- No name: the posted style is the hidden field below, since a saved card posts as Custom. -->
 						<RadioGroup.Root
-							name="style"
 							required
 							aria-labelledby="create-comic-styles-legend"
-							bind:value={style}
+							bind:value={styleChoice}
 							class="grid grid-cols-1 gap-2 md:grid-cols-3"
 						>
 							{#each ComicStyleEnum.options as id (id)}
+								{#if id === ComicStyleEnum.enum.custom}
+									<!-- Saved styles come after the presets and before Custom (REQ-604-1). -->
+									{#each savedStyles as saved (saved.id)}
+										<Field.Label
+											for={cardId(savedStyleValue(saved.id))}
+											class="w-full flex-col items-stretch overflow-hidden"
+										>
+											{#if savedPictures[saved.id]}
+												<img
+													class="aspect-4/3 h-auto w-full max-w-none object-cover"
+													src={savedPictures[saved.id]}
+													alt=""
+													width="640"
+													height="480"
+												/>
+											{:else}
+												<span class="aspect-4/3 w-full border bg-muted" aria-hidden="true"></span>
+											{/if}
+											<Field.Field orientation="horizontal">
+												<RadioGroup.Item
+													value={savedStyleValue(saved.id)}
+													id={cardId(savedStyleValue(saved.id))}
+													aria-labelledby={`saved-style-name-${saved.id}`}
+													aria-describedby={`saved-style-description-${saved.id}`}
+												/>
+												<Field.Content>
+													<Field.Title id={`saved-style-name-${saved.id}`}>
+														{saved.name}
+													</Field.Title>
+													<Field.Description id={`saved-style-description-${saved.id}`}>
+														{saved.description}
+													</Field.Description>
+												</Field.Content>
+											</Field.Field>
+										</Field.Label>
+									{/each}
+								{/if}
 								<Field.Label
 									for={`style-${id}`}
 									class="w-full flex-col items-stretch overflow-hidden"
@@ -675,8 +818,16 @@
 							{/each}
 						</RadioGroup.Root>
 					</Field.Set>
+					{#if savedChosen}
+						<!-- Removal asks first. The trigger sits here; its confirm button submits the delete form by id. -->
+						<ConfirmRemoval
+							label={m.deleteStyle()}
+							formId="delete-style-form"
+							bind:open={deleteOpen}
+						/>
+					{/if}
 					<!-- Only while Custom is checked, so a preset comic sends no description (REQ-97-1). -->
-					{#if style === ComicStyleEnum.enum.custom}
+					{#if styleChoice === ComicStyleEnum.enum.custom}
 						<Field.Field>
 							<div class="flex flex-wrap items-baseline justify-between gap-2">
 								<Field.Label for="create-comic-custom-style">{m.customStyleLabel()}</Field.Label>
@@ -722,12 +873,22 @@
 									{m.generateStyle()}
 								{/if}
 							</Button>
+							{#if styleGenerated}
+								<!-- Its own form, by id, like Generate: the words and picture it keeps are hidden fields there. -->
+								<Button type="submit" form="save-style-form" variant="outline" class="self-start">
+									{m.saveStyle()}
+								</Button>
+							{/if}
 							{#if stylePictureFailed}
 								<Field.Error id="create-comic-style-picture-error">
 									{m.stylePictureFailed()}
 								</Field.Error>
 							{/if}
 						</Field.Field>
+					{/if}
+					<input type="hidden" name="style" value={postedStyle} />
+					{#if savedChosen}
+						<input type="hidden" name="customStyle" value={savedChosen.description} />
 					{/if}
 				</Field.Group>
 				{#if !writing}
@@ -737,14 +898,24 @@
 					</p>
 				{/if}
 				<!-- The footer row stays in reach on a phone: it sticks to the bottom of the viewport.
+				     The bar reaches the card's edges and the screen's bottom edge (its padding is the
+				     home bar's inset), so the page does not show through below the buttons.
 				     data-sticky-footer gives the page room below a focused control (app.css). -->
 				<div
 					data-sticky-footer
-					class="sticky bottom-[env(safe-area-inset-bottom)] mt-6 flex flex-wrap items-center justify-between gap-4 border-t bg-card py-4 md:static"
+					class="sticky bottom-0 -mx-(--card-spacing) mt-6 bg-card px-(--card-spacing) pb-[env(safe-area-inset-bottom)] md:static md:mx-0 md:px-0 md:pb-0"
 				>
-					<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
-					<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
+					<div class="flex flex-wrap items-center justify-between gap-4 border-t py-4">
+						<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
+						<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
+					</div>
 				</div>
+			</form>
+			<!-- Local only: no request, so no action. The picture is a hidden field, as the words are. -->
+			<form id="save-style-form" class="hidden" method="POST" use:enhance={saveSubmit}>
+				<input type="hidden" name={SAVE_STYLE_NAME_VALUE_KEY} value={styleName ?? ''} />
+				<input type="hidden" name={SAVE_STYLE_DESCRIPTION_VALUE_KEY} value={customStyle} />
+				<input type="hidden" name={SAVE_STYLE_PICTURE_VALUE_KEY} value={stylePictureBase64 ?? ''} />
 			</form>
 			<!-- Its own form, not nested: the button above submits it by id. Its only field is the words, so the browser checks nothing. -->
 			<form
@@ -755,6 +926,16 @@
 				use:enhance={generateSubmit}
 			>
 				<input type="hidden" name={STYLE_WORDS_VALUE_KEY} value={customStyle} />
+			</form>
+			<!-- Its confirm button submits it by id (ConfirmRemoval). Closed as it submits, like DeleteItemForm. -->
+			<form
+				id="delete-style-form"
+				class="hidden"
+				method="POST"
+				use:enhance={deleteSubmit}
+				onsubmit={() => (deleteOpen = false)}
+			>
+				<input type="hidden" name={DELETE_STYLE_ID_VALUE_KEY} value={savedChosen?.id ?? ''} />
 			</form>
 		</Card.Content>
 	</Card.Root>

@@ -1,4 +1,5 @@
 import type { Comic } from '#lib/types/index.ts';
+import type { Mark } from '../../routes/(local)/comic/[id]/test/utils/cropFix';
 import { mergeTests, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 import { test as viewsTest } from './views';
@@ -48,11 +49,15 @@ export type Ctx = {
 	clearance?: { where: string; checked: number; offenders: string[] }[];
 	/** Whether the page background reached the screen's edges on each page (steps/pwa.ts). */
 	fills?: { where: string; fills: boolean }[];
+	/** Each bottom bar's findings per orientation (steps/pwa.ts): what is not filled, what is not clear. */
+	bottomBars?: { where: string; unfilled: string[]; hidden: string[]; checked: string[] }[];
 	/** The theme-color meta's content and the header's background, each time a step read them. */
 	bars?: { bar: string; page: string }[];
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
 	cropsBefore?: unknown[];
 	filesBefore?: string[];
+	/** The crop dialog's marks before a crop fix (coverAndCharacters.ts). */
+	marksBefore?: Mark[];
 	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
 	panelId?: string;
 	textsBefore?: { captions: string[]; lines: string[] };
@@ -149,6 +154,8 @@ export type Ctx = {
 	generateRequests?: string[];
 	pictureBefore?: string | null;
 	generatedStyle?: { words: string; description: string };
+	/** The label text of the card "Save style" added (steps/savedStyles.ts). */
+	savedStyleCard?: string;
 	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
 	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
 	/** The image requests (cover, panel image) a step made: the action and its raw body. */
