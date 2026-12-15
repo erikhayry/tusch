@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { ComicSchema, type Comic, type ImageFormat } from '#lib/types/index.ts';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gotoHydrated } from './gotoHydrated';
+import { panelRows } from './pages';
 import { activate, chooseOption, typeInto } from './keyboard';
 import { confirmDeletion } from './confirm';
 import { CreatePage } from '../../routes/(local)/comic/create/test/utils/createPage';
@@ -102,7 +103,7 @@ export function imagesFromPanel(comic: Comic, panelId: string): CharacterImage[]
 export async function deletePanel(page: Page, comicId: string, number: number) {
 	budgetSetupStep();
 	await gotoHydrated(page, `/comic/${comicId}`);
-	const panels = page.locator('ul[aria-labelledby="panels"] > li');
+	const panels = panelRows(page);
 	const before = await panels.count();
 	await activate(page, page.getByRole('button', { name: m.deletePanel({ number }) }));
 	await confirmDeletion(page);

@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, test } from '@playwright/test';
 import { createComic } from '../../../../../tests/e2e/createdComic';
 import { activate } from '../../../../../tests/e2e/keyboard';
+import { pageGroup } from '../../../../../tests/e2e/pages';
 import { storedFileSizes } from '../../../../../tests/e2e/storage';
 
 const MAX_IMAGE_BYTES = 100 * 1024;
@@ -17,7 +18,7 @@ test(
 			page.getByRole('button', { name: m.removeLandscapeCover(), exact: true }),
 		).toBeVisible();
 
-		await activate(page, page.locator('ul[aria-labelledby="panels"] > li a').first());
+		await activate(page, pageGroup(page, 1).getByRole('link').first());
 		await activate(page, page.getByRole('button', { name: m.addImage() }));
 		await expect(page.getByRole('img', { name: 'mock alt text' }).first()).toBeVisible();
 		// Crops of the comic's own characters sit next to the dialogue.

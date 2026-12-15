@@ -21,6 +21,7 @@ import {
 } from '../../../../../../tests/e2e/createdComic';
 import { closeFailedDialog, failedDialog } from '../../../../../../tests/e2e/generatingOverlay';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { panelRows } from '../../../../../../tests/e2e/pages';
 import {
 	formatNamed,
 	NO_LANDSCAPE,
@@ -162,7 +163,7 @@ Then('the comic page shows no cover and offers {string}', async ({ page, ctx }, 
 
 // REQ-013
 
-const panelItems = (page: Page) => page.locator('ul[aria-labelledby="panels"] > li');
+const panelItems = (page: Page) => panelRows(page);
 
 Then(
 	'the comic has one panel fewer, and panel {int} is the one that was panel {int}',

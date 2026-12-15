@@ -54,7 +54,7 @@ Feature: Pages
     Given I made a comic from the article "https://example.com/article"
     When I move panel 3 to "Page 1, on the side"
     Then page 1 holds panel 1, with the panel that was 3 on the side
-    And that panel's card under "Panels" says "Not on a page"
+    And that panel's row under page 1 says "Not on a page"
     And page 3 has no panels
 
   @REQ-593-6
@@ -109,3 +109,38 @@ Feature: Pages
     Given I have a comic saved before pages held their own panels, with page 1's layout "2 stacked"
     When I open its comic page
     Then page 1 holds panels 1 and 2 and page 2 holds panel 3
+
+  @REQ-594-1
+  Scenario: Each page shows its grid with its panels' thumbnails
+    Given I made a comic with 3 panels from the article "https://example.com/article"
+    When I open its comic page
+    Then the "Pages" card shows pages 1, 2 and 3, each a grid of one cell holding its panel's thumbnail
+    And each thumbnail links to its panel page
+
+  @REQ-594-2
+  Scenario: A page's grid has the shape of its layout, as on a wide screen
+    Given I made a comic from the article "https://example.com/article"
+    When I set page 1's layout to "2 side by side" and save the pages
+    Then page 1's grid shows panel 1's thumbnail and "Empty" side by side
+    When I set page 1's layout to "2 stacked" and save the pages
+    Then page 1's grid shows panel 1's thumbnail above "Empty"
+
+  @REQ-594-3
+  Scenario: The grid changes only when I save the pages
+    Given I made a comic from the article "https://example.com/article"
+    When I choose "2 side by side" as page 1's layout without saving
+    Then page 1's grid still shows one cell
+
+  @REQ-594-4
+  Scenario: Under each page, a row per panel lets me move or delete it
+    Given I made a comic from the article "https://example.com/article"
+    And I set page 1's layout to "2 side by side" and saved the pages
+    And I moved panel 3 to "Page 1, slot 2"
+    When I open its comic page
+    Then under page 1 are rows for panels 1 and 3, in slot order, each with its number, title, "Move panel n to" and "Delete panel n"
+
+  @REQ-594-5
+  Scenario: The comic page has no Panels card and no strip hints
+    Given I made a comic from the article "https://example.com/article"
+    When I open its comic page
+    Then there is no "Panels" card, and neither "Select a panel to edit · scroll sideways for more" nor "Swipe for more"

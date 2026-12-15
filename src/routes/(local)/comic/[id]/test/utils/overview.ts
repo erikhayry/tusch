@@ -1,16 +1,10 @@
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/index.ts';
 import { primaryVariant } from '#lib/types/image-variants.ts';
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 
-/** The comic page's five cards, as their `<h2>`s, in order (REQ-236-2, REQ-496-1). */
-export const CARD_HEADINGS = () => [
-	m.cover(),
-	m.comicSettings(),
-	m.panels(),
-	m.pages(),
-	m.characters(),
-];
+/** The comic page's four cards, as their `<h2>`s, in order (REQ-236-2, REQ-594). */
+export const CARD_HEADINGS = () => [m.cover(), m.comicSettings(), m.pages(), m.characters()];
 
 const plural = (count: number, one: () => string, many: (params: { count: number }) => string) =>
 	count === 1 ? one() : many({ count });
@@ -80,6 +74,3 @@ export async function precedes(first: Locator, second: Locator): Promise<boolean
 		other,
 	);
 }
-
-/** The panel strip: the list of panel cards. */
-export const panelStrip = (page: Page) => page.getByRole('list', { name: m.panels(), exact: true });

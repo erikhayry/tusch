@@ -3,10 +3,10 @@ import { ComicSchema, type Comic } from '#lib/types/index.ts';
 import { expect } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { pageCount, pageGroup, panelRows } from '../../../../../../tests/e2e/pages';
 import { removeStoredFile } from '../../view/test/utils/viewableComic';
 import { exportComicData, exportLink, imageSources } from '../utils/exportedComic';
-
-const PANEL_LIST = 'ul[aria-labelledby="panels"]';
+import { owningCard } from '../utils/overview';
 
 /** The exported file's `comic`, which must pass ComicSchema. */
 function exportedComic(ctx: { exported?: { json: unknown } }): Comic {
@@ -126,26 +126,29 @@ Then(
 // REQ-374-1
 
 Then(
-	'the Panels card says {string} with an {string} button, and no panel list or strip hint',
+	'the Pages card says {string} with an {string} button, and no pages',
 	async ({ page }, none: string, add: string) => {
 		expect([none, add]).toEqual([m.noPanelsYet(), m.addPanel()]);
-		await expect(page.getByText(none, { exact: true })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: m.pages(), level: 2, exact: true }),
+		).toBeVisible();
+		expect(await owningCard(page.getByText(none, { exact: true }))).toBe(m.pages());
 		await expect(page.getByRole('button', { name: add, exact: true })).toBeVisible();
-		await expect(page.locator(PANEL_LIST)).toHaveCount(0);
-		await expect(page.getByText(m.panelStripHint(), { exact: true })).toHaveCount(0);
-		await expect(page.getByText(m.panelStripHintNarrow(), { exact: true })).toHaveCount(0);
+		await expect(pageCount(page)).toHaveCount(0);
+		await expect(panelRows(page)).toHaveCount(0);
 	},
 );
 
 Then(
-	'the new panel shows in the Panels card, and {string} and its button are gone, also after a reload',
+	'the new panel shows on page 1 in the Pages card, and {string} and its button are gone, also after a reload',
 	async ({ page }, none: string) => {
 		expect(none).toBe(m.noPanelsYet());
 		for (const reload of [false, true]) {
 			if (reload) {
 				await page.reload();
 			}
-			await expect(page.locator(`${PANEL_LIST} > li`)).toHaveCount(1);
+			await expect(panelRows(page)).toHaveCount(1);
+			await expect(panelRows(page, pageGroup(page, 1))).toHaveCount(1);
 			await expect(page.getByRole('button', { name: m.deletePanel({ number: 1 }) })).toBeVisible();
 			await expect(page.getByRole('button', { name: m.addPanel(), exact: true })).toHaveCount(0);
 			await expect(page.getByText(none, { exact: true })).toHaveCount(0);

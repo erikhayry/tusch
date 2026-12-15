@@ -37,6 +37,6 @@ Feature: Exporting a comic's data from the comic page
   Scenario: A comic with no panels can get its first panel from the comic page
     Given I made a comic from the article "https://example.com/article"
     And I deleted all its panels
-    Then the Panels card says "No panels yet." with an "Add panel" button, and no panel list or strip hint
+    Then the Pages card says "No panels yet." with an "Add panel" button, and no pages
     When I press "Add panel" on the comic page and add it with the instruction "The cat steals the map"
-    Then the new panel shows in the Panels card, and "No panels yet." and its button are gone, also after a reload
+    Then the new panel shows on page 1 in the Pages card, and "No panels yet." and its button are gone, also after a reload

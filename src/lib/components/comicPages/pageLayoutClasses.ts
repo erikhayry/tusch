@@ -60,3 +60,32 @@ const CELLS: Record<PageLayout, CellShape[]> = {
 export function cellShape(layout: PageLayout, slot: number): CellShape | undefined {
 	return CELLS[layout][slot];
 }
+
+/**
+ * The Pages card's copy of a page's grid (REQ-594-2): the same columns as a landscape screen at
+ * any width, so the copy reads like the page however narrow the card is.
+ */
+export const PREVIEW_PAGE_CLASSES: Record<PageLayout, string> = {
+	one: '',
+	'two-stacked': 'grid gap-1',
+	'two-side-by-side': 'grid grid-cols-2 gap-1',
+	'big-and-two-small': 'grid grid-cols-2 gap-1',
+	'four-grid': 'grid grid-cols-2 gap-1',
+};
+
+const PREVIEW_WIDE = 'aspect-video';
+const PREVIEW_TALL = 'aspect-[3/4]';
+const PREVIEW_SQUARE = 'aspect-[4/5]';
+
+const PREVIEW_CELLS: Record<PageLayout, string[]> = {
+	one: [PREVIEW_WIDE],
+	'two-stacked': [PREVIEW_WIDE, PREVIEW_WIDE],
+	'two-side-by-side': [PREVIEW_TALL, PREVIEW_TALL],
+	'big-and-two-small': [`${PREVIEW_WIDE} col-span-2`, PREVIEW_TALL, PREVIEW_TALL],
+	'four-grid': [PREVIEW_SQUARE, PREVIEW_SQUARE, PREVIEW_SQUARE, PREVIEW_SQUARE],
+};
+
+/** The classes of the preview cell at `slot` (0-based) on a page with `layout`. */
+export function previewCellClasses(layout: PageLayout, slot: number): string {
+	return PREVIEW_CELLS[layout][slot] ?? '';
+}

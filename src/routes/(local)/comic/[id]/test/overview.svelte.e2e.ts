@@ -8,7 +8,8 @@ import {
 import { gotoHydrated } from '../../../../../tests/e2e/gotoHydrated';
 import { imageFormatGroup } from '../../../../../tests/e2e/imageFormat';
 import { activate, tabTo } from '../../../../../tests/e2e/keyboard';
-import { owningCard, panelStrip } from './utils/overview';
+import { cardPanelLink } from '../../../../../tests/e2e/pages';
+import { owningCard } from './utils/overview';
 import { confirmDeletion } from '../../../../../tests/e2e/confirm';
 
 const NARROW = { width: 320, height: 640 };
@@ -49,12 +50,12 @@ test.describe('comic overview headings', () => {
 
 test.describe('comic overview meta', () => {});
 
-test.describe('comic overview panel strip', () => {
+test.describe('comic overview pages', () => {
 	test.describe('at 320 px', () => {
 		test.use({ viewport: NARROW });
 
 		test(
-			'only the strip scrolls sideways and every panel link is reachable with a focus ring',
+			'nothing scrolls sideways and every panel thumbnail is reachable with a focus ring',
 			{ tag: ['@REQ-040', '@REQ-037', '@REQ-038', '@REQ-010'] },
 			async ({ page }) => {
 				const comic = await createCompleteComic(page);
@@ -67,17 +68,8 @@ test.describe('comic overview panel strip', () => {
 				}));
 				expect(document_.scrollWidth).toBeLessThanOrEqual(document_.clientWidth);
 
-				const strip = panelStrip(page);
-				const size = await strip.evaluate((el) => ({
-					scrollWidth: el.scrollWidth,
-					clientWidth: el.clientWidth,
-					overflowX: getComputedStyle(el).overflowX,
-				}));
-				expect(size.scrollWidth).toBeGreaterThan(size.clientWidth);
-				expect(['auto', 'scroll']).toContain(size.overflowX);
-
-				for (const { editorialTitle } of comic.panels) {
-					const link = strip.getByRole('link', { name: editorialTitle });
+				for (const { id } of comic.panels) {
+					const link = cardPanelLink(page, id);
 					await tabTo(page, link);
 					const ring = await link.evaluate((el) => {
 						const style = getComputedStyle(el);
@@ -85,10 +77,6 @@ test.describe('comic overview panel strip', () => {
 					});
 					expect(ring).toBe(true);
 				}
-
-				// Only the sideways hint for this width is shown (and read).
-				await expect(page.getByText(m.panelStripHintNarrow(), { exact: true })).toBeVisible();
-				await expect(page.getByText(m.panelStripHint(), { exact: true })).toBeHidden();
 			},
 		);
 	});

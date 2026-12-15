@@ -11,7 +11,7 @@ Feature: Writing panels myself
     Given I wrote a comic myself titled "The Lost Map"
     And I have not saved an OpenAI key
     When I add a panel with "Mira unfolds an old map on a kitchen table"
-    Then the new panel shows in the Panels card
+    Then the new panel shows in the Pages card
     And its page shows "Mira unfolds an old map on a kitchen table" as the scene, with no time of day, season or year
 
   @REQ-524-3
