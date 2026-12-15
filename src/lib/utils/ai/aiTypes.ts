@@ -94,8 +94,9 @@ export const AiImageRequestSchema = z.object({
 });
 export type AiImageRequest = z.infer<typeof AiImageRequestSchema>;
 
-/** A custom style's description the model writes from the user's words (REQ-602-1). Checked for its length by the service. */
-export const StyleDescriptionSchema = z.object({ description: z.string() });
+/** A custom style's description and short name the model writes from the user's words (REQ-602-1, REQ-604-1). Checked for their lengths by the service. */
+export const StyleDescriptionSchema = z.object({ name: z.string(), description: z.string() });
+export type StyleDescription = z.infer<typeof StyleDescriptionSchema>;
 
 export const SCHEMA: Record<SchemaName, z.ZodType> = {
 	initComic: InitialComicSchema,
