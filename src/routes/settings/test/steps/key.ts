@@ -3,7 +3,9 @@ import { localizeHref, type Locale } from '#lib/paraglide/runtime.js';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { LandingPage } from '../../../(local)/test/utils/landingPage';
+import { closeFailedGeneration } from '../../../../tests/e2e/aiFailures';
 import { Given, Then, When } from '../../../../tests/e2e/bdd';
+import { failedDialog } from '../../../../tests/e2e/generatingOverlay';
 import { gotoHydrated } from '../../../../tests/e2e/gotoHydrated';
 import { KEY_COPY } from '../../../../tests/e2e/keyCopy';
 import { activate } from '../../../../tests/e2e/keyboard';
@@ -52,6 +54,8 @@ async function saveKey(page: Page, key: string, where: string) {
 			.getByText(KEY_COPY.keySaved)
 			.or(page.getByText(KEY_COPY.invalidKey))
 			.or(page.getByTestId('error-test-id'))
+			// A provider failure shows in the progress dialog (REQ-449).
+			.or(failedDialog(page, m.generationFailedKeyTitle()))
 			.filter({ visible: true })
 			.first(),
 	).toBeVisible();
@@ -108,6 +112,8 @@ Then(
 	/^I see "([^"]*)" and (no key is saved|my earlier key is still saved)$/,
 	async ({ page, context }, message: string, saved: string) => {
 		await expect(page.getByText(message).first()).toBeVisible();
+		// A provider failure shows in a dialog that hides the form; close it to see the form.
+		await closeFailedGeneration(page);
 		await expect(page.getByRole('textbox', { name: KEY_COPY.keyLabel, exact: true })).toBeVisible();
 		const cookie = await keyCookie(context);
 		if (saved === 'no key is saved') {

@@ -99,6 +99,8 @@ export type Ctx = {
 	coverRequest?: string;
 	/** Requests a step made fail (steps/progressErrors.ts): their bodies, and the error they show. */
 	failed?: { bodies: string[]; message: string };
+	/** The add panel, fix crop or check key run in progress: what it started from (quickGenerations.ts). */
+	quick?: { kind: 'panel' | 'crop' | 'key'; before: string };
 	/** What the user typed to start a generation, to see it sent again (steps/progressErrors.ts). */
 	typedText?: string;
 	/** A panel's stored image before a generation, to see it kept (steps/progressErrors.ts). */

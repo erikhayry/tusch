@@ -5,12 +5,12 @@ import { PanelPage } from '../../../routes/(local)/comic/[id]/[panel]/test/utils
 import { CreatePage as SettingsPage } from '../../../routes/settings/test/utils/createPage';
 import { Given, Then, When } from '../bdd';
 import { holdRequest } from '../holdRequest';
-import { activate, typeInto } from '../keyboard';
+import { FAILURE_RESULT } from '../stubbedFailure';
+import { activate } from '../keyboard';
 
-const SAVE_KEY_REQUEST = /\?\/byok/;
+const SAVE_MODELS_REQUEST = /\?\/config/;
 const CREATE_COMIC_REQUEST = /\?\/create-comic/;
 const COMIC_URL = /\/comic\/[0-9a-f-]{36}$/;
-const KEY_SAVED = m.keyAdded();
 
 /** What the running submission waits on, per page: let it through, then see it end. */
 const running = new WeakMap<Page, { release: () => void; finished: () => Promise<void> }>();
@@ -28,23 +28,22 @@ Given('I made a comic whose panel 1 has an image I replaced', async ({ page }) =
 });
 
 When(
-	/^I (save the key on Settings|restore panel 1's previous image), pressing it twice in a row$/,
+	/^I (save the models on Settings|restore panel 1's previous image), pressing it twice in a row$/,
 	async ({ page, ctx }, action: string) => {
 		let runs = 0;
-		if (action === 'save the key on Settings') {
+		if (action === 'save the models on Settings') {
 			page.on('request', (request) => {
-				if (request.method() === 'POST' && SAVE_KEY_REQUEST.test(request.url())) {
+				if (request.method() === 'POST' && SAVE_MODELS_REQUEST.test(request.url())) {
 					runs += 1;
 				}
 			});
 			const settings = await new SettingsPage(page).goto();
-			const release = await holdRequest(page, SAVE_KEY_REQUEST);
-			await typeInto(page, settings.keyInput, 'sk-new-key');
-			await page.keyboard.press('Enter');
+			const release = await holdRequest(page, SAVE_MODELS_REQUEST);
+			await activate(page, settings.saveModelsButton);
 			await page.keyboard.press('Enter');
 			await expect(loaderBar(page)).toBeVisible();
 			release();
-			await expect(settings.successMessage).toBeVisible();
+			await expect(loaderBar(page)).toBeHidden();
 		} else {
 			// Slow the file removal, so the restore still runs when the second press arrives.
 			await page.evaluate(() => {
@@ -87,23 +86,32 @@ async function startHeld(page: Page, request: RegExp, submit: () => Promise<void
 }
 
 When(
-	/^I save the key "([^"]*)" on Settings and it is still running after (\d+) seconds$/,
-	async ({ page }, key: string, seconds: number) => {
+	/^I save the models on Settings( and it fails)? and it is still running after (\d+) seconds$/,
+	async ({ page }, fails: string | undefined, seconds: number) => {
 		await page.clock.install();
 		const settings = await new SettingsPage(page).goto();
-		const release = await startHeld(page, SAVE_KEY_REQUEST, () => settings.submit(key));
+		let release: () => void = () => {};
+		if (fails) {
+			// Held like the others, so the loader stays up, and answered with a failure once released.
+			const released = new Promise<void>((resolve) => {
+				release = resolve;
+			});
+			await page.route(SAVE_MODELS_REQUEST, async (route) => {
+				await released;
+				await route.fulfill(FAILURE_RESULT);
+			});
+		} else {
+			release = await holdRequest(page, SAVE_MODELS_REQUEST);
+		}
+		await activate(page, settings.saveModelsButton);
 		await expect(loaderBar(page)).toBeVisible();
 		await page.clock.runFor(Number(seconds) * 1000);
 		running.set(page, {
 			release,
 			finished: () =>
-				expect(
-					page
-						.getByText(KEY_SAVED)
-						.or(page.getByTestId('error-test-id'))
-						.filter({ visible: true })
-						.first(),
-				).toBeVisible(),
+				fails
+					? expect(page.getByTestId('error-test-id')).toBeVisible()
+					: expect(loaderBar(page)).toHaveCount(0),
 		});
 	},
 );
@@ -133,7 +141,7 @@ When('it finishes', async ({ page }) => {
 Then(
 	/^the loader reads "([^"]*)" over a progress bar with no value named by it$/,
 	async ({ page }, label: string) => {
-		expect(label).toBe(m.loadingValidateKey());
+		expect(label).toBe(m.loadingSaveSettings());
 		await expect(page.getByText(label)).toBeVisible();
 		await expect(page.getByText(m.loading(), { exact: true })).toBeHidden();
 		await expect(loaderBar(page)).not.toHaveAttribute('value');
