@@ -728,6 +728,7 @@
 						<!-- Choice cards (shadcn-svelte Field + RadioGroup): the whole card selects the style. -->
 						<!-- No name: the posted style is the hidden field below, since a saved card posts as Custom. -->
 						<RadioGroup.Root
+							required
 							aria-labelledby="create-comic-styles-legend"
 							bind:value={styleChoice}
 							class="grid grid-cols-1 gap-2 md:grid-cols-3"
