@@ -21,6 +21,17 @@ export function focusedAlertDialog(page: Page) {
 }
 
 /**
+ * The dialog that holds focus, of any kind. A progress dialog opens over the dialog it was
+ * started from (a crop fix's, or the add-panel popup), so two can be open; focus says which.
+ * `:focus-within` includes a dialog that is itself focused.
+ */
+export async function focusedOpenDialog(page: Page) {
+	const focused = page.locator('[role="alertdialog"]:focus-within, [role="dialog"]:focus-within');
+	await expect(focused).toHaveCount(1);
+	return focused;
+}
+
+/**
  * The open dialog of either kind (a removal's alert dialog or the progress dialog), once it
  * has taken focus; see `focusedAlertDialog`.
  */

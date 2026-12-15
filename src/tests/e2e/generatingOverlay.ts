@@ -53,12 +53,11 @@ export const failedDialog = (page: Page, title: string) =>
 export const tryAgainButton = (page: Page) =>
 	page.getByRole('button', { name: m.tryAgain(), exact: true });
 
-export const closeDialogButton = (page: Page) =>
-	page.getByRole('button', { name: m.closeDialog(), exact: true });
-
 /** The dialog shows a failure: close it, as a user does to get back to the page. */
 export async function closeFailedDialog(page: Page, title: string) {
-	await expect(failedDialog(page, title)).toBeVisible();
-	await activate(page, closeDialogButton(page));
-	await expect(failedDialog(page, title)).toBeHidden();
+	const failed = failedDialog(page, title);
+	await expect(failed).toBeVisible();
+	// Scoped to the failure: a crop fix's dialog, open under it, has a Close button too.
+	await activate(page, failed.getByRole('button', { name: m.closeDialog(), exact: true }));
+	await expect(failed).toBeHidden();
 }

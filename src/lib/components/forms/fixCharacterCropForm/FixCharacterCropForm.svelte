@@ -13,6 +13,9 @@
 	import { enhanceAction } from '#lib/forms/enhance-action.ts';
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import { onDestroy } from 'svelte';
+	import ProgressDialog from '../../progressDialog/ProgressDialog.svelte';
+	import { createProgressDialog } from '../../progressDialog/progress-dialog.svelte.ts';
 	import type { FixCharacterCropFormProps } from './fixCharacterCropFormTypes';
 
 	let {
@@ -28,13 +31,23 @@
 		submitButton = buttonRef instanceof HTMLButtonElement ? buttonRef : undefined;
 	});
 
+	// The dialog opens over the crop dialog this form sits in; focus goes back to Fix crop (REQ-449-4).
+	const dialog = createProgressDialog({
+		starter: () => submitButton,
+		failureTitle: () => m.generationFailedCropTitle(),
+	});
+
+	// Leaving the comic page aborts the crop fix in the browser, as the cover does (REQ-414-6).
+	onDestroy(() => dialog.cancel());
+
 	const handleSubmit = enhanceAction<FixCharacterCropResult>(
-		m.loadingFixCharacterCrop(),
+		m.fixingCropTitle(),
 		async ({ data, update }) => {
 			expectWorkflow(await fixCharacterCrop(workflowDeps, data));
 			await update();
 		},
 		{
+			progress: dialog.progress,
 			notify: {
 				kind: AiNotificationKindEnum.enum.crop,
 				target: () => ({ comicId: values.comicId, panelId: values.panelId }),
@@ -71,3 +84,17 @@
 
 	<Button type="submit" variant="outline" bind:ref={buttonRef}>{label}</Button>
 </form>
+
+<!-- Outside the form: the dialog's Cancel button must not submit it. -->
+<ProgressDialog
+	open={dialog.open}
+	startedAt={dialog.generation?.startedAt ?? 0}
+	title={m.fixingCropTitle()}
+	progressLabel={m.fixingCropProgress()}
+	note={m.quickGenerationNote()}
+	announcement={m.fixingCropAnnouncement()}
+	onCancel={() => dialog.cancel()}
+	failure={dialog.failure}
+	onRetry={() => dialog.retry()}
+	onDismiss={() => dialog.dismiss()}
+/>

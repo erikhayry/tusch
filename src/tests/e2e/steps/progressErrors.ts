@@ -8,11 +8,11 @@ import {
 	CREATE_COVER_REQUEST,
 	CREATE_IMAGE_REQUEST,
 	cancelGenerationButton,
-	closeDialogButton,
 	failedDialog,
 	storedPanelImage,
 	tryAgainButton,
 } from '../generatingOverlay';
+import { focusedOpenDialog } from '../confirm';
 import { gotoHydrated } from '../gotoHydrated';
 import { activate, typeInto } from '../keyboard';
 import { photoPng } from '../photo';
@@ -148,9 +148,10 @@ Then(
 	'it has a {string} and a {string} button, and no timer, progress bar or {string}',
 	async ({ page }, retry: string, close: string, cancel: string) => {
 		expect([retry, close, cancel]).toEqual([m.tryAgain(), m.closeDialog(), m.cancelGeneration()]);
-		const dialog = anyDialog(page);
+		// Focus is in the failure: a crop fix's dialog is open under it, with a Close of its own.
+		const dialog = await focusedOpenDialog(page);
 		await expect(tryAgainButton(page)).toBeVisible();
-		await expect(closeDialogButton(page)).toBeVisible();
+		await expect(dialog.getByRole('button', { name: close, exact: true })).toBeVisible();
 		await expect(cancelGenerationButton(page)).toHaveCount(0);
 		await expect(dialog.getByRole('timer')).toHaveCount(0);
 		await expect(dialog.getByRole('progressbar')).toHaveCount(0);

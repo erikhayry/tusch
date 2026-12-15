@@ -46,7 +46,7 @@ const blockedNote = (scope: Locator) => scope.getByText(notifyCopy('notification
 
 const SURFACES: Record<string, (page: Page) => Locator> = {
 	'the panel image dialog': (page) => generatingDialog(page),
-	'the loader': (page) => page.getByTestId('loader-test-id'),
+	'the progress dialog': (page) => page.getByRole('dialog', { name: m.addingPanelTitle() }),
 };
 
 async function shownNotifications(page: Page) {
