@@ -1,4 +1,5 @@
 import type { Comic } from '#lib/types/index.ts';
+import type { Mark } from '../../routes/(local)/comic/[id]/test/utils/cropFix';
 import { mergeTests, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 import { test as viewsTest } from './views';
@@ -53,6 +54,8 @@ export type Ctx = {
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
 	cropsBefore?: unknown[];
 	filesBefore?: string[];
+	/** The crop dialog's marks before a crop fix (coverAndCharacters.ts). */
+	marksBefore?: Mark[];
 	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
 	panelId?: string;
 	textsBefore?: { captions: string[]; lines: string[] };
