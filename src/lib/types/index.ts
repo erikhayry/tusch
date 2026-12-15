@@ -27,6 +27,8 @@ export type ComicStyle = z.infer<typeof ComicStyleEnum>;
 
 export const CUSTOM_STYLE_MIN_LENGTH = 10;
 export const CUSTOM_STYLE_MAX_LENGTH = 500;
+/** The short name the model gives a generated style, shown on its saved card (REQ-604-1). */
+export const STYLE_NAME_MAX_LENGTH = 40;
 
 /** The user's instructions for a comic, added to every generation for it (REQ-372-3). */
 export const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;

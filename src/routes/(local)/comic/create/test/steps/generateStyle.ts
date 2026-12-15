@@ -6,7 +6,7 @@ import { activate, tabTo } from '../../../../../../tests/e2e/keyboard';
 import { CreatePage } from '../utils/createPage';
 import { expectSettingsShowStyle } from './customStyle';
 
-const GENERATE = m.generateStyle();
+export const GENERATE = m.generateStyle();
 const GENERATE_AGAIN = m.generateStyleAgain();
 const GENERATING = m.generatingStyle();
 const NEEDS_WORDS = m.generateStyleNeedsWords();
@@ -15,12 +15,13 @@ const ORIGIN = 'http://localhost:4173';
 const GENERATE_REQUEST = /\?\/generate-style/;
 const WORDS = 'moody 90s neon cyberpunk';
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 /** The Custom card's label holds its frame: an empty box, or the example picture. */
-const picture = (page: Page) => page.locator('label[for="style-custom"] img');
-const frame = (page: Page) => page.locator('label[for="style-custom"] span[aria-hidden="true"]');
+export const picture = (page: Page) => page.locator('label[for="style-custom"] img');
+export const frame = (page: Page) =>
+	page.locator('label[for="style-custom"] span[aria-hidden="true"]');
 
-async function typeWords(page: Page, words: string) {
+export async function typeWords(page: Page, words: string) {
 	const { customStyleInput } = new CreatePage(page);
 	await tabTo(page, customStyleInput);
 	await page.keyboard.press('ControlOrMeta+A');
@@ -39,7 +40,7 @@ async function generate(page: Page, name: string) {
 }
 
 /** What the mock made from `words`: a description holding them, which the form now shows. */
-async function generateFrom(page: Page, name: string, words: string) {
+export async function generateFrom(page: Page, name: string, words: string) {
 	await typeWords(page, words);
 	await generate(page, name);
 	return new CreatePage(page).customStyleInput.inputValue();

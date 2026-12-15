@@ -172,6 +172,8 @@
 	"customStyleTooShort": "Beskriv din stil med minst 10 tecken",
 	"customStyleTooLong": "Håll beskrivningen till högst 500 tecken",
 	"generateStyle": "Generera stil",
+	"saveStyle": "Spara stil",
+	"deleteStyle": "Ta bort stil",
 	"generateStyleAgain": "Generera igen",
 	"generatingStyle": "Genererar stil…",
 	"generateStyleNeedsWords": "Skriv några ord om stilen först",
