@@ -41,11 +41,13 @@
 	// A panel the user wrote is added with its scene, not by the AI (REQ-524-1).
 	const written = $derived(isWrittenComic(comicStore.comics, comicId));
 
-	/** Prev and Next: pinned to the bottom below 48em, in the row from 48em. */
+	/** Prev and Next: pinned to the bottom below 48em, in the row from 48em. The bar's background
+	 * reaches the screen's bottom edge: it is pinned at 0 and padded by the home bar's inset, so
+	 * the 44 px row stays above the bar (the height grows by the inset). */
 	const STEP = buttonVariants({
 		variant: 'ghost',
 		class:
-			'fixed bottom-[env(safe-area-inset-bottom)] z-20 h-11 rounded-none border-t no-underline bg-background md:static md:h-9 md:rounded-md md:border-0 md:bg-transparent',
+			'fixed bottom-0 z-20 h-[calc(2.75rem+env(safe-area-inset-bottom))] pb-[env(safe-area-inset-bottom)] rounded-none border-t no-underline bg-background md:static md:h-9 md:pb-0 md:rounded-md md:border-0 md:bg-transparent',
 	});
 
 	// A "+" sits at the middle of the thumbnail, not the card (which has its "Panel N" label

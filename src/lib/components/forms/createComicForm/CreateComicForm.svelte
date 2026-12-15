@@ -645,13 +645,17 @@
 					</p>
 				{/if}
 				<!-- The footer row stays in reach on a phone: it sticks to the bottom of the viewport.
+				     The bar reaches the card's edges and the screen's bottom edge (its padding is the
+				     home bar's inset), so the page does not show through below the buttons.
 				     data-sticky-footer gives the page room below a focused control (app.css). -->
 				<div
 					data-sticky-footer
-					class="sticky bottom-[env(safe-area-inset-bottom)] mt-6 flex flex-wrap items-center justify-between gap-4 border-t bg-card py-4 md:static"
+					class="sticky bottom-0 -mx-(--card-spacing) mt-6 bg-card px-(--card-spacing) pb-[env(safe-area-inset-bottom)] md:static md:mx-0 md:px-0 md:pb-0"
 				>
-					<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
-					<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
+					<div class="flex flex-wrap items-center justify-between gap-4 border-t py-4">
+						<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
+						<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
+					</div>
 				</div>
 			</form>
 		</Card.Content>
