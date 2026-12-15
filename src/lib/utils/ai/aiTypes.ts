@@ -63,7 +63,13 @@ export type CreatePanel = z.infer<typeof CreatePanelSchema>;
 export const CharacterBoxesSchema = CharachterPositionsSchema.omit({ id: true });
 export type CharacterBoxes = z.infer<typeof CharacterBoxesSchema>;
 
-export const SchemaName = z.enum(['initComic', 'createImage', 'createPanel', 'fixCharacterCrop']);
+export const SchemaName = z.enum([
+	'initComic',
+	'createImage',
+	'createPanel',
+	'fixCharacterCrop',
+	'styleDescription',
+]);
 export type SchemaName = z.infer<typeof SchemaName>;
 
 export const AiTextRequestSchema = z.object({
@@ -72,6 +78,7 @@ export const AiTextRequestSchema = z.object({
 		SchemaName.enum.initComic,
 		SchemaName.enum.createPanel,
 		SchemaName.enum.fixCharacterCrop,
+		SchemaName.enum.styleDescription,
 	]),
 	/** Images the text request reads (data URLs); empty or absent for a text-only request. */
 	imageUrls: z.optional(z.array(z.string())),
@@ -87,11 +94,16 @@ export const AiImageRequestSchema = z.object({
 });
 export type AiImageRequest = z.infer<typeof AiImageRequestSchema>;
 
+/** A custom style's description and short name the model writes from the user's words (REQ-602-1, REQ-604-1). Checked for their lengths by the service. */
+export const StyleDescriptionSchema = z.object({ name: z.string(), description: z.string() });
+export type StyleDescription = z.infer<typeof StyleDescriptionSchema>;
+
 export const SCHEMA: Record<SchemaName, z.ZodType> = {
 	initComic: InitialComicSchema,
 	createImage: CreateImageSchema,
 	createPanel: CreatePanelSchema,
 	fixCharacterCrop: CharacterBoxesSchema,
+	styleDescription: StyleDescriptionSchema,
 } as const;
 
 export const OpenAiOutputSchema = z.object({

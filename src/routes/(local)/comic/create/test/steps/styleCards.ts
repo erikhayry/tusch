@@ -14,6 +14,7 @@ When(
 	'I open the "Create New Comic" page on a {int} px wide screen, then on a {int} px wide screen',
 	async ({ page, ctx }, first: number, second: number) => {
 		ctx.styleGrids = [];
+		ctx.screenWidths = [first, second];
 		for (const width of [first, second]) {
 			await page.setViewportSize({ width, height: 800 });
 			await new CreatePage(page).goto();

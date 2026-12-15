@@ -18,7 +18,9 @@ async function boxOf(locator: ReturnType<ViewPage['panelSection']>): Promise<Box
 	return { ...(box as Box), y: (box as Box).y + scrollY };
 }
 
-Then('the first two panels are side by side on one page', async ({ page, ctx }) => {
+Then('the first two panels are side by side on one page', async ({ page: appPage, ctx }) => {
+	// In the downloaded file the comic is read in its own page.
+	const page = ctx.reader ?? appPage;
 	const view = new ViewPage(page, comicFrom(ctx).id);
 	const [first, second, third] = [1, 2, 3].map((number) => view.panelSection(number));
 	const one = await boxOf(first);

@@ -24,6 +24,11 @@ import {
 	FixCharacterCropValuesSchema,
 	type FixCharacterCropResult,
 } from '#lib/features/panels/contracts/fixCharacterCrop.ts';
+import {
+	decodeGenerateStyleValues,
+	GenerateStyleValuesSchema,
+	type GenerateStyleResult,
+} from '#lib/features/comics/contracts/generateStyle.ts';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { GenerationService } from '../generation/generation-service';
 import { runGeneration, type ActionResult } from './run-action';
@@ -90,6 +95,18 @@ export function fixCharacterCropAction(
 		event,
 		{ decode: decodeFixCharacterCropValues, schema: FixCharacterCropValuesSchema },
 		(generation, values) => generation.fixCharacterCrop(values),
+		service,
+	);
+}
+
+export function generateStyleAction(
+	event: RequestEvent,
+	{ service }: Options = {},
+): ActionResult<GenerateStyleResult> {
+	return runGeneration(
+		event,
+		{ decode: decodeGenerateStyleValues, schema: GenerateStyleValuesSchema },
+		(generation, values) => generation.generateStyle(values),
 		service,
 	);
 }

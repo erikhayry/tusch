@@ -1,5 +1,7 @@
 import {
+	CustomStyleSchema,
 	CreateComicResultSchema,
+	STRIP_PANEL_MAX,
 	type CreateComicResult,
 	type CreateComicValues,
 } from '#lib/features/comics/contracts/createComic.ts';
@@ -21,11 +23,18 @@ import {
 	type CreatePanelImageValues,
 } from '#lib/features/panels/contracts/createPanelImage.ts';
 import {
+	GenerateStyleResultSchema,
+	StyleNameSchema,
+	type GenerateStyleResult,
+	type GenerateStyleValues,
+} from '#lib/features/comics/contracts/generateStyle.ts';
+import {
 	FixCharacterCropResultSchema,
 	type FixCharacterCropResult,
 	type FixCharacterCropValues,
 } from '#lib/features/panels/contracts/fixCharacterCrop.ts';
 import {
+	ComicLayoutEnum,
 	ComicStyleEnum,
 	ImageFormatEnum,
 	type Comic,
@@ -40,6 +49,7 @@ import {
 	getComicFromOpenAiResponse,
 	getImageFromOpenAiResponse,
 	getPanelFromOpenAiResponse,
+	getStyleDescriptionFromOpenAiResponse,
 	hasImage,
 } from '#lib/utils/ai/ai.ts';
 import {
@@ -54,6 +64,8 @@ import {
 	buildInitialMessages,
 	buildPanelImageMessages,
 	buildPanelMessages,
+	buildStyleDescriptionMessages,
+	buildStyleImageMessages,
 } from '#lib/utils/ai/utils/messages.ts';
 import { IMAGE_SIZE } from '#lib/utils/ai/utils/settings.ts';
 
@@ -243,6 +255,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			imageFormat,
 			globalInstructions,
 			comicInstructions,
+			layout,
 			previousCharacters,
 			previousPanels,
 		}: CreateComicValues): Promise<CreateComicResult> {
@@ -250,7 +263,7 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 			const ownStyle = style === ComicStyleEnum.enum.custom ? customStyle : undefined;
 			const output: OpenAiOutput = await gateway.text({
 				messages: buildInitialMessages(
-					{ url, story, panelCount, previousCharacters, previousPanels },
+					{ url, story, panelCount, layout, previousCharacters, previousPanels },
 					style,
 					ownStyle,
 					globalInstructions,
@@ -265,6 +278,11 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 				if (initial.panels.length === 0) {
 					throw new Error('the comic has no panels');
 				}
+				// A quick strip keeps at most 4 panels, whatever the model returned (REQ-583).
+				const panels =
+					layout === ComicLayoutEnum.enum.strip
+						? initial.panels.slice(0, STRIP_PANEL_MAX)
+						: initial.panels;
 				return {
 					id: createId(),
 					source: url,
@@ -275,10 +293,16 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					customStyle: ownStyle,
 					instructions: comicInstructions,
 					imageFormat,
+					layout,
 					characters: keepCharacters(previousCharacters ?? [], initial.characters),
-					panels: initial.panels.map((panel) => ({ ...panel, id: createId() })),
+					panels: panels.map((panel) => ({ ...panel, id: createId() })),
 				};
 			});
+
+			// A quick strip has no cover: its panel images are made one request each, from the browser (REQ-583).
+			if (layout === ComicLayoutEnum.enum.strip) {
+				return interpret(() => CreateComicResultSchema.parse({ comic, output: '' }));
+			}
 
 			// A comic's cover has the variants its format asks for (REQ-006, REQ-416-2).
 			const { image: cover, failedVariant } = await createCoverImage({
@@ -422,6 +446,42 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					...boxes,
 				}),
 			);
+		},
+
+		/**
+		 * The description the model writes from the user's words, then one example picture of it.
+		 * A picture that can't be made leaves the description standing (REQ-602-6).
+		 */
+		async generateStyle({ customStyle }: GenerateStyleValues): Promise<GenerateStyleResult> {
+			const output = await gateway.text({
+				messages: buildStyleDescriptionMessages(customStyle),
+				schemaName: SchemaName.enum.styleDescription,
+			});
+			// Checked like the description the user types: a model answer outside 10 to 500 characters is no style (REQ-97-2).
+			const { name, description } = interpret(() => {
+				const style = getStyleDescriptionFromOpenAiResponse(output);
+				return {
+					name: StyleNameSchema.parse(style.name),
+					description: CustomStyleSchema.parse(style.description),
+				};
+			});
+
+			let picture: string | undefined;
+			try {
+				const image = await generateImage(gateway, {
+					messages: buildStyleImageMessages(description),
+					schemaName: SchemaName.enum.createImage,
+					size: IMAGE_SIZE.LANDSCAPE,
+					imageUrls: [],
+				});
+				picture = interpret(() => getImageFromOpenAiResponse(image)).src;
+			} catch (cause) {
+				if (!(cause instanceof InvalidAiResponseError)) {
+					throw cause;
+				}
+			}
+
+			return interpret(() => GenerateStyleResultSchema.parse({ name, description, picture }));
 		},
 
 		validateApiKey(): Promise<PingResult> {

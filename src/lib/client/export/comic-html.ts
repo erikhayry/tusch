@@ -5,11 +5,18 @@ import {
 	type BoxLook,
 	type BoxShape,
 	type ComicBoxLooks,
+	ownTextColour,
 } from '#lib/components/panelBoxes/boxLooks.ts';
 import { SpeechLineSchema } from '#lib/components/panelBoxes/panelBoxesTypes.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { isPhoneShaped } from '#lib/types/image-variants.ts';
-import { ImageFormatEnum, type ImageFormat } from '#lib/types/index.ts';
+import {
+	ComicLayoutEnum,
+	ImageFormatEnum,
+	PageLayoutEnum,
+	type ImageFormat,
+	type PageLayout,
+} from '#lib/types/index.ts';
 import { z } from 'zod';
 import appCss from '../../../app.css?raw';
 import documentCss from './comic-document.css?raw';
@@ -35,13 +42,21 @@ export const ExportedPanelSchema = z.object({
 	image: z.optional(EmbeddedImageSchema),
 });
 
+/** A page with the panels it holds, in comic order (REQ-496-1). */
+export const ExportedPageSchema = z.object({
+	layout: PageLayoutEnum,
+	panels: z.array(ExportedPanelSchema),
+});
+
 export const ExportedComicSchema = z.object({
 	title: z.string(),
 	lang: z.string(),
 	imageFormat: ImageFormatEnum,
 	looks: ComicBoxLooksSchema,
+	/** A quick strip has no cover and its panels in one row (REQ-585-1). */
+	layout: z.optional(ComicLayoutEnum),
 	cover: z.optional(EmbeddedImageSchema),
-	panels: z.array(ExportedPanelSchema),
+	pages: z.array(ExportedPageSchema),
 });
 export type ExportedComic = z.infer<typeof ExportedComicSchema>;
 
@@ -66,9 +81,13 @@ export function escapeHtml(value: string): string {
 	return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
 }
 
-function renderImage(image: EmbeddedImage): string {
+/**
+ * `portraitOnScreen` is a grid cell too narrow for the landscape file: it shows the portrait
+ * one on a landscape screen too (REQ-496-5), as PanelPicture does.
+ */
+function renderImage(image: EmbeddedImage, portraitOnScreen = false): string {
 	const { alt, portrait, landscape } = image;
-	if (portrait && landscape) {
+	if (portrait && landscape && !portraitOnScreen) {
 		// The browser picks the file by orientation (REQ-103-5); `screen` keeps print on the
 		// portrait file (REQ-89-4). The <img> is sized from the portrait file, as in the viewer,
 		// so the box is reserved.
@@ -101,7 +120,10 @@ const RADII: Record<BoxShape, string> = {
 
 /** A box's look as inline CSS, the same look the reader gives it with Tailwind (boxLooks.ts). */
 function boxStyle(look: BoxLook): string {
-	const { background, text } = COLOUR_VARS[look.colour];
+	const { background, text } =
+		look.ownColour === undefined
+			? COLOUR_VARS[look.colour]
+			: { background: look.ownColour, text: ownTextColour(look.ownColour) };
 	const declarations = [
 		`background:${background}`,
 		`color:${text}`,
@@ -123,17 +145,19 @@ function boxStyle(look: BoxLook): string {
 }
 
 /** The title box's colours: the caption's, swapped (REQ-283-5), as the reader gives them. */
-function titleBoxStyle(captionColour: BoxColour): string {
-	const { background, text } = COLOUR_VARS[captionColour];
+function titleBoxStyle(caption: BoxLook): string {
+	const { background, text } =
+		caption.ownColour === undefined
+			? COLOUR_VARS[caption.colour]
+			: { background: caption.ownColour, text: ownTextColour(caption.ownColour) };
 	return `background:${text};color:${background}`;
 }
 
-/** Captions top-left and speech bottom over the picture, or stacked below it (as PanelBoxes). */
-function renderBoxes(
-	panel: z.infer<typeof ExportedPanelSchema>,
-	overlay: boolean,
-	looks: ComicBoxLooks,
-): string {
+/**
+ * Captions top-left and speech bottom over the picture (as PanelBoxes). A panel with no image
+ * still has its box, so a grid cell or a screen-tall panel keeps its shape.
+ */
+function renderBoxes(panel: z.infer<typeof ExportedPanelSchema>, looks: ComicBoxLooks): string {
 	const captions =
 		panel.captions.length > 0
 			? `<ul class="captions">${panel.captions.map((caption) => `<li class="box" style="${boxStyle(looks.caption)}">${escapeHtml(caption)}</li>`).join('')}</ul>`
@@ -147,21 +171,37 @@ function renderBoxes(
 					)
 					.join('')}</ul>`
 			: '';
-	return `<div class="boxes${overlay ? ' overlay' : ''}">${captions}${speech}</div>`;
+	return `<div class="boxes overlay">${captions}${speech}</div>`;
 }
+
+/**
+ * A grid cell's picture shape on a landscape screen and in print, by the cell's slot in its
+ * page (pageLayoutClasses.ts). Mirrored in comic-document.css.
+ */
+type CellShape = 'wide' | 'tall' | 'square' | 'strip';
+const CELL_SHAPES: Record<PageLayout, CellShape[]> = {
+	one: [],
+	'two-stacked': ['wide', 'wide'],
+	'two-side-by-side': ['tall', 'tall'],
+	'big-and-two-small': ['wide', 'tall', 'tall'],
+	'four-grid': ['square', 'square', 'square', 'square'],
+};
 
 function renderPanel(
 	panel: z.infer<typeof ExportedPanelSchema>,
 	number: number,
 	imageFormat: ImageFormat,
 	looks: ComicBoxLooks,
+	shape: CellShape | undefined,
 ): string {
 	const heading = `<h2 class="visually-hidden">${escapeHtml(m.panel({ number }))}</h2>`;
-	if (!panel.image) {
-		return `<section>${heading}${renderBoxes(panel, false, looks)}</section>`;
-	}
-	const phone = isPhoneShaped(panel.image, imageFormat) ? ' phone' : '';
-	return `<section>${heading}<div class="picture${phone}">${renderImage(panel.image)}${renderBoxes(panel, true, looks)}</div></section>`;
+	const section = shape ? `<section class="${shape}">` : '<section>';
+	// A grid cell has its own shape, so it doesn't take the phone-shaped box of a lone panel.
+	const phone = !shape && isPhoneShaped(panel.image, imageFormat) ? ' phone' : '';
+	const image = panel.image
+		? renderImage(panel.image, shape !== undefined && shape !== 'wide')
+		: '';
+	return `${section}${heading}<div class="picture${phone}">${image}${renderBoxes(panel, looks)}</div></section>`;
 }
 
 /**
@@ -176,12 +216,18 @@ function documentThemeCss(css: string): string {
 	return `${light}\n@media screen and (prefers-color-scheme: dark) {\n:root {${dark}}\n}`;
 }
 
-/**
- * One self-contained HTML document that looks like the viewer: no script, form, button or
- * link, every image a `data:` URL and the CSS inlined (REQ-88-2). Pure: it reads no storage.
- */
-export function renderComicHtml(comic: ExportedComic): string {
-	const title = escapeHtml(comic.title);
+/** A quick strip: its title, then every panel in one row, in reading order (REQ-585-1). */
+function renderStrip(comic: ExportedComic, title: string): string {
+	const panels = comic.pages.flatMap((page) => page.panels);
+	const rendered = panels
+		.map((panel, slot) => renderPanel(panel, slot + 1, comic.imageFormat, comic.looks, 'strip'))
+		.join('');
+	const titleStyle = titleBoxStyle(comic.looks.caption);
+	return `<h1 style="${titleStyle}">${title}</h1>\n<div class="page page-strip">${rendered}</div>`;
+}
+
+/** A comic: its cover, then its pages (REQ-459, REQ-496). */
+function renderComicBody(comic: ExportedComic, title: string): string {
 	// A cover has a panel's shape (REQ-459); without one the file has no frame, as with a panel
 	// that has no image.
 	const cover = comic.cover ? renderImage(comic.cover) : '';
@@ -189,10 +235,34 @@ export function renderComicHtml(comic: ExportedComic): string {
 	const coverBox = comic.cover ? ` picture${coverPhone}` : '';
 	const coverTitleClass = comic.cover ? ' class="overlay"' : '';
 	const { looks } = comic;
-	const titleStyle = titleBoxStyle(looks.caption.colour);
-	const panels = comic.panels
-		.map((panel, index) => renderPanel(panel, index + 1, comic.imageFormat, looks))
+	const titleStyle = titleBoxStyle(looks.caption);
+	let number = 0;
+	const pages = comic.pages
+		.map(({ layout, panels }) => {
+			const shapes = CELL_SHAPES[layout];
+			const rendered = panels
+				.map((panel, slot) => {
+					number += 1;
+					return renderPanel(panel, number, comic.imageFormat, looks, shapes[slot]);
+				})
+				.join('');
+			return `<div class="page page-${layout}">${rendered}</div>`;
+		})
 		.join('');
+	return `<div class="cover${coverBox}">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
+${pages}`;
+}
+
+/**
+ * One self-contained HTML document that looks like the viewer: no script, form, button or
+ * link, every image a `data:` URL and the CSS inlined (REQ-88-2). Pure: it reads no storage.
+ */
+export function renderComicHtml(comic: ExportedComic): string {
+	const title = escapeHtml(comic.title);
+	const body =
+		comic.layout === ComicLayoutEnum.enum.strip
+			? renderStrip(comic, title)
+			: renderComicBody(comic, title);
 
 	return `<!doctype html>
 <html lang="${escapeHtml(comic.lang)}">
@@ -205,8 +275,7 @@ ${documentCss}</style>
 </head>
 <body class="reader">
 <main>
-<div class="cover${coverBox}">${cover}<h1${coverTitleClass} style="${titleStyle}">${title}</h1></div>
-${panels}
+${body}
 </main>
 </body>
 </html>

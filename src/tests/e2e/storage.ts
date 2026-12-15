@@ -65,3 +65,18 @@ export function panelImageSrc(
 		{ comicId, panelId },
 	);
 }
+
+/** The pixel size of a stored image file. */
+export function storedImageSize(
+	page: Page,
+	name: string,
+): Promise<{ width: number; height: number }> {
+	return page.evaluate(async (fileName) => {
+		const root = await navigator.storage.getDirectory();
+		const file = await (await root.getFileHandle(fileName)).getFile();
+		const bitmap = await createImageBitmap(file);
+		const size = { width: bitmap.width, height: bitmap.height };
+		bitmap.close();
+		return size;
+	}, name);
+}

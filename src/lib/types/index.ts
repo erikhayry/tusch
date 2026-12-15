@@ -36,6 +36,8 @@ export type ComicStyle = z.infer<typeof ComicStyleEnum>;
 
 export const CUSTOM_STYLE_MIN_LENGTH = 10;
 export const CUSTOM_STYLE_MAX_LENGTH = 500;
+/** The short name the model gives a generated style, shown on its saved card (REQ-604-1). */
+export const STYLE_NAME_MAX_LENGTH = 40;
 
 /** The user's instructions for a comic, added to every generation for it (REQ-372-3). */
 export const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;
@@ -90,10 +92,15 @@ export const PanelImageAssetSchema = ImageAssetSchema.extend({
 });
 export type PanelImageAsset = z.infer<typeof PanelImageAssetSchema>;
 
-/** The head and full-body crops of one version of a character image. */
+/**
+ * The head and full-body crops of one version of a character image. `boxes` are the boxes a
+ * crop fix returned, in the panel image's pixels; a crop that was never fixed has none and
+ * uses the panel image's boxes. Old comics have none, so it stays optional (REQ-228-1).
+ */
 export const CharacterImageCropsSchema = z.object({
 	head: ImageAssetSchema,
 	full: ImageAssetSchema,
+	boxes: z.optional(CharachterPositionsSchema.omit({ id: true })),
 });
 
 export const CharacterImageSchema = CharacterImageCropsSchema.extend({
@@ -250,12 +257,23 @@ export const ComicPageSchema = z.object({
 });
 export type ComicPage = z.infer<typeof ComicPageSchema>;
 
-/** The preset style whose look a caption and a speech bubble take (REQ-498-1). */
+/** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
+export const HexColourSchema = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
+
+/**
+ * The preset style whose look a caption and a speech bubble take (REQ-498-1). A set colour
+ * replaces the look's own colour (REQ-540-1, REQ-540-2); unset means the look's colour.
+ */
 export const BoxLooksSchema = z.object({
 	caption: PresetStyleEnum,
 	speech: PresetStyleEnum,
+	captionColour: z.optional(HexColourSchema),
+	speechColour: z.optional(HexColourSchema),
 });
 export type BoxLooks = z.infer<typeof BoxLooksSchema>;
+
+export const ComicLayoutEnum = z.enum(['strip']);
+export type ComicLayout = z.infer<typeof ComicLayoutEnum>;
 
 export const ComicSchema = z.object({
 	id: z.uuid(),
@@ -282,6 +300,8 @@ export const ComicSchema = z.object({
 	boxLooks: z.optional(BoxLooksSchema),
 	/** Set for a comic the user wrote without the AI: its panels and characters are theirs (REQ-494). */
 	written: z.optional(z.literal(true)),
+	/** Set for a quick strip: 3 or 4 panels in a row and no cover (REQ-583). Unset means a comic. */
+	layout: z.optional(ComicLayoutEnum),
 	/** Set per page by the user, in page order; unset means every page is `one`. */
 	pages: z.optional(z.array(ComicPageSchema)),
 	panels: PanelArraySchema,

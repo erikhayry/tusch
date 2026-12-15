@@ -1,4 +1,5 @@
 import type { Comic } from '#lib/types/index.ts';
+import type { Mark } from '../../routes/(local)/comic/[id]/test/utils/cropFix';
 import { mergeTests, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 import { test as viewsTest } from './views';
@@ -48,11 +49,15 @@ export type Ctx = {
 	clearance?: { where: string; checked: number; offenders: string[] }[];
 	/** Whether the page background reached the screen's edges on each page (steps/pwa.ts). */
 	fills?: { where: string; fills: boolean }[];
+	/** Each bottom bar's findings per orientation (steps/pwa.ts): what is not filled, what is not clear. */
+	bottomBars?: { where: string; unfilled: string[]; hidden: string[]; checked: string[] }[];
 	/** The theme-color meta's content and the header's background, each time a step read them. */
 	bars?: { bar: string; page: string }[];
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
 	cropsBefore?: unknown[];
 	filesBefore?: string[];
+	/** The crop dialog's marks before a crop fix (coverAndCharacters.ts). */
+	marksBefore?: Mark[];
 	/** The panel a step works on, and its texts before the step changed them (steps/panelText.ts). */
 	panelId?: string;
 	textsBefore?: { captions: string[]; lines: string[] };
@@ -75,10 +80,19 @@ export type Ctx = {
 	coverFiles?: string[];
 	/** Whether the models dialog opened after a key was saved (settings/test/steps/key.ts). */
 	dialogOpened?: boolean;
+	/** The size of the image the user uploaded, the panel image before it, and the files it added (steps/uploadImage.ts). */
+	upload?: { width: number; height: number };
+	panelImageBefore?: unknown;
+	uploadedFiles?: string[];
+	replacedHeads?: string[];
+	/** Requests to the app that were not page navigations (steps/uploadImage.ts). */
+	serverRequests?: string[];
 	/** The views a step opened with `openView`, and what each requested (steps/headerChecks.ts). */
 	views?: { name: string; page: Page; requests: { url: string; type: string }[] }[];
 	/** How many comics were stored before a step started one (steps/creating.ts). */
 	comicsBefore?: number;
+	/** How many panel image requests a quick strip scenario made fail (steps/quickStrip.ts). */
+	failedPanelRequests?: number;
 	/** For each generation after a comic's instructions got a failing marker: did its error show? */
 	generationErrors?: boolean[];
 	/** The held requests the browser aborted, and the confirm prompts it showed. */
@@ -115,8 +129,31 @@ export type Ctx = {
 		/** Each card's picture and name, in card order; the Custom card has no picture. */
 		swatches: SwatchBox[];
 	}[];
+	/** Whether "I choose the \"Custom\" comic style" ran (steps/stickyBar.ts). */
+	customChosen?: boolean;
+	/** The widths the last "I open … on a N px wide screen, then on a M px wide screen" step used. */
+	screenWidths?: number[];
+	/** Each control a Tab walk reached, its box and the sticky bar's, at each width (steps/stickyBar.ts). */
+	tabStops?: {
+		width: number;
+		stops: {
+			name: string;
+			inBar: boolean;
+			top: number;
+			bottom: number;
+			barTop: number;
+			viewport: number;
+		}[];
+	}[];
 	/** What a "Custom" style scenario typed, and the create-comic request body it sent (steps/customStyle.ts). */
 	customStyle?: { typed: string; shownAfterAnime: boolean; body: string };
+	/** What a generate-style scenario typed and the description it left in the form (steps/generateStyle.ts). */
+	releaseGenerating?: () => void;
+	generateRequests?: string[];
+	pictureBefore?: string | null;
+	generatedStyle?: { words: string; description: string };
+	/** The label text of the card "Save style" added (steps/savedStyles.ts). */
+	savedStyleCard?: string;
 	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
 	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
 	/** The image requests (cover, panel image) a step made: the action and its raw body. */

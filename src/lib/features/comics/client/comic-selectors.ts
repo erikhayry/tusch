@@ -2,6 +2,7 @@ import { m } from '#lib/paraglide/messages.js';
 import {
 	ImageAssetSchema,
 	type Character,
+	type CharacterImage,
 	type Comic,
 	type ComicStyle,
 	type ImageAsset,
@@ -203,16 +204,33 @@ export function getCharacterName(
 	return getCharacter(comics, comicId, characterId)?.name;
 }
 
+/**
+ * The character's crop from the panel's current image. Crops of a replaced image stay for a
+ * restore, so only the ids the panel lists count; an upload lists none (REQ-162-1). A panel
+ * saved before the list existed has no list, and its newest crop is the current one.
+ */
+function currentCropOf(
+	panel: Panel | undefined,
+	images: readonly CharacterImage[],
+): CharacterImage | undefined {
+	if (!panel) {
+		return undefined;
+	}
+
+	const cropIds = panel.imageCropIds;
+	return images.findLast(
+		(image) => image.panelId === panel.id && (cropIds === undefined || cropIds.includes(image.id)),
+	);
+}
+
 export function getCharacterImageForPanel(
 	comics: readonly Comic[],
 	comicId: string,
 	panelId: string,
 	characterId: string,
 ): ImageAsset | undefined {
-	// Older crops stay after a replace (restore needs them); the newest is the current head.
-	return getCharacter(comics, comicId, characterId)?.images.findLast(
-		(image) => image.panelId === panelId,
-	)?.head;
+	const panel = getComic(comics, comicId)?.panels.find(({ id }) => id === panelId);
+	return currentCropOf(panel, getCharacter(comics, comicId, characterId)?.images ?? [])?.head;
 }
 
 /** One stored image per existing panel (the most recent), in panel order. */
@@ -226,6 +244,8 @@ export function getCharacterGalleryImages(
 	number: number;
 	head: ImageAsset;
 	full: ImageAsset;
+	/** The boxes of the last crop fix, if any; they replace the panel image's boxes as the marks. */
+	boxes: CharacterImage['boxes'];
 	/** True after a crop fix, while its undo step is kept. */
 	canUndoFix: boolean;
 }[] {
@@ -235,7 +255,7 @@ export function getCharacterGalleryImages(
 		return [];
 	}
 	return comic.panels.flatMap((panel, index) => {
-		const image = character.images.findLast(({ panelId }) => panelId === panel.id);
+		const image = currentCropOf(panel, character.images);
 		return image
 			? [
 					{
@@ -244,6 +264,7 @@ export function getCharacterGalleryImages(
 						number: index + 1,
 						head: image.head,
 						full: image.full,
+						boxes: image.boxes,
 						canUndoFix: image.previous !== undefined,
 					},
 				]

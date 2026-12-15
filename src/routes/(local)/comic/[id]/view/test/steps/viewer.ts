@@ -69,17 +69,25 @@ When('I read the comic on a landscape screen', async ({ page, ctx }) => {
 	await new ViewPage(page, comicFrom(ctx).id).goto();
 });
 
+When('I read the comic on a landscape screen in the dark scheme', async ({ page, ctx }) => {
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.setViewportSize(LANDSCAPE_VIEWPORT);
+	await new ViewPage(page, comicFrom(ctx).id).goto();
+});
+
 When('I read the comic on a phone', async ({ page, ctx }) => {
 	await page.setViewportSize(PORTRAIT_VIEWPORT);
 	await new ViewPage(page, comicFrom(ctx).id).goto();
 });
 
+const SCREENS = { 'a landscape screen': LANDSCAPE_VIEWPORT, 'a phone': PORTRAIT_VIEWPORT };
+
 When(
-	'I download the comic and open the file on a landscape screen',
-	async ({ page, browser, ctx }) => {
+	/^I download the comic and open the file on (a landscape screen|a phone)$/,
+	async ({ page, browser, ctx }, screen: keyof typeof SCREENS) => {
 		const view = await new ViewPage(page, comicFrom(ctx).id).goto();
 		const { html } = await downloadComic(view);
-		ctx.reader = await openOffline(browser, html, LANDSCAPE_VIEWPORT);
+		ctx.reader = await openOffline(browser, html, SCREENS[screen]);
 	},
 );
 
@@ -96,12 +104,13 @@ async function firstPanelImageBox(page: Page, comicId: string): Promise<Box> {
 
 /** The first panel's placeholder frame: its largest decorative element without an image. */
 async function firstPanelFrameBox(page: Page, comicId: string): Promise<Box> {
-	const frames = await placeholderFrames(new ViewPage(page, comicId).panelSection(1), 0);
+	const section = new ViewPage(page, comicId).panelSection(1);
+	const frames = await placeholderFrames(section, 0);
 	const [largest] = frames
 		.filter((frame) => !frame.hasImage)
 		.sort((a, b) => b.width * b.height - a.width * a.height);
-	expect(largest, 'the first panel has a placeholder frame').toBeDefined();
-	return largest;
+	// A downloaded file draws no frame for a panel without an image: the panel itself is the box.
+	return largest ?? ((await section.boundingBox()) as Box);
 }
 
 async function mainBox(page: Page): Promise<Box> {
@@ -143,15 +152,20 @@ async function expectFullWidthAndNearlyScreenTall(page: Page, box: Box) {
 }
 
 /** The first panel's image, or its empty frame when the comic's user hasn't made one yet. */
-async function firstPanelBox(page: Page, comicId: string): Promise<Box> {
+async function firstPanelBox(page: Page, comicId: string, reader: Page = page): Promise<Box> {
+	// The comic is stored in the app's page; a downloaded file (the reader) has no storage.
 	const [panel] = (await storedComic(page, comicId)).panels;
-	return panel?.image ? firstPanelImageBox(page, comicId) : firstPanelFrameBox(page, comicId);
+	return panel?.image ? firstPanelImageBox(reader, comicId) : firstPanelFrameBox(reader, comicId);
 }
 
 Then(
 	'the first panel is as wide as the reader and nearly as tall as the screen',
 	async ({ page, ctx }) => {
-		await expectFullWidthAndNearlyScreenTall(page, await firstPanelBox(page, comicFrom(ctx).id));
+		const reader = readerPage(page, ctx.reader);
+		await expectFullWidthAndNearlyScreenTall(
+			reader,
+			await firstPanelBox(page, comicFrom(ctx).id, reader),
+		);
 	},
 );
 

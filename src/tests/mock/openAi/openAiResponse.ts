@@ -1,5 +1,9 @@
 import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
-import type { Character } from '#lib/types/index.ts';
+import {
+	CUSTOM_STYLE_MAX_LENGTH,
+	STYLE_NAME_MAX_LENGTH,
+	type Character,
+} from '#lib/types/index.ts';
 import type { CharacterBoxes, InitialComic, OpenAiOutput } from '#lib/utils/ai/aiTypes.ts';
 import { MOCK_COVER_IMAGE_BASE64 } from './mockCoverImage';
 import { MOCK_LANDSCAPE_IMAGE_BASE64 } from './mockLandscapeImage';
@@ -531,6 +535,19 @@ function cannedImageResponse(
 				: item;
 		}),
 	};
+}
+
+/**
+ * A custom style's description, built from the words the user typed so a test can see what it was made
+ * from (REQ-602-1). Kept within the description's 500 characters.
+ */
+export function createStyleDescriptionResponse(words: string): OpenAiOutput {
+	const description = `${words}, with bold ink outlines, flat colour fills and soft light`;
+	const name = words.slice(0, STYLE_NAME_MAX_LENGTH);
+	const text = JSON.stringify({
+		data: { name, description: description.slice(0, CUSTOM_STYLE_MAX_LENGTH) },
+	});
+	return { output: [{ type: 'message', content: [{ type: 'output_text', text }] }] };
 }
 
 /** An image request answered without the image tool's result (REQ-185-1). */

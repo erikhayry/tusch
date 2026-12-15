@@ -2,7 +2,13 @@ import type { CoverPrompt } from '#lib/features/comics/contracts/createCoverImag
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import type { CharacterReference } from '#lib/features/panels/contracts/createPanelImage.ts';
 import type { CharacterBoxes } from '#lib/utils/ai/aiTypes.ts';
-import { ComicStyleEnum, type ComicStyle, type Panel } from '#lib/types/index.ts';
+import {
+	ComicLayoutEnum,
+	ComicStyleEnum,
+	type ComicLayout,
+	type ComicStyle,
+	type Panel,
+} from '#lib/types/index.ts';
 import { STYLES } from '#lib/utils/comicStyles.ts';
 import type { ResponseInputItem } from 'openai/resources/responses/responses.mjs';
 import { OPEN_AI_ROLE, OPEN_AI_TYPE } from './settings';
@@ -46,6 +52,10 @@ export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
  */
 export const PANEL_COUNT_AUTO_RULE =
 	'PANEL COUNT: Choose the number of panels yourself, from 1 to 30, so that they fit the source, the USER STORY and the instructions, and form a cohesive narrative arc.';
+
+/** A quick strip (REQ-583): the model picks 3 or 4 short panels; the server keeps at most 4. */
+export const STRIP_PANEL_COUNT_RULE =
+	'PANEL COUNT: Choose 3 or 4 panels yourself, like a newspaper strip: a short story with a clear beginning and end, that fits the source, the USER STORY and the instructions.';
 
 /**
  * The reader puts captions in a panel's top-left quarter and speech in its bottom band
@@ -120,6 +130,30 @@ function buildStyleInstruction(styleKey: ComicStyle, customStyle: string | undef
 	];
 }
 
+/** The user's few words for a custom style, as the description request sends them (REQ-602-1). */
+export const STYLE_WORDS_PREFIX = 'STYLE WORDS: ';
+
+export const STYLE_DESCRIPTION = {
+	WHAT: 'WHAT: Write a description of a comic art style from the few words given in STYLE WORDS.',
+	HOWS: [
+		'RULES: Write one to three sentences that keep the meaning of the words and describe the drawing: line, colour, light, texture and mood. Keep it under 500 characters. Return it as "description".',
+		'RULES: Give the style a short name of two or three words, under 40 characters, that keeps the words. Return it as "name".',
+	],
+};
+
+/** The example picture of a custom style: no text, so it needs no clear areas (REQ-602-1). */
+export const STYLE_IMAGE = {
+	WHAT: 'WHAT: Draw one example picture of a comic scene in the MANDATORY CUSTOM STYLE below. No text, letters or speech bubbles.',
+};
+
+export function buildStyleDescriptionMessages(words: string): string[] {
+	return [STYLE_DESCRIPTION.WHAT, `${STYLE_WORDS_PREFIX}${words}`, ...STYLE_DESCRIPTION.HOWS];
+}
+
+export function buildStyleImageMessages(description: string): string[] {
+	return [STYLE_IMAGE.WHAT, ...buildStyleInstruction('custom', description)];
+}
+
 /** Start of the earlier comic's characters line; the E2E mock reads them back from it (REQ-499-6). */
 export const EARLIER_CHARACTERS_PREFIX = 'CHARACTERS FROM THE EARLIER COMIC: ';
 /** Start of the earlier comic's panels line, sent only when the story continues (REQ-499-4). */
@@ -149,11 +183,24 @@ function buildEarlierPanels(panels: PanelPrompt[] | undefined): string[] {
 	];
 }
 
+/** The panel-count line of an initial prompt: a quick strip's rule, the user's count, or the AI's choice. */
+function panelCountRule(panelCount: number | undefined, layout: ComicLayout | undefined): string[] {
+	if (layout === ComicLayoutEnum.enum.strip) {
+		return [STRIP_PANEL_COUNT_RULE];
+	}
+	return [
+		panelCount === undefined
+			? PANEL_COUNT_AUTO_RULE
+			: `${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
+	];
+}
+
 export function buildInitialMessages(
 	{
 		url,
 		story,
 		panelCount,
+		layout,
 		previousCharacters,
 		previousPanels,
 	}: {
@@ -161,6 +208,8 @@ export function buildInitialMessages(
 		story?: string;
 		/** Undefined when the user left the count empty: the AI picks it (`PANEL_COUNT_AUTO_RULE`). */
 		panelCount?: number;
+		/** A quick strip picks its own count (`STRIP_PANEL_COUNT_RULE`) whatever `panelCount` says. */
+		layout?: ComicLayout;
 		previousCharacters?: CharacterPrompt[];
 		previousPanels?: PanelPrompt[];
 	},
@@ -176,9 +225,7 @@ export function buildInitialMessages(
 		...buildEarlierCharacters(previousCharacters),
 		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
-		panelCount === undefined
-			? PANEL_COUNT_AUTO_RULE
-			: `${PANEL_COUNT_PREFIX}${panelCount} sequential panels that form a cohesive narrative arc.`,
+		...panelCountRule(panelCount, layout),
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),

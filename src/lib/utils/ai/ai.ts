@@ -9,6 +9,8 @@ import {
 	type CreateImage,
 	type CreatePanel,
 	type InitialComic,
+	type StyleDescription,
+	StyleDescriptionSchema,
 	type OpenAiOutput,
 } from './aiTypes';
 
@@ -54,6 +56,10 @@ export function getPanelFromOpenAiResponse(response: OpenAiOutput): CreatePanel 
 	const output = parseOutputText(response);
 
 	return CreatePanelSchema.parse(output);
+}
+
+export function getStyleDescriptionFromOpenAiResponse(response: OpenAiOutput): StyleDescription {
+	return StyleDescriptionSchema.parse(parseOutputText(response));
 }
 
 export function getCharacterBoxesFromOpenAiResponse(response: OpenAiOutput): CharacterBoxes {

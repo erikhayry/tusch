@@ -56,13 +56,19 @@ function volatile(page: Page, name: ViewName): Locator[] {
 	return name === 'raw' ? [timer, page.getByRole('region', { name: m.rawComicJson() })] : [timer];
 }
 
-async function snapshot(openView: OpenView, name: ViewName, file: string = name) {
+async function snapshot(
+	openView: OpenView,
+	name: ViewName,
+	file: string = name,
+	action: ((page: Page) => Promise<void>) | undefined = VIEW_ACTIONS[name],
+	fullPage = true,
+) {
 	const page = await openView(name);
 	await settle(page);
 	// After settling: a view's action can hold a request open, which keeps the network busy.
-	await VIEW_ACTIONS[name]?.(page);
+	await action?.(page);
 	await expect(page).toHaveScreenshot(`${file}.png`, {
-		fullPage: true,
+		fullPage,
 		mask: volatile(page, name),
 	});
 }
@@ -102,9 +108,17 @@ test.describe('screenshots', { tag: '@REQ-479-9' }, () => {
 			await snapshot(openView, 'theme-menu', 'theme-menu-narrow');
 		});
 
-		// The create form's narrow layout keeps "Create comic" in reach (REQ-296-2).
+		// The create form's narrow layout keeps "Create comic" in reach (REQ-296-2). The screen
+		// scrolled to the end of the form, as a phone shows it: a full-page shot draws the sticky
+		// header or the sticky bar where the scroll leaves it, mid-page (REQ-485-1).
 		test('create-narrow', async ({ openView }) => {
-			await snapshot(openView, 'create', 'create-narrow');
+			await snapshot(
+				openView,
+				'create',
+				'create-narrow',
+				(page) => page.evaluate(() => window.scrollTo(0, document.body.scrollHeight)),
+				false,
+			);
 		});
 
 		// The comic overview stacks its cards in one column below 48em (REQ-040, REQ-297).
