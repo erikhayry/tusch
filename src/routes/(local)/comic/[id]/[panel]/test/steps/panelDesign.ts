@@ -9,6 +9,7 @@ import {
 	variantCaption,
 	variantSwitch,
 } from '../../../../../../../tests/e2e/imageFormat';
+import { pageCount } from '../../../../../../../tests/e2e/pages';
 import { activate } from '../../../../../../../tests/e2e/keyboard';
 import { storedFiles } from '../../../../../../../tests/e2e/storage';
 import {
@@ -107,9 +108,8 @@ Then(
 
 Then('it has no {string} button', async ({ page }, name: string) => {
 	expect(name).toBe(m.addPanel());
-	await expect(
-		page.getByRole('list', { name: m.panels() }).getByRole('listitem').first(),
-	).toBeVisible();
+	// The comic page has no panel list any more: its Pages card shows the first page's layout once the panels are there.
+	await expect(pageCount(page).first()).toBeVisible();
 	await expect(button(page, name)).toHaveCount(0);
 	await expect(page.getByText(m.noPanelsYet(), { exact: true })).toHaveCount(0);
 });
