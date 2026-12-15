@@ -109,3 +109,20 @@ export async function expectFilesGone(page: Page, names: string[]) {
 		})
 		.toEqual([]);
 }
+
+/** A box mark on the panel image in the crop dialog, as fractions of the image. */
+export type Mark = { left: number; top: number; width: number; height: number };
+
+/** The full-body and head marks, in that order; they are `aria-hidden`, so read from their style. */
+export async function readMarks(page: Page, crop: CropOf): Promise<Mark[]> {
+	await openCropDialog(page, crop);
+	const marks = cropDialog(page).locator('span[aria-hidden="true"].absolute');
+	await expect(marks).toHaveCount(2);
+	return marks.evaluateAll((spans) =>
+		spans.map((span) => {
+			const { left, top, width, height } = (span as HTMLElement).style;
+			const [l, t, w, h] = [left, top, width, height].map((value) => parseFloat(value) / 100);
+			return { left: l, top: t, width: w, height: h };
+		}),
+	);
+}

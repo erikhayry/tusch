@@ -83,10 +83,15 @@ export const PanelImageAssetSchema = ImageAssetSchema.extend({
 });
 export type PanelImageAsset = z.infer<typeof PanelImageAssetSchema>;
 
-/** The head and full-body crops of one version of a character image. */
+/**
+ * The head and full-body crops of one version of a character image. `boxes` are the boxes a
+ * crop fix returned, in the panel image's pixels; a crop that was never fixed has none and
+ * uses the panel image's boxes. Old comics have none, so it stays optional (REQ-228-1).
+ */
 export const CharacterImageCropsSchema = z.object({
 	head: ImageAssetSchema,
 	full: ImageAssetSchema,
+	boxes: z.optional(CharachterPositionsSchema.omit({ id: true })),
 });
 
 export const CharacterImageSchema = CharacterImageCropsSchema.extend({
