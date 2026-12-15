@@ -190,12 +190,15 @@ Then(
 );
 
 Then(
-	/^no dialog had opened, and the welcome section says "([^"]*)" above its form$/,
+	/^no dialog had opened, and the welcome section says "([^"]*)" under its key field$/,
 	async ({ page, ctx }, message: string) => {
 		expect(ctx.dialogOpened).toBe(false);
 		const landing = new LandingPage(page);
-		await expect(landing.welcome.getByRole('status')).toHaveText(message);
+		const shown = landing.welcome.getByText(message);
+		await expect(shown).toBeVisible();
 		await expect(landing.keyInput).toBeVisible();
+		const [shownBox, inputBox] = [await shown.boundingBox(), await landing.keyInput.boundingBox()];
+		expect(shownBox?.y).toBeGreaterThan(inputBox?.y ?? Infinity);
 	},
 );
 
