@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { addPanelDialog, openAddPanel } from '../addPanel';
 import { Given, test, Then, When, type Ctx } from '../bdd';
 import { createComic, storedComic } from '../createdComic';
@@ -476,6 +476,110 @@ Then(
 	async ({ ctx }) => {
 		expect(ctx.clearance?.length).toBeGreaterThanOrEqual(2);
 		expectClear(ctx);
+	},
+);
+
+/**
+ * What keeps a pinned bar's background from reaching the screen's bottom edge: its box must
+ * end at the viewport's height and, just above that edge, the element at each point is the bar
+ * (or inside it), not page content scrolling underneath. Empty when it does; a bar in the page
+ * flow (from 48em, out of scope) is skipped.
+ */
+async function unfilled(bar: Locator, across: string | null): Promise<string[]> {
+	return bar.evaluate((element, acrossSelector) => {
+		if (getComputedStyle(element).position === 'static') {
+			return [];
+		}
+		const problems: string[] = [];
+		const box = element.getBoundingClientRect();
+		if (Math.abs(box.bottom - window.innerHeight) > 0.5) {
+			problems.push(`box ends ${Math.round(window.innerHeight - box.bottom)}px above the edge`);
+		}
+		// The create bar sits inside the card's padding: its strip must span the card's width.
+		const span =
+			(acrossSelector ? element.closest(acrossSelector) : null)?.getBoundingClientRect() ?? box;
+		const y = window.innerHeight - 2;
+		for (const x of [span.left + 4, (span.left + span.right) / 2, span.right - 4]) {
+			const hit = document.elementFromPoint(Math.min(Math.max(x, 0), window.innerWidth - 1), y);
+			if (!hit || !element.contains(hit)) {
+				problems.push(
+					`${hit?.tagName.toLowerCase() ?? 'nothing'} shows at ${Math.round(x)},${Math.round(y)}`,
+				);
+			}
+		}
+		return problems;
+	}, across);
+}
+
+When(
+	/^I open (?:the second panel of a comic I made from the article "([^"]+)"|the create page), upright and on its side, and scroll so content passes under the bar at the bottom$/,
+	async ({ page, ctx }, url?: string) => {
+		test.slow();
+		ctx.bottomBars = [];
+		let path = '/comic/create';
+		let names = [m.cancel(), m.createComicSubmit()];
+		if (url) {
+			const comicId = await createComic(page, url);
+			const [first, second] = (await storedComic(page, comicId)).panels;
+			path = `/comic/${comicId}/${second?.id ?? first?.id}`;
+			names = [m.previousPanel(), m.nextPanel()];
+		}
+		for (const orientation of [UPRIGHT, SIDEWAYS]) {
+			await setSafeArea(page, orientation);
+			await gotoHydrated(page, path);
+			const where = `${url ? 'panel' : 'create page'} ${orientation === UPRIGHT ? 'upright' : 'sideways'}`;
+			const found: Locator[] = [];
+			for (const name of names) {
+				const control = page
+					.getByRole('link', { name, exact: true })
+					.or(page.getByRole('button', { name, exact: true }));
+				if (await control.count()) {
+					found.push(control.first());
+				}
+			}
+			expect(found.length, `${where} has its buttons`).toBeGreaterThan(0);
+			// Halfway down, so page content is under a pinned bar.
+			await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
+			const problems: string[] = [];
+			if (url) {
+				for (const control of found) {
+					problems.push(...(await unfilled(control, null)));
+				}
+			} else {
+				problems.push(
+					...(await unfilled(page.locator('[data-sticky-footer]'), '[data-slot="card"]')),
+				);
+			}
+			const hidden: string[] = [];
+			for (const control of found) {
+				const gap = await bottomGap(page, control);
+				if (gap < orientation.insets.bottom - 0.5) {
+					hidden.push(`${await control.innerText()} ${Math.round(gap)}px from the edge`);
+				}
+			}
+			ctx.bottomBars.push({ where, unfilled: problems, hidden, checked: names });
+		}
+	},
+);
+
+Then(
+	"the bar's background fills the screen down to its bottom edge, with no page content showing below it",
+	async ({ ctx }) => {
+		expect(ctx.bottomBars).toHaveLength(2);
+		for (const { where, unfilled: problems } of ctx.bottomBars ?? []) {
+			expect(problems, where).toEqual([]);
+		}
+	},
+);
+
+Then(
+	'{string} and {string} stay clear of the home bar',
+	async ({ ctx }, first: string, second: string) => {
+		expect(ctx.bottomBars).toHaveLength(2);
+		for (const { where, hidden, checked } of ctx.bottomBars ?? []) {
+			expect(checked, where).toEqual([first, second]);
+			expect(hidden, where).toEqual([]);
+		}
 	},
 );
 

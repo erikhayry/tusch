@@ -48,6 +48,8 @@ export type Ctx = {
 	clearance?: { where: string; checked: number; offenders: string[] }[];
 	/** Whether the page background reached the screen's edges on each page (steps/pwa.ts). */
 	fills?: { where: string; fills: boolean }[];
+	/** Each bottom bar's findings per orientation (steps/pwa.ts): what is not filled, what is not clear. */
+	bottomBars?: { where: string; unfilled: string[]; hidden: string[]; checked: string[] }[];
 	/** The theme-color meta's content and the header's background, each time a step read them. */
 	bars?: { bar: string; page: string }[];
 	/** Crops and files a step read before an action, to compare with after it (coverAndCharacters.ts). */
