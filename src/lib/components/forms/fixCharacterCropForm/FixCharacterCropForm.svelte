@@ -14,8 +14,8 @@
 	import { encodeFormValue } from '#lib/forms/form-data.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { onDestroy } from 'svelte';
-	import ProgressDialog from '../../progressDialog/ProgressDialog.svelte';
-	import { createProgressDialog } from '../../progressDialog/progress-dialog.svelte.ts';
+	import ProgressDialog from '#lib/components/progressDialog/ProgressDialog.svelte';
+	import { createProgressDialog } from '#lib/components/progressDialog/progress-dialog.svelte.ts';
 	import type { FixCharacterCropFormProps } from './fixCharacterCropFormTypes';
 
 	let {
