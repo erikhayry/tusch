@@ -540,16 +540,10 @@ When(
 			expect(found.length, `${where} has its buttons`).toBeGreaterThan(0);
 			// Halfway down, so page content is under a pinned bar.
 			await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight / 2));
-			const problems: string[] = [];
-			if (url) {
-				for (const control of found) {
-					problems.push(...(await unfilled(control, null)));
-				}
-			} else {
-				problems.push(
-					...(await unfilled(page.locator('[data-sticky-footer]'), '[data-slot="card"]')),
-				);
-			}
+			// The pinned bar holds the buttons, so its fill and the buttons' clearance are two boxes.
+			const bar = page.locator(url ? '[data-bottom-bar]' : '[data-sticky-footer]');
+			await expect(bar, `${where} has its bottom bar`).toHaveCount(1);
+			const problems = await unfilled(bar, url ? null : '[data-slot="card"]');
 			const hidden: string[] = [];
 			for (const control of found) {
 				const gap = await bottomGap(page, control);
