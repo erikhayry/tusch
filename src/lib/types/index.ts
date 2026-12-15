@@ -18,6 +18,15 @@ export const PresetStyleEnum = z.enum([
 	'webtoon',
 	'pop-art',
 	'ukiyo-e',
+	'pencil-sketch',
+	'linocut',
+	'engraving',
+	'pixel-art',
+	'art-nouveau',
+	'risograph',
+	'crayon',
+	'graffiti',
+	'stained-glass',
 ]);
 export type PresetComicStyle = z.infer<typeof PresetStyleEnum>;
 

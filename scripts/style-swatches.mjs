@@ -15,7 +15,7 @@
  *   --style <id>      Make only this style. Repeat it for several. Other files are left alone.
  *                     Default: every preset style (Custom has no swatch).
  *   --base-url <url>  Where the app runs. Default http://localhost:5173.
- *   --out <dir>       Where `<style-id>.webp` is written. Default static/styles.
+ *   --out <dir>       Where the 640 × 480 `<style-id>.webp` is written. Default static/styles.
  *
  * One style at a time, each one a `POST /api/generate/panel-image` request. A style
  * that fails is reported by id, keeps its existing file, and the others still run.
@@ -24,8 +24,9 @@ import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+import { openSwatchResizer } from './swatch-size.mjs';
 
-// The ten preset ids (REQ-306-1). The source is `PresetStyleEnum` in
+// The nineteen preset ids (REQ-306-1). The source is `PresetStyleEnum` in
 // src/lib/types/index.ts; this plain Node script can't import it, so the E2E test
 // fails when this list and that enum drift apart.
 const PRESET_STYLES = [
@@ -39,6 +40,15 @@ const PRESET_STYLES = [
 	'webtoon',
 	'pop-art',
 	'ukiyo-e',
+	'pencil-sketch',
+	'linocut',
+	'engraving',
+	'pixel-art',
+	'art-nouveau',
+	'risograph',
+	'crayon',
+	'graffiti',
+	'stained-glass',
 ];
 
 const DEFAULT_BASE_URL = 'http://localhost:5173';
@@ -48,10 +58,10 @@ const DEFAULT_OUT = fileURLToPath(new URL('../static/styles', import.meta.url));
 const SWATCH_PANEL = {
 	id: '5b7e2c1a-8f4d-4e6a-9c3b-2a1d0e9f8b7c',
 	visualDescription:
-		'Head and shoulders of one character, facing the viewer, calm expression, plain background.',
+		'Full-figure view of one character seated on a bentwood chair, legs crossed and boots visible under a small round marble café table on one cast-iron pedestal leg that stands on a plain tiled floor, by a rain-streaked window, holding an open newspaper and looking up from it in surprise, a cup of coffee on the table, the wet street visible outside.',
 	captions: [],
 	dialogue: [],
-	place: 'a quiet street',
+	place: 'a corner café',
 	year: 1950,
 	season: 'autumn',
 	timeOfDay: 'morning',
@@ -185,6 +195,7 @@ async function main(argv) {
 	}
 
 	const failed = [];
+	const resizer = await openSwatchResizer();
 	// Requests run one after another: a real key has rate limits, and a failure
 	// then names the one style that failed.
 	for (const style of styles) {
@@ -196,7 +207,7 @@ async function main(argv) {
 				throw new Error('the swatch would be written outside the output folder');
 			}
 			const options = { baseUrl: values['base-url'], apiKey, textModel, imageModel };
-			await writeFile(file, await makeSwatch(style, options));
+			await writeFile(file, await resizer.resize(await makeSwatch(style, options)));
 			console.log(`${style}: wrote ${file}`);
 		} catch (error) {
 			failed.push(style);
@@ -204,6 +215,7 @@ async function main(argv) {
 			console.error(`${style}: ${error.message.replaceAll(apiKey, '[key]')}`);
 		}
 	}
+	await resizer.close();
 
 	if (failed.length > 0) {
 		console.error(`${failed.length} of ${styles.length} styles failed: ${failed.join(', ')}.`);

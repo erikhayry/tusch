@@ -133,6 +133,42 @@
 			name: () => m.styleUkiyoE(),
 			description: () => m.styleUkiyoEDescription(),
 		},
+		[ComicStyleEnum.enum['pencil-sketch']]: {
+			name: () => m.stylePencilSketch(),
+			description: () => m.stylePencilSketchDescription(),
+		},
+		[ComicStyleEnum.enum.linocut]: {
+			name: () => m.styleLinocut(),
+			description: () => m.styleLinocutDescription(),
+		},
+		[ComicStyleEnum.enum.engraving]: {
+			name: () => m.styleEngraving(),
+			description: () => m.styleEngravingDescription(),
+		},
+		[ComicStyleEnum.enum['pixel-art']]: {
+			name: () => m.stylePixelArt(),
+			description: () => m.stylePixelArtDescription(),
+		},
+		[ComicStyleEnum.enum['art-nouveau']]: {
+			name: () => m.styleArtNouveau(),
+			description: () => m.styleArtNouveauDescription(),
+		},
+		[ComicStyleEnum.enum.risograph]: {
+			name: () => m.styleRisograph(),
+			description: () => m.styleRisographDescription(),
+		},
+		[ComicStyleEnum.enum.crayon]: {
+			name: () => m.styleCrayon(),
+			description: () => m.styleCrayonDescription(),
+		},
+		[ComicStyleEnum.enum.graffiti]: {
+			name: () => m.styleGraffiti(),
+			description: () => m.styleGraffitiDescription(),
+		},
+		[ComicStyleEnum.enum['stained-glass']]: {
+			name: () => m.styleStainedGlass(),
+			description: () => m.styleStainedGlassDescription(),
+		},
 		[ComicStyleEnum.enum.custom]: {
 			name: () => m.styleCustom(),
 			description: () => m.styleCustomDescription(),
@@ -179,6 +215,15 @@
 		webtoon: '/styles/webtoon.webp',
 		'pop-art': '/styles/pop-art.webp',
 		'ukiyo-e': '/styles/ukiyo-e.webp',
+		'pencil-sketch': '/styles/pencil-sketch.webp',
+		linocut: '/styles/linocut.webp',
+		engraving: '/styles/engraving.webp',
+		'pixel-art': '/styles/pixel-art.webp',
+		'art-nouveau': '/styles/art-nouveau.webp',
+		risograph: '/styles/risograph.webp',
+		crayon: '/styles/crayon.webp',
+		graffiti: '/styles/graffiti.webp',
+		'stained-glass': '/styles/stained-glass.webp',
 	};
 
 	let { source }: CreateComicFormProps = $props();

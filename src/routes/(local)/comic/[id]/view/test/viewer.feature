@@ -109,6 +109,15 @@ Feature: Reading a comic
       | Webtoon               | cyan rounded boxes with no border                | white ovals with no border                        |
       | Pop art               | yellow square boxes, thick border, bold capitals | white ovals, thick border, bold capitals          |
       | Ukiyo-e               | cream square boxes with a thick border           | white square boxes with a thick border            |
+      | Pencil sketch         | white rounded boxes with a thin border          | white ovals with a thin border                    |
+      | Linocut               | dark boxes with light text, no border, capital letters | white square boxes, thick border, bold     |
+      | Engraving             | white square boxes, thin border, italic         | white rounded boxes, thin border, italic          |
+      | Pixel art             | cyan square boxes, thick border, capital letters | white square boxes with a thick border           |
+      | Art nouveau           | cream rounded boxes, thin border, italic        | white ovals, thin border, italic                  |
+      | Risograph             | yellow square boxes, no border, bold capitals   | white rounded boxes with no border                |
+      | Crayon drawing        | yellow rounded boxes with a thick border        | white ovals with a thick border                   |
+      | Graffiti              | cyan rounded boxes, thick border, bold capitals | white ovals, thick border, bold capitals          |
+      | Stained glass         | cream square boxes, thick border, bold          | white rounded boxes with a thick border           |
 
   @REQ-482-2
   Scenario: The downloaded file gives captions and speech bubbles the style's look

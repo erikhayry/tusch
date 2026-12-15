@@ -63,7 +63,7 @@ When(
 );
 
 Then(
-	'the eleven comic styles are shown one per row, in order, each as wide as the form',
+	'the twenty comic styles are shown one per row, in order, each as wide as the form',
 	async ({ ctx }) => {
 		expect(ctx.styleGrids).toHaveLength(2);
 		for (const { cards, container } of ctx.styleGrids ?? []) {
@@ -80,14 +80,14 @@ Then(
 );
 
 Then(
-	"the eleven comic styles are shown in rows of 3, 3, 3 and 2, each row filling the form's width",
+	"the twenty comic styles are shown in rows of 3, 3, 3, 3, 3, 3 and 2, each row filling the form's width",
 	async ({ ctx }) => {
 		expect(ctx.styleGrids).toHaveLength(2);
 		for (const { cards, container } of ctx.styleGrids ?? []) {
 			const rows = [...new Set(cards.map(({ y }) => y))].map((y) =>
 				cards.filter((card) => card.y === y),
 			);
-			expect(rows.map((row) => row.length)).toEqual([3, 3, 3, 2]);
+			expect(rows.map((row) => row.length)).toEqual([3, 3, 3, 3, 3, 3, 2]);
 			expect(rows.flat()).toEqual(cards);
 			for (const [index, row] of rows.entries()) {
 				expect(Math.abs(row[0].x - container.x)).toBeLessThan(TOLERANCE);
@@ -110,7 +110,7 @@ const cardOf = (page: Page, name: string): Locator =>
 const topOf = (locator: Locator) => locator.evaluate((el) => el.getBoundingClientRect().top);
 
 Then(
-	/^it has a required "Comic style" choice of eleven cards, in this order: .* each with its name and a one-line description$/,
+	/^it has a required "Comic style" choice of twenty cards, in this order: .* each with its name and a one-line description$/,
 	async ({ page }) => {
 		await expect(group(page)).toBeVisible();
 		await expect(group(page).getByRole('radio')).toHaveCount(CARD_COUNT);
@@ -253,9 +253,9 @@ Then(
 	},
 );
 
-Then(`its name lines up with "Ukiyo-e"'s`, async ({ page }) => {
+Then(/^its name lines up with "(.+)"'s$/, async ({ page }, other: string) => {
 	const nameTop = (card: Locator, name: string) => topOf(card.getByText(name, { exact: true }));
 	const custom = await nameTop(cardOf(page, m.styleCustom()), m.styleCustom());
-	const ukiyo = await nameTop(cardOf(page, m.styleUkiyoE()), m.styleUkiyoE());
-	expect(Math.abs(custom - ukiyo)).toBeLessThanOrEqual(1);
+	const reference = await nameTop(cardOf(page, other), other);
+	expect(Math.abs(custom - reference)).toBeLessThanOrEqual(1);
 });
