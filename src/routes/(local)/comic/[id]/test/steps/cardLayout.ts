@@ -2,13 +2,12 @@ import { m } from '#lib/paraglide/messages.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { comicFrom, Then, When } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
-import { panelStrip } from '../utils/overview';
+import { pageGroup } from '../../../../../../tests/e2e/pages';
 
 /** The cards a scenario names, by their heading. */
 const CARDS = {
 	Cover: () => m.cover(),
 	'Comic settings': () => m.comicSettings(),
-	Panels: () => m.panels(),
 	Pages: () => m.pages(),
 	Characters: () => m.characters(),
 } as const;
@@ -47,9 +46,9 @@ Then(
 	},
 );
 
-Then('Tab reaches the Cover card before the Panels card', async ({ page }) => {
+Then('Tab reaches the Cover card before the Pages card', async ({ page }) => {
 	// Tab from the top until the first panel link, noting the card (nearest <h2>) of each stop.
-	const firstPanel = panelStrip(page).getByRole('link').first();
+	const firstPanel = pageGroup(page, 1).getByRole('link').first();
 	const visited: (string | undefined)[] = [];
 	for (let presses = 0; presses < 60; presses++) {
 		if (await firstPanel.evaluate((el) => el === document.activeElement)) {
@@ -69,13 +68,13 @@ Then('Tab reaches the Cover card before the Panels card', async ({ page }) => {
 	}
 	await expect(firstPanel).toBeFocused();
 	expect(visited).toContain(m.cover());
-	expect(visited.indexOf(m.cover())).toBeLessThan(visited.indexOf(m.panels()));
+	expect(visited.indexOf(m.cover())).toBeLessThan(visited.indexOf(m.pages()));
 });
 
 Then(
-	'the cards read {string}, {string}, {string}, {string} and {string} from top to bottom',
-	async ({ page }, a: string, b: string, c: string, d: string, e: string) => {
-		const labels = [a, b, c, d, e];
+	'the cards read {string}, {string}, {string} and {string} from top to bottom',
+	async ({ page }, a: string, b: string, c: string, d: string) => {
+		const labels = [a, b, c, d];
 		const tops: number[] = [];
 		for (const label of labels) {
 			tops.push((await boxOf(card(page, label))).y);

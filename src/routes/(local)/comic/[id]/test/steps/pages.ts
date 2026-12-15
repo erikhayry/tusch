@@ -1,5 +1,5 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../tests/e2e/bdd';
 import {
 	ARTICLE_URL,
@@ -9,23 +9,28 @@ import {
 } from '../../../../../../tests/e2e/createdComic';
 import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
-import { activate } from '../../../../../../tests/e2e/keyboard';
+import { activate, chooseOption } from '../../../../../../tests/e2e/keyboard';
 import {
+	cardPanelLink,
+	cellBox,
 	expectHolds,
 	expectNoPanels,
 	expectSide,
 	expectSlots,
 	layoutLabel,
 	movePanel,
+	pageCells,
 	pageCount,
 	pageGroup,
 	pageLayoutSelect,
+	panelRows,
+	rowOfPanel,
 	saveAsBeforePagesOwnedPanels,
 	selectedLayout,
 	setPageLayout,
 	sidePanelNumber,
 } from '../../../../../../tests/e2e/pages';
-import { panelStrip } from '../utils/overview';
+import { owningCard } from '../utils/overview';
 
 /** "1, 2 and 3" or "1 and 2": the panel numbers a scenario reads. */
 const numbersIn = (text: string) => text.match(/\d+/g)?.map(Number) ?? [];
@@ -69,7 +74,7 @@ Given(MOVE, async ({ page, ctx }, number: string, to: string) => {
 Given(MOVE_SIDE, async ({ page, ctx }, side: string, to: string) => {
 	const comic = comicFrom(ctx);
 	await gotoHydrated(page, `/comic/${comic.id}`);
-	await move(page, ctx, await sidePanelNumber(page, comic.id, Number(side)), to);
+	await move(page, ctx, await sidePanelNumber(page, Number(side)), to);
 });
 
 // "I put panels 1, 2 and 3 on page 1 as …": the layout, then each later panel moved into its slot
@@ -206,14 +211,10 @@ Then(
 );
 
 Then(
-	"that panel's card under {string} says {string}",
-	async ({ page, ctx }, card: string, text: string) => {
-		expect(card).toBe(m.panels());
+	"that panel's row under page {int} says {string}",
+	async ({ page, ctx }, number: number, text: string) => {
 		expect(text).toBe(m.notOnAPage());
-		const panel = panelStrip(page)
-			.getByRole('listitem')
-			.filter({ has: page.locator(`a[href$="/${ctx.panelId}"]`) });
-		await expect(panel).toContainText(text);
+		await expect(await rowOfPanel(page, number, ctx.panelId ?? '')).toContainText(text);
 	},
 );
 
@@ -278,5 +279,130 @@ Then(
 	async ({ page, ctx }, first: string, a: string, b: string, second: string, c: string) => {
 		await expectSlots(page, Number(first), holdsBy(ctx, [Number(a), Number(b)]));
 		await expectSlots(page, Number(second), holdsBy(ctx, [Number(c)]));
+	},
+);
+
+// REQ-594
+
+Then(
+	"the {string} card shows pages {int}, {int} and {int}, each a grid of one cell holding its panel's thumbnail",
+	async ({ page, ctx }, card: string, first: number, second: number, third: number) => {
+		expect(card).toBe(m.pages());
+		const { panels } = comicFrom(ctx);
+		for (const [index, number] of [first, second, third].entries()) {
+			const panel = panels[index];
+			await expect(pageGroup(page, number)).toBeVisible();
+			expect(await owningCard(pageGroup(page, number))).toBe(card);
+			await expect(pageCells(page, number)).toHaveCount(1);
+			const thumbnail = pageCells(page, number).getByRole('link', { name: panel.editorialTitle });
+			await expect(thumbnail).toBeVisible();
+			expect(await thumbnail.getAttribute('href')).toMatch(new RegExp(`/${panel.id}$`));
+		}
+	},
+);
+
+Then('each thumbnail links to its panel page', async ({ page, ctx }) => {
+	const comic = comicFrom(ctx);
+	for (const [index, panel] of comic.panels.entries()) {
+		const link = pageCells(page, index + 1).getByRole('link');
+		await expect(link).toHaveAttribute('href', `/comic/${comic.id}/${panel.id}`);
+	}
+	await activate(page, cardPanelLink(page, comic.panels[0].id));
+	await expect(page).toHaveURL(new RegExp(`/comic/${comic.id}/${comic.panels[0].id}$`));
+	await page.goBack();
+});
+
+/** Page `number`'s grid has `panel`'s thumbnail in its first cell and `empty` in its second. */
+async function expectThumbnailAndEmpty(
+	page: Page,
+	ctx: Ctx,
+	number: number,
+	panel: number,
+	empty: string,
+) {
+	expect(empty).toBe(m.emptySlot());
+	await expectSlots(page, number, [originally(ctx, panel), null]);
+	return { first: await cellBox(page, number, 0), second: await cellBox(page, number, 1) };
+}
+
+// A wide screen: the grids are laid out as the reader's wide-screen pages are (REQ-594-2).
+Then(
+	"page {int}'s grid shows panel {int}'s thumbnail and {string} side by side",
+	async ({ page, ctx }, number: number, panel: number, empty: string) => {
+		const { first, second } = await expectThumbnailAndEmpty(page, ctx, number, panel, empty);
+		expect(second.x).toBeGreaterThanOrEqual(first.x + first.width - 1);
+		expect(Math.abs(second.y - first.y)).toBeLessThan(first.height / 2);
+	},
+);
+
+Then(
+	"page {int}'s grid shows panel {int}'s thumbnail above {string}",
+	async ({ page, ctx }, number: number, panel: number, empty: string) => {
+		const { first, second } = await expectThumbnailAndEmpty(page, ctx, number, panel, empty);
+		expect(second.y).toBeGreaterThanOrEqual(first.y + first.height - 1);
+		expect(Math.abs(second.x - first.x)).toBeLessThan(first.width / 2);
+	},
+);
+
+When(
+	"I choose {string} as page {int}'s layout without saving",
+	async ({ page, ctx }, layout: string, number: number) => {
+		await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
+		await expect(pageLayoutSelect(page, number)).toBeVisible();
+		await chooseOption(page, pageLayoutSelect(page, number), layoutLabel(layout));
+		await expect.poll(() => selectedLayout(page, number)).toBe(layoutLabel(layout));
+	},
+);
+
+Then("page {int}'s grid still shows one cell", async ({ page }, number: number) => {
+	await expect(pageCells(page, number)).toHaveCount(1);
+});
+
+Then(
+	'under page {int} are rows for panels {int} and {int}, in slot order, each with its number, title, {string} and {string}',
+	async (
+		{ page, ctx },
+		number: number,
+		first: number,
+		second: number,
+		move: string,
+		remove: string,
+	) => {
+		expect(move).toBe(m.movePanelTo({ number: 0 }).replace('0', 'n'));
+		expect(remove.toLowerCase()).toBe(m.deletePanel({ number: 0 }).replace('0', 'n').toLowerCase());
+		await expectHolds(page, number, holdsBy(ctx, [first, second]));
+		const comic = await storedComic(page, comicFrom(ctx).id);
+		const rows = panelRows(page, pageGroup(page, number));
+		for (const [index, was] of [first, second].entries()) {
+			const id = originally(ctx, was).id;
+			const current = comic.panels.findIndex((panel) => panel.id === id) + 1;
+			const row = rows.nth(index);
+			await expect(row).toContainText(String(current));
+			await expect(row).toContainText(comic.panels[current - 1].editorialTitle);
+			await expect(
+				row.getByRole('combobox', { name: m.movePanelTo({ number: current }), exact: true }),
+			).toBeVisible();
+			await expect(
+				row.getByRole('button', { name: m.deletePanel({ number: current }), exact: true }),
+			).toBeVisible();
+		}
+	},
+);
+
+Then(
+	/^there is no "([^"]+)" card, and neither "([^"]+)" nor "([^"]+)"$/,
+	async ({ page }, card: string, hint: string, narrowHint: string) => {
+		// The hints' texts are written out: their messages are removed with the strip.
+		expect([card, hint, narrowHint]).toEqual([
+			m.panels(),
+			'Select a panel to edit · scroll sideways for more',
+			'Swipe for more',
+		]);
+		await expect(
+			page.getByRole('heading', { name: m.pages(), level: 2, exact: true }),
+		).toBeVisible();
+		await expect(page.getByRole('heading', { name: card, exact: true })).toHaveCount(0);
+		await expect(page.getByText(hint, { exact: true })).toHaveCount(0);
+		await expect(page.getByText(narrowHint, { exact: true })).toHaveCount(0);
 	},
 );

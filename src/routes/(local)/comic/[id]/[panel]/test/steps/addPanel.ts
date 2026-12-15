@@ -11,6 +11,7 @@ import { comicFrom, Given, Then, When, type Ctx } from '../../../../../../../tes
 import { createComic, deletePanel, storedComic } from '../../../../../../../tests/e2e/createdComic';
 import { gotoHydrated } from '../../../../../../../tests/e2e/gotoHydrated';
 import { activate, typeInto } from '../../../../../../../tests/e2e/keyboard';
+import { panelRows } from '../../../../../../../tests/e2e/pages';
 import { gotoPanel } from '../utils/characterReferences';
 
 const panelList = (page: Page) =>
@@ -174,8 +175,8 @@ When(
 	},
 );
 
-Then('the new panel shows in the Panels card', async ({ page }) => {
-	await expect(panelList(page)).toHaveCount(1);
+Then('the new panel shows in the Pages card', async ({ page }) => {
+	await expect(panelRows(page)).toHaveCount(1);
 });
 
 Given(

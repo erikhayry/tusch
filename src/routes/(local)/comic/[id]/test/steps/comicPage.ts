@@ -20,6 +20,7 @@ import {
 	setImageFormat,
 } from '../../../../../../tests/e2e/imageFormat';
 import { activate } from '../../../../../../tests/e2e/keyboard';
+import { cardPanelLink, panelRows } from '../../../../../../tests/e2e/pages';
 import { PanelPage } from '../../[panel]/test/utils/panelPage';
 import { createViewableComic } from '../../view/test/utils/viewableComic';
 import { characterSection } from '../utils/comicPage';
@@ -31,11 +32,10 @@ import {
 	owningCard,
 	panelMeta,
 	panelsListedFor,
-	panelStrip,
 	precedes,
 } from '../utils/overview';
 
-/** The quoted names in a step's list: `"Cover", "Panels" and "Pages"`. */
+/** The quoted names in a step's list: `"Cover", "Comic settings" and "Pages"`. */
 const quoted = (list: string) => [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name);
 
 function panelAt(comic: Comic, number: number) {
@@ -87,17 +87,18 @@ Given(
 );
 
 Then(
-	"it shows the comic's title, its cover if it has one, and every panel with its image if it has one",
+	"it shows the comic's title, its cover if it has one, and every panel in the Pages card with its image if it has one",
 	async ({ page, ctx }) => {
 		const comic = comicFrom(ctx);
 		await expect(h1(page)).toHaveText(comic.title);
 		const cover = page.getByRole('img', { name: comic.cover?.alt });
 		await expect(cover).toHaveCount(comic.cover ? storedVariants(comic.cover).length : 0);
 
-		const cards = panelStrip(page).getByRole('listitem');
-		await expect(cards).toHaveCount(comic.panels.length);
-		for (const [index, panel] of comic.panels.entries()) {
-			const thumbnail = cards.nth(index).getByRole('img', { name: panel.editorialTitle });
+		await expect(panelRows(page)).toHaveCount(comic.panels.length);
+		for (const panel of comic.panels) {
+			const link = cardPanelLink(page, panel.id);
+			expect(await owningCard(link)).toBe(m.pages());
+			const thumbnail = link.getByRole('img', { name: panel.editorialTitle });
 			if (!panel.image) {
 				await expect(thumbnail).toHaveCount(0);
 				continue;
@@ -118,11 +119,12 @@ Then(
 	async ({ page, ctx }) => {
 		const comic = comicFrom(ctx);
 		for (const panel of comic.panels) {
-			const link = panelStrip(page).getByRole('link', { name: panel.editorialTitle });
+			const link = cardPanelLink(page, panel.id);
+			await expect(link).toHaveAccessibleName(panel.editorialTitle);
 			await expect(link).toHaveAttribute('href', `/comic/${comic.id}/${panel.id}`);
 		}
 		const [first] = comic.panels;
-		await activate(page, panelStrip(page).getByRole('link', { name: first.editorialTitle }));
+		await activate(page, cardPanelLink(page, first.id));
 		await expect(page).toHaveURL(new RegExp(`/comic/${comic.id}/${first.id}$`));
 		for (const text of [...first.captions, ...first.dialogue.map((line) => line.text)]) {
 			await expect(page.getByText(text, { exact: true })).toBeVisible();
@@ -130,12 +132,6 @@ Then(
 		await page.goBack();
 	},
 );
-
-Then("on a wide screen the strip's hint for wide screens is shown", async ({ page, ctx }) => {
-	await gotoHydrated(page, `/comic/${comicFrom(ctx).id}`);
-	await expect(page.getByText(m.panelStripHint(), { exact: true })).toBeVisible();
-	await expect(page.getByText(m.panelStripHintNarrow(), { exact: true })).toBeHidden();
-});
 
 // REQ-103-1
 
@@ -315,17 +311,17 @@ Given('I removed every line of panel {int}', async ({ page, ctx }, number: numbe
 });
 
 Then(
-	'each panel card shows its number and title, and these counts:',
+	"each panel's row in the Pages card shows its number and title, and these counts:",
 	async ({ page, ctx }, table: { hashes(): { panel: string; counts: string }[] }) => {
 		const comic = await storedComic(page, comicFrom(ctx).id);
-		const cards = panelStrip(page).getByRole('listitem');
+		const cards = panelRows(page);
 		await expect(cards).toHaveCount(comic.panels.length);
 		for (const { panel: number, counts } of table.hashes()) {
 			const index = Number(number) - 1;
 			const panel = panelAt(comic, index + 1);
 			const card = cards.nth(index);
 			expect(panelMeta(panel)).toBe(counts);
-			await expect(card.getByRole('link', { name: panel.editorialTitle })).toBeVisible();
+			await expect(card).toContainText(panel.editorialTitle);
 			await expect(card).toContainText(number);
 			if (counts) {
 				await expect(card.getByText(ANY_PANEL_META())).toHaveText(counts);

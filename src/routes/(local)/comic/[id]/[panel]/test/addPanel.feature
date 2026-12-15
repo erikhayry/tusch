@@ -45,7 +45,7 @@ Feature: Adding a panel
     Given I made a comic from the article "https://example.com/article"
     And I deleted all its panels
     When I press "Add panel" on the comic page and add it with the instruction "The cat steals the map"
-    Then the new panel shows in the Panels card
+    Then the new panel shows in the Pages card
     And the AI is told "The cat steals the map" for the new panel
 
   @REQ-532-3

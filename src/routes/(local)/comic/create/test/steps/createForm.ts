@@ -3,6 +3,7 @@ import { baseLocale, locales, localizeHref, type Locale } from '#lib/paraglide/r
 import { expect, type Page } from '@playwright/test';
 import { Given, Then, When, type Ctx } from '../../../../../../tests/e2e/bdd';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { panelRows } from '../../../../../../tests/e2e/pages';
 import { activate, typeInto } from '../../../../../../tests/e2e/keyboard';
 import { storedComics } from '../../../../../../tests/e2e/storage';
 import { createComic } from '../../../../../../tests/e2e/createdComic';
@@ -214,7 +215,7 @@ When(
 
 Then('its comic page lists {int} panels', async ({ page }, panels: number) => {
 	await expect(page).toHaveURL(COMIC_URL);
-	await expect(page.locator('ul[aria-labelledby="panels"] > li')).toHaveCount(panels);
+	await expect(panelRows(page)).toHaveCount(panels);
 });
 
 // REQ-506-1
@@ -234,7 +235,7 @@ Then(
 	'the comic is made, and its comic page lists the panels the AI chose, from 1 to 30',
 	async ({ page }) => {
 		await expect(page).toHaveURL(COMIC_URL);
-		const panels = page.locator('ul[aria-labelledby="panels"] > li');
+		const panels = panelRows(page);
 		await expect(panels.first()).toBeVisible();
 		const count = await panels.count();
 		expect(count).toBeGreaterThanOrEqual(1);

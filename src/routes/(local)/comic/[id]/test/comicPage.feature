@@ -4,9 +4,8 @@ Feature: The comic page
   Scenario Outline: The comic page shows the comic and its panels
     Given I made <comic> from the article "https://example.com/article"
     When I open its comic page
-    Then it shows the comic's title, its cover if it has one, and every panel with its image if it has one
+    Then it shows the comic's title, its cover if it has one, and every panel in the Pages card with its image if it has one
     And each panel links to its panel page, which shows its captions and dialogue
-    And on a wide screen the strip's hint for wide screens is shown
 
     Examples:
       | comic                                    |
@@ -41,8 +40,8 @@ Feature: The comic page
 
     Examples:
       | article                                              | cards                                                          |
-      | https://example.com/article                          | "Cover", "Comic settings", "Panels", "Pages" and "Characters" |
-      | https://example.com/article/mock-error:no-characters | "Cover", "Comic settings", "Panels" and "Pages"                |
+      | https://example.com/article                          | "Cover", "Comic settings", "Pages" and "Characters" |
+      | https://example.com/article/mock-error:no-characters | "Cover", "Comic settings" and "Pages"               |
 
   @REQ-236-3
   Scenario: A comic with an empty title shows "Untitled comic"
@@ -64,13 +63,13 @@ Feature: The comic page
       | 1      | https://example.com/article/mock-error:no-characters  | 1 panel                 |
 
   @REQ-297-2
-  Scenario: A panel card shows its number, title and caption and line counts
+  Scenario: A panel's row shows its number, title and caption and line counts
     Given I made a comic with 4 panels from the article "https://example.com/article"
     And I removed the first caption of panel 1
     And I removed every caption and line of panel 3
     And I removed every line of panel 4
     When I open its comic page
-    Then each panel card shows its number and title, and these counts:
+    Then each panel's row in the Pages card shows its number and title, and these counts:
       | panel | counts               |
       | 1     | 1 caption · 1 line   |
       | 2     | 2 captions · 2 lines |

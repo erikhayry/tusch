@@ -6,6 +6,7 @@ import { confirmDeletion } from '../confirm';
 import { contrastRatio } from '../contrast';
 import { storedComic } from '../createdComic';
 import { gotoHydrated } from '../gotoHydrated';
+import { panelRows } from '../pages';
 import { activate, chooseOption, focusableControls, tabTo, typeInto } from '../keyboard';
 import { SETTINGS_COPY } from '../settingsCopy';
 import { PATHS, PLAIN_VIEWS, VIEW_ACTIONS, VIEW_NAMES, type ViewName } from '../views';
@@ -285,7 +286,7 @@ When('I press Space on {string} and confirm', async ({ page, ctx }, button: stri
 
 Then('the comic has one panel fewer', async ({ page, ctx }) => {
 	const { id, panels } = comicFrom(ctx);
-	await expect(page.locator('ul[aria-labelledby="panels"] > li')).toHaveCount(panels.length - 1);
+	await expect(panelRows(page)).toHaveCount(panels.length - 1);
 	expect((await storedComic(page, id)).panels).toHaveLength(panels.length - 1);
 });
 
