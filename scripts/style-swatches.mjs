@@ -57,10 +57,10 @@ const DEFAULT_OUT = fileURLToPath(new URL('../static/styles', import.meta.url));
 const SWATCH_PANEL = {
 	id: '5b7e2c1a-8f4d-4e6a-9c3b-2a1d0e9f8b7c',
 	visualDescription:
-		'Head and shoulders of one character, facing the viewer, calm expression, plain background.',
+		'Waist-up view of one character at a small café table by a rain-streaked window, holding an open newspaper and looking up from it in surprise, a cup of coffee on the table, the wet street visible outside.',
 	captions: [],
 	dialogue: [],
-	place: 'a quiet street',
+	place: 'a corner café',
 	year: 1950,
 	season: 'autumn',
 	timeOfDay: 'morning',
