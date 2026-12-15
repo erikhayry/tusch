@@ -38,6 +38,12 @@ export async function fillQuickStrip(
 	return createPage;
 }
 
+/**
+ * The page opens only after every panel image is saved (`commitQuickStrip`), so this wait is the
+ * images' time too; a loaded runner took longer than the default 5 s (CI run 49505890673).
+ */
+const QUICK_STRIP_SAVED_TIMEOUT = 30_000;
+
 /** Make a quick strip and return it as stored, once every panel image has been saved. */
 export async function makeQuickStrip(
 	page: Page,
@@ -45,7 +51,7 @@ export async function makeQuickStrip(
 ) {
 	const createPage = await fillQuickStrip(page, source);
 	await createPage.submit();
-	await expect(page).toHaveURL(ARTICLE_COMIC_URL);
+	await expect(page).toHaveURL(ARTICLE_COMIC_URL, { timeout: QUICK_STRIP_SAVED_TIMEOUT });
 	const id = page.url().split('/').at(-1) ?? '';
 	await expect
 		.poll(async () => (await storedComic(page, id)).panels.every((panel) => panel.image))

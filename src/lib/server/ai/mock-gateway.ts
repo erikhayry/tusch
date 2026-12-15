@@ -18,6 +18,8 @@ import {
 	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
 	STRIP_PANEL_COUNT_RULE,
+	STYLE_IMAGE,
+	STYLE_WORDS_PREFIX,
 } from '#lib/utils/ai/utils/messages.ts';
 import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
 import { IMAGE_SIZE } from '#lib/utils/ai/utils/settings.ts';
@@ -30,6 +32,7 @@ import {
 	createLandscapeImageResponse,
 	createPanelImageResponse,
 	createPanelResponse,
+	createStyleDescriptionResponse,
 	IMAGE_WITHOUT_IMAGE_RESPONSE,
 	INVALID_TEXT_RESPONSE,
 	MODELS_RESPONSE,
@@ -251,6 +254,12 @@ function fixCropResponse(messages: string[]): OpenAiOutput {
 	return cropOutput({ head: shrink(boxes.head), full: shrink(boxes.full) });
 }
 
+/** The words a generate-style request was sent, so its description can hold them (REQ-602-1). */
+function styleWords(messages: string[]): string {
+	const line = messages.find((message) => message.startsWith(STYLE_WORDS_PREFIX));
+	return line?.slice(STYLE_WORDS_PREFIX.length) ?? '';
+}
+
 const mockAiGateway: AiGateway = {
 	text: async ({ schemaName, messages }) => {
 		// Build the format as the real gateway does: it throws for a schema OpenAI's strict mode rejects (REQ-349-1).
@@ -258,6 +267,9 @@ const mockAiGateway: AiGateway = {
 		failIfRequested(messages);
 		if (messages.join('\n').includes(INVALID_TEXT)) {
 			return INVALID_TEXT_RESPONSE;
+		}
+		if (schemaName === SchemaName.enum.styleDescription) {
+			return createStyleDescriptionResponse(styleWords(messages));
 		}
 		if (schemaName === SchemaName.enum.initComic) {
 			const text = messages.join('\n');
@@ -271,6 +283,12 @@ const mockAiGateway: AiGateway = {
 	image: async (request) => {
 		const { messages } = request;
 		failIfRequested(messages);
+		// An example picture has no text, so it needs no clear areas; it still needs the style (REQ-602-1).
+		if (messages[0] === STYLE_IMAGE.WHAT) {
+			return hasSoundStyle(messages)
+				? createLandscapeImageResponse([])
+				: IMAGE_WITHOUT_IMAGE_RESPONSE;
+		}
 		// The prompt isn't visible in the UI: no image without the rule proves the request has it (REQ-423).
 		const isCover = messages[0] === COVER_IMAGE.WHAT;
 		if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {

@@ -10,6 +10,7 @@
 	import { Textarea } from '#lib/components/ui/textarea/index.js';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.js';
 	import * as RadioGroup from '#lib/components/ui/radio-group/index.js';
+	import { onDestroy } from 'svelte';
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -23,6 +24,13 @@
 	import { workflowDeps } from '#lib/client/workflow-deps.ts';
 	import { withGroupOf } from '#lib/features/comics/client/comic-selectors.ts';
 	import { createWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
+	import { stylePictureUrl } from '#lib/features/comics/client/style-picture.ts';
+	import {
+		explainGenerateStyleError,
+		GENERATE_STYLE_ACTION,
+		STYLE_WORDS_VALUE_KEY,
+		type GenerateStyleResult,
+	} from '#lib/features/comics/contracts/generateStyle.ts';
 	import { expectWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 	import { commitGeneratedComic } from '#lib/features/comics/client/workflows/commit-generated-comic.ts';
 	import { commitQuickStrip } from '#lib/features/comics/client/workflows/commit-quick-strip.ts';
@@ -186,6 +194,19 @@
 	let style = $state<ComicStyle>(source?.style ?? ComicStyleEnum.enum.anime);
 	// svelte-ignore state_referenced_locally
 	let customStyle = $state(source?.customStyle ?? '');
+	// The example picture of a Custom style, as an object URL: made from the words, kept in this form only (REQ-602-1).
+	let stylePicture = $state<string | undefined>();
+	// Shown when the description was made but its picture wasn't (REQ-602-6).
+	let stylePictureFailed = $state(false);
+	// Once a description exists the button says "Generate again" (REQ-602-3).
+	let styleGenerated = $state(false);
+	let styleGenerating = $state(false);
+	// Each picture is an object URL: released when a new one replaces it, and when the form goes.
+	onDestroy(() => {
+		if (stylePicture) {
+			URL.revokeObjectURL(stylePicture);
+		}
+	});
 	// Continuing is the default for a new comic from an earlier one (REQ-499-4).
 	let storyKind = $state<StoryKind>(StoryKindEnum.enum.continue);
 	// Writing the comic yourself (REQ-494) is offered for a new comic too, and for one made from an
@@ -266,6 +287,45 @@
 		const comic = createWrittenComic(values, source);
 		void goto(resolve(localizedHref(`/comic/${comic.id}`)));
 	});
+
+	// The generated description replaces the words; a failed picture leaves the frame empty (REQ-602-1, REQ-602-6).
+	const generate = enhanceAction<GenerateStyleResult>(
+		m.generatingStyle(),
+		({ data }) => {
+			customStyle = data.description;
+			customStyleError = undefined;
+			styleGenerated = true;
+			stylePictureFailed = data.picture === undefined;
+			if (stylePicture) {
+				URL.revokeObjectURL(stylePicture);
+			}
+			stylePicture = data.picture === undefined ? undefined : stylePictureUrl(data.picture);
+		},
+		{
+			onFieldErrors: (messages) => {
+				customStyleError = messages[STYLE_WORDS_VALUE_KEY];
+			},
+		},
+	);
+
+	// Empty words post nothing: the browser answers at once, as the description check does (REQ-602-2).
+	const generateSubmit: SubmitFunction<GenerateStyleResult> = (input) => {
+		customStyleError = explainGenerateStyleError(input.formData);
+		if (customStyleError) {
+			input.cancel();
+			return;
+		}
+		styleGenerating = true;
+		const handleResult = generate(input);
+		if (typeof handleResult !== 'function') {
+			styleGenerating = false;
+			return;
+		}
+		return async (callback) => {
+			styleGenerating = false;
+			await handleResult(callback);
+		};
+	};
 
 	// The description is checked here, before the request, so an invalid one posts nothing (REQ-97-2).
 	const handleSubmit: SubmitFunction<CreateComicResult> = (input) => {
@@ -574,7 +634,18 @@
 								>
 									<!-- Decorative and outside the radio's name, so the name stays the style's name. -->
 									{#if id === ComicStyleEnum.enum.custom}
-										<span class="aspect-4/3 w-full border bg-muted" aria-hidden="true"></span>
+										{#if stylePicture}
+											<!-- Decorative: the card's name is what a screen reader announces, so the alt text is empty. -->
+											<img
+												class="aspect-4/3 h-auto w-full max-w-none object-cover"
+												src={stylePicture}
+												alt=""
+												width="640"
+												height="480"
+											/>
+										{:else}
+											<span class="aspect-4/3 w-full border bg-muted" aria-hidden="true"></span>
+										{/if}
 									{:else}
 										<!-- 640 × 480 is the size of every swatch file; the 4:3 ratio reserves the box before it loads. -->
 										<img
@@ -635,6 +706,27 @@
 							{#if customStyleError}
 								<Field.Error id="create-comic-custom-style-error">{customStyleError}</Field.Error>
 							{/if}
+							<!-- Its own form, by id: a button inside the comic's form would become its default button, so Enter in a field would generate. -->
+							<Button
+								type="submit"
+								form="generate-style-form"
+								variant="outline"
+								class="self-start"
+								disabled={styleGenerating}
+							>
+								{#if styleGenerating}
+									{m.generatingStyle()}
+								{:else if styleGenerated}
+									{m.generateStyleAgain()}
+								{:else}
+									{m.generateStyle()}
+								{/if}
+							</Button>
+							{#if stylePictureFailed}
+								<Field.Error id="create-comic-style-picture-error">
+									{m.stylePictureFailed()}
+								</Field.Error>
+							{/if}
 						</Field.Field>
 					{/if}
 				</Field.Group>
@@ -653,6 +745,16 @@
 					<Button href={resolve(localizedHref('/'))} variant="ghost">{m.cancel()}</Button>
 					<Button type="submit" bind:ref={submitButton}>{m.createComicSubmit()}</Button>
 				</div>
+			</form>
+			<!-- Its own form, not nested: the button above submits it by id. Its only field is the words, so the browser checks nothing. -->
+			<form
+				id="generate-style-form"
+				class="hidden"
+				method="post"
+				action={`?/${GENERATE_STYLE_ACTION}`}
+				use:enhance={generateSubmit}
+			>
+				<input type="hidden" name={STYLE_WORDS_VALUE_KEY} value={customStyle} />
 			</form>
 		</Card.Content>
 	</Card.Root>
