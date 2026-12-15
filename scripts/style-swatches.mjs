@@ -58,7 +58,7 @@ const DEFAULT_OUT = fileURLToPath(new URL('../static/styles', import.meta.url));
 const SWATCH_PANEL = {
 	id: '5b7e2c1a-8f4d-4e6a-9c3b-2a1d0e9f8b7c',
 	visualDescription:
-		'Waist-up view of one character at a small round marble café table on one cast-iron pedestal leg that stands on a plain tiled floor, by a rain-streaked window, holding an open newspaper and looking up from it in surprise, a cup of coffee on the table, the wet street visible outside.',
+		'Full-figure view of one character seated on a bentwood chair, legs crossed and boots visible under a small round marble café table on one cast-iron pedestal leg that stands on a plain tiled floor, by a rain-streaked window, holding an open newspaper and looking up from it in surprise, a cup of coffee on the table, the wet street visible outside.',
 	captions: [],
 	dialogue: [],
 	place: 'a corner café',
