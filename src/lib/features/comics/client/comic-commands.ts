@@ -714,7 +714,7 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 			comicId: string,
 			characterId: string,
 			imageId: string,
-			crops: Pick<CharacterImage, 'head' | 'full'>,
+			crops: Pick<CharacterImage, 'head' | 'full' | 'boxes'>,
 		): CommandResult {
 			return updateComic(comicId, (comic) =>
 				updateCharacterImage(comic, characterId, imageId, (image) =>
@@ -722,13 +722,14 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 						...image,
 						head: crops.head,
 						full: crops.full,
-						previous: { head: image.head, full: image.full },
+						boxes: crops.boxes,
+						previous: { head: image.head, full: image.full, boxes: image.boxes },
 					}),
 				),
 			);
 		},
 
-		/** Brings back the crops from before the latest fix; the fixed ones go with the commit. */
+		/** Brings back the crops and boxes from before the latest fix; the fixed ones go with the commit. */
 		undoCharacterCropFix(comicId: string, characterId: string, imageId: string): CommandResult {
 			return updateComic(comicId, (comic) =>
 				updateCharacterImage(comic, characterId, imageId, (image) => {
@@ -740,6 +741,7 @@ export function createComicCommands({ store, storage, ensureLoaded }: ComicComma
 						...image,
 						head: image.previous.head,
 						full: image.previous.full,
+						boxes: image.previous.boxes,
 						previous: undefined,
 					});
 				}),

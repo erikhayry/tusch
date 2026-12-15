@@ -4,6 +4,11 @@
  * not stored with the comic, so it lives only as long as the form.
  */
 export function stylePictureUrl(base64: string): string {
+	return URL.createObjectURL(base64ToBlob(base64, 'image/webp'));
+}
+
+/** The picture the server sent as base64, as a blob for OPFS (REQ-604-1). */
+export function base64ToBlob(base64: string, type: string): Blob {
 	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-	return URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+	return new Blob([bytes], { type });
 }

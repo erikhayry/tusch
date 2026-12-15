@@ -11,7 +11,7 @@ Feature: Notifications when AI work is done
     Examples:
       | action                          | where                   |
       | an image for panel 1            | the panel image dialog  |
-      | inserting a panel after panel 1 | the loader              |
+      | inserting a panel after panel 1 | the progress dialog     |
 
   @REQ-92-2
   Scenario Outline: A finished AI action in a hidden tab shows one notification
@@ -51,6 +51,6 @@ Feature: Notifications when AI work is done
     Examples:
       | browser                                | action                          | where                  | shows                                                        |
       | my browser has blocked notifications   | an image for panel 1            | the panel image dialog | "Notifications are blocked in your browser" and no switch    |
-      | my browser has blocked notifications   | inserting a panel after panel 1 | the loader             | "Notifications are blocked in your browser" and no switch    |
+      | my browser has blocked notifications   | inserting a panel after panel 1 | the progress dialog    | "Notifications are blocked in your browser" and no switch    |
       | my browser can't show notifications    | an image for panel 1            | the panel image dialog | neither a switch nor a note                                  |
-      | my browser can't show notifications    | inserting a panel after panel 1 | the loader             | neither a switch nor a note                                  |
+      | my browser can't show notifications    | inserting a panel after panel 1 | the progress dialog    | neither a switch nor a note                                  |

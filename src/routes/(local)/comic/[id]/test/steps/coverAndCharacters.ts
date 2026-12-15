@@ -19,6 +19,7 @@ import {
 	storedComic,
 	type CharacterImage,
 } from '../../../../../../tests/e2e/createdComic';
+import { closeFailedDialog, failedDialog } from '../../../../../../tests/e2e/generatingOverlay';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
 import {
 	formatNamed,
@@ -42,6 +43,7 @@ import {
 	fixCrop,
 	headControl,
 	openCropDialog,
+	readMarks,
 	storedCrops,
 	undoButton,
 	undoFix,
@@ -508,12 +510,15 @@ Then(
 	async ({ page, ctx }, error: string, undo: string) => {
 		const crop = cropOf(comicFrom(ctx));
 		expect(m.undoCharacterCropFix(crop.params)).toContain(undo);
+		// The failure shows in the progress dialog (REQ-449); close it to see the crops again.
+		const failed = failedDialog(page, m.generationFailedCropTitle());
+		await expect(failed).toBeVisible();
 		if (error.startsWith('"')) {
-			await expect(errorRegion(page)).toContainText(error.slice(1, -1));
+			await expect(failed).toContainText(error.slice(1, -1));
 		} else {
-			await expect(errorRegion(page)).toBeVisible();
-			await expect(errorRegion(page)).not.toContainText('{');
+			await expect(failed).not.toContainText('{');
 		}
+		await closeFailedDialog(page, m.generationFailedCropTitle());
 		expect(await currentCrop(page, crop)).toEqual(cropsBefore(ctx)[0]);
 		await expect(undoButton(page, crop)).toHaveCount(0);
 	},
@@ -572,4 +577,73 @@ Then('after a reload the images from panel 1 are still gone', async ({ page, ctx
 	await page.reload();
 	await expect(panelItems(page).first()).toBeVisible();
 	expect(imagesFromPanel(await storedComic(page, id), panels[0].id)).toEqual([]);
+});
+
+// REQ-228-1
+
+Given(
+	"I fixed the first character's crop for panel {int}",
+	async ({ page, ctx }, number: number) => {
+		const comic = comicFrom(ctx);
+		await gotoHydrated(page, `/comic/${comic.id}`);
+		ctx.cropsBefore = [await fixCrop(page, cropOf(comic, number))];
+	},
+);
+
+When('I reload the comic page and fix the crop again', async ({ page, ctx }) => {
+	const crop = cropOf(comicFrom(ctx));
+	await gotoHydrated(page, `/comic/${crop.comicId}`);
+	await fixCrop(page, crop);
+});
+
+Then('both stored crops are smaller than after the first fix', async ({ page, ctx }) => {
+	const [first] = cropsBefore(ctx);
+	const second = await currentCrop(page, cropOf(comicFrom(ctx)));
+	for (const part of ['head', 'full'] as const) {
+		expect(second[part].width * second[part].height).toBeLessThan(
+			first[part].width * first[part].height,
+		);
+	}
+});
+
+// REQ-228-2
+
+When(
+	"I fix the first character's crop for panel {int} and reload the comic page",
+	async ({ page, ctx }, number: number) => {
+		const comic = comicFrom(ctx);
+		const crop = cropOf(comic, number);
+		await gotoHydrated(page, `/comic/${comic.id}`);
+		ctx.cropsBefore = [await currentCrop(page, crop)];
+		ctx.marksBefore = await readMarks(page, crop);
+		await fixCrop(page, crop);
+		await gotoHydrated(page, `/comic/${comic.id}`);
+	},
+);
+
+/** The marks' sizes are the boxes' sizes in the panel image, the crops' sizes are those scaled. */
+Then(
+	'the marks on the panel image in its dialog are where the fixed crops were cut',
+	async ({ page, ctx }) => {
+		const crop = cropOf(comicFrom(ctx));
+		const [original] = cropsBefore(ctx);
+		const fixed = await currentCrop(page, crop);
+		const before = ctx.marksBefore ?? [];
+		const after = await readMarks(page, crop);
+		// [full, head]: the same ratio of fixed to original size as the stored crops have.
+		const ratios = [fixed.full.width / original.full.width, fixed.head.width / original.head.width];
+		after.forEach((mark, index) => {
+			expect(mark.width).toBeCloseTo(before[index].width * ratios[index], 2);
+			expect(mark.left).toBeGreaterThan(before[index].left);
+		});
+	},
+);
+
+When('I undo the crop fix', async ({ page, ctx }) => {
+	await undoFix(page, cropOf(comicFrom(ctx)));
+});
+
+Then('the marks are back where they were before the fix', async ({ page, ctx }) => {
+	const marks = await readMarks(page, cropOf(comicFrom(ctx)));
+	expect(marks).toEqual(ctx.marksBefore);
 });

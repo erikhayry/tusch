@@ -27,6 +27,8 @@ export type ComicStyle = z.infer<typeof ComicStyleEnum>;
 
 export const CUSTOM_STYLE_MIN_LENGTH = 10;
 export const CUSTOM_STYLE_MAX_LENGTH = 500;
+/** The short name the model gives a generated style, shown on its saved card (REQ-604-1). */
+export const STYLE_NAME_MAX_LENGTH = 40;
 
 /** The user's instructions for a comic, added to every generation for it (REQ-372-3). */
 export const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;
@@ -81,10 +83,15 @@ export const PanelImageAssetSchema = ImageAssetSchema.extend({
 });
 export type PanelImageAsset = z.infer<typeof PanelImageAssetSchema>;
 
-/** The head and full-body crops of one version of a character image. */
+/**
+ * The head and full-body crops of one version of a character image. `boxes` are the boxes a
+ * crop fix returned, in the panel image's pixels; a crop that was never fixed has none and
+ * uses the panel image's boxes. Old comics have none, so it stays optional (REQ-228-1).
+ */
 export const CharacterImageCropsSchema = z.object({
 	head: ImageAssetSchema,
 	full: ImageAssetSchema,
+	boxes: z.optional(CharachterPositionsSchema.omit({ id: true })),
 });
 
 export const CharacterImageSchema = CharacterImageCropsSchema.extend({

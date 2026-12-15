@@ -52,6 +52,18 @@ Feature: Installed app
     When I open the phone menu and the add-panel dialog
     Then all their content and buttons stay clear of both
 
+  @REQ-603-1
+  Scenario Outline: The bottom bar reaches the bottom of the screen
+    Given I installed Tusch on a phone with a home bar
+    When I open <page>, upright and on its side, and scroll so content passes under the bar at the bottom
+    Then the bar's background fills the screen down to its bottom edge, with no page content showing below it
+    And <buttons> stay clear of the home bar
+
+    Examples:
+      | page                                                                               | buttons                     |
+      | the second panel of a comic I made from the article "https://example.com/article" | "Prev" and "Next"           |
+      | the create page                                                                    | "Cancel" and "Create comic" |
+
   @REQ-479-9
   Scenario: Without a notch nothing moves
     Given I open my library in a browser with no notch or home bar

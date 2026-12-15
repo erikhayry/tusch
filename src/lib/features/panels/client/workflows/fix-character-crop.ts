@@ -37,7 +37,12 @@ export function fixCharacterCrop(
 			height: area.height,
 		});
 
-		const crops = { head: await storeCrop(head), full: await storeCrop(full) };
+		const crops = {
+			head: await storeCrop(head),
+			full: await storeCrop(full),
+			// The boxes the fix returned become the hint for the next fix.
+			boxes: { head, full },
+		};
 		return () => deps.commands.fixCharacterCrop(comicId, characterId, characterImageId, crops);
 	});
 }

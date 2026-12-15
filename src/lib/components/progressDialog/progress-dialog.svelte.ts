@@ -69,11 +69,14 @@ export function createProgressDialog(options: ProgressDialogOptions) {
 		cancel() {
 			abortRequest?.();
 		},
-		/** Sends the form that started the generation again, with what the user had entered. */
+		/**
+		 * Sends the form that started the generation again, with what the user had entered. The
+		 * starter may be a field (the add-panel popup's instruction), so it's the form it sits in.
+		 */
 		retry() {
-			if (starter instanceof HTMLButtonElement) {
-				starter.form?.requestSubmit(starter);
-			}
+			starter
+				?.closest('form')
+				?.requestSubmit(starter instanceof HTMLButtonElement ? starter : undefined);
 		},
 		/** Closes the error and gives focus back to the button that started the generation. */
 		dismiss() {

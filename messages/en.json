@@ -220,6 +220,8 @@
 	"customStyleTooShort": "Describe your style in at least 10 characters",
 	"customStyleTooLong": "Keep the description to 500 characters or fewer",
 	"generateStyle": "Generate style",
+	"saveStyle": "Save style",
+	"deleteStyle": "Delete style",
 	"generateStyleAgain": "Generate again",
 	"generatingStyle": "Generating style…",
 	"generateStyleNeedsWords": "Write a few words about the style first",
@@ -361,5 +363,18 @@
 	"ownBubbleColour": "Own colour for speech bubbles",
 	"colourCode": "Colour code",
 	"ownColourHint": "Stays the same in dark mode. The text turns black or white, whichever reads better.",
-	"invalidColourCode": "Enter a colour code like #FFB3C6."
+	"invalidColourCode": "Enter a colour code like #FFB3C6.",
+	"addingPanelTitle": "Adding panel…",
+	"addingPanelProgress": "Adding panel",
+	"addingPanelAnnouncement": "Adding panel. This can take up to a minute.",
+	"fixingCropTitle": "Fixing crop…",
+	"fixingCropProgress": "Fixing crop",
+	"fixingCropAnnouncement": "Fixing crop. This can take up to a minute.",
+	"checkingKeyTitle": "Checking API key…",
+	"checkingKeyProgress": "Checking API key",
+	"checkingKeyAnnouncement": "Checking API key. This can take up to a minute.",
+	"quickGenerationNote": "Usually takes less than a minute. Stay on this page.",
+	"generationFailedPanelTitle": "Couldn't add the panel",
+	"generationFailedCropTitle": "Couldn't fix the crop",
+	"generationFailedKeyTitle": "Couldn't check the API key"
 }
