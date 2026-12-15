@@ -1,3 +1,4 @@
+import { m } from '#lib/paraglide/messages.js';
 import { KEY_COOKIE_NAME } from '#lib/utils/cookies.ts';
 import { expect, type Page } from '@playwright/test';
 import { comicFrom, Given, Then, When } from '../../../../../../tests/e2e/bdd';
@@ -5,12 +6,11 @@ import { activate, tabTo } from '../../../../../../tests/e2e/keyboard';
 import { CreatePage } from '../utils/createPage';
 import { expectSettingsShowStyle } from './customStyle';
 
-// The feature's copy, until the developer adds its messages: then these become `m.*()` calls.
-const GENERATE = 'Generate style';
-const GENERATE_AGAIN = 'Generate again';
-const GENERATING = 'Generating style…';
-const NEEDS_WORDS = 'Write a few words about the style first';
-const NO_PICTURE = "The example picture couldn't be made";
+const GENERATE = m.generateStyle();
+const GENERATE_AGAIN = m.generateStyleAgain();
+const GENERATING = m.generatingStyle();
+const NEEDS_WORDS = m.generateStyleNeedsWords();
+const NO_PICTURE = m.stylePictureFailed();
 const ORIGIN = 'http://localhost:4173';
 const GENERATE_REQUEST = /\?\/generate-style/;
 const WORDS = 'moody 90s neon cyberpunk';
@@ -79,6 +79,8 @@ Then(
 	async ({ page, ctx }) => {
 		const { customStyleInput } = new CreatePage(page);
 		const words = ctx.generatedStyle?.words ?? '';
+		// The description arrives when the released request answers, so wait until it replaces the words.
+		await expect(customStyleInput).not.toHaveValue(words);
 		await expect(customStyleInput).toHaveValue(new RegExp(words));
 		const description = await customStyleInput.inputValue();
 		expect(description.length).toBeGreaterThan(words.length);

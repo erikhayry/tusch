@@ -1,4 +1,5 @@
 import {
+	CustomStyleSchema,
 	CreateComicResultSchema,
 	STRIP_PANEL_MAX,
 	type CreateComicResult,
@@ -22,6 +23,11 @@ import {
 	type CreatePanelImageValues,
 } from '#lib/features/panels/contracts/createPanelImage.ts';
 import {
+	GenerateStyleResultSchema,
+	type GenerateStyleResult,
+	type GenerateStyleValues,
+} from '#lib/features/comics/contracts/generateStyle.ts';
+import {
 	FixCharacterCropResultSchema,
 	type FixCharacterCropResult,
 	type FixCharacterCropValues,
@@ -42,6 +48,7 @@ import {
 	getComicFromOpenAiResponse,
 	getImageFromOpenAiResponse,
 	getPanelFromOpenAiResponse,
+	getStyleDescriptionFromOpenAiResponse,
 	hasImage,
 } from '#lib/utils/ai/ai.ts';
 import {
@@ -56,6 +63,8 @@ import {
 	buildInitialMessages,
 	buildPanelImageMessages,
 	buildPanelMessages,
+	buildStyleDescriptionMessages,
+	buildStyleImageMessages,
 } from '#lib/utils/ai/utils/messages.ts';
 import { IMAGE_SIZE } from '#lib/utils/ai/utils/settings.ts';
 
@@ -436,6 +445,38 @@ export function createGenerationService(gateway: AiGateway, createId: () => stri
 					...boxes,
 				}),
 			);
+		},
+
+		/**
+		 * The description the model writes from the user's words, then one example picture of it.
+		 * A picture that can't be made leaves the description standing (REQ-602-6).
+		 */
+		async generateStyle({ customStyle }: GenerateStyleValues): Promise<GenerateStyleResult> {
+			const output = await gateway.text({
+				messages: buildStyleDescriptionMessages(customStyle),
+				schemaName: SchemaName.enum.styleDescription,
+			});
+			// Checked like the description the user types: a model answer outside 10 to 500 characters is no style (REQ-97-2).
+			const description = interpret(() =>
+				CustomStyleSchema.parse(getStyleDescriptionFromOpenAiResponse(output)),
+			);
+
+			let picture: string | undefined;
+			try {
+				const image = await generateImage(gateway, {
+					messages: buildStyleImageMessages(description),
+					schemaName: SchemaName.enum.createImage,
+					size: IMAGE_SIZE.LANDSCAPE,
+					imageUrls: [],
+				});
+				picture = interpret(() => getImageFromOpenAiResponse(image)).src;
+			} catch (cause) {
+				if (!(cause instanceof InvalidAiResponseError)) {
+					throw cause;
+				}
+			}
+
+			return interpret(() => GenerateStyleResultSchema.parse({ description, picture }));
 		},
 
 		validateApiKey(): Promise<PingResult> {
