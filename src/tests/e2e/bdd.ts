@@ -150,6 +150,8 @@ export type Ctx = {
 	generateRequests?: string[];
 	pictureBefore?: string | null;
 	generatedStyle?: { words: string; description: string };
+	/** The label text of the card "Save style" added (steps/savedStyles.ts). */
+	savedStyleCard?: string;
 	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
 	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
 	/** The image requests (cover, panel image) a step made: the action and its raw body. */
