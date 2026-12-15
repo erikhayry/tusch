@@ -185,7 +185,7 @@
 			</div>
 
 			<!-- One row that scrolls inside its own box. The padding keeps the focus ring from being
-		     clipped; scroll-padding scrolls a card that is only partly visible at an edge. -->
+			     clipped; scroll-padding scrolls a card that is only partly visible at an edge. -->
 			<ol
 				class="m-0 flex min-w-0 flex-auto scroll-px-8 list-none items-stretch gap-2 overflow-x-auto p-2"
 				aria-labelledby="panels-heading"
@@ -199,7 +199,7 @@
 							{@render insertPanelForm(0, m.addPanelBefore({ number: 1 }), PLUS_BEFORE)}
 						{/if}
 						<!-- A ring, not a thicker border, marks the current card, so every thumbnail keeps
-					     its size. -->
+						     its size. -->
 						<a
 							class="flex w-32 flex-none flex-col gap-1 rounded-md border p-1 text-sm text-foreground no-underline aria-[current=page]:border-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-foreground"
 							href={panelHref(panel.id)}
