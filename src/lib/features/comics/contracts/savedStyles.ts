@@ -31,7 +31,6 @@ export function getSaveStyleValues(formData: FormData) {
 }
 
 export const DeleteStyleValuesSchema = z.object({ id: z.string().min(1) });
-export type DeleteStyleValues = z.output<typeof DeleteStyleValuesSchema>;
 
 export function getDeleteStyleValues(formData: FormData) {
 	return DeleteStyleValuesSchema.safeParse({
