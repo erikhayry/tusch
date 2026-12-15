@@ -142,6 +142,11 @@ export type Ctx = {
 	}[];
 	/** What a "Custom" style scenario typed, and the create-comic request body it sent (steps/customStyle.ts). */
 	customStyle?: { typed: string; shownAfterAnime: boolean; body: string };
+	/** What a generate-style scenario typed and the description it left in the form (steps/generateStyle.ts). */
+	releaseGenerating?: () => void;
+	generateRequests?: string[];
+	pictureBefore?: string | null;
+	generatedStyle?: { words: string; description: string };
 	/** One row per description "I try to make a comic …" sent: its length and what the form said. */
 	descriptionTries?: { length: number; message: string; posted: boolean; onCreatePage: boolean }[];
 	/** The image requests (cover, panel image) a step made: the action and its raw body. */

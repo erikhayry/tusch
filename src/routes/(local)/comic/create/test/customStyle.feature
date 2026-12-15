@@ -25,3 +25,43 @@ Feature: Describing my own comic style
     Given I made a comic from the article "https://example.com/article" in the "Custom" style, described "Soft watercolour washes with loose pencil lines"
     Then its card in my library shows the style "Custom"
     And its "Comic settings" show the style "Custom" with my description under it, which I can't edit there
+
+  @REQ-602-1
+  Scenario: Generate a style from a few words
+    Given I choose the "Custom" comic style on the "Create New Comic" page
+    When I type "moody 90s neon cyberpunk" in "Describe your style" and press "Generate style"
+    Then while it works I see "Generating style…" and can't press the button again
+    And "Describe your style" then holds a longer description made from my words, which I can still edit
+    And the "Custom" card shows an example picture at 4:3 in place of its empty frame, which a screen reader skips
+    And the button now reads "Generate again"
+
+  @REQ-602-2
+  Scenario: Generating needs a few words first
+    Given I choose the "Custom" comic style on the "Create New Comic" page
+    When I press "Generate style" with "Describe your style" empty or only spaces
+    Then the text area shows "Write a few words about the style first", nothing is sent, and the frame stays empty
+
+  @REQ-602-3
+  Scenario: Generate again replaces the description and the picture
+    Given I generated a style from "moody 90s neon cyberpunk"
+    When I change the description to "pastel underwater fairy tale" and press "Generate again"
+    Then the description is replaced by a new one made from "pastel underwater fairy tale", and the picture by a new one
+
+  @REQ-602-4
+  Scenario: A comic made after generating uses the description as I left it
+    Given I generated a style from "moody 90s neon cyberpunk" and edited the description
+    When I make a comic from the article "https://example.com/article"
+    Then its "Comic settings" show the style "Custom" with my edited description under it
+
+  @REQ-602-5
+  Scenario: A failed generation keeps what I wrote
+    Given I chose the "Custom" comic style and typed "moody 90s neon cyberpunk"
+    When I press "Generate style" and the AI fails
+    Then I see an error, never raw JSON or "Internal Error", "Describe your style" still reads "moody 90s neon cyberpunk" and the frame stays empty
+    And I can still make the comic with my own words
+
+  @REQ-602-6
+  Scenario: The description is kept when the picture can't be made
+    Given I choose the "Custom" comic style on the "Create New Comic" page
+    When I press "Generate style" and the description is made but the picture isn't
+    Then "Describe your style" holds the new description, the frame stays empty, and I see "The example picture couldn't be made"
