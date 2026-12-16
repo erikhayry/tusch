@@ -75,13 +75,6 @@ Feature: Comic library
     Then my library is empty
     And my library is still empty after I reload it
 
-  @REQ-326-1
-  Scenario: A first visit starts with an empty library
-    Given I have never used the app
-    When I open my library
-    Then my library is empty
-    And no comics are saved in this browser
-
   @REQ-326-2
   Scenario: Unchanged example comics from an earlier visit are removed
     Given I made a comic from the article "https://example.com/article"

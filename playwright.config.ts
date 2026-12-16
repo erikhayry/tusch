@@ -11,9 +11,9 @@ const SCENARIOS_DIR = defineBddConfig({
 });
 
 // CI calls these projects by name. Until the web-vitals audit and Bombadil come back
-// (#662) and Sentry (#661), `audit` and `explore` run the smoke scenario, since a
+// (#662) and Sentry (#661), `audit` and `explore` run the empty-library scenario, since a
 // project with no tests fails, and `sentry` and `default` have none.
-const SMOKE = /@REQ-621-1(?!\d)/;
+const SMOKE = /@REQ-326-1(?!\d)/;
 
 export default defineConfig({
 	fullyParallel: true,

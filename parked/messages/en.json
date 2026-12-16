@@ -147,13 +147,11 @@
 	"languageNavigation": "Language",
 	"languageEnglish": "English",
 	"languageSwedish": "Swedish",
-	"yourComics": "Your comics",
 	"read": "Read",
 	"readComic": "Read {title}",
 	"edit": "Edit",
 	"editComic": "Edit {title}",
 	"noCoverYet": "No cover yet",
-	"emptyLibrary": "No comics yet.",
 	"panelCountOne": "1 panel",
 	"panelCount": "{count} panels",
 	"comicGroupCount": "{count} comics",
@@ -390,5 +388,6 @@
 	"moveToSide": "Page {page}, on the side",
 	"notOnAPage": "Not on a page",
 	"addPage": "Add page",
-	"deletePage": "Delete page {page}"
+	"deletePage": "Delete page {page}",
+	"tusch": "Tusch"
 }
