@@ -1,72 +1,84 @@
-# Forms
+# User actions
 
-## The pattern
+Every user action follows one path: a **Message**, the pure **`update`**, a
+**Command** for any side effect, a **workflow** when assets are staged, and one
+**domain command** that writes the comic. There is no form library, no form
+action and no global store outside the comic repository service.
 
-Every user action is a native SvelteKit form:
+## The path
 
-```svelte
-<form method="POST" action={`?/${ADD_CAPTION_ACTION}`} use:enhance={handleSubmit}>
-```
-
-No form library and no state-management library.
-The fields are shadcn-svelte components (`styling.md`): `Field` (`Field.Field`,
-`Field.Label`, `Field.Description`, `Field.Set`, `Field.Legend`), `Input`, `Textarea`,
-`NativeSelect`, `Checkbox`, `RadioGroup` and `Button`. A select that posts is a
-`NativeSelect`, so its value is in `FormData` as before. Give each control an `id` (from
-`$props.id()` when the form can render more than once) and point its `Field.Label` at it.
+1. **Message.** A view event (submit, click, key) sends a Message from the
+   component's `TaggedEnum`. Messages carry raw input; they decide nothing.
+2. **`update`.** It decodes the input with the contract's Schema. Invalid input
+   becomes a field error in the Model, and no Command runs. Valid input sets the
+   Model's loading state and returns a Command.
+3. **Command.** The side effect runs here, never in `update` or `view`:
+   - Server work calls the typed API client (`architecture.md`, "Data flow").
+   - Local work runs a client command or a workflow.
+   - Its overlap mode is chosen on purpose. AI requests ignore a repeat while one
+     runs, so a duplicate submit never runs twice (REQ-032).
+   - Cancel interrupts the Command's fiber. An AI request belongs to the comic:
+     moving between panels, pages and the cast keeps it running, and leaving the
+     comic interrupts it (REQ-301-4).
+4. **Result Message.** The Command ends with a success or a typed failure
+   Message. `update` clears the loading state and shows the result or the error.
+5. **Workflow.** After a successful server result, a workflow stages assets in
+   OPFS, then runs one domain command. If that write fails, it deletes what it
+   staged (REQ-025). Workflows live in `features/<feature>/client/workflows/`.
+6. **Domain command.** One copy-on-write update of the comic and exactly one
+   persistence write of the versioned snapshot (`comic-commands.ts`, from #625).
 
 ## Contract first
 
-Each operation has a contract in `features/<feature>/contracts/<operation>.ts`
+Each operation has a contract in `src/lib/features/<feature>/contracts/<operation>.ts`
 that owns:
 
-- the action name (`ADD_CAPTION_ACTION`; client-only operations reuse
-  `CLIENT_ACTION_NAME` = `client`)
-- `decode<Op>Values(formData)` with an explicit reader per field
-  (`readString`, `readInteger`, `readCheckbox`, `readJsonField` from
-  `src/lib/forms/form-data.ts`); never JSON-parse every field
-- the values schema, the result schema (if server-backed), and a
-  `get<Op>Values(formData)` that returns `safeParse`
+- its name, as part of a fixed set (`code-style.md`, "Fixed value sets")
+- the input Schema, with the field rules and translated field messages
+- for server work, the result and error Schemas and the prompt DTO, which the
+  `HttpApi` definition is built from (`src/lib/api/tusch-api.ts`, from #629)
 
-Hidden inputs are written with `encodeFormValue(value)`.
+Both sides import the contract, and the contract imports neither side.
 
-## Three enhancers
+## Controls
 
-| Kind          | Use                                                               | Example                                                                |
-| ------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Server-backed | `enhanceAction<Result>(({ data, update }) => …)`                  | `CreatePanelImageForm.svelte`, `LoginForm.svelte`, `ConfigForm.svelte` |
-| Client-only   | `enhanceClientCommand(getValues, command, ({ update }) => …)`     | `AddCaptionForm.svelte`, `DeleteItemForm.svelte`                       |
-| Local-only    | `enhanceLocalCommand(getValues, command, { onStart, onSuccess })` | `GlobalInstructionsForm.svelte`, `ImportComicForm.svelte`              |
+- Fields are Kit components: `Form`, `Fieldset`, `Field`, `Input`, `NumberField`,
+  `RadioGroup`, `Select`, `Switch` and `Combobox` (`docs/v2/ux-proposal.md`, "Kit
+  modules by screen"). Each control has a visible label, or an `aria-label` where
+  there is no room.
+- A field error sits next to its field and is linked with `aria-describedby`. A
+  control that needs explaining gets a short helper line, linked the same way.
+- Text that only the browser keeps (settings, saved styles) still goes through a
+  Message, `update` and a Command, with no request. Its feedback is in an
+  always-rendered status element.
 
-Use `enhanceLocalCommand` only for browser-only state with no server step and no
-route action (REQ-033). It validates, runs the command and cancels the request.
-A sync command runs before the submit returns, so a reload right after Save can't
-lose the change. The command may be async (`ImportComicForm`, which writes files to
-OPFS); a second submit while it runs is ignored. The form has no `?/<action>`; show
-feedback in an always-rendered `role="status"` element.
+## Loading and errors
 
-The enhancers own loading (a request counter), error display, duplicate-submit
-protection and failure handling. Components never touch `globalLoading` or
-`globalError`; only `Loader.svelte` (library `Progress` and `Spinner`) and `Error.svelte`
-(library `Alert`, details in a `Collapsible`) read them. A field's server error is the
-library's `Field.Error`, linked from the control with `describedBy` (`forms/described-by.ts`).
+- Loading and global errors each have one owner component; other components only
+  send Messages.
+- Long AI work shows the AI activity card in place of the thing being made (from
+  #634): what is being made, the elapsed time, "Cancel generation" and the note
+  about staying. A failure keeps every input and offers "Try again" and "Close".
+  `docs/v2/ux-proposal.md`, "AI operations, undo and errors", has its states.
+- Errors persist as an Alert until the next submission, never as a toast. Toasts
+  are only for non-errors, such as the "Restore previous" offer.
+- Removals ask first with an AlertDialog whose confirm button repeats the action
+  ("Delete comic"), never "OK".
+- After an AI request, focus goes to the result: the new image, the new panel, or
+  the error card's first action. Focus is never left on a removed element.
 
-The client step runs **only after** a successful action result. Server-backed
-forms call a workflow (`commitGeneratedCover`, `commitGeneratedPanelImage`) or
-`update()`; client-only forms call a command and then `update()`, which also
-resets the form.
+## Adding a feature
 
-## Adding a feature (the WP7 path)
+A new operation needs:
 
-`add caption` is the reference (PR #18). It needed:
-
-1. a contract (`panels/contracts/addCaption.ts`)
-2. a domain command (`comicCommands.addCaption`)
-3. a client command (`panels/client/add-caption.ts`)
-4. a form component and its placement (`AddCaptionForm.svelte`, `Panel.svelte`)
+1. a contract (input Schema; result, error and prompt Schemas for server work)
+2. a domain command, and a workflow if it stages assets
+3. for server work, an endpoint in the `HttpApi` definition and a handler in
+   `src/lib/server/api/` that calls the generation service
+4. the Message, `update` branch and Command in the component that offers it
 5. messages in both locale files
-6. an E2E test
+6. a scenario, and Effect tests for the `update`, Command and workflow
+   (`testing.md`)
 
-No action registry, generic parser, edit/delete switch or OPFS code changed.
-If a feature needs server work, add a handler in `src/lib/server/actions/` and
-add it to **only** the route maps that render the form.
+No other feature's code changes. The server exposes the new endpoint only
+because the UI calls it (REQ-033).

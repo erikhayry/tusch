@@ -1,8 +1,11 @@
 # Claude instructions
 
-Tusch is a local-first SvelteKit (Svelte 5) app that turns a source article into
-a comic using OpenAI. Comic metadata lives in `localStorage`, images in OPFS;
-the server only proxies AI generation.
+Tusch is a local-first app that turns a source article into a comic using
+OpenAI. v2 is being rebuilt on Effect and Effect UI: a static client plus one
+Effect `HttpApi` on a Vercel Function, specified in `docs/v2/` and worked through
+the `v2` issues (`docs/rules/pipeline.md`, "v2 rewrite"). Comic metadata lives in
+`localStorage`, images in OPFS; the server only proxies AI generation. Never
+write an Effect API from memory (`docs/rules/code-style.md`, "Effect APIs").
 
 Build for real usage: features and tests must work for comics users create, not
 only the bundled examples (`docs/rules/testing.md`, "Build for real usage").
@@ -43,6 +46,7 @@ when the reviewer applies each one. peppeli brings `pipeline-expert`.
 | Install         | `pnpm install`                      |
 | Dev server      | `pnpm run dev`                      |
 | Typecheck       | `pnpm run check`                    |
+| Effect tests    | `pnpm run test:unit`                |
 | Lint / format   | `pnpm run lint` / `pnpm run format` |
 | Lint CSS only   | `pnpm run lint:css`                 |
 | E2E (mocked AI) | `pnpm run test:e2e`                 |
@@ -51,4 +55,6 @@ when the reviewer applies each one. peppeli brings `pipeline-expert`.
 ## Plans
 
 - `docs/agent-workflow-plan.md`: how the agent pipeline was built (work packages AW0–AW13); it now lives in peppeli.
-- `docs/data-flow-refactor-plan.md`: the completed refactor; background for the module boundaries.
+- `docs/v2/`: the v2 spec (UX proposal, engineering requirements, wireframes) and
+  `requirements.md`, which says what becomes of each v1 scenario.
+- `docs/data-flow-refactor-plan.md`: v1's completed refactor.
