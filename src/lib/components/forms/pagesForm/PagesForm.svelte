@@ -19,7 +19,7 @@
 	} from '#lib/features/comics/contracts/setPages.ts';
 	import { enhanceLocalCommand } from '#lib/forms/enhance-local-command.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { PageLayoutEnum } from '#lib/types/index.ts';
+	import { LAYOUTS_PER_FORMAT, PageLayoutEnum } from '#lib/types/index.ts';
 	import { DB_ITEM_TYPE } from '#lib/utils/db/dbTypes.ts';
 	import AddPageForm from '../addPageForm/AddPageForm.svelte';
 	import DeleteItemForm from '../deleteItemForm/DeleteItemForm.svelte';
@@ -29,7 +29,7 @@
 	import { pageRows } from './pageRows.ts';
 	import type { PagesFormProps } from './pagesFormTypes';
 
-	let { comicId, pages }: PagesFormProps = $props();
+	let { comicId, pages, imageFormat }: PagesFormProps = $props();
 	const uid = $props.id();
 	const saveId = `${uid}-save`;
 
@@ -44,6 +44,15 @@
 		page.side.length === 0 && page.slots.every((slot) => slot === null);
 
 	const panelHref = (id: string) => resolve(localizedHref(`/comic/${comicId}/${id}`));
+
+	/** A page keeps its layout after the format changes, so it stays offered (REQ-595-2). */
+	const fits = (page: PagesFormProps['pages'][number]) =>
+		LAYOUTS_PER_FORMAT[imageFormat].includes(page.layout);
+	const offeredLayouts = (page: PagesFormProps['pages'][number]) =>
+		PageLayoutEnum.options.filter(
+			(layout) => layout === page.layout || LAYOUTS_PER_FORMAT[imageFormat].includes(layout),
+		);
+	const noteId = (page: PagesFormProps['pages'][number]) => `${uid}-page-${page.number}-note`;
 </script>
 
 <div class="flex flex-col gap-3">
@@ -58,12 +67,15 @@
 				name={PAGE_LAYOUT_VALUE_KEY}
 				form={saveId}
 				value={page.layout}
-				aria-describedby="{uid}-hint"
+				aria-describedby={fits(page) ? `${uid}-hint` : `${uid}-hint ${noteId(page)}`}
 			>
-				{#each PageLayoutEnum.options as layout (layout)}
+				{#each offeredLayouts(page) as layout (layout)}
 					<NativeSelect.Option value={layout}>{PAGE_LAYOUT_LABELS[layout]()}</NativeSelect.Option>
 				{/each}
 			</NativeSelect.Root>
+			{#if !fits(page)}
+				<Field.Description id={noteId(page)}>{m.pageLayoutDoesNotFit()}</Field.Description>
+			{/if}
 			<!-- The page's grid, small: a thumbnail links to its panel, an empty cell says so. -->
 			<ol class={['m-0 w-full max-w-48 list-none p-0', PREVIEW_PAGE_CLASSES[page.layout]]}>
 				{#each page.slots as slot, index (index)}

@@ -260,6 +260,16 @@ export const PANELS_PER_LAYOUT: Record<PageLayout, number> = {
 };
 
 /**
+ * The layouts each image format's images fit (REQ-595-1): a wide cell crops a tall image badly,
+ * so a portrait-only comic offers no wide-cell layout. Each list keeps the order of PageLayoutEnum.
+ */
+export const LAYOUTS_PER_FORMAT: Record<ImageFormat, readonly PageLayout[]> = {
+	both: ['one', 'two-stacked', 'two-side-by-side', 'big-and-two-small', 'four-grid'],
+	portrait: ['one', 'two-side-by-side', 'four-grid'],
+	landscape: ['one', 'two-stacked'],
+};
+
+/**
  * A page the user set up (REQ-593). Its slots hold the panel in each cell, by id, or null for an
  * empty cell; its side holds panels that are kept but not read. The comic's panels are in page
  * order (each page's slots, then its side), so a panel's number follows its page.

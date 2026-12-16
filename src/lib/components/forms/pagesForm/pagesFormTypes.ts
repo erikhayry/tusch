@@ -1,4 +1,4 @@
-import { PageLayoutEnum, PanelSchema } from '#lib/types/index.ts';
+import { ImageFormatEnum, PageLayoutEnum, PanelSchema } from '#lib/types/index.ts';
 import { z } from 'zod';
 
 /** A panel placed on a page: the panel and its number in the comic, from 0 (its index). */
@@ -9,6 +9,8 @@ const PlacedPanelSchema = z.object({
 
 export const PagesFormPropsSchema = z.object({
 	comicId: z.string(),
+	/** The comic's image format: the layouts it offers each page (REQ-595-1). */
+	imageFormat: ImageFormatEnum,
 	pages: z.array(
 		z.object({
 			number: z.number().int(),
