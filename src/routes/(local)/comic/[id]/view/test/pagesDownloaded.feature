@@ -16,7 +16,7 @@ Feature: Pages in the downloaded comic
 
   @REQ-525-3
   Scenario: Printing the downloaded file follows the page layouts
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
     And I put panels 1, 2 and 3 on page 1 as "1 big and 2 small"
     When I open it in the printed downloaded file
     Then the second printed page holds panels 1, 2 and 3, with panel 1 the big one
