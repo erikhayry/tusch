@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/inter':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/bangers':
+        specifier: 5.3.1
+        version: 5.3.1
       effect:
         specifier: 4.2.1
         version: 4.2.1
@@ -491,6 +497,12 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/inter@5.3.1':
+    resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
+
+  '@fontsource/bangers@5.3.1':
+    resolution: {integrity: sha512-L1n8Io4bVm2JwEMvjq3wjlkR40faOhC1/LH7A/3aIKVG8+6j/ynoCKjIoWN8riIP2cHdi4oMZ0Z8nvMD/AWIkg==}
 
   '@formatjs/ecma402-abstract@2.3.6':
     resolution: {integrity: sha512-HJnTFeRM2kVFVr5gr5kH1XP6K0JcJtE7Lzvtr3FS/so5f1kpsqqqxy5JF+FRaO6H2qmcMfAUIox7AJteieRtVw==}
@@ -3639,6 +3651,10 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/inter@5.3.1': {}
+
+  '@fontsource/bangers@5.3.1': {}
 
   '@formatjs/ecma402-abstract@2.3.6':
     dependencies:

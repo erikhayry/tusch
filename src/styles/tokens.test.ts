@@ -1,0 +1,115 @@
+import { assert, describe, it } from '@effect/vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import postcss from 'postcss';
+
+type Oklch = { l: number; c: number; h: number };
+type Scheme = 'light' | 'dark';
+
+const OKLCH = /oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)/g;
+
+/** Each colour token's light and dark value, read from the `:root` block of tokens.css. */
+function readColours(): Map<string, Record<Scheme, Oklch>> {
+	const css = readFileSync(path.join(import.meta.dirname, 'tokens.css'), 'utf8');
+	const colours = new Map<string, Record<Scheme, Oklch>>();
+	postcss.parse(css).walkDecls(/^--/, (decl) => {
+		const values = [...decl.value.matchAll(OKLCH)].map(([, l, c, h]) => ({
+			l: Number(l),
+			c: Number(c),
+			h: Number(h),
+		}));
+		const [light, dark = light] = values;
+		if (light && dark) {
+			colours.set(decl.prop.slice(2), { light, dark });
+		}
+	});
+	return colours;
+}
+
+/** OKLCH to linear sRGB (Björn Ottosson's OKLab matrices), clipped to the sRGB gamut. */
+function toLinearSrgb({ l, c, h }: Oklch): [number, number, number] {
+	const a = c * Math.cos((h * Math.PI) / 180);
+	const b = c * Math.sin((h * Math.PI) / 180);
+	const l_ = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+	const m_ = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+	const s_ = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+	const clip = (value: number) => Math.min(1, Math.max(0, value));
+	return [
+		clip(4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_),
+		clip(-1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_),
+		clip(-0.0041960863 * l_ - 0.7034186147 * m_ + 1.707614701 * s_),
+	];
+}
+
+/** WCAG 2 relative luminance, from linear sRGB. */
+function luminance(colour: Oklch): number {
+	const [r, g, b] = toLinearSrgb(colour);
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a: Oklch, b: Oklch): number {
+	const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+	return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
+}
+
+const colours = readColours();
+const ROLES = [
+	'paper',
+	'ink',
+	'surface',
+	'muted',
+	'primary',
+	'secondary',
+	'accent',
+	'danger',
+	'focus',
+	'border',
+] as const;
+const FRAMES = ['frame-1', 'frame-2', 'frame-3', 'frame-4', 'frame-5'] as const;
+const SCHEMES: Scheme[] = ['light', 'dark'];
+
+function ratio(foreground: string, background: string, scheme: Scheme): number {
+	const fg = colours.get(foreground)?.[scheme];
+	const bg = colours.get(background)?.[scheme];
+	assert.isDefined(fg, `--${foreground} is not a colour token`);
+	assert.isDefined(bg, `--${background} is not a colour token`);
+	return fg && bg ? contrast(fg, bg) : 0;
+}
+
+describe('tokens.css contrast (REQ-035, REQ-038)', () => {
+	describe.each(SCHEMES)('%s scheme', (scheme) => {
+		it.each(ROLES)('--on-%s is at least 4.5:1 on --%s', (role) => {
+			const value = ratio(`on-${role}`, role, scheme);
+			assert.isAtLeast(value, 4.5, `--on-${role} on --${role}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(['paper', 'surface'])('muted text is at least 4.5:1 on --%s', (background) => {
+			const value = ratio('on-muted', background, scheme);
+			assert.isAtLeast(value, 4.5, `--on-muted on --${background}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(FRAMES)('text on --%s is at least 4.5:1', (frame) => {
+			const value = ratio('on-paper', frame, scheme);
+			assert.isAtLeast(value, 4.5, `--on-paper on --${frame}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(['paper', 'surface', 'muted'])(
+			'the focus ring is at least 3:1 on --%s',
+			(background) => {
+				const value = ratio('focus', background, scheme);
+				assert.isAtLeast(value, 3, `--focus on --${background}: ${value.toFixed(2)}:1`);
+			},
+		);
+
+		it.each(['paper', 'surface'])('borders are at least 3:1 on --%s', (background) => {
+			const value = ratio('border', background, scheme);
+			assert.isAtLeast(value, 3, `--border on --${background}: ${value.toFixed(2)}:1`);
+		});
+	});
+
+	it('measures a known pair: black on white is 21:1', () => {
+		const black = { l: 0, c: 0, h: 0 };
+		const white = { l: 1, c: 0, h: 0 };
+		assert.closeTo(contrast(black, white), 21, 0.01);
+	});
+});

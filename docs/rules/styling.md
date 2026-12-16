@@ -22,8 +22,9 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   with `.class(styles.root)` _(verify)_. The only global classes are in the base
   layer.
 - **Cascade layers** are declared once, in this order: `reset`, `tokens`, `base`,
-  `kit`, `components`, `utilities` (from #624). Every rule sits in a layer.
-- `src/styles/` holds the tokens, reset, base and print styles (from #624).
+  `kit`, `components`, `utilities`, in `src/styles/index.css`, which `src/main.ts`
+  imports. Every rule sits in a layer.
+- `src/styles/` holds the tokens, reset, base and print styles.
 - No `!important` and no ID selectors.
 
 ## Tokens
@@ -36,16 +37,20 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 - There are also space, size, type, radius, border, duration and easing tokens.
 - Fonts: Inter for text and controls, Bangers for headings and the wordmark.
   Both are bundled and served from the app's origin (REQ-294-5).
-- Every text pair passes 4.5:1 and the focus ring 3:1 against its background, in
-  both schemes (REQ-035, REQ-038). Fix a failing pair by changing the `-on-`
-  token, not by toning the colour down.
+- Every text pair passes 4.5:1 and the focus ring and borders 3:1 against their
+  background, in both schemes (REQ-035, REQ-038). `src/styles/tokens.test.ts`
+  computes each ratio from the tokens, so a new role or frame gets a row there.
+  Fix a failing pair by changing the `-on-` token, not by toning the colour down.
 
 ## Dark mode and print
 
 - Dark values come from `prefers-color-scheme` and `:root[data-theme='dark']`,
-  applied before first paint. The user picks System, Light or Dark under
-  "Appearance" in Settings (REQ-419). In dark mode the paper turns ink navy and
-  the colours brighten.
+  applied before first paint. Each colour token is `light-dark(light, dark)`, and
+  `color-scheme` picks the scheme. A script that Vite inlines at the top of
+  `<head>` (`src/styles/theme-script.ts`) sets `data-theme` from the stored
+  choice (`src/lib/features/settings/contracts/theme.ts`). The user picks System,
+  Light or Dark under "Appearance" in Settings (REQ-419). In dark mode the paper
+  turns ink navy and the colours brighten.
 - Print always uses the light values. There is one `@page` rule (A4 portrait,
   REQ-89-1), and print rules sit inside each module.
 - The downloaded comic has no script (REQ-88-2). The browser builds it, with a

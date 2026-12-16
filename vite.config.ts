@@ -5,6 +5,7 @@ import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { handler } from './src/lib/server/api/web-handler';
 import { serveWithNode } from './src/lib/server/node-adapter';
+import { THEME_SCRIPT } from './src/styles/theme-script';
 
 const INLANG_PROJECT = './project.inlang';
 
@@ -45,6 +46,14 @@ function api(): Plugin {
 	};
 }
 
+/** Inlines the theme script at the top of <head>, so it runs before first paint. */
+function theme(): Plugin {
+	return {
+		name: 'tusch-theme',
+		transformIndexHtml: () => [{ tag: 'script', children: THEME_SCRIPT, injectTo: 'head-prepend' }],
+	};
+}
+
 export default defineConfig(() => {
 	assertInlangPluginsExist();
 
@@ -59,6 +68,7 @@ export default defineConfig(() => {
 		preview: { host: '127.0.0.1' },
 		plugins: [
 			api(),
+			theme(),
 			paraglideVitePlugin({
 				project: INLANG_PROJECT,
 				outdir: './src/lib/paraglide',

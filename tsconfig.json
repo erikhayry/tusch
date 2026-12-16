@@ -52,7 +52,7 @@
 			}
 		]
 	},
-	"include": ["src", "api", "scripts/**/*.ts", "vite.config.ts", "playwright.config.ts"],
+	"include": ["src", "api", "scripts/**/*.ts", "knip.ts", "vite.config.ts", "playwright.config.ts"],
 	// Effect's own source, vendored for reading only (docs/rules/code-style.md, "Effect APIs").
 	"exclude": ["repos"]
 }
