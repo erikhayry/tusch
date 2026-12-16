@@ -54,6 +54,8 @@ export default defineConfig(() => {
 		// don't fall back to ::1, which is where Vite binds `localhost` on some machines.
 		// 127.0.0.1 is reachable from every client, so both servers listen there.
 		server: { host: '127.0.0.1', watch: { ignored: ['**/repos/**'] } },
+		// Only our own page: Effect's vendored examples under repos/ have index.html files too.
+		optimizeDeps: { entries: ['index.html'] },
 		preview: { host: '127.0.0.1' },
 		plugins: [
 			api(),
