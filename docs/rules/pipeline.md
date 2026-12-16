@@ -93,19 +93,28 @@ order, in the tracking issue "v2: rebuild Tusch on Effect and Effect UI".
   until that file is rewritten for the new stack.
 - **The stack is decided.** Effect, Effect UI and the Kit, with no fallback to
   SvelteKit. Where a Kit module falls short, write that part in Effect UI.
-- **One issue at a time, in the tracking issue's order.** An issue starts when
-  the ones it names under "After" are merged.
-- **Decide, don't block.** On a `v2` issue, when the ticket, the spec or the
-  stack leaves a choice open, or a problem has more than one fix, pick one and
-  carry on. This replaces "Don't guess" in peppeli's protocol for these issues.
-  In your protocol comment add a `Decision:` line per choice: two or three
-  lettered options, `a` the one you took, marked `(rec)`, and one line on why.
-  Mention each login in `notify`. Such a comment may run past the 10-line limit.
-- **Still block** for what an agent can't do: a change under `.github/`,
-  `.claude/` or to `peppeli.config.json`, a missing secret or permission, and a
-  change to an approved scenario's meaning (`status:needs-approval`).
+- **Worked on this machine, one issue at a time**, in the tracking issue's order:
+  the first open issue whose "After" issues are merged. The agents on GitHub
+  don't work `v2` issues, so never add a `status:*` label to one (a status label
+  starts them). The 90-minute limit and the 60-minute token don't apply; run the
+  checks and the full suite before pushing.
+- **Merging.** One PR per issue, with `Closes #<n>`. When every check on it has
+  passed, the agent merges it itself: `gh pr merge <n> --merge --admin`
+  (allowed for `v2` PRs by the repository owner on 2026-12-16). Never merge with
+  a failing or pending check.
+- **Decide, don't block.** When the ticket, the spec or the stack leaves a
+  choice open, or a problem has more than one fix, pick one and carry on. This
+  replaces "Don't guess" in peppeli's protocol for these issues. In your comment
+  on the issue add a `Decision:` line per choice: two or three lettered options,
+  `a` the one you took, marked `(rec)`, and one line on why. Mention each login
+  in `notify`. Such a comment may run past the 10-line limit.
+- **Nothing waits for a human.** A change needed under `.github/` or `.claude/`,
+  or to `peppeli.config.json`, is noted on the human settings issue, and the work
+  is done so that CI passes without it.
 - **Scenarios.** A carried scenario keeps its id and its words; only its steps
-  and page objects are rewritten. `docs/v2/requirements.md` says which scenarios
-  are carried, reworded or retired, and which issue brings each back.
+  and page objects are rewritten. A reworded or new scenario is written by the
+  agent and listed in its comment for review after the fact.
+  `docs/v2/requirements.md` says which scenarios are carried, reworded or
+  retired, and which issue brings each back.
 - **Effect APIs** are never written from memory: read
   `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/src/90_ui` first.

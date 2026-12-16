@@ -517,9 +517,9 @@ Creating comes before reading because every scenario makes its comic through the
 
 - One issue is one slice a user can reach, with its scenarios. It lists the REQ ids it carries, rewords and retires.
 - v1’s feature files stay when its code is removed. Each phase brings its scenarios back as it builds their screens.
-- A carried scenario keeps its id and its words. Only its step definitions and page objects are rewritten. A reworded scenario goes back for approval before it is built.
+- A carried scenario keeps its id and its words. Only its step definitions and page objects are rewritten. A reworded scenario is written by the agent and listed for review after the fact.
 - The first issue is the requirement pass. It marks each of the 458 requirement ids tagged in the repository as carried, reworded, retired or new. This proposal cites about 170 of them.
-- Changes to `.github/`, `.claude/` and `peppeli.config.json` are human issues, because agents can’t commit there. That covers CI for v2, the agents’ rules for the new stack and the Vercel set-up.
+- Changes to `.github/`, `.claude/` and `peppeli.config.json` are one human issue, done before production. That covers CI for v2, the agents’ rules for the new stack and the Vercel set-up. No other issue waits for it.
 - The prototype tests in “Validation plan” run during phases 0 to 2, so the workspace issues are written from tested flows.
 
 **When an agent hits a problem.** It decides and carries on, and stays inside Effect: where a Kit module falls short, Tusch writes that part itself. Its comment lists the options, marks the one it took and mentions Erik.
