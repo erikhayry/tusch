@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"yourComics": "Dina serier",
-	"emptyLibrary": "Inga serier än."
+	"emptyLibrary": "Inga serier än.",
+	"tusch": "Tusch"
 }

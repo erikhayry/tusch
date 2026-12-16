@@ -388,6 +388,5 @@
 	"moveToSide": "Page {page}, on the side",
 	"notOnAPage": "Not on a page",
 	"addPage": "Add page",
-	"deletePage": "Delete page {page}",
-	"tusch": "Tusch"
+	"deletePage": "Delete page {page}"
 }

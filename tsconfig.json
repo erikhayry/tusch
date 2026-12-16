@@ -13,11 +13,46 @@
 		"verbatimModuleSyntax": true,
 		"skipLibCheck": true,
 		"resolveJsonModule": true,
-		"allowJs": true,
 		"allowImportingTsExtensions": true,
-		"plugins": [{ "name": "@effect/language-service" }]
+		// Effect's lint rules (docs/rules/code-style.md). Each one named here fails
+		// `pnpm run check`; the rest keep the plugin's defaults.
+		"plugins": [
+			{
+				"name": "@effect/language-service",
+				"diagnosticSeverity": {
+					// Its default errors: missing services, floating and unyielded effects.
+					"floatingEffect": "error",
+					"missingEffectContext": "error",
+					"missingLayerContext": "error",
+					"missingEffectError": "error",
+					"missingStarInYieldEffectGen": "error",
+					"missingReturnYieldStar": "error",
+					// Its warnings that hide bugs.
+					"outdatedApi": "error",
+					"duplicatePackage": "error",
+					"effectInFailure": "error",
+					"effectInVoidSuccess": "error",
+					"globalErrorInEffectCatch": "error",
+					"globalErrorInEffectFailure": "error",
+					"unknownInEffectCatch": "error",
+					"lazyPromiseInEffectSync": "error",
+					"layerMergeAllWithDependencies": "error",
+					"multipleEffectProvide": "error",
+					// No globals: time comes from Clock, randomness and ids from services, and the
+					// client reaches the server only through the typed API client.
+					"globalDate": "error",
+					"globalDateInEffect": "error",
+					"globalRandom": "error",
+					"globalRandomInEffect": "error",
+					"globalFetch": "error",
+					"globalFetchInEffect": "error",
+					// Expected failures are tagged errors, never `extends Error`.
+					"extendsNativeError": "error"
+				}
+			}
+		]
 	},
-	"include": ["src", "api", "vite.config.ts", "playwright.config.ts"],
+	"include": ["src", "api", "scripts/**/*.ts", "vite.config.ts", "playwright.config.ts"],
 	// Effect's own source, vendored for reading only (docs/rules/code-style.md, "Effect APIs").
 	"exclude": ["repos"]
 }

@@ -9,7 +9,7 @@ const outlineMessages = stylelint.utils.ruleMessages(outlineRule, {
 const tokenRule = 'tusch/custom-property-in-root';
 const tokenMessages = stylelint.utils.ruleMessages(tokenRule, {
 	rejected: (prop) =>
-		`Unexpected "${prop}" outside the theme: raw values live in :root, .dark or @theme`,
+		`Unexpected "${prop}" outside :root: tokens live in :root and its dark scheme`,
 });
 
 // `:not(:focus-visible)` matches the resting state, so it must not count.
@@ -63,13 +63,10 @@ const tokenFunction = (primary) => (root, result) => {
 		return;
 	}
 	root.walkDecls(/^--/, (decl) => {
-		// The shadcn-svelte theme (#451): light values in `:root`, dark in `.dark`, and the
-		// Tailwind names that map to them in `@theme`.
+		// The light values in `:root`, the dark ones in `:root[data-theme='dark']` or a
+		// `prefers-color-scheme` block around `:root` (docs/rules/styling.md, "Dark mode").
 		const [rule] = ancestorRules(decl);
-		if (rule && [':root', '.dark'].includes(rule.selector.trim())) {
-			return;
-		}
-		if (decl.parent?.type === 'atrule' && decl.parent.name === 'theme') {
+		if (rule && rule.selectors.every((selector) => selector.trim().startsWith(':root'))) {
 			return;
 		}
 		stylelint.utils.report({
