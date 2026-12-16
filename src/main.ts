@@ -1,6 +1,7 @@
 import './styles/index.css';
 import { Effect } from 'effect';
 import { BrowserHost } from 'effect/ui/html';
+import { BrowserLive } from '#lib/client/layers.ts';
 import { App } from '#lib/components/app/app.ts';
 import { m } from '#lib/paraglide/messages.js';
 
@@ -17,4 +18,4 @@ const program = Effect.gen(function* () {
 	return yield* Effect.never;
 });
 
-Effect.runFork(program.pipe(Effect.scoped));
+Effect.runFork(program.pipe(Effect.scoped, Effect.provide(BrowserLive)));

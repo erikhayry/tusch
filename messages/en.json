@@ -2,5 +2,6 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"yourComics": "Your comics",
 	"emptyLibrary": "No comics yet.",
-	"tusch": "Tusch"
+	"tusch": "Tusch",
+	"comicsUnreadable": "Your comics couldn't be read from this browser. Reload the page to try again."
 }
