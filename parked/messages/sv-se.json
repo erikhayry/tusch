@@ -388,6 +388,5 @@
 	"moveToSide": "Sida {page}, vid sidan",
 	"notOnAPage": "Inte på en sida",
 	"addPage": "Lägg till sida",
-	"deletePage": "Ta bort sida {page}",
-	"tusch": "Tusch"
+	"deletePage": "Ta bort sida {page}"
 }

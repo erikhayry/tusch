@@ -57,10 +57,16 @@ const tokenRules = ({ ignoreCustomProperties }) => {
 
 /** @type {import('stylelint').Config} */
 export default {
-	plugins: ['./stylelint-plugins/outline-focus-visible.mjs'],
+	plugins: [
+		'./stylelint-plugins/outline-focus-visible.mjs',
+		'./stylelint-plugins/cascade-layer.mjs',
+	],
 	rules: {
 		...tokenRules({ ignoreCustomProperties: false }),
 		'tusch/outline-focus-visible': true,
+		'tusch/in-cascade-layer': true,
+		'declaration-no-important': true,
+		'selector-max-id': 0,
 		// Mobile first: only min-width, and only the one breakpoint (docs/rules/styling.md).
 		'media-feature-name-disallowed-list': ['/^max-/', '/^(min-|max-)?device-/'],
 		'media-feature-range-notation': 'prefix',

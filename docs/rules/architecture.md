@@ -48,19 +48,24 @@ server rendering or form actions.
 ## Dependency rules
 
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`, `pnpm run lint:deps`,
-part of `pnpm run lint`), from #623. Change a rule there in the same PR as here.
+part of `pnpm run lint`). Change a rule there in the same PR as here.
 
 - Server code (`src/lib/server/**`, `api/`) never imports components, client
   code (`src/lib/client/**`, any `features/*/client`) or client state.
-- Contracts import neither side; both sides import contracts.
+- The client never imports server code: it calls the server only through the
+  client derived from the shared API definition (`HttpApiClient.make(TuschApi)`
+  _(verify)_). The Effect language service also rejects a global `fetch`.
+- Contracts and the API definition (`src/lib/api/`) import neither side; both
+  sides import them.
 - Components send Messages and run client commands and workflows through
-  Commands. They never import storage, crop or ID generation, and never write
-  the comic store directly.
-- Only the AI gateway's OpenAI Layer imports the OpenAI SDK. Server use cases call
-  the generation service directly, never their own API.
-- The client calls the server only through the client derived from the shared
-  API definition (`HttpApiClient.make(TuschApi)` _(verify)_). There are no
-  circular imports.
+  Commands. They never import asset storage (`src/lib/client/assets/`),
+  persistence (`features/*/client/persistence…`), crop or ID generation
+  (`crop` and `ids` under `src/lib/client/` or a feature's `client/`), and never
+  write the comic store directly.
+- Only the AI gateway's OpenAI Layer (`src/lib/server/ai/openai-*`) imports the
+  OpenAI SDK. Server use cases (`src/lib/server/generation/`) call the generation
+  service directly, never their own API.
+- Nothing imports from `repos/`, and there are no circular imports.
 
 ## Data flow (one user action)
 

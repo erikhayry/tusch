@@ -25,6 +25,11 @@ export default defineConfig(
 			// Placed after eslint-config-prettier, which switches `curly` off; `all` is compatible
 			// with Prettier, and braces stop a later edit from adding a line outside the `if`.
 			curly: ['error', 'all'],
+			// repos/ holds Effect's source for reading only; the app imports `effect` itself.
+			'no-restricted-imports': [
+				'error',
+				{ patterns: [{ group: ['**/repos/**'], message: 'Import from effect, never repos/.' }] },
+			],
 		},
 	},
 	{

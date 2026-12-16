@@ -92,15 +92,17 @@ keyboard and 320 px checks stay release gates (`testing.md`, "Accessibility").
 
 ## Stylelint and CSS Modules
 
-From #623, `pnpm run lint` checks:
+`pnpm run lint` checks (`stylelint.config.js`, `stylelint-plugins/` and
+`scripts/check-css-modules.mjs`):
 
 - raw values (colours, lengths, percentages other than `100%`) only in
   custom-property declarations in `src/styles/tokens.css`
 - `min-width: 48em` as the only media width; no `max-*` or `device-*` features
 - `outline*` only under `:focus-visible`
 - every rule in a cascade layer; no `!important` and no ID selectors
-- every class a component uses exists in its module, and every class in a module
-  is used
+- every class a component uses exists in its module, every class in a module is
+  used, and every module is imported; classes are named in code (`styles.title`),
+  never picked at run time
 
 ## Kit notes
 

@@ -20,7 +20,10 @@ API from memory:
    Read its `LLMS.md` and the examples under `examples/ui`. Never import from
    `repos/`, edit it or let search, watching or auto-import reach into it.
 3. The Effect language service is installed, and its diagnostics are part of the
-   typecheck (`pnpm run check`).
+   typecheck (`pnpm run check`). They are Effect's lint rules: `tsconfig.json`
+   names the ones that fail the check, among them floating and unyielded
+   effects, missing services, `Date.now()` (use `Clock`), `Math.random()`, a
+   global `fetch` and `extends Error`.
 4. A name marked _(verify)_ in `docs/v2/` or these rules is confirmed in those
    docs before use. `styling.md`, "Kit notes", records the confirmed names (from
    #630).

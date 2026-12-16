@@ -1,5 +1,6 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"yourComics": "Your comics",
-	"emptyLibrary": "No comics yet."
+	"emptyLibrary": "No comics yet.",
+	"tusch": "Tusch"
 }
