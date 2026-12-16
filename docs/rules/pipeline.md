@@ -98,6 +98,10 @@ order, in the tracking issue "v2: rebuild Tusch on Effect and Effect UI".
   don't work `v2` issues, so never add a `status:*` label to one (a status label
   starts them). The 90-minute limit and the 60-minute token don't apply; run the
   checks and the full suite before pushing.
+- **Merging.** One PR per issue, with `Closes #<n>`. When every check on it has
+  passed, the agent merges it itself: `gh pr merge <n> --merge --admin`
+  (allowed for `v2` PRs by the repository owner on 2026-12-16). Never merge with
+  a failing or pending check.
 - **Decide, don't block.** When the ticket, the spec or the stack leaves a
   choice open, or a problem has more than one fix, pick one and carry on. This
   replaces "Don't guess" in peppeli's protocol for these issues. In your comment
