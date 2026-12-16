@@ -3,5 +3,19 @@
 	"yourComics": "Dina serier",
 	"emptyLibrary": "Inga serier än.",
 	"tusch": "Tusch",
-	"comicsUnreadable": "Dina serier gick inte att läsa från den här webbläsaren. Ladda om sidan för att försöka igen."
+	"comicsUnreadable": "Dina serier gick inte att läsa från den här webbläsaren. Ladda om sidan för att försöka igen.",
+	"library": "Bibliotek",
+	"settings": "Inställningar",
+	"mainNavigation": "Huvudmeny",
+	"newComic": "Ny serie",
+	"untitledComic": "Namnlös serie",
+	"notFoundTitle": "Hittades inte",
+	"comicNotFound": "Den här serien finns inte i ditt bibliotek.",
+	"panelNotFound": "Den här rutan finns inte i serien.",
+	"pageNotFound": "Serien har ingen sida med det numret.",
+	"characterNotFound": "Den här figuren finns inte i serien.",
+	"addressNotFound": "Tusch har ingen sida på den här adressen.",
+	"backToLibrary": "Tillbaka till biblioteket",
+	"backToComic": "Tillbaka till serien",
+	"viewUnavailable": "Den här delen av Tusch gick inte att läsa in. Ladda om sidan för att försöka igen."
 }
