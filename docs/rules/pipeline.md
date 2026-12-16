@@ -79,3 +79,33 @@ and rely on the PR's CI run for the rest.
 - List the tests for a requirement with
   `pnpm exec playwright test --list --grep @REQ-019`; for an issue-scoped id,
   anchor the end: `--grep "@REQ-98-1(?!\d)"`.
+
+## v2 rewrite
+
+Issues labelled `v2` rebuild Tusch on Effect and Effect UI. They are listed, in
+order, in the tracking issue "v2: rebuild Tusch on Effect and Effect UI".
+
+- **The spec** is `docs/v2/ux-proposal.md` (what the user sees),
+  `docs/v2/engineering-requirements.md` (how the code is written) and
+  `docs/v2/wireframes/` (where things sit). The wireframes are low-fidelity:
+  scenarios are the contract, not the pictures.
+- **Where they disagree with another file in `docs/rules/`**, the v2 docs win
+  until that file is rewritten for the new stack.
+- **The stack is decided.** Effect, Effect UI and the Kit, with no fallback to
+  SvelteKit. Where a Kit module falls short, write that part in Effect UI.
+- **One issue at a time, in the tracking issue's order.** An issue starts when
+  the ones it names under "After" are merged.
+- **Decide, don't block.** On a `v2` issue, when the ticket, the spec or the
+  stack leaves a choice open, or a problem has more than one fix, pick one and
+  carry on. This replaces "Don't guess" in peppeli's protocol for these issues.
+  In your protocol comment add a `Decision:` line per choice: two or three
+  lettered options, `a` the one you took, marked `(rec)`, and one line on why.
+  Mention each login in `notify`. Such a comment may run past the 10-line limit.
+- **Still block** for what an agent can't do: a change under `.github/`,
+  `.claude/` or to `peppeli.config.json`, a missing secret or permission, and a
+  change to an approved scenario's meaning (`status:needs-approval`).
+- **Scenarios.** A carried scenario keeps its id and its words; only its steps
+  and page objects are rewritten. `docs/v2/requirements.md` says which scenarios
+  are carried, reworded or retired, and which issue brings each back.
+- **Effect APIs** are never written from memory: read
+  `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/src/90_ui` first.
