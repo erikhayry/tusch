@@ -108,8 +108,9 @@ part of `pnpm run lint`), from #623. Change a rule there in the same PR as here.
 - `POST /api/settings/key` checks the key and stores it in an
   `HttpOnly; Secure; SameSite=Strict; Path=/api` cookie. `GET /api/settings/status`
   says whether a key is set, never what it is.
-- `vite dev` mounts the same handler on `/api`. E2E runs against `vite build`
-  plus a small Node server that mounts it too, so tests exercise production code.
+- `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
+  serves the production build to E2E, so tests exercise production code
+  (`src/lib/server/node-adapter.ts`).
 
 ## Storage
 

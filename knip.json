@@ -2,19 +2,16 @@
 	"$schema": "https://unpkg.com/knip@5/schema.json",
 	"entry": [
 		"scripts/*.mjs",
-		"src/env.ts",
+		"scripts/ci-compat/*.mjs",
+		"api/*.ts",
 		"src/tests/e2e/bdd.ts",
-		"src/tests/e2e/steps/**/*.ts",
-		"src/routes/**/test/steps/**/*.ts",
-		"src/tests/e2e/explore/spec.ts"
+		"src/tests/e2e/**/steps/**/*.ts"
 	],
+	"ignore": ["repos/**"],
 	"ignoreExportsUsedInFile": true,
 	"ignoreDependencies": [
 		"@lhci/cli",
 		"@inlang/plugin-message-format",
 		"@inlang/plugin-m-function-matcher"
-	],
-	"ignoreIssues": {
-		"src/lib/components/ui/**": ["exports", "types"]
-	}
+	]
 }
