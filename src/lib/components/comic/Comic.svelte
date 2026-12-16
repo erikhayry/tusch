@@ -225,7 +225,7 @@
 							/>
 						{/if}
 					{:else}
-						<PagesForm comicId={comic.id} pages={placedPages} />
+						<PagesForm comicId={comic.id} pages={placedPages} {imageFormat} />
 					{/if}
 				</Section>
 			</Card.Content>

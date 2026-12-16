@@ -339,6 +339,7 @@
 	"characterLookRequired": "Beskriv hur figuren ser ut",
 	"characterLookTooLong": "Korta ner utseendet till högst 500 tecken.",
 	"pages": "Sidor",
+	"pageLayoutDoesNotFit": "Den här layouten passar inte bildformatet. Välj en annan och spara sidorna.",
 	"pageLayout": "Layout för sida {page}",
 	"pagesHint": "Varje sida har sina egna rutor. Rutor vid sidan visas inte i läsaren. På en mobil visar läsaren en ruta per skärm.",
 	"savePages": "Spara sidor",

@@ -9,10 +9,12 @@ import {
 } from '../../../../../../tests/e2e/createdComic';
 import { confirmDeletion } from '../../../../../../tests/e2e/confirm';
 import { gotoHydrated } from '../../../../../../tests/e2e/gotoHydrated';
+import { formatNamed, setImageFormat } from '../../../../../../tests/e2e/imageFormat';
 import { activate, chooseOption } from '../../../../../../tests/e2e/keyboard';
 import {
 	cardPanelLink,
 	cellBox,
+	escapeRegExp,
 	expectHolds,
 	expectNoPanels,
 	expectSide,
@@ -404,5 +406,54 @@ Then(
 		await expect(page.getByRole('heading', { name: card, exact: true })).toHaveCount(0);
 		await expect(page.getByText(hint, { exact: true })).toHaveCount(0);
 		await expect(page.getByText(narrowHint, { exact: true })).toHaveCount(0);
+	},
+);
+
+const quoted = (list: string) => [...list.matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? '');
+
+/** The labels a page's layout select offers, in order. */
+const offeredLayouts = (page: Page, number: number) =>
+	pageLayoutSelect(page, number).evaluate((element) =>
+		[...(element as HTMLSelectElement).options].map((option) => option.textContent?.trim() ?? ''),
+	);
+
+Then("each page's layout offers {}, in that order", async ({ page, ctx }, layouts: string) => {
+	const expected = quoted(layouts).map(layoutLabel);
+	const { panels } = comicFrom(ctx);
+	for (let number = 1; number <= panels.length; number++) {
+		await expect(pageLayoutSelect(page, number)).toBeVisible();
+		expect(await offeredLayouts(page, number)).toEqual(expected);
+	}
+});
+
+Given('I saved {string} as its image format', async ({ page, ctx }, label: string) => {
+	await setImageFormat(page, comicFrom(ctx).id, formatNamed(label));
+});
+
+Then(
+	"page {int}'s layout is still {string} and it says {string}",
+	async ({ page }, number: number, layout: string, note: string) => {
+		expect(note).toBe(m.pageLayoutDoesNotFit());
+		await expect(pageLayoutSelect(page, number)).toBeVisible();
+		await expect.poll(() => selectedLayout(page, number)).toBe(layoutLabel(layout));
+		await expect(pageLayoutSelect(page, number)).toHaveAccessibleDescription(
+			new RegExp(escapeRegExp(note)),
+		);
+	},
+);
+
+Then('page {int} has no such note', async ({ page }, number: number) => {
+	await expect(pageLayoutSelect(page, number)).toBeVisible();
+	await expect(pageLayoutSelect(page, number)).not.toHaveAccessibleDescription(
+		new RegExp(escapeRegExp(m.pageLayoutDoesNotFit())),
+	);
+});
+
+Then(
+	'page {int} has no note and its layout no longer offers {string}',
+	async ({ page }, number: number, layout: string) => {
+		await expect(pageLayoutSelect(page, number)).toBeVisible();
+		await expect(page.getByText(m.pageLayoutDoesNotFit())).toHaveCount(0);
+		expect(await offeredLayouts(page, number)).not.toContain(layoutLabel(layout));
 	},
 );

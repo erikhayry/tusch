@@ -339,6 +339,7 @@
 	"characterLookRequired": "Describe how they look",
 	"characterLookTooLong": "Shorten the look to 500 characters or fewer.",
 	"pages": "Pages",
+	"pageLayoutDoesNotFit": "This layout doesn't fit the image format. Pick another and save the pages.",
 	"pageLayout": "Page {page} layout",
 	"pagesHint": "Each page holds its own panels. Panels on the side aren't read. On a phone the reader shows one panel per screen.",
 	"savePages": "Save pages",

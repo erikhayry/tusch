@@ -23,7 +23,7 @@ Feature: Pages
 
   @REQ-496-3
   Scenario: A page's layout is kept after a reload
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
     And I set page 1's layout to "2 stacked" and saved the pages
     When I reload the comic page
     Then page 1's layout is "2 stacked"
@@ -119,7 +119,7 @@ Feature: Pages
 
   @REQ-594-2
   Scenario: A page's grid has the shape of its layout, as on a wide screen
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
     When I set page 1's layout to "2 side by side" and save the pages
     Then page 1's grid shows panel 1's thumbnail and "Empty" side by side
     When I set page 1's layout to "2 stacked" and save the pages
@@ -144,3 +144,31 @@ Feature: Pages
     Given I made a comic from the article "https://example.com/article"
     When I open its comic page
     Then there is no "Panels" card, and neither "Select a panel to edit · scroll sideways for more" nor "Swipe for more"
+
+  @REQ-595-1
+  Scenario Outline: Each image format offers the layouts its images fit
+    Given I made a comic in "<format>" format from the article "https://example.com/article"
+    When I open its comic page
+    Then each page's layout offers <layouts>, in that order
+
+    Examples:
+      | format                 | layouts                                                                          |
+      | Portrait only          | "1 panel", "2 side by side" and "4 in a grid"                                    |
+      | Landscape only         | "1 panel" and "2 stacked"                                                        |
+      | Portrait and landscape | "1 panel", "2 stacked", "2 side by side", "1 big and 2 small" and "4 in a grid" |
+
+  @REQ-595-2
+  Scenario: A page keeps a layout that no longer fits its image format, with a note
+    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    And I set page 1's layout to "2 stacked" and saved the pages
+    When I save "Portrait only" as its image format and reload the page
+    Then page 1's layout is still "2 stacked" and it says "This layout doesn't fit the image format. Pick another and save the pages."
+    And page 2 has no such note
+
+  @REQ-595-3
+  Scenario: Picking a layout that fits removes the note
+    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    And I set page 1's layout to "2 stacked" and saved the pages
+    And I saved "Portrait only" as its image format
+    When I set page 1's layout to "2 side by side" and save the pages
+    Then page 1 has no note and its layout no longer offers "2 stacked"

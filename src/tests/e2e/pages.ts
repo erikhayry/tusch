@@ -43,7 +43,7 @@ export function selectedLayout(page: Page, number: number): Promise<string> {
 	);
 }
 
-const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Matches a message with one number in it, whatever the number (7 stands in, then becomes `\\d+`). */
 export const anyNumber = (message: (n: number) => string) =>
