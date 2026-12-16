@@ -96,13 +96,11 @@
 	"languageNavigation": "Språk",
 	"languageEnglish": "Engelska",
 	"languageSwedish": "Svenska",
-	"yourComics": "Dina serier",
 	"read": "Läs",
 	"readComic": "Läs {title}",
 	"edit": "Redigera",
 	"editComic": "Redigera {title}",
 	"noCoverYet": "Inget omslag än",
-	"emptyLibrary": "Inga serier än.",
 	"panelCountOne": "1 ruta",
 	"panelCount": "{count} rutor",
 	"comicGroupCount": "{count} serier",
@@ -390,5 +388,6 @@
 	"moveToSide": "Sida {page}, vid sidan",
 	"notOnAPage": "Inte på en sida",
 	"addPage": "Lägg till sida",
-	"deletePage": "Ta bort sida {page}"
+	"deletePage": "Ta bort sida {page}",
+	"tusch": "Tusch"
 }

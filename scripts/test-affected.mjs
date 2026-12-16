@@ -1,4 +1,4 @@
-// Runs only the E2E tests a change can affect: a quick local check while working
+// Runs only the E2E scenarios a change can affect: a quick local check while working
 // (docs/rules/testing.md, "Running"). CI and the push before a PR still run everything.
 //
 //   pnpm test:affected                 changes since origin/main, committed or not
@@ -6,55 +6,56 @@
 //   pnpm test:affected --dry-run       print what would run and why, run nothing
 //   pnpm test:affected -- <args>       extra arguments for `playwright test`
 //
-// A changed source file maps to tests through its importers (dependency-cruiser,
-// the same graph `lint:deps` checks): a test that imports it runs, and a route that
-// imports it runs the tests in its nearest `test/` folder. A change to markup or
-// styles also runs the app-wide view checks. Files every page depends on run the
-// whole suite. It is a heuristic for speed, not proof: when in doubt, run test:e2e.
+// Scenarios live by place, in src/tests/e2e/<area>/. A changed feature file runs its
+// scenarios, and a changed step or page object runs its area's. A changed app module
+// maps to areas through its importers (dependency-cruiser, the same graph `lint:deps`
+// checks): each component it reaches under src/lib/components/<name>/ runs the area of
+// that name. A change to markup or styles also runs the checks over every view, in the
+// `app` area. When no area matches, or a file every page or scenario depends on changed,
+// it runs the whole suite. It is a heuristic for speed, not proof.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { resolve } from 'node:path';
 
-/** Every page depends on these, or every test does: any change runs the whole suite. */
+const E2E = 'src/tests/e2e';
+const SCENARIOS_OUT = '.features-gen/scenarios';
+
+/** Every page depends on these, or every scenario does: any change runs the whole suite. */
 const EVERYTHING = [
 	/^messages\//,
 	/^project\.inlang\//,
-	/^src\/app\.html$/,
-	/^src\/app\.d\.ts$/,
-	/^src\/hooks\./,
-	/^src\/service-worker/,
-	/^src\/instrumentation/,
-	/^src\/tests\/mock\//,
-	/^src\/tests\/e2e\/bdd\.ts$/,
+	/^index\.html$/,
+	/^src\/main\.ts$/,
+	/^src\/styles\//,
+	/^src\/lib\/components\/app\//,
+	// The harness: bdd.ts, gotoHydrated, the keyboard and storage helpers, shared steps.
+	new RegExp(`^${E2E}/[^/]+\\.ts$`),
+	new RegExp(`^${E2E}/steps/`),
 	/^static\//,
 	/^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/,
-	/^(playwright|svelte|vite)\.config\./,
+	/^(playwright|vite)\.config\./,
 	/^tsconfig\.json$/,
 ];
 
-/** Changes no test can see. */
-const NOTHING = [/^docs\//, /^changelog\//, /^\.github\//, /^\.claude\//, /^[^/]+\.md$/];
-
-/** Checks that visit every view: they run when markup or styles change. */
-const VIEW_CHECKS = [
-	'src/tests/e2e/colorScheme.e2e.ts',
-	'src/tests/e2e/header.e2e.ts',
-	// Scenarios now (REQ-93-1..4); the generated spec runs like the plain check it replaced.
-	'.features-gen/scenarios/tests/e2e/pwa.feature.spec.js',
-	'src/tests/e2e/screenshots.e2e.ts',
-	// Scenarios that check every comic view, run from their generated spec.
-	'.features-gen/scenarios/tests/e2e/breadcrumb.feature.spec.js',
-	'.features-gen/scenarios/tests/e2e/wideContainer.feature.spec.js',
-	'.features-gen/scenarios/tests/e2e/header.feature.spec.js',
-	'.features-gen/scenarios/tests/e2e/everyView.feature.spec.js',
+/** Changes no scenario can see. */
+const NOTHING = [
+	/^docs\//,
+	/^changelog\//,
+	/^parked\//,
+	/^repos\//,
+	/^\.github\//,
+	/^\.claude\//,
+	/^[^/]+\.md$/,
+	/\.test\.ts$/,
 ];
 
-const SCENARIOS_OUT = '.features-gen/scenarios';
-const isTest = (file) => file.endsWith('.e2e.ts');
-const isFeature = (file) => file.endsWith('.feature');
-const isStep = (file) => file.includes('/steps/');
-const isRouteFile = (file) => file.startsWith('src/routes/') && basename(file).startsWith('+');
-const isMarkup = (file) => /\.(svelte|css)$/.test(file);
+/** The area that holds the checks over every view (testing.md, "Accessibility"). */
+const VIEW_CHECKS = `${SCENARIOS_OUT}/app/`;
+
+const areaOf = (file) => file.slice(E2E.length + 1).split('/')[0];
+const isMarkup = (file) => /\.css$/.test(file) || file.startsWith('src/lib/components/');
+const componentOf = (file) => /^src\/lib\/components\/([^/]+)\//.exec(file)?.[1];
+const hasArea = (area) => existsSync(`${E2E}/${area}`);
 
 // Commands run by absolute path, never looked up on PATH: git from its fixed system
 // location (macOS and Linux), the tools from this project's node_modules/.bin.
@@ -102,19 +103,6 @@ function importers(files) {
 	return JSON.parse(out).modules.map(({ source }) => source);
 }
 
-/** The route file's nearest `test/` folder, itself or an ancestor's. */
-function nearestTestDir(file) {
-	for (let dir = dirname(file); dir.startsWith('src/routes'); dir = dirname(dir)) {
-		if (existsSync(join(dir, 'test'))) {
-			return join(dir, 'test');
-		}
-	}
-	return undefined;
-}
-
-/** A source folder's tests and the scenarios bddgen writes for its feature files. */
-const testsIn = (dir) => [`${dir}/`, `${SCENARIOS_OUT}/${dir.replace(/^src\//, '')}/`];
-
 function plan(changed) {
 	const reasons = new Map();
 	const add = (target, why) => reasons.set(target, reasons.get(target) ?? why);
@@ -124,27 +112,32 @@ function plan(changed) {
 		return { everything };
 	}
 	const relevant = changed.filter((file) => !NOTHING.some((re) => re.test(file)));
-	if (relevant.some((file) => file === 'src/app.css' || isMarkup(file))) {
-		const why = relevant.find((file) => isMarkup(file) || file === 'src/app.css');
-		VIEW_CHECKS.forEach((check) => add(check, `${why} changes markup or styles`));
+	const markup = relevant.find(isMarkup);
+	if (markup) {
+		add(VIEW_CHECKS, `${markup} changes markup or styles`);
 	}
-	for (const file of relevant.filter(isFeature)) {
-		add(`${SCENARIOS_OUT}/${file.replace(/^src\//, '')}.spec.js`, 'changed');
-	}
-	const sources = relevant.filter((file) => file.startsWith('src/') && !isFeature(file));
-	for (const module of importers(sources)) {
-		const why = sources.includes(module) ? 'changed' : 'imports a changed file';
-		if (isTest(module)) {
-			add(module, why);
-		} else if (isStep(module)) {
-			// A step can serve any feature file; scenarios are few and quick.
-			add(`${SCENARIOS_OUT}/`, `${module} ${why}`);
-		} else if (isRouteFile(module)) {
-			const dir = nearestTestDir(module);
-			if (dir) {
-				testsIn(dir).forEach((target) => add(target, `${module} ${why}`));
-			}
+	for (const file of relevant.filter((file) => file.startsWith(`${E2E}/`))) {
+		if (file.endsWith('.feature')) {
+			add(`${SCENARIOS_OUT}/${file.slice(E2E.length + 1)}.spec.js`, 'changed');
+		} else {
+			add(`${SCENARIOS_OUT}/${areaOf(file)}/`, `${file} changed`);
 		}
+	}
+	const sources = relevant.filter((file) => file.startsWith('src/') && !file.startsWith(`${E2E}/`));
+	const unmapped = [];
+	for (const file of sources) {
+		const areas = importers([file])
+			.map(componentOf)
+			.filter((name) => name && name !== 'app' && hasArea(name));
+		if (areas.length === 0) {
+			unmapped.push(file);
+		}
+		for (const area of new Set(areas)) {
+			add(`${SCENARIOS_OUT}/${area}/`, `${file} reaches the ${area} components`);
+		}
+	}
+	if (unmapped.length > 0) {
+		return { everything: unmapped.map((file) => `${file} (no area)`) };
 	}
 	return { targets: reasons };
 }
@@ -164,7 +157,7 @@ if (result.everything) {
 	for (const [target, why] of result.targets) {
 		console.log(`  ${target}  (${why})`);
 	}
-	// Playwright reads each filter as a regex; route folders hold ( ) [ ].
+	// Playwright reads each filter as a regex.
 	filters = [...result.targets.keys()].map(escapeRegex);
 }
 if (dryRun) {
@@ -177,7 +170,6 @@ const run = (tool, args) => {
 		process.exit(status ?? 1);
 	}
 };
-run('svelte-kit', ['sync']);
 run('bddgen', []);
 // --no-deps: a subset must not pull in the explore project, which depends on all the others.
 run('playwright', ['test', ...(result.everything ? [] : ['--no-deps']), ...filters, ...extra]);
