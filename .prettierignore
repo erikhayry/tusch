@@ -17,3 +17,6 @@ project.inlang/
 
 # Archify diagrams generated locally; also in .gitignore
 /.archify/
+
+# Effect, vendored for reading only (docs/rules/code-style.md, "Effect APIs")
+/repos/

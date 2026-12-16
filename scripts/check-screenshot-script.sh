@@ -36,7 +36,7 @@ cat > "$shims/git" <<'SHIM'
 echo "git $*" >> "$CALLS"
 case $1 in
 branch) echo "issue-1-demo" ;;
-status) echo " M src/routes/__screenshots__/x.png" ;;
+status) echo " M src/tests/e2e/__screenshots__/x.png" ;;
 esac
 exit 0
 SHIM
@@ -63,12 +63,12 @@ expect_no_call() {
 # In place: both variables set
 run_case in-place GITHUB_ACTIONS=true PLAYWRIGHT_SCREENSHOTS=1
 [[ $code -eq 0 ]] || fail in-place "exit $code: $(cat "$out")"
-expect_call in-place "pnpm exec svelte-kit sync"
+expect_call in-place "pnpm exec bddgen"
 expect_call in-place "pnpm exec playwright test screenshots --update-snapshots=all"
-sync_line=$(grep -n 'svelte-kit sync' "$calls" | cut -d: -f1)
+gen_line=$(grep -n 'bddgen' "$calls" | cut -d: -f1)
 test_line=$(grep -n 'playwright test' "$calls" | cut -d: -f1)
-if [[ -n $sync_line && -n $test_line && $sync_line -gt $test_line ]]; then
-	fail in-place "svelte-kit sync must run before playwright"
+if [[ -n $gen_line && -n $test_line && $gen_line -gt $test_line ]]; then
+	fail in-place "bddgen must run before playwright"
 fi
 expect_no_call in-place '^gh '
 expect_no_call in-place '^git (log|rev-parse)'

@@ -1,0 +1,6 @@
+version: 2
+secret:
+  # Effect's vendored source (repos/effect) carries its own test fixtures; it is not
+  # Tusch's code and is never deployed.
+  ignored_paths:
+    - 'repos/**'

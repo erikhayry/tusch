@@ -1,10 +1,23 @@
 {
-	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"sourceMap": true,
-		"strict": true
+		"target": "ES2023",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"types": ["node", "vite/client"],
+		"strict": true,
+		// Effect UI needs it: without it some component types are inferred too widely.
+		"exactOptionalPropertyTypes": true,
+		"noEmit": true,
+		"isolatedModules": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true,
+		"resolveJsonModule": true,
+		"allowJs": true,
+		"allowImportingTsExtensions": true,
+		"plugins": [{ "name": "@effect/language-service" }]
 	},
-	"include": ["src", "vite.config.ts", "playwright.config.ts"],
-	// The worker has its own tsconfig (webworker lib), see src/service-worker/tsconfig.json.
-	"exclude": ["src/service-worker"]
+	"include": ["src", "api", "vite.config.ts", "playwright.config.ts"],
+	// Effect's own source, vendored for reading only (docs/rules/code-style.md, "Effect APIs").
+	"exclude": ["repos"]
 }

@@ -33,7 +33,7 @@ const LENGTH_UNITS = [
 
 /** @param {{ ignoreCustomProperties: boolean }} options */
 const tokenRules = ({ ignoreCustomProperties }) => {
-	// The token block (`:root` in app.css, including its dark override) is the
+	// The token block (`:root` in src/styles/tokens.css, with its dark override) is the
 	// only place raw values may live, so it may declare custom properties.
 	const property = ignoreCustomProperties ? '/^(?!--)/' : '/.*/';
 	return {
@@ -43,7 +43,7 @@ const tokenRules = ({ ignoreCustomProperties }) => {
 		'unit-disallowed-list': [
 			LENGTH_UNITS,
 			{
-				// Breakpoints can't use custom properties (see app.css).
+				// Breakpoints can't use custom properties.
 				ignoreMediaFeatureNames: { em: ['min-width'] },
 				...(ignoreCustomProperties && {
 					ignoreProperties: Object.fromEntries(LENGTH_UNITS.map((u) => [u, ['/^--/']])),
@@ -61,18 +61,14 @@ export default {
 	rules: {
 		...tokenRules({ ignoreCustomProperties: false }),
 		'tusch/outline-focus-visible': true,
-		// Mobile first: only min-width, and only the breakpoint documented in app.css.
+		// Mobile first: only min-width, and only the one breakpoint (docs/rules/styling.md).
 		'media-feature-name-disallowed-list': ['/^max-/', '/^(min-|max-)?device-/'],
 		'media-feature-range-notation': 'prefix',
 		'media-feature-name-value-allowed-list': { 'min-width': ['48em'] },
 	},
 	overrides: [
 		{
-			files: ['**/*.svelte'],
-			customSyntax: 'postcss-html',
-		},
-		{
-			files: ['src/app.css', 'src/lib/client/export/comic-document.css'],
+			files: ['src/styles/tokens.css'],
 			// Raw values are exempt only as custom properties, and only in `:root`.
 			rules: {
 				...tokenRules({ ignoreCustomProperties: true }),

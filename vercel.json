@@ -1,20 +1,18 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"framework": null,
+	"buildCommand": "pnpm run build",
+	"outputDirectory": "dist",
 	"git": {
 		"deploymentEnabled": {
 			"main": true,
 			"**": false
 		}
 	},
-	"headers": [
-		{
-			"source": "/service-worker.js",
-			"headers": [
-				{
-					"key": "Cache-Control",
-					"value": "no-cache"
-				}
-			]
+	"functions": {
+		"api/*.ts": {
+			"maxDuration": 300
 		}
-	]
+	},
+	"rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }]
 }

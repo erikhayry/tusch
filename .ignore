@@ -1,0 +1,4 @@
+# Effect's source, vendored for reading only: kept out of default searches by rg and
+# the tools built on it. Search it by naming the path (docs/rules/code-style.md,
+# "Effect APIs").
+/repos/

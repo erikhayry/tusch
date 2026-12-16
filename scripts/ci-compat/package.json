@@ -1,0 +1,9 @@
+{
+	"name": "tusch-ci-compat",
+	"private": true,
+	"version": "0.0.0",
+	"description": "Stands in for v1 commands that ci.yml still calls until #620 removes them.",
+	"bin": {
+		"svelte-kit": "svelte-kit.mjs"
+	}
+}
