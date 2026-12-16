@@ -113,7 +113,8 @@ function plan(changed) {
 	}
 	const relevant = changed.filter((file) => !NOTHING.some((re) => re.test(file)));
 	const markup = relevant.find(isMarkup);
-	if (markup) {
+	// The checks over every view arrive in #628; until then there is no `app` area.
+	if (markup && hasArea('app')) {
 		add(VIEW_CHECKS, `${markup} changes markup or styles`);
 	}
 	for (const file of relevant.filter((file) => file.startsWith(`${E2E}/`))) {
