@@ -1,0 +1,203 @@
+[
+	{
+		"id": "dddddddd-0000-4000-8000-000000000003",
+		"title": "Pages from version 1",
+		"source": "https://example.com/lighthouse-keepers",
+		"style": "anime",
+		"panels": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000031",
+				"editorialTitle": "Panel 31",
+				"visualDescription": "What happens in panel 31.",
+				"captions": ["Caption 31"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 31"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer"
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000032",
+				"editorialTitle": "Panel 32",
+				"visualDescription": "What happens in panel 32.",
+				"captions": ["Caption 32"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 32"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer"
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000033",
+				"editorialTitle": "Panel 33",
+				"visualDescription": "What happens in panel 33.",
+				"captions": ["Caption 33"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 33"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer"
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000034",
+				"editorialTitle": "Panel 34",
+				"visualDescription": "What happens in panel 34.",
+				"captions": ["Caption 34"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 34"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer"
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000035",
+				"editorialTitle": "Panel 35",
+				"visualDescription": "What happens in panel 35.",
+				"captions": ["Caption 35"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 35"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer"
+			}
+		],
+		"characters": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000901",
+				"name": "Mara",
+				"description": {
+					"apparentAge": "child",
+					"gender": "female",
+					"ethnicityOrSpecies": "human",
+					"facialFeatures": {
+						"faceShape": "round",
+						"eyeColorAndShape": "green eyes",
+						"hairStyleAndColor": "red braids",
+						"facialHair": null,
+						"distinguishingMarks": "freckles"
+					},
+					"bodyType": "small",
+					"height": "short",
+					"defaultOutfit": {
+						"top": "striped jumper",
+						"bottom": "shorts",
+						"footwear": "wellies",
+						"accessories": ["yellow hat"]
+					},
+					"masterVisualPrompt": "Mara, child, red braids, striped jumper, yellow hat"
+				},
+				"images": []
+			}
+		],
+		"pages": [
+			{
+				"layout": "two-stacked",
+				"slots": ["dddddddd-0000-4000-8000-000000000031", "dddddddd-0000-4000-8000-000000000032"],
+				"side": []
+			},
+			{
+				"layout": "four-grid",
+				"slots": [
+					"dddddddd-0000-4000-8000-000000000033",
+					"dddddddd-0000-4000-8000-000000000034",
+					"dddddddd-0000-4000-8000-000000000035",
+					null
+				],
+				"side": []
+			}
+		]
+	},
+	{
+		"id": "bbbbbbbb-0000-4000-8000-000000000001",
+		"title": "Example: A Letter Never Sent",
+		"source": "https://example.com/letter-never-sent",
+		"style": "classic-marvel",
+		"panels": [
+			{
+				"id": "bbbbbbbb-0000-4000-8000-0000000000b1",
+				"editorialTitle": "The empty desk",
+				"visualDescription": "Nora sits at a wooden desk with a blank sheet of paper in front of her.",
+				"captions": ["Nora sits down to write a letter.", "She has been putting it off for years."],
+				"dialogue": [
+					{
+						"characterId": "bbbbbbbb-0000-4000-8000-0000000000c1",
+						"text": "Dear Anna, where do I even begin?"
+					}
+				],
+				"year": 1987,
+				"place": "Nora’s study",
+				"timeOfDay": "night",
+				"season": "winter"
+			},
+			{
+				"id": "bbbbbbbb-0000-4000-8000-0000000000b2",
+				"editorialTitle": "The unsent letter",
+				"visualDescription": "Nora folds the letter and puts it in a drawer full of old envelopes.",
+				"captions": ["In the end the letter stays in the drawer."],
+				"dialogue": [
+					{
+						"characterId": "bbbbbbbb-0000-4000-8000-0000000000c1",
+						"text": "Maybe tomorrow."
+					}
+				],
+				"year": 1987,
+				"place": "Nora’s study",
+				"timeOfDay": "night",
+				"season": "winter"
+			}
+		],
+		"characters": [
+			{
+				"id": "bbbbbbbb-0000-4000-8000-0000000000c1",
+				"name": "Nora",
+				"description": {
+					"apparentAge": "adult",
+					"gender": "unspecified",
+					"ethnicityOrSpecies": "human",
+					"facialFeatures": {
+						"faceShape": "oval",
+						"eyeColorAndShape": "round brown eyes",
+						"hairStyleAndColor": "short dark hair",
+						"facialHair": null,
+						"distinguishingMarks": null
+					},
+					"bodyType": "average",
+					"height": "average",
+					"defaultOutfit": {
+						"top": "green cardigan",
+						"bottom": "dark trousers",
+						"footwear": "boots",
+						"accessories": []
+					},
+					"masterVisualPrompt": "Nora, adult, short dark hair, green cardigan, dark trousers, boots"
+				},
+				"images": []
+			}
+		]
+	}
+]

@@ -29,9 +29,9 @@ server rendering or form actions.
 
 | Concern                                                                | Location                                                             | From |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ---- |
-| Domain schemas                                                         | `src/lib/types/`                                                     | #625 |
+| Domain schemas                                                         | `src/lib/types/`                                                     |      |
 | Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              | #629 |
-| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` | #625 |
+| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
 | Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             | #626 |
 | Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
 | Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  | #627 |
@@ -126,6 +126,11 @@ Critical and serious review findings here block a PR (`db-expert`).
   and unversioned formats v1 still reads (`docs/v2/ux-proposal.md`, "Saved comics
   from v1"). OPFS file names and folders stay as v1 wrote them.
 - Stored data is decoded before use; a decode failure is a typed error.
+- `ComicPersistence` (`features/comics/client/comic-persistence.ts`) reads and
+  writes `comics_db`; the root provides `ComicRepository`, which loads it once.
+  A snapshot that fails to decode is kept in `comics_db_invalid` (REQ-026).
+- A v1 fixture (`src/tests/fixtures/comics-db-*.json`) never changes. Each has
+  what v1 read from it beside it (`*.v1-read.json`), and v2 must read the same.
 - Each domain command writes once.
 - Image workflows roll back if the metadata write fails, and clean up orphaned
   files (REQ-025).

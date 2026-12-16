@@ -2,5 +2,6 @@
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"yourComics": "Dina serier",
 	"emptyLibrary": "Inga serier än.",
-	"tusch": "Tusch"
+	"tusch": "Tusch",
+	"comicsUnreadable": "Dina serier gick inte att läsa från den här webbläsaren. Ladda om sidan för att försöka igen."
 }

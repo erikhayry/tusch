@@ -91,13 +91,6 @@ Feature: Comic library
     And its card reads its style and panel count with no "Example" part
     And only "Moon landing" is saved in this browser
 
-  @REQ-026
-  Scenario: Corrupt stored comics are kept aside and I start over
-    Given my browser holds corrupt comic data
-    When I open my library
-    Then my library is empty
-    And a copy of the corrupt data is kept aside
-
   @REQ-532-1
   Scenario: "Your comics" is the library's main heading
     Given I made a comic from the article "https://example.com/article"

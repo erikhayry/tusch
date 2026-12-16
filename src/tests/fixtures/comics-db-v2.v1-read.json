@@ -1,0 +1,272 @@
+[
+	{
+		"id": "dddddddd-0000-4000-8000-000000000001",
+		"title": "Everything v1 saved",
+		"source": "https://example.com/article",
+		"groupId": "dddddddd-0000-4000-8000-000000000001",
+		"story": "A day at the harbour.",
+		"cover": {
+			"portrait": {
+				"src": "comics/d1/cover-portrait.png",
+				"width": 1024,
+				"height": 1536
+			},
+			"landscape": {
+				"src": "comics/d1/cover-landscape.png",
+				"width": 1536,
+				"height": 1024
+			},
+			"alt": "The harbour at dawn."
+		},
+		"previousCover": {
+			"portrait": {
+				"src": "comics/d1/cover-old.png",
+				"width": 1024,
+				"height": 1536
+			},
+			"alt": "An older cover."
+		},
+		"style": "custom",
+		"customStyle": "Soft crayon on brown paper, thick outlines.",
+		"instructions": "Keep it calm.",
+		"imageFormat": "both",
+		"boxLooks": {
+			"caption": "noir",
+			"speech": "manga",
+			"captionColour": "#FFEE00",
+			"speechColour": "#1a2b3c"
+		},
+		"pages": [
+			{
+				"layout": "big-and-two-small",
+				"slots": [
+					"dddddddd-0000-4000-8000-000000000011",
+					null,
+					"dddddddd-0000-4000-8000-000000000012"
+				],
+				"side": ["dddddddd-0000-4000-8000-000000000013"]
+			},
+			{
+				"layout": "one",
+				"slots": [null],
+				"side": []
+			}
+		],
+		"panels": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000011",
+				"editorialTitle": "Panel 11",
+				"visualDescription": "What happens in panel 11.",
+				"captions": ["Caption 11"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 11"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer",
+				"style": {
+					"id": "noir",
+					"linework": "heavy ink",
+					"coloringStyle": "flat",
+					"shadingAndLighting": "hard shadows",
+					"palette": ["black", "white"],
+					"masterStylePrompt": "noir comic"
+				},
+				"image": {
+					"portrait": {
+						"src": "comics/d1/p11-portrait.png",
+						"width": 1024,
+						"height": 1536,
+						"characters": [
+							{
+								"id": "dddddddd-0000-4000-8000-000000000901",
+								"head": {
+									"x": 60,
+									"y": 100,
+									"width": 80,
+									"height": 90
+								},
+								"full": {
+									"x": 30,
+									"y": 100,
+									"width": 180,
+									"height": 600
+								}
+							}
+						]
+					},
+					"landscape": {
+						"src": "comics/d1/p11-landscape.png",
+						"width": 1536,
+						"height": 1024
+					},
+					"alt": "Mara on the pier."
+				},
+				"imageCropIds": ["dddddddd-0000-4000-8000-000000000801"],
+				"previousImage": {
+					"image": {
+						"landscape": {
+							"src": "comics/d1/p11-old.png",
+							"width": 1536,
+							"height": 1024
+						},
+						"alt": "The pier, earlier."
+					},
+					"cropIds": []
+				}
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000012",
+				"editorialTitle": "Panel 12",
+				"visualDescription": "What happens in panel 12.",
+				"captions": ["Caption 12"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 12"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer"
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000013",
+				"editorialTitle": "Written by hand",
+				"visualDescription": "Olle waves.",
+				"captions": [],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000902",
+						"text": "Hej!"
+					}
+				]
+			}
+		],
+		"setting": {
+			"years": [1969],
+			"seasons": ["summer"],
+			"locations": ["Harbour"],
+			"timeOfDays": ["morning", "dusk"]
+		},
+		"characters": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000901",
+				"name": "Mara",
+				"description": {
+					"apparentAge": "child",
+					"gender": "female",
+					"ethnicityOrSpecies": "human",
+					"facialFeatures": {
+						"faceShape": "round",
+						"eyeColorAndShape": "green eyes",
+						"hairStyleAndColor": "red braids",
+						"facialHair": null,
+						"distinguishingMarks": "freckles"
+					},
+					"bodyType": "small",
+					"height": "short",
+					"defaultOutfit": {
+						"top": "striped jumper",
+						"bottom": "shorts",
+						"footwear": "wellies",
+						"accessories": ["yellow hat"]
+					},
+					"masterVisualPrompt": "Mara, child, red braids, striped jumper, yellow hat"
+				},
+				"images": [
+					{
+						"head": {
+							"src": "comics/d1/mara-head.png",
+							"width": 80,
+							"height": 90
+						},
+						"full": {
+							"src": "comics/d1/mara-full.png",
+							"width": 180,
+							"height": 600
+						},
+						"boxes": {
+							"head": {
+								"x": 70,
+								"y": 110,
+								"width": 80,
+								"height": 90
+							},
+							"full": {
+								"x": 40,
+								"y": 110,
+								"width": 180,
+								"height": 600
+							}
+						},
+						"id": "dddddddd-0000-4000-8000-000000000801",
+						"panelId": "dddddddd-0000-4000-8000-000000000011",
+						"previous": {
+							"head": {
+								"src": "comics/d1/mara-head-old.png",
+								"width": 80,
+								"height": 90
+							},
+							"full": {
+								"src": "comics/d1/mara-full-old.png",
+								"width": 180,
+								"height": 600
+							}
+						}
+					}
+				]
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000902",
+				"name": "Olle",
+				"look": "A tall fisherman with a grey beard and an orange oilskin.",
+				"images": []
+			}
+		]
+	},
+	{
+		"id": "dddddddd-0000-4000-8000-000000000002",
+		"title": "A written strip",
+		"style": "pop-art",
+		"imageFormat": "landscape",
+		"written": true,
+		"layout": "strip",
+		"panels": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000021",
+				"editorialTitle": "",
+				"visualDescription": "Beat 1",
+				"captions": [],
+				"dialogue": []
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000022",
+				"editorialTitle": "",
+				"visualDescription": "Beat 2",
+				"captions": [],
+				"dialogue": []
+			},
+			{
+				"id": "dddddddd-0000-4000-8000-000000000023",
+				"editorialTitle": "",
+				"visualDescription": "Beat 3",
+				"captions": [],
+				"dialogue": []
+			}
+		],
+		"characters": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000903",
+				"name": "Kim",
+				"look": "Short, curly hair.",
+				"images": []
+			}
+		]
+	}
+]

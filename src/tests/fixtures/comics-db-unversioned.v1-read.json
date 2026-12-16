@@ -1,0 +1,318 @@
+[
+	{
+		"id": "dddddddd-0000-4000-8000-000000000004",
+		"title": "From before versions",
+		"source": "https://example.com/one-small-step",
+		"style": "franco-belgian",
+		"panels": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000041",
+				"editorialTitle": "Panel 41",
+				"visualDescription": "What happens in panel 41.",
+				"captions": ["Caption 41"],
+				"dialogue": [
+					{
+						"characterId": "dddddddd-0000-4000-8000-000000000901",
+						"text": "Line 41"
+					}
+				],
+				"year": 1969,
+				"place": "Harbour",
+				"timeOfDay": "morning",
+				"season": "summer",
+				"image": {
+					"portrait": {
+						"src": "comics/d4/p41.png",
+						"width": 1024,
+						"height": 1536
+					},
+					"alt": "One file for both."
+				}
+			}
+		],
+		"characters": [
+			{
+				"id": "dddddddd-0000-4000-8000-000000000901",
+				"name": "Mara",
+				"description": {
+					"apparentAge": "child",
+					"gender": "female",
+					"ethnicityOrSpecies": "human",
+					"facialFeatures": {
+						"faceShape": "round",
+						"eyeColorAndShape": "green eyes",
+						"hairStyleAndColor": "red braids",
+						"facialHair": null,
+						"distinguishingMarks": "freckles"
+					},
+					"bodyType": "small",
+					"height": "short",
+					"defaultOutfit": {
+						"top": "striped jumper",
+						"bottom": "shorts",
+						"footwear": "wellies",
+						"accessories": ["yellow hat"]
+					},
+					"masterVisualPrompt": "Mara, child, red braids, striped jumper, yellow hat"
+				},
+				"images": []
+			}
+		]
+	},
+	{
+		"id": "aaaaaaaa-0000-4000-8000-000000000001",
+		"title": "Example: The Lighthouse Keepers",
+		"source": "https://example.com/lighthouse-keepers",
+		"cover": {
+			"portrait": {
+				"src": "/examples/simple/cover-a-portrait.png",
+				"width": 512,
+				"height": 768
+			},
+			"alt": "A flat dark slate cover labelled \"Comic A · cover\"."
+		},
+		"style": "anime",
+		"panels": [
+			{
+				"id": "aaaaaaaa-0000-4000-8000-0000000000a1",
+				"editorialTitle": "The storm arrives",
+				"visualDescription": "Mara and Tobias stand in the lamp room as dark clouds gather outside.",
+				"captions": ["A storm rolls in over the island."],
+				"dialogue": [
+					{
+						"characterId": "aaaaaaaa-0000-4000-8000-0000000000c1",
+						"text": "Light the lamp, Tobias."
+					},
+					{
+						"characterId": "aaaaaaaa-0000-4000-8000-0000000000c2",
+						"text": "It is already burning."
+					}
+				],
+				"year": 1952,
+				"place": "Lighthouse lamp room",
+				"timeOfDay": "dusk",
+				"season": "autumn",
+				"image": {
+					"portrait": {
+						"src": "/examples/simple/a1-portrait.png",
+						"width": 512,
+						"height": 768,
+						"characters": [
+							{
+								"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+								"head": {
+									"x": 60,
+									"y": 100,
+									"width": 80,
+									"height": 90
+								},
+								"full": {
+									"x": 30,
+									"y": 100,
+									"width": 180,
+									"height": 600
+								}
+							},
+							{
+								"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+								"head": {
+									"x": 300,
+									"y": 150,
+									"width": 80,
+									"height": 90
+								},
+								"full": {
+									"x": 270,
+									"y": 150,
+									"width": 180,
+									"height": 600
+								}
+							}
+						]
+					},
+					"alt": "A flat blue panel labelled \"A · panel 1\"."
+				}
+			},
+			{
+				"id": "aaaaaaaa-0000-4000-8000-0000000000a2",
+				"editorialTitle": "The long climb",
+				"visualDescription": "Mara climbs the spiral staircase with a lantern in her hand.",
+				"captions": ["Mara climbs the stairs to check the glass."],
+				"dialogue": [
+					{
+						"characterId": "aaaaaaaa-0000-4000-8000-0000000000c1",
+						"text": "The wind is shaking the whole tower."
+					}
+				],
+				"year": 1952,
+				"place": "Lighthouse stairs",
+				"timeOfDay": "night",
+				"season": "autumn",
+				"image": {
+					"portrait": {
+						"src": "/examples/simple/a2-portrait.png",
+						"width": 512,
+						"height": 768,
+						"characters": [
+							{
+								"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+								"head": {
+									"x": 150,
+									"y": 80,
+									"width": 90,
+									"height": 100
+								},
+								"full": {
+									"x": 110,
+									"y": 80,
+									"width": 200,
+									"height": 640
+								}
+							}
+						]
+					},
+					"landscape": {
+						"src": "/examples/simple/a2-landscape.png",
+						"width": 768,
+						"height": 512,
+						"characters": [
+							{
+								"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+								"head": {
+									"x": 200,
+									"y": 60,
+									"width": 100,
+									"height": 110
+								},
+								"full": {
+									"x": 160,
+									"y": 60,
+									"width": 220,
+									"height": 420
+								}
+							}
+						]
+					},
+					"alt": "A flat light blue panel labelled \"A · panel 2\"."
+				}
+			},
+			{
+				"id": "aaaaaaaa-0000-4000-8000-0000000000a3",
+				"editorialTitle": "Morning calm",
+				"visualDescription": "Tobias leans on the balcony railing and watches the calm sea.",
+				"captions": ["By morning the sea is calm again.", "The ships sail past safely."],
+				"dialogue": [
+					{
+						"characterId": "aaaaaaaa-0000-4000-8000-0000000000c2",
+						"text": "Not a single ship lost."
+					}
+				],
+				"year": 1952,
+				"place": "Lighthouse balcony",
+				"timeOfDay": "morning",
+				"season": "autumn",
+				"image": {
+					"portrait": {
+						"src": "/examples/simple/a3-portrait.png",
+						"width": 512,
+						"height": 768,
+						"characters": [
+							{
+								"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+								"head": {
+									"x": 200,
+									"y": 90,
+									"width": 90,
+									"height": 100
+								},
+								"full": {
+									"x": 160,
+									"y": 90,
+									"width": 200,
+									"height": 640
+								}
+							}
+						]
+					},
+					"landscape": {
+						"src": "/examples/simple/a3-landscape.png",
+						"width": 768,
+						"height": 512,
+						"characters": [
+							{
+								"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+								"head": {
+									"x": 300,
+									"y": 70,
+									"width": 100,
+									"height": 110
+								},
+								"full": {
+									"x": 260,
+									"y": 70,
+									"width": 220,
+									"height": 420
+								}
+							}
+						]
+					},
+					"alt": "A flat green panel labelled \"A · panel 3\"."
+				}
+			}
+		],
+		"characters": [
+			{
+				"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+				"name": "Mara",
+				"description": {
+					"apparentAge": "adult",
+					"gender": "unspecified",
+					"ethnicityOrSpecies": "human",
+					"facialFeatures": {
+						"faceShape": "oval",
+						"eyeColorAndShape": "round brown eyes",
+						"hairStyleAndColor": "short dark hair",
+						"facialHair": null,
+						"distinguishingMarks": null
+					},
+					"bodyType": "average",
+					"height": "average",
+					"defaultOutfit": {
+						"top": "yellow raincoat",
+						"bottom": "dark trousers",
+						"footwear": "boots",
+						"accessories": []
+					},
+					"masterVisualPrompt": "Mara, adult, short dark hair, yellow raincoat, dark trousers, boots"
+				},
+				"images": []
+			},
+			{
+				"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+				"name": "Tobias",
+				"description": {
+					"apparentAge": "adult",
+					"gender": "unspecified",
+					"ethnicityOrSpecies": "human",
+					"facialFeatures": {
+						"faceShape": "oval",
+						"eyeColorAndShape": "round brown eyes",
+						"hairStyleAndColor": "short dark hair",
+						"facialHair": null,
+						"distinguishingMarks": null
+					},
+					"bodyType": "average",
+					"height": "average",
+					"defaultOutfit": {
+						"top": "grey wool sweater",
+						"bottom": "dark trousers",
+						"footwear": "boots",
+						"accessories": []
+					},
+					"masterVisualPrompt": "Tobias, adult, short dark hair, grey wool sweater, dark trousers, boots"
+				},
+				"images": []
+			}
+		]
+	}
+]
