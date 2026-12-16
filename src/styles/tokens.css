@@ -1,0 +1,115 @@
+/*
+ * Tusch's design tokens (docs/rules/styling.md, "Tokens"): the only place raw values
+ * live. Each colour is `light-dark(light, dark)`, and `color-scheme` picks the scheme:
+ * the system's by default, the one the user chose on screen (`data-theme`, set before
+ * first paint by index.html), and always light in print. Every `-on-` pair must keep
+ * 4.5:1 against its colour, and the focus ring 3:1 (tokens.test.ts checks both).
+ */
+@layer tokens {
+	:root {
+		color-scheme: light dark;
+
+		/* Warm paper and ink navy; in dark mode the paper turns navy and colours brighten. */
+		--paper: light-dark(oklch(0.985 0.014 90), oklch(0.21 0.04 265));
+		--on-paper: light-dark(oklch(0.2 0.03 265), oklch(0.97 0.012 90));
+		--ink: light-dark(oklch(0.2 0.03 265), oklch(0.97 0.012 90));
+		--on-ink: light-dark(oklch(0.985 0.014 90), oklch(0.21 0.04 265));
+		--surface: light-dark(oklch(1 0 0), oklch(0.27 0.05 265));
+		--on-surface: light-dark(oklch(0.2 0.03 265), oklch(0.97 0.012 90));
+		--muted: light-dark(oklch(0.95 0.02 90), oklch(0.3 0.05 265));
+		--on-muted: light-dark(oklch(0.43 0.03 265), oklch(0.82 0.02 265));
+		/* Comic red, sunny yellow and pop cyan. */
+		--primary: light-dark(oklch(0.53 0.21 28), oklch(0.7 0.19 28));
+		--on-primary: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 265));
+		--secondary: light-dark(oklch(0.88 0.16 92), oklch(0.87 0.16 92));
+		--on-secondary: light-dark(oklch(0.2 0.03 265), oklch(0.18 0.03 265));
+		--accent: light-dark(oklch(0.86 0.11 210), oklch(0.8 0.12 210));
+		--on-accent: light-dark(oklch(0.2 0.03 265), oklch(0.18 0.03 265));
+		--danger: light-dark(oklch(0.5 0.21 5), oklch(0.82 0.15 5));
+		--on-danger: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 265));
+		--focus: light-dark(oklch(0.52 0.2 262), oklch(0.75 0.15 250));
+		--on-focus: light-dark(oklch(0.99 0 0), oklch(0.18 0.03 265));
+		--border: light-dark(oklch(0.3 0.03 265), oklch(0.62 0.04 265));
+		--on-border: light-dark(oklch(0.985 0.014 90), oklch(0.18 0.03 265));
+
+		/* Placeholder frames for comics and panels without an image; text on them is on-paper. */
+		--frame-1: light-dark(oklch(0.92 0.05 28), oklch(0.34 0.07 28));
+		--frame-2: light-dark(oklch(0.93 0.07 92), oklch(0.34 0.06 92));
+		--frame-3: light-dark(oklch(0.92 0.05 210), oklch(0.34 0.06 210));
+		--frame-4: light-dark(oklch(0.91 0.04 290), oklch(0.34 0.07 290));
+		--frame-5: light-dark(oklch(0.92 0.05 150), oklch(0.34 0.06 150));
+
+		--space-1: 0.25rem;
+		--space-2: 0.5rem;
+		--space-3: 0.75rem;
+		--space-4: 1rem;
+		--space-5: 1.5rem;
+		--space-6: 2rem;
+		--space-7: 3rem;
+		--space-8: 4rem;
+
+		/* The smallest target a pointer or a finger can hit, and the widest a page grows. */
+		--size-target: 2.75rem;
+		--size-content: 72rem;
+		--size-prose: 40rem;
+		--size-screen: 100dvb;
+
+		--font-body: 'Inter Variable', system-ui, sans-serif;
+		--font-display: 'Bangers', 'Inter Variable', system-ui, sans-serif;
+		--text-sm: 0.875rem;
+		--text-base: 1rem;
+		--text-lg: 1.125rem;
+		--text-xl: 1.5rem;
+		--text-2xl: 2rem;
+		--text-3xl: 2.75rem;
+		--leading-tight: 1.2;
+		--leading-base: 1.5;
+		--tracking-display: 0.04em;
+		--weight-regular: 400;
+		--weight-bold: 650;
+
+		--radius-sm: 0.5rem;
+		--radius-md: 0.75rem;
+		--radius-lg: 1rem;
+		--radius-full: 999rem;
+
+		--border-thin: 1px;
+		--border-thick: 2px;
+		--focus-ring-width: 3px;
+		--focus-ring-offset: 2px;
+
+		--duration-fast: 120ms;
+		--duration-base: 200ms;
+		--duration-slow: 400ms;
+		--ease-standard: cubic-bezier(0.2, 0, 0, 1);
+		--ease-out: cubic-bezier(0, 0, 0, 1);
+
+		--print-page-margin: 12mm;
+	}
+
+	/* The user's choice in Settings, on screen only: print always uses the light values. */
+	@media screen {
+		:root[data-theme='light'] {
+			color-scheme: light;
+		}
+
+		:root[data-theme='dark'] {
+			color-scheme: dark;
+		}
+	}
+
+	@media print {
+		:root {
+			color-scheme: light;
+		}
+	}
+
+	/* Components animate with the duration tokens, so this stills every animation. */
+	@media (prefers-reduced-motion: reduce) {
+		:root {
+			--duration-fast: 0ms;
+			--duration-base: 0ms;
+			--duration-slow: 0ms;
+		}
+	}
+}

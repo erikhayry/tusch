@@ -41,7 +41,7 @@ server rendering or form actions.
 | HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 | #629 |
 | HTTP API handlers                                                      | `src/lib/server/api/`                                                | #621 |
 | Vercel Function entry, wiring only                                     | `api/[...path].ts`                                                   | #621 |
-| Tokens, reset, base and print styles                                   | `src/styles/`                                                        | #624 |
+| Tokens, reset, base and print styles                                   | `src/styles/`                                                        |      |
 | Translations                                                           | `messages/en.json`, `messages/sv-se.json`                            |      |
 | E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                      | #622 |
 

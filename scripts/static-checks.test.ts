@@ -69,6 +69,11 @@ describe('stylelint', () => {
 			'unit-disallowed-list',
 		],
 		[
+			'a raw viewport length outside the tokens',
+			'@layer components { .a { min-block-size: 100dvb; } }',
+			'unit-disallowed-list',
+		],
+		[
 			'a raw colour outside the tokens',
 			'@layer components { .a { color: oklch(50% 0.1 20); } }',
 			'declaration-property-value-disallowed-list',

@@ -1,3 +1,4 @@
+import './styles/index.css';
 import { Effect } from 'effect';
 import { BrowserHost } from 'effect/ui/html';
 import { App } from '#lib/components/app/app.ts';
