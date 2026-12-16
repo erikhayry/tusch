@@ -32,7 +32,7 @@ server rendering or form actions.
 | Domain schemas                                                         | `src/lib/types/`                                                     |      |
 | Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              | #629 |
 | Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
-| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             | #626 |
+| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |      |
 | Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
 | Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  | #627 |
 | Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
@@ -133,7 +133,13 @@ Critical and serious review findings here block a PR (`db-expert`).
   what v1 read from it beside it (`*.v1-read.json`), and v2 must read the same.
 - Each domain command writes once.
 - Image workflows roll back if the metadata write fails, and clean up orphaned
-  files (REQ-025).
+  files (REQ-025). Each runs inside `runAssetWorkflow`
+  (`features/comics/client/workflows/asset-workflow.ts`): it stages files through
+  `stage`, runs one domain command, deletes what it staged if it fails or is
+  cancelled, and on success deletes the files no comic refers to any more.
+- `AssetStore` (`src/lib/client/assets/`) keeps images as v1 did: `<uuid>.webp` at
+  the OPFS root, referred to by that name. A name starting with `/` is a bundled
+  file, never stored or deleted.
 
 ## Security
 
