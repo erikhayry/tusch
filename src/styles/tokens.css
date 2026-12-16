@@ -53,6 +53,9 @@
 		--size-content: 72rem;
 		--size-prose: 40rem;
 		--size-screen: 100dvb;
+		/* The widest the header bar and the main content grow (REQ-330-1). */
+		--size-wide: 118.75rem;
+		--size-icon: 1.25rem;
 
 		--font-body: 'Inter Variable', system-ui, sans-serif;
 		--font-display: 'Bangers', 'Inter Variable', system-ui, sans-serif;
@@ -85,6 +88,21 @@
 		--ease-out: cubic-bezier(0, 0, 0, 1);
 
 		--print-page-margin: 12mm;
+
+		/* The space beside the content, wider from the breakpoint up (base.css). */
+		--gutter: var(--space-4);
+
+		/* The notch and the home bar on an installed app (index.html has viewport-fit=cover). */
+		--safe-top: env(safe-area-inset-top, 0);
+		--safe-right: env(safe-area-inset-right, 0);
+		--safe-bottom: env(safe-area-inset-bottom, 0);
+		--safe-left: env(safe-area-inset-left, 0);
+	}
+
+	@media (min-width: 48em) {
+		:root {
+			--gutter: var(--space-6);
+		}
 	}
 
 	/* The user's choice in Settings, on screen only: print always uses the light values. */

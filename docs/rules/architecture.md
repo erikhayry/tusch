@@ -34,7 +34,7 @@ server rendering or form actions.
 | Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
 | Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |      |
 | Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
-| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  | #627 |
+| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  |      |
 | Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
 | AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 | #629 |
 | Generation use cases and prompt builders                               | `src/lib/server/generation/`                                         | #629 |
@@ -91,12 +91,20 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `/comic/{id}`, `/comic/{id}/panel/{panel}`, `/comic/{id}/page/{n}`,
   `/comic/{id}/cast/{character}`, `/comic/{id}/read` and `/settings`.
 - Params are decoded with Schema. A route either has complete data or shows
-  not found (REQ-024), and not-found handling lives in the route decoder.
-- Local comic state is loaded once, in the shared parent, never per page.
+  not found (REQ-024). An address whose params don't decode matches the
+  catch-all `NotFound` route; one that names a comic, panel, page or character
+  the library doesn't have is found by `resolveComicRoute`, in the App.
+- Local comic state is loaded once, in the shared parent (the App's
+  `ListComics` query), never per page.
 - The browser uses `BrowserRouter.layer` and Effect tests use `Router.memory`
   _(verify)_.
-- `Component.lazy` _(verify)_ loads the workspace, page mode and Reader on
-  demand, to keep the Library inside the web vitals budget (REQ-039).
+- `Component.lazy` loads the workspace, page mode and Reader on demand, to keep
+  the Library inside the web vitals budget (REQ-039). Only the App imports
+  their modules, and only through it.
+- The language isn't in the address: Paraglide keeps the choice in
+  `localStorage` and a first visit follows the browser's language.
+- Every view but the Reader has the shared header; every view's content is in
+  one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Server and deployment (Vercel)

@@ -1,0 +1,12 @@
+@layer components {
+	.shell {
+		min-block-size: var(--size-screen);
+	}
+
+	/* Capped and centred on wide screens, with the header bar's edges (REQ-330-1). */
+	.main {
+		max-inline-size: var(--size-wide);
+		margin-inline: auto;
+		padding: var(--space-5) var(--gutter) calc(var(--space-7) + var(--safe-bottom));
+	}
+}

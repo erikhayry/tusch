@@ -1,19 +1,105 @@
-import { Schema } from 'effect';
-import { Component } from 'effect/ui';
-import { Html } from 'effect/ui/html';
+import { Layer, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { Component, Head, Router, UiSchema } from 'effect/ui';
+import { Html, HtmlHead } from 'effect/ui/html';
 import { ComicsLive } from '#lib/client/layers.ts';
+import { ListComics } from '#lib/features/comics/client/list-comics.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
+import type { Comic } from '#lib/types/comic.ts';
+import { Composer } from '../composer/composer';
+import { Header } from '../header/header';
 import { Library } from '../library/library';
+import { NotFound } from '../not-found/not-found';
+import { Settings } from '../settings/settings';
+import styles from './app.module.css';
 
-// The root, which holds the comics for the whole app. Routes and the shared shell come
-// in #627; until then every address shows the Library.
-export const App = Html.component({
+// The workspace, page mode and the Reader load on demand, so the Library stays inside its
+// web vitals budget (REQ-039). Nothing else may import their modules.
+const Workspace = Component.lazy('Workspace', () =>
+	import('../workspace/workspace').then((module) => module.Workspace),
+);
+const PageMode = Component.lazy('PageMode', () =>
+	import('../page-mode/page-mode').then((module) => module.PageMode),
+);
+const Reader = Component.lazy('Reader', () =>
+	import('../reader/reader').then((module) => module.Reader),
+);
+
+export const AppMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: AppRoute } });
+
+const titleOf = (comic: Comic) => (comic.title.trim() === '' ? m.untitledComic() : comic.title);
+
+/**
+ * The root: it follows the address, holds the comics for every screen (loaded once,
+ * here), and draws the shell: the header, then each screen in `<main>`. The Reader has
+ * its own bar instead of the header.
+ */
+export const AppNoDeps = Html.component({
 	name: 'App',
-	model: Schema.Struct({}),
-	message: Schema.Never,
-})
-	.make({
-		init: () => ({}),
-		update: ($) => $.model,
-		view: (h) => Library(h, {}),
-	})
-	.pipe(Component.provide(ComicsLive));
+	props: Schema.Struct({ route: AppRoute }),
+	model: Schema.Struct({ route: AppRoute }),
+	message: AppMessage,
+	queries: { comics: { query: ListComics, args: () => ({}) } },
+}).make({
+	init: ($) => ({ route: $.props.route }),
+	update: { ChangedRoute: (_, { route }) => ({ route }) },
+	subscriptions: ({ model }) => [
+		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+	],
+	head: () => [
+		Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
+		HtmlHead.lang(getLocale()),
+	],
+	view: (h, { route }) => {
+		const key = AppRoute.printPath(route);
+		// While a lazy screen's chunk loads there is nothing to show yet.
+		const fallback = (result: { readonly _tag: string }) =>
+			result._tag === 'Failure'
+				? h.p.attr('role', 'alert').children(m.viewUnavailable())
+				: h.text('');
+
+		/** A screen of one comic, once the comics are loaded: its own, or not found. */
+		const ofComic = <Screen>(
+			comicRoute: Parameters<typeof resolveComicRoute>[0],
+			screen: (title: string) => Screen,
+		) =>
+			AsyncResult.match(h.queries.comics, {
+				onInitial: () => null,
+				onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
+				onSuccess: ({ value }) => {
+					const resolved = resolveComicRoute(comicRoute, value);
+					return resolved._tag === 'Found'
+						? screen(titleOf(resolved.comic))
+						: NotFound(h, {
+								key,
+								props: { missing: resolved.missing, comicId: resolved.comic?.id ?? null },
+							});
+				},
+			});
+
+		const screen = AppRoute.match(route, {
+			Library: () => Library(h, { key }),
+			Composer: () => Composer(h, { key, props: { title: m.newComic() } }),
+			Settings: () => Settings(h, { key, props: { title: m.settings() } }),
+			Comic: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
+			Panel: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
+			Cast: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
+			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),
+			Reader: (r) => ofComic(r, (title) => Reader(h, { key, props: { title }, fallback })),
+			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
+		});
+
+		const current =
+			route._tag === 'Library' ? 'library' : route._tag === 'Settings' ? 'settings' : null;
+		const main = h.main.class(styles.main).children(screen);
+		return route._tag === 'Reader'
+			? h.div.class(styles.shell).children(main)
+			: h.div.class(styles.shell).children(Header(h, { props: { current } }), main);
+	},
+});
+
+export const App = AppNoDeps.pipe(
+	Component.provide(ListComics.layer.pipe(Layer.provideMerge(ComicsLive))),
+);

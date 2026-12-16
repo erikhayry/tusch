@@ -1,0 +1,29 @@
+Feature: The header
+
+  @REQ-294-1
+  Scenario: Every view but the viewer has a header with the Tusch wordmark
+    When I open each view but the viewer
+    Then each has one header, outside its main content, whose "Tusch" link takes me to my library
+
+  @REQ-294-2
+  Scenario Outline: The header has main navigation
+    When I open <page> on a 1024 px wide screen
+    Then the header's navigation links "Library" and "Settings", marking "<current>" as the current page
+
+    Examples:
+      | page       | current  |
+      | my library | Library  |
+      | Settings   | Settings |
+
+  @REQ-468-1
+  Scenario: The header shows its links with icons
+    When I open my library on a wide screen
+    Then the header shows "Library" and "Settings" as links, each with an icon a screen reader skips
+    And "Library" is marked as the current page and looks different from "Settings"
+
+  @REQ-539-2
+  Scenario: Nothing scrolls under the notch
+    Given I installed Tusch on a phone with a notch
+    When I open my library and scroll down
+    Then the header's colour fills the screen above it, behind the notch
+    And no page text shows above the header

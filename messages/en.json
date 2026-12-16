@@ -3,5 +3,19 @@
 	"yourComics": "Your comics",
 	"emptyLibrary": "No comics yet.",
 	"tusch": "Tusch",
-	"comicsUnreadable": "Your comics couldn't be read from this browser. Reload the page to try again."
+	"comicsUnreadable": "Your comics couldn't be read from this browser. Reload the page to try again.",
+	"library": "Library",
+	"settings": "Settings",
+	"mainNavigation": "Main",
+	"newComic": "New comic",
+	"untitledComic": "Untitled comic",
+	"notFoundTitle": "Not found",
+	"comicNotFound": "This comic isn't in your library.",
+	"panelNotFound": "This panel isn't in the comic.",
+	"pageNotFound": "The comic has no page with that number.",
+	"characterNotFound": "This character isn't in the comic.",
+	"addressNotFound": "Tusch has no page at this address.",
+	"backToLibrary": "Back to your library",
+	"backToComic": "Back to the comic",
+	"viewUnavailable": "This part of Tusch couldn't load. Reload the page to try again."
 }

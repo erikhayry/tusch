@@ -1,0 +1,123 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
+import { Then, When } from '../../bdd';
+import { gotoHydrated } from '../../gotoHydrated';
+import { activate } from '../../keyboard';
+import { UPRIGHT } from '../../safeArea';
+import { VIEWS } from '../../views';
+import { HeaderPage } from '../pages/headerPage';
+
+When('I open each view but the viewer', async ({ page, ctx }) => {
+	ctx.views = [];
+	for (const [name, path] of Object.entries(VIEWS)) {
+		await gotoHydrated(page, path);
+		ctx.views.push(name);
+	}
+});
+
+Then(
+	'each has one header, outside its main content, whose {string} link takes me to my library',
+	async ({ page, ctx }, wordmark: string) => {
+		expect(wordmark).toBe(m.tusch());
+		expect(ctx.views?.length).toBeGreaterThan(0);
+		const header = new HeaderPage(page);
+		for (const name of ctx.views ?? []) {
+			await gotoHydrated(page, VIEWS[name as keyof typeof VIEWS]);
+			await expect(header.banner, name).toHaveCount(1);
+			await expect(page.getByRole('main').getByRole('banner'), name).toHaveCount(0);
+			const link = header.bannerLink(wordmark);
+			await expect(link, name).toHaveAttribute('href', '/');
+			await activate(page, link);
+			await expect(page, name).toHaveURL((url) => url.pathname === '/');
+		}
+	},
+);
+
+Then(
+	"the header's navigation links {string} and {string}, marking {string} as the current page",
+	async ({ page }, first: string, second: string, current: string) => {
+		const header = new HeaderPage(page);
+		for (const [label, href] of [
+			[first, VIEWS.library],
+			[second, VIEWS.settings],
+		] as const) {
+			const link = header.navLink(label);
+			await expect(link).toHaveAttribute('href', href);
+			if (label === current) {
+				await expect(link).toHaveAttribute('aria-current', 'page');
+			} else {
+				await expect(link).not.toHaveAttribute('aria-current');
+			}
+		}
+	},
+);
+
+Then(
+	'the header shows {string} and {string} as links, each with an icon a screen reader skips',
+	async ({ page }, first: string, second: string) => {
+		const header = new HeaderPage(page);
+		for (const label of [first, second]) {
+			const link = header.navLink(label);
+			await expect(link).toBeVisible();
+			await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+		}
+	},
+);
+
+Then(
+	'{string} is marked as the current page and looks different from {string}',
+	async ({ page }, current: string, other: string) => {
+		const header = new HeaderPage(page);
+		const currentLink = header.navLink(current);
+		const otherLink = header.navLink(other);
+		await expect(currentLink).toHaveAttribute('aria-current', 'page');
+		await expect(otherLink).not.toHaveAttribute('aria-current');
+		const background = (link: Locator) =>
+			link.evaluate((el) => getComputedStyle(el).backgroundColor);
+		expect(await background(currentLink)).not.toBe(await background(otherLink));
+	},
+);
+
+async function scrollToBottom(page: Page) {
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+}
+
+When('I open my library and scroll down', async ({ page }) => {
+	// An empty library is short; a low screen makes it scroll, the way a full one does.
+	await page.setViewportSize({ width: UPRIGHT.viewport.width, height: 240 });
+	await gotoHydrated(page, VIEWS.library);
+	await scrollToBottom(page);
+});
+
+Then("the header's colour fills the screen above it, behind the notch", async ({ page }) => {
+	const header = await page.evaluate(() => {
+		const el = document.querySelector('header');
+		const box = el?.getBoundingClientRect();
+		return {
+			top: box?.top ?? NaN,
+			height: box?.height ?? 0,
+			background: el ? getComputedStyle(el).backgroundColor : '',
+		};
+	});
+	expect(header.top).toBeCloseTo(0, 0);
+	expect(header.height).toBeGreaterThan(UPRIGHT.insets.top);
+	expect(header.background).not.toBe('rgba(0, 0, 0, 0)');
+});
+
+Then('no page text shows above the header', async ({ page }) => {
+	// Every point of the notch area, scanned across the width, belongs to the header.
+	const strangers = await page.evaluate((notch) => {
+		const found: string[] = [];
+		for (let y = 1; y < notch; y += 6) {
+			for (let x = 1; x < window.innerWidth; x += 40) {
+				const hit = document.elementFromPoint(x, y);
+				if (!hit?.closest('header')) {
+					found.push(`${hit?.tagName ?? 'nothing'} at ${x},${y}`);
+				}
+			}
+		}
+		return found;
+	}, UPRIGHT.insets.top);
+	expect(strangers).toEqual([]);
+});

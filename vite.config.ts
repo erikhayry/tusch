@@ -77,7 +77,9 @@ export default defineConfig(() => {
 				// `#lib/paraglide/messages` in plain Node (Playwright), which can't load
 				// `virtual:` URLs, so keep real files on disk.
 				outputStructure: 'message-modules',
-				strategy: ['url', 'cookie', 'baseLocale'],
+				// v2's addresses carry no language: the choice is kept in this browser, and a first
+				// visit follows the browser's language (docs/v2/ux-proposal.md, "Settings").
+				strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
 			}),
 		],
 		test: {
