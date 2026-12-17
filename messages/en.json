@@ -201,5 +201,12 @@
 	"deleteComicTitle": "Delete “{title}”?",
 	"deleteComicDescription": "Its panels and images are deleted from this browser too. This can't be undone.",
 	"deleteComicConfirm": "Delete comic",
-	"comicNotDeleted": "The comic couldn't be deleted in this browser. Try again."
+	"comicNotDeleted": "The comic couldn't be deleted in this browser. Try again.",
+	"welcomeHeading": "Welcome to Tusch",
+	"welcomeSentence": "Make your first comic: let the AI make one from an article or a story, or write one yourself.",
+	"makeWithAi": "Make a comic with AI",
+	"makeWithAiHint": "Paste a link or a story, and Tusch writes and draws it. You need your own OpenAI key.",
+	"writeYourself": "Write one yourself",
+	"writeYourselfHint": "Write the panels and captions yourself.",
+	"keyStepTitle": "Add your OpenAI key"
 }

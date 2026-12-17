@@ -201,5 +201,12 @@
 	"deleteComicTitle": "Ta bort ”{title}”?",
 	"deleteComicDescription": "Dess rutor och bilder tas också bort från den här webbläsaren. Det går inte att ångra.",
 	"deleteComicConfirm": "Ta bort serien",
-	"comicNotDeleted": "Serien kunde inte tas bort i den här webbläsaren. Försök igen."
+	"comicNotDeleted": "Serien kunde inte tas bort i den här webbläsaren. Försök igen.",
+	"welcomeHeading": "Välkommen till Tusch",
+	"welcomeSentence": "Gör din första serie: låt AI:n göra en av en artikel eller en berättelse, eller skriv en själv.",
+	"makeWithAi": "Gör en serie med AI",
+	"makeWithAiHint": "Klistra in en länk eller en berättelse, så skriver och ritar Tusch den. Du behöver en egen OpenAI-nyckel.",
+	"writeYourself": "Skriv en själv",
+	"writeYourselfHint": "Skriv rutorna och bildtexterna själv.",
+	"keyStepTitle": "Lägg till din OpenAI-nyckel"
 }

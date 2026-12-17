@@ -1,7 +1,8 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { Given, Then, When } from '../../bdd';
 import { activate, tabTo } from '../../keyboard';
+import { FirstRunPage } from '../../library/pages/firstRunPage';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { HeaderPage } from '../../app/pages/headerPage';
 import { VIEWS } from '../../views';
@@ -29,6 +30,13 @@ Given('my browser has the key {string} from an earlier visit', async ({ context 
 
 Given('my browser has a key that OpenAI no longer accepts', async ({ context }) => {
 	await keepKey(context, REJECTED_KEY);
+});
+
+// The first run's key step is the same form, on the empty Library (REQ-234-3).
+When('I save the key {string} in the welcome section', async ({ page, ctx }, key: string) => {
+	ctx.key = key;
+	await new LibraryPage(page).goto();
+	await new FirstRunPage(page).saveKey(key);
 });
 
 When(
@@ -61,10 +69,17 @@ When('I reload the page', async ({ page }) => {
 
 // REQ-028
 
+/** Where the key was typed: Settings' key group, or the first run's key step. */
+function keyForm(page: Page) {
+	return new URL(page.url()).pathname === VIEWS.settings
+		? new SettingsPage(page).keyGroup
+		: new FirstRunPage(page).section;
+}
+
 Then(
 	"the key is saved in a cookie the page's scripts can't read",
 	async ({ page, context, ctx }) => {
-		await expect(page.getByRole('status').filter({ hasText: m.keyAdded() })).toBeVisible();
+		await expect(keyForm(page).getByRole('status').filter({ hasText: m.keyAdded() })).toBeVisible();
 		const cookie = await keyCookie(context);
 		expect(decodeURIComponent(cookie?.value ?? '')).toBe(ctx.key);
 		expect(cookie?.httpOnly).toBe(true);
@@ -75,7 +90,7 @@ Then(
 Then(
 	/^I see "([^"]*)" and (no key is saved|my earlier key is still saved)$/,
 	async ({ page, context }, message: string, saved: string) => {
-		await expect(new SettingsPage(page).keyGroup.getByText(message, { exact: true })).toBeVisible();
+		await expect(keyForm(page).getByText(message, { exact: true })).toBeVisible();
 		const cookie = await keyCookie(context);
 		if (saved === 'no key is saved') {
 			expect(cookie).toBeUndefined();

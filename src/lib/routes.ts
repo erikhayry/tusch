@@ -11,7 +11,11 @@ const PageNumber = Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreate
 
 export const AppRoute = Route.union({
 	Library: Route.make('/'),
-	Composer: Route.make('/new'),
+	// The first run opens the composer with the cursor in its source field
+	// (docs/v2/ux-proposal.md, "First run and settings").
+	Composer: Route.make('/new', {
+		search: { from: Schema.optional(Schema.Literals(['first-run'])) },
+	}),
 	Settings: Route.make('/settings'),
 	Comic: Route.make('/comic/:comicId', { params: { comicId: Id } }),
 	Panel: Route.make('/comic/:comicId/panel/:panelId', { params: { comicId: Id, panelId: Id } }),
