@@ -224,7 +224,10 @@ export class WorkspacePage {
 		await this.open(this.panels.nth(number - 1));
 		await expect(this.page).toHaveURL(/\/panel\//);
 		await expect(
-			this.stage.getByRole('heading', { name: m.panelNumber({ number }), exact: true }),
+			this.stage.getByRole('heading', {
+				name: m.panelNumber({ number }, { locale: this.locale }),
+				exact: true,
+			}),
 		).toBeVisible();
 	}
 

@@ -229,6 +229,81 @@
 		border-radius: var(--radius-md);
 	}
 
+	/* The inspector's Panel tab: captions, dialogue, scene and setting (REQ-019, REQ-020). */
+	.panelText {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+	}
+
+	.textRow {
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: 0;
+	}
+
+	.textEdit {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.textActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	.small {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.input {
+		min-block-size: var(--size-target);
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+	}
+
+	.scene {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.sceneText {
+		color: var(--on-paper);
+	}
+
+	/* Each part of the setting as a chip: its name, then its value. */
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.chip {
+		display: flex;
+		gap: var(--space-1);
+		padding: var(--space-1) var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-full);
+	}
+
+	.chip dt::after {
+		content: ':';
+	}
+
 	.textarea {
 		padding: var(--space-2) var(--space-3);
 		background: var(--paper);
