@@ -32,7 +32,7 @@ export class SettingsPage {
 	readonly instructionsField: Locator;
 	readonly saveInstructionsButton: Locator;
 	readonly modelsDialog: Locator;
-	/** The checking state, until #634's AI activity card replaces it. */
+	/** The AI activity card while a key is checked, found by what it says it is doing. */
 	readonly activityCard: Locator;
 
 	constructor(

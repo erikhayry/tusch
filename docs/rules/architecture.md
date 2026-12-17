@@ -37,6 +37,7 @@ server rendering or form actions.
 | Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
 | Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  |      |
 | Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
+| The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                  |      |
 | AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 |      |
 | Generation use cases and prompt builders                               | `src/lib/server/generation/`                                         |      |
 | HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 |      |

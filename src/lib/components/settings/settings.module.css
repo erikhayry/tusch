@@ -149,13 +149,6 @@
 		background: currentcolor;
 	}
 
-	.checking {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-3);
-	}
-
 	.options {
 		display: grid;
 		padding: var(--space-1);

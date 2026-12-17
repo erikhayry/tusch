@@ -22,6 +22,7 @@ import type { SettingsStatus } from '#lib/features/settings/contracts/settings-s
 import { LocaleSchema } from '#lib/features/settings/contracts/language.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { ActivityCard } from '../activity-card/activity-card';
 import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from './choice-group';
 import { GlobalInstructions } from './global-instructions';
@@ -61,6 +62,8 @@ const SettingsModel = Schema.Struct({
 	/** A failure that isn't about the key itself, such as a rate limit. */
 	keyAlert: Schema.NullOr(SettingsFailureReasonSchema),
 	checking: Schema.Boolean,
+	/** How many key checks have started: the activity card's key, so each starts afresh. */
+	keyChecks: Schema.Number,
 	keySaved: Schema.Boolean,
 	modelsDialog: Schema.Boolean,
 	/** The models picked here and not saved yet; a saved one shows until then. */
@@ -139,6 +142,7 @@ export const SettingsNoDeps = Html.component({
 	init: () => ({
 		key: EMPTY_KEY,
 		...idle,
+		keyChecks: 0,
 		keySaved: false,
 		modelsDialog: false,
 		picked: { textModel: null, imageModel: null },
@@ -158,7 +162,7 @@ export const SettingsNoDeps = Html.component({
 			return Option.match(decoded, {
 				onNone: () => $.evolve({ keyFieldError: () => 'required' as const, keyAlert: () => null }),
 				onSome: ({ key }) =>
-					$.evolve({ ...idle, checking: true, keySaved: false }).run(
+					$.evolve({ ...idle, checking: true, keySaved: false, keyChecks: (n) => n + 1 }).run(
 						SaveKey.make({ key: Redacted.make(key) }).pipe(
 							Command.match({
 								onSuccess: ({ modelsSaved }) => SettingsMessage.SavedKey({ modelsSaved }),
@@ -370,19 +374,20 @@ export const SettingsNoDeps = Html.component({
 							.disabled(model.checking)
 							.children(m.add()),
 					),
-				// Stands in for the AI activity card until #634 brings it.
+				// The key check is an AI request like any other, so it shows the one card (REQ-449).
+				// Keyed per check, so each starts its clock at 0:00.
 				model.checking
-					? h.div
-							.class(styles.checking)
-							.attr('role', 'status')
-							.children(
-								h.span(m.checkingKeyProgress()),
-								h.button
-									.class(styles.button)
-									.attr('type', 'button')
-									.on('click', SettingsMessage.CancelledKeyCheck())
-									.children(m.cancel()),
-							)
+					? ActivityCard(h, {
+							key: `key-check-${model.keyChecks}`,
+							props: {
+								activity: { _tag: 'Running', description: m.checkingKeyProgress(), place: 'page' },
+							},
+							onEmit: {
+								Cancelled: () => SettingsMessage.CancelledKeyCheck(),
+								TriedAgain: () => undefined,
+								Closed: () => undefined,
+							},
+						})
 					: null,
 				model.keyAlert === null
 					? null

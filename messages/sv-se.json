@@ -48,7 +48,6 @@
 	"modelsDialogText": "Välj modellerna som skriver och ritar dina serier. Du kan ändra dem under Inställningar.",
 	"later": "Senare",
 	"checkingKeyProgress": "Kontrollerar API-nyckel",
-	"cancel": "Avbryt",
 	"errorRateLimited": "AI-leverantörens gräns är nådd, försök igen om en stund",
 	"errorPermission": "OpenAI tillät inte nyckeln att göra det. Kontrollera dess behörigheter och försök igen.",
 	"errorProvider": "OpenAI kunde inte svara just nu. Försök igen om en stund.",
@@ -73,5 +72,13 @@
 	"languageSwedish": "Svenska",
 	"languageGroup": "Språk",
 	"appearance": "Utseende",
-	"instructionsUnsaved": "Instruktionerna kunde inte sparas i den här webbläsaren. Kontrollera att den tillåter lagring och försök igen."
+	"instructionsUnsaved": "Instruktionerna kunde inte sparas i den här webbläsaren. Kontrollera att den tillåter lagring och försök igen.",
+	"cancelGeneration": "Avbryt genereringen",
+	"tryAgain": "Försök igen",
+	"close": "Stäng",
+	"showDetails": "Visa detaljer",
+	"elapsedSoFar": "{time} hittills",
+	"stayInComic": "Stanna i den här serien. Om du lämnar avbryts det.",
+	"stayOnPage": "Stanna på den här sidan. Om du lämnar avbryts det.",
+	"inputsKept": "Allt du har skrivit finns kvar."
 }
