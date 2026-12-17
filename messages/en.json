@@ -298,5 +298,16 @@
 	"timeOfDayNoon": "Noon",
 	"timeOfDayAfternoon": "Afternoon",
 	"timeOfDayDusk": "Dusk",
-	"timeOfDayNight": "Night"
+	"timeOfDayNight": "Night",
+	"addPanel": "Add panel",
+	"addPanelBefore": "Add panel before panel {number}",
+	"addPanelAfter": "Add panel after panel {number}",
+	"addPanelInstruction": "What should happen in this panel?",
+	"addingPanel": "Writing a new panel",
+	"addingPanelAnnouncement": "Adding a panel. This can take up to a minute.",
+	"generationFailedPanelTitle": "Couldn't add the panel",
+	"deletePanel": "Delete panel",
+	"deletePanelTitle": "Delete panel {number}?",
+	"deletePanelDescription": "Its images and this panel's character crops go too. The characters stay in the comic.",
+	"panelNotDeleted": "The panel couldn't be deleted in this browser. Try again."
 }

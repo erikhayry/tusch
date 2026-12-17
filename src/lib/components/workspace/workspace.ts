@@ -1,37 +1,32 @@
 import { Layer, Schema } from 'effect';
-import { Command, Component, Head, UiSchema } from 'effect/ui';
+import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Drawer, makeTabs } from 'effect/ui/kit';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
 import { SetImageFormat } from '#lib/features/comics/client/set-image-format.ts';
+import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import {
-	type Comic,
-	ComicSchema,
-	type ImageFormat,
-	ImageFormatSchema,
-	type Panel,
-} from '#lib/types/comic.ts';
+import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#lib/types/comic.ts';
+import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
-import { StoredImage } from '../stored-image/stored-image';
 import { PanelImage } from './panel-image';
 import { PanelText } from './panel-text';
 import {
 	type ComicKind,
+	hrefOf,
 	type InspectorTab,
 	InspectorTabSchema,
 	kindOf,
 	panelPlace,
-	type Selection,
 	SelectionSchema,
 	selectionKey,
-	shownVariant,
 	tabFor,
 } from './selection';
 import { stageImage } from './stage-image';
+import { Storyboard, StoryboardFocusSchema } from './storyboard';
 import styles from './workspace.module.css';
 
 const KIND_LABELS: Record<ComicKind, () => string> = {
@@ -53,7 +48,10 @@ const TABS: ReadonlyArray<{ value: InspectorTab; label: () => string }> = [
 	{ value: 'cast', label: m.inspectorCast },
 ];
 
+const Navigation = Router.navigable(AppRoute);
+
 const TitleField = Html.ref('Workspace.titleField', 'input');
+const DeletePanelButton = Html.ref('Workspace.deletePanel', 'button');
 const EditTitleButton = Html.ref('Workspace.editTitle', 'button');
 const focusTitleField = HtmlCommand.focus(TitleField, () => Component.noop);
 const focusEditTitle = HtmlCommand.focus(EditTitleButton, () => Component.noop);
@@ -72,6 +70,12 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	PickedImageFormat: { value: Schema.String },
 	SavedImageFormat: {},
 	FailedImageFormat: {},
+	AskedDeletePanel: {},
+	CancelledDeletePanel: {},
+	ConfirmedDeletePanel: {},
+	MovedAway: { panelId: Schema.String, focus: Schema.String },
+	DeletedPanel: { focus: Schema.String },
+	FailedDeletePanel: {},
 });
 
 /** What the image format's status line says after a pick. */
@@ -93,6 +97,11 @@ const WorkspaceModel = Schema.Struct({
 	/** The format picked, shown at once while its write and the refetch run. */
 	pickedFormat: Schema.NullOr(ImageFormatSchema),
 	formatStatus: Schema.NullOr(FormatStatusSchema),
+	/** "Delete panel" asks first, for this panel (REQ-323-5). */
+	deleting: Schema.NullOr(Schema.String),
+	deleteFailed: Schema.Boolean,
+	/** The storyboard thumbnail to focus once a panel is gone (REQ-225-4). */
+	focus: Schema.NullOr(StoryboardFocusSchema),
 });
 
 /** The image format's status line, always here so a screen reader hears each change. */
@@ -105,18 +114,6 @@ const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | 
 			return line.class(styles.error).children(m.imageFormatNotSaved());
 		case null:
 			return line;
-	}
-};
-
-/** The comic's address for a selection, so each panel and character keeps its own (REQ-023). */
-const hrefOf = (comicId: string, selection: Selection) => {
-	switch (selection._tag) {
-		case 'Cover':
-			return AppRoute.Comic.href({ params: { comicId } });
-		case 'Panel':
-			return AppRoute.Panel.href({ params: { comicId, panelId: selection.panelId } });
-		case 'Character':
-			return AppRoute.Cast.href({ params: { comicId, characterId: selection.characterId } });
 	}
 };
 
@@ -147,6 +144,9 @@ export const WorkspaceNoDeps = Html.component({
 		details: false,
 		pickedFormat: null,
 		formatStatus: null,
+		deleting: null,
+		deleteFailed: false,
+		focus: null,
 	}),
 	update: {
 		StartedEditingTitle: ($) =>
@@ -205,26 +205,56 @@ export const WorkspaceNoDeps = Html.component({
 		// The choice goes back to the format the comic still has.
 		FailedImageFormat: ($) =>
 			$.evolve({ pickedFormat: () => null, formatStatus: () => 'notSaved' as const }),
+		AskedDeletePanel: ($) => {
+			const { selection } = $.props;
+			return selection._tag === 'Panel'
+				? $.evolve({ deleting: () => selection.panelId, deleteFailed: () => false })
+				: $.model;
+		},
+		CancelledDeletePanel: ($) =>
+			$.evolve({ deleting: () => null }).run(
+				HtmlCommand.focus(DeletePanelButton, () => Component.noop),
+			),
+		/**
+		 * The stage moves first, to the panel before it, else the one after, else the cover; then
+		 * the panel goes. Deleting first would leave the address naming a panel that is gone.
+		 */
+		ConfirmedDeletePanel: ($) => {
+			const { comic } = $.props;
+			const panelId = $.model.deleting;
+			const place = panelId === null ? null : panelPlace(comic, panelId);
+			if (panelId === null || place === null) {
+				return $.evolve({ deleting: () => null });
+			}
+			const opens = place.previous ?? place.next;
+			// Focus goes to the panel that takes its number, else the one before (REQ-225-4).
+			const focus = (place.next ?? place.previous)?.id ?? 'cover';
+			const move = opens
+				? Navigation.Panel.push({ params: { comicId: comic.id, panelId: opens.id } })
+				: Navigation.Comic.push({ params: { comicId: comic.id } });
+			return $.evolve({ deleting: () => null }).run(
+				move.pipe(Command.as(WorkspaceMessage.MovedAway({ panelId, focus }))),
+			);
+		},
+		MovedAway: ($, { panelId, focus }) =>
+			$.run(
+				DeletePanel.make({ comicId: $.props.comic.id, panelId }).pipe(
+					Command.match({
+						onSuccess: () => WorkspaceMessage.DeletedPanel({ focus }),
+						onFailure: () => WorkspaceMessage.FailedDeletePanel(),
+					}),
+					Command.afterRefetch('10 seconds'),
+				),
+			),
+		DeletedPanel: ($, { focus }) =>
+			$.evolve({
+				focus: (previous) => ({ target: focus, seq: (previous?.seq ?? 0) + 1 }),
+			}),
+		FailedDeletePanel: ($) => $.evolve({ deleteFailed: () => true }),
 	},
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
 		const { comic, selection, title } = h.props;
-		const link = (target: Selection, current: boolean, look: string = styles.slot) =>
-			h.a
-				.class(look)
-				.attr('href', hrefOf(comic.id, target))
-				.attrs(current ? { 'aria-current': 'page' } : {});
-
-		const thumbnail = (image: Comic['cover'], label: string) => {
-			const shown = shownVariant(image);
-			return shown && image
-				? StoredImage(h, {
-						key: shown.src,
-						props: { src: shown.src, alt: '', width: shown.width, height: shown.height },
-					})
-				: h.span.class(styles.emptyThumb).attr('aria-hidden', 'true').children(label);
-		};
-
 		// The top bar: the title, editable in place, what kind of comic it is, and Read.
 		const titleError =
 			model.titleError === 'empty'
@@ -324,58 +354,10 @@ export const WorkspaceNoDeps = Html.component({
 				.children(m.read()),
 		);
 
-		// The storyboard: the cover, then every panel in reading order, the selected one marked.
-		const storyboard = h.nav
-			.class(styles.storyboard)
-			.attr('aria-labelledby', 'workspace-storyboard')
-			.children(
-				h.h2.class(styles.heading).attr('id', 'workspace-storyboard').children(m.storyboard()),
-				h.ol.class(styles.slots).children(
-					h.li
-						.key('cover')
-						.children(
-							link({ _tag: 'Cover' }, selection._tag === 'Cover').children(
-								thumbnail(comic.cover, m.cover()),
-								h.span.class(styles.slotLabel).children(m.cover()),
-							),
-						),
-					comic.panels.map((panel, index) =>
-						h.li
-							.key(panel.id)
-							.children(
-								link(
-									{ _tag: 'Panel', panelId: panel.id },
-									selection._tag === 'Panel' && selection.panelId === panel.id,
-								).children(
-									thumbnail(panel.image, String(index + 1)),
-									h.span.class(styles.slotLabel).children(m.panelNumber({ number: index + 1 })),
-									h.span.class(styles.slotTitle).children(panel.editorialTitle),
-									model.drawing === panel.id
-										? h.span.class(styles.badge).children(m.drawingNow())
-										: null,
-								),
-							),
-					),
-				),
-				// The cast as a strip under the panels; each opens its character.
-				h.h3.class(styles.subheading).attr('id', 'workspace-cast').children(m.inspectorCast()),
-				h.ul
-					.class(styles.cast)
-					.attr('aria-labelledby', 'workspace-cast')
-					.children(
-						comic.characters.map((each) =>
-							h.li
-								.key(each.id)
-								.children(
-									link(
-										{ _tag: 'Character', characterId: each.id },
-										selection._tag === 'Character' && selection.characterId === each.id,
-										styles.castLink,
-									).children(each.name),
-								),
-						),
-					),
-			);
+		const storyboard = Storyboard(h, {
+			key: 'storyboard',
+			props: { comic, selection, drawing: model.drawing, focus: model.focus },
+		});
 
 		const panelStage = (panel: Panel) => {
 			const place = panelPlace(comic, panel.id);
@@ -395,11 +377,7 @@ export const WorkspaceNoDeps = Html.component({
 							.children(label);
 			return h.div
 				.class(styles.moves)
-				.children(
-					move(place.previous, m.previousPanel()),
-					h.p.children(m.panelOfTotal({ number: place.number, total: place.total })),
-					move(place.next, m.nextPanel()),
-				);
+				.children(move(place.previous, m.previousPanel()), move(place.next, m.nextPanel()));
 		};
 
 		const character =
@@ -411,16 +389,23 @@ export const WorkspaceNoDeps = Html.component({
 				? comic.panels.find(({ id }) => id === selection.panelId)
 				: undefined;
 
+		const shown = panel ? panelPlace(comic, panel.id) : null;
 		const stage = h.section
 			.class(styles.stage)
 			.attr('aria-labelledby', 'workspace-stage')
 			.children(
+				// The panel's place above its title; an untitled panel is named by its number (REQ-298-1).
+				shown
+					? h.p
+							.class(styles.position)
+							.children(m.panelOfTotal({ number: shown.number, total: shown.total }))
+					: null,
 				h.h2
 					.class(styles.heading)
 					.attr('id', 'workspace-stage')
 					.children(
-						panel
-							? m.panelNumber({ number: panelPlace(comic, panel.id)?.number ?? 0 })
+						shown
+							? shown.panel.editorialTitle.trim() || m.panelNumber({ number: shown.number })
 							: (character?.name ?? m.cover()),
 					),
 				// Always here, in the same place, so a panel's image request runs on while the user
@@ -433,8 +418,35 @@ export const WorkspaceNoDeps = Html.component({
 				panel ? panelStage(panel) : character ? null : stageImage(h, comic.cover, m.noCoverImage()),
 			);
 
-		const panelTab = panel
-			? PanelText(h, { key: `panel-text-${panel.id}`, props: { comic, panelId: panel.id } })
+		// Delete panel sits at the bottom, and asks first (docs/v2/ux-proposal.md, "Inspector").
+		const deletePanel = (number: number) =>
+			h.div.class(styles.deleteArea).children(
+				h.button
+					.class(styles.danger)
+					.ref(DeletePanelButton)
+					.attr('type', 'button')
+					.on('click', WorkspaceMessage.AskedDeletePanel())
+					.children(m.deletePanel()),
+				model.deleteFailed
+					? h.p.class(styles.error).attr('role', 'alert').children(m.panelNotDeleted())
+					: null,
+				confirmDialog(h, {
+					open: model.deleting !== null,
+					title: m.deletePanelTitle({ number }),
+					description: m.deletePanelDescription(),
+					confirm: m.deletePanel(),
+					onCancel: () => WorkspaceMessage.CancelledDeletePanel(),
+					onConfirm: WorkspaceMessage.ConfirmedDeletePanel(),
+				}),
+			);
+		const panelTab = shown
+			? [
+					PanelText(h, {
+						key: `panel-text-${shown.panel.id}`,
+						props: { comic, panelId: shown.panel.id },
+					}),
+					deletePanel(shown.number),
+				]
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
 		// The Cast tab gets its cards with #646; until then it shows the picked character's look.
@@ -474,5 +486,5 @@ export const WorkspaceNoDeps = Html.component({
 });
 
 export const Workspace = WorkspaceNoDeps.pipe(
-	Component.provide(Layer.mergeAll(RenameComic.layer, SetImageFormat.layer)),
+	Component.provide(Layer.mergeAll(RenameComic.layer, SetImageFormat.layer, DeletePanel.layer)),
 );

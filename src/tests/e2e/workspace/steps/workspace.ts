@@ -73,9 +73,7 @@ Then(
 		await workspace.open(workspace.panels.nth(last));
 		await expect(page).toHaveURL(new RegExp(`/panel/${panel.id}$`));
 		await expect(workspace.panels.nth(last)).toHaveAttribute('aria-current', 'page');
-		await expect(
-			page.getByRole('heading', { level: 2, name: m.panelNumber({ number: last + 1 }) }),
-		).toBeVisible();
+		await expect(workspace.position(last + 1)).toBeVisible();
 		if (panel.image) {
 			await expect(workspace.image).toBeVisible();
 		} else {
@@ -138,9 +136,6 @@ When(
 /** Follows a stage link by keyboard and waits for the stage to show that panel. */
 async function follow(page: Page, link: 'previous' | 'next', number: number) {
 	await activate(page, new WorkspacePage(page)[link]);
-	await expect(
-		page.getByRole('heading', { level: 2, name: m.panelNumber({ number }) }),
-	).toBeVisible();
 	await expect(
 		page.getByText(m.panelOfTotal({ number, total: await panelCount(page) })),
 	).toBeVisible();

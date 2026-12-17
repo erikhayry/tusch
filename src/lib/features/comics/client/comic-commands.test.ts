@@ -3,7 +3,15 @@ import { Effect, Layer, Ref } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
-import { ComicRepository, addComic, changePanel, deleteComic, renameComic } from './comic-commands';
+import {
+	ComicRepository,
+	addComic,
+	changePanel,
+	deleteComic,
+	deletePanel,
+	insertPanel,
+	renameComic,
+} from './comic-commands';
 import { ComicPersistence, ComicStorageError } from './comic-persistence';
 
 const EXAMPLES: ReadonlyArray<Comic> = JSON.parse(
@@ -138,6 +146,52 @@ describe('domain commands', () => {
 			}).pipe(Effect.provide(layer));
 			assert.strictEqual(error._tag, 'ComicStorageError');
 			assert.strictEqual(comics, EXAMPLES);
+		}),
+	);
+
+	it.effect('REQ-237-1: a new panel goes at its place in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const panel = { ...(first?.panels[0] as Comic['panels'][number]), id: 'new-panel' };
+			const comics = yield* Effect.gen(function* () {
+				yield* insertPanel(firstId, panel, 1);
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			const ids = comics.find(({ id }) => id === firstId)?.panels.map(({ id }) => id);
+			assert.deepStrictEqual(ids, [
+				firstPanelId,
+				'new-panel',
+				...(first?.panels.slice(1).map(({ id }) => id) ?? []),
+			]);
+			assert.strictEqual((yield* Ref.get(writes)).length, 1);
+		}),
+	);
+
+	it.effect('a new panel outside the comic is refused, and nothing is written', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const panel = { ...(first?.panels[0] as Comic['panels'][number]), id: 'new-panel' };
+			const error = yield* insertPanel(firstId, panel, 99).pipe(Effect.flip, Effect.provide(layer));
+			assert.strictEqual(error._tag, 'PanelIndexError');
+			assert.strictEqual((yield* Ref.get(writes)).length, 0);
+		}),
+	);
+
+	it.effect('REQ-013: deleting a panel drops it and its crops in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const comics = yield* Effect.gen(function* () {
+				yield* deletePanel(firstId, firstPanelId);
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			const comic = comics.find(({ id }) => id === firstId);
+			assert.isFalse(comic?.panels.some(({ id }) => id === firstPanelId));
+			assert.isFalse(
+				comic?.characters.some(({ images }) =>
+					images.some(({ panelId }) => panelId === firstPanelId),
+				),
+			);
+			assert.strictEqual((yield* Ref.get(writes)).length, 1);
 		}),
 	);
 });

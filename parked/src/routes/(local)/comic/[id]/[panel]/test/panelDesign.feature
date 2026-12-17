@@ -1,16 +1,5 @@
 Feature: The panel page's layout
 
-  @REQ-323-2
-  Scenario Outline: Add-panel buttons are "+" buttons in the panel list
-    Given I made a comic from the article "https://example.com/article"
-    When I open <view>
-    Then <check>
-
-    Examples:
-      | view                                     | check                                                                                                                   |
-      | its first panel on a 1280 px wide screen | the page's only add-panel buttons are plus icons in the panel list, one before panel 1 and one after each panel, each named by a tooltip |
-      | the comic page                           | it has no "Add panel" button                                                                                            |
-
   @REQ-323-4
   Scenario Outline: Character references are toggle buttons
     Given I made a comic from the article "https://example.com/article"
@@ -23,16 +12,3 @@ Feature: The panel page's layout
       | the character who speaks in panels 1, 2 and 3 has two 44 by 44 px reference toggles in a row that scrolls sideways          |
       | pressing one of that character's toggles releases the other, pressing it again releases it, and "1 selected" shows while one is pressed |
       | adding the image with one of that character's toggles pressed sends only that reference                                    |
-
-  @REQ-323-5
-  Scenario Outline: A panel can be deleted from its page
-    Given I made <comic> from the article "https://example.com/article"
-    And I generated an image for panel <number>
-    When I delete panel <number> with the button below the cards on its page
-    Then <opens> opens, and the comic no longer has that panel or its image files
-
-    Examples:
-      | comic             | number | opens               |
-      | a comic           | 2      | panel 1             |
-      | a comic           | 1      | the new first panel |
-      | a one-panel comic | 1      | the comic page      |

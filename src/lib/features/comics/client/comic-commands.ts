@@ -12,6 +12,7 @@ import type {
 } from '#lib/types/comic.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
+import { insertPanelIn, neighbourOf, removePanelIn, withPages } from './comic-pages';
 
 export class ComicNotFoundError extends Schema.TaggedError<ComicNotFoundError>()(
 	'ComicNotFoundError',
@@ -28,6 +29,12 @@ export class NoPreviousImageError extends Schema.TaggedError<NoPreviousImageErro
 	'NoPreviousImageError',
 	{ comicId: Schema.String, panelId: Schema.String },
 ) {}
+
+/** A new panel's place is outside the comic: the comic changed since it was asked for. */
+export class PanelIndexError extends Schema.TaggedError<PanelIndexError>()('PanelIndexError', {
+	comicId: Schema.String,
+	index: Schema.Number,
+}) {}
 
 /** The caption or line an edit names isn't there any more. */
 export class PanelTextNotFoundError extends Schema.TaggedError<PanelTextNotFoundError>()(
@@ -390,6 +397,52 @@ export const changePanelText = Effect.fn('changePanelText')(function* (
 			return {
 				...comic,
 				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+			};
+		}),
+	);
+});
+
+/** Adds a panel at `index`; stored pages place it next to its neighbour (REQ-237-1, REQ-593-9). */
+export const insertPanel = Effect.fn('insertPanel')(function* (
+	comicId: string,
+	panel: Panel,
+	index: number,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			if (!Number.isInteger(index) || index < 0 || index > comic.panels.length) {
+				return yield* new PanelIndexError({ comicId, index });
+			}
+			const added = {
+				...comic,
+				panels: [...comic.panels.slice(0, index), panel, ...comic.panels.slice(index)],
+			};
+			return comic.pages === undefined
+				? added
+				: withPages(added, insertPanelIn(comic.pages, panel.id, neighbourOf(comic, index)));
+		}),
+	);
+});
+
+/**
+ * Deletes a panel with its character crops, in one write; its slot on a stored page stays
+ * empty (REQ-013, REQ-496-4). The asset workflow then deletes the files nothing refers to.
+ */
+export const deletePanel = Effect.fn('deletePanel')(function* (comicId: string, panelId: string) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			if (!comic.panels.some(({ id }) => id === panelId)) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const kept = { ...comic, panels: comic.panels.filter(({ id }) => id !== panelId) };
+			const removed =
+				comic.pages === undefined ? kept : withPages(kept, removePanelIn(comic.pages, panelId));
+			return {
+				...removed,
+				characters: comic.characters.map((character) => ({
+					...character,
+					images: character.images.filter((image) => image.panelId !== panelId),
+				})),
 			};
 		}),
 	);

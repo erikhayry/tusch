@@ -82,6 +82,11 @@ class ComicsApi extends HttpApiGroup.make('comics')
 			success: CreateComicResultSchema,
 			error: GenerationErrors,
 		}),
+		HttpApiEndpoint.post('panel', '/panel', {
+			payload: CreatePanelInputSchema,
+			success: CreatePanelResultSchema,
+			error: GenerationErrors,
+		}),
 		HttpApiEndpoint.post('panelImage', '/panel-image', {
 			payload: CreatePanelImageInputSchema,
 			success: CreatePanelImageResultSchema,
