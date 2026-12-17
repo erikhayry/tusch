@@ -7,7 +7,12 @@ import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
+import { PreparePhoto, PreparePhotoFailure } from '#lib/features/panels/client/prepare-photo.ts';
 import { RemovePanelVariant } from '#lib/features/panels/client/remove-panel-variant.ts';
+import {
+	UploadPanelImage,
+	UploadPanelImageFailure,
+} from '#lib/features/panels/client/upload-panel-image.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
@@ -44,6 +49,7 @@ describe('PanelImage', () => {
 						instructions: 'A rainy night',
 						useCurrentImage: false,
 						variant: null,
+						photo: null,
 					},
 				});
 				s.keepPending(CreatePanelImage).send(PanelImageMessage.Submitted());
@@ -110,6 +116,7 @@ describe('PanelImage', () => {
 					instructions: 'Rain',
 					useCurrentImage: false,
 					variant: null,
+					photo: null,
 				},
 			});
 			assert.strictEqual(s.model.runs, 2);
@@ -118,6 +125,8 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.ClosedFailure())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.request);
+			// Close opens the drawer again with what was asked.
+			assert.strictEqual(s.model.drawer?.instructions, 'Rain');
 		}),
 	);
 
@@ -144,6 +153,7 @@ describe('PanelImage', () => {
 					instructions: '',
 					useCurrentImage: false,
 					variant: 'landscape',
+					photo: null,
 				},
 			});
 			assert.isNull(s.model.partial);
@@ -186,6 +196,126 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.CancelledRemove())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.removing);
+		}),
+	);
+
+	const PHOTO = 'data:image/webp;base64,UklGRg==';
+	/** The request a drawer with nothing typed sends, with this photo. */
+	const sent = (photo: string | null) => ({
+		request: {
+			comicId: comic?.id,
+			panelId: first?.id,
+			instructions: '',
+			useCurrentImage: false,
+			variant: null,
+			photo,
+		},
+	});
+	/** The image comes, and focus goes to it. */
+	const drawn = (s: Effect.Success<ReturnType<typeof stage>>) =>
+		s
+			.resolve(CreatePanelImage, { failedVariant: null })
+			.emitted(PanelImageEvents.Drawing({ panelId: null }))
+			.resolve(HtmlCommand.Focus, { found: true });
+	const file = () => new File(['png'], 'photo.png', { type: 'image/png' });
+
+	it.effect('REQ-354-2: an attached photo is scaled, shown and sent with the request', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.PickedPhoto({ file: file() }))
+				.expectExact(PreparePhoto);
+			assert.strictEqual(s.model.drawer?.photoState, 'preparing');
+			// A submit while the photo is being prepared waits for it.
+			s.keepPending(PreparePhoto).send(PanelImageMessage.Submitted());
+			assert.isNull(s.model.request);
+			s.resolve(PreparePhoto, { dataUrl: PHOTO });
+			assert.strictEqual(s.model.drawer?.photo, PHOTO);
+			s.send(PanelImageMessage.Submitted())
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }));
+			assert.deepStrictEqual(s.pending[0]?.command.args, sent(PHOTO));
+			drawn(s);
+		}),
+	);
+
+	it.effect('REQ-354-9: the photo is still attached when the request fails', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.PickedPhoto({ file: file() }))
+				.resolve(PreparePhoto, { dataUrl: PHOTO })
+				.send(PanelImageMessage.Submitted())
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
+				.fail(CreatePanelImage, new GenerationFailure({ reason: 'provider', details: null }))
+				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.send(PanelImageMessage.ClosedFailure())
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.strictEqual(s.model.drawer?.photo, PHOTO);
+		}),
+	);
+
+	it.effect('REQ-354-3: a removed photo is not sent, and focus goes back to Attach', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.PickedPhoto({ file: file() }))
+				.resolve(PreparePhoto, { dataUrl: PHOTO })
+				.send(PanelImageMessage.RemovedPhoto())
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelImageMessage.Submitted())
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }));
+			assert.deepStrictEqual(s.pending[0]?.command.args, sent(null));
+			drawn(s);
+		}),
+	);
+
+	it.effect('REQ-354-7: a file that is no picture is refused and nothing is attached', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.RejectedPhoto())
+				.expectExact();
+			assert.strictEqual(s.model.drawer?.photoState, 'refused');
+			s.send(PanelImageMessage.PickedPhoto({ file: file() })).fail(
+				PreparePhoto,
+				new PreparePhotoFailure(),
+			);
+			assert.deepStrictEqual(
+				[s.model.drawer?.photo, s.model.drawer?.photoState],
+				[null, 'refused'],
+			);
+		}),
+	);
+
+	it.effect('REQ-584-1: an upload runs once, then the stage shows its shape', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.PickedUpload({ file: file() })).expectExact(UploadPanelImage);
+			assert.deepStrictEqual(Object.keys(s.pending[0]?.command.args ?? {}).sort(), [
+				'comicId',
+				'file',
+				'panelId',
+			]);
+			s.keepPending(UploadPanelImage).send(PanelImageMessage.PickedUpload({ file: file() }));
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(UploadPanelImage, 'landscape').resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual([s.model.uploading, s.model.tab], [null, 'landscape']);
+		}),
+	);
+
+	it.effect('REQ-584-7: a refused or unreadable upload says so on its panel', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.RejectedUpload()).expectExact();
+			assert.deepStrictEqual(s.model.uploadError, { panelId: first?.id, reason: 'unreadable' });
+			s.send(PanelImageMessage.PickedUpload({ file: file() })).fail(
+				UploadPanelImage,
+				new UploadPanelImageFailure({ reason: 'storage' }),
+			);
+			assert.deepStrictEqual(s.model.uploadError, { panelId: first?.id, reason: 'storage' });
 		}),
 	);
 });

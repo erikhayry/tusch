@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer, Ref, Struct } from 'effect';
+import { Effect, Layer, Ref, Result, Struct } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { AssetStore } from '#lib/client/assets/asset-store.ts';
@@ -12,6 +12,7 @@ import {
 } from '#lib/features/comics/client/comic-persistence.ts';
 import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
 import { removePanelVariant, savePanelImage, savePanelVariant } from './save-panel-image';
+import { uploadPanelImage } from './upload-panel-image';
 
 const PICTURE = 'UklGRg=='; // "RIFF" in base64: any bytes will do for the store.
 
@@ -47,7 +48,15 @@ const made: ResponsivePanelImage = {
 };
 
 /** A library with `comic`, whose writes are kept in `saved`, or fail; ids count up. */
-function setup(options: { failWrites?: boolean; failCrop?: boolean; stored?: Comic } = {}) {
+function setup(
+	options: {
+		failWrites?: boolean;
+		failCrop?: boolean;
+		stored?: Comic;
+		/** The size of the picture `fit` reads; it scales it as the browser would. */
+		picture?: { width: number; height: number };
+	} = {},
+) {
 	return Effect.gen(function* () {
 		const saved = yield* Ref.make<ReadonlyArray<Comic>>([options.stored ?? comic]);
 		const counter = yield* Ref.make(0);
@@ -75,6 +84,19 @@ function setup(options: { failWrites?: boolean; failCrop?: boolean; stored?: Com
 			ImageCrop.of({
 				crop: (source) =>
 					options.failCrop ? Effect.fail(new CropError()) : Effect.succeed(source),
+				fit: (source, limitFor) => {
+					const size = options.picture;
+					if (options.failCrop || size === undefined) {
+						return Effect.fail(new CropError());
+					}
+					const limit = limitFor(size);
+					const scale = Math.min(1, limit.width / size.width, limit.height / size.height);
+					return Effect.succeed({
+						blob: source,
+						width: Math.round(size.width * scale),
+						height: Math.round(size.height * scale),
+					});
+				},
 			}),
 		);
 		const layer = Layer.mergeAll(
@@ -313,6 +335,82 @@ describe('the variants of a panel image (REQ-279)', () => {
 			assert.strictEqual(result.outcome._tag, 'Failure');
 			// The failing library's store is new and empty: what the workflow stored went again.
 			assert.strictEqual(result.files.length, 0);
+		}),
+	);
+});
+
+describe("uploading the user's own picture as a panel's image (REQ-584)", () => {
+	const upload = (picture?: { width: number; height: number }, options = {}) =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup({ ...options, ...(picture && { picture }) });
+			const result = yield* Effect.gen(function* () {
+				yield* savePanelImage(comic.id, panelId, made, []);
+				const variant = yield* Effect.result(
+					uploadPanelImage(comic.id, panelId, new Blob([PICTURE])),
+				);
+				return { variant, left: yield* files };
+			}).pipe(Effect.provide(layer));
+			const [after] = yield* Ref.get(saved);
+			return { ...result, panel: after?.panels[0], after };
+		});
+
+	it.effect('REQ-584-1: a taller picture is the portrait image, described by the scene', () =>
+		Effect.gen(function* () {
+			const { variant, panel } = yield* upload({ width: 300, height: 400 });
+			assert.deepStrictEqual(variant, Result.succeed('portrait'));
+			const portrait = panel?.image?.portrait;
+			assert.deepStrictEqual([portrait?.width, portrait?.height], [300, 400]);
+			assert.isUndefined(panel?.image?.landscape);
+			assert.strictEqual(panel?.image?.alt, comic.panels[0]?.visualDescription);
+		}),
+	);
+
+	it.effect('REQ-584-1: a square or wider picture is the landscape image', () =>
+		Effect.gen(function* () {
+			const { variant } = yield* upload({ width: 400, height: 400 });
+			assert.deepStrictEqual(variant, Result.succeed('landscape'));
+		}),
+	);
+
+	it.effect('REQ-584-6: a large picture is scaled down to the AI sizes', () =>
+		Effect.gen(function* () {
+			const { panel } = yield* upload({ width: 6000, height: 4000 });
+			const { width, height } = panel?.image?.landscape ?? {};
+			assert.deepStrictEqual([width, height], [1536, 1024]);
+		}),
+	);
+
+	it.effect('REQ-584-4: keeps the replaced image to restore, and no crops come from it', () =>
+		Effect.gen(function* () {
+			const { panel } = yield* upload({ width: 300, height: 400 });
+			assert.deepStrictEqual(panel?.imageCropIds, []);
+			assert.strictEqual(panel?.previousImage?.image.alt, made.alt);
+			assert.strictEqual(panel?.previousImage?.cropIds.length, 2);
+		}),
+	);
+
+	it.effect('REQ-584-7: a file that is no picture stores nothing and changes nothing', () =>
+		Effect.gen(function* () {
+			const { variant, panel, left } = yield* upload(undefined);
+			assert.isTrue(Result.isFailure(variant));
+			assert.strictEqual(panel?.image?.alt, made.alt);
+			assert.isUndefined(panel?.previousImage);
+			assert.strictEqual(left.length, 5);
+		}),
+	);
+
+	it.effect('REQ-025: deletes the stored picture when the write fails', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup({
+				picture: { width: 300, height: 400 },
+				failWrites: true,
+			});
+			const left = yield* Effect.gen(function* () {
+				yield* Effect.flip(uploadPanelImage(comic.id, panelId, new Blob([PICTURE])));
+				return yield* files;
+			}).pipe(Effect.provide(layer));
+			assert.deepStrictEqual(left, []);
+			assert.isUndefined((yield* Ref.get(saved))[0]?.panels[0]?.image);
 		}),
 	);
 });

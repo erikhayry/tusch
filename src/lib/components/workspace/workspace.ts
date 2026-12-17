@@ -433,11 +433,16 @@ export const WorkspaceNoDeps = Html.component({
 			);
 
 		const names = new Map(comic.characters.map(({ id, name }) => [id, name]));
-		// Each speaker's head from this panel's image, beside their lines (REQ-018).
-		const headOf = (panelId: string, characterId: string) => {
+		// Each speaker's head from this panel's current image, beside their lines (REQ-018). An
+		// uploaded image has no crops, so the replaced image's heads don't show (REQ-584-4); a
+		// panel saved before crops were listed matches them by panel.
+		const headOf = (panel: Panel, characterId: string) => {
+			const current = panel.imageCropIds;
 			const crop = comic.characters
 				.find(({ id }) => id === characterId)
-				?.images.find((image) => image.panelId === panelId);
+				?.images.find((image) =>
+					current ? current.includes(image.id) : image.panelId === panel.id,
+				);
 			return crop
 				? h.span.class(styles.head).children(
 						StoredImage(h, {
@@ -472,7 +477,7 @@ export const WorkspaceNoDeps = Html.component({
 										.key(String(index))
 										.class(styles.line)
 										.children(
-											headOf(panel.id, line.characterId),
+											headOf(panel, line.characterId),
 											h.span.children(
 												h.span.class(styles.speaker).children(names.get(line.characterId) ?? ''),
 												' ',

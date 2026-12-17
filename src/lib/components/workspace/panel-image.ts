@@ -1,13 +1,19 @@
-import { Layer, Schema } from 'effect';
+import { Layer, Schema, Struct } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { makeTabs, Switch } from 'effect/ui/kit';
+import { FileDrop, makeTabs, Switch } from 'effect/ui/kit';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
+import { PreparePhoto } from '#lib/features/panels/client/prepare-photo.ts';
 import { RemovePanelVariant } from '#lib/features/panels/client/remove-panel-variant.ts';
+import {
+	UploadFailureReasonSchema,
+	UploadPanelImage,
+	type UploadFailureReason,
+} from '#lib/features/panels/client/upload-panel-image.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
 	ComicSchema,
@@ -26,7 +32,15 @@ import cardStyles from '../activity-card/activity-card.module.css';
 import styles from './workspace.module.css';
 
 /** What the user asks for in the Generate drawer. */
-const DraftFields = { instructions: Schema.String, useCurrentImage: Schema.Boolean };
+const DraftFields = {
+	instructions: Schema.String,
+	useCurrentImage: Schema.Boolean,
+	/** A photo attached for this request only, as a data URL (REQ-354). */
+	photo: Schema.NullOr(Schema.String),
+};
+
+/** The file types Upload and "Attach a photo" take (REQ-584-7, REQ-354-7). */
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 const FailureSchema = Schema.Struct({
 	reason: GenerationFailureReasonSchema,
@@ -48,6 +62,15 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	ChangedInstructions: { text: Schema.String },
 	ToggledCurrentImage: {},
 	Submitted: {},
+	PickedPhoto: { file: Schema.instanceOf(File) },
+	RejectedPhoto: {},
+	PreparedPhoto: { dataUrl: Schema.String },
+	FailedPhoto: {},
+	RemovedPhoto: {},
+	PickedUpload: { file: Schema.instanceOf(File) },
+	RejectedUpload: {},
+	Uploaded: { variant: ImageVariantSchema },
+	FailedUpload: { reason: UploadFailureReasonSchema },
 	PickedVariant: { variant: ImageVariantSchema },
 	CreatedVariant: { variant: ImageVariantSchema },
 	Drew: { failedVariant: Schema.NullOr(ImageVariantSchema) },
@@ -62,14 +85,27 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	FailedRemove: {},
 });
 
+type PanelImageMessage = typeof PanelImageMessage.Type;
+
 /** Which panel is being drawn, for the storyboard (REQ-301-4); `null` once none is. */
 export const PanelImageEvents = UiSchema.TaggedEnum({
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 });
 
 const PanelImageModel = Schema.Struct({
-	/** The drawer, open for one panel, with what is typed in it. */
-	drawer: Schema.NullOr(Schema.Struct({ panelId: Schema.String, ...DraftFields })),
+	/** The drawer, open for one panel, with what is typed in it and how its photo is doing. */
+	drawer: Schema.NullOr(
+		Schema.Struct({
+			panelId: Schema.String,
+			...DraftFields,
+			photoState: Schema.Literals(['none', 'preparing', 'refused']),
+		}),
+	),
+	/** An upload running on a panel, and the last one that failed and why (REQ-584). */
+	uploading: Schema.NullOr(Schema.String),
+	uploadError: Schema.NullOr(
+		Schema.Struct({ panelId: Schema.String, reason: UploadFailureReasonSchema }),
+	),
 	request: Schema.NullOr(RequestSchema),
 	/** How many requests have started: the activity card's key, so each starts at 0:00. */
 	runs: Schema.Number,
@@ -90,6 +126,8 @@ const PanelImageModel = Schema.Struct({
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
+const AttachButton = Html.ref('PanelImage.attach', 'button');
+const focusAttach = HtmlCommand.focus(AttachButton, () => Component.noop);
 const RemoveButton = Html.ref('PanelImage.remove', 'button');
 const ImageFrame = Html.ref('PanelImage.image', 'div');
 const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
@@ -97,6 +135,14 @@ const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
 const focusImage = HtmlCommand.focus(ImageFrame, () => Component.noop);
 
 const VariantTabs = makeTabs({ value: ImageVariantSchema });
+
+/** What went wrong with an upload, and what to do (REQ-584-7). */
+const UPLOAD_ERRORS: Record<UploadFailureReason, () => string> = {
+	unreadable: m.chooseImageFile,
+	storage: m.uploadNotSaved,
+};
+
+const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null };
 
 /** Built per draw, so the words follow the language. */
 const VARIANT_WORDS: Record<
@@ -126,9 +172,14 @@ const VARIANT_WORDS: Record<
 };
 const VARIANT_ORDER: ReadonlyArray<ImageVariant> = ['portrait', 'landscape'];
 
+const other = (variant: ImageVariant): ImageVariant =>
+	variant === 'portrait' ? 'landscape' : 'portrait';
+
 /** Which variant the stage shows when there are no tabs: the format's, or the one there is. */
-const singleVariant = (format: ImageFormat, panel: Panel): ImageVariant =>
-	format === 'landscape' || (panel.image && !panel.image.portrait) ? 'landscape' : 'portrait';
+const singleVariant = (format: ImageFormat, panel: Panel): ImageVariant => {
+	const wanted = format === 'landscape' ? 'landscape' : 'portrait';
+	return panel.image && !panel.image[wanted] ? other(wanted) : wanted;
+};
 
 const VARIANTS: Record<ImageFormat, () => string> = {
 	both: m.variantBoth,
@@ -153,6 +204,7 @@ const requestImage = (comicId: string, request: Request) =>
 			instructions: request.instructions,
 			useCurrentImage: request.useCurrentImage,
 			variant: request.variant,
+			photo: request.photo,
 		},
 	}).pipe(
 		Command.match({
@@ -163,9 +215,6 @@ const requestImage = (comicId: string, request: Request) =>
 		Command.afterRefetch('10 seconds'),
 	);
 
-const other = (variant: ImageVariant): ImageVariant =>
-	variant === 'portrait' ? 'landscape' : 'portrait';
-
 /**
  * A panel's image on the stage, with Generate and its drawer (docs/v2/ux-proposal.md, "Panel
  * stage" and "Generate drawer"). The request belongs to the comic: the workspace keeps this
@@ -173,6 +222,56 @@ const other = (variant: ImageVariant): ImageVariant =>
  * and leaving the comic ends it (REQ-301-4). While it runs, the activity card stands in for
  * that panel's image, and no other panel can start one (REQ-468-4).
  */
+type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
+
+/**
+ * "Attach a photo" in the Generate drawer: the photo goes with this request only and is never
+ * stored (REQ-354). A refused file says why next to the button (REQ-354-7).
+ */
+const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
+	FileDrop(h, {
+		props: { accept: IMAGE_TYPES, disabled: drawer.photoState === 'preparing' },
+		onEmit: {
+			Picked: ({ files: [file] }) =>
+				file === undefined ? undefined : PanelImageMessage.PickedPhoto({ file }),
+			Rejected: () => PanelImageMessage.RejectedPhoto(),
+		},
+		view: (drop) =>
+			drop.root(h.div.class(styles.photo)).children(
+				drawer.photo === null
+					? drop
+							.trigger(h.button.class(styles.action))
+							.ref(AttachButton)
+							.attr(
+								'aria-describedby',
+								drawer.photoState === 'refused'
+									? 'panel-image-photo-error'
+									: 'panel-image-photo-note',
+							)
+							.children(m.attachPhoto())
+					: h.div
+							.class(styles.photoPreview)
+							.children(
+								h.img.class(styles.photoImage).attrs({ src: drawer.photo, alt: m.attachedPhoto() }),
+								h.button
+									.class(styles.action)
+									.attr('type', 'button')
+									.on('click', PanelImageMessage.RemovedPhoto())
+									.children(m.removePhoto()),
+							),
+				h.p
+					.class(styles.hint)
+					.attrs({ id: 'panel-image-photo-note', role: 'status' })
+					.children(drawer.photoState === 'preparing' ? m.preparingPhoto() : m.photoNote()),
+				drawer.photoState === 'refused'
+					? h.p
+							.class(styles.error)
+							.attrs({ id: 'panel-image-photo-error', role: 'alert' })
+							.children(m.chooseImageFile())
+					: null,
+			),
+	});
+
 export const PanelImageNoDeps = Html.component({
 	name: 'PanelImage',
 	props: Schema.Struct({ comic: ComicSchema, panelId: Schema.NullOr(Schema.String) }),
@@ -190,6 +289,8 @@ export const PanelImageNoDeps = Html.component({
 		partial: null,
 		removing: null,
 		removeFailed: false,
+		uploading: null,
+		uploadError: null,
 	}),
 	update: {
 		ToggledDrawer: ($) => {
@@ -199,9 +300,7 @@ export const PanelImageNoDeps = Html.component({
 			}
 			return $.evolve({
 				drawer: (drawer) =>
-					drawer?.panelId === panelId
-						? null
-						: { panelId, instructions: '', useCurrentImage: false },
+					drawer?.panelId === panelId ? null : { panelId, ...EMPTY_DRAFT, photoState: 'none' },
 			});
 		},
 		ChangedInstructions: ($, { text }) =>
@@ -216,7 +315,11 @@ export const PanelImageNoDeps = Html.component({
 			if (running($.model.request) || drawer === null) {
 				return $.model;
 			}
-			const request = { ...drawer, variant: null, failure: null };
+			// A photo still being scaled isn't sent half-ready.
+			if (drawer.photoState === 'preparing') {
+				return $.model;
+			}
+			const request = { ...Struct.omit(drawer, ['photoState']), variant: null, failure: null };
 			return $.evolve({
 				request: () => request,
 				drawer: () => null,
@@ -233,13 +336,7 @@ export const PanelImageNoDeps = Html.component({
 			if (panelId === null || running($.model.request)) {
 				return $.model;
 			}
-			const request = {
-				panelId,
-				instructions: '',
-				useCurrentImage: false,
-				variant,
-				failure: null,
-			};
+			const request = { panelId, ...EMPTY_DRAFT, variant, failure: null };
 			return $.evolve({
 				request: () => request,
 				drawer: () => null,
@@ -284,7 +381,79 @@ export const PanelImageNoDeps = Html.component({
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
-		ClosedFailure: ($) => $.evolve({ request: () => null }).run(focusGenerate),
+		// The drawer opens again with everything asked, the photo too (REQ-354-9).
+		ClosedFailure: ($) => {
+			const request = $.model.request;
+			if (request === null || request.variant !== null) {
+				return $.evolve({ request: () => null }).run(focusGenerate);
+			}
+			const draft = Struct.omit(request, ['variant', 'failure']);
+			return $.evolve({
+				request: () => null,
+				drawer: () => ({ ...draft, photoState: 'none' as const }),
+			}).run(focusGenerate);
+		},
+		// The photo is scaled down in the browser and kept only in the drawer (REQ-354-6, -8).
+		PickedPhoto: ($, { file }) =>
+			$.model.drawer === null
+				? $.model
+				: $.evolve({
+						drawer: (drawer) => drawer && { ...drawer, photo: null, photoState: 'preparing' },
+					}).run(
+						PreparePhoto.make({ file }).pipe(
+							Command.match({
+								onSuccess: ({ dataUrl }) => PanelImageMessage.PreparedPhoto({ dataUrl }),
+								onFailure: () => PanelImageMessage.FailedPhoto(),
+							}),
+						),
+					),
+		RejectedPhoto: ($) =>
+			$.evolve({
+				drawer: (drawer) => drawer && { ...drawer, photo: null, photoState: 'refused' },
+			}),
+		PreparedPhoto: ($, { dataUrl }) =>
+			$.evolve({
+				drawer: (drawer) => drawer && { ...drawer, photo: dataUrl, photoState: 'none' },
+			}),
+		FailedPhoto: ($) =>
+			$.evolve({
+				drawer: (drawer) => drawer && { ...drawer, photo: null, photoState: 'refused' },
+			}),
+		// Focus goes back to "Attach a photo", never to the removed button.
+		RemovedPhoto: ($) =>
+			$.evolve({ drawer: (drawer) => drawer && { ...drawer, photo: null } }).run(focusAttach),
+		// One upload at a time, and none while an image is being made for this panel.
+		PickedUpload: ($, { file }) => {
+			const panelId = $.props.panelId;
+			if (panelId === null || $.model.uploading !== null || $.model.request?.panelId === panelId) {
+				return $.model;
+			}
+			return $.evolve({ uploading: () => panelId, uploadError: () => null }).run(
+				UploadPanelImage.make({ comicId: $.props.comic.id, panelId, file }).pipe(
+					Command.match({
+						onSuccess: (variant) => PanelImageMessage.Uploaded({ variant }),
+						onFailure: ({ reason }) => PanelImageMessage.FailedUpload({ reason }),
+					}),
+					// The new image is in the comic before focus moves to it.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		RejectedUpload: ($) => {
+			const panelId = $.props.panelId;
+			return panelId === null
+				? $.model
+				: $.evolve({ uploadError: () => ({ panelId, reason: 'unreadable' as const }) });
+		},
+		Uploaded: ($, { variant }) =>
+			$.evolve({ uploading: () => null, tab: variant, partial: () => null }).run(focusImage),
+		FailedUpload: ($, { reason }) => {
+			const panelId = $.model.uploading;
+			return $.evolve({
+				uploading: () => null,
+				uploadError: () => (panelId === null ? null : { panelId, reason }),
+			});
+		},
 		AskedRemoveVariant: ($) => {
 			const panelId = $.props.panelId;
 			if (panelId === null || running($.model.request)) {
@@ -390,146 +559,182 @@ export const PanelImageNoDeps = Html.component({
 			.on('click', PanelImageMessage.ToggledDrawer())
 			.children(image ? m.generateNewImage() : m.addImage());
 
-		// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
-		const variantBody = (variant: ImageVariant, tabbed: boolean) => {
-			if (image && !image[variant]) {
-				return [
-					stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
-					h.div.class(styles.imageActions).children(
-						h.button
-							.class(styles.action)
-							.attrs({ type: 'button', ...busyNote })
-							.disabled(busy)
-							.on('click', PanelImageMessage.CreatedVariant({ variant }))
-							.children(VARIANT_WORDS[variant].create()),
-					),
-				];
-			}
-			return [
-				stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
-				h.div.class(styles.imageActions).children(
-					generate,
-					tabbed && both
-						? h.button
-								.class(styles.action)
-								.ref(RemoveButton)
-								.attrs({ type: 'button', ...busyNote })
-								.disabled(busy)
-								.on('click', PanelImageMessage.AskedRemoveVariant())
-								.children(m.removeThisVersion())
-						: null,
-				),
-			];
-		};
+		const uploading = model.uploading !== null;
+		const uploadError = model.uploadError?.panelId === panel.id ? model.uploadError.reason : null;
 
-		// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
-		const body =
-			format === 'both' && image
-				? VariantTabs(h, {
-						props: { value: model.tab, tabs: VARIANT_ORDER.map((value) => ({ value })) },
-						onEmit: {
-							Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
-						},
-						view: (parts) =>
-							parts.root(h.div.class(styles.variants)).children(
-								parts
-									.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
-									.children(
+		// The user's own picture, by the button or a drop on the stage (REQ-584).
+		return FileDrop(h, {
+			props: { accept: IMAGE_TYPES, disabled: busy || uploading },
+			onEmit: {
+				Picked: ({ files: [file] }) =>
+					file === undefined ? undefined : PanelImageMessage.PickedUpload({ file }),
+				Rejected: () => PanelImageMessage.RejectedUpload(),
+			},
+			view: (drop) => {
+				const upload = drop
+					.trigger(h.button.class(styles.action))
+					.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
+					.children(m.uploadImage());
+				// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
+				const variantBody = (variant: ImageVariant, tabbed: boolean) => {
+					if (image && !image[variant]) {
+						return [
+							stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
+							h.div.class(styles.imageActions).children(
+								h.button
+									.class(styles.action)
+									.attrs({ type: 'button', ...busyNote })
+									.disabled(busy)
+									.on('click', PanelImageMessage.CreatedVariant({ variant }))
+									.children(VARIANT_WORDS[variant].create()),
+							),
+						];
+					}
+					return [
+						stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
+						h.div.class(styles.imageActions).children(
+							generate,
+							upload,
+							tabbed && both
+								? h.button
+										.class(styles.action)
+										.ref(RemoveButton)
+										.attrs({ type: 'button', ...busyNote })
+										.disabled(busy)
+										.on('click', PanelImageMessage.AskedRemoveVariant())
+										.children(m.removeThisVersion())
+								: null,
+						),
+					];
+				};
+
+				// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
+				const body =
+					format === 'both' && image
+						? VariantTabs(h, {
+								props: { value: model.tab, tabs: VARIANT_ORDER.map((value) => ({ value })) },
+								onEmit: {
+									Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
+								},
+								view: (parts) =>
+									parts.root(h.div.class(styles.variants)).children(
+										parts
+											.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
+											.children(
+												VARIANT_ORDER.map((value) =>
+													parts
+														.tab({ element: h.button.class(styles.tab), value })
+														.children(VARIANT_WORDS[value].tab()),
+												),
+											),
 										VARIANT_ORDER.map((value) =>
 											parts
-												.tab({ element: h.button.class(styles.tab), value })
-												.children(VARIANT_WORDS[value].tab()),
+												.panel({ element: h.div.class(styles.tabPanel), value })
+												?.children(variantBody(value, true)),
 										),
 									),
-								VARIANT_ORDER.map((value) =>
-									parts
-										.panel({ element: h.div.class(styles.tabPanel), value })
-										?.children(variantBody(value, true)),
-								),
-							),
-					})
-				: variantBody(singleVariant(format, panel), false);
+							})
+						: variantBody(singleVariant(format, panel), false);
 
-		const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
-		const removing = model.removing?.panelId === panel.id ? model.removing : null;
+				const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
+				const removing = model.removing?.panelId === panel.id ? model.removing : null;
 
-		return h.div.class(styles.stageBody).children(
-			partial
-				? ActivityCard(h, {
-						key: `panel-image-${model.runs}-partial`,
-						props: {
-							activity: {
-								_tag: 'Partial',
-								note: VARIANT_WORDS[partial].failed(),
-								retryLabel: VARIANT_WORDS[partial].create(),
-							},
-						},
-						onEmit: {
-							Cancelled: () => undefined,
-							// Try again makes the variant that didn't come (REQ-103-3).
-							TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
-							Closed: () => undefined,
-						},
-					})
-				: null,
-			body,
-			busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
-			model.removeFailed
-				? h.p.class(styles.error).attr('role', 'alert').children(m.versionNotRemoved())
-				: null,
-			confirmDialog(h, {
-				open: removing !== null && !removing.confirmed,
-				title: removing ? VARIANT_WORDS[removing.variant].removeTitle() : '',
-				description: m.removeVersionDescription(),
-				confirm: m.removeThisVersion(),
-				onCancel: () => PanelImageMessage.CancelledRemove(),
-				onConfirm: PanelImageMessage.ConfirmedRemove(),
-			}),
-			drawer
-				? h.form
-						.class(styles.drawer)
-						.attrs({ id: 'panel-image-drawer', novalidate: '' })
-						.on('submit', PanelImageMessage.Submitted())
-						.children(
-							h.label
-								.class(styles.label)
-								.attr('for', 'panel-image-instructions')
-								.children(m.imageInstructions()),
-							h.textarea
-								.class(styles.textarea)
-								.attrs({
-									id: 'panel-image-instructions',
-									rows: '3',
-									'aria-describedby': 'panel-image-look-note',
-								})
-								.value(drawer.instructions)
-								.on('input', ({ value }) => PanelImageMessage.ChangedInstructions({ text: value })),
-							h.p
-								.class(styles.hint)
-								.attr('id', 'panel-image-look-note')
-								.children(comic.written ? m.writtenLookNote() : m.lookNote()),
-							image
-								? Switch(h, {
-										props: { checked: drawer.useCurrentImage },
-										onToggle: () => PanelImageMessage.ToggledCurrentImage(),
-										view: (parts) =>
-											h.label
-												.class(cardStyles.notify)
-												.children(
-													parts
-														.root(h.button.class(cardStyles.switch))
-														.children(parts.thumb(h.span.class(cardStyles.thumb))),
-													m.useCurrentImage(),
-												),
-									})
-								: null,
-							h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
-						)
-				: null,
-		);
+				return drop.root(h.div.class(styles.stageBody)).children(
+					partial
+						? ActivityCard(h, {
+								key: `panel-image-${model.runs}-partial`,
+								props: {
+									activity: {
+										_tag: 'Partial',
+										note: VARIANT_WORDS[partial].failed(),
+										retryLabel: VARIANT_WORDS[partial].create(),
+									},
+								},
+								onEmit: {
+									Cancelled: () => undefined,
+									// Try again makes the variant that didn't come (REQ-103-3).
+									TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
+									Closed: () => undefined,
+								},
+							})
+						: null,
+					body,
+					busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
+					uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
+					uploadError
+						? h.p
+								.class(styles.error)
+								.attrs({ id: 'panel-image-upload-error', role: 'alert' })
+								.children(UPLOAD_ERRORS[uploadError]())
+						: null,
+					model.removeFailed
+						? h.p.class(styles.error).attr('role', 'alert').children(m.versionNotRemoved())
+						: null,
+					confirmDialog(h, {
+						open: removing !== null && !removing.confirmed,
+						title: removing ? VARIANT_WORDS[removing.variant].removeTitle() : '',
+						description: m.removeVersionDescription(),
+						confirm: m.removeThisVersion(),
+						onCancel: () => PanelImageMessage.CancelledRemove(),
+						onConfirm: PanelImageMessage.ConfirmedRemove(),
+					}),
+					drawer
+						? h.form
+								.class(styles.drawer)
+								.attrs({ id: 'panel-image-drawer', novalidate: '' })
+								.on('submit', PanelImageMessage.Submitted())
+								.children(
+									h.label
+										.class(styles.label)
+										.attr('for', 'panel-image-instructions')
+										.children(m.imageInstructions()),
+									h.textarea
+										.class(styles.textarea)
+										.attrs({
+											id: 'panel-image-instructions',
+											rows: '3',
+											'aria-describedby': 'panel-image-look-note',
+										})
+										.value(drawer.instructions)
+										.on('input', ({ value }) =>
+											PanelImageMessage.ChangedInstructions({ text: value }),
+										),
+									h.p
+										.class(styles.hint)
+										.attr('id', 'panel-image-look-note')
+										.children(comic.written ? m.writtenLookNote() : m.lookNote()),
+									image
+										? Switch(h, {
+												props: { checked: drawer.useCurrentImage },
+												onToggle: () => PanelImageMessage.ToggledCurrentImage(),
+												view: (parts) =>
+													h.label
+														.class(cardStyles.notify)
+														.children(
+															parts
+																.root(h.button.class(cardStyles.switch))
+																.children(parts.thumb(h.span.class(cardStyles.thumb))),
+															m.useCurrentImage(),
+														),
+											})
+										: null,
+									photoField(h, drawer),
+									h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+								)
+						: null,
+				);
+			},
+		});
 	},
 });
 
 export const PanelImage = PanelImageNoDeps.pipe(
-	Component.provide(Layer.mergeAll(CreatePanelImage.layer, RemovePanelVariant.layer)),
+	Component.provide(
+		Layer.mergeAll(
+			CreatePanelImage.layer,
+			RemovePanelVariant.layer,
+			UploadPanelImage.layer,
+			PreparePhoto.layer,
+		),
+	),
 );

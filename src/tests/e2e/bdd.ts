@@ -53,6 +53,10 @@ export type Ctx = {
 	/** The image files in this browser before a step, and those of each image panel 1 had. */
 	filesBefore?: string[];
 	imageFiles?: string[][];
+	/** The size of the picture a scenario chose, in bytes (REQ-354-6). */
+	pictureBytes?: number;
+	/** The API requests the browser sent since a step started listening (REQ-584-5). */
+	apiCalls?: string[];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
