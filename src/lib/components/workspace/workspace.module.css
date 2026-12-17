@@ -463,6 +463,10 @@
 		font-size: var(--text-lg);
 	}
 
+	.castCount {
+		font-size: var(--text-sm);
+	}
+
 	.lookParts {
 		display: grid;
 		grid-template-columns: auto 1fr;

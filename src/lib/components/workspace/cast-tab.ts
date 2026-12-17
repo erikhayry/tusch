@@ -35,7 +35,7 @@ export const castTab = <M>(h: Html.H<M>, comic: Comic, currentId: string | null)
 						.children(
 							h.h3.class(styles.castName).attr('id', headingId).children(character.name),
 							h.p
-								.class(styles.hint)
+								.class(styles.castCount)
 								.children(
 									tiles.length === 1
 										? m.appearsInOne()
