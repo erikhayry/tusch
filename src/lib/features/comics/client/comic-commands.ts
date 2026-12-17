@@ -6,6 +6,7 @@ import type {
 	CharacterDescription,
 	CharacterImage,
 	Comic,
+	ImageFormat,
 	Panel,
 	ResponsivePanelImage,
 } from '#lib/types/comic.ts';
@@ -110,6 +111,14 @@ export const renameComic = Effect.fn('renameComic')(function* (comicId: string, 
 	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, title }));
 });
 
+/** Changes the variants a comic's images are made in from now on (REQ-103-1). */
+export const setImageFormat = Effect.fn('setImageFormat')(function* (
+	comicId: string,
+	imageFormat: ImageFormat,
+) {
+	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, imageFormat }));
+});
+
 /** Runs `change` on one panel of a comic: the base of every panel command. */
 export const changePanel = Effect.fn('changePanel')(function* <E>(
 	comicId: string,
@@ -181,6 +190,55 @@ export const setPanelImage = Effect.fn('setPanelImage')(function* (
 						],
 					};
 				}),
+			};
+		}),
+	);
+});
+
+/**
+ * Gives a panel's image a variant it lacked, or takes one of two away (REQ-279-1,
+ * REQ-279-2), in one write. Nothing becomes a step of undo: the other variant stays as it
+ * was. `crops` is set when the variant the crops come from changed; they then replace the
+ * crops of the panel's image (REQ-279-3).
+ */
+export const setPanelVariants = Effect.fn('setPanelVariants')(function* (
+	comicId: string,
+	panelId: string,
+	image: ResponsivePanelImage,
+	crops: ReadonlyArray<CharacterCrop> | null,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			if (crops === null) {
+				return {
+					...comic,
+					panels: comic.panels.map((existing) =>
+						existing.id === panelId ? { ...existing, image } : existing,
+					),
+				};
+			}
+			const dropped = new Set(panel.imageCropIds ?? []);
+			const next: Panel = {
+				...panel,
+				image,
+				imageCropIds: crops.map(({ image: crop }) => crop.id),
+			};
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+				characters: comic.characters.map((character) => ({
+					...character,
+					images: [
+						...character.images.filter(({ id }) => !dropped.has(id)),
+						...crops
+							.filter(({ characterId }) => characterId === character.id)
+							.map(({ image: crop }) => crop),
+					],
+				})),
 			};
 		}),
 	);

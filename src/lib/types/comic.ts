@@ -88,6 +88,7 @@ const PanelImageAssetSchema = Schema.Struct({
 	...ImageAssetSchema.fields,
 	characters: Schema.optionalKey(Schema.Array(CharacterPositionSchema)),
 });
+export type PanelImageAsset = typeof PanelImageAssetSchema.Type;
 
 /**
  * The head and full-body crops of one version of a character image. `boxes` are the boxes a

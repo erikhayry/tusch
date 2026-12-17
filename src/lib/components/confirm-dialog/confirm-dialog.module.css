@@ -1,0 +1,60 @@
+@layer components {
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		background: var(--ink);
+		opacity: 0.4;
+	}
+
+	.dialog {
+		/* Centred: fixed to every edge, sized to its content, with auto margins. */
+		position: fixed;
+		inset: 0;
+		block-size: fit-content;
+		max-block-size: 100%;
+		margin: auto;
+		overflow-y: auto;
+		display: grid;
+		gap: var(--space-3);
+		inline-size: min(var(--size-prose), calc(100% - 2 * var(--gutter)));
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.title {
+		font-family: var(--font-body);
+		font-size: var(--text-xl);
+		overflow-wrap: anywhere;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		justify-content: flex-end;
+	}
+
+	.button,
+	.danger {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.danger {
+		background: var(--danger);
+		color: var(--on-danger);
+		border-color: var(--danger);
+	}
+}

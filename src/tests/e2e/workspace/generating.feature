@@ -9,8 +9,11 @@ Feature: The activity card while a panel image is made
     And it has a timer counting up from 0:00, the note "Stay in this comic. Leaving cancels it." and a "Cancel generation" button, and no other loader shows
 
     Examples:
-      | made as       | now           | button             | variants |
-      | Portrait only | Portrait only | Generate new image | portrait |
+      | made as                | now                    | button                 | variants               |
+      | Portrait only          | Portrait only          | Generate new image     | portrait               |
+      | Portrait and landscape | Portrait and landscape | Generate new image     | portrait and landscape |
+      | Portrait only          | Portrait and landscape | Create landscape image | landscape              |
+      | Landscape only         | Portrait and landscape | Create portrait image  | portrait               |
 
   @REQ-301-2
   Scenario Outline: The card takes focus without trapping it, and focus goes to the new image

@@ -146,7 +146,12 @@ async function follow(page: Page, link: 'previous' | 'next', number: number) {
 	).toBeVisible();
 }
 
-const panelCount = (page: Page) => new WorkspacePage(page).panels.count();
+/** How many panels the storyboard lists, once it has drawn them: `count()` doesn't wait. */
+async function panelCount(page: Page) {
+	const { panels } = new WorkspacePage(page);
+	await expect(panels.first()).toBeVisible();
+	return panels.count();
+}
 
 /** The end the stage can't move past shows its link, marked disabled, and goes nowhere. */
 async function expectDisabled(page: Page, link: 'previous' | 'next') {
