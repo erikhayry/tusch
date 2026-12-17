@@ -42,6 +42,7 @@ server rendering or form actions.
 | HTTP API handlers                                                      | `src/lib/server/api/`                                                | #621 |
 | Vercel Function entry, wiring only                                     | `api/[...path].ts`                                                   | #621 |
 | Tokens, reset, base and print styles                                   | `src/styles/`                                                        |      |
+| Service worker, with its own tsconfig                                  | `src/service-worker/`                                                |      |
 | Translations                                                           | `messages/en.json`, `messages/sv-se.json`                            |      |
 | E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                      | #622 |
 
@@ -104,6 +105,18 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - Every view but the Reader has the shared header; every view's content is in
   one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
+
+## Installed app and offline
+
+- `static/manifest.webmanifest` and the icons beside it make Tusch installable; `index.html`
+  links them with the iOS home-screen tags. `theme-color` follows the header's colour in the
+  scheme shown (`src/styles/theme-color.ts`, REQ-479-4).
+- The service worker (`src/service-worker/sw.ts`) is built as `/sw.js` by the
+  `serviceWorker` plugin in `vite.config.ts`, which writes the build's files, lazy chunks
+  included, and a version into it. It is registered only in a production build.
+- It precaches those files, answers a navigation from the network or else with the cached
+  shell, and leaves `/api/`, other origins and every non-GET request to the network. Each
+  build has one cache; a new worker deletes the others (REQ-93-4).
 
 ## Server and deployment (Vercel)
 

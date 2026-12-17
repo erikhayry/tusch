@@ -8,6 +8,8 @@ const config: KnipConfig = {
 		'scripts/*.mjs',
 		'scripts/ci-compat/*.mjs',
 		'api/*.ts',
+		// Built by the `serviceWorker` plugin in vite.config.ts, which names it by path.
+		'src/service-worker/sw.ts',
 		'src/tests/e2e/bdd.ts',
 		'src/tests/e2e/**/steps/**/*.ts',
 	],

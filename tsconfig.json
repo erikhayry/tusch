@@ -54,5 +54,6 @@
 	},
 	"include": ["src", "api", "scripts/**/*.ts", "knip.ts", "vite.config.ts", "playwright.config.ts"],
 	// Effect's own source, vendored for reading only (docs/rules/code-style.md, "Effect APIs").
-	"exclude": ["repos"]
+	// The service worker has its own program, with worker types (src/service-worker/tsconfig.json).
+	"exclude": ["repos", "src/service-worker"]
 }
