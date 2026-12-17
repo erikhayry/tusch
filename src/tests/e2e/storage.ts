@@ -21,3 +21,25 @@ export async function storedComic(page: Page, address: string): Promise<Comic> {
 	}
 	return comic as unknown as Comic;
 }
+
+/**
+ * Puts comics in this browser's storage, as an earlier visit left them. On the app's page it
+ * writes at once; before the first page it writes as that page loads, once per tab, so a
+ * reload keeps what the app has written since.
+ */
+export async function storeComics(page: Page, comics: ReadonlyArray<unknown>) {
+	const snapshot = JSON.stringify({ version: 2, comics });
+	if (page.url().startsWith('http')) {
+		await page.evaluate(([key, value]) => localStorage.setItem(key, value), [COMICS_KEY, snapshot]);
+		return;
+	}
+	await page.addInitScript(
+		([key, value]) => {
+			if (sessionStorage.getItem('tusch-seeded') === null) {
+				sessionStorage.setItem('tusch-seeded', '1');
+				localStorage.setItem(key, value);
+			}
+		},
+		[COMICS_KEY, snapshot],
+	);
+}

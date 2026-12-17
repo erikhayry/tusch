@@ -53,3 +53,9 @@ Feature: Creating a comic
       | motion  | check                                                    |
       | full    | the card's timer counts up                               |
       | reduced | nothing in the card moves, and its timer still counts up |
+
+  @REQ-008
+  Scenario: Making a comic keeps the comics I already have
+    Given I made a comic from the article "https://example.com/article"
+    When I load the "Create New Comic" page afresh and make another comic
+    Then my library lists both comics

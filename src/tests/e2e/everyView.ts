@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import type { Ctx } from './bdd';
 import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
+import { LibraryPage } from './library/pages/libraryPage';
 import { SettingsPage } from './settings/pages/settingsPage';
 import { storedComic } from './storage';
 import { type ComicIds, VIEW_NAMES, VIEWS, type ViewName } from './views';
@@ -63,9 +64,14 @@ export async function settled(page: Page) {
 
 /**
  * How a view with a dialog opens it, so the checks "with its dialog open" see the dialog
- * and the view behind it. Settings asks for models once a key is saved (REQ-480).
+ * and the view behind it. Settings asks for models once a key is saved (REQ-480), and the
+ * Library asks before it deletes a comic (REQ-454-1).
  */
 const DIALOGS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
+	libraryTiles: async (page) => {
+		const library = new LibraryPage(page);
+		await library.chooseDelete(library.tiles.first());
+	},
 	settings: async (page) => {
 		const settings = new SettingsPage(page);
 		await settings.goto();

@@ -9,6 +9,7 @@ import {
 	type ComicPage,
 	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
+import { isUnchangedExample } from './bundled-examples';
 
 /** v1 wrote these keys; v2 keeps them, so v1's comics open unchanged. */
 const COMICS_KEY = 'comics_db';
@@ -147,7 +148,8 @@ export class ComicPersistence extends Context.Service<
 		/**
 		 * The stored comics. A snapshot that fails to decode is kept under
 		 * `comics_db_invalid` and the library starts empty (REQ-026); an older version is
-		 * written again in the current one.
+		 * written again in the current one, and so is a snapshot that held v1's unchanged
+		 * example comics, without them.
 		 */
 		readonly load: Effect.Effect<ReadonlyArray<Comic>, ComicStorageError>;
 		readonly save: (comics: ReadonlyArray<Comic>) => Effect.Effect<void, ComicStorageError>;
@@ -173,9 +175,13 @@ export class ComicPersistence extends Context.Service<
 					return [];
 				}
 				return yield* decodeComicSnapshot(raw).pipe(
-					Effect.flatMap(({ comics, upgraded }) =>
-						upgraded ? Effect.as(save(comics), comics) : Effect.succeed(comics),
-					),
+					Effect.flatMap(({ comics: stored, upgraded }) => {
+						// v1's examples a visitor never changed go (REQ-326-2); a changed one stays.
+						const comics = stored.filter((comic) => !isUnchangedExample(comic));
+						return upgraded || comics.length !== stored.length
+							? Effect.as(save(comics), comics)
+							: Effect.succeed(comics);
+					}),
 					Effect.catchTag('ComicSnapshotDecodeError', (error) =>
 						Effect.gen(function* () {
 							yield* Effect.logWarning(

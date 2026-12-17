@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
@@ -59,28 +57,11 @@ Then('the comic keeps its original title', async ({ page, ctx }) => {
 	await expect(new WorkspacePage(page).title).toHaveText(ctx.originalTitle!);
 });
 
-// REQ-398-6: v1 put example comics in a new visitor's library; v2 still reads them.
-
-/** The snapshot v1 saved with its example comics (src/tests/fixtures/README.md). */
-const EXAMPLES = readFileSync(
-	path.resolve(import.meta.dirname, '../../../fixtures/comics-db-v2-examples.json'),
-	'utf8',
-);
-const [EXAMPLE] = (JSON.parse(EXAMPLES) as { comics: { id: string; title: string }[] }).comics;
-
-Given('my browser stores an example comic from an earlier visit', async ({ page }) => {
-	await page.addInitScript((snapshot) => {
-		// Only on the first load: a reload keeps what the app has written since.
-		if (localStorage.getItem('comics_db') === null) {
-			localStorage.setItem('comics_db', snapshot);
-		}
-	}, EXAMPLES);
-});
+// REQ-398-6: an example comic a visitor changed on an earlier visit is theirs to rename.
 
 When('I open it and change its title to {string}', async ({ page, ctx }, title: string) => {
-	ctx.comicUrl = `/comic/${EXAMPLE!.id}`;
-	await gotoHydrated(page, ctx.comicUrl);
+	await gotoHydrated(page, ctx.comicUrl!);
 	const workspace = new WorkspacePage(page);
-	await expect(workspace.title).toHaveText(EXAMPLE!.title);
+	await expect(workspace.title).toBeVisible();
 	await workspace.rename(title);
 });

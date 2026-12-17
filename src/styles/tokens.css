@@ -59,6 +59,8 @@
 		--size-inspector: 20rem;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
+		/* A Library tile's narrowest width, 220 px (REQ-235-3). */
+		--size-tile: 13.75rem;
 		--size-screen: 100dvb;
 		/* The widest the header bar and the main content grow (REQ-330-1). */
 		--size-wide: 118.75rem;

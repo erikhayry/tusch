@@ -11,6 +11,7 @@ import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/cont
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import type { Selection } from '../workspace/selection';
+import { titleOf } from '../library/tiles';
 import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
 import { Library } from '../library/library';
@@ -32,8 +33,6 @@ const Reader = Component.lazy('Reader', () =>
 );
 
 export const AppMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: AppRoute } });
-
-const titleOf = (comic: Comic) => (comic.title.trim() === '' ? m.untitledComic() : comic.title);
 
 /**
  * The root: it follows the address, holds the comics for every screen (loaded once,

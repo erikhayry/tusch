@@ -16,6 +16,8 @@ const StoredImageNoDeps = Html.component({
 		alt: Schema.String,
 		width: Schema.Number,
 		height: Schema.Number,
+		/** Loads only as it comes near the screen; the Library's later covers (REQ-235-3). */
+		lazy: Schema.optionalKey(Schema.Boolean),
 	}),
 	model: Schema.Struct({}),
 	message: Schema.Never,
@@ -24,11 +26,15 @@ const StoredImageNoDeps = Html.component({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) => {
-		const { alt, width, height } = h.props;
+		const { alt, width, height, lazy } = h.props;
 		return AsyncResult.isSuccess(h.queries.url)
-			? h.img
-					.class(styles.image)
-					.attrs({ src: h.queries.url.value, alt, width: String(width), height: String(height) })
+			? h.img.class(styles.image).attrs({
+					src: h.queries.url.value,
+					alt,
+					width: String(width),
+					height: String(height),
+					loading: lazy ? 'lazy' : 'eager',
+				})
 			: h.div
 					.class(styles.frame)
 					.attr('style', `aspect-ratio: ${width} / ${height}`)

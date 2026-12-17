@@ -18,6 +18,9 @@ export const VIEWS = {
 	comic: (ids: ComicIds) => `/comic/${ids.comic}`,
 	panel: (ids: ComicIds) => `/comic/${ids.comic}/panel/${ids.panel}`,
 	cast: (ids: ComicIds) => `/comic/${ids.comic}/cast/${ids.character}`,
+	// The Library once it holds a comic, with its tiles and delete dialog (#638): a function,
+	// so it is opened after the comic is made.
+	libraryTiles: () => '/',
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
