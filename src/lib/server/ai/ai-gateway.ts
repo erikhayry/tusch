@@ -1,0 +1,79 @@
+// The one boundary every AI call crosses. Callers depend on this service, never on a
+// provider SDK: the OpenAI Layer serves production, the mock Layer E2E (testing.md).
+import { Context, type Effect, Schema } from 'effect';
+import type { AiCredentials } from '../../api/generation-access';
+
+/** The sizes an image is drawn at, one per variant (REQ-103-2). */
+export const IMAGE_SIZE = { portrait: '1024x1536', landscape: '1536x1024' } as const;
+export type ImageSize = (typeof IMAGE_SIZE)[keyof typeof IMAGE_SIZE];
+
+/** The answers the server asks the model for; each has its response schema. */
+export const TEXT_SCHEMA = { initComic: 'initComic', createPanel: 'createPanel' } as const;
+export const IMAGE_SCHEMA = 'createImage';
+
+export type { AiCredentials } from '../../api/generation-access';
+
+/** What the provider answered: the items the readers in `generation/` take apart. */
+export const OpenAiOutputSchema = Schema.Struct({
+	output: Schema.Array(
+		Schema.Struct({
+			type: Schema.String,
+			result: Schema.optionalKey(Schema.NullOr(Schema.String)),
+			content: Schema.optionalKey(
+				Schema.Array(
+					Schema.Struct({ type: Schema.String, text: Schema.optionalKey(Schema.String) }),
+				),
+			),
+		}),
+	),
+});
+export type OpenAiOutput = typeof OpenAiOutputSchema.Type;
+
+/**
+ * A request for structured text. It carries its response schema, which is code and not
+ * data, so the request is a type and not a Schema.
+ */
+export interface AiTextRequest {
+	readonly schemaName: (typeof TEXT_SCHEMA)[keyof typeof TEXT_SCHEMA];
+	readonly responseSchema: Schema.Top;
+	readonly messages: ReadonlyArray<string>;
+	/** Images the request reads, as data URLs. */
+	readonly imageUrls?: ReadonlyArray<string>;
+}
+
+export interface AiImageRequest {
+	readonly schemaName: typeof IMAGE_SCHEMA;
+	readonly responseSchema: Schema.Top;
+	readonly messages: ReadonlyArray<string>;
+	readonly size: ImageSize;
+	/** Reference images, as data URLs; empty for a request from text alone. */
+	readonly imageUrls: ReadonlyArray<string>;
+}
+
+/** How the provider failed, whatever its SDK calls it. */
+export const AiFailureKindSchema = Schema.Literals([
+	'auth',
+	'permission',
+	'rate-limit',
+	'connection',
+	'upstream',
+]);
+
+export class AiGatewayError extends Schema.TaggedError<AiGatewayError>()('AiGatewayError', {
+	kind: AiFailureKindSchema,
+	message: Schema.String,
+}) {}
+
+export class AiGateway extends Context.Service<
+	AiGateway,
+	{
+		readonly text: (
+			request: AiTextRequest,
+			credentials: AiCredentials,
+		) => Effect.Effect<OpenAiOutput, AiGatewayError>;
+		readonly image: (
+			request: AiImageRequest,
+			credentials: AiCredentials,
+		) => Effect.Effect<OpenAiOutput, AiGatewayError>;
+	}
+>()('tusch/AiGateway') {}

@@ -30,15 +30,15 @@ server rendering or form actions.
 | Concern                                                                | Location                                                             | From |
 | ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ---- |
 | Domain schemas                                                         | `src/lib/types/`                                                     |      |
-| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              | #629 |
+| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              |      |
 | Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
 | Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |      |
 | Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
 | Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  |      |
 | Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
-| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 | #629 |
-| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                         | #629 |
-| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 | #629 |
+| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 |      |
+| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                         |      |
+| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 |      |
 | HTTP API handlers                                                      | `src/lib/server/api/`                                                | #621 |
 | Vercel Function entry, wiring only                                     | `api/[...path].ts`                                                   | #621 |
 | Tokens, reset, base and print styles                                   | `src/styles/`                                                        |      |

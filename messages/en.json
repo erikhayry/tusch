@@ -17,5 +17,13 @@
 	"addressNotFound": "Tusch has no page at this address.",
 	"backToLibrary": "Back to your library",
 	"backToComic": "Back to the comic",
-	"viewUnavailable": "This part of Tusch couldn't load. Reload the page to try again."
+	"viewUnavailable": "This part of Tusch couldn't load. Reload the page to try again.",
+	"createComicPanelCountError": "Number of panels must be a whole number from 1 to 100.",
+	"createComicUrlInvalid": "Enter a full web address that starts with https://.",
+	"createComicStoryTooShort": "Write at least {min} characters.",
+	"createComicStoryTooLong": "Shorten the story to {max} characters or fewer.",
+	"customStyleTooShort": "Describe your style in at least 10 characters",
+	"customStyleTooLong": "Keep the description to 500 characters or fewer",
+	"createComicSourceHint": "Enter a URL, a story, or both. A story is 20–10,000 characters.",
+	"createComicInstructionsTooLong": "Shorten the instructions to {max} characters or fewer."
 }

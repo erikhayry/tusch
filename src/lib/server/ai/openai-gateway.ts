@@ -1,0 +1,121 @@
+// The AI gateway for production: OpenAI's Responses API, with the caller's own key. The
+// only module that imports the OpenAI SDK (docs/rules/architecture.md, "Dependency rules").
+import { Effect, Layer, Schema } from 'effect';
+import OpenAI from 'openai';
+import type { ResponseCreateParamsNonStreaming } from 'openai/resources/responses/responses';
+import {
+	type AiCredentials,
+	AiGateway,
+	AiGatewayError,
+	type AiImageRequest,
+	type AiTextRequest,
+	OpenAiOutputSchema,
+} from './ai-gateway';
+import { strictTextFormat } from './strict-text-format';
+
+/** Every provider failure becomes one gateway error, so no caller sees an SDK type. */
+function toGatewayError(error: unknown): AiGatewayError {
+	const fail = (kind: AiGatewayError['kind'], message: string) =>
+		new AiGatewayError({ kind, message });
+	if (error instanceof OpenAI.AuthenticationError) {
+		return fail('auth', 'API key is invalid or rejected');
+	}
+	if (error instanceof OpenAI.PermissionDeniedError) {
+		return fail('permission', 'API key lacks permission');
+	}
+	if (error instanceof OpenAI.RateLimitError) {
+		return fail('rate-limit', 'AI provider rate limit reached, try again shortly');
+	}
+	if (error instanceof OpenAI.APIConnectionError) {
+		return fail('connection', 'Could not connect to the AI provider');
+	}
+	if (error instanceof OpenAI.APIError) {
+		return fail('upstream', `AI provider request failed (HTTP ${error.status})`);
+	}
+	return fail('upstream', 'AI provider request failed');
+}
+
+/** Each instruction is its own system message; reference images follow as one user message. */
+function input(messages: ReadonlyArray<string>, imageUrls: ReadonlyArray<string> = []) {
+	const system = messages.map((content) => ({ role: 'system' as const, content }));
+	if (imageUrls.length === 0) {
+		return system;
+	}
+	return [
+		...system,
+		{
+			role: 'user' as const,
+			content: [
+				{
+					type: 'input_text' as const,
+					text: 'Use attached images as reference to user instruction',
+				},
+				...imageUrls.map((image_url) => ({
+					type: 'input_image' as const,
+					image_url,
+					detail: 'auto' as const,
+				})),
+			],
+		},
+	];
+}
+
+// Suspended: building the format throws for a schema strict mode rejects, a defect.
+const create = (apiKey: string, params: () => ResponseCreateParamsNonStreaming) =>
+	Effect.suspend(() => {
+		const body = params();
+		return Effect.tryPromise({
+			try: () => new OpenAI({ apiKey }).responses.create(body),
+			catch: toGatewayError,
+		});
+	}).pipe(
+		Effect.flatMap(Schema.decodeUnknownEffect(OpenAiOutputSchema)),
+		Effect.mapError((error) =>
+			error instanceof AiGatewayError
+				? error
+				: new AiGatewayError({
+						kind: 'upstream',
+						message: 'AI provider answered in an unknown shape',
+					}),
+		),
+	);
+
+export const OpenAiGatewayLive = Layer.succeed(
+	AiGateway,
+	AiGateway.of({
+		text: (
+			{ schemaName, responseSchema, messages, imageUrls }: AiTextRequest,
+			credentials: AiCredentials,
+		) =>
+			create(credentials.apiKey, () => ({
+				model: credentials.textModel,
+				input: input(messages, imageUrls),
+				text: { format: strictTextFormat(schemaName, responseSchema) },
+			})),
+		// The image tool is forced: without it the model sometimes answers in text alone
+		// (#185). Covered by review only; E2E never calls OpenAI.
+		image: (
+			{ schemaName, responseSchema, messages, imageUrls, size }: AiImageRequest,
+			credentials: AiCredentials,
+		) =>
+			create(credentials.apiKey, () => ({
+				model: credentials.textModel,
+				input: input(messages, imageUrls),
+				tools: [
+					{
+						type: 'image_generation',
+						model: credentials.imageModel,
+						quality: 'low',
+						output_format: 'webp',
+						background: 'opaque',
+						moderation: 'auto',
+						size,
+					},
+				],
+				tool_choice: { type: 'image_generation' },
+				store: true,
+				include: [],
+				text: { format: strictTextFormat(schemaName, responseSchema) },
+			})),
+	}),
+);

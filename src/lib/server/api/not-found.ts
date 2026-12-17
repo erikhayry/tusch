@@ -1,8 +1,8 @@
 import { HttpRouter, HttpServerResponse } from 'effect/http';
-import type { ApiErrorSchema } from '../../api/api-error';
+import { API_ERROR_CODE, type NotFoundBodySchema } from '../../api/api-error';
 
-const NOT_FOUND: typeof ApiErrorSchema.Type = {
-	code: 'not_found',
+const NOT_FOUND: typeof NotFoundBodySchema.Type = {
+	code: API_ERROR_CODE.notFound,
 	message: 'No endpoint has this method and path.',
 };
 

@@ -4,14 +4,21 @@
 // (docs/rules/architecture.md, "Storage").
 import { Schema } from 'effect';
 
-const Uuid = Schema.String.check(Schema.isUUID());
+export const Uuid = Schema.String.check(Schema.isUUID());
 const PositiveInt = Schema.Int.check(Schema.isGreaterThan(0));
 
-const SeasonSchema = Schema.Literals(['spring', 'summer', 'autumn', 'winter']);
-const TimeOfDaySchema = Schema.Literals(['dawn', 'morning', 'noon', 'afternoon', 'dusk', 'night']);
+export const SeasonSchema = Schema.Literals(['spring', 'summer', 'autumn', 'winter']);
+export const TimeOfDaySchema = Schema.Literals([
+	'dawn',
+	'morning',
+	'noon',
+	'afternoon',
+	'dusk',
+	'night',
+]);
 
 /** The built-in styles. */
-const PresetStyleSchema = Schema.Literals([
+export const PresetStyleSchema = Schema.Literals([
 	'anime',
 	'classic-marvel',
 	'franco-belgian',
@@ -33,12 +40,15 @@ const PresetStyleSchema = Schema.Literals([
 	'stained-glass',
 ]);
 
-/** A preset, or `custom`: the user's own words, kept on the comic as `customStyle` (REQ-97). */
-const ComicStyleSchema = Schema.Literals([...PresetStyleSchema.literals, 'custom']);
+export type PresetStyle = typeof PresetStyleSchema.Type;
 
-const CUSTOM_STYLE_MAX_LENGTH = 500;
+/** A preset, or `custom`: the user's own words, kept on the comic as `customStyle` (REQ-97). */
+export const ComicStyleSchema = Schema.Literals([...PresetStyleSchema.literals, 'custom']);
+export type ComicStyle = typeof ComicStyleSchema.Type;
+
+export const CUSTOM_STYLE_MAX_LENGTH = 500;
 /** The user's instructions for a comic, added to every generation for it (REQ-372-3). */
-const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;
+export const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;
 /** The longest look a user writes for a character by hand (REQ-494). */
 const CHARACTER_LOOK_MAX_LENGTH = 500;
 
@@ -51,6 +61,8 @@ const ComicStyleDescriptionSchema = Schema.Struct({
 	masterStylePrompt: Schema.String,
 });
 
+export type ComicStyleDescription = typeof ComicStyleDescriptionSchema.Type;
+
 const CropSchema = Schema.Struct({
 	x: Schema.Finite,
 	y: Schema.Finite,
@@ -59,9 +71,9 @@ const CropSchema = Schema.Struct({
 });
 
 /** Where a character's head and whole body are in an image, in its pixels. */
-const CharacterBoxesSchema = Schema.Struct({ head: CropSchema, full: CropSchema });
+export const CharacterBoxesSchema = Schema.Struct({ head: CropSchema, full: CropSchema });
 
-const CharacterPositionSchema = Schema.Struct({
+export const CharacterPositionSchema = Schema.Struct({
 	id: Schema.String,
 	...CharacterBoxesSchema.fields,
 });
@@ -97,9 +109,9 @@ const CharacterImageSchema = Schema.Struct({
 });
 
 /** A comic's image format (REQ-103-1). A comic without one saved is `both`. */
-const ImageFormatSchema = Schema.Literals(['both', 'portrait', 'landscape']);
+export const ImageFormatSchema = Schema.Literals(['both', 'portrait', 'landscape']);
 
-const ResponsivePanelImageSchema = Schema.Struct({
+export const ResponsivePanelImageSchema = Schema.Struct({
 	portrait: Schema.optionalKey(PanelImageAssetSchema),
 	landscape: Schema.optionalKey(PanelImageAssetSchema),
 	alt: Schema.String,
@@ -110,7 +122,12 @@ const ResponsivePanelImageSchema = Schema.Struct({
 );
 export type ResponsivePanelImage = typeof ResponsivePanelImageSchema.Type;
 
-const CharacterDescriptionSchema = Schema.Struct({
+/** One of a panel image's two shapes (REQ-103-2). */
+export const ImageVariantSchema = Schema.Literals(['portrait', 'landscape']);
+export type ImageVariant = typeof ImageVariantSchema.Type;
+export type ImageFormat = typeof ImageFormatSchema.Type;
+
+export const CharacterDescriptionSchema = Schema.Struct({
 	apparentAge: Schema.String,
 	gender: Schema.String,
 	ethnicityOrSpecies: Schema.String,
@@ -132,7 +149,7 @@ const CharacterDescriptionSchema = Schema.Struct({
 	masterVisualPrompt: Schema.String,
 });
 
-const CharacterSchema = Schema.Struct({
+export const CharacterSchema = Schema.Struct({
 	id: Uuid,
 	name: Schema.String,
 	/** The AI's structured look. A character the user wrote has `look` instead. */
@@ -149,9 +166,9 @@ const SettingSchema = Schema.Struct({
 	timeOfDays: Schema.Array(TimeOfDaySchema),
 });
 
-const DialogueSchema = Schema.Struct({ characterId: Uuid, text: Schema.String });
+export const DialogueSchema = Schema.Struct({ characterId: Uuid, text: Schema.String });
 
-const PanelSchema = Schema.Struct({
+export const PanelSchema = Schema.Struct({
 	id: Uuid,
 	editorialTitle: Schema.String,
 	visualDescription: Schema.String,
