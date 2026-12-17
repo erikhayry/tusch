@@ -229,5 +229,22 @@
 	"notifyPanelImageReady": "Rutans bild är klar",
 	"notifyPanelImageFailed": "Rutans bild misslyckades",
 	"notifyPanelBody": "{title}: {panel}",
-	"imageMissing": "Bilden saknas"
+	"imageMissing": "Bilden saknas",
+	"variantTabPortrait": "Stående",
+	"variantTabLandscape": "Liggande",
+	"imageVersions": "Bildversioner",
+	"createPortraitImage": "Skapa stående bild",
+	"createLandscapeImage": "Skapa liggande bild",
+	"noPortraitImage": "Ingen stående bild än",
+	"noLandscapeImage": "Ingen liggande bild än",
+	"removeThisVersion": "Ta bort den här versionen",
+	"removePortraitTitle": "Ta bort den stående bilden?",
+	"removeLandscapeTitle": "Ta bort den liggande bilden?",
+	"removeVersionDescription": "Den andra versionen finns kvar. Det går inte att ångra.",
+	"versionNotRemoved": "Versionen kunde inte tas bort i den här webbläsaren. Försök igen.",
+	"portraitImageFailed": "Den liggande bilden skapades, men inte den stående.",
+	"landscapeImageFailed": "Den stående bilden skapades, men inte den liggande.",
+	"comicDetails": "Seriedetaljer",
+	"imageFormatSaved": "Bildformatet är sparat.",
+	"imageFormatNotSaved": "Bildformatet kunde inte sparas i den här webbläsaren. Försök igen."
 }

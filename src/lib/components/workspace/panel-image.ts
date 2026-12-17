@@ -1,16 +1,24 @@
-import { Schema } from 'effect';
+import { Layer, Schema } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Switch } from 'effect/ui/kit';
+import { makeTabs, Switch } from 'effect/ui/kit';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
+import { RemovePanelVariant } from '#lib/features/panels/client/remove-panel-variant.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { ComicSchema, type ImageFormat } from '#lib/types/comic.ts';
+import {
+	ComicSchema,
+	type ImageFormat,
+	type ImageVariant,
+	ImageVariantSchema,
+	type Panel,
+} from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
+import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { panelPlace } from './selection';
 import { stageImage } from './stage-image';
@@ -29,6 +37,8 @@ const FailureSchema = Schema.Struct({
 const RequestSchema = Schema.Struct({
 	panelId: Schema.String,
 	...DraftFields,
+	/** Set when the request makes only the variant the image lacks (REQ-279-1). */
+	variant: Schema.NullOr(ImageVariantSchema),
 	failure: Schema.NullOr(FailureSchema),
 });
 type Request = typeof RequestSchema.Type;
@@ -38,11 +48,18 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	ChangedInstructions: { text: Schema.String },
 	ToggledCurrentImage: {},
 	Submitted: {},
-	Drew: {},
+	PickedVariant: { variant: ImageVariantSchema },
+	CreatedVariant: { variant: ImageVariantSchema },
+	Drew: { failedVariant: Schema.NullOr(ImageVariantSchema) },
 	Failed: FailureSchema.fields,
 	Cancelled: {},
 	TriedAgain: {},
 	ClosedFailure: {},
+	AskedRemoveVariant: {},
+	CancelledRemove: {},
+	ConfirmedRemove: {},
+	RemovedVariant: {},
+	FailedRemove: {},
 });
 
 /** Which panel is being drawn, for the storyboard (REQ-301-4); `null` once none is. */
@@ -56,12 +73,62 @@ const PanelImageModel = Schema.Struct({
 	request: Schema.NullOr(RequestSchema),
 	/** How many requests have started: the activity card's key, so each starts at 0:00. */
 	runs: Schema.Number,
+	/** The variant tab picked, when the format asks for both (REQ-103-4). */
+	tab: ImageVariantSchema,
+	/** The variant the last request couldn't make, on its panel, until the next one (REQ-103-3). */
+	partial: Schema.NullOr(Schema.Struct({ panelId: Schema.String, variant: ImageVariantSchema })),
+	/** The variant "Remove this version" asks about, then removes. */
+	removing: Schema.NullOr(
+		Schema.Struct({
+			panelId: Schema.String,
+			variant: ImageVariantSchema,
+			confirmed: Schema.Boolean,
+		}),
+	),
+	/** The last removal failed; it says so until the next one (REQ-279-2). */
+	removeFailed: Schema.Boolean,
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
+const RemoveButton = Html.ref('PanelImage.remove', 'button');
 const ImageFrame = Html.ref('PanelImage.image', 'div');
 const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
+const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
 const focusImage = HtmlCommand.focus(ImageFrame, () => Component.noop);
+
+const VariantTabs = makeTabs({ value: ImageVariantSchema });
+
+/** Built per draw, so the words follow the language. */
+const VARIANT_WORDS: Record<
+	ImageVariant,
+	{
+		tab: () => string;
+		create: () => string;
+		missing: () => string;
+		removeTitle: () => string;
+		failed: () => string;
+	}
+> = {
+	portrait: {
+		tab: m.variantTabPortrait,
+		create: m.createPortraitImage,
+		missing: m.noPortraitImage,
+		removeTitle: m.removePortraitTitle,
+		failed: m.portraitImageFailed,
+	},
+	landscape: {
+		tab: m.variantTabLandscape,
+		create: m.createLandscapeImage,
+		missing: m.noLandscapeImage,
+		removeTitle: m.removeLandscapeTitle,
+		failed: m.landscapeImageFailed,
+	},
+};
+const VARIANT_ORDER: ReadonlyArray<ImageVariant> = ['portrait', 'landscape'];
+
+/** Which variant the stage shows when there are no tabs: the format's, or the one there is. */
+const singleVariant = (format: ImageFormat, panel: Panel): ImageVariant =>
+	format === 'landscape' || (panel.image && !panel.image.portrait) ? 'landscape' : 'portrait';
 
 const VARIANTS: Record<ImageFormat, () => string> = {
 	both: m.variantBoth,
@@ -85,15 +152,19 @@ const requestImage = (comicId: string, request: Request) =>
 			panelId: request.panelId,
 			instructions: request.instructions,
 			useCurrentImage: request.useCurrentImage,
+			variant: request.variant,
 		},
 	}).pipe(
 		Command.match({
-			onSuccess: () => PanelImageMessage.Drew(),
+			onSuccess: ({ failedVariant }) => PanelImageMessage.Drew({ failedVariant }),
 			onFailure: ({ reason, details }) => PanelImageMessage.Failed({ reason, details }),
 		}),
 		// The new image is in the comic before the card goes, so focus can move to it.
 		Command.afterRefetch('10 seconds'),
 	);
+
+const other = (variant: ImageVariant): ImageVariant =>
+	variant === 'portrait' ? 'landscape' : 'portrait';
 
 /**
  * A panel's image on the stage, with Generate and its drawer (docs/v2/ux-proposal.md, "Panel
@@ -111,7 +182,15 @@ export const PanelImageNoDeps = Html.component({
 	// Read only so a language switch redraws it in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
-	init: () => ({ drawer: null, request: null, runs: 0 }),
+	init: () => ({
+		drawer: null,
+		request: null,
+		runs: 0,
+		tab: 'portrait' as const,
+		partial: null,
+		removing: null,
+		removeFailed: false,
+	}),
 	update: {
 		ToggledDrawer: ($) => {
 			const panelId = $.props.panelId;
@@ -137,17 +216,55 @@ export const PanelImageNoDeps = Html.component({
 			if (running($.model.request) || drawer === null) {
 				return $.model;
 			}
-			const request = { ...drawer, failure: null };
-			return $.evolve({ request: () => request, drawer: () => null, runs: (n) => n + 1 })
+			const request = { ...drawer, variant: null, failure: null };
+			return $.evolve({
+				request: () => request,
+				drawer: () => null,
+				partial: () => null,
+				runs: (n) => n + 1,
+			})
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
+		PickedVariant: ($, { variant }) => $.evolve({ tab: variant }),
+		// Makes only the variant the image lacks; the other stays as it is (REQ-279-1).
+		CreatedVariant: ($, { variant }) => {
+			const panelId = $.props.panelId;
+			if (panelId === null || running($.model.request)) {
+				return $.model;
+			}
+			const request = {
+				panelId,
+				instructions: '',
+				useCurrentImage: false,
+				variant,
+				failure: null,
+			};
+			return $.evolve({
+				request: () => request,
+				drawer: () => null,
+				partial: () => null,
+				tab: variant,
+				runs: (n) => n + 1,
+			})
+				.run(requestImage($.props.comic.id, request))
+				.emit(PanelImageEvents.Drawing({ panelId }));
+		},
 		// Focus goes to the new image only where it shows: the user may be on another panel.
-		Drew: ($) => {
-			const drawn = $.model.request?.panelId === $.props.panelId;
-			const done = $.evolve({ request: () => null }).emit(
-				PanelImageEvents.Drawing({ panelId: null }),
-			);
+		Drew: ($, { failedVariant }) => {
+			const request = $.model.request;
+			const drawn = request?.panelId === $.props.panelId;
+			const made = failedVariant === 'portrait' ? 'landscape' : 'portrait';
+			const done = $.evolve({
+				request: () => null,
+				// The tab shows what came; a variant that didn't come is offered again (REQ-103-3).
+				...(failedVariant && request
+					? {
+							partial: () => ({ panelId: request.panelId, variant: failedVariant }),
+							tab: () => made,
+						}
+					: {}),
+			}).emit(PanelImageEvents.Drawing({ panelId: null }));
 			return drawn ? done.run(focusImage) : done;
 		},
 		Failed: ($, { reason, details }) =>
@@ -168,6 +285,47 @@ export const PanelImageNoDeps = Html.component({
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
 		ClosedFailure: ($) => $.evolve({ request: () => null }).run(focusGenerate),
+		AskedRemoveVariant: ($) => {
+			const panelId = $.props.panelId;
+			if (panelId === null || running($.model.request)) {
+				return $.model;
+			}
+			return $.evolve({
+				removing: () => ({ panelId, variant: $.model.tab, confirmed: false }),
+				removeFailed: false,
+			});
+		},
+		CancelledRemove: ($) => $.evolve({ removing: () => null }).run(focusRemove),
+		// A second confirm while the first is removing does nothing.
+		ConfirmedRemove: ($) => {
+			const removing = $.model.removing;
+			if (removing === null || removing.confirmed) {
+				return $.model;
+			}
+			return $.evolve({ removing: () => ({ ...removing, confirmed: true }) }).run(
+				RemovePanelVariant.make({
+					comicId: $.props.comic.id,
+					panelId: removing.panelId,
+					variant: removing.variant,
+				}).pipe(
+					Command.match({
+						onSuccess: () => PanelImageMessage.RemovedVariant(),
+						onFailure: () => PanelImageMessage.FailedRemove(),
+					}),
+					// The variant is gone from the comic before the dialog's answer shows.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		// The tab moves to the variant left, and focus to its image (docs/rules/forms.md).
+		RemovedVariant: ($) => {
+			const removed = $.model.removing?.variant;
+			return $.evolve({
+				removing: () => null,
+				tab: (tab) => (removed === undefined ? tab : other(removed)),
+			}).run(focusImage);
+		},
+		FailedRemove: ($) => $.evolve({ removing: () => null, removeFailed: true }).run(focusRemove),
 	},
 	view: (h, model) => {
 		const { comic, panelId } = h.props;
@@ -176,6 +334,7 @@ export const PanelImageNoDeps = Html.component({
 			return h.div.attr('hidden', '');
 		}
 		const { panel, number } = place;
+		const format = comic.imageFormat ?? 'both';
 		const request = model.request?.panelId === panel.id ? model.request : null;
 
 		if (request) {
@@ -191,7 +350,7 @@ export const PanelImageNoDeps = Html.component({
 									description: m.drawingPanelImage({
 										number,
 										title: panel.editorialTitle,
-										variants: VARIANTS[comic.imageFormat ?? 'both'](),
+										variants: VARIANTS[request.variant ?? format](),
 									}),
 									announcement: m.generatingImageAnnouncement(),
 									note: m.stayInComic(),
@@ -215,6 +374,9 @@ export const PanelImageNoDeps = Html.component({
 
 		const drawer = model.drawer?.panelId === panel.id ? model.drawer : null;
 		const busy = running(model.request);
+		const image = panel.image;
+		const both = image?.portrait !== undefined && image.landscape !== undefined;
+		const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
 		const generate = h.button
 			.class(styles.action)
 			.ref(GenerateButton)
@@ -222,16 +384,107 @@ export const PanelImageNoDeps = Html.component({
 				type: 'button',
 				'aria-expanded': drawer ? 'true' : 'false',
 				'aria-controls': 'panel-image-drawer',
-				...(busy && { 'aria-describedby': 'panel-image-busy' }),
+				...busyNote,
 			})
 			.disabled(busy)
 			.on('click', PanelImageMessage.ToggledDrawer())
-			.children(panel.image ? m.generateNewImage() : m.addImage());
+			.children(image ? m.generateNewImage() : m.addImage());
+
+		// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
+		const variantBody = (variant: ImageVariant, tabbed: boolean) => {
+			if (image && !image[variant]) {
+				return [
+					stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
+					h.div.class(styles.imageActions).children(
+						h.button
+							.class(styles.action)
+							.attrs({ type: 'button', ...busyNote })
+							.disabled(busy)
+							.on('click', PanelImageMessage.CreatedVariant({ variant }))
+							.children(VARIANT_WORDS[variant].create()),
+					),
+				];
+			}
+			return [
+				stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
+				h.div.class(styles.imageActions).children(
+					generate,
+					tabbed && both
+						? h.button
+								.class(styles.action)
+								.ref(RemoveButton)
+								.attrs({ type: 'button', ...busyNote })
+								.disabled(busy)
+								.on('click', PanelImageMessage.AskedRemoveVariant())
+								.children(m.removeThisVersion())
+						: null,
+				),
+			];
+		};
+
+		// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
+		const body =
+			format === 'both' && image
+				? VariantTabs(h, {
+						props: { value: model.tab, tabs: VARIANT_ORDER.map((value) => ({ value })) },
+						onEmit: {
+							Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
+						},
+						view: (parts) =>
+							parts.root(h.div.class(styles.variants)).children(
+								parts
+									.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
+									.children(
+										VARIANT_ORDER.map((value) =>
+											parts
+												.tab({ element: h.button.class(styles.tab), value })
+												.children(VARIANT_WORDS[value].tab()),
+										),
+									),
+								VARIANT_ORDER.map((value) =>
+									parts
+										.panel({ element: h.div.class(styles.tabPanel), value })
+										?.children(variantBody(value, true)),
+								),
+							),
+					})
+				: variantBody(singleVariant(format, panel), false);
+
+		const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
+		const removing = model.removing?.panelId === panel.id ? model.removing : null;
 
 		return h.div.class(styles.stageBody).children(
-			stageImage(h, panel.image, m.noPanelImage(), ImageFrame),
-			h.div.class(styles.imageActions).children(generate),
+			partial
+				? ActivityCard(h, {
+						key: `panel-image-${model.runs}-partial`,
+						props: {
+							activity: {
+								_tag: 'Partial',
+								note: VARIANT_WORDS[partial].failed(),
+								retryLabel: VARIANT_WORDS[partial].create(),
+							},
+						},
+						onEmit: {
+							Cancelled: () => undefined,
+							// Try again makes the variant that didn't come (REQ-103-3).
+							TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
+							Closed: () => undefined,
+						},
+					})
+				: null,
+			body,
 			busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
+			model.removeFailed
+				? h.p.class(styles.error).attr('role', 'alert').children(m.versionNotRemoved())
+				: null,
+			confirmDialog(h, {
+				open: removing !== null && !removing.confirmed,
+				title: removing ? VARIANT_WORDS[removing.variant].removeTitle() : '',
+				description: m.removeVersionDescription(),
+				confirm: m.removeThisVersion(),
+				onCancel: () => PanelImageMessage.CancelledRemove(),
+				onConfirm: PanelImageMessage.ConfirmedRemove(),
+			}),
 			drawer
 				? h.form
 						.class(styles.drawer)
@@ -255,7 +508,7 @@ export const PanelImageNoDeps = Html.component({
 								.class(styles.hint)
 								.attr('id', 'panel-image-look-note')
 								.children(comic.written ? m.writtenLookNote() : m.lookNote()),
-							panel.image
+							image
 								? Switch(h, {
 										props: { checked: drawer.useCurrentImage },
 										onToggle: () => PanelImageMessage.ToggledCurrentImage(),
@@ -277,4 +530,6 @@ export const PanelImageNoDeps = Html.component({
 	},
 });
 
-export const PanelImage = PanelImageNoDeps.pipe(Component.provide(CreatePanelImage.layer));
+export const PanelImage = PanelImageNoDeps.pipe(
+	Component.provide(Layer.mergeAll(CreatePanelImage.layer, RemovePanelVariant.layer)),
+);

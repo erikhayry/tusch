@@ -1,15 +1,5 @@
 Feature: The comic page
 
-  @REQ-103-1
-  Scenario: The image format is a Comic settings choice I can change at any time
-    Given I made a comic from the article "https://example.com/article"
-    When I open its comic page
-    Then the "Comic settings" card offers "Image format": "Portrait and landscape", "Portrait only" or "Landscape only"
-    When I save "Landscape only" as its image format and reload the page
-    Then its image format is "Landscape only"
-    When I save "Portrait only" as its image format and reload the page
-    Then its image format is "Portrait only"
-
   @REQ-297-1
   Scenario Outline: The comic page shows the panel and character counts
     Given I made a comic with <panels> panels from the article "<article>"

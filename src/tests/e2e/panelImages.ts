@@ -1,11 +1,12 @@
 // Panel images, made through the stage as a user makes them.
 import { expect, type Page } from '@playwright/test';
-import type { Comic } from '#lib/types/comic.ts';
+import { m } from '#lib/paraglide/messages.js';
+import type { Comic, ImageFormat, ImageVariant } from '#lib/types/comic.ts';
 import type { Ctx } from './bdd';
 import { gotoHydrated } from './gotoHydrated';
 import { control, type Plan } from './requests';
 import { storedComic } from './storage';
-import { WorkspacePage } from './workspace/pages/workspacePage';
+import { FORMAT_LABELS, WorkspacePage } from './workspace/pages/workspacePage';
 
 export const comicOf = (ctx: Ctx) => {
 	if (!ctx.comicUrl) {
@@ -23,13 +24,35 @@ export const filesOf = (image?: Comic['cover']) =>
 export const panelFiles = async (page: Page, ctx: Ctx, index = 0) =>
 	filesOf((await stored(page, ctx)).panels[index]?.image);
 
-/** Opens panel `number` from the storyboard, opening the comic first when elsewhere. */
-export async function openPanel(page: Page, ctx: Ctx, number: number) {
-	const workspace = new WorkspacePage(page);
+/** The image format a scenario names, by its words in Comic details. */
+export const formatNamed = (name: string): ImageFormat => {
+	const format = (Object.keys(FORMAT_LABELS) as ImageFormat[]).find(
+		(each) => FORMAT_LABELS[each]() === name,
+	);
+	if (!format) {
+		throw new Error(`No image format "${name}"`);
+	}
+	return format;
+};
+
+/** The variant tabs' names. */
+export const VARIANT_TABS: Record<ImageVariant, () => string> = {
+	portrait: m.variantTabPortrait,
+	landscape: m.variantTabLandscape,
+};
+
+/** The comic's workspace, opened unless the page is already on it. */
+export async function openComic(page: Page, ctx: Ctx) {
 	const comicPath = new URL(comicOf(ctx), 'http://tusch').pathname;
 	if (!new URL(page.url()).pathname.startsWith(comicPath)) {
 		await gotoHydrated(page, comicOf(ctx));
 	}
+	return new WorkspacePage(page);
+}
+
+/** Opens panel `number` from the storyboard, opening the comic first when elsewhere. */
+export async function openPanel(page: Page, ctx: Ctx, number: number) {
+	const workspace = await openComic(page, ctx);
 	await workspace.openPanel(number);
 	return workspace;
 }

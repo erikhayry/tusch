@@ -229,5 +229,22 @@
 	"notifyPanelImageReady": "Panel image ready",
 	"notifyPanelImageFailed": "Panel image failed",
 	"notifyPanelBody": "{title}: {panel}",
-	"imageMissing": "Image missing"
+	"imageMissing": "Image missing",
+	"variantTabPortrait": "Portrait",
+	"variantTabLandscape": "Landscape",
+	"imageVersions": "Image versions",
+	"createPortraitImage": "Create portrait image",
+	"createLandscapeImage": "Create landscape image",
+	"noPortraitImage": "No portrait image yet",
+	"noLandscapeImage": "No landscape image yet",
+	"removeThisVersion": "Remove this version",
+	"removePortraitTitle": "Remove the portrait image?",
+	"removeLandscapeTitle": "Remove the landscape image?",
+	"removeVersionDescription": "The other version stays. This can't be undone.",
+	"versionNotRemoved": "The version couldn't be removed in this browser. Try again.",
+	"portraitImageFailed": "The landscape image was made, but the portrait image couldn't be.",
+	"landscapeImageFailed": "The portrait image was made, but the landscape image couldn't be.",
+	"comicDetails": "Comic details",
+	"imageFormatSaved": "Image format saved.",
+	"imageFormatNotSaved": "The image format couldn't be saved in this browser. Try again."
 }

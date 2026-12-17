@@ -1,13 +1,21 @@
-import { Schema } from 'effect';
+import { Layer, Schema } from 'effect';
 import { Command, Component, Head, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { makeTabs } from 'effect/ui/kit';
+import { Drawer, makeTabs } from 'effect/ui/kit';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
+import { SetImageFormat } from '#lib/features/comics/client/set-image-format.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
+import {
+	type Comic,
+	ComicSchema,
+	type ImageFormat,
+	ImageFormatSchema,
+	type Panel,
+} from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { ChoiceGroup } from '../settings/choice-group';
 import { StoredImage } from '../stored-image/stored-image';
 import { PanelImage } from './panel-image';
 import {
@@ -31,6 +39,13 @@ const KIND_LABELS: Record<ComicKind, () => string> = {
 	written: m.comicKindWritten,
 };
 
+/** The image formats, by the names the composer gives them (REQ-103-1). */
+const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> = [
+	{ value: 'both', label: m.imageFormatBoth },
+	{ value: 'portrait', label: m.imageFormatPortrait },
+	{ value: 'landscape', label: m.imageFormatLandscape },
+];
+
 const InspectorTabs = makeTabs({ value: InspectorTabSchema });
 const TABS: ReadonlyArray<{ value: InspectorTab; label: () => string }> = [
 	{ value: 'panel', label: m.inspectorPanel },
@@ -51,7 +66,15 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	FailedRename: {},
 	PickedTab: { tab: InspectorTabSchema },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
+	OpenedDetails: {},
+	ClosedDetails: {},
+	PickedImageFormat: { value: Schema.String },
+	SavedImageFormat: {},
+	FailedImageFormat: {},
 });
+
+/** What the image format's status line says after a pick. */
+const FormatStatusSchema = Schema.Literals(['saved', 'notSaved']);
 
 /** Why the title field is marked: nothing typed, or the write failed. */
 const TitleErrorSchema = Schema.Literals(['empty', 'notSaved']);
@@ -64,7 +87,25 @@ const WorkspaceModel = Schema.Struct({
 	tab: InspectorTabSchema,
 	/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 	drawing: Schema.NullOr(Schema.String),
+	/** The Comic details sheet is open (docs/v2/ux-proposal.md, "Comic details"). */
+	details: Schema.Boolean,
+	/** The format picked, shown at once while its write and the refetch run. */
+	pickedFormat: Schema.NullOr(ImageFormatSchema),
+	formatStatus: Schema.NullOr(FormatStatusSchema),
 });
+
+/** The image format's status line, always here so a screen reader hears each change. */
+const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | null) => {
+	const line = h.p.attr('role', 'status');
+	switch (status) {
+		case 'saved':
+			return line.class(styles.hint).children(m.imageFormatSaved());
+		case 'notSaved':
+			return line.class(styles.error).children(m.imageFormatNotSaved());
+		case null:
+			return line;
+	}
+};
 
 /** The comic's address for a selection, so each panel and character keeps its own (REQ-023). */
 const hrefOf = (comicId: string, selection: Selection) => {
@@ -102,6 +143,9 @@ export const WorkspaceNoDeps = Html.component({
 		titleError: null,
 		tab: tabFor($.props.selection),
 		drawing: null,
+		details: false,
+		pickedFormat: null,
+		formatStatus: null,
 	}),
 	update: {
 		StartedEditingTitle: ($) =>
@@ -135,6 +179,31 @@ export const WorkspaceNoDeps = Html.component({
 		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
 		PickedTab: ($, { tab }) => $.evolve({ tab }),
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
+		OpenedDetails: ($) =>
+			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
+		ClosedDetails: ($) => $.evolve({ details: false }),
+		// A pick applies at once, with no Save button, as Settings' choices do (REQ-103-1).
+		PickedImageFormat: ($, { value }) => {
+			const format = Schema.decodeUnknownOption(ImageFormatSchema)(value);
+			const shown = $.model.pickedFormat ?? $.props.comic.imageFormat ?? 'both';
+			if (format._tag === 'None' || format.value === shown) {
+				return $.model;
+			}
+			return $.evolve({ pickedFormat: () => format.value, formatStatus: () => null }).run(
+				SetImageFormat.make({ comicId: $.props.comic.id, imageFormat: format.value }).pipe(
+					Command.match({
+						onSuccess: () => WorkspaceMessage.SavedImageFormat(),
+						onFailure: () => WorkspaceMessage.FailedImageFormat(),
+					}),
+					// The pick shows as the comic's format before the status says it is saved.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		SavedImageFormat: ($) => $.evolve({ formatStatus: () => 'saved' as const }),
+		// The choice goes back to the format the comic still has.
+		FailedImageFormat: ($) =>
+			$.evolve({ pickedFormat: () => null, formatStatus: () => 'notSaved' as const }),
 	},
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
@@ -207,9 +276,47 @@ export const WorkspaceNoDeps = Html.component({
 							.children(m.editTitle()),
 					);
 
+		// Comic details: a sheet with what can still change, now the image format (REQ-103-1).
+		const details = Drawer(h, {
+			props: { open: model.details, swipeDirection: 'down' },
+			onEmit: {
+				RequestedOpen: () => WorkspaceMessage.OpenedDetails(),
+				RequestedClose: () => WorkspaceMessage.ClosedDetails(),
+				Snapped: () => undefined,
+				Settled: () => undefined,
+			},
+			view: (drawer) =>
+				h.div.class(styles.detailsHost).children(
+					drawer.trigger(h.button.class(styles.button)).children(m.comicDetails()),
+					drawer.portal(h.div)?.children(
+						drawer.backdrop(h.div.class(styles.sheetBackdrop)),
+						drawer.viewport(h.div.class(styles.sheetViewport)).children(
+							drawer.popup(h.div.class(styles.sheet)).children(
+								drawer.title(h.h2.class(styles.heading)).children(m.comicDetails()),
+								drawer.content(h.div.class(styles.sheetContent)).children(
+									ChoiceGroup(h, {
+										id: 'image-format',
+										title: m.imageFormat(),
+										value: model.pickedFormat ?? comic.imageFormat ?? 'both',
+										choices: IMAGE_FORMATS.map(({ value, label }) => ({
+											value,
+											label: label(),
+										})),
+										onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
+									}),
+									formatStatus(h, model.formatStatus),
+								),
+								drawer.close(h.button.class(styles.button)).children(m.close()),
+							),
+						),
+					),
+				),
+		});
+
 		const topBar = h.div.class(styles.topBar).children(
 			titleArea,
 			h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
+			details,
 			h.a
 				.class(styles.action)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
@@ -326,6 +433,26 @@ export const WorkspaceNoDeps = Html.component({
 			);
 
 		const names = new Map(comic.characters.map(({ id, name }) => [id, name]));
+		// Each speaker's head from this panel's image, beside their lines (REQ-018).
+		const headOf = (panelId: string, characterId: string) => {
+			const crop = comic.characters
+				.find(({ id }) => id === characterId)
+				?.images.find((image) => image.panelId === panelId);
+			return crop
+				? h.span.class(styles.head).children(
+						StoredImage(h, {
+							key: crop.head.src,
+							// The name follows, so the picture adds nothing to read aloud.
+							props: {
+								src: crop.head.src,
+								alt: '',
+								width: crop.head.width,
+								height: crop.head.height,
+							},
+						}),
+					)
+				: null;
+		};
 		const panelTab = panel
 			? [
 					h.h2.class(styles.heading).children(m.captions()),
@@ -339,19 +466,21 @@ export const WorkspaceNoDeps = Html.component({
 					h.h2.class(styles.heading).children(m.dialogue()),
 					panel.dialogue.length === 0
 						? h.p.class(styles.hint).children(m.noDialogue())
-						: h.ul
-								.class(styles.lines)
-								.children(
-									panel.dialogue.map((line, index) =>
-										h.li
-											.key(String(index))
-											.children(
+						: h.ul.class(styles.lines).children(
+								panel.dialogue.map((line, index) =>
+									h.li
+										.key(String(index))
+										.class(styles.line)
+										.children(
+											headOf(panel.id, line.characterId),
+											h.span.children(
 												h.span.class(styles.speaker).children(names.get(line.characterId) ?? ''),
 												' ',
 												line.text,
 											),
-									),
+										),
 								),
+							),
 				]
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
@@ -391,4 +520,6 @@ export const WorkspaceNoDeps = Html.component({
 	},
 });
 
-export const Workspace = WorkspaceNoDeps.pipe(Component.provide(RenameComic.layer));
+export const Workspace = WorkspaceNoDeps.pipe(
+	Component.provide(Layer.mergeAll(RenameComic.layer, SetImageFormat.layer)),
+);

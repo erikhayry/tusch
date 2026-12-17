@@ -2,12 +2,13 @@ import { Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { AlertDialog, Menu } from 'effect/ui/kit';
+import { Menu } from 'effect/ui/kit';
 import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
+import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { StoredImage } from '../stored-image/stored-image';
 import { FirstRun } from '../first-run/first-run';
 import styles from './library.module.css';
@@ -188,42 +189,13 @@ export const LibraryNoDeps = Html.component({
 		};
 
 		const confirming = comics.find(({ id }) => id === model.confirming);
-		const dialog = AlertDialog(h, {
-			props: { open: confirming !== undefined },
-			onEmit: {
-				RequestedOpen: () => undefined,
-				RequestedClose: () => LibraryMessage.CancelledDelete(),
-				Settled: () => undefined,
-			},
-			// A closed dialog has no portal, so the view always has its wrapper.
-			view: (parts) =>
-				h.div.children(
-					parts
-						.portal(h.div)
-						?.children(
-							parts.backdrop(h.div.class(styles.backdrop)),
-							parts
-								.popup(h.div.class(styles.dialog))
-								.children(
-									parts
-										.title(h.h2.class(styles.dialogTitle))
-										.children(m.deleteComicTitle({ title: confirming ? titleOf(confirming) : '' })),
-									parts.description(h.p).children(m.deleteComicDescription()),
-									h.div
-										.class(styles.dialogActions)
-										.children(
-											parts
-												.initialFocus(parts.close(h.button.class(styles.action)))
-												.children(m.cancel()),
-											h.button
-												.class(styles.danger)
-												.attr('type', 'button')
-												.on('click', LibraryMessage.ConfirmedDelete())
-												.children(m.deleteComicConfirm()),
-										),
-								),
-						),
-				),
+		const dialog = confirmDialog(h, {
+			open: confirming !== undefined,
+			title: m.deleteComicTitle({ title: confirming ? titleOf(confirming) : '' }),
+			description: m.deleteComicDescription(),
+			confirm: m.deleteComicConfirm(),
+			onCancel: () => LibraryMessage.CancelledDelete(),
+			onConfirm: LibraryMessage.ConfirmedDelete(),
 		});
 
 		const count = comics.length;

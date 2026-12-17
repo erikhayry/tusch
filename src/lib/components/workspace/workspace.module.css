@@ -242,6 +242,11 @@
 		color: var(--on-surface);
 	}
 
+	/* A missing landscape version keeps the landscape shape (REQ-279-1). */
+	.emptyFrame[data-variant='landscape'] {
+		aspect-ratio: 3 / 2;
+	}
+
 	.moves {
 		display: flex;
 		flex-wrap: wrap;
@@ -307,6 +312,72 @@
 
 	.speaker {
 		font-weight: var(--weight-bold);
+	}
+
+	.line {
+		display: flex;
+		gap: var(--space-2);
+		align-items: start;
+	}
+
+	/* A speaker's head beside their line, as big as a tap target. */
+	.head {
+		flex: none;
+		inline-size: var(--size-target);
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: var(--radius-full);
+		background: var(--surface);
+	}
+
+	.variants {
+		display: grid;
+		gap: var(--space-3);
+		max-inline-size: var(--size-prose);
+	}
+
+	.detailsHost {
+		display: contents;
+	}
+
+	.sheetBackdrop {
+		position: fixed;
+		inset: 0;
+		background: var(--ink);
+		opacity: 0.4;
+	}
+
+	/* Comic details: a sheet along the bottom edge (docs/v2/ux-proposal.md, "Comic details"). */
+	.sheetViewport {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		align-content: end;
+		justify-items: center;
+		pointer-events: none;
+	}
+
+	.sheet {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+		inline-size: min(var(--size-prose), 100%);
+		max-block-size: 100%;
+		overflow-y: auto;
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-block-end: 0;
+		border-start-start-radius: var(--radius-lg);
+		border-start-end-radius: var(--radius-lg);
+	}
+
+	.sheetContent {
+		display: grid;
+		gap: var(--space-3);
+		inline-size: 100%;
 	}
 
 	@container (min-width: 60rem) {

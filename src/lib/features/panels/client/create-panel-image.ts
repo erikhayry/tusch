@@ -23,8 +23,13 @@ import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { readGlobalInstructions } from '#lib/features/settings/client/preferences.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import type { ResponsivePanelImage } from '#lib/types/comic.ts';
-import { savePanelImage } from './workflows/save-panel-image';
+import {
+	type ImageVariant,
+	ImageVariantSchema,
+	type PanelImageAsset,
+	type ResponsivePanelImage,
+} from '#lib/types/comic.ts';
+import { savePanelImage, savePanelVariant } from './workflows/save-panel-image';
 
 /** What the user asks for in the Generate drawer. */
 const PanelImageRequestSchema = Schema.Struct({
@@ -33,11 +38,16 @@ const PanelImageRequestSchema = Schema.Struct({
 	instructions: Schema.String,
 	/** "Use current image as a starting point" (REQ-354-2). */
 	useCurrentImage: Schema.Boolean,
+	/** Set to make only the variant the image lacks, drawn to match the other (REQ-279-1). */
+	variant: Schema.NullOr(ImageVariantSchema),
 });
 
-/** The current image as the AI gets it: the stored file, as a data URL. */
-const currentImage = Effect.fn('currentImage')(function* (image: ResponsivePanelImage | undefined) {
-	const src = (image?.portrait ?? image?.landscape)?.src;
+/** What came back: everything asked for, or all but `failedVariant` (REQ-103-3). */
+const PanelImageMadeSchema = Schema.Struct({ failedVariant: Schema.NullOr(ImageVariantSchema) });
+
+/** A stored image as the AI gets it: the file, as a data URL. */
+const asDataUrl = Effect.fn('asDataUrl')(function* (asset: PanelImageAsset | undefined) {
+	const src = asset?.src;
 	// A bundled picture has no stored file to send.
 	if (!src || src.startsWith('/')) {
 		return undefined;
@@ -48,12 +58,19 @@ const currentImage = Effect.fn('currentImage')(function* (image: ResponsivePanel
 	return `data:${blob.type || 'image/webp'};base64,${base64}`;
 });
 
+const other = (variant: ImageVariant): ImageVariant =>
+	variant === 'portrait' ? 'landscape' : 'portrait';
+
+/** The current image, for "Use current image as a starting point". */
+const currentImage = (image: ResponsivePanelImage | undefined) =>
+	asDataUrl(image?.portrait ?? image?.landscape);
+
 /** Makes a panel's image and keeps it; the comic's request runs until it answers. */
 export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 	'tusch/panels/CreatePanelImage',
 	{
 		args: { request: PanelImageRequestSchema },
-		success: Schema.Void,
+		success: PanelImageMadeSchema,
 		error: GenerationFailure,
 		invalidates: () => [ComicsTag],
 	},
@@ -70,7 +87,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				httpClient,
 				baseUrl: location.origin,
 			});
-			return ({ request: { comicId, panelId, instructions, useCurrentImage } }) =>
+			return ({ request: { comicId, panelId, instructions, useCurrentImage, variant } }) =>
 				Effect.gen(function* () {
 					const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);
 					if (!comic) {
@@ -89,7 +106,11 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 					// Read at the moment of sending, so a change in Settings counts at once (REQ-051).
 					const globalInstructions = yield* readGlobalInstructions;
 					const image = useCurrentImage ? yield* currentImage(panel.image) : undefined;
-					yield* api
+					// The variant there is, so the new one shows the same picture (REQ-279-1).
+					const existingImage = variant
+						? yield* asDataUrl(panel.image?.[other(variant)])
+						: undefined;
+					const made = yield* api
 						.panelImage({
 							payload: {
 								panel: Struct.pick(panel, [
@@ -110,18 +131,22 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								instructions,
 								...(globalInstructions !== '' && { globalInstructions }),
 								...(image && { image, includeImage: true }),
-								imageFormat: comic.imageFormat ?? 'both',
+								imageFormat: variant ?? comic.imageFormat ?? 'both',
+								...(existingImage && { existingImage }),
 							},
 						})
 						.pipe(
 							Effect.tap((made) =>
-								savePanelImage(comicId, panelId, made.image, made.characterLooks),
+								variant
+									? savePanelVariant(comicId, panelId, variant, made.image)
+									: savePanelImage(comicId, panelId, made.image, made.characterLooks),
 							),
 							// A failure tells a hidden tab too; a cancel isn't one (REQ-92-2).
 							Effect.tapError(() => notifyIfHidden(m.notifyPanelImageFailed(), body, href)),
 						);
 					// Saved first, so the notification never names an image the comic lacks.
 					yield* notifyIfHidden(m.notifyPanelImageReady(), body, href);
+					return { failedVariant: made.failedVariant ?? null };
 				}).pipe(Effect.mapError(toGenerationFailure), Effect.provideContext(services));
 		}),
 	);

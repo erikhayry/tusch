@@ -2,10 +2,12 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { Component } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
+import { RemovePanelVariant } from '#lib/features/panels/client/remove-panel-variant.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
@@ -41,6 +43,7 @@ describe('PanelImage', () => {
 						panelId: first?.id,
 						instructions: 'A rainy night',
 						useCurrentImage: false,
+						variant: null,
 					},
 				});
 				s.keepPending(CreatePanelImage).send(PanelImageMessage.Submitted());
@@ -65,7 +68,9 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.ToggledDrawer())
 				.send(PanelImageMessage.Submitted());
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(CreatePanelImage, undefined).emitted(PanelImageEvents.Drawing({ panelId: null }));
+			s.resolve(CreatePanelImage, { failedVariant: null }).emitted(
+				PanelImageEvents.Drawing({ panelId: null }),
+			);
 		}),
 	);
 
@@ -104,6 +109,7 @@ describe('PanelImage', () => {
 					panelId: first?.id,
 					instructions: 'Rain',
 					useCurrentImage: false,
+					variant: null,
 				},
 			});
 			assert.strictEqual(s.model.runs, 2);
@@ -112,6 +118,74 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.ClosedFailure())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.request);
+		}),
+	);
+
+	it.effect('a variant that didn\u2019t come is offered again, and made alone (REQ-103-3)', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.Submitted())
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
+				.resolve(CreatePanelImage, { failedVariant: 'landscape' })
+				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual(s.model.partial, { panelId: first?.id, variant: 'landscape' });
+			assert.strictEqual(s.model.tab, 'portrait');
+			// The partial card's Try again sends this.
+			s.send(PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }));
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				request: {
+					comicId: comic?.id,
+					panelId: first?.id,
+					instructions: '',
+					useCurrentImage: false,
+					variant: 'landscape',
+				},
+			});
+			assert.isNull(s.model.partial);
+			assert.strictEqual(s.model.tab, 'landscape');
+			s.resolve(CreatePanelImage, { failedVariant: null })
+				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
+	it.effect('Remove this version asks first and removes once (REQ-279-2)', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.PickedVariant({ variant: 'landscape' }))
+				.send(PanelImageMessage.AskedRemoveVariant())
+				.expectExact();
+			assert.deepStrictEqual(s.model.removing, {
+				panelId: first?.id,
+				variant: 'landscape',
+				confirmed: false,
+			});
+			s.send(PanelImageMessage.ConfirmedRemove()).expectExact(RemovePanelVariant);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: first?.id,
+				variant: 'landscape',
+			});
+			s.keepPending(RemovePanelVariant).send(PanelImageMessage.ConfirmedRemove());
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(RemovePanelVariant, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.removing);
+			assert.strictEqual(s.model.tab, 'portrait');
+		}),
+	);
+
+	it.effect('Cancel in the dialog removes nothing and goes back to the button', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.AskedRemoveVariant())
+				.send(PanelImageMessage.CancelledRemove())
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.removing);
 		}),
 	);
 });

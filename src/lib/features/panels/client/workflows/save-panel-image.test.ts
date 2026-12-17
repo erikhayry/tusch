@@ -11,7 +11,7 @@ import {
 	ComicStorageError,
 } from '#lib/features/comics/client/comic-persistence.ts';
 import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
-import { savePanelImage } from './save-panel-image';
+import { removePanelVariant, savePanelImage, savePanelVariant } from './save-panel-image';
 
 const PICTURE = 'UklGRg=='; // "RIFF" in base64: any bytes will do for the store.
 
@@ -188,6 +188,131 @@ describe('saving a panel image (REQ-015, REQ-025)', () => {
 			}).pipe(Effect.provide(layer));
 			assert.strictEqual(error._tag, 'PanelNotFoundError');
 			assert.deepStrictEqual(left, []);
+		}),
+	);
+});
+
+/** The same picture as a landscape variant. */
+const wide = {
+	...(made.portrait as NonNullable<ResponsivePanelImage['portrait']>),
+	width: 1536,
+	height: 1024,
+};
+const landscape: ResponsivePanelImage = { alt: 'A fox, wide', landscape: wide };
+/** Both variants, as a "Portrait and landscape" comic gets them. */
+const both: ResponsivePanelImage = { ...made, landscape: wide };
+
+const cropsOf = (after: Comic | undefined) =>
+	(after?.characters ?? []).flatMap(({ images }) => images.map(({ id }) => id));
+
+describe('the variants of a panel image (REQ-279)', () => {
+	it.effect(
+		'a missing landscape image is added, and the portrait one and its crops stay (REQ-279-1)',
+		() =>
+			Effect.gen(function* () {
+				const { saved, layer } = yield* setup();
+				const left = yield* Effect.gen(function* () {
+					yield* savePanelImage(comic.id, panelId, made, []);
+					const [before] = yield* Ref.get(saved);
+					yield* savePanelVariant(comic.id, panelId, 'landscape', landscape);
+					return { before, files: yield* files };
+				}).pipe(Effect.provide(layer));
+				const [after] = yield* Ref.get(saved);
+				const panel = after?.panels[0];
+				const earlier = left.before?.panels[0];
+				assert.strictEqual(panel?.image?.portrait?.src, earlier?.image?.portrait?.src);
+				assert.isDefined(panel?.image?.landscape);
+				assert.strictEqual(panel?.image?.alt, 'A fox');
+				assert.deepStrictEqual(panel?.imageCropIds, earlier?.imageCropIds);
+				assert.deepStrictEqual(cropsOf(after), cropsOf(left.before));
+				// Nothing becomes a step of undo.
+				assert.isUndefined(panel?.previousImage);
+				assert.strictEqual(left.files.length, 6);
+			}),
+	);
+
+	it.effect('a missing portrait image is added, and the crops come from it (REQ-279-3)', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			const left = yield* Effect.gen(function* () {
+				yield* savePanelImage(comic.id, panelId, landscape, []);
+				const [before] = yield* Ref.get(saved);
+				yield* savePanelVariant(comic.id, panelId, 'portrait', made);
+				return { before, files: yield* files };
+			}).pipe(Effect.provide(layer));
+			const [after] = yield* Ref.get(saved);
+			const oldCrops = cropsOf(left.before);
+			assert.strictEqual(
+				after?.panels[0]?.image?.landscape?.src,
+				left.before?.panels[0]?.image?.landscape?.src,
+			);
+			assert.strictEqual(cropsOf(after).length, 2);
+			assert.isTrue(cropsOf(after).every((id) => !oldCrops.includes(id)));
+			// Two variants and two crops of each character: the old crop files are gone.
+			assert.strictEqual(left.files.length, 6);
+		}),
+	);
+
+	it.effect(
+		'removing the portrait image deletes its file and crops from the landscape one (REQ-279-2, REQ-279-3)',
+		() =>
+			Effect.gen(function* () {
+				const { saved, layer } = yield* setup();
+				const left = yield* Effect.gen(function* () {
+					yield* savePanelImage(comic.id, panelId, both, []);
+					const [before] = yield* Ref.get(saved);
+					yield* removePanelVariant(comic.id, panelId, 'portrait');
+					return { before, files: yield* files };
+				}).pipe(Effect.provide(layer));
+				const [after] = yield* Ref.get(saved);
+				const panel = after?.panels[0];
+				assert.isUndefined(panel?.image?.portrait);
+				assert.strictEqual(
+					panel?.image?.landscape?.src,
+					left.before?.panels[0]?.image?.landscape?.src,
+				);
+				assert.isFalse(left.files.includes(left.before?.panels[0]?.image?.portrait?.src ?? ''));
+				assert.isTrue(cropsOf(after).every((id) => !cropsOf(left.before).includes(id)));
+				assert.isUndefined(panel?.previousImage);
+				assert.strictEqual(left.files.length, 5);
+			}),
+	);
+
+	it.effect(
+		'removing the landscape image keeps the crops, and the last variant is never removed',
+		() =>
+			Effect.gen(function* () {
+				const { saved, layer } = yield* setup();
+				const left = yield* Effect.gen(function* () {
+					yield* savePanelImage(comic.id, panelId, both, []);
+					const [before] = yield* Ref.get(saved);
+					yield* removePanelVariant(comic.id, panelId, 'landscape');
+					yield* removePanelVariant(comic.id, panelId, 'portrait');
+					return { before, files: yield* files };
+				}).pipe(Effect.provide(layer));
+				const [after] = yield* Ref.get(saved);
+				assert.isDefined(after?.panels[0]?.image?.portrait);
+				assert.isUndefined(after?.panels[0]?.image?.landscape);
+				assert.deepStrictEqual(cropsOf(after), cropsOf(left.before));
+				assert.strictEqual(left.files.length, 5);
+			}),
+	);
+
+	it.effect('a failed write keeps both the image and its files', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			yield* savePanelImage(comic.id, panelId, made, []).pipe(Effect.provide(layer));
+			const [before] = yield* Ref.get(saved);
+			const { layer: failing } = yield* setup({ failWrites: true, stored: before });
+			const result = yield* Effect.gen(function* () {
+				const outcome = yield* Effect.result(
+					savePanelVariant(comic.id, panelId, 'landscape', landscape),
+				);
+				return { outcome, files: yield* files };
+			}).pipe(Effect.provide(failing));
+			assert.strictEqual(result.outcome._tag, 'Failure');
+			// The failing library's store is new and empty: what the workflow stored went again.
+			assert.strictEqual(result.files.length, 0);
 		}),
 	);
 });

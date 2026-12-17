@@ -2,7 +2,7 @@
 // REQ-301, REQ-323-6, REQ-412, REQ-423-1, REQ-447-1 to REQ-447-6, REQ-468-4).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import type { Comic } from '#lib/types/comic.ts';
+import type { Comic, ImageVariant } from '#lib/types/comic.ts';
 import {
 	activityCard,
 	announcements,
@@ -15,8 +15,11 @@ import { LibraryPage } from '../../library/pages/libraryPage';
 import {
 	escapeRegExp,
 	filesOf,
+	formatNamed,
 	makeImage,
+	openComic,
 	openPanel,
+	VARIANT_TABS,
 	panelFiles,
 	startImage,
 	stored,
@@ -25,11 +28,10 @@ import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
 
-/** The image formats as Comic details name them, and as a comic stores them. */
-const FORMATS: Record<string, Comic['imageFormat']> = {
-	[m.imageFormatBoth()]: 'both',
-	[m.imageFormatPortrait()]: 'portrait',
-	[m.imageFormatLandscape()]: 'landscape',
+/** The buttons that make one missing variant, by their words. */
+const VARIANT_BUTTONS: Record<string, ImageVariant> = {
+	[m.createPortraitImage()]: 'portrait',
+	[m.createLandscapeImage()]: 'landscape',
 };
 
 const panel1 = async (page: Page, ctx: Ctx) => (await stored(page, ctx)).panels[0];
@@ -49,13 +51,16 @@ Given(/^panel 1 has (an image|no image)$/, async ({ page, ctx }, image: string) 
 	}
 });
 
+// The image is made in one format, then Comic details changes it, as a user does (REQ-103-1).
 Given(
-	'panel 1 has a {string} image and the comic is now {string}',
-	async ({ page, ctx }, madeAs: string, now: string) => {
-		// Changing the format comes with Comic details (#641): until then both are the comic's.
-		expect(madeAs).toBe(now);
-		expect((await stored(page, ctx)).imageFormat ?? 'both').toBe(FORMATS[now]);
-		await makeImage(page, ctx);
+	/^panel 1 has (?:a "([^"]*)" image|no image) and the comic is now "([^"]*)"$/,
+	async ({ page, ctx }, madeAs: string | null, now: string) => {
+		const workspace = await openComic(page, ctx);
+		if (madeAs) {
+			await workspace.setImageFormat(formatNamed(madeAs));
+			await makeImage(page, ctx);
+		}
+		await workspace.setImageFormat(formatNamed(now));
 	},
 );
 
@@ -259,9 +264,19 @@ Then(
 When(
 	/^I open panel 1 and press "([^"]*)" while the AI (?:is still working|holds its answer)$/,
 	async ({ page, ctx }, button: string) => {
-		const workspace = await openPanel(page, ctx, 1);
-		await expect(workspace.generate).toHaveText(button);
-		await startImage(page, ctx, { hold: true });
+		const variant = VARIANT_BUTTONS[button];
+		if (variant === undefined) {
+			const workspace = await openPanel(page, ctx, 1);
+			await expect(workspace.generate).toHaveText(button);
+			await startImage(page, ctx, { hold: true });
+		} else {
+			// A missing variant is made from its own tab (REQ-279-1).
+			const workspace = await openPanel(page, ctx, 1);
+			await workspace.pickVariant(VARIANT_TABS[variant]());
+			ctx.requests = await control(page, 'panelImage', { hold: true });
+			ctx.card = 'panel';
+			await workspace.startVariant(variant);
+		}
 		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
 	},
 );
