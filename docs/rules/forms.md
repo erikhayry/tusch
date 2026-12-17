@@ -15,8 +15,9 @@ action and no global store outside the comic repository service.
 3. **Command.** The side effect runs here, never in `update` or `view`:
    - Server work calls the typed API client (`architecture.md`, "Data flow").
    - Local work runs a client command or a workflow.
-   - Its overlap mode is chosen on purpose. AI requests ignore a repeat while one
-     runs, so a duplicate submit never runs twice (REQ-032).
+   - Its overlap mode is chosen on purpose. No mode ignores a repeat, so `update`
+     issues nothing while the Model says an AI request runs, and a duplicate
+     submit never runs twice (REQ-032).
    - Cancel interrupts the Command's fiber. An AI request belongs to the comic:
      moving between panels, pages and the cast keeps it running, and leaving the
      comic interrupts it (REQ-301-4).

@@ -13,13 +13,13 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   under "Kit notes". The page canvas, the crop box overlay and the storyboard's
   layout grids are custom markup, but their behaviour still comes from Kit
   primitives (Sortable, Positioning, Toggle, Popover).
-- Kit state is styled through the ARIA and data attributes the Kit sets
-  _(verify)_, not through extra classes.
+- Kit state is styled through the ARIA and data attributes the Kit sets ("Kit
+  notes"), not through extra classes.
 
 ## Files and layers
 
 - **CSS Modules** sit next to each component (`<name>.module.css`) and are applied
-  with `.class(styles.root)` _(verify)_. The only global classes are in the base
+  with `.class(styles.root)`. The only global classes are in the base
   layer.
 - **Cascade layers** are declared once, in this order: `reset`, `tokens`, `base`,
   `kit`, `components`, `utilities`, in `src/styles/index.css`, which `src/main.ts`
@@ -111,8 +111,68 @@ keyboard and 320 px checks stay release gates (`testing.md`, "Accessibility").
 
 ## Kit notes
 
-From #630: what works, what Tusch writes itself, and the confirmed name of every
-_(verify)_ API.
+Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play on
+`TestHost` for what the Kit decides, and a `*.document.test.ts` in happy-dom
+(`BrowserHost`, `document-harness.ts`) for what its mounts do in a browser.
+
+**What works** (Effect 4.2.1):
+
+- `SortableGroup` moves a row between two lists by keyboard, into an empty list
+  too: activate the handle, Right or Left to the next list, activate again. Focus
+  stays on the moved row's handle. It is the storyboard's keyboard path.
+- `Tabs` (`makeTabs({ value })` for typed values): the arrows move and wrap,
+  Home and End jump, and with `activateOnFocus` the focused tab's panel shows.
+- `Menu`: ArrowDown on the trigger opens it on the first item, the arrows move
+  the highlight, Enter picks, Escape closes, and focus goes back to the trigger.
+- `AlertDialog`: `role="alertdialog"`, `aria-modal`, labelled by its `title`.
+  Focus goes to the `initialFocus` part on open, and back to the trigger on
+  Escape. A press outside asks nothing.
+- `Drawer` with `swipeDirection: 'down'` is the bottom sheet: modal, with
+  `data-swipe-direction="down"`, focus moves in and back as for a dialog.
+- A Command is cancelled with `$.run(Command.interrupt(TheCommand))` from
+  `update`: its answer never arrives, and `h.isRunning` turns false once its
+  fiber exits.
+- Kit state is styled through the attributes the parts set: `aria-selected`,
+  `aria-expanded`, `data-highlighted`, `data-open`, `data-starting-style`,
+  `data-ending-style`, `data-swipe-direction`, `data-drop-target` and
+  `data-drop-position`. Each module's JSDoc lists its own.
+
+**What Tusch writes itself:**
+
+- A repeated AI submit is ignored by the Model, not the Command: Effect UI has
+  no overlap mode that ignores a new run (`concurrent`, `switch` and `queue`
+  only), because `update` would still apply the Model change. `update` issues
+  nothing while the Model says a run is going (REQ-032).
+  `command-cancel.test.ts` checks this as a `Story.check` property.
+- Nothing else so far: no Kit module fell short.
+
+**Testing the Kit** (also `testing.md`, "Effect tests"):
+
+- A Play has no browser defaults: Enter or Space on a native `<button>` doesn't
+  become its `click`. Activate a button with `play.click`, which is what those
+  keys deliver. Other keys use `play.press`.
+- A Play resolves mounts by hand, so nothing a mount does happens there: focus
+  moving into a popup, dialog or sheet, focus coming back, and Escape on a
+  dialog. Prove those in a `*.document.test.ts`, or in E2E.
+- `Expect` has no `.not` and no accessible-description matcher; flags such as
+  `toBeDisabled(false)` take the opposite.
+
+**Confirmed names**, for each _(verify)_ in `docs/v2/` and these rules:
+
+| Marked                                 | Confirmed                                                                 |
+| -------------------------------------- | ------------------------------------------------------------------------- |
+| `Schema.TaggedError`                   | `Schema.TaggedError<Self>()('Tag', fields, { httpApiStatus })`            |
+| `Effect.fn`                            | `Effect.fn('name')(function* …)`, and `Effect.fnUntraced`                 |
+| `Html.component`                       | `Html.component({ name, props, model, message, … }).make({ … })`          |
+| `.class(styles.root)`                  | `h.div.class(styles.root)`                                                |
+| Kit state attributes                   | the `aria-*` and `data-*` attributes above                                |
+| `HttpApiClient.make(TuschApi)`         | `HttpApiClient.make` from `effect/http-api`                               |
+| Web handler                            | `HttpRouter.toWebHandler` from `effect/http`                              |
+| `HtmlServerVite.plugin`                | `HtmlServerVite.plugin` from `effect/ui/html` (prerendering stays unused) |
+| `BrowserRouter.layer`, `Router.memory` | both, from `effect/ui/html` and `effect/ui`                               |
+| `KeyValueStore.layerMemory`            | from `effect/persistence`                                                 |
+| `TestHost.layer()`                     | from `effect/ui/testing`                                                  |
+| An overlap mode that ignores repeats   | none exists: the Model guard above replaces it                            |
 
 ## Tests
 

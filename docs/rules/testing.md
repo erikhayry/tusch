@@ -76,11 +76,16 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
 
 - Effect tests sit next to the code they test, as `<name>.test.ts`.
 - Dependencies come from test Layers: the mock `AiGateway`, an in-memory
-  `AssetStore`, `KeyValueStore.layerMemory`, `Router.memory` and `TestHost.layer()`
-  _(verify)_. Never mock a module.
+  `AssetStore`, `KeyValueStore.layerMemory`, `Router.memory` and `TestHost.layer()`. Never mock a module.
 - Time is controlled only through `TestClock`.
 - Components are driven by keyboard through `HtmlPlay`, and found by role and
   translated name, as in E2E.
+- A Play has no browser defaults and runs no mounts: activate a button with
+  `play.click` (what Enter and Space deliver), and prove focus moved by a mount
+  (into a dialog, sheet or menu, and back) in a `*.document.test.ts` that runs
+  in happy-dom (`// @vitest-environment happy-dom`, `BrowserHost`,
+  `src/lib/components/kit/document-harness.ts`) or in E2E (`styling.md`, "Kit
+  notes").
 - Assertions check typed errors by tag.
 - Tests share no state.
 - An Effect test that covers part of a requirement names its id in its title.
