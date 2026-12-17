@@ -1,6 +1,8 @@
 import { createBdd, test as base } from 'playwright-bdd';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
+import type { CardRequest } from './activityCard';
+import type { Controlled } from './requests';
 
 /** What one step leaves for the next within a scenario; issues add fields as steps need them. */
 export type Ctx = {
@@ -30,6 +32,12 @@ export type Ctx = {
 	sent?: string[];
 	/** The field "I submit … on …" submitted. */
 	field?: 'story' | 'key';
+	/** The API request a scenario holds or fails, and what the browser sent through it. */
+	requests?: Controlled;
+	/** Whose activity card a scenario watches: making a comic, or checking a key. */
+	card?: CardRequest;
+	/** What a scenario typed into the request it started: a source or a key. */
+	typed?: string;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

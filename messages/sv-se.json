@@ -78,7 +78,6 @@
 	"close": "Stäng",
 	"showDetails": "Visa detaljer",
 	"elapsedSoFar": "{time} hittills",
-	"stayInComic": "Stanna i den här serien. Om du lämnar avbryts det.",
 	"stayOnPage": "Stanna på den här sidan. Om du lämnar avbryts det.",
 	"inputsKept": "Allt du har skrivit finns kvar.",
 	"source": "Källa",
@@ -143,8 +142,8 @@
 	"failedPermissionNext": "Kontrollera dess behörigheter hos OpenAI och försök igen.",
 	"failedProvider": "OpenAI kunde inte svara just nu.",
 	"failedProviderNext": "Försök igen om en stund.",
-	"failedInvalidAnswer": "AI:ns svar gick inte att använda.",
-	"failedInvalidAnswerNext": "Försök igen: ett nytt svar brukar fungera.",
+	"failedInvalidAnswer": "AI:n gav ett svar som inte gick att använda.",
+	"failedInvalidAnswerNext": "Försök igen.",
 	"failedNoImage": "AI:n ritade inget omslag.",
 	"failedInvalidInput": "Tusch godtog inte det som skickades.",
 	"failedInvalidInputNext": "Kontrollera fälten och försök igen.",
@@ -154,5 +153,13 @@
 	"failedStorageNext": "Frigör lite utrymme i webbläsaren och försök igen.",
 	"workspacePanels": "Rutor",
 	"workspacePanel": "Ruta {n}: {title}",
-	"workspaceCharacters": "Figurer"
+	"workspaceCharacters": "Figurer",
+	"creatingComicAnnouncement": "Skapar serie. Det kan ta ett par minuter.",
+	"loadingSaveSettings": "Sparar inställningar",
+	"notifyWhenDone": "Meddela mig när det är klart",
+	"notificationsBlocked": "Aviseringar är blockerade i din webbläsare",
+	"notifyComicReady": "Serien är klar",
+	"generationFailedComicTitle": "Serien kunde inte skapas",
+	"generationFailedKeyTitle": "API-nyckeln kunde inte kontrolleras",
+	"quickGenerationNote": "Tar oftast under en minut. Stanna på sidan."
 }

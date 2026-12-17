@@ -53,16 +53,3 @@ Feature: The dialog while a panel image is made
     And panel 1 has a "Portrait and landscape" image and the comic is now "Portrait and landscape"
     When I open panel 1 and press "Generate new image" while the AI is still working
     Then "Generating image. This can take a couple of minutes." is in a live region once, and the timer ticks outside any live region
-
-  @REQ-301-6
-  Scenario Outline: Reduced motion slows the spinner
-    Given I made a comic from the article "https://example.com/article"
-    And panel 1 has a "Portrait and landscape" image and the comic is now "Portrait and landscape"
-    And my system asks for <motion> motion
-    When I open panel 1 and press "Generate new image" while the AI is still working
-    Then the dialog's spinner turns once every <seconds> s
-
-    Examples:
-      | motion      | seconds |
-      | full        | 1       |
-      | reduced     | 2.4     |

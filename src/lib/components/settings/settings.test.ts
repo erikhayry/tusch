@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Redacted } from 'effect';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
+import { HtmlCommand } from 'effect/ui/html';
 import { Locator, Story } from 'effect/ui/testing';
 import {
 	SaveKey,
@@ -68,15 +69,30 @@ describe('Settings', () => {
 		}),
 	);
 
-	it.effect('shows a rejected key under the field and any other failure as an alert', () =>
+	it.effect(
+		'shows a rejected key under the field and any other failure in the card (REQ-447-1)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* settings();
+				s.send(typed('sk-invalid')).send(SettingsMessage.SubmittedKey()).expectExact(SaveKey);
+				s.fail(SaveKey, new SettingsFailure({ reason: 'invalidKey' }));
+				assert.deepStrictEqual([s.model.keyFieldError, s.model.keyFailure], ['invalidKey', null]);
+				s.send(SettingsMessage.SubmittedKey()).expectExact(SaveKey);
+				s.fail(SaveKey, new SettingsFailure({ reason: 'rateLimited' }));
+				assert.deepStrictEqual([s.model.keyFieldError, s.model.keyFailure], [null, 'rateLimited']);
+			}),
+	);
+
+	it.effect('Close keeps the typed key and gives focus back to "Save key" (REQ-449-4)', () =>
 		Effect.gen(function* () {
 			const s = yield* settings();
-			s.send(typed('sk-invalid')).send(SettingsMessage.SubmittedKey()).expectExact(SaveKey);
-			s.fail(SaveKey, new SettingsFailure({ reason: 'invalidKey' }));
-			assert.deepStrictEqual([s.model.keyFieldError, s.model.keyAlert], ['invalidKey', null]);
-			s.send(SettingsMessage.SubmittedKey()).expectExact(SaveKey);
-			s.fail(SaveKey, new SettingsFailure({ reason: 'rateLimited' }));
-			assert.deepStrictEqual([s.model.keyFieldError, s.model.keyAlert], [null, 'rateLimited']);
+			s.send(typed('sk-new-key')).send(SettingsMessage.SubmittedKey()).expectExact(SaveKey);
+			s.fail(SaveKey, new SettingsFailure({ reason: 'provider' }))
+				.send(SettingsMessage.ClosedKeyFailure())
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.keyFailure);
+			assert.strictEqual(Redacted.value(s.model.key), 'sk-new-key');
 		}),
 	);
 
@@ -115,7 +131,11 @@ describe('Settings', () => {
 		Effect.gen(function* () {
 			const s = yield* settings();
 			s.send(typed('sk-new')).send(SettingsMessage.SubmittedKey()).expectExact(SaveKey);
-			s.keepPending(SaveKey).send(SettingsMessage.CancelledKeyCheck());
+			s.keepPending(SaveKey)
+				.send(SettingsMessage.CancelledKeyCheck())
+				// Focus goes back to "Save key" as the card goes (REQ-449-4).
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isFalse(s.model.checking);
 		}),
 	);
