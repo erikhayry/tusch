@@ -28,16 +28,18 @@ function strict(node: unknown, path: string): unknown {
 				? strictProperties(value, path)
 				: strict(value, `${path}.${key}`);
 	}
-	if (out.type === 'object') {
-		const properties = isObject(out.properties) ? Object.keys(out.properties) : [];
-		const required = new Set(Array.isArray(out.required) ? out.required : []);
-		const optional = properties.filter((key) => !required.has(key));
-		if (optional.length > 0) {
-			throw new Error(`Strict mode needs every key: ${path} has optional ${optional.join(', ')}`);
-		}
-		out.additionalProperties = false;
+	return out.type === 'object' ? closed(out, path) : out;
+}
+
+/** An object node strict mode accepts: every key required, no others allowed. */
+function closed(node: Json, path: string): Json {
+	const properties = isObject(node.properties) ? Object.keys(node.properties) : [];
+	const required = new Set(Array.isArray(node.required) ? node.required : []);
+	const optional = properties.filter((key) => !required.has(key));
+	if (optional.length > 0) {
+		throw new Error(`Strict mode needs every key: ${path} has optional ${optional.join(', ')}`);
 	}
-	return out;
+	return { ...node, additionalProperties: false };
 }
 
 function strictProperties(properties: Json, path: string): Json {

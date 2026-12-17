@@ -1,9 +1,8 @@
 // The generation endpoints (REQ-71): the middleware checks the request's key and models,
 // and each handler runs one use case with them.
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, SchemaIssue } from 'effect';
 import { HttpServerRequest } from 'effect/http';
 import { HttpApiBuilder, HttpApiError } from 'effect/http-api';
-import { SchemaIssue } from 'effect';
 import { API_ERROR_CODE, InvalidInputError, ProviderAuthError } from '../../api/api-error';
 import {
 	GenerationAccess,

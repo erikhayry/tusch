@@ -1,4 +1,4 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, describe, expect, it } from '@effect/vitest';
 import { Schema } from 'effect';
 import { AiPanelSchema, CreateImageSchema, InitialComicSchema } from '../generation/ai-output';
 import { strictTextFormat } from './strict-text-format';
@@ -50,16 +50,16 @@ describe('strictTextFormat (REQ-349-1)', () => {
 
 	it('wraps the answer as { data }, the field the readers take it from', () => {
 		const { schema } = strictTextFormat('initComic', InitialComicSchema);
-		assert.deepStrictEqual(schema.required, ['data']);
+		expect(schema.required).toEqual(['data']);
 	});
 
 	it('drops the safe-integer bounds every Int carries', () => {
 		const json = JSON.stringify(strictTextFormat('createPanel', AiPanelSchema).schema);
-		assert.notInclude(json, String(Number.MAX_SAFE_INTEGER));
+		expect(json).not.toContain(String(Number.MAX_SAFE_INTEGER));
 	});
 
 	it('throws for a schema with an optional key, which strict mode rejects', () => {
 		const optional = Schema.Struct({ title: Schema.optionalKey(Schema.String) });
-		assert.throws(() => strictTextFormat('broken', optional), /optional title/);
+		expect(() => strictTextFormat('broken', optional)).toThrow(/optional title/);
 	});
 });
