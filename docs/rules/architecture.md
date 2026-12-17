@@ -142,6 +142,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   it is, and names the chosen models. `GET /api/settings/models` lists the models the key
   may use, and `POST /api/settings/models` keeps the two chosen ones in cookies of the
   same kind (`src/lib/server/api/settings.ts`).
+- The app makes comics through `POST /api/comics`, with the key and models read from
+  those cookies on the server (`SavedAccess`, `src/lib/server/api/comics.ts`), so the key
+  never reaches the page. The `/api/generate/*` endpoints run the same use cases for
+  scripts, which send the key as `Authorization: Bearer` and never the cookie (REQ-71-2).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
   serves the production build to E2E, so tests exercise production code
   (`src/lib/server/node-adapter.ts`).

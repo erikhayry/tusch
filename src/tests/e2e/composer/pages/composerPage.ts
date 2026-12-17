@@ -1,0 +1,110 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locale } from '#lib/features/settings/contracts/language.ts';
+import { m } from '#lib/paraglide/messages.js';
+import type { ImageFormat } from '#lib/types/comic.ts';
+import { gotoHydrated } from '../../gotoHydrated';
+import { activate, tabTo, typeInto } from '../../keyboard';
+import { VIEWS } from '../../views';
+
+type Message = (inputs: object, options: { locale: Locale }) => string;
+
+/** The image formats, by the names the scenarios use. */
+export const FORMAT_NAMES: Record<ImageFormat, Message> = {
+	both: m.imageFormatBoth,
+	portrait: m.imageFormatPortrait,
+	landscape: m.imageFormatLandscape,
+};
+
+/** What a scenario fills in; left out, a field keeps what it holds. */
+export type ComicFields = {
+	readonly source?: string;
+	readonly panels?: string;
+	readonly format?: ImageFormat;
+	readonly instructions?: string;
+};
+
+/** The composer, found by its controls' names in the language it is shown in. */
+export class ComposerPage {
+	readonly form: Locator;
+	readonly source: Locator;
+	readonly styleGroup: Locator;
+	readonly moreOptions: Locator;
+	readonly panelCount: Locator;
+	readonly formatGroup: Locator;
+	readonly instructions: Locator;
+	readonly submit: Locator;
+
+	constructor(
+		readonly page: Page,
+		readonly locale: Locale = 'en',
+	) {
+		const t = this.t.bind(this);
+		this.form = page.getByRole('main').locator('form');
+		this.source = page.getByLabel(t(m.source), { exact: true });
+		this.styleGroup = page.getByRole('radiogroup', { name: t(m.comicStyles) });
+		this.moreOptions = page.getByRole('button', { name: t(m.moreOptions), exact: true });
+		this.panelCount = page.getByLabel(t(m.createComicPanelCount), { exact: true });
+		this.formatGroup = page.getByRole('radiogroup', { name: t(m.imageFormat) });
+		this.instructions = page.getByLabel(t(m.comicInstructionsLabel), { exact: true });
+		this.submit = page.getByRole('button', { name: t(m.createComicSubmit), exact: true });
+	}
+
+	/** A message in the language the composer is shown in. */
+	t(message: Message, inputs: object = {}) {
+		return message(inputs, { locale: this.locale });
+	}
+
+	async goto() {
+		await gotoHydrated(this.page, VIEWS.composer);
+		await expect(this.submit).toBeVisible();
+	}
+
+	async openMoreOptions() {
+		if ((await this.moreOptions.getAttribute('aria-expanded')) !== 'true') {
+			await activate(this.page, this.moreOptions);
+		}
+		await expect(this.moreOptions).toHaveAttribute('aria-expanded', 'true');
+	}
+
+	/** Types into a field; a long text is pasted, as a user would. */
+	async enter(field: Locator, text: string) {
+		if (text.length > 200) {
+			await typeInto(this.page, field, '');
+			await this.page.keyboard.insertText(text);
+		} else {
+			await typeInto(this.page, field, text);
+		}
+	}
+
+	/** Picks an image format: Tab reaches the chosen one, the arrows move and pick. */
+	async chooseFormat(format: ImageFormat) {
+		const target = this.formatGroup.getByRole('radio', { name: this.t(FORMAT_NAMES[format]) });
+		await tabTo(this.page, this.formatGroup.locator('[role="radio"][aria-checked="true"]'));
+		for (let step = 0; step < 3 && (await target.getAttribute('aria-checked')) !== 'true'; step++) {
+			await this.page.keyboard.press('ArrowRight');
+		}
+		await expect(target).toHaveAttribute('aria-checked', 'true');
+	}
+
+	async fill(fields: ComicFields) {
+		if (fields.source !== undefined) {
+			await this.enter(this.source, fields.source);
+		}
+		if (fields.panels !== undefined || fields.format || fields.instructions !== undefined) {
+			await this.openMoreOptions();
+		}
+		if (fields.panels !== undefined) {
+			await typeInto(this.page, this.panelCount, fields.panels);
+		}
+		if (fields.format) {
+			await this.chooseFormat(fields.format);
+		}
+		if (fields.instructions !== undefined) {
+			await this.enter(this.instructions, fields.instructions);
+		}
+	}
+
+	async create() {
+		await activate(this.page, this.submit);
+	}
+}

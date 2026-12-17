@@ -25,19 +25,6 @@ Feature: Creating a comic
     When I load the "Create New Comic" page afresh and make another comic
     Then my library lists both comics
 
-  @REQ-372-1
-  Scenario: The form has an optional "Instructions" field with a counter
-    When I open the "Create New Comic" page
-    Then an optional "Instructions" field sits between the story and "Number of panels"
-    And it shows "0 of 500", which follows what I type, like the story's counter
-
-  @REQ-372-2
-  Scenario: Instructions longer than 500 characters are rejected
-    When I try to make a comic with 501 characters of instructions
-    Then the field says "Shorten the instructions to 500 characters or fewer." and nothing is sent
-    When I make a comic with instructions of only spaces
-    Then the comic has no instructions
-
   @REQ-372-3
   Scenario: A comic's instructions reach every generation for it
     Given I made a comic with the instructions "Make it funny"

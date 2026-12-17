@@ -1,0 +1,233 @@
+@layer components {
+	.root {
+		display: grid;
+		gap: var(--space-5);
+		max-inline-size: var(--size-form);
+	}
+
+	.title {
+		font-size: var(--text-3xl);
+	}
+
+	.form {
+		display: grid;
+		gap: var(--space-5);
+		justify-items: start;
+	}
+
+	.field {
+		display: grid;
+		gap: var(--space-1);
+		inline-size: 100%;
+	}
+
+	.label,
+	.sectionTitle {
+		font-weight: var(--weight-bold);
+	}
+
+	.sectionTitle {
+		font-family: var(--font-body);
+		font-size: var(--text-base);
+	}
+
+	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
+	.input,
+	.textarea {
+		min-block-size: var(--size-target);
+		inline-size: 100%;
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+		font-size: var(--text-base);
+	}
+
+	.textarea {
+		resize: vertical;
+	}
+
+	.input[aria-invalid='true'],
+	.textarea[aria-invalid='true'] {
+		border: var(--border-thick) solid var(--danger);
+	}
+
+	.hint {
+		font-size: var(--text-sm);
+	}
+
+	/* Over the limit: red and bold, and the words say so once Create comic is pressed. */
+	.countOver,
+	.error {
+		color: var(--danger);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.styles {
+		display: grid;
+		gap: var(--space-2);
+		inline-size: 100%;
+	}
+
+	/* Two per row on a phone, three from the breakpoint, each row filling the form. */
+	.styleGrid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+	}
+
+	@media (min-width: 48em) {
+		.styleGrid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.styleCard {
+		display: grid;
+		align-content: start;
+		gap: var(--space-1);
+		padding: var(--space-2);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+		text-align: start;
+	}
+
+	/* The chosen card: a thicker primary border and a filled ring, so not colour alone. */
+	.styleCard[aria-checked='true'] {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 var(--border-thick) var(--primary);
+	}
+
+	.stylePicture {
+		inline-size: 100%;
+		block-size: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: var(--radius-sm);
+	}
+
+	.styleName {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: var(--weight-bold);
+	}
+
+	.styleDescription {
+		font-size: var(--text-sm);
+	}
+
+	.indicator {
+		flex: none;
+		inline-size: var(--space-3);
+		block-size: var(--space-3);
+		border: var(--border-thick) solid currentcolor;
+		border-radius: var(--radius-full);
+	}
+
+	.styleCard[aria-checked='true'] .indicator,
+	.choice[aria-checked='true'] .indicator {
+		background: currentcolor;
+	}
+
+	.more {
+		display: grid;
+		gap: var(--space-3);
+		inline-size: 100%;
+	}
+
+	.moreTrigger {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		justify-self: start;
+		min-block-size: var(--size-target);
+		padding: 0;
+		background: none;
+		color: inherit;
+		border: 0;
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: underline;
+	}
+
+	.chevron::before {
+		content: '▸';
+	}
+
+	.moreTrigger[aria-expanded='true'] .chevron::before {
+		content: '▾';
+	}
+
+	.morePanel {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.choice {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3) var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+	}
+
+	.choice[aria-checked='true'] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+		font-weight: var(--weight-bold);
+	}
+
+	.lock::before {
+		content: '🔒';
+		margin-inline-end: var(--space-1);
+	}
+
+	/* Pinned to the bottom of the window while the form runs past it (REQ-296-2). */
+	.submitBar {
+		position: sticky;
+		inset-block-end: 0;
+		inline-size: 100%;
+		padding-block: var(--space-3);
+		background: var(--paper);
+		border-block-start: var(--border-thin) solid var(--border);
+	}
+
+	/* A control that takes focus scrolls clear of the bar, never under it (REQ-485-1). */
+	:root:has(.submitBar) {
+		scroll-padding-block-end: calc(var(--size-target) + var(--space-3) * 3);
+	}
+
+	.submit {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-5);
+		background: var(--primary);
+		color: var(--on-primary);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+	}
+}

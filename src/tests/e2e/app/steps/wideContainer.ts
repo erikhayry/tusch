@@ -29,3 +29,11 @@ Then(
 Then('the main content fills the window', async ({ page }) => {
 	expect((await boxOf(page.getByRole('main'))).width).toBe(page.viewportSize()?.width);
 });
+
+/** The Settings form's cap: 45rem (REQ-330-2). */
+const FORM = 720;
+
+Then('the settings form is 45rem wide', async ({ page }) => {
+	const form = page.getByRole('main').locator(':scope > *').first();
+	expect((await boxOf(form)).width).toBe(FORM);
+});

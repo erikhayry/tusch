@@ -12,3 +12,19 @@ Feature: Language
       | width |
       | 1024  |
       | 320   |
+
+  @REQ-444-2
+  Scenario: Switching to Swedish on a phone
+    Given I made a comic from the article "https://example.com/article"
+    And I'm on Settings on a phone
+    When I choose "Svenska" in the "Language" group
+    Then Settings is in Swedish
+    And the comic's workspace is in Swedish when I open it
+
+  @REQ-444-3
+  Scenario: Switching back to English on a phone
+    Given I made a comic from the article "https://example.com/article"
+    And I'm on Settings in Swedish on a phone
+    When I choose "English" in the "Language" group
+    Then Settings is in English
+    And the comic's workspace is in English when I open it

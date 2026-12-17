@@ -4,6 +4,7 @@ import { TuschApi } from '../api/tusch-api';
 import type { AiGateway } from './ai/ai-gateway';
 import { MockGatewayLive } from './ai/mock-gateway';
 import { OpenAiGatewayLive } from './ai/openai-gateway';
+import { ComicsApiLive, SavedAccessLive } from './api/comics';
 import { GenerateApiLive, GenerationAccessLive } from './api/generate';
 import { NotFoundLive } from './api/not-found';
 import { DecodedInputLive, SettingsApiLive } from './api/settings';
@@ -23,9 +24,10 @@ export const makeServer = <E>(gateway: Layer.Layer<AiGateway, E>) =>
 			Layer.provide([
 				SettingsApiLive.pipe(Layer.provide(gateway)),
 				GenerateApiLive.pipe(Layer.provide([gateway, ServerIds.layer])),
+				ComicsApiLive.pipe(Layer.provide([gateway, ServerIds.layer])),
 			]),
 			// Merged, not only provided: building the routes resolves the middleware too.
-			Layer.provideMerge(Layer.mergeAll(GenerationAccessLive, DecodedInputLive)),
+			Layer.provideMerge(Layer.mergeAll(GenerationAccessLive, SavedAccessLive, DecodedInputLive)),
 		),
 		NotFoundLive,
 	);

@@ -68,12 +68,13 @@ Given('the app runs', () => {
 /**
  * What Tab stops on, in document order: a radio group is one stop, its checked radio. A
  * Kit radio group is buttons with a roving tabindex: the others take -1, and the arrow
- * keys reach them.
+ * keys reach them. A Kit group that is `required` adds a hidden checkbox with -1 for the
+ * form's own check, which Tab never reaches either.
  */
 const FOCUSABLE = [
 	'a[href]',
 	'button:not([disabled]):not([tabindex="-1"])',
-	'input:not([disabled]):not([type="hidden"]):not([type="radio"]:not(:checked))',
+	'input:not([disabled]):not([type="hidden"]):not([tabindex="-1"]):not([type="radio"]:not(:checked))',
 	'select:not([disabled])',
 	'textarea:not([disabled])',
 	'summary',

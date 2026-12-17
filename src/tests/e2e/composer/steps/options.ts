@@ -1,0 +1,365 @@
+import { expect, type Page } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
+import { type Ctx, Then, When } from '../../bdd';
+import { ARTICLE, setUpAi, submitComic } from '../../createdComic';
+import { tabTo } from '../../keyboard';
+import { SettingsPage } from '../../settings/pages/settingsPage';
+import { storedComics } from '../../storage';
+import { ComposerPage } from '../pages/composerPage';
+
+const composerOf = (page: Page, ctx: Ctx) => new ComposerPage(page, ctx.locale ?? 'en');
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/** Each style card's box, in the order the page has them. */
+async function cardBoxes(page: Page, ctx: Ctx): Promise<Box[]> {
+	const cards = composerOf(page, ctx).styleGroup.getByRole('radio');
+	return cards.evaluateAll((els) =>
+		els.map((el) => {
+			const { x, y, width, height } = el.getBoundingClientRect();
+			return { x, y, width, height };
+		}),
+	);
+}
+
+/** The cards as rows: cards whose tops line up share a row, in reading order. */
+function rows(boxes: Box[]): Box[][] {
+	const byRow = new Map<number, Box[]>();
+	for (const box of boxes) {
+		const top = Math.round(box.y);
+		byRow.set(top, [...(byRow.get(top) ?? []), box]);
+	}
+	return [...byRow.entries()].sort(([a], [b]) => a - b).map(([, row]) => row);
+}
+
+/** Runs `check` at each width the scenario named. */
+async function atEachWidth(page: Page, ctx: Ctx, check: (width: number) => Promise<void>) {
+	for (const width of ctx.widths ?? []) {
+		await page.setViewportSize({ width, height: 900 });
+		await check(width);
+	}
+}
+
+When(
+	'I open the "Create New Comic" page on a {int} px wide screen, then on a {int} px wide screen',
+	async ({ page, ctx }, first: number, second: number) => {
+		ctx.widths = [first, second];
+		await page.setViewportSize({ width: first, height: 900 });
+		await composerOf(page, ctx).goto();
+	},
+);
+
+// REQ-481-1, REQ-306-2
+
+Then('the comic styles are shown two per row, in order', async ({ page, ctx }) => {
+	await atEachWidth(page, ctx, async (width) => {
+		const boxes = await cardBoxes(page, ctx);
+		const grid = rows(boxes);
+		expect(
+			grid.slice(0, -1).every((row) => row.length === 2),
+			`at ${width} px`,
+		).toBe(true);
+		expect(grid.at(-1)?.length, `at ${width} px`).toBeLessThanOrEqual(2);
+		// Reading order is the page's order: each row left to right, then the next row.
+		expect(grid.flat()).toEqual(boxes);
+		for (const row of grid) {
+			expect(row.map(({ x }) => x)).toEqual([...row.map(({ x }) => x)].sort((a, b) => a - b));
+		}
+	});
+});
+
+Then("the page doesn't scroll sideways", async ({ page, ctx }) => {
+	await atEachWidth(page, ctx, async (width) => {
+		const overflow = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+		);
+		expect(overflow, `at ${width} px`).toBeLessThanOrEqual(0);
+	});
+});
+
+Then(
+	"the comic styles are shown in rows of at least three, each row filling the form's width",
+	async ({ page, ctx }) => {
+		await atEachWidth(page, ctx, async (width) => {
+			const group = await composerOf(page, ctx).styleGroup.boundingBox();
+			const full = rows(await cardBoxes(page, ctx)).slice(0, -1);
+			for (const row of full) {
+				expect(row.length, `at ${width} px`).toBeGreaterThanOrEqual(3);
+				const first = row[0]!;
+				const last = row.at(-1)!;
+				expect(Math.abs(first.x - group!.x), `at ${width} px`).toBeLessThanOrEqual(1);
+				expect(
+					Math.abs(last.x + last.width - (group!.x + group!.width)),
+					`at ${width} px`,
+				).toBeLessThanOrEqual(1);
+			}
+		});
+	},
+);
+
+// REQ-306-1
+
+Then(
+	/^it has a required "Comic style" choice whose first cards are, in this order: (.+), each with its name and a one-line description$/,
+	async ({ page, ctx }, list: string) => {
+		const names = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name!);
+		const group = composerOf(page, ctx).styleGroup;
+		await expect(group).toHaveAttribute('aria-required', 'true');
+		const cards = group.getByRole('radio');
+		for (const [index, name] of names.entries()) {
+			await expect(cards.nth(index)).toHaveAccessibleName(name);
+			await expect(cards.nth(index)).toHaveAccessibleDescription(/\S/);
+		}
+	},
+);
+
+Then('"Anime" is chosen, shown by more than colour', async ({ page, ctx }) => {
+	const group = composerOf(page, ctx).styleGroup;
+	const chosen = group.getByRole('radio', { name: m.styleAnime(), exact: true });
+	await expect(chosen).toHaveAttribute('aria-checked', 'true');
+	// The chosen card's ring is filled and the others' are empty: a shape, not only a colour.
+	const fill = (card: typeof chosen) =>
+		card.evaluate((el) => {
+			const ring = el.querySelector('[data-checked], span span') ?? el;
+			return getComputedStyle(ring).backgroundColor;
+		});
+	const other = group.getByRole('radio', { name: m.styleNoir(), exact: true });
+	expect(await fill(chosen)).not.toBe(await fill(other));
+});
+
+Then(
+	'the arrow keys move the choice, and Tab leaves the cards in one stop',
+	async ({ page, ctx }) => {
+		const group = composerOf(page, ctx).styleGroup;
+		await tabTo(page, group.locator('[role="radio"][aria-checked="true"]'));
+		await page.keyboard.press('ArrowRight');
+		const next = group.getByRole('radio', { name: m.styleClassicMarvel(), exact: true });
+		await expect(next).toHaveAttribute('aria-checked', 'true');
+		await expect(next).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(composerOf(page, ctx).moreOptions).toBeFocused();
+	},
+);
+
+// REQ-344-1
+
+Then(
+	"each built-in style's card shows its picture above its name, filling the card's width at 4:3, the same in light and dark",
+	async ({ page, ctx }) => {
+		const cards = composerOf(page, ctx).styleGroup.getByRole('radio');
+		const read = () =>
+			cards.evaluateAll((els) =>
+				els.map((card) => {
+					const picture = card.querySelector('img');
+					const name = card.querySelector('[id$="-name"]');
+					const style = getComputedStyle(card);
+					const inner =
+						card.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+					const box = picture?.getBoundingClientRect();
+					return {
+						src: picture?.getAttribute('src') ?? null,
+						fills: box !== undefined && Math.abs(box.width - inner) <= 1,
+						ratio: box ? box.width / box.height : 0,
+						above: box !== undefined && box.bottom <= (name?.getBoundingClientRect().top ?? 0),
+					};
+				}),
+			);
+		await atEachWidth(page, ctx, async (width) => {
+			const schemes = [];
+			for (const colorScheme of ['light', 'dark'] as const) {
+				await page.emulateMedia({ colorScheme });
+				schemes.push(await read());
+			}
+			const [light, dark] = schemes;
+			expect(light?.length, `at ${width} px`).toBe(19);
+			for (const card of light ?? []) {
+				expect(card.src, `at ${width} px`).toMatch(/^\/styles\/.+\.webp$/);
+				expect(card.fills, `${card.src} fills its card at ${width} px`).toBe(true);
+				expect(Math.abs(card.ratio - 4 / 3), `${card.src} at ${width} px`).toBeLessThan(0.02);
+				expect(card.above, `${card.src} sits above its name at ${width} px`).toBe(true);
+			}
+			expect(dark).toEqual(light);
+		});
+	},
+);
+
+Then(
+	"the pictures load lazily and a screen reader skips them, so each card's name is only its style's name",
+	async ({ page, ctx }) => {
+		const group = composerOf(page, ctx).styleGroup;
+		const pictures = group.locator('img');
+		await expect(pictures).toHaveCount(19);
+		for (const picture of await pictures.all()) {
+			await expect(picture).toHaveAttribute('loading', 'lazy');
+			await expect(picture).toHaveAttribute('alt', '');
+		}
+		await expect(group.getByRole('img')).toHaveCount(0);
+		await expect(group.getByRole('radio').first()).toHaveAccessibleName(m.styleAnime());
+	},
+);
+
+// REQ-485-1
+
+When('I Tab from the first control to "Create comic"', async ({ page, ctx }) => {
+	const composer = composerOf(page, ctx);
+	ctx.findings = {};
+	await atEachWidth(page, ctx, async (width) => {
+		const hidden: string[] = [];
+		await tabTo(page, composer.source);
+		for (let presses = 0; presses < 80; presses++) {
+			const reading = await page.evaluate(() => {
+				const el = document.activeElement as HTMLElement | null;
+				const bar = document.querySelector('form [type="submit"]')?.parentElement;
+				if (!el) {
+					return null;
+				}
+				const box = el.getBoundingClientRect();
+				const limit =
+					bar && !bar.contains(el) ? bar.getBoundingClientRect().top : window.innerHeight;
+				return {
+					name:
+						el.getAttribute('aria-label') ??
+						(el.textContent?.trim().slice(0, 30) ||
+							`${el.tagName.toLowerCase()}#${el.id} ${Math.round(box.top)}-${Math.round(box.bottom)}/${Math.round(limit)}`),
+					inView: box.top >= 0 && box.bottom <= limit + 0.5,
+					submit: el.getAttribute('type') === 'submit',
+				};
+			});
+			if (reading && !reading.inView) {
+				hidden.push(reading.name);
+			}
+			if (!reading || reading.submit) {
+				break;
+			}
+			await page.keyboard.press('Tab');
+		}
+		ctx.findings![`${width}`] = hidden;
+	});
+});
+
+Then('each control I reach is fully in view', async ({ ctx }) => {
+	for (const [width, hidden] of Object.entries(ctx.findings ?? {})) {
+		expect(hidden, `controls not fully in view at ${width} px`).toEqual([]);
+	}
+	expect(Object.keys(ctx.findings ?? {})).toHaveLength(2);
+});
+
+// REQ-416-1
+
+Then(
+	'it has an {string} choice with {string}, {string} and {string}',
+	async ({ page }, group: string, first: string, second: string, third: string) => {
+		const names = [first, second, third];
+		const radios = page.getByRole('radiogroup', { name: group }).getByRole('radio');
+		await expect(radios).toHaveCount(names.length);
+		for (const [index, name] of names.entries()) {
+			await expect(radios.nth(index)).toHaveAccessibleName(name);
+		}
+	},
+);
+
+Then('{string} is chosen', async ({ page }, name: string) => {
+	await expect(page.getByRole('radio', { name, exact: true })).toHaveAttribute(
+		'aria-checked',
+		'true',
+	);
+});
+
+Then(
+	'{string} says it makes two images per panel, so it takes twice as long and costs twice as much',
+	async ({ page }, name: string) => {
+		await expect(page.getByRole('radio', { name, exact: true })).toHaveAccessibleDescription(
+			m.imageFormatBothHint(),
+		);
+	},
+);
+
+// REQ-372-1, REQ-372-2
+
+Then(
+	'it has an optional {string} field, described by {string}',
+	async ({ page, ctx }, label: string, hint: string) => {
+		const field = composerOf(page, ctx).instructions;
+		await expect(field).toHaveAccessibleName(label);
+		await expect(field).not.toHaveAttribute('aria-required', 'true');
+		await expect(field).toHaveAccessibleDescription(new RegExp(hint.replace(/[.']/g, '.')));
+	},
+);
+
+Then('it shows {string}, which follows what I type', async ({ page, ctx }, count: string) => {
+	const composer = composerOf(page, ctx);
+	await expect(composer.instructions).toHaveAccessibleDescription(new RegExp(count));
+	await composer.enter(composer.instructions, 'Make it funny');
+	await expect(composer.instructions).toHaveAccessibleDescription(/13 of 500/);
+});
+
+When(
+	'I try to make a comic with {int} characters of instructions',
+	async ({ page, ctx }, length: number) => {
+		await setUpAi(page);
+		ctx.sent = [];
+		page.on('request', (request) => {
+			if (new URL(request.url()).pathname.startsWith('/api/comics')) {
+				ctx.sent?.push(request.url());
+			}
+		});
+		await submitComic(page, { source: ARTICLE, instructions: 'x'.repeat(length) });
+	},
+);
+
+Then('the field says {string} and nothing is sent', async ({ page, ctx }, message: string) => {
+	const field = composerOf(page, ctx).instructions;
+	await expect(field).toHaveAccessibleDescription(new RegExp(message.replace('.', '\\.')));
+	await expect(page).toHaveURL(/\/new$/);
+	expect(ctx.sent).toEqual([]);
+});
+
+When('I make a comic with instructions of only spaces', async ({ page, ctx }) => {
+	const composer = composerOf(page, ctx);
+	await composer.enter(composer.instructions, '   ');
+	await composer.create();
+	await expect(page).toHaveURL(/\/comic\//);
+});
+
+Then('the comic has no instructions', async ({ page }) => {
+	const [comic] = await storedComics(page);
+	expect(comic).toBeDefined();
+	expect(comic?.instructions).toBeUndefined();
+});
+
+// REQ-470-1
+
+When(
+	'I open the "Create New Comic" page in English, then in Swedish, on a {int} px wide screen',
+	async ({ page, ctx }, width: number) => {
+		await page.setViewportSize({ width, height: 900 });
+		ctx.examples = [];
+		for (const locale of ['en', 'sv-se'] as const) {
+			if (locale === 'sv-se') {
+				const settings = new SettingsPage(page);
+				await settings.goto();
+				await settings.choose('Language', 'Svenska');
+			}
+			const composer = new ComposerPage(page, locale);
+			await composer.goto();
+			ctx.examples.push(
+				await composer.source.evaluate((el) => ({
+					placeholder: el.getAttribute('placeholder') ?? '',
+					fits: el.scrollWidth <= el.clientWidth,
+				})),
+			);
+		}
+	},
+);
+
+Then(
+	'the "Source" field\'s example has the link {string}, then {string}',
+	async ({ ctx }, english: string, swedish: string) => {
+		expect(ctx.examples?.[0]?.placeholder).toContain(english);
+		expect(ctx.examples?.[1]?.placeholder).toContain(swedish);
+	},
+);
+
+Then('each example fits the field', async ({ ctx }) => {
+	expect(ctx.examples?.map(({ fits }) => fits)).toEqual([true, true]);
+});

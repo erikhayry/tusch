@@ -1,0 +1,74 @@
+import { assert, describe, it } from '@effect/vitest';
+import {
+	NO_ERRORS,
+	splitSource,
+	storyCountShown,
+	toRequest,
+	type ComposerFields,
+} from './composer-input';
+
+const STORY = 'A small fox finds a lantern in the woods and lights the way home.';
+const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
+	source: STORY,
+	style: 'anime',
+	panelCount: null,
+	imageFormat: 'portrait',
+	instructions: '',
+	...changes,
+});
+
+describe('splitSource', () => {
+	it('reads a link, a story, or both from one field', () => {
+		assert.deepStrictEqual(splitSource('https://example.com/article'), {
+			url: 'https://example.com/article',
+		});
+		assert.deepStrictEqual(splitSource(`  ${STORY}  `), { story: STORY });
+		assert.deepStrictEqual(splitSource(`https://example.com/a\n\n${STORY}`), {
+			url: 'https://example.com/a',
+			story: STORY,
+		});
+		assert.deepStrictEqual(splitSource('   '), {});
+	});
+
+	it('takes text that only looks like a link as the story', () => {
+		assert.deepStrictEqual(splitSource('INVALID_URL'), { story: 'INVALID_URL' });
+	});
+});
+
+describe('toRequest (REQ-007, REQ-201-1)', () => {
+	it('makes a request with only what the user set', () => {
+		const request = toRequest(fields({ source: 'https://example.com/article' }));
+		assert.deepStrictEqual(request, {
+			_tag: 'Valid',
+			input: { url: 'https://example.com/article', style: 'anime', imageFormat: 'portrait' },
+		});
+	});
+
+	it.each<[string, Partial<ComposerFields>, Partial<typeof NO_ERRORS>]>([
+		['no source', { source: '' }, { source: 'missing' }],
+		['a short story', { source: 'Too short' }, { source: 'tooShort' }],
+		['a long story', { source: 'x'.repeat(10_001) }, { source: 'tooLong' }],
+		['0 panels', { panelCount: 0 }, { panelCount: true }],
+		['101 panels', { panelCount: 101 }, { panelCount: true }],
+		['2.5 panels', { panelCount: 2.5 }, { panelCount: true }],
+		['501 characters of instructions', { instructions: 'x'.repeat(501) }, { instructions: true }],
+	])('marks the field for %s', (_, changes, errors) => {
+		assert.deepStrictEqual(toRequest(fields(changes)), {
+			_tag: 'Invalid',
+			errors: { ...NO_ERRORS, ...errors },
+		});
+	});
+
+	it('sends no instructions that are only spaces (REQ-372-2)', () => {
+		const request = toRequest(fields({ instructions: '   ' }));
+		assert.strictEqual(request._tag, 'Valid');
+		assert.isFalse(request._tag === 'Valid' && 'comicInstructions' in request.input);
+	});
+});
+
+describe('storyCountShown (REQ-307-1)', () => {
+	it('shows the count only near the limit', () => {
+		assert.isFalse(storyCountShown(STORY, 10_000));
+		assert.isTrue(storyCountShown('x'.repeat(9_990), 10_000));
+	});
+});

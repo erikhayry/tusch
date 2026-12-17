@@ -2,7 +2,7 @@
 	.root {
 		display: grid;
 		gap: var(--space-5);
-		max-inline-size: var(--size-prose);
+		max-inline-size: var(--size-form);
 	}
 
 	/* Each group saves on its own (docs/v2/ux-proposal.md, "Settings"). */
