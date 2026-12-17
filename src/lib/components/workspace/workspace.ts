@@ -12,6 +12,7 @@ import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#l
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
+import { castTab } from './cast-tab';
 import { PanelImage } from './panel-image';
 import { PanelText } from './panel-text';
 import {
@@ -449,12 +450,11 @@ export const WorkspaceNoDeps = Html.component({
 				]
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
-		// The Cast tab gets its cards with #646; until then it shows the picked character's look.
-		const castTab = character
-			? h.p
-					.class(character.look === undefined ? styles.hint : styles.look)
-					.children(character.look ?? m.noLookYet())
-			: h.p.class(styles.hint).children(m.pickCharacterHint());
+		const castTabView = castTab(
+			h,
+			comic,
+			selection._tag === 'Character' ? selection.characterId : null,
+		);
 
 		const inspector = InspectorTabs(h, {
 			props: { value: model.tab, tabs: TABS.map(({ value }) => ({ value })) },
@@ -475,7 +475,7 @@ export const WorkspaceNoDeps = Html.component({
 							?.children(panelTab),
 						parts
 							.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })
-							?.children(castTab),
+							?.children(castTabView),
 					),
 		});
 

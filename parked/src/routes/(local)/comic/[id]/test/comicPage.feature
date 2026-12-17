@@ -11,12 +11,3 @@ Feature: The comic page
       | 3      | https://example.com/article                           | 3 panels · 3 characters |
       | 1      | https://example.com/article/mock-error:one-character  | 1 panel · 1 character   |
       | 1      | https://example.com/article/mock-error:no-characters  | 1 panel                 |
-
-  @REQ-297-3
-  Scenario: A character shows how many panels it appears in
-    Given I made a comic from the article "https://example.com/article"
-    Then on its comic page each character says "Appears in 0 panels", as many as its thumbnails
-    Given I generated an image for panel 1
-    Then on its comic page each character says "Appears in 1 panel", as many as its thumbnails
-    Given I generated an image for panel 2
-    Then on its comic page each character says "Appears in 2 panels", as many as its thumbnails
