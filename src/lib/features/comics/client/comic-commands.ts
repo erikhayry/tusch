@@ -10,6 +10,7 @@ import type {
 	Panel,
 	ResponsivePanelImage,
 } from '#lib/types/comic.ts';
+import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
 
 export class ComicNotFoundError extends Schema.TaggedError<ComicNotFoundError>()(
@@ -26,6 +27,12 @@ export class PanelNotFoundError extends Schema.TaggedError<PanelNotFoundError>()
 export class NoPreviousImageError extends Schema.TaggedError<NoPreviousImageError>()(
 	'NoPreviousImageError',
 	{ comicId: Schema.String, panelId: Schema.String },
+) {}
+
+/** The caption or line an edit names isn't there any more. */
+export class PanelTextNotFoundError extends Schema.TaggedError<PanelTextNotFoundError>()(
+	'PanelTextNotFoundError',
+	{ panelId: Schema.String, index: Schema.Number },
 ) {}
 
 type Comics = ReadonlyArray<Comic>;
@@ -307,6 +314,82 @@ export const restorePanelImage = Effect.fn('restorePanelImage')(function* (
 					...character,
 					images: character.images.filter(({ id }) => !dropped.has(id)),
 				})),
+			};
+		}),
+	);
+});
+
+/** `items` with the one at `index` replaced by `next`, removed (`null`), or moved `by`. */
+const changeAt = <A>(
+	items: ReadonlyArray<A>,
+	index: number,
+	next: { readonly to: A | null } | { readonly by: -1 | 1 },
+): ReadonlyArray<A> | null => {
+	const item = items[index];
+	if (item === undefined) {
+		return null;
+	}
+	if ('by' in next) {
+		const target = index + next.by;
+		const other = items[target];
+		if (other === undefined) {
+			return null;
+		}
+		return items.map((each, at) => (at === index ? other : at === target ? item : each));
+	}
+	return next.to === null
+		? items.filter((_, at) => at !== index)
+		: items.map((each, at) => (at === index ? (next.to as A) : each));
+};
+
+/** A panel with one edit to its captions or dialogue made, or `null` if it names none. */
+export const applyPanelTextChange = (panel: Panel, change: PanelTextChange): Panel | null => {
+	if (change._tag === 'AddCaption') {
+		return { ...panel, captions: [...panel.captions, change.text] };
+	}
+	const { kind, index } = change;
+	const text = change._tag === 'Edit' ? change.text : null;
+	if (kind === 'caption') {
+		const captions = changeAt(
+			panel.captions,
+			index,
+			change._tag === 'Move' ? { by: change.by } : { to: text },
+		);
+		return captions && { ...panel, captions };
+	}
+	const line = panel.dialogue[index];
+	const dialogue = changeAt(
+		panel.dialogue,
+		index,
+		change._tag === 'Move'
+			? { by: change.by }
+			: { to: text === null || !line ? null : { ...line, text } },
+	);
+	return dialogue && { ...panel, dialogue };
+};
+
+/** Makes one edit to a panel's captions or dialogue, in one write (REQ-019, REQ-020). */
+export const changePanelText = Effect.fn('changePanelText')(function* (
+	comicId: string,
+	panelId: string,
+	change: PanelTextChange,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const next = applyPanelTextChange(panel, change);
+			if (!next) {
+				return yield* new PanelTextNotFoundError({
+					panelId,
+					index: change._tag === 'AddCaption' ? -1 : change.index,
+				});
+			}
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
 			};
 		}),
 	);

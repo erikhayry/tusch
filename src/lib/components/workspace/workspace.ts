@@ -18,6 +18,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { StoredImage } from '../stored-image/stored-image';
 import { PanelImage } from './panel-image';
+import { PanelText } from './panel-text';
 import {
 	type ComicKind,
 	type InspectorTab,
@@ -432,61 +433,8 @@ export const WorkspaceNoDeps = Html.component({
 				panel ? panelStage(panel) : character ? null : stageImage(h, comic.cover, m.noCoverImage()),
 			);
 
-		const names = new Map(comic.characters.map(({ id, name }) => [id, name]));
-		// Each speaker's head from this panel's current image, beside their lines (REQ-018). An
-		// uploaded image has no crops, so the replaced image's heads don't show (REQ-584-4); a
-		// panel saved before crops were listed matches them by panel.
-		const headOf = (panel: Panel, characterId: string) => {
-			const current = panel.imageCropIds;
-			const crop = comic.characters
-				.find(({ id }) => id === characterId)
-				?.images.find((image) =>
-					current ? current.includes(image.id) : image.panelId === panel.id,
-				);
-			return crop
-				? h.span.class(styles.head).children(
-						StoredImage(h, {
-							key: crop.head.src,
-							// The name follows, so the picture adds nothing to read aloud.
-							props: {
-								src: crop.head.src,
-								alt: '',
-								width: crop.head.width,
-								height: crop.head.height,
-							},
-						}),
-					)
-				: null;
-		};
 		const panelTab = panel
-			? [
-					h.h2.class(styles.heading).children(m.captions()),
-					panel.captions.length === 0
-						? h.p.class(styles.hint).children(m.noCaptions())
-						: h.ul
-								.class(styles.lines)
-								.children(
-									panel.captions.map((caption, index) => h.li.key(String(index)).children(caption)),
-								),
-					h.h2.class(styles.heading).children(m.dialogue()),
-					panel.dialogue.length === 0
-						? h.p.class(styles.hint).children(m.noDialogue())
-						: h.ul.class(styles.lines).children(
-								panel.dialogue.map((line, index) =>
-									h.li
-										.key(String(index))
-										.class(styles.line)
-										.children(
-											headOf(panel, line.characterId),
-											h.span.children(
-												h.span.class(styles.speaker).children(names.get(line.characterId) ?? ''),
-												' ',
-												line.text,
-											),
-										),
-								),
-							),
-				]
+			? PanelText(h, { key: `panel-text-${panel.id}`, props: { comic, panelId: panel.id } })
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
 		// The Cast tab gets its cards with #646; until then it shows the picked character's look.

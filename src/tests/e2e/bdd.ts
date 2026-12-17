@@ -28,6 +28,8 @@ export type Ctx = {
 	comicUrls?: string[];
 	/** Where the header was after scrolling to the bottom, at each width (REQ-539-1). */
 	headers?: { width: number; top: number; scrolled: number }[];
+	/** A panel's captions and line texts before a scenario edited them (REQ-019, REQ-020). */
+	panelText?: { captions: ReadonlyArray<string>; lines: ReadonlyArray<string> };
 	/** The title a comic had before a scenario changed it. */
 	originalTitle?: string;
 	/** The language a scenario chose, when not English. */
