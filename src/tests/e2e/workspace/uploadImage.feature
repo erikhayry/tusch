@@ -12,6 +12,15 @@ Feature: Upload my own image
       | 400   | 300    | landscape |
       | 400   | 400    | landscape |
 
+  @REQ-584-2
+  Scenario: An uploaded image replaces the panel's image and the old one can be restored
+    Given I made a comic from the article "https://example.com/article"
+    And I generated an image for panel 1
+    When I open panel 1 and upload a PNG image
+    Then panel 1 shows my image and offers "Restore previous"
+    When I restore the previous image
+    Then the generated image is back, and the file of my image is deleted
+
   @REQ-584-3
   Scenario: The other shape can be made from an uploaded image
     Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"

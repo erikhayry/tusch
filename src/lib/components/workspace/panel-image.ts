@@ -1,14 +1,15 @@
 import { Layer, Schema, Struct } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { FileDrop, makeTabs, Switch } from 'effect/ui/kit';
+import { FileDrop, makeTabs, Switch, Toaster } from 'effect/ui/kit';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import { PreparePhoto } from '#lib/features/panels/client/prepare-photo.ts';
-import { RemovePanelVariant } from '#lib/features/panels/client/remove-panel-variant.ts';
+import { RemovePanelImage } from '#lib/features/panels/client/remove-panel-image.ts';
+import { RestorePanelImage } from '#lib/features/panels/client/restore-panel-image.ts';
 import {
 	UploadFailureReasonSchema,
 	UploadPanelImage,
@@ -16,6 +17,7 @@ import {
 } from '#lib/features/panels/client/upload-panel-image.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
+	type Comic,
 	ComicSchema,
 	type ImageFormat,
 	type ImageVariant,
@@ -26,6 +28,7 @@ import { ActivityCard } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import { panelPlace } from './selection';
 import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
@@ -53,6 +56,8 @@ const RequestSchema = Schema.Struct({
 	...DraftFields,
 	/** Set when the request makes only the variant the image lacks (REQ-279-1). */
 	variant: Schema.NullOr(ImageVariantSchema),
+	/** Set when it replaces an image, which can then be restored (REQ-048). */
+	replaces: Schema.Boolean,
 	failure: Schema.NullOr(FailureSchema),
 });
 type Request = typeof RequestSchema.Type;
@@ -78,11 +83,15 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	Cancelled: {},
 	TriedAgain: {},
 	ClosedFailure: {},
-	AskedRemoveVariant: {},
+	AskedRemove: { variant: Schema.NullOr(ImageVariantSchema) },
 	CancelledRemove: {},
 	ConfirmedRemove: {},
-	RemovedVariant: {},
+	Removed: {},
 	FailedRemove: {},
+	PressedRestore: { panelId: Schema.String },
+	Restored: {},
+	FailedRestore: {},
+	DismissedOffer: {},
 });
 
 type PanelImageMessage = typeof PanelImageMessage.Type;
@@ -102,7 +111,7 @@ const PanelImageModel = Schema.Struct({
 		}),
 	),
 	/** An upload running on a panel, and the last one that failed and why (REQ-584). */
-	uploading: Schema.NullOr(Schema.String),
+	uploading: Schema.NullOr(Schema.Struct({ panelId: Schema.String, replaces: Schema.Boolean })),
 	uploadError: Schema.NullOr(
 		Schema.Struct({ panelId: Schema.String, reason: UploadFailureReasonSchema }),
 	),
@@ -113,16 +122,25 @@ const PanelImageModel = Schema.Struct({
 	tab: ImageVariantSchema,
 	/** The variant the last request couldn't make, on its panel, until the next one (REQ-103-3). */
 	partial: Schema.NullOr(Schema.Struct({ panelId: Schema.String, variant: ImageVariantSchema })),
-	/** The variant "Remove this version" asks about, then removes. */
+	/** The variant, or with `null` the whole image, a removal asks about, then removes. */
 	removing: Schema.NullOr(
 		Schema.Struct({
 			panelId: Schema.String,
-			variant: ImageVariantSchema,
+			variant: Schema.NullOr(ImageVariantSchema),
 			confirmed: Schema.Boolean,
 		}),
 	),
-	/** The last removal failed; it says so until the next one (REQ-279-2). */
-	removeFailed: Schema.Boolean,
+	/** The panel whose previous image is on its way back. */
+	restoring: Schema.NullOr(Schema.String),
+	/** The panel the toast offers to restore, while it shows. */
+	offered: Schema.NullOr(Schema.String),
+	/** The last removal or restore that failed; it says so until the next one (REQ-279-2). */
+	changeFailed: Schema.NullOr(
+		Schema.Struct({
+			panelId: Schema.String,
+			change: Schema.Literals(['version', 'image', 'restore']),
+		}),
+	),
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
@@ -141,6 +159,25 @@ const UPLOAD_ERRORS: Record<UploadFailureReason, () => string> = {
 	unreadable: m.chooseImageFile,
 	storage: m.uploadNotSaved,
 };
+
+/** What a removal or a restore that failed says. */
+const CHANGE_ERRORS = {
+	version: m.versionNotRemoved,
+	image: m.imageNotRemoved,
+	restore: m.imageNotRestored,
+};
+
+/** The toast that offers to restore goes: the offer was taken, or no longer holds. */
+const withdrawOffer = OfferRestore.make({ title: null }).pipe(Command.asNoop);
+
+/** Offers to restore the image a new one has just replaced, on this panel. */
+const offerRestore = (comic: Comic, panelId: string) =>
+	OfferRestore.make({
+		title: m.imageReplaced({ number: panelPlace(comic, panelId)?.number ?? '' }),
+	}).pipe(Command.asNoop);
+
+const hasImage = (comic: Comic, panelId: string) =>
+	panelPlace(comic, panelId)?.panel.image !== undefined;
 
 const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null };
 
@@ -215,6 +252,259 @@ const requestImage = (comicId: string, request: Request) =>
 		Command.afterRefetch('10 seconds'),
 	);
 
+/** The panel's image with its actions and drawer, or the activity card while one is made. */
+const stage = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+) => {
+	const place = panelId === null ? null : panelPlace(comic, panelId);
+	if (place === null) {
+		return h.div.attr('hidden', '');
+	}
+	const { panel, number } = place;
+	const format = comic.imageFormat ?? 'both';
+	const request = model.request?.panelId === panel.id ? model.request : null;
+
+	if (request) {
+		const failure = request.failure;
+		const words = failure && failureText(failure.reason);
+		return ActivityCard(h, {
+			key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
+			props: {
+				activity:
+					failure === null || words === null
+						? {
+								_tag: 'Running',
+								description: m.drawingPanelImage({
+									number,
+									title: panel.editorialTitle,
+									variants: VARIANTS[request.variant ?? format](),
+								}),
+								announcement: m.generatingImageAnnouncement(),
+								note: m.stayInComic(),
+								notify: true,
+							}
+						: {
+								_tag: 'Failed',
+								title: m.generationFailedImageTitle(),
+								message: words.message(),
+								nextStep: words.next(),
+								details: failure.details,
+							},
+			},
+			onEmit: {
+				Cancelled: () => PanelImageMessage.Cancelled(),
+				TriedAgain: () => PanelImageMessage.TriedAgain(),
+				Closed: () => PanelImageMessage.ClosedFailure(),
+			},
+		});
+	}
+
+	const drawer = model.drawer?.panelId === panel.id ? model.drawer : null;
+	const busy = running(model.request);
+	const image = panel.image;
+	const both = image?.portrait !== undefined && image.landscape !== undefined;
+	const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
+	const generate = h.button
+		.class(styles.action)
+		.ref(GenerateButton)
+		.attrs({
+			type: 'button',
+			'aria-expanded': drawer ? 'true' : 'false',
+			'aria-controls': 'panel-image-drawer',
+			...busyNote,
+		})
+		.disabled(busy)
+		.on('click', PanelImageMessage.ToggledDrawer())
+		.children(image ? m.generateNewImage() : m.addImage());
+
+	const uploading = model.uploading !== null;
+	const uploadError = model.uploadError?.panelId === panel.id ? model.uploadError.reason : null;
+
+	// The user's own picture, by the button or a drop on the stage (REQ-584).
+	return FileDrop(h, {
+		props: { accept: IMAGE_TYPES, disabled: busy || uploading },
+		onEmit: {
+			Picked: ({ files: [file] }) =>
+				file === undefined ? undefined : PanelImageMessage.PickedUpload({ file }),
+			Rejected: () => PanelImageMessage.RejectedUpload(),
+		},
+		view: (drop) => {
+			const upload = drop
+				.trigger(h.button.class(styles.action))
+				.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
+				.children(m.uploadImage());
+			// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
+			const variantBody = (variant: ImageVariant, tabbed: boolean) => {
+				if (image && !image[variant]) {
+					return [
+						stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
+						h.div.class(styles.imageActions).children(
+							h.button
+								.class(styles.action)
+								.attrs({ type: 'button', ...busyNote })
+								.disabled(busy)
+								.on('click', PanelImageMessage.CreatedVariant({ variant }))
+								.children(VARIANT_WORDS[variant].create()),
+						),
+					];
+				}
+				return [
+					stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
+					h.div.class(styles.imageActions).children(
+						generate,
+						upload,
+						panel.previousImage
+							? h.button
+									.class(styles.action)
+									.attrs({ type: 'button', ...busyNote })
+									.disabled(busy)
+									.on('click', PanelImageMessage.PressedRestore({ panelId: panel.id }))
+									.children(m.restorePrevious())
+							: null,
+						image
+							? h.button
+									.class(styles.action)
+									.ref(RemoveButton)
+									.attrs({ type: 'button', ...busyNote })
+									.disabled(busy)
+									.on(
+										'click',
+										PanelImageMessage.AskedRemove({ variant: tabbed && both ? variant : null }),
+									)
+									.children(tabbed && both ? m.removeThisVersion() : m.removeImage())
+							: null,
+					),
+				];
+			};
+
+			// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
+			const body =
+				format === 'both' && image
+					? VariantTabs(h, {
+							props: { value: model.tab, tabs: VARIANT_ORDER.map((value) => ({ value })) },
+							onEmit: {
+								Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
+							},
+							view: (parts) =>
+								parts.root(h.div.class(styles.variants)).children(
+									parts
+										.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
+										.children(
+											VARIANT_ORDER.map((value) =>
+												parts
+													.tab({ element: h.button.class(styles.tab), value })
+													.children(VARIANT_WORDS[value].tab()),
+											),
+										),
+									VARIANT_ORDER.map((value) =>
+										parts
+											.panel({ element: h.div.class(styles.tabPanel), value })
+											?.children(variantBody(value, true)),
+									),
+								),
+						})
+					: variantBody(singleVariant(format, panel), false);
+
+			const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
+			const removing = model.removing?.panelId === panel.id ? model.removing : null;
+
+			return drop.root(h.div.class(styles.stageBody)).children(
+				partial
+					? ActivityCard(h, {
+							key: `panel-image-${model.runs}-partial`,
+							props: {
+								activity: {
+									_tag: 'Partial',
+									note: VARIANT_WORDS[partial].failed(),
+									retryLabel: VARIANT_WORDS[partial].create(),
+								},
+							},
+							onEmit: {
+								Cancelled: () => undefined,
+								// Try again makes the variant that didn't come (REQ-103-3).
+								TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
+								Closed: () => undefined,
+							},
+						})
+					: null,
+				body,
+				busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
+				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
+				uploadError
+					? h.p
+							.class(styles.error)
+							.attrs({ id: 'panel-image-upload-error', role: 'alert' })
+							.children(UPLOAD_ERRORS[uploadError]())
+					: null,
+				model.changeFailed?.panelId === panel.id
+					? h.p
+							.class(styles.error)
+							.attr('role', 'alert')
+							.children(CHANGE_ERRORS[model.changeFailed.change]())
+					: null,
+				confirmDialog(h, {
+					open: removing !== null && !removing.confirmed,
+					title: removing?.variant
+						? VARIANT_WORDS[removing.variant].removeTitle()
+						: m.removeImageTitle(),
+					description: removing?.variant
+						? m.removeVersionDescription()
+						: m.removeImageDescription(),
+					confirm: removing?.variant ? m.removeThisVersion() : m.removeImage(),
+					onCancel: () => PanelImageMessage.CancelledRemove(),
+					onConfirm: PanelImageMessage.ConfirmedRemove(),
+				}),
+				drawer
+					? h.form
+							.class(styles.drawer)
+							.attrs({ id: 'panel-image-drawer', novalidate: '' })
+							.on('submit', PanelImageMessage.Submitted())
+							.children(
+								h.label
+									.class(styles.label)
+									.attr('for', 'panel-image-instructions')
+									.children(m.imageInstructions()),
+								h.textarea
+									.class(styles.textarea)
+									.attrs({
+										id: 'panel-image-instructions',
+										rows: '3',
+										'aria-describedby': 'panel-image-look-note',
+									})
+									.value(drawer.instructions)
+									.on('input', ({ value }) =>
+										PanelImageMessage.ChangedInstructions({ text: value }),
+									),
+								h.p
+									.class(styles.hint)
+									.attr('id', 'panel-image-look-note')
+									.children(comic.written ? m.writtenLookNote() : m.lookNote()),
+								image
+									? Switch(h, {
+											props: { checked: drawer.useCurrentImage },
+											onToggle: () => PanelImageMessage.ToggledCurrentImage(),
+											view: (parts) =>
+												h.label
+													.class(cardStyles.notify)
+													.children(
+														parts
+															.root(h.button.class(cardStyles.switch))
+															.children(parts.thumb(h.span.class(cardStyles.thumb))),
+														m.useCurrentImage(),
+													),
+										})
+									: null,
+								photoField(h, drawer),
+								h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+							)
+					: null,
+			);
+		},
+	});
+};
+
 /**
  * A panel's image on the stage, with Generate and its drawer (docs/v2/ux-proposal.md, "Panel
  * stage" and "Generate drawer"). The request belongs to the comic: the workspace keeps this
@@ -288,7 +578,9 @@ export const PanelImageNoDeps = Html.component({
 		tab: 'portrait' as const,
 		partial: null,
 		removing: null,
-		removeFailed: false,
+		restoring: null,
+		offered: null,
+		changeFailed: null,
 		uploading: null,
 		uploadError: null,
 	}),
@@ -319,7 +611,12 @@ export const PanelImageNoDeps = Html.component({
 			if (drawer.photoState === 'preparing') {
 				return $.model;
 			}
-			const request = { ...Struct.omit(drawer, ['photoState']), variant: null, failure: null };
+			const request = {
+				...Struct.omit(drawer, ['photoState']),
+				variant: null,
+				replaces: hasImage($.props.comic, drawer.panelId),
+				failure: null,
+			};
 			return $.evolve({
 				request: () => request,
 				drawer: () => null,
@@ -336,7 +633,7 @@ export const PanelImageNoDeps = Html.component({
 			if (panelId === null || running($.model.request)) {
 				return $.model;
 			}
-			const request = { panelId, ...EMPTY_DRAFT, variant, failure: null };
+			const request = { panelId, ...EMPTY_DRAFT, variant, replaces: false, failure: null };
 			return $.evolve({
 				request: () => request,
 				drawer: () => null,
@@ -352,8 +649,10 @@ export const PanelImageNoDeps = Html.component({
 			const request = $.model.request;
 			const drawn = request?.panelId === $.props.panelId;
 			const made = failedVariant === 'portrait' ? 'landscape' : 'portrait';
+			const replaced = request?.replaces ? request.panelId : null;
 			const done = $.evolve({
 				request: () => null,
+				...(replaced === null ? {} : { offered: () => replaced }),
 				// The tab shows what came; a variant that didn't come is offered again (REQ-103-3).
 				...(failedVariant && request
 					? {
@@ -361,7 +660,9 @@ export const PanelImageNoDeps = Html.component({
 							tab: () => made,
 						}
 					: {}),
-			}).emit(PanelImageEvents.Drawing({ panelId: null }));
+			})
+				.run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]))
+				.emit(PanelImageEvents.Drawing({ panelId: null }));
 			return drawn ? done.run(focusImage) : done;
 		},
 		Failed: ($, { reason, details }) =>
@@ -387,7 +688,7 @@ export const PanelImageNoDeps = Html.component({
 			if (request === null || request.variant !== null) {
 				return $.evolve({ request: () => null }).run(focusGenerate);
 			}
-			const draft = Struct.omit(request, ['variant', 'failure']);
+			const draft = Struct.omit(request, ['variant', 'replaces', 'failure']);
 			return $.evolve({
 				request: () => null,
 				drawer: () => ({ ...draft, photoState: 'none' as const }),
@@ -428,7 +729,10 @@ export const PanelImageNoDeps = Html.component({
 			if (panelId === null || $.model.uploading !== null || $.model.request?.panelId === panelId) {
 				return $.model;
 			}
-			return $.evolve({ uploading: () => panelId, uploadError: () => null }).run(
+			return $.evolve({
+				uploading: () => ({ panelId, replaces: hasImage($.props.comic, panelId) }),
+				uploadError: () => null,
+			}).run(
 				UploadPanelImage.make({ comicId: $.props.comic.id, panelId, file }).pipe(
 					Command.match({
 						onSuccess: (variant) => PanelImageMessage.Uploaded({ variant }),
@@ -445,23 +749,33 @@ export const PanelImageNoDeps = Html.component({
 				? $.model
 				: $.evolve({ uploadError: () => ({ panelId, reason: 'unreadable' as const }) });
 		},
-		Uploaded: ($, { variant }) =>
-			$.evolve({ uploading: () => null, tab: variant, partial: () => null }).run(focusImage),
+		// Focus goes to the new image only where it shows: the user may be on another panel.
+		Uploaded: ($, { variant }) => {
+			const upload = $.model.uploading;
+			const replaced = upload?.replaces ? upload.panelId : null;
+			const done = $.evolve({
+				uploading: () => null,
+				tab: variant,
+				partial: () => null,
+				...(replaced === null ? {} : { offered: () => replaced }),
+			}).run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]));
+			return upload?.panelId === $.props.panelId ? done.run(focusImage) : done;
+		},
 		FailedUpload: ($, { reason }) => {
-			const panelId = $.model.uploading;
+			const panelId = $.model.uploading?.panelId ?? null;
 			return $.evolve({
 				uploading: () => null,
 				uploadError: () => (panelId === null ? null : { panelId, reason }),
 			});
 		},
-		AskedRemoveVariant: ($) => {
+		AskedRemove: ($, { variant }) => {
 			const panelId = $.props.panelId;
 			if (panelId === null || running($.model.request)) {
 				return $.model;
 			}
 			return $.evolve({
-				removing: () => ({ panelId, variant: $.model.tab, confirmed: false }),
-				removeFailed: false,
+				removing: () => ({ panelId, variant, confirmed: false }),
+				changeFailed: () => null,
 			});
 		},
 		CancelledRemove: ($) => $.evolve({ removing: () => null }).run(focusRemove),
@@ -472,267 +786,99 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			return $.evolve({ removing: () => ({ ...removing, confirmed: true }) }).run(
-				RemovePanelVariant.make({
+				RemovePanelImage.make({
 					comicId: $.props.comic.id,
 					panelId: removing.panelId,
 					variant: removing.variant,
 				}).pipe(
 					Command.match({
-						onSuccess: () => PanelImageMessage.RemovedVariant(),
+						onSuccess: () => PanelImageMessage.Removed(),
 						onFailure: () => PanelImageMessage.FailedRemove(),
 					}),
-					// The variant is gone from the comic before the dialog's answer shows.
+					// The image is gone from the comic before the dialog's answer shows.
 					Command.afterRefetch('10 seconds'),
 				),
 			);
 		},
-		// The tab moves to the variant left, and focus to its image (docs/rules/forms.md).
-		RemovedVariant: ($) => {
-			const removed = $.model.removing?.variant;
+		// One variant gone: the tab moves to the one left, and focus to its image. The whole image
+		// gone: focus goes to "Add Image", and there is nothing left to restore (REQ-176-2).
+		Removed: ($) => {
+			const removing = $.model.removing;
+			const variant = removing?.variant ?? null;
+			if (variant !== null) {
+				return $.evolve({ removing: () => null, tab: other(variant) }).run(focusImage);
+			}
+			const withdrawn = $.model.offered !== null && $.model.offered === removing?.panelId;
 			return $.evolve({
 				removing: () => null,
-				tab: (tab) => (removed === undefined ? tab : other(removed)),
-			}).run(focusImage);
+				partial: () => null,
+				...(withdrawn ? { offered: () => null } : {}),
+			}).run(...(withdrawn ? [withdrawOffer] : []), focusGenerate);
 		},
-		FailedRemove: ($) => $.evolve({ removing: () => null, removeFailed: true }).run(focusRemove),
-	},
-	view: (h, model) => {
-		const { comic, panelId } = h.props;
-		const place = panelId === null ? null : panelPlace(comic, panelId);
-		if (place === null) {
-			return h.div.attr('hidden', '');
-		}
-		const { panel, number } = place;
-		const format = comic.imageFormat ?? 'both';
-		const request = model.request?.panelId === panel.id ? model.request : null;
-
-		if (request) {
-			const failure = request.failure;
-			const words = failure && failureText(failure.reason);
-			return ActivityCard(h, {
-				key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
-				props: {
-					activity:
-						failure === null || words === null
-							? {
-									_tag: 'Running',
-									description: m.drawingPanelImage({
-										number,
-										title: panel.editorialTitle,
-										variants: VARIANTS[request.variant ?? format](),
-									}),
-									announcement: m.generatingImageAnnouncement(),
-									note: m.stayInComic(),
-									notify: true,
-								}
-							: {
-									_tag: 'Failed',
-									title: m.generationFailedImageTitle(),
-									message: words.message(),
-									nextStep: words.next(),
-									details: failure.details,
-								},
-				},
-				onEmit: {
-					Cancelled: () => PanelImageMessage.Cancelled(),
-					TriedAgain: () => PanelImageMessage.TriedAgain(),
-					Closed: () => PanelImageMessage.ClosedFailure(),
-				},
-			});
-		}
-
-		const drawer = model.drawer?.panelId === panel.id ? model.drawer : null;
-		const busy = running(model.request);
-		const image = panel.image;
-		const both = image?.portrait !== undefined && image.landscape !== undefined;
-		const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
-		const generate = h.button
-			.class(styles.action)
-			.ref(GenerateButton)
-			.attrs({
-				type: 'button',
-				'aria-expanded': drawer ? 'true' : 'false',
-				'aria-controls': 'panel-image-drawer',
-				...busyNote,
-			})
-			.disabled(busy)
-			.on('click', PanelImageMessage.ToggledDrawer())
-			.children(image ? m.generateNewImage() : m.addImage());
-
-		const uploading = model.uploading !== null;
-		const uploadError = model.uploadError?.panelId === panel.id ? model.uploadError.reason : null;
-
-		// The user's own picture, by the button or a drop on the stage (REQ-584).
-		return FileDrop(h, {
-			props: { accept: IMAGE_TYPES, disabled: busy || uploading },
-			onEmit: {
-				Picked: ({ files: [file] }) =>
-					file === undefined ? undefined : PanelImageMessage.PickedUpload({ file }),
-				Rejected: () => PanelImageMessage.RejectedUpload(),
-			},
-			view: (drop) => {
-				const upload = drop
-					.trigger(h.button.class(styles.action))
-					.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
-					.children(m.uploadImage());
-				// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
-				const variantBody = (variant: ImageVariant, tabbed: boolean) => {
-					if (image && !image[variant]) {
-						return [
-							stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
-							h.div.class(styles.imageActions).children(
-								h.button
-									.class(styles.action)
-									.attrs({ type: 'button', ...busyNote })
-									.disabled(busy)
-									.on('click', PanelImageMessage.CreatedVariant({ variant }))
-									.children(VARIANT_WORDS[variant].create()),
-							),
-						];
-					}
-					return [
-						stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
-						h.div.class(styles.imageActions).children(
-							generate,
-							upload,
-							tabbed && both
-								? h.button
-										.class(styles.action)
-										.ref(RemoveButton)
-										.attrs({ type: 'button', ...busyNote })
-										.disabled(busy)
-										.on('click', PanelImageMessage.AskedRemoveVariant())
-										.children(m.removeThisVersion())
-								: null,
-						),
-					];
-				};
-
-				// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
-				const body =
-					format === 'both' && image
-						? VariantTabs(h, {
-								props: { value: model.tab, tabs: VARIANT_ORDER.map((value) => ({ value })) },
-								onEmit: {
-									Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
-								},
-								view: (parts) =>
-									parts.root(h.div.class(styles.variants)).children(
-										parts
-											.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
-											.children(
-												VARIANT_ORDER.map((value) =>
-													parts
-														.tab({ element: h.button.class(styles.tab), value })
-														.children(VARIANT_WORDS[value].tab()),
-												),
-											),
-										VARIANT_ORDER.map((value) =>
-											parts
-												.panel({ element: h.div.class(styles.tabPanel), value })
-												?.children(variantBody(value, true)),
-										),
-									),
-							})
-						: variantBody(singleVariant(format, panel), false);
-
-				const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
-				const removing = model.removing?.panelId === panel.id ? model.removing : null;
-
-				return drop.root(h.div.class(styles.stageBody)).children(
-					partial
-						? ActivityCard(h, {
-								key: `panel-image-${model.runs}-partial`,
-								props: {
-									activity: {
-										_tag: 'Partial',
-										note: VARIANT_WORDS[partial].failed(),
-										retryLabel: VARIANT_WORDS[partial].create(),
-									},
-								},
-								onEmit: {
-									Cancelled: () => undefined,
-									// Try again makes the variant that didn't come (REQ-103-3).
-									TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
-									Closed: () => undefined,
-								},
-							})
-						: null,
-					body,
-					busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
-					uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
-					uploadError
-						? h.p
-								.class(styles.error)
-								.attrs({ id: 'panel-image-upload-error', role: 'alert' })
-								.children(UPLOAD_ERRORS[uploadError]())
-						: null,
-					model.removeFailed
-						? h.p.class(styles.error).attr('role', 'alert').children(m.versionNotRemoved())
-						: null,
-					confirmDialog(h, {
-						open: removing !== null && !removing.confirmed,
-						title: removing ? VARIANT_WORDS[removing.variant].removeTitle() : '',
-						description: m.removeVersionDescription(),
-						confirm: m.removeThisVersion(),
-						onCancel: () => PanelImageMessage.CancelledRemove(),
-						onConfirm: PanelImageMessage.ConfirmedRemove(),
+		FailedRemove: ($) => {
+			const removing = $.model.removing;
+			return $.evolve({
+				removing: () => null,
+				changeFailed: () =>
+					removing && {
+						panelId: removing.panelId,
+						change: removing.variant === null ? ('image' as const) : ('version' as const),
+					},
+			}).run(focusRemove);
+		},
+		// From the stage or the toast, on whichever panel that one offers. A repeat does nothing.
+		PressedRestore: ($, { panelId }) => {
+			if ($.model.restoring !== null) {
+				return $.model;
+			}
+			const withdrawn = $.model.offered === panelId;
+			return $.evolve({
+				restoring: () => panelId,
+				changeFailed: () => null,
+				partial: () => null,
+				...(withdrawn ? { offered: () => null } : {}),
+			}).run(
+				...(withdrawn ? [withdrawOffer] : []),
+				RestorePanelImage.make({ comicId: $.props.comic.id, panelId }).pipe(
+					Command.match({
+						onSuccess: () => PanelImageMessage.Restored(),
+						onFailure: () => PanelImageMessage.FailedRestore(),
 					}),
-					drawer
-						? h.form
-								.class(styles.drawer)
-								.attrs({ id: 'panel-image-drawer', novalidate: '' })
-								.on('submit', PanelImageMessage.Submitted())
-								.children(
-									h.label
-										.class(styles.label)
-										.attr('for', 'panel-image-instructions')
-										.children(m.imageInstructions()),
-									h.textarea
-										.class(styles.textarea)
-										.attrs({
-											id: 'panel-image-instructions',
-											rows: '3',
-											'aria-describedby': 'panel-image-look-note',
-										})
-										.value(drawer.instructions)
-										.on('input', ({ value }) =>
-											PanelImageMessage.ChangedInstructions({ text: value }),
-										),
-									h.p
-										.class(styles.hint)
-										.attr('id', 'panel-image-look-note')
-										.children(comic.written ? m.writtenLookNote() : m.lookNote()),
-									image
-										? Switch(h, {
-												props: { checked: drawer.useCurrentImage },
-												onToggle: () => PanelImageMessage.ToggledCurrentImage(),
-												view: (parts) =>
-													h.label
-														.class(cardStyles.notify)
-														.children(
-															parts
-																.root(h.button.class(cardStyles.switch))
-																.children(parts.thumb(h.span.class(cardStyles.thumb))),
-															m.useCurrentImage(),
-														),
-											})
-										: null,
-									photoField(h, drawer),
-									h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
-								)
-						: null,
-				);
-			},
-		});
+					// The image is back before focus moves.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		// "Restore previous" is gone with its step, so focus goes to Generate (REQ-176-1).
+		Restored: ($) => {
+			const shown = $.model.restoring === $.props.panelId;
+			const done = $.evolve({ restoring: () => null });
+			return shown ? done.run(focusGenerate) : done;
+		},
+		FailedRestore: ($) => {
+			const panelId = $.model.restoring;
+			return $.evolve({
+				restoring: () => null,
+				changeFailed: () => (panelId === null ? null : { panelId, change: 'restore' as const }),
+			});
+		},
+		DismissedOffer: ($) => $.evolve({ offered: () => null }),
 	},
+	view: (h, model) =>
+		withRestoreToast(h, {
+			body: stage(h, model, h.props),
+			onRestore: PanelImageMessage.PressedRestore({ panelId: model.offered ?? '' }),
+			onDismissed: () => PanelImageMessage.DismissedOffer(),
+		}),
 });
 
 export const PanelImage = PanelImageNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			CreatePanelImage.layer,
-			RemovePanelVariant.layer,
+			RemovePanelImage.layer,
+			RestorePanelImage.layer,
+			OfferRestore.layer.pipe(Layer.provideMerge(Toaster.layer)),
 			UploadPanelImage.layer,
 			PreparePhoto.layer,
 		),

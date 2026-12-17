@@ -6,7 +6,14 @@ import type { Comic, ImageVariant } from '#lib/types/comic.ts';
 import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
-import { makeImage, openPanel, startImage, stored, VARIANT_TABS } from '../../panelImages';
+import {
+	expectHeads,
+	makeImage,
+	openPanel,
+	startImage,
+	stored,
+	VARIANT_TABS,
+} from '../../panelImages';
 import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
@@ -31,19 +38,6 @@ async function remember(page: Page, ctx: Ctx) {
 	ctx.before = await stored(page, ctx);
 	ctx.panelBefore = (ctx.before as Comic).panels[0];
 	ctx.filesBefore = await storedFiles(page);
-}
-
-/** Every line of panel 1's dialogue shows its speaker's head, and it has loaded. */
-async function expectHeads(page: Page) {
-	const workspace = new WorkspacePage(page);
-	const lines = workspace.inspector.getByRole('list').last().getByRole('listitem');
-	await expect(lines.first()).toBeVisible();
-	for (const line of await lines.all()) {
-		// Its alt text is empty, since the name follows: it is no `img` role to look for.
-		const head = line.locator('img');
-		await expect(head).toBeVisible();
-		expect(await head.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
-	}
 }
 
 Given("I created the first panel's image", async ({ page, ctx }) => {
