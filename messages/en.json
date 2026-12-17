@@ -48,7 +48,6 @@
 	"modelsDialogText": "Pick the models that write and draw your comics. You can change them in Settings.",
 	"later": "Later",
 	"checkingKeyProgress": "Checking API key",
-	"cancel": "Cancel",
 	"errorRateLimited": "AI provider rate limit reached, try again shortly",
 	"errorPermission": "OpenAI didn't allow this key to do that. Check its permissions and try again.",
 	"errorProvider": "OpenAI couldn't answer just now. Try again in a moment.",
@@ -73,5 +72,13 @@
 	"languageSwedish": "Svenska",
 	"languageGroup": "Language",
 	"appearance": "Appearance",
-	"instructionsUnsaved": "The instructions couldn't be saved in this browser. Check that it allows storage, then try again."
+	"instructionsUnsaved": "The instructions couldn't be saved in this browser. Check that it allows storage, then try again.",
+	"cancelGeneration": "Cancel generation",
+	"tryAgain": "Try again",
+	"close": "Close",
+	"showDetails": "Show details",
+	"elapsedSoFar": "{time} so far",
+	"stayInComic": "Stay in this comic. Leaving cancels it.",
+	"stayOnPage": "Stay on this page. Leaving cancels it.",
+	"inputsKept": "Everything you entered is kept."
 }

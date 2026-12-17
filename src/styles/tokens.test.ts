@@ -113,3 +113,26 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 		assert.closeTo(contrast(black, white), 21, 0.01);
 	});
 });
+
+describe('tokens.css motion (REQ-301-6)', () => {
+	it('stills every duration token, the AI activity card pulse included, under reduced motion', () => {
+		const css = readFileSync(path.join(import.meta.dirname, 'tokens.css'), 'utf8');
+		const durations = new Set<string>();
+		const stilled = new Map<string, string>();
+		postcss.parse(css).walkDecls(/^--duration-/, (decl) => {
+			const media = decl.parent?.parent;
+			const reduced =
+				media?.type === 'atrule' &&
+				(media as postcss.AtRule).params.includes('prefers-reduced-motion: reduce');
+			if (reduced) {
+				stilled.set(decl.prop, decl.value);
+			} else {
+				durations.add(decl.prop);
+			}
+		});
+		assert.include([...durations], '--duration-pulse');
+		for (const name of durations) {
+			assert.strictEqual(stilled.get(name), '0ms', `${name} under reduced motion`);
+		}
+	});
+});

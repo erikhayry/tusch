@@ -58,9 +58,12 @@ Both sides import the contract, and the contract imports neither side.
 
 - Loading and global errors each have one owner component; other components only
   send Messages.
-- Long AI work shows the AI activity card in place of the thing being made (from
-  #634): what is being made, the elapsed time, "Cancel generation" and the note
-  about staying. A failure keeps every input and offers "Try again" and "Close".
+- Long AI work shows the AI activity card (`src/lib/components/activity-card/`) in
+  place of the thing being made: what is being made, the elapsed time, "Cancel
+  generation" and the note about staying. A failure keeps every input and offers
+  "Try again" and "Close"; a partial result offers to try the missing part again.
+  The owner words each state, keys the card per request so its clock starts at
+  0:00, and maps its events (Cancelled, TriedAgain, Closed) to its own Messages.
   `docs/v2/ux-proposal.md`, "AI operations, undo and errors", has its states.
 - Errors persist as an Alert until the next submission, never as a toast. Toasts
   are only for non-errors, such as the "Restore previous" offer.

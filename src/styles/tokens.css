@@ -84,6 +84,8 @@
 		--duration-fast: 120ms;
 		--duration-base: 200ms;
 		--duration-slow: 400ms;
+		/* The AI activity card's pulse: slow, so it reads as "still working", not as progress. */
+		--duration-pulse: 1600ms;
 		--ease-standard: cubic-bezier(0.2, 0, 0, 1);
 		--ease-out: cubic-bezier(0, 0, 0, 1);
 
@@ -128,6 +130,7 @@
 			--duration-fast: 0ms;
 			--duration-base: 0ms;
 			--duration-slow: 0ms;
+			--duration-pulse: 0ms;
 		}
 	}
 }
