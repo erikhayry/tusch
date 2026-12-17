@@ -21,6 +21,7 @@ const CARD_NAMES = {
 			),
 		failed: m.generationFailedImageTitle,
 	},
+	newPanel: { running: m.addingPanel, failed: m.generationFailedPanelTitle },
 } as const;
 export type CardRequest = keyof typeof CARD_NAMES;
 

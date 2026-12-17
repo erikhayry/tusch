@@ -41,8 +41,8 @@ const descriptions = async (page: Page, ctx: Ctx) =>
 
 // Making images
 
-Given('I generated an image for panel 1', async ({ page, ctx }) => {
-	await makeImage(page, ctx);
+Given('I generated an image for panel {int}', async ({ page, ctx }, number: number) => {
+	await makeImage(page, ctx, number);
 });
 
 Given(/^panel 1 has (an image|no image)$/, async ({ page, ctx }, image: string) => {

@@ -1,6 +1,7 @@
 // What the workspace shows: the cover, a panel or a character, from the address
 // (docs/v2/ux-proposal.md, "Comic workspace"). Pure, so each is tested on its own.
 import { Schema } from 'effect';
+import { AppRoute } from '#lib/routes.ts';
 import type { Comic, Panel } from '#lib/types/comic.ts';
 
 export const SelectionSchema = Schema.TaggedUnion({
@@ -58,3 +59,15 @@ export const kindOf = (comic: Comic): ComicKind =>
 
 /** The image a panel or the cover shows: portrait first, as the stage does. */
 export const shownVariant = (image: Comic['cover']) => image?.portrait ?? image?.landscape;
+
+/** The comic's address for a selection, so each panel and character keeps its own (REQ-023). */
+export const hrefOf = (comicId: string, selection: Selection) => {
+	switch (selection._tag) {
+		case 'Cover':
+			return AppRoute.Comic.href({ params: { comicId } });
+		case 'Panel':
+			return AppRoute.Panel.href({ params: { comicId, panelId: selection.panelId } });
+		case 'Character':
+			return AppRoute.Cast.href({ params: { comicId, characterId: selection.characterId } });
+	}
+};

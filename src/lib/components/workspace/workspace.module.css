@@ -435,6 +435,108 @@
 		display: contents;
 	}
 
+	/* Add-panel controls between the storyboard's thumbnails (REQ-021, REQ-323-2). */
+	.addRow {
+		display: grid;
+		justify-items: center;
+	}
+
+	.addHost {
+		display: contents;
+	}
+
+	.add {
+		display: inline-grid;
+		place-items: center;
+		inline-size: var(--size-target);
+		block-size: var(--size-target);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.tipPositioner {
+		overflow: visible;
+		padding: 0;
+		background: transparent;
+		border: 0;
+	}
+
+	.tip {
+		padding: var(--space-1) var(--space-2);
+		background: var(--ink);
+		color: var(--on-ink);
+		border-radius: var(--radius-md);
+		white-space: nowrap;
+	}
+
+	/* The activity card where the new panel goes, as wide as the storyboard. */
+	.addingSlot {
+		grid-column: 1 / -1;
+	}
+
+	/* The add-panel popup, centred over the workspace. */
+	.dialogViewport {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: var(--space-4);
+		pointer-events: none;
+	}
+
+	.dialog {
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(var(--size-prose), 100%);
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.dialogForm {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.dialogActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* "Panel 2 of 6" above the stage's heading (REQ-298-1). */
+	.position {
+		color: var(--on-paper);
+	}
+
+	/* Delete panel at the bottom of the inspector (docs/v2/ux-proposal.md, "Inspector"). */
+	.deleteArea {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		margin-block-start: var(--space-5);
+	}
+
+	.danger {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--danger);
+		color: var(--on-danger);
+		border: 0;
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
 	.sheetBackdrop {
 		position: fixed;
 		inset: 0;
@@ -493,8 +595,13 @@
 			list-style: none;
 		}
 
+		/* The panels scroll in their own box, so a long comic keeps the current one in view
+		   beside the stage (REQ-238-2). */
 		.slots {
 			flex-direction: column;
+			flex-wrap: nowrap;
+			max-block-size: var(--size-storyboard-list);
+			overflow-y: auto;
 		}
 	}
 }

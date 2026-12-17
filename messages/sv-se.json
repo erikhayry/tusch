@@ -298,5 +298,16 @@
 	"timeOfDayNoon": "Mitt på dagen",
 	"timeOfDayAfternoon": "Eftermiddag",
 	"timeOfDayDusk": "Skymning",
-	"timeOfDayNight": "Natt"
+	"timeOfDayNight": "Natt",
+	"addPanel": "Lägg till ruta",
+	"addPanelBefore": "Lägg till ruta före ruta {number}",
+	"addPanelAfter": "Lägg till ruta efter ruta {number}",
+	"addPanelInstruction": "Vad ska hända i den här rutan?",
+	"addingPanel": "Skriver en ny ruta",
+	"addingPanelAnnouncement": "Lägger till en ruta. Det kan ta upp till en minut.",
+	"generationFailedPanelTitle": "Rutan kunde inte läggas till",
+	"deletePanel": "Ta bort ruta",
+	"deletePanelTitle": "Ta bort ruta {number}?",
+	"deletePanelDescription": "Dess bilder och rutans figurutsnitt försvinner också. Figurerna finns kvar i serien.",
+	"panelNotDeleted": "Rutan kunde inte tas bort i den här webbläsaren. Försök igen."
 }

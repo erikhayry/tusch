@@ -56,6 +56,9 @@
 		--size-form: 45rem;
 		/* The workspace's side regions on a wide screen (docs/v2/ux-proposal.md, "Comic workspace"). */
 		--size-storyboard: 13rem;
+		/* The storyboard's panel list on wide screens: one screen less the header, title and
+		   heading above it, so a long comic scrolls in a box that fits beside the stage. */
+		--size-storyboard-list: max(20rem, calc(100dvb - 16rem));
 		--size-inspector: 20rem;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;

@@ -30,6 +30,11 @@ export type Ctx = {
 	headers?: { width: number; top: number; scrolled: number }[];
 	/** A panel's captions and line texts before a scenario edited them (REQ-019, REQ-020). */
 	panelText?: { captions: ReadonlyArray<string>; lines: ReadonlyArray<string> };
+	/** The page a scenario was on before it added a panel (REQ-021, REQ-237-1). */
+	openedAt?: string;
+	/** A deleted panel's id and its image files (REQ-323-5). */
+	deleted?: string;
+	pictureFiles?: string[];
 	/** The title a comic had before a scenario changed it. */
 	originalTitle?: string;
 	/** The language a scenario chose, when not English. */

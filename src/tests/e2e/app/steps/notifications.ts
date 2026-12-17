@@ -10,7 +10,7 @@ import { ARTICLE, createComic, setUpAi, submitComic } from '../../createdComic';
 import { activate, tabTo } from '../../keyboard';
 import { makeImage, startImage } from '../../panelImages';
 import { control } from '../../requests';
-import { WorkspacePage } from '../../workspace/pages/workspacePage';
+import { positionOf, WorkspacePage } from '../../workspace/pages/workspacePage';
 
 type Recorded = { asked: number; shown: { title: string; body: string }[]; focused: number };
 
@@ -184,11 +184,7 @@ When('I go on to its comic page and then click the notification', async ({ page 
 
 Then("the tab is focused and its panel 1's page opens", async ({ page }) => {
 	await expect(page).toHaveURL(/\/panel\//);
-	await expect(
-		page
-			.getByRole('main')
-			.getByRole('heading', { name: m.panelNumber({ number: 1 }), exact: true }),
-	).toBeVisible();
+	await expect(page.getByRole('main').getByText(positionOf(1))).toBeVisible();
 	expect((await recorded(page)).focused).toBe(1);
 });
 

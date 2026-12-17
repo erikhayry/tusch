@@ -1,17 +1,5 @@
 Feature: Finding your way on the panel page
 
-  @REQ-298-1
-  Scenario Outline: The panel page shows the panel's position above its heading
-    Given I made a comic from the article "https://example.com/article"
-    And I added an untitled panel before panel 1
-    When I open panel <number>
-    Then it shows "Panel <number> of" the panel count above a heading that reads <heading>
-
-    Examples:
-      | number | heading     |
-      | 1      | "Panel 1"   |
-      | 2      | its title   |
-
   @REQ-298-2
   Scenario Outline: The panel page links to the previous and next panel
     Given I made a comic from the article "https://example.com/article"

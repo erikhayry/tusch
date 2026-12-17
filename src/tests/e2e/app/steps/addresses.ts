@@ -4,6 +4,7 @@ import { Given, Then, When } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { storedComic } from '../../storage';
+import { positionOf } from '../../workspace/pages/workspacePage';
 
 /** A comic id no browser has. */
 const MISSING = '00000000-0000-4000-8000-000000000000';
@@ -35,9 +36,7 @@ Then(
 			const { title } = await storedComic(page, ctx.comicUrl!);
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
 		} else {
-			await expect(
-				page.getByRole('heading', { level: 2, name: m.panelNumber({ number: 1 }) }),
-			).toBeVisible();
+			await expect(page.getByRole('main').getByText(positionOf(1))).toBeVisible();
 		}
 	},
 );

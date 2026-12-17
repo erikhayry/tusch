@@ -223,12 +223,12 @@ export class WorkspacePage {
 	async openPanel(number: number) {
 		await this.open(this.panels.nth(number - 1));
 		await expect(this.page).toHaveURL(/\/panel\//);
-		await expect(
-			this.stage.getByRole('heading', {
-				name: m.panelNumber({ number }, { locale: this.locale }),
-				exact: true,
-			}),
-		).toBeVisible();
+		await expect(this.position(number)).toBeVisible();
+	}
+
+	/** The stage's "Panel 2 of 6" line, above the panel's title (REQ-298-1). */
+	position(number: number) {
+		return this.stage.getByText(positionOf(number, this.locale));
 	}
 
 	/** Opens the drawer, types any instructions and sends the request; it doesn't wait. */
@@ -265,3 +265,7 @@ export class WorkspacePage {
 		await activate(this.page, slot);
 	}
 }
+
+/** "Panel 2 of …" whatever the total, in the language shown. */
+export const positionOf = (number: number, locale: Locale = 'en') =>
+	new RegExp(`^${m.panelOfTotal({ number, total: 0 }, { locale }).replace(/0$/, '\\d+')}$`);

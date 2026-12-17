@@ -23,14 +23,6 @@ Feature: The progress dialog for panels, crops and keys
       | add a panel after panel 1 with the instruction "The cat steals the map" | the comic still has the same panels |
       | fix the first character's crop for panel 1                              | both crops are unchanged            |
 
-  @REQ-449-3
-  Scenario: Close after a failed panel reopens the popup with my instruction
-    Given I made a comic from the article "https://example.com/article"
-    When I add a panel after panel 1 with the instruction "The cat steals the map" and it fails
-    And I choose "Close"
-    Then the "Add panel after panel 1" popup is open again with "The cat steals the map" in its field, and focus is in that field
-    And the comic still has the same panels and the page shows no error
-
   @REQ-449-4
   Scenario Outline: Close after a failed crop fix or key check gives focus back
     Given I made a comic from the article "https://example.com/article"

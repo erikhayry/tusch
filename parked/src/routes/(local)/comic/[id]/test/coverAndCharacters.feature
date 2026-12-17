@@ -21,12 +21,6 @@ Feature: The cover, panels and characters on the comic page
     When I delete its whole cover
     Then the comic page shows no cover and offers "Add Cover"
 
-  @REQ-013
-  Scenario: A panel can be deleted
-    Given I made a comic from the article "https://example.com/article"
-    When I delete panel 2 on the comic's page
-    Then the comic has one panel fewer, and panel 2 is the one that was panel 3
-
   @REQ-014
   Scenario: Characters show the panels they appear in, and preview a crop not stored yet
     Given my browser stores an example comic from an earlier visit whose crops were never made
