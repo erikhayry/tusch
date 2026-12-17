@@ -18,6 +18,7 @@ import {
 	type ImageFormat,
 } from '#lib/types/comic.ts';
 import { ActivityCard, type Activity } from '../activity-card/activity-card';
+import { FocusOnMount } from '../focus/focus-on-mount';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
 	FieldErrorsSchema,
@@ -115,7 +116,7 @@ const clearError = (model: ComposerModel, field: keyof typeof NO_ERRORS) => ({
  */
 export const ComposerNoDeps = Html.component({
 	name: 'Composer',
-	props: Schema.Struct({ title: Schema.String }),
+	props: Schema.Struct({ title: Schema.String, focusSource: Schema.Boolean }),
 	model: ComposerModel,
 	message: ComposerMessage,
 	// Read only so a language switch redraws the form in the new language (REQ-294-3).
@@ -246,8 +247,10 @@ export const ComposerNoDeps = Html.component({
 					// The source: a link, a story or both, in one field.
 					h.div.class(styles.field).children(
 						h.label.class(styles.label).attr('for', 'composer-source').children(m.source()),
-						h.textarea
-							.ref(FIELD_REFS.source)
+						(h.props.focusSource
+							? h.textarea.ref(FIELD_REFS.source).onMount(FocusOnMount())
+							: h.textarea.ref(FIELD_REFS.source)
+						)
 							.on('focus', ComposerMessage.FocusedField({ field: 'source' }))
 							.class(styles.textarea)
 							.attrs({

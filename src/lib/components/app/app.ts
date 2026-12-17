@@ -94,7 +94,11 @@ export const AppNoDeps = Html.component({
 
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),
-			Composer: () => Composer(h, { key, props: { title: m.newComic() } }),
+			Composer: (r) =>
+				Composer(h, {
+					key,
+					props: { title: m.newComic(), focusSource: r.search.from === 'first-run' },
+				}),
 			Settings: () => Settings(h, { key }),
 			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' })),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),

@@ -16,6 +16,12 @@
 		border-radius: var(--radius-lg);
 	}
 
+	/* The key and models forms, with what they say under them. */
+	.stack {
+		display: grid;
+		gap: var(--space-3);
+	}
+
 	.groupHeader {
 		display: flex;
 		flex-wrap: wrap;

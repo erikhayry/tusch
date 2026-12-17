@@ -12,6 +12,8 @@ Feature: The OpenAI key
       | I have no OpenAI key saved  | an invalid key           | on Settings            | I see "OpenAI didn't accept this key. Check it and try again." and no key is saved |
       | I saved my OpenAI key       | an invalid key           | on Settings            | I see "OpenAI didn't accept this key. Check it and try again." and my earlier key is still saved |
       | I have no OpenAI key saved  | sk-mock-error:rate-limit | on Settings            | I see "AI provider rate limit reached, try again shortly" and no key is saved |
+      | I have no OpenAI key saved  | sk-new-key               | in the welcome section | the key is saved in a cookie the page's scripts can't read                  |
+      | I have no OpenAI key saved  | an invalid key           | in the welcome section | I see "OpenAI didn't accept this key. Check it and try again." and no key is saved |
 
   @REQ-029
   Scenario Outline: The key never reaches the browser
@@ -23,6 +25,7 @@ Feature: The OpenAI key
     Examples:
       | earlier                                                    | action                                                  |
       | I have no OpenAI key saved                                 | I save the key "sk-secret-value" on Settings            |
+      | I have no OpenAI key saved                                 | I save the key "sk-secret-value" in the welcome section |
       | my browser has the key "sk-secret-value" from an earlier visit | I go to my library                                  |
       | my browser has the key "sk-secret-value" from an earlier visit | I go to Settings                                    |
 

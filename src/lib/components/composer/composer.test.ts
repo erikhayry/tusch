@@ -10,7 +10,7 @@ const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 
 const composer = () =>
-	Story.make(ComposerNoDeps, { title: 'New comic' }).pipe(
+	Story.make(ComposerNoDeps, { title: 'New comic', focusSource: false }).pipe(
 		Effect.map((s) => s.shared(PreferencesNoDeps, english)),
 	);
 

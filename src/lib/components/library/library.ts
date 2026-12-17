@@ -9,6 +9,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { StoredImage } from '../stored-image/stored-image';
+import { FirstRun } from '../first-run/first-run';
 import styles from './library.module.css';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
 
@@ -227,17 +228,26 @@ export const LibraryNoDeps = Html.component({
 
 		const count = comics.length;
 		return h.section.class(styles.root).children(
-			h.div.class(styles.header).children(
-				h.div.class(styles.heading).children(
-					h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
-					// The number for the eye; the words for a screen reader (REQ-295-2).
-					h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
-					h.span
-						.class(styles.visuallyHidden)
-						.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+			// Above the main heading, while there is no comic yet (REQ-234-2, REQ-532-2).
+			// Keyed, so the heading below stays the same element as it appears, and keeps focus
+			// after the last comic is deleted (REQ-225-5).
+			AsyncResult.isSuccess(h.queries.comics) && count === 0
+				? FirstRun(h, { key: 'first-run' })
+				: null,
+			h.div
+				.class(styles.header)
+				.key('header')
+				.children(
+					h.div.class(styles.heading).children(
+						h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
+						// The number for the eye; the words for a screen reader (REQ-295-2).
+						h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
+						h.span
+							.class(styles.visuallyHidden)
+							.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+					),
+					h.a.class(styles.primary).attr('href', AppRoute.Composer.href()).children(m.newComic()),
 				),
-				h.a.class(styles.primary).attr('href', AppRoute.Composer.href()).children(m.newComic()),
-			),
 			model.failed
 				? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
 				: null,
