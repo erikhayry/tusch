@@ -1,0 +1,12 @@
+@layer components {
+	.image {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	.frame {
+		inline-size: 100%;
+		background: var(--surface);
+	}
+}

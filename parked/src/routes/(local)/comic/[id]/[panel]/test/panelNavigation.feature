@@ -20,11 +20,7 @@ Feature: Finding your way on the panel page
 
     Examples:
       | which  | width | check                                                                                          |
-      | second | 1280  | Next opens panel 3, then Prev opens panel 2 and then panel 1                                    |
-      | second | 1280  | "Prev" and "Next" are chevron links at the two ends of the panel list, named for screen readers |
       | second | 320   | "Prev" and "Next" are links that read their name beside an arrow, pinned to the bottom while I scroll |
-      | first  | 1280  | "Prev" is shown, marked disabled and not a link, and "Next" is a link                           |
-      | last   | 1280  | "Next" is shown, marked disabled and not a link, and "Prev" is a link                           |
       | first  | 320   | "Prev" is shown, marked disabled and not a link, pinned to the bottom, and "Next" is a link     |
       | last   | 320   | "Next" is shown, marked disabled and not a link, pinned to the bottom, and "Prev" is a link     |
 
@@ -37,5 +33,4 @@ Feature: Finding your way on the panel page
 
     Examples:
       | width |
-      | 1280  |
       | 320   |

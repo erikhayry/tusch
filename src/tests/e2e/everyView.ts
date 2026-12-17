@@ -1,8 +1,44 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { Ctx } from './bdd';
+import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
 import { SettingsPage } from './settings/pages/settingsPage';
-import { VIEW_NAMES, VIEWS, type ViewName } from './views';
+import { storedComic } from './storage';
+import { type ComicIds, VIEW_NAMES, VIEWS, type ViewName } from './views';
+
+/** What making the comic the views of a comic share may take. */
+const MAKING_A_COMIC = 30_000;
+
+const comics = new WeakMap<Page, Promise<ComicIds>>();
+
+/**
+ * The comic this page's views of a comic show: made through the UI the first time a view
+ * needs it, then shared by every view the scenario opens (docs/rules/testing.md).
+ */
+export function comicIds(page: Page): Promise<ComicIds> {
+	let ids = comics.get(page);
+	if (!ids) {
+		ids = (async () => {
+			test.info().setTimeout(test.info().timeout + MAKING_A_COMIC);
+			const address = await createComic(page);
+			const comic = await storedComic(page, address);
+			const [panel] = comic.panels;
+			const [character] = comic.characters;
+			if (!panel || !character) {
+				throw new Error('The mocked comic has no panel or no character');
+			}
+			return { comic: comic.id, panel: panel.id, character: character.id };
+		})();
+		comics.set(page, ids);
+	}
+	return ids;
+}
+
+/** A view's address; a view of a comic gets this page's comic. */
+export async function viewPath(page: Page, name: ViewName): Promise<string> {
+	const view = VIEWS[name];
+	return typeof view === 'string' ? view : view(await comicIds(page));
+}
 
 /** What one more view may take on top of the scenario's own timeout. */
 const PER_VIEW = 4_000;
@@ -57,7 +93,7 @@ export async function eachView(
 	const findings: Record<string, string[]> = {};
 	ctx.findings = findings;
 	for (const name of names) {
-		await gotoHydrated(page, VIEWS[name]);
+		await gotoHydrated(page, await viewPath(page, name));
 		if (withDialog) {
 			await DIALOGS[name]?.(page);
 		}

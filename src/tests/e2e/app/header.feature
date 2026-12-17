@@ -36,3 +36,15 @@ Feature: The header
     Examples:
       | page     |
       | Settings |
+
+  @REQ-468-3
+  Scenario: Everything that looks like a button shows a pointer
+    Given I made a comic from the article "https://example.com/article"
+    When I open the comic's page on a wide screen
+    Then every button, button-styled link and button-like trigger on it shows a pointer cursor
+
+  @REQ-539-1
+  Scenario: The header stays at the top while I scroll
+    Given I made a comic from the article "https://example.com/article"
+    When I open the comic's page on a phone and on a wide screen and scroll to the bottom
+    Then the header with "Tusch" is still at the top of the screen

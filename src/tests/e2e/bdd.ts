@@ -22,6 +22,12 @@ export type Ctx = {
 	comic?: Comic;
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
+	/** The addresses of the comics "I made two comics …" made, in order. */
+	comicUrls?: string[];
+	/** Where the header was after scrolling to the bottom, at each width (REQ-539-1). */
+	headers?: { width: number; top: number; scrolled: number }[];
+	/** The title a comic had before a scenario changed it. */
+	originalTitle?: string;
 	/** The language a scenario chose, when not English. */
 	locale?: Locale;
 	/** The widths "… on a 320 px wide screen, then on a … px wide screen" names. */

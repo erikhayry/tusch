@@ -1,12 +1,100 @@
 @layer components {
+	/* Mobile first: the regions stack, storyboard first. The workspace measures itself, so
+	   the three regions go side by side once it has the room, whatever the window is. */
 	.root {
 		display: grid;
-		gap: var(--space-5);
-		max-inline-size: var(--size-form);
+		gap: var(--space-4);
+		container-type: inline-size;
+	}
+
+	.topBar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		padding-block-end: var(--space-3);
+		border-block-end: var(--border-thin) solid var(--border);
+	}
+
+	.titleRow,
+	.titleForm {
+		display: flex;
+		flex-wrap: wrap;
+		flex: 1 1 auto;
+		gap: var(--space-2);
+		align-items: center;
+		min-inline-size: 0;
 	}
 
 	.title {
+		min-inline-size: 0;
 		font-size: var(--text-3xl);
+		overflow-wrap: anywhere;
+	}
+
+	.label {
+		inline-size: 100%;
+		font-weight: var(--weight-bold);
+	}
+
+	.titleInput {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+	}
+
+	.titleInput[aria-invalid='true'] {
+		border-color: var(--danger);
+	}
+
+	.error {
+		inline-size: 100%;
+		color: var(--danger);
+		font-weight: var(--weight-bold);
+	}
+
+	.button,
+	.action {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.action[aria-disabled='true'] {
+		background: var(--muted);
+		color: var(--on-muted);
+		border-style: dashed;
+		cursor: default;
+	}
+
+	.badge {
+		padding: var(--space-1) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.regions {
+		display: grid;
+		gap: var(--space-5);
+		min-inline-size: 0;
 	}
 
 	.heading {
@@ -14,9 +102,164 @@
 		font-size: var(--text-xl);
 	}
 
-	.list {
+	.storyboard,
+	.stage,
+	.inspector {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+		min-inline-size: 0;
+	}
+
+	.subheading {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+	}
+
+	.cast {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.slots {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.slot {
+		display: grid;
+		gap: var(--space-1);
+		inline-size: var(--size-thumb);
+		padding: var(--space-1);
+		color: inherit;
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	/* The selected slot: a thicker frame in the primary colour, and aria-current says it too. */
+	.slot[aria-current='page'] {
+		border: var(--border-thick) solid var(--primary);
+	}
+
+	.slotLabel {
+		font-size: var(--text-sm);
+	}
+
+	.emptyThumb {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 3 / 4;
+		background: var(--surface);
+		color: var(--on-surface);
+		font-weight: var(--weight-bold);
+	}
+
+	.frame {
+		max-inline-size: var(--size-prose);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+
+	.emptyFrame {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 3 / 4;
+		background: var(--surface);
+		color: var(--on-surface);
+	}
+
+	.moves {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+		max-inline-size: var(--size-prose);
+	}
+
+	.tabs {
+		display: flex;
+		gap: var(--space-1);
+		padding: var(--space-1);
+		background: var(--surface);
+		border-radius: var(--radius-full);
+	}
+
+	.tab {
+		flex: 1 1 0;
+		min-block-size: var(--size-target);
+		background: none;
+		color: var(--on-surface);
+		border: 0;
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.tab[aria-selected='true'] {
+		background: var(--paper);
+		color: var(--on-paper);
+		box-shadow: inset 0 0 0 var(--border-thin) var(--border);
+	}
+
+	.tab:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.tabPanel {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.hint {
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.lines {
 		display: grid;
 		gap: var(--space-2);
-		padding-inline-start: var(--space-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	.speaker {
+		font-weight: var(--weight-bold);
+	}
+
+	@container (min-width: 60rem) {
+		.regions {
+			grid-template-columns: var(--size-storyboard) minmax(0, 1fr) var(--size-inspector);
+		}
+
+		.subheading {
+			font-family: var(--font-body);
+			font-size: var(--text-lg);
+		}
+
+		.cast {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+			padding: 0;
+			list-style: none;
+		}
+
+		.slots {
+			flex-direction: column;
+		}
 	}
 }

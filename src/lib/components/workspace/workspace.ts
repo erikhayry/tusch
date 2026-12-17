@@ -1,59 +1,399 @@
 import { Schema } from 'effect';
-import { Head } from 'effect/ui';
-import { Html } from 'effect/ui/html';
+import { Command, Component, Head, UiSchema } from 'effect/ui';
+import { Html, HtmlCommand } from 'effect/ui/html';
+import { makeTabs } from 'effect/ui/kit';
+import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
+import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { ComicSchema } from '#lib/types/comic.ts';
+import { AppRoute } from '#lib/routes.ts';
+import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { StoredImage } from '../stored-image/stored-image';
+import {
+	type ComicKind,
+	type InspectorTab,
+	InspectorTabSchema,
+	kindOf,
+	panelPlace,
+	type Selection,
+	SelectionSchema,
+	selectionKey,
+	shownVariant,
+	tabFor,
+} from './selection';
 import styles from './workspace.module.css';
 
+const KIND_LABELS: Record<ComicKind, () => string> = {
+	generated: m.comicKindGenerated,
+	strip: m.comicKindStrip,
+	written: m.comicKindWritten,
+};
+
+const InspectorTabs = makeTabs({ value: InspectorTabSchema });
+const TABS: ReadonlyArray<{ value: InspectorTab; label: () => string }> = [
+	{ value: 'panel', label: m.inspectorPanel },
+	{ value: 'cast', label: m.inspectorCast },
+];
+
+const TitleField = Html.ref('Workspace.titleField', 'input');
+const EditTitleButton = Html.ref('Workspace.editTitle', 'button');
+const focusTitleField = HtmlCommand.focus(TitleField, () => Component.noop);
+const focusEditTitle = HtmlCommand.focus(EditTitleButton, () => Component.noop);
+
+export const WorkspaceMessage = UiSchema.TaggedEnum({
+	StartedEditingTitle: {},
+	ChangedTitle: { text: Schema.String },
+	SubmittedTitle: {},
+	CancelledTitle: {},
+	RenamedComic: {},
+	FailedRename: {},
+	PickedTab: { tab: InspectorTabSchema },
+});
+
+/** Why the title field is marked: nothing typed, or the write failed. */
+const TitleErrorSchema = Schema.Literals(['empty', 'notSaved']);
+
+const WorkspaceModel = Schema.Struct({
+	editingTitle: Schema.Boolean,
+	draftTitle: Schema.String,
+	titleError: Schema.NullOr(TitleErrorSchema),
+	/** The inspector tab picked here; a new selection opens its own (see `tabFor`). */
+	tab: InspectorTabSchema,
+});
+
+/** The comic's address for a selection, so each panel and character keeps its own (REQ-023). */
+const hrefOf = (comicId: string, selection: Selection) => {
+	switch (selection._tag) {
+		case 'Cover':
+			return AppRoute.Comic.href({ params: { comicId } });
+		case 'Panel':
+			return AppRoute.Panel.href({ params: { comicId, panelId: selection.panelId } });
+		case 'Character':
+			return AppRoute.Cast.href({ params: { comicId, characterId: selection.characterId } });
+	}
+};
+
 /**
- * The comic's workspace, for now its title, its characters and its panels, so a comic made in the composer
- * opens somewhere. The workspace issue (#637) replaces it with the stage and inspector.
+ * The comic's workspace (docs/v2/ux-proposal.md, "Comic workspace"): a top bar, the
+ * storyboard, the stage and the inspector, all drawn from the one comic. The App keys it
+ * by the comic, so moving between panels keeps the title being edited and the tab picked.
  */
-export const Workspace = Html.component({
+export const WorkspaceNoDeps = Html.component({
 	name: 'Workspace',
-	props: Schema.Struct({ title: Schema.String, comic: ComicSchema }),
-	model: Schema.Struct({}),
-	message: Schema.Never,
+	props: Schema.Struct({ title: Schema.String, comic: ComicSchema, selection: SelectionSchema }),
+	model: WorkspaceModel,
+	message: WorkspaceMessage,
 	// Read only so a language switch redraws it in the new language (REQ-444-2).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
-	init: () => ({}),
-	update: ($) => $.model,
+	// A new selection opens the tab it belongs in: a character the Cast tab, else the Panel tab.
+	onPropsChange: (props, previous) =>
+		selectionKey(props.selection) === selectionKey(previous.selection)
+			? undefined
+			: WorkspaceMessage.PickedTab({ tab: tabFor(props.selection) }),
+	init: ($) => ({
+		editingTitle: false,
+		draftTitle: '',
+		titleError: null,
+		tab: tabFor($.props.selection),
+	}),
+	update: {
+		StartedEditingTitle: ($) =>
+			$.evolve({
+				editingTitle: true,
+				draftTitle: $.props.comic.title,
+				titleError: () => null,
+			}).run(focusTitleField),
+		ChangedTitle: ($, { text }) => $.evolve({ draftTitle: text, titleError: () => null }),
+		// Enter saves; spaces around the title go, and an empty one is refused (REQ-398).
+		SubmittedTitle: ($) => {
+			const title = Schema.decodeUnknownOption(ComicTitleSchema)($.model.draftTitle);
+			if (title._tag === 'None') {
+				return $.evolve({ titleError: () => 'empty' as const }).run(focusTitleField);
+			}
+			return $.run(
+				RenameComic.make({ comicId: $.props.comic.id, title: title.value }).pipe(
+					Command.match({
+						onSuccess: () => WorkspaceMessage.RenamedComic(),
+						onFailure: () => WorkspaceMessage.FailedRename(),
+					}),
+					// The new title is in the comic before the field closes, so it never flashes back.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		CancelledTitle: ($) =>
+			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
+		RenamedComic: ($) =>
+			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
+		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
+		PickedTab: ($, { tab }) => $.evolve({ tab }),
+	},
 	head: ($) => [Head.title($.props.title)],
-	view: (h) =>
-		h.div
-			.class(styles.root)
+	view: (h, model) => {
+		const { comic, selection, title } = h.props;
+		const link = (target: Selection, current: boolean) =>
+			h.a
+				.class(styles.slot)
+				.attr('href', hrefOf(comic.id, target))
+				.attrs(current ? { 'aria-current': 'page' } : {});
+
+		const thumbnail = (image: Comic['cover'], label: string) => {
+			const shown = shownVariant(image);
+			return shown && image
+				? StoredImage(h, {
+						key: shown.src,
+						props: { src: shown.src, alt: '', width: shown.width, height: shown.height },
+					})
+				: h.span.class(styles.emptyThumb).attr('aria-hidden', 'true').children(label);
+		};
+
+		// The top bar: the title, editable in place, what kind of comic it is, and Read.
+		const titleError =
+			model.titleError === 'empty'
+				? m.titleRequired()
+				: model.titleError === 'notSaved'
+					? m.titleNotSaved()
+					: null;
+		const titleArea = model.editingTitle
+			? h.form
+					.class(styles.titleForm)
+					.attr('novalidate', '')
+					.on('submit', WorkspaceMessage.SubmittedTitle())
+					.children(
+						h.label.class(styles.label).attr('for', 'workspace-title').children(m.titleLabel()),
+						h.input
+							.class(styles.titleInput)
+							.attrs({
+								id: 'workspace-title',
+								type: 'text',
+								autocomplete: 'off',
+								'aria-invalid': titleError === null ? 'false' : 'true',
+								...(titleError !== null && { 'aria-describedby': 'workspace-title-error' }),
+							})
+							.ref(TitleField)
+							.value(model.draftTitle)
+							.on('input', ({ value }) => WorkspaceMessage.ChangedTitle({ text: value }))
+							// Escape abandons the change (REQ-398-3).
+							.on('keydown', ({ key }) =>
+								key === 'Escape' ? WorkspaceMessage.CancelledTitle() : undefined,
+							),
+						h.button.class(styles.button).attr('type', 'submit').children(m.saveTitle()),
+						h.button
+							.class(styles.button)
+							.attr('type', 'button')
+							.on('click', WorkspaceMessage.CancelledTitle())
+							.children(m.cancel()),
+						titleError === null
+							? null
+							: h.p.class(styles.error).attr('id', 'workspace-title-error').children(titleError),
+					)
+			: h.div
+					.class(styles.titleRow)
+					.children(
+						h.h1.class(styles.title).children(title),
+						h.button
+							.class(styles.button)
+							.attr('type', 'button')
+							.ref(EditTitleButton)
+							.on('click', WorkspaceMessage.StartedEditingTitle())
+							.children(m.editTitle()),
+					);
+
+		const topBar = h.div.class(styles.topBar).children(
+			titleArea,
+			h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
+			h.a
+				.class(styles.action)
+				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
+				.children(m.read()),
+		);
+
+		// The storyboard: the cover, then every panel in reading order, the selected one marked.
+		const storyboard = h.nav
+			.class(styles.storyboard)
+			.attr('aria-labelledby', 'workspace-storyboard')
 			.children(
-				h.h1.class(styles.title).children(h.props.title),
-				h.section
-					.attr('aria-labelledby', 'workspace-characters')
-					.children(
-						h.h2
-							.class(styles.heading)
-							.attr('id', 'workspace-characters')
-							.children(m.workspaceCharacters()),
-						h.ul
-							.class(styles.list)
+				h.h2.class(styles.heading).attr('id', 'workspace-storyboard').children(m.storyboard()),
+				h.ol.class(styles.slots).children(
+					h.li
+						.key('cover')
+						.children(
+							link({ _tag: 'Cover' }, selection._tag === 'Cover').children(
+								thumbnail(comic.cover, m.cover()),
+								h.span.class(styles.slotLabel).children(m.cover()),
+							),
+						),
+					comic.panels.map((panel, index) =>
+						h.li
+							.key(panel.id)
 							.children(
-								h.props.comic.characters.map((character) =>
-									h.li.key(character.id).children(character.name),
+								link(
+									{ _tag: 'Panel', panelId: panel.id },
+									selection._tag === 'Panel' && selection.panelId === panel.id,
+								).children(
+									thumbnail(panel.image, String(index + 1)),
+									h.span.class(styles.slotLabel).children(m.panelNumber({ number: index + 1 })),
 								),
 							),
 					),
-				h.section
-					.attr('aria-labelledby', 'workspace-panels')
+				),
+				// The cast as a strip under the panels; each opens its character.
+				h.h3.class(styles.subheading).attr('id', 'workspace-cast').children(m.inspectorCast()),
+				h.ul
+					.class(styles.cast)
+					.attr('aria-labelledby', 'workspace-cast')
 					.children(
-						h.h2.class(styles.heading).attr('id', 'workspace-panels').children(m.workspacePanels()),
-						h.ol
-							.class(styles.list)
+						comic.characters.map((each) =>
+							h.li
+								.key(each.id)
+								.children(
+									link(
+										{ _tag: 'Character', characterId: each.id },
+										selection._tag === 'Character' && selection.characterId === each.id,
+									).children(each.name),
+								),
+						),
+					),
+			);
+
+		const stageImage = (image: Comic['cover'], empty: string) => {
+			const shown = shownVariant(image);
+			return h.div.class(styles.frame).children(
+				shown && image
+					? StoredImage(h, {
+							key: shown.src,
+							props: {
+								src: shown.src,
+								alt: image.alt,
+								width: shown.width,
+								height: shown.height,
+							},
+						})
+					: h.p.class(styles.emptyFrame).children(empty),
+			);
+		};
+
+		const panelStage = (panel: Panel) => {
+			const place = panelPlace(comic, panel.id);
+			if (!place) {
+				return null;
+			}
+			// At the ends, the move is shown and marked disabled, so the bar keeps its shape.
+			const move = (target: Panel | null, label: string) =>
+				target === null
+					? h.a
+							.class(styles.action)
+							.attrs({ role: 'link', 'aria-disabled': 'true' })
+							.children(label)
+					: h.a
+							.class(styles.action)
+							.attr('href', hrefOf(comic.id, { _tag: 'Panel', panelId: target.id }))
+							.children(label);
+			return [
+				h.h2
+					.class(styles.heading)
+					.attr('id', 'workspace-stage')
+					.children(m.panelNumber({ number: place.number })),
+				stageImage(panel.image, m.noPanelImage()),
+				h.div
+					.class(styles.moves)
+					.children(
+						move(place.previous, m.previousPanel()),
+						h.p.children(m.panelOfTotal({ number: place.number, total: place.total })),
+						move(place.next, m.nextPanel()),
+					),
+			];
+		};
+
+		const character =
+			selection._tag === 'Character'
+				? comic.characters.find(({ id }) => id === selection.characterId)
+				: undefined;
+		const panel =
+			selection._tag === 'Panel'
+				? comic.panels.find(({ id }) => id === selection.panelId)
+				: undefined;
+
+		const stage = h.section
+			.class(styles.stage)
+			.attr('aria-labelledby', 'workspace-stage')
+			.children(
+				panel
+					? panelStage(panel)
+					: character
+						? h.h2.class(styles.heading).attr('id', 'workspace-stage').children(character.name)
+						: [
+								h.h2.class(styles.heading).attr('id', 'workspace-stage').children(m.cover()),
+								stageImage(comic.cover, m.noCoverImage()),
+							],
+			);
+
+		const names = new Map(comic.characters.map(({ id, name }) => [id, name]));
+		const panelTab = panel
+			? [
+					h.h2.class(styles.heading).children(m.captions()),
+					panel.captions.length === 0
+						? h.p.class(styles.hint).children(m.noCaptions())
+						: h.ul
+								.class(styles.lines)
+								.children(
+									panel.captions.map((caption, index) => h.li.key(String(index)).children(caption)),
+								),
+					h.h2.class(styles.heading).children(m.dialogue()),
+					panel.dialogue.length === 0
+						? h.p.class(styles.hint).children(m.noDialogue())
+						: h.ul
+								.class(styles.lines)
+								.children(
+									panel.dialogue.map((line, index) =>
+										h.li
+											.key(String(index))
+											.children(
+												h.span.class(styles.speaker).children(names.get(line.characterId) ?? ''),
+												' ',
+												line.text,
+											),
+									),
+								),
+				]
+			: h.p.class(styles.hint).children(m.pickPanelHint());
+
+		// The Cast tab gets its cards with #646; until then it names the character picked.
+		const castTab = character
+			? [
+					h.h2.class(styles.heading).children(character.name),
+					character.look === undefined ? null : h.p.children(character.look),
+				]
+			: h.p.class(styles.hint).children(m.pickCharacterHint());
+
+		const inspector = InspectorTabs(h, {
+			props: { value: model.tab, tabs: TABS.map(({ value }) => ({ value })) },
+			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
+			view: (parts) =>
+				parts
+					.root(h.section.class(styles.inspector).attr('aria-label', m.inspector()))
+					.children(
+						parts
+							.list(h.div.class(styles.tabs).attr('aria-label', m.inspector()))
 							.children(
-								h.props.comic.panels.map((panel, index) =>
-									h.li
-										.key(panel.id)
-										.children(m.workspacePanel({ n: index + 1, title: panel.editorialTitle })),
+								TABS.map(({ value, label }) =>
+									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
 								),
 							),
+						parts
+							.panel({ element: h.div.class(styles.tabPanel), value: 'panel' })
+							?.children(panelTab),
+						parts
+							.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })
+							?.children(castTab),
 					),
-			),
+		});
+
+		return h.div
+			.class(styles.root)
+			.children(topBar, h.div.class(styles.regions).children(storyboard, stage, inspector));
+	},
 });
+
+export const Workspace = WorkspaceNoDeps.pipe(Component.provide(RenameComic.layer));

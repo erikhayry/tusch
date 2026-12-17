@@ -164,8 +164,10 @@ in parallel against one server.
   the checks and a screenshot. The proposal's new views (composer modes, the
   workspace on a panel, the cover and the cast, page mode, the crop inspector,
   Comic details) each get an entry.
-- Views of a comic share one comic per worker, made through the UI the first time
-  a check needs it, so a check only reads it.
+- Views of a comic share one comic per scenario, made through the UI the first time
+  a check needs it (`comicIds` in `src/tests/e2e/everyView.ts`), so a check only reads
+  it. Each scenario starts from empty storage, so a worker can't share one. The font
+  check (REQ-294-5) opens each in a fresh context with that comic's stored data.
 - The REQ-033 scenario (`src/tests/e2e/app/api.feature`) checks that the API answers
   only the endpoints in its definition, and 404 as JSON for every other path under
   `/api/`. An endpoint is added to the definition only with the UI that calls it

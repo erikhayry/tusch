@@ -4,13 +4,14 @@ import { Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { UPRIGHT } from '../../safeArea';
-import { VIEWS } from '../../views';
+import { viewPath } from '../../everyView';
+import { VIEW_NAMES, VIEWS, type ViewName } from '../../views';
 import { HeaderPage } from '../pages/headerPage';
 
 When('I open each view but the viewer', async ({ page, ctx }) => {
 	ctx.views = [];
-	for (const [name, path] of Object.entries(VIEWS)) {
-		await gotoHydrated(page, path);
+	for (const name of VIEW_NAMES) {
+		await gotoHydrated(page, await viewPath(page, name));
 		ctx.views.push(name);
 	}
 });
@@ -22,7 +23,7 @@ Then(
 		expect(ctx.views?.length).toBeGreaterThan(0);
 		const header = new HeaderPage(page);
 		for (const name of ctx.views ?? []) {
-			await gotoHydrated(page, VIEWS[name as keyof typeof VIEWS]);
+			await gotoHydrated(page, await viewPath(page, name as ViewName));
 			await expect(header.banner, name).toHaveCount(1);
 			await expect(page.getByRole('main').getByRole('banner'), name).toHaveCount(0);
 			const link = header.bannerLink(wordmark);
@@ -133,5 +134,59 @@ Then('every text field on it is at least 16 px', async ({ page }) => {
 	expect(sizes.length).toBeGreaterThan(0);
 	for (const size of sizes) {
 		expect(size).toBeGreaterThanOrEqual(16);
+	}
+});
+
+// REQ-468-3 and REQ-539-1, on a comic's page, the longest page with the most controls.
+
+When("I open the comic's page on a wide screen", async ({ page, ctx }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await gotoHydrated(page, ctx.comicUrl!);
+});
+
+Then(
+	'every button, button-styled link and button-like trigger on it shows a pointer cursor',
+	async ({ page }) => {
+		const controls = await page.evaluate(() =>
+			[
+				...document.querySelectorAll<HTMLElement>(
+					'button:not(:disabled), [role="button"], [role="tab"], a[href]',
+				),
+			]
+				// Disabled controls keep the default cursor (REQ-468-4).
+				.filter((el) => el.checkVisibility() && !el.matches('[aria-disabled="true"]'))
+				.map((el) => ({ control: el.outerHTML.slice(0, 80), cursor: getComputedStyle(el).cursor })),
+		);
+		// A comic page has buttons, tabs and links styled as buttons, or the check proves nothing.
+		expect(controls.length).toBeGreaterThan(5);
+		expect(controls.filter(({ cursor }) => cursor !== 'pointer')).toEqual([]);
+	},
+);
+
+When(
+	"I open the comic's page on a phone and on a wide screen and scroll to the bottom",
+	async ({ page, ctx }) => {
+		ctx.headers = [];
+		// Low screens, so the page scrolls whatever the comic holds.
+		for (const width of [UPRIGHT.viewport.width, 1280]) {
+			await page.setViewportSize({ width, height: 400 });
+			await gotoHydrated(page, ctx.comicUrl!);
+			await scrollToBottom(page);
+			const box = await page.evaluate(() => ({
+				top: document.querySelector('header')?.getBoundingClientRect().top ?? NaN,
+				scrolled: window.scrollY,
+			}));
+			ctx.headers.push({ width, ...box });
+		}
+	},
+);
+
+Then('the header with {string} is still at the top of the screen', async ({ page, ctx }, name) => {
+	expect(name).toBe(m.tusch());
+	await expect(new HeaderPage(page).bannerLink(name)).toBeInViewport();
+	expect(ctx.headers).toHaveLength(2);
+	for (const { width, top, scrolled } of ctx.headers ?? []) {
+		expect(scrolled, `${width}px wide was scrolled`).toBeGreaterThan(0);
+		expect(top, `${width}px wide: header top`).toBeCloseTo(0, 0);
 	}
 });
