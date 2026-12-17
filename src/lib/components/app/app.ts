@@ -6,12 +6,15 @@ import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/language.ts';
+import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
 import { Library } from '../library/library';
 import { NotFound } from '../not-found/not-found';
+import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
 import styles from './app.module.css';
 
@@ -38,16 +41,21 @@ const titleOf = (comic: Comic) => (comic.title.trim() === '' ? m.untitledComic()
  */
 export const AppNoDeps = Html.component({
 	name: 'App',
-	props: Schema.Struct({ route: AppRoute }),
+	// The language and theme the page started with, which the Preferences provider takes.
+	props: Schema.Struct({ route: AppRoute, locale: LocaleSchema, theme: ThemeChoiceSchema }),
 	model: Schema.Struct({ route: AppRoute }),
 	message: AppMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
+	// Read here, so a new language redraws the shell at once (REQ-294-3).
+	reads: { preferences: PreferencesNoDeps },
 }).make({
 	init: ($) => ({ route: $.props.route }),
 	update: { ChangedRoute: (_, { route }) => ({ route }) },
 	subscriptions: ({ model }) => [
 		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
 	],
+	// The view reads Preferences, so this runs again after a language switch, and by then
+	// Paraglide has the new locale (ChooseLanguage).
 	head: () => [
 		Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
 		HtmlHead.lang(getLocale()),
@@ -96,10 +104,25 @@ export const AppNoDeps = Html.component({
 		const main = h.main.class(styles.main).children(screen);
 		return route._tag === 'Reader'
 			? h.div.class(styles.shell).children(main)
-			: h.div.class(styles.shell).children(Header(h, { props: { current } }), main);
+			: h.div.class(styles.shell).children(
+					// Keyed by the language, so a switch draws it anew in that language; it holds
+					// nothing to lose. The current screen reads the language itself.
+					Header(h, { key: h.reads.preferences.locale, props: { current } }),
+					main,
+				);
 	},
 });
 
 export const App = AppNoDeps.pipe(
+	Component.provide([
+		{
+			provider: PreferencesNoDeps,
+			props: (props: { readonly locale: Locale; readonly theme: ThemeChoice }) => ({
+				locale: props.locale,
+				theme: props.theme,
+			}),
+		},
+		PreferencesLive,
+	]),
 	Component.provide(ListComics.layer.pipe(Layer.provideMerge(ComicsLive))),
 );

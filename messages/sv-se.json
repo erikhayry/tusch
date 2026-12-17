@@ -57,5 +57,21 @@
 	"modelsUnavailable": "Kunde inte hämta modellerna. Kontrollera nyckeln eller försök igen senare.",
 	"chooseModel": "Välj en modell",
 	"settingsUnavailable": "Kunde inte läsa dina inställningar. Ladda om sidan för att försöka igen.",
-	"chooseBothModels": "Välj en textmodell och en bildmodell."
+	"chooseBothModels": "Välj en textmodell och en bildmodell.",
+	"saveGlobalInstructions": "Spara instruktioner",
+	"globalInstructionsTooLong": "Globala instruktioner får vara högst 1000 tecken",
+	"globalInstructionsSaved": "Globala instruktioner sparade",
+	"globalInstructionsLabel": "Läggs till i varje AI-prompt",
+	"globalInstructionsPlaceholder": "t.ex. Håll dialogen kort. Skriv på svenska. Inga moderna föremål.",
+	"globalInstructionsCount": "{count} av {max}",
+	"themeSystem": "System",
+	"themeLight": "Ljust",
+	"themeDark": "Mörkt",
+	"globalInstructions": "Instruktioner för varje serie",
+	"globalInstructionsHint": "Läggs till i varje generering, före seriens egna instruktioner.",
+	"languageEnglish": "English",
+	"languageSwedish": "Svenska",
+	"languageGroup": "Språk",
+	"appearance": "Utseende",
+	"instructionsUnsaved": "Instruktionerna kunde inte sparas i den här webbläsaren. Kontrollera att den tillåter lagring och försök igen."
 }

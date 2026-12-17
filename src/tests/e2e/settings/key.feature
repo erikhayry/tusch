@@ -46,6 +46,17 @@ Feature: The OpenAI key
       | my browser has the key "sk-secret-value" from an earlier visit | I go to Settings                    | Key saved  | and "A key is saved. Enter a new one to replace it." sits above an empty key field |
       | I have no OpenAI key saved                                 | I save the key "sk-new-key" on Settings, choosing models later | Key saved  | and it says "A key is saved. Enter a new one to replace it." |
 
+  @REQ-031
+  Scenario Outline: Settings works before a key is stored
+    Given <earlier>
+    When I go to Settings
+    Then <result>
+
+    Examples:
+      | earlier                                            | result                                                                   |
+      | I have no OpenAI key saved                         | I can enter a key and instructions there                                 |
+      | my browser has a key that OpenAI no longer accepts | I can enter a key and instructions there, and the model lists are empty |
+
   @REQ-234-5
   Scenario Outline: Settings uses plain labels
     Given <earlier>
@@ -58,3 +69,5 @@ Feature: The OpenAI key
       | I saved my OpenAI key                              | I open Settings in English                                     | Settings shows its plain labels in English, without "Add your API key above to choose models."         |
       | my browser has a key that OpenAI no longer accepts | I open Settings in English                                     | Settings shows its plain labels in English, without "Add your API key above to choose models."         |
       | I have no OpenAI key saved                         | I save the key "sk-new-key" on Settings, choosing models later | Settings says "Key saved. You can now create a comic." and no longer "Add your API key above to choose models." |
+      | I have no OpenAI key saved                         | I open Settings in Swedish                                     | Settings shows its plain labels in Swedish, with "Add your API key above to choose models."            |
+      | I saved my OpenAI key                              | I open Settings in Swedish                                     | Settings shows its plain labels in Swedish, without "Add your API key above to choose models."         |

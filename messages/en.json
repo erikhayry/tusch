@@ -57,5 +57,21 @@
 	"modelsUnavailable": "Couldn't load the models. Check your key, or try again later.",
 	"chooseModel": "Choose a model",
 	"settingsUnavailable": "Couldn't load your settings. Reload the page to try again.",
-	"chooseBothModels": "Choose a text model and an image model."
+	"chooseBothModels": "Choose a text model and an image model.",
+	"saveGlobalInstructions": "Save instructions",
+	"globalInstructionsTooLong": "Global instructions can be at most 1000 characters",
+	"globalInstructionsSaved": "Global instructions saved",
+	"globalInstructionsLabel": "Added to every AI prompt",
+	"globalInstructionsPlaceholder": "e.g. Keep dialogue short. Write in Swedish. No modern objects.",
+	"globalInstructionsCount": "{count} of {max}",
+	"themeSystem": "System",
+	"themeLight": "Light",
+	"themeDark": "Dark",
+	"globalInstructions": "Instructions for every comic",
+	"globalInstructionsHint": "Added to every generation, before the comic's own instructions.",
+	"languageEnglish": "English",
+	"languageSwedish": "Svenska",
+	"languageGroup": "Language",
+	"appearance": "Appearance",
+	"instructionsUnsaved": "The instructions couldn't be saved in this browser. Check that it allows storage, then try again."
 }

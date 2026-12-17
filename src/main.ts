@@ -1,9 +1,11 @@
 import './styles/index.css';
-import { Effect, Layer } from 'effect';
+import { Effect, Layer, Option, Schema } from 'effect';
 import { Router } from 'effect/ui';
 import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 import { BrowserLive } from '#lib/client/layers.ts';
 import { App } from '#lib/components/app/app.ts';
+import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
 import { followThemeColor } from './styles/theme-color.ts';
 
@@ -28,7 +30,16 @@ const program = Effect.gen(function* () {
 	if (!container) {
 		return yield* Effect.die(new Error('index.html has no #app element'));
 	}
-	yield* BrowserHost.mountEffect(App, Router.props(AppRoute), container);
+	// The script in <head> has already applied a stored theme (src/styles/theme-script.ts);
+	// without one the page follows the system.
+	const theme = Option.getOrElse(
+		Schema.decodeUnknownOption(ThemeChoiceSchema)(document.documentElement.dataset.theme),
+		() => 'system' as const,
+	);
+	const props = Router.props(AppRoute).pipe(
+		Effect.map((routed) => ({ ...routed, locale: getLocale(), theme })),
+	);
+	yield* BrowserHost.mountEffect(App, props, container);
 	// Tests wait for this before they press keys (docs/rules/testing.md, "Driving the UI").
 	document.documentElement.dataset.hydrated = '';
 	return yield* Effect.never;

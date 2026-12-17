@@ -5,19 +5,19 @@ import { LibraryPage } from '../../library/pages/libraryPage';
 import { UPRIGHT } from '../../safeArea';
 import { cacheNames, visitWithServiceWorker } from '../../serviceWorker';
 import { HeaderPage } from '../pages/headerPage';
-import { head, type IconReading, near, readIcons, type Rgb, toRgb } from '../pages/installedApp';
+import {
+	head,
+	headerColour,
+	type IconReading,
+	near,
+	readIcons,
+	type Rgb,
+	toRgb,
+} from '../pages/installedApp';
 
 // What a When step read, for its Then steps: kept per page, as scenarios run in parallel.
 const ICONS = new WeakMap<Page, IconReading[]>();
 const BARS = new WeakMap<Page, { bar: Rgb; header: Rgb }[]>();
-
-/** The header's own background: the colour the browser's bar must match (REQ-479-4). */
-async function headerColour(page: Page): Promise<Rgb> {
-	const background = await new HeaderPage(page).banner.evaluate(
-		(element) => getComputedStyle(element).backgroundColor,
-	);
-	return toRgb(page, background);
-}
 
 async function openOnPhone(page: Page) {
 	await page.setViewportSize(UPRIGHT.viewport);

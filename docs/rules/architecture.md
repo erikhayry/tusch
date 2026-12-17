@@ -103,6 +103,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   their modules, and only through it.
 - The language isn't in the address: Paraglide keeps the choice in
   `localStorage` and a first visit follows the browser's language.
+- The language and theme are app-wide state in the `Preferences` provider
+  (`src/lib/components/preferences/`), which the App hosts and reads. Settings
+  sends it the user's choice; a new language is shared only once Paraglide has
+  it, so every reader redraws in it with no reload (REQ-294-3). A component
+  whose text must follow a switch while it is on screen reads the provider.
 - Every view but the Reader has the shared header; every view's content is in
   one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.

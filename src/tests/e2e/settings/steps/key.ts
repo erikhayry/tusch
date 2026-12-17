@@ -1,7 +1,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { expect } from '@playwright/test';
 import { Given, Then, When } from '../../bdd';
-import { activate } from '../../keyboard';
+import { activate, tabTo } from '../../keyboard';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { HeaderPage } from '../../app/pages/headerPage';
 import { VIEWS } from '../../views';
@@ -137,29 +137,71 @@ Then(
 	},
 );
 
-// REQ-234-5. The instructions group's labels join this check in #633.
+// REQ-234-5
 
 When('I open Settings in English', async ({ page }) => {
 	await new SettingsPage(page).goto();
 });
 
+// As a user gets there: Settings opens in English, and Svenska is picked in its Language
+// group.
+When('I open Settings in Swedish', async ({ page }) => {
+	await new SettingsPage(page).goto();
+	await new SettingsPage(page).choose('Language', 'Svenska');
+	await new SettingsPage(page, 'sv-se').loaded();
+});
+
 Then(
-	/^Settings shows its plain labels in English, (with|without) "([^"]*)"$/,
-	async ({ page }, hint: string, noKeyHint: string) => {
+	/^Settings shows its plain labels in (English|Swedish), (with|without) "([^"]*)"$/,
+	async ({ page }, language: string, hint: string, noKeyHint: string) => {
 		expect(noKeyHint).toBe(m.noKeyModelsHint());
-		const settings = new SettingsPage(page);
-		await expect(settings.keyGroup.getByRole('heading', { name: m.keyCardTitle() })).toBeVisible();
-		await expect(settings.keyInput).toHaveAttribute('placeholder', m.keyPlaceholder());
-		await expect(settings.keyInput).toHaveAccessibleDescription(m.keyHint());
+		const settings = new SettingsPage(page, language === 'Swedish' ? 'sv-se' : 'en');
+		const text = settings.t.bind(settings);
+		await expect(
+			settings.keyGroup.getByRole('heading', { name: text(m.keyCardTitle) }),
+		).toBeVisible();
+		await expect(settings.keyInput).toHaveAttribute('placeholder', text(m.keyPlaceholder));
+		await expect(settings.keyInput).toHaveAccessibleDescription(text(m.keyHint));
 		await expect(settings.saveKeyButton).toBeVisible();
-		await expect(settings.modelsGroup.getByRole('heading', { name: m.config() })).toBeVisible();
-		await expect(settings.modelsGroup.getByText(noKeyHint)).toHaveCount(hint === 'with' ? 1 : 0);
+		await expect(settings.modelsGroup.getByRole('heading', { name: text(m.config) })).toBeVisible();
+		await expect(settings.modelsGroup.getByText(text(m.noKeyModelsHint))).toHaveCount(
+			hint === 'with' ? 1 : 0,
+		);
 		if (hint === 'without') {
-			await expect(settings.picker('text')).toHaveAccessibleDescription(m.textModelHelp());
-			await expect(settings.picker('image')).toHaveAccessibleDescription(m.imageModelHelp());
+			await expect(settings.picker('text')).toHaveAccessibleDescription(text(m.textModelHelp));
+			await expect(settings.picker('image')).toHaveAccessibleDescription(text(m.imageModelHelp));
 			await expect(
-				settings.modelsGroup.getByRole('button', { name: m.saveConfig(), exact: true }),
+				settings.modelsGroup.getByRole('button', { name: text(m.saveConfig), exact: true }),
 			).toBeVisible();
+		}
+		// The instructions say where they go and how long they may be (docs/v2/ux-proposal.md).
+		await expect(settings.instructionsField).toHaveAttribute(
+			'placeholder',
+			text(m.globalInstructionsPlaceholder),
+		);
+		await expect(settings.instructionsField).toHaveAccessibleDescription(
+			new RegExp(`^${text(m.globalInstructionsHint).replace('.', '\\.')}`),
+		);
+		await expect(settings.saveInstructionsButton).toBeVisible();
+	},
+);
+
+// REQ-031
+
+Then(
+	/^I can enter a key and instructions there(, and the model lists are empty)?$/,
+	async ({ page }, empty: string | undefined) => {
+		const settings = new SettingsPage(page);
+		await expect(settings.keyInput).toBeEditable();
+		await expect(settings.instructionsField).toBeEditable();
+		if (empty) {
+			await expect(settings.modelsGroup.getByRole('alert')).toHaveText(m.modelsUnavailable());
+			for (const kind of ['text', 'image'] as const) {
+				await tabTo(page, settings.picker(kind));
+				await page.keyboard.press('Enter');
+				await expect(page.getByRole('option')).toHaveCount(0);
+				await page.keyboard.press('Escape');
+			}
 		}
 	},
 );
