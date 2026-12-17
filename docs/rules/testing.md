@@ -150,7 +150,7 @@ in parallel against one server.
 
 ## Accessibility
 
-- The checks over every view (`src/tests/e2e/app/everyView.feature`, from #628)
+- The checks over every view (`src/tests/e2e/app/everyView.feature`)
   run axe (`@axe-core/playwright`) on every view in the registry, in the light and
   the dark scheme, and fail on any violation (REQ-035). They also check Tab order
   and focus rings (REQ-037, REQ-038) and sideways scrolling at 320 px (REQ-040).
@@ -160,8 +160,10 @@ in parallel against one server.
   Comic details) each get an entry.
 - Views of a comic share one comic per worker, made through the UI the first time
   a check needs it, so a check only reads it.
-- The REQ-033 scenario checks that the API answers only the endpoints the UI
-  calls.
+- The REQ-033 scenario (`src/tests/e2e/app/api.feature`) checks that the API answers
+  only the endpoints in its definition, and 404 as JSON for every other path under
+  `/api/`. An endpoint is added to the definition only with the UI that calls it
+  (`forms.md`, "Adding a feature").
 
 ## Exploring (Bombadil)
 
@@ -209,7 +211,8 @@ and no sideways scrolling.
 
 - The screenshot scenario captures every view in the registry with
   `toHaveScreenshot()`, with dark baselines for the Library, a comic and Settings
-  (from #628; baselines in #663). A new view gets a screenshot in the same PR.
+  (`src/tests/e2e/app/screenshots.feature`; final baselines in #663). A new view gets a
+  screenshot in the same PR.
 - Baselines live in `src/tests/e2e/__screenshots__/` and are Linux-only: CI runs
   inside `mcr.microsoft.com/playwright:<version>-noble` (keep the tag in sync with
   `@playwright/test`; `pnpm run check:agent-fixtures` checks it). Locally the

@@ -25,8 +25,9 @@ export default defineConfig({
 		reuseExistingServer: true,
 	},
 	timeout: 10000,
-	// Baselines are Linux-only (CI container), so drop the platform suffix.
-	snapshotPathTemplate: '{testDir}/{testFileDir}/__screenshots__/{arg}{ext}',
+	// Baselines are Linux-only (CI container), so drop the platform suffix. They sit in
+	// src, beside the scenarios, not in the generated (and ignored) .features-gen.
+	snapshotPathTemplate: 'src/tests/e2e/__screenshots__/{arg}{ext}',
 	use: { baseURL: 'http://localhost:4173', viewport: { width: 1280, height: 800 } },
 	projects: [
 		{ name: 'default', testDir: SCENARIOS_DIR, grep: /@sentry/ },

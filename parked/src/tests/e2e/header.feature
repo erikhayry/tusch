@@ -43,11 +43,6 @@ Feature: Header
       | 1024  |
       | 320   |
 
-  @REQ-294-5
-  Scenario: Fonts load from the app's own origin
-    When I open each view
-    Then no view asked another host for anything, and each fetched its fonts from the app
-
   @REQ-294-6
   Scenario Outline: Text fields are at least 16 px on narrow screens
     When I open <page> on a 320 px wide screen
