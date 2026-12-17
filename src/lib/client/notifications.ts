@@ -39,14 +39,29 @@ export class RequestNotify extends Command.Service<RequestNotify>()(
 	);
 }
 
+/** Opens an address of the app in this tab, as a link would, without loading the page again. */
+const open = (href: string) => {
+	window.focus();
+	history.pushState(null, '', href);
+	window.dispatchEvent(new PopStateEvent('popstate'));
+};
+
 /**
  * Shows one notification when the tab is hidden and notifications are allowed; a visible tab
- * already shows the result (REQ-92-2). Never fails: a notification is a courtesy.
+ * already shows the result (REQ-92-2). Clicking it brings the tab back to `href`, the page the
+ * result belongs to (REQ-92-3). Never fails: a notification is a courtesy.
  */
-export const notifyIfHidden = Effect.fnUntraced(function* (title: string, body: string) {
+export const notifyIfHidden = Effect.fnUntraced(function* (
+	title: string,
+	body: string,
+	href?: string,
+) {
 	yield* Effect.sync(() => {
 		if (supported() && Notification.permission === 'granted' && document.hidden) {
-			new Notification(title, { body });
+			const notification = new Notification(title, { body });
+			if (href !== undefined) {
+				notification.onclick = () => open(href);
+			}
 		}
 	}).pipe(Effect.ignore);
 });

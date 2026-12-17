@@ -2,11 +2,8 @@ import { Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Collapsible, NumberField, RadioGroup } from 'effect/ui/kit';
-import {
-	CreateComic,
-	CreateComicFailureReasonSchema,
-	type CreateComicFailureReason,
-} from '#lib/features/comics/client/create-comic.ts';
+import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import { STORY_MAX_LENGTH } from '#lib/features/comics/contracts/create-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -18,6 +15,7 @@ import {
 	type ImageFormat,
 } from '#lib/types/comic.ts';
 import { ActivityCard, type Activity } from '../activity-card/activity-card';
+import { FAILURES } from '../activity-card/failures';
 import { FocusOnMount } from '../focus/focus-on-mount';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
@@ -44,19 +42,6 @@ const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> 
 	{ value: 'landscape', label: m.imageFormatLandscape },
 ];
 
-/** What each failure says and what to do next (docs/rules/forms.md, "Loading and errors"). */
-const FAILURES: Record<CreateComicFailureReason, { message: () => string; next: () => string }> = {
-	notSetUp: { message: m.failedNotSetUp, next: m.failedNotSetUpNext },
-	rateLimited: { message: m.errorRateLimited, next: m.failedRateLimitedNext },
-	permission: { message: m.failedPermission, next: m.failedPermissionNext },
-	provider: { message: m.failedProvider, next: m.failedProviderNext },
-	invalidAnswer: { message: m.failedInvalidAnswer, next: m.failedInvalidAnswerNext },
-	noImage: { message: m.failedNoImage, next: m.failedInvalidAnswerNext },
-	invalidInput: { message: m.failedInvalidInput, next: m.failedInvalidInputNext },
-	connection: { message: m.failedConnection, next: m.failedConnectionNext },
-	storage: { message: m.failedStorage, next: m.failedStorageNext },
-};
-
 const SOURCE_ERRORS: Record<SourceError, () => string> = {
 	missing: () => m.createComicSourceHint(),
 	tooShort: () => m.createComicStoryTooShort({ min: 20 }),
@@ -65,7 +50,7 @@ const SOURCE_ERRORS: Record<SourceError, () => string> = {
 };
 
 const FailureSchema = Schema.Struct({
-	reason: CreateComicFailureReasonSchema,
+	reason: GenerationFailureReasonSchema,
 	details: Schema.NullOr(Schema.String),
 });
 
@@ -97,7 +82,7 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	CancelledCreate: {},
 	ClosedFailure: {},
 	SucceededCreate: { comicId: Schema.String },
-	FailedCreate: { reason: CreateComicFailureReasonSchema, details: Schema.NullOr(Schema.String) },
+	FailedCreate: { reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) },
 });
 
 const SubmitButton = Html.ref('Composer.submit', 'button');

@@ -3,7 +3,7 @@
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { MOCK_MODELS } from '#lib/server/ai/mock/responses.ts';
-import { activityCard, anyActivityCard } from '../activityCard';
+import { activityCard, announcements, anyActivityCard, expectTimerSilent } from '../activityCard';
 import { Given, Then, When } from '../bdd';
 import type { Ctx } from '../bdd';
 import { ARTICLE, setUpAi } from '../createdComic';
@@ -17,9 +17,6 @@ import { WorkspacePage } from '../workspace/pages/workspacePage';
 import { STORY } from './comics';
 
 const COMIC_ADDRESS = /\/comic\/[0-9a-f-]{36}$/;
-/** The live regions a screen reader reads out as they change. */
-const LIVE =
-	'[role="status"], [role="alert"], [role="log"], [role="timer"], [aria-live]:not([aria-live="off"])';
 
 /** Fills in the composer and presses Create comic, the request held or failed as planned. */
 async function startComic(page: Page, ctx: Ctx, source: string, plan: Plan) {
@@ -58,20 +55,6 @@ async function startModelsSave(page: Page, ctx: Ctx, plan: Plan, presses = 1) {
 
 const card = (page: Page, ctx: Ctx, state: 'running' | 'failed') =>
 	activityCard(page, ctx.card ?? 'comic', state);
-
-/** Text a status region holds exactly, so "once" means one region and one change. */
-const announcements = (page: Page, text: string) =>
-	page.locator('[role="status"], [aria-live="polite"]').filter({
-		hasText: new RegExp(`^\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`),
-	});
-
-/** No elapsed time sits in a live region, or a screen reader would read every tick. */
-async function expectTimerSilent(page: Page) {
-	const times = page.getByText(/\d+:\d\d so far/);
-	for (const time of await times.all()) {
-		expect(await time.evaluate((el, live) => el.closest(live) === null, LIVE)).toBe(true);
-	}
-}
 
 /** The card's whole alert as one line: what failed, why and what to do. */
 const alertText = async (page: Page, ctx: Ctx) =>
@@ -252,7 +235,7 @@ Then(
 );
 
 Then(
-	/^the same (story|key) is sent again, and when it finishes (the new comic opens|I see "[^"]*")$/,
+	/^the same (story|key|panel) is sent again, and when it finishes (the new comic opens|panel 1 shows the new image|I see "[^"]*")$/,
 	async ({ page, ctx }, _input: string, result: string) => {
 		const message = quoted(result);
 		const bodies = ctx.requests?.bodies ?? [];
@@ -260,7 +243,10 @@ Then(
 		expect(bodies[1]).toBe(bodies[0]);
 		expect(bodies[1]).toContain(ctx.typed);
 		ctx.requests?.finish();
-		if (message === undefined) {
+		if (result === 'panel 1 shows the new image') {
+			await expect(anyActivityCard(page, 'panel')).toHaveCount(0, { timeout: 30_000 });
+			await expect(new WorkspacePage(page).image).toBeVisible();
+		} else if (message === undefined) {
 			expect(result).toBe('the new comic opens');
 			await expect(page).toHaveURL(COMIC_ADDRESS, { timeout: 30_000 });
 		} else {

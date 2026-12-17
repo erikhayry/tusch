@@ -9,6 +9,7 @@ import { AppRoute } from '#lib/routes.ts';
 import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
+import { PanelImage } from './panel-image';
 import {
 	type ComicKind,
 	type InspectorTab,
@@ -21,6 +22,7 @@ import {
 	shownVariant,
 	tabFor,
 } from './selection';
+import { stageImage } from './stage-image';
 import styles from './workspace.module.css';
 
 const KIND_LABELS: Record<ComicKind, () => string> = {
@@ -48,6 +50,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	RenamedComic: {},
 	FailedRename: {},
 	PickedTab: { tab: InspectorTabSchema },
+	Drawing: { panelId: Schema.NullOr(Schema.String) },
 });
 
 /** Why the title field is marked: nothing typed, or the write failed. */
@@ -59,6 +62,8 @@ const WorkspaceModel = Schema.Struct({
 	titleError: Schema.NullOr(TitleErrorSchema),
 	/** The inspector tab picked here; a new selection opens its own (see `tabFor`). */
 	tab: InspectorTabSchema,
+	/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
+	drawing: Schema.NullOr(Schema.String),
 });
 
 /** The comic's address for a selection, so each panel and character keeps its own (REQ-023). */
@@ -96,6 +101,7 @@ export const WorkspaceNoDeps = Html.component({
 		draftTitle: '',
 		titleError: null,
 		tab: tabFor($.props.selection),
+		drawing: null,
 	}),
 	update: {
 		StartedEditingTitle: ($) =>
@@ -128,6 +134,7 @@ export const WorkspaceNoDeps = Html.component({
 			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
 		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
 		PickedTab: ($, { tab }) => $.evolve({ tab }),
+		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 	},
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
@@ -234,6 +241,10 @@ export const WorkspaceNoDeps = Html.component({
 								).children(
 									thumbnail(panel.image, String(index + 1)),
 									h.span.class(styles.slotLabel).children(m.panelNumber({ number: index + 1 })),
+									h.span.class(styles.slotTitle).children(panel.editorialTitle),
+									model.drawing === panel.id
+										? h.span.class(styles.badge).children(m.drawingNow())
+										: null,
 								),
 							),
 					),
@@ -258,23 +269,6 @@ export const WorkspaceNoDeps = Html.component({
 					),
 			);
 
-		const stageImage = (image: Comic['cover'], empty: string) => {
-			const shown = shownVariant(image);
-			return h.div.class(styles.frame).children(
-				shown && image
-					? StoredImage(h, {
-							key: shown.src,
-							props: {
-								src: shown.src,
-								alt: image.alt,
-								width: shown.width,
-								height: shown.height,
-							},
-						})
-					: h.p.class(styles.emptyFrame).children(empty),
-			);
-		};
-
 		const panelStage = (panel: Panel) => {
 			const place = panelPlace(comic, panel.id);
 			if (!place) {
@@ -291,20 +285,13 @@ export const WorkspaceNoDeps = Html.component({
 							.class(styles.action)
 							.attr('href', hrefOf(comic.id, { _tag: 'Panel', panelId: target.id }))
 							.children(label);
-			return [
-				h.h2
-					.class(styles.heading)
-					.attr('id', 'workspace-stage')
-					.children(m.panelNumber({ number: place.number })),
-				stageImage(panel.image, m.noPanelImage()),
-				h.div
-					.class(styles.moves)
-					.children(
-						move(place.previous, m.previousPanel()),
-						h.p.children(m.panelOfTotal({ number: place.number, total: place.total })),
-						move(place.next, m.nextPanel()),
-					),
-			];
+			return h.div
+				.class(styles.moves)
+				.children(
+					move(place.previous, m.previousPanel()),
+					h.p.children(m.panelOfTotal({ number: place.number, total: place.total })),
+					move(place.next, m.nextPanel()),
+				);
 		};
 
 		const character =
@@ -320,14 +307,22 @@ export const WorkspaceNoDeps = Html.component({
 			.class(styles.stage)
 			.attr('aria-labelledby', 'workspace-stage')
 			.children(
-				panel
-					? panelStage(panel)
-					: character
-						? h.h2.class(styles.heading).attr('id', 'workspace-stage').children(character.name)
-						: [
-								h.h2.class(styles.heading).attr('id', 'workspace-stage').children(m.cover()),
-								stageImage(comic.cover, m.noCoverImage()),
-							],
+				h.h2
+					.class(styles.heading)
+					.attr('id', 'workspace-stage')
+					.children(
+						panel
+							? m.panelNumber({ number: panelPlace(comic, panel.id)?.number ?? 0 })
+							: (character?.name ?? m.cover()),
+					),
+				// Always here, in the same place, so a panel's image request runs on while the user
+				// moves around the comic (REQ-301-4).
+				PanelImage(h, {
+					key: 'panel-image',
+					props: { comic, panelId: panel?.id ?? null },
+					onEmit: { Drawing: ({ panelId }) => WorkspaceMessage.Drawing({ panelId }) },
+				}),
+				panel ? panelStage(panel) : character ? null : stageImage(h, comic.cover, m.noCoverImage()),
 			);
 
 		const names = new Map(comic.characters.map(({ id, name }) => [id, name]));

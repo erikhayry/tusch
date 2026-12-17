@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
 import { ARTICLE, submitComic } from '../../createdComic';
 import { activate, tabTo } from '../../keyboard';
+import { startImage } from '../../panelImages';
 import { storedComics } from '../../storage';
 import { SettingsPage } from '../pages/settingsPage';
 
@@ -127,6 +128,10 @@ Then('pressing {string} shows {string}', async ({ page }, button: string, error:
 
 When('I make another comic from an article', async ({ page }) => {
 	await submitComic(page, { source: ARTICLE });
+});
+
+When('I add an image to its panel 1', async ({ page, ctx }) => {
+	await startImage(page, ctx, {});
 });
 
 Then('the AI says {string} and nothing is added', async ({ page }, message: string) => {

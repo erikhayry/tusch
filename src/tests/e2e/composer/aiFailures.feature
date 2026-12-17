@@ -24,6 +24,7 @@ Feature: When the AI fails
     Examples:
       | request        | message                                               |
       | making a comic | The AI returned something we couldn't use. Try again. |
+      | a panel image  | The AI didn't return an image. Try again.             |
 
   @REQ-373-1
   Scenario: A comic with no panels is rejected

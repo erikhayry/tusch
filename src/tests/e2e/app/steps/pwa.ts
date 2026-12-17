@@ -1,5 +1,14 @@
 import { expect, type Page } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
+import { activityCard } from '../../activityCard';
 import { Given, Then, When } from '../../bdd';
+import { createComic } from '../../createdComic';
+import { activate } from '../../keyboard';
+import { API_PATHS } from '../../requests';
+import { VIEWS } from '../../views';
+import { storedComics } from '../../storage';
+import { WorkspacePage } from '../../workspace/pages/workspacePage';
+import { makeImage } from '../../panelImages';
 import { gotoHydrated } from '../../gotoHydrated';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { UPRIGHT } from '../../safeArea';
@@ -231,4 +240,68 @@ When('I open Tusch and its service worker installs', async ({ page }) => {
 Then('only one cache is left, and {string} is gone', async ({ page }, name: string) => {
 	await expect.poll(() => cacheNames(page)).toHaveLength(1);
 	expect(await cacheNames(page)).not.toContain(name);
+});
+
+// REQ-93-3
+
+Given(
+	'I made a comic with images and visited its first panel with the service worker',
+	async ({ page, ctx }) => {
+		ctx.comicUrl = await createComic(page);
+		await makeImage(page, ctx);
+		await visitWithServiceWorker(page, page.url());
+	},
+);
+
+When('I go offline and press "Generate new image"', async ({ page, context, ctx }) => {
+	ctx.before = await storedComics(page);
+	await context.setOffline(true);
+	await new WorkspacePage(page).startImage();
+});
+
+Then('the image fails with "Try again", and the comic is unchanged', async ({ page, ctx }) => {
+	const failed = activityCard(page, 'panel', 'failed');
+	await expect(failed.getByRole('button', { name: m.tryAgain(), exact: true })).toBeVisible();
+	expect(await storedComics(page)).toEqual(ctx.before);
+});
+
+When(
+	'the network answers the image request with the error {string} and I press "Generate new image"',
+	async ({ page, ctx }, message: string) => {
+		ctx.card = 'panel';
+		// The answer a provider failure gets, as the API sends it (src/lib/api/api-error.ts).
+		await page.route(
+			(url) => url.pathname === API_PATHS.panelImage,
+			(route) =>
+				route.fulfill({
+					status: 502,
+					contentType: 'application/json',
+					body: JSON.stringify({ _tag: 'ProviderError', code: 'provider_error', message }),
+				}),
+		);
+		await new WorkspacePage(page).startImage();
+	},
+);
+
+Then('the failure shows {string}', async ({ page }, message: string) => {
+	const failed = activityCard(page, 'panel', 'failed');
+	await activate(page, failed.getByRole('button', { name: m.showDetails() }));
+	await expect(failed.locator('pre')).toHaveText(message);
+});
+
+When(
+	'the network answers Settings with a page {string} and I go to Settings',
+	async ({ page, context }, text: string) => {
+		// On the context, so it sees the service worker's fetch too: the worker asks the network.
+		await context.route(
+			(url) => url.pathname === VIEWS.settings,
+			(route) => route.fulfill({ contentType: 'text/html', body: `<!doctype html><p>${text}</p>` }),
+		);
+		await page.goto(VIEWS.settings);
+	},
+);
+
+// Only the network's own page: "I see …" is also a field error's step on the title.
+Then(/^I see "(mocked [^"]*)"$/, async ({ page }, text: string) => {
+	await expect(page.getByText(text, { exact: true })).toBeVisible();
 });

@@ -9,7 +9,6 @@ Feature: When the AI fails
 
     Examples:
       | image         |
-      | a panel image |
       | a new cover   |
 
   @REQ-185-2
@@ -22,7 +21,6 @@ Feature: When the AI fails
 
     Examples:
       | request        | message                                               |
-      | a panel image  | The AI didn't return an image. Try again.             |
       | a new cover    | The AI didn't return an image. Try again.             |
 
   @REQ-185-3 @sentry

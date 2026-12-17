@@ -3,11 +3,15 @@ import { AsyncResult } from 'effect/reactivity';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { StoredImageUrl } from '#lib/features/comics/client/stored-image.ts';
+import { m } from '#lib/paraglide/messages.js';
 import styles from './stored-image.module.css';
 
+/** Bundled with the app, so it shows even when storage has nothing. */
+const MISSING_IMAGE = '/missing-image.svg';
+
 /**
- * One of the comic's images, read from this browser's storage. Until it is read, and if it
- * can't be, the frame keeps its size and shows nothing, so the layout doesn't jump.
+ * One of the comic's images, read from this browser's storage. Until it is read, the frame
+ * keeps its size and shows nothing, so the layout doesn't jump.
  */
 const StoredImageNoDeps = Html.component({
 	name: 'StoredImage',
@@ -35,10 +39,18 @@ const StoredImageNoDeps = Html.component({
 					height: String(height),
 					loading: lazy ? 'lazy' : 'eager',
 				})
-			: h.div
-					.class(styles.frame)
-					.attr('style', `aspect-ratio: ${width} / ${height}`)
-					.attr('aria-hidden', 'true');
+			: AsyncResult.isFailure(h.queries.url)
+				? // A file the browser lost: the placeholder says so, at the image's size (REQ-036).
+					h.img.class(styles.image).attrs({
+						src: MISSING_IMAGE,
+						alt: alt === '' ? '' : m.imageMissing(),
+						width: String(width),
+						height: String(height),
+					})
+				: h.div
+						.class(styles.frame)
+						.attr('style', `aspect-ratio: ${width} / ${height}`)
+						.attr('aria-hidden', 'true');
 	},
 });
 

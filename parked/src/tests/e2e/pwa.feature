@@ -62,6 +62,4 @@ Feature: Installed app
 
     Examples:
       | request                                                                                         | answer                                                    |
-      | I go offline and press "Generate new image"                                                     | the image fails with "Try again", and the comic is unchanged |
-      | the network answers the image request with the error "mocked by the network" and I press "Generate new image" | the failure shows "mocked by the network"         |
       | the network answers Settings with a page "mocked settings" and I go to Settings                  | I see "mocked settings"                                   |

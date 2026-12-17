@@ -11,6 +11,7 @@ Feature: The comic's workspace
       | comic                        |
       | a comic without panel images |
       | a one-panel comic            |
+      | a complete comic             |
 
   @REQ-236-1
   Scenario: The comic's title is the comic page's only h1

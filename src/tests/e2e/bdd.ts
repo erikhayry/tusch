@@ -44,8 +44,15 @@ export type Ctx = {
 	requests?: Controlled;
 	/** Whose activity card a scenario watches: making a comic, or checking a key. */
 	card?: CardRequest;
-	/** What a scenario typed into the request it started: a source or a key. */
+	/** What a scenario typed into the request it started: a source, a key or instructions. */
 	typed?: string;
+	/** What was stored before a step changed it, for "… is as it was" and "… the same". */
+	before?: unknown;
+	/** The panel a scenario asked an image for, as it was stored before. */
+	panelBefore?: Comic['panels'][number];
+	/** The image files in this browser before a step, and those of each image panel 1 had. */
+	filesBefore?: string[];
+	imageFiles?: string[][];
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

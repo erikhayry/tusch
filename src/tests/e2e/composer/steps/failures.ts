@@ -1,11 +1,12 @@
-// When the AI fails while making a comic (REQ-009, REQ-185-2, REQ-373-1).
+// When the AI fails while making a comic or a panel image (REQ-009, REQ-185-2, REQ-373-1).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';
 import { Then, When } from '../../bdd';
 import type { Ctx } from '../../bdd';
-import { setUpAi, submitComic } from '../../createdComic';
+import { createComic, setUpAi, submitComic } from '../../createdComic';
 import { activate } from '../../keyboard';
+import { startImage, stored } from '../../panelImages';
 import { control } from '../../requests';
 import { STORY } from '../../steps/comics';
 import { storedComics } from '../../storage';
@@ -19,7 +20,8 @@ const FAILURES: Record<string, string> = {
 	'an upstream error': 'mock-error:upstream',
 };
 
-const failedCard = (page: Page) => activityCard(page, 'comic', 'failed');
+/** The failed card of the request the scenario made: a comic, unless it said otherwise. */
+const failedCard = (page: Page, ctx: Ctx = {}) => activityCard(page, ctx.card ?? 'comic', 'failed');
 
 /** Makes a comic that fails, and waits for the failed card. */
 async function failComic(page: Page, ctx: Ctx, fields: ComicFields) {
@@ -31,16 +33,16 @@ async function failComic(page: Page, ctx: Ctx, fields: ComicFields) {
 }
 
 /** The card's alert as one line, as a screen reader reads it. */
-const alertLine = async (page: Page) =>
-	(await failedCard(page).getByRole('alert').innerText()).replace(/\s+/g, ' ');
+const alertLine = async (page: Page, ctx?: Ctx) =>
+	(await failedCard(page, ctx).getByRole('alert').innerText()).replace(/\s+/g, ' ');
 
 /** "Show details" starts closed, and opens on the server's own words. */
-async function expectDetails(page: Page) {
-	const details = failedCard(page).getByRole('button', { name: m.showDetails() });
+async function expectDetails(page: Page, ctx?: Ctx) {
+	const details = failedCard(page, ctx).getByRole('button', { name: m.showDetails() });
 	await expect(details).toHaveAttribute('aria-expanded', 'false');
 	await activate(page, details);
 	await expect(details).toHaveAttribute('aria-expanded', 'true');
-	await expect(failedCard(page).locator('pre')).not.toHaveText('');
+	await expect(failedCard(page, ctx).locator('pre')).not.toHaveText('');
 }
 
 const expectOnComposer = (page: Page) =>
@@ -74,32 +76,49 @@ Then('I stay on the "Create New Comic" page', async ({ page }) => {
 
 // REQ-185-2
 
-When("the AI answers making a comic with something the app can't use", async ({ page, ctx }) => {
-	await failComic(page, ctx, { source: `${STORY} mock-error:invalid-text` });
-});
-
-Then(
-	'I see {string} and a collapsed "Show details" with the technical message',
-	async ({ page }, message: string) => {
-		expect(await alertLine(page)).toContain(message);
-		await expectDetails(page);
+When(
+	/^the AI answers (making a comic|a panel image) with something the app can't use$/,
+	async ({ page, ctx }, request: string) => {
+		if (request === 'making a comic') {
+			await failComic(page, ctx, { source: `${STORY} mock-error:invalid-text` });
+			return;
+		}
+		ctx.comicUrl = await createComic(page);
+		await startImage(page, ctx, {}, 1, 'mock-error:no-image');
+		await expect(failedCard(page, ctx)).toBeVisible({ timeout: 30_000 });
 	},
 );
 
-Then('I stay where I was and nothing is saved', async ({ page }) => {
+Then(
+	'I see {string} and a collapsed "Show details" with the technical message',
+	async ({ page, ctx }, message: string) => {
+		expect(await alertLine(page, ctx)).toContain(message);
+		await expectDetails(page, ctx);
+	},
+);
+
+Then('I stay where I was and nothing is saved', async ({ page, ctx }) => {
+	if (ctx.card === 'panel') {
+		await expect(page).toHaveURL(/\/panel\//);
+		expect((await stored(page, ctx)).panels[0]).toEqual(ctx.panelBefore);
+		return;
+	}
 	await expectOnComposer(page);
 	expect(await storedComics(page)).toHaveLength(0);
 });
 
 When('I submit again', async ({ page, ctx }) => {
 	// Held, so the step after sees the new request running rather than its answer.
-	ctx.requests = await control(page, 'comic', { hold: true });
-	await activate(page, failedCard(page).getByRole('button', { name: m.tryAgain(), exact: true }));
+	ctx.requests = await control(page, ctx.card === 'panel' ? 'panelImage' : 'comic', { hold: true });
+	await activate(
+		page,
+		failedCard(page, ctx).getByRole('button', { name: m.tryAgain(), exact: true }),
+	);
 });
 
-Then('the AI error is gone', async ({ page }) => {
-	await expect(activityCard(page, 'comic', 'running')).toBeVisible();
-	await expect(failedCard(page)).toHaveCount(0);
+Then('the AI error is gone', async ({ page, ctx }) => {
+	await expect(activityCard(page, ctx.card ?? 'comic', 'running')).toBeVisible();
+	await expect(failedCard(page, ctx)).toHaveCount(0);
 	await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 });
 

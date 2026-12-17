@@ -2,7 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
-import { CreateComic, CreateComicFailure } from '#lib/features/comics/client/create-comic.ts';
+import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ComposerMessage, ComposerNoDeps } from './composer';
 
@@ -53,7 +54,7 @@ describe('Composer', () => {
 			s.keepPending(CreateComic).send(ComposerMessage.Submitted());
 			assert.strictEqual(s.pending.length, 1);
 			assert.strictEqual(s.model.runs, 1);
-			s.fail(CreateComic, new CreateComicFailure({ reason: 'connection', details: null }));
+			s.fail(CreateComic, new GenerationFailure({ reason: 'connection', details: null }));
 		}),
 	);
 
@@ -90,14 +91,14 @@ describe('Composer', () => {
 				.expectExact(CreateComic)
 				.fail(
 					CreateComic,
-					new CreateComicFailure({ reason: 'rateLimited', details: 'rate_limited' }),
+					new GenerationFailure({ reason: 'rateLimited', details: 'rate_limited' }),
 				);
 			assert.deepStrictEqual(s.model.failure, { reason: 'rateLimited', details: 'rate_limited' });
 			assert.strictEqual(s.model.source, ARTICLE);
 			s.send(ComposerMessage.Submitted()).expectExact(CreateComic);
 			assert.isNull(s.model.failure);
 			assert.strictEqual(s.model.runs, 2);
-			s.fail(CreateComic, new CreateComicFailure({ reason: 'connection', details: null }));
+			s.fail(CreateComic, new GenerationFailure({ reason: 'connection', details: null }));
 		}),
 	);
 });

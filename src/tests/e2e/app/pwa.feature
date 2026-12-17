@@ -43,6 +43,18 @@ Feature: Installed app
       | page           |
       | my library     |
 
+  @REQ-93-3
+  Scenario Outline: The service worker leaves other requests to the network
+    Given I made a comic with images and visited its first panel with the service worker
+    When <request>
+    Then <answer>
+
+    Examples:
+      | request                                                                                                       | answer                                                       |
+      | I go offline and press "Generate new image"                                                                   | the image fails with "Try again", and the comic is unchanged |
+      | the network answers the image request with the error "mocked by the network" and I press "Generate new image" | the failure shows "mocked by the network"                    |
+      | the network answers Settings with a page "mocked settings" and I go to Settings                               | I see "mocked settings"                                      |
+
   @REQ-93-4
   Scenario: A new service worker takes over and deletes old caches
     Given my browser has the cache "old-version-cache" from an older version of Tusch

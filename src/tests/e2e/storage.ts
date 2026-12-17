@@ -43,3 +43,25 @@ export async function storeComics(page: Page, comics: ReadonlyArray<unknown>) {
 		[COMICS_KEY, snapshot],
 	);
 }
+
+/** The names of the image files kept in this browser's storage (OPFS), sorted. */
+export function storedFiles(page: Page): Promise<string[]> {
+	return page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		const names: string[] = [];
+		for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
+			names.push(name);
+		}
+		return names.sort();
+	});
+}
+
+/** Deletes every image file, as a browser that cleared its storage would. */
+export async function loseStoredFiles(page: Page) {
+	await page.evaluate(async () => {
+		const root = await navigator.storage.getDirectory();
+		for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
+			await root.removeEntry(name, { recursive: true });
+		}
+	});
+}

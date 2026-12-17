@@ -34,36 +34,3 @@ Feature: Panel images
     And I removed the image of panel 1
     When I reload the page
     Then panel 2 no longer offers any character from panel 1 as a reference image
-
-  @REQ-015
-  Scenario Outline: A panel image can be generated
-    Given I made a comic from the article "https://example.com/article"
-    When I open panel 1 and <how>
-    Then panel 1 shows its image, and its characters' crops are saved, also after a reload
-
-    Examples:
-      | how                                                    |
-      | add its image                                          |
-      | add its image with the instructions "A rainy night"    |
-      | add its image, and the AI's first answer has no image  |
-
-  @REQ-016
-  Scenario: A panel image can be replaced
-    Given I made a comic from the article "https://example.com/article"
-    And I generated an image for panel 1
-    When I replace the image of panel 1
-    Then panel 1 shows a new image file in place of the old one
-
-  @REQ-172-1
-  Scenario Outline: The current-image preview has valid size attributes
-    Given I made a comic from the article "https://example.com/article"
-    And I set its image format to "<format>"
-    And I created the first panel's image
-    When I open panel 1
-    Then the current-image preview is the <variant> image, <width> by <height>, rendered <width> px wide
-
-    Examples:
-      | format                 | variant   | width | height |
-      | Portrait and landscape | portrait  | 50    | 75     |
-      | Portrait only          | portrait  | 50    | 75     |
-      | Landscape only         | landscape | 75    | 50     |

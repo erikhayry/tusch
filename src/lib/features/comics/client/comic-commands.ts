@@ -1,8 +1,14 @@
 // The domain commands: each makes one copy-on-write change to the comics and exactly
 // one persistence write of the snapshot (docs/rules/forms.md, "Domain command"). A
 // later feature adds its command here, built on `ComicRepository.change`.
-import { Context, Effect, Layer, Option, Ref, Schema, Semaphore } from 'effect';
-import type { Comic, Panel } from '#lib/types/comic.ts';
+import { Context, Effect, Layer, Option, Ref, Schema, Semaphore, Struct } from 'effect';
+import type {
+	CharacterDescription,
+	CharacterImage,
+	Comic,
+	Panel,
+	ResponsivePanelImage,
+} from '#lib/types/comic.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
 
 export class ComicNotFoundError extends Schema.TaggedError<ComicNotFoundError>()(
@@ -120,6 +126,61 @@ export const changePanel = Effect.fn('changePanel')(function* <E>(
 			return {
 				...comic,
 				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+			};
+		}),
+	);
+});
+
+/** A crop of one character from a new panel image (REQ-015). */
+export type CharacterCrop = { readonly characterId: string; readonly image: CharacterImage };
+
+/** A character whose look the request's instruction changed (REQ-412-2). */
+export type CharacterLook = { readonly id: string; readonly description: CharacterDescription };
+
+/**
+ * Gives a panel its new image, the crops of its characters and the looks its instruction
+ * changed, in one write (REQ-015, REQ-016, REQ-412-2). The image it replaces becomes the one
+ * step of undo; the one before goes, and its crops with it. A look only changes a character
+ * the AI described: one the user wrote keeps their words (REQ-524-7).
+ */
+export const setPanelImage = Effect.fn('setPanelImage')(function* (
+	comicId: string,
+	panelId: string,
+	image: ResponsivePanelImage,
+	crops: ReadonlyArray<CharacterCrop>,
+	looks: ReadonlyArray<CharacterLook>,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const dropped = new Set(panel.previousImage?.cropIds ?? []);
+			const next: Panel = {
+				...Struct.omit(panel, ['previousImage']),
+				image,
+				imageCropIds: crops.map(({ image: crop }) => crop.id),
+				...(panel.image && {
+					previousImage: { image: panel.image, cropIds: panel.imageCropIds ?? [] },
+				}),
+			};
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+				characters: comic.characters.map((character) => {
+					const look = looks.find(({ id }) => id === character.id);
+					return {
+						...character,
+						...(look && character.description && { description: look.description }),
+						images: [
+							...character.images.filter(({ id }) => !dropped.has(id)),
+							...crops
+								.filter(({ characterId }) => characterId === character.id)
+								.map(({ image: crop }) => crop),
+						],
+					};
+				}),
 			};
 		}),
 	);
