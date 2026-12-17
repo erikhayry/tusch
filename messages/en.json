@@ -185,8 +185,6 @@
 	"noCaptions": "No captions",
 	"noDialogue": "No dialogue",
 	"pickPanelHint": "Pick a panel in the storyboard to see its captions and dialogue.",
-	"pickCharacterHint": "Pick a character in the storyboard to see their look.",
-	"noLookYet": "No look described yet.",
 	"styleCustomName": "Custom",
 	"panelCountOne": "1 panel",
 	"panelCountMany": "{count} panels",
@@ -309,5 +307,16 @@
 	"deletePanel": "Delete panel",
 	"deletePanelTitle": "Delete panel {number}?",
 	"deletePanelDescription": "Its images and this panel's character crops go too. The characters stay in the comic.",
-	"panelNotDeleted": "The panel couldn't be deleted in this browser. Try again."
+	"panelNotDeleted": "The panel couldn't be deleted in this browser. Try again.",
+	"appearsInOne": "Appears in 1 panel",
+	"appearsInMany": "Appears in {count} panels",
+	"lookAge": "Age",
+	"lookHair": "Hair",
+	"lookEyes": "Eyes",
+	"lookBuild": "Build",
+	"lookOutfit": "Outfit",
+	"castHeadIn": "{name} in panel {number}",
+	"castPreviewIn": "{name} in panel {number}, a preview of a crop not stored yet",
+	"cropPreview": "Preview",
+	"noCharacters": "This comic has no characters yet."
 }

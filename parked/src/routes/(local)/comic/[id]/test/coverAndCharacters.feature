@@ -21,12 +21,6 @@ Feature: The cover, panels and characters on the comic page
     When I delete its whole cover
     Then the comic page shows no cover and offers "Add Cover"
 
-  @REQ-014
-  Scenario: Characters show the panels they appear in, and preview a crop not stored yet
-    Given my browser stores an example comic from an earlier visit whose crops were never made
-    When I open the comic page at 1280 px
-    Then each character has a thumbnail for each panel it appears in, and previewing it shows the crop from the panel image
-
   @REQ-101-1
   Scenario: The comic page shows each character's stored images
     Given I made a comic from the article "https://example.com/article"
@@ -86,16 +80,6 @@ Feature: The cover, panels and characters on the comic page
       | mock-error:auth         | "API key is invalid or rejected"                    |
       | mock-error:upstream     | "AI provider request failed (HTTP 500): boom"       |
       | mock-error:invalid-crop | an error, never raw JSON                            |
-
-  @REQ-047
-  Scenario: Deleting a panel removes its character images
-    Given I made a comic from the article "https://example.com/article"
-    And its first two panels have an image
-    When I delete panel 1 on the comic's page
-    Then the characters stay, without their images from panel 1 or those images' files
-    And the panel image's file is gone
-    And their images and files from panel 2 are kept
-    And after a reload the images from panel 1 are still gone
 
   @REQ-280-1
   Scenario Outline: The comic page shows, creates and removes cover variants

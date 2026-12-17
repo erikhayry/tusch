@@ -435,6 +435,92 @@
 		display: contents;
 	}
 
+	/* The Cast tab: a card per character (docs/v2/ux-proposal.md, "Cast"). */
+	.castCards {
+		display: grid;
+		gap: var(--space-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castCard {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-3);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.castCard[aria-current='true'] {
+		border-color: var(--primary);
+		border-width: var(--border-thick);
+	}
+
+	.castName {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+	}
+
+	.castCount {
+		font-size: var(--text-sm);
+	}
+
+	.lookParts {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--space-1) var(--space-3);
+	}
+
+	.lookParts div {
+		display: contents;
+	}
+
+	.lookParts dt {
+		font-weight: var(--weight-bold);
+	}
+
+	/* Same-size square thumbnails that wrap, each with its panel under it (REQ-472-1). */
+	.castTiles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castTile,
+	.castTilePreview {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: center;
+		inline-size: var(--size-thumb);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.castTile img,
+	.castHead {
+		display: block;
+		inline-size: var(--size-thumb);
+		block-size: var(--size-thumb);
+		object-fit: cover;
+		background: var(--muted);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	/* A crop never stored: a dashed frame and "Preview" say so, not colour alone (REQ-472-3). */
+	.castTilePreview .castHead {
+		border-style: dashed;
+		border-width: var(--border-thick);
+	}
+
+	.castTileLabel {
+		font-size: var(--text-sm);
+	}
+
 	/* Add-panel controls between the storyboard's thumbnails (REQ-021, REQ-323-2). */
 	.addRow {
 		display: grid;

@@ -185,8 +185,6 @@
 	"noCaptions": "Inga bildtexter",
 	"noDialogue": "Ingen dialog",
 	"pickPanelHint": "Välj en ruta i storyboarden för att se dess bildtexter och dialog.",
-	"pickCharacterHint": "Välj en figur i storyboarden för att se hur den ser ut.",
-	"noLookYet": "Inget utseende beskrivet än.",
 	"styleCustomName": "Egen",
 	"panelCountOne": "1 ruta",
 	"panelCountMany": "{count} rutor",
@@ -309,5 +307,16 @@
 	"deletePanel": "Ta bort ruta",
 	"deletePanelTitle": "Ta bort ruta {number}?",
 	"deletePanelDescription": "Dess bilder och rutans figurutsnitt försvinner också. Figurerna finns kvar i serien.",
-	"panelNotDeleted": "Rutan kunde inte tas bort i den här webbläsaren. Försök igen."
+	"panelNotDeleted": "Rutan kunde inte tas bort i den här webbläsaren. Försök igen.",
+	"appearsInOne": "Finns i 1 ruta",
+	"appearsInMany": "Finns i {count} rutor",
+	"lookAge": "Ålder",
+	"lookHair": "Hår",
+	"lookEyes": "Ögon",
+	"lookBuild": "Kroppsbyggnad",
+	"lookOutfit": "Kläder",
+	"castHeadIn": "{name} i ruta {number}",
+	"castPreviewIn": "{name} i ruta {number}, en förhandsvisning av ett utsnitt som inte sparats än",
+	"cropPreview": "Förhandsvisning",
+	"noCharacters": "Serien har inga figurer än."
 }

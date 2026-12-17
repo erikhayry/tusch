@@ -109,7 +109,9 @@ async function deleteOpenPanel(page: Page) {
 
 /** Deletes panel `number`, confirming, and waits for it to go. */
 async function deletePanel(page: Page, ctx: Ctx, number: number) {
-	ctx.before = await panelIds(page, ctx);
+	// The comic as it was, for the checks on what went with the panel (REQ-047).
+	ctx.comic = await stored(page, ctx);
+	ctx.before = ctx.comic.panels.map(({ id }) => id);
 	await openPanel(page, ctx, number);
 	await deleteOpenPanel(page);
 	await expect
