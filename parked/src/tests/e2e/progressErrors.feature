@@ -23,6 +23,5 @@ Feature: Errors in the progress dialog
     Examples:
       | start                                                                                        | input                  | result                      |
       | generate a new cover with the instructions "Make it blue"                                    | instructions           | the new cover shows         |
-      | attach a PNG photo and generate a new image for panel 1 with the instructions "Make it blue" | instructions and photo | panel 1 shows the new image |
       | add a panel after panel 1 with the instruction "The cat steals the map" | instruction | panel 2 shows                                  |
       | fix the first character's crop for panel 1                              | panel image | the crop dialog offers "Undo crop fix"         |

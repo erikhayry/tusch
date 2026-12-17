@@ -246,5 +246,14 @@
 	"landscapeImageFailed": "The portrait image was made, but the landscape image couldn't be.",
 	"comicDetails": "Comic details",
 	"imageFormatSaved": "Image format saved.",
-	"imageFormatNotSaved": "The image format couldn't be saved in this browser. Try again."
+	"imageFormatNotSaved": "The image format couldn't be saved in this browser. Try again.",
+	"uploadImage": "Upload",
+	"uploadingImage": "Adding your image…",
+	"uploadNotSaved": "Your image couldn't be saved in this browser. Free up some space and try again.",
+	"chooseImageFile": "Choose a PNG, JPEG or WebP image.",
+	"attachPhoto": "Attach a photo",
+	"attachedPhoto": "The attached photo",
+	"removePhoto": "Remove photo",
+	"preparingPhoto": "Preparing the photo…",
+	"photoNote": "Optional. The photo is sent with this request only and isn't kept."
 }

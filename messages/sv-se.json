@@ -246,5 +246,14 @@
 	"landscapeImageFailed": "Den stående bilden skapades, men inte den liggande.",
 	"comicDetails": "Seriedetaljer",
 	"imageFormatSaved": "Bildformatet är sparat.",
-	"imageFormatNotSaved": "Bildformatet kunde inte sparas i den här webbläsaren. Försök igen."
+	"imageFormatNotSaved": "Bildformatet kunde inte sparas i den här webbläsaren. Försök igen.",
+	"uploadImage": "Ladda upp",
+	"uploadingImage": "Lägger till din bild…",
+	"uploadNotSaved": "Din bild kunde inte sparas i den här webbläsaren. Frigör lite utrymme och försök igen.",
+	"chooseImageFile": "Välj en PNG-, JPEG- eller WebP-bild.",
+	"attachPhoto": "Bifoga ett foto",
+	"attachedPhoto": "Det bifogade fotot",
+	"removePhoto": "Ta bort fotot",
+	"preparingPhoto": "Förbereder fotot…",
+	"photoNote": "Valfritt. Fotot skickas bara med den här förfrågan och sparas inte."
 }

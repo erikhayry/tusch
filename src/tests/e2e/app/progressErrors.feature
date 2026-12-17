@@ -26,6 +26,7 @@ Feature: Errors in the activity card
       | create a comic from the story "A cat on the moon who wants to go home" | story | the new comic opens                            |
       | save the key "sk-new-key" on Settings                                  | key   | I see "Key saved. You can now create a comic." |
       | generate a new image for panel 1                                       | panel | panel 1 shows the new image                    |
+      | attach a PNG photo and generate a new image for panel 1 with the instructions "Make it blue" | instructions and photo | panel 1 shows the new image |
 
   @REQ-447-3
   Scenario: Close keeps what I typed and leaves no error on the page

@@ -235,13 +235,16 @@ Then(
 );
 
 Then(
-	/^the same (story|key|panel) is sent again, and when it finishes (the new comic opens|panel 1 shows the new image|I see "[^"]*")$/,
-	async ({ page, ctx }, _input: string, result: string) => {
+	/^the same (story|key|panel|instructions and photo) is sent again, and when it finishes (the new comic opens|panel 1 shows the new image|I see "[^"]*")$/,
+	async ({ page, ctx }, input: string, result: string) => {
 		const message = quoted(result);
 		const bodies = ctx.requests?.bodies ?? [];
 		expect(bodies).toHaveLength(2);
 		expect(bodies[1]).toBe(bodies[0]);
 		expect(bodies[1]).toContain(ctx.typed);
+		if (input.endsWith('photo')) {
+			expect(bodies[1]).toMatch(/"photoImage":"data:image\//);
+		}
 		ctx.requests?.finish();
 		if (result === 'panel 1 shows the new image') {
 			await expect(anyActivityCard(page, 'panel')).toHaveCount(0, { timeout: 30_000 });

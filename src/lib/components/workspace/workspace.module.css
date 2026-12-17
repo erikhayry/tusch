@@ -209,6 +209,26 @@
 		border-radius: var(--radius-md);
 	}
 
+	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
+	.photo {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.photoPreview {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-2);
+	}
+
+	.photoImage {
+		inline-size: var(--size-tile);
+		block-size: auto;
+		border-radius: var(--radius-md);
+	}
+
 	.textarea {
 		padding: var(--space-2) var(--space-3);
 		background: var(--paper);

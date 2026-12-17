@@ -22,7 +22,7 @@ import type { Comic, ImageVariant, ResponsivePanelImage } from '#lib/types/comic
 const cropSource = (image: ResponsivePanelImage | undefined) => image?.portrait ?? image?.landscape;
 
 /** The comic and its panel, or the error that says which is missing. */
-const findPanel = Effect.fn('findPanel')(function* (comicId: string, panelId: string) {
+export const findPanel = Effect.fn('findPanel')(function* (comicId: string, panelId: string) {
 	const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);
 	if (!comic) {
 		return yield* new ComicNotFoundError({ comicId });

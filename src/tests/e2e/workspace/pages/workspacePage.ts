@@ -3,6 +3,7 @@ import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { ImageFormat, ImageVariant } from '#lib/types/comic.ts';
 import { activate, tabTo, typeInto } from '../../keyboard';
+import type { FilePayload } from '../../pictures';
 
 /** The image formats by the names Comic details and the composer give them. */
 export const FORMAT_LABELS: Record<ImageFormat, () => string> = {
@@ -54,6 +55,13 @@ export class WorkspacePage {
 	readonly detailsButton: Locator;
 	readonly details: Locator;
 	readonly formatGroup: Locator;
+	/** Upload on the stage, and "Attach a photo" with its preview in the drawer (REQ-584, REQ-354). */
+	readonly upload: Locator;
+	readonly attachPhoto: Locator;
+	readonly photoPreview: Locator;
+	readonly removePhoto: Locator;
+	/** What a refused upload or photo says. */
+	readonly chooseImage: Locator;
 
 	constructor(
 		readonly page: Page,
@@ -100,6 +108,18 @@ export class WorkspacePage {
 			.getByRole('button', { name: t(m.comicDetails), exact: true });
 		this.details = page.getByRole('dialog', { name: t(m.comicDetails) });
 		this.formatGroup = this.details.getByRole('radiogroup', { name: t(m.imageFormat) });
+		this.upload = this.stage.getByRole('button', { name: t(m.uploadImage), exact: true });
+		this.attachPhoto = this.stage.getByRole('button', { name: t(m.attachPhoto), exact: true });
+		this.photoPreview = this.stage.getByRole('img', { name: t(m.attachedPhoto), exact: true });
+		this.removePhoto = this.stage.getByRole('button', { name: t(m.removePhoto), exact: true });
+		this.chooseImage = this.stage.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
+	}
+
+	/** Activates `trigger` and gives the file chooser it opens `file` (testing.md: file inputs). */
+	async chooseFile(trigger: Locator, file: FilePayload) {
+		const chooser = this.page.waitForEvent('filechooser');
+		await activate(this.page, trigger);
+		await (await chooser).setFiles(file);
 	}
 
 	/** A variant tab on the stage, by its name. */

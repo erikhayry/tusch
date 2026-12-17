@@ -40,6 +40,8 @@ const PanelImageRequestSchema = Schema.Struct({
 	useCurrentImage: Schema.Boolean,
 	/** Set to make only the variant the image lacks, drawn to match the other (REQ-279-1). */
 	variant: Schema.NullOr(ImageVariantSchema),
+	/** A photo attached for this request only, as a data URL; never stored (REQ-354). */
+	photo: Schema.NullOr(Schema.String),
 });
 
 /** What came back: everything asked for, or all but `failedVariant` (REQ-103-3). */
@@ -87,7 +89,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				httpClient,
 				baseUrl: location.origin,
 			});
-			return ({ request: { comicId, panelId, instructions, useCurrentImage, variant } }) =>
+			return ({ request: { comicId, panelId, instructions, useCurrentImage, variant, photo } }) =>
 				Effect.gen(function* () {
 					const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);
 					if (!comic) {
@@ -133,6 +135,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								...(image && { image, includeImage: true }),
 								imageFormat: variant ?? comic.imageFormat ?? 'both',
 								...(existingImage && { existingImage }),
+								...(photo !== null && { photoImage: photo }),
 							},
 						})
 						.pipe(
