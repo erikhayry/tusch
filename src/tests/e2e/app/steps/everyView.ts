@@ -65,10 +65,14 @@ Given('the app runs', () => {
 	// Nothing to set up: every scenario starts from empty storage on the running app.
 });
 
-/** What Tab stops on, in document order: a radio group is one stop, its checked radio. */
+/**
+ * What Tab stops on, in document order: a radio group is one stop, its checked radio. A
+ * Kit radio group is buttons with a roving tabindex: the others take -1, and the arrow
+ * keys reach them.
+ */
 const FOCUSABLE = [
 	'a[href]',
-	'button:not([disabled])',
+	'button:not([disabled]):not([tabindex="-1"])',
 	'input:not([disabled]):not([type="hidden"]):not([type="radio"]:not(:checked))',
 	'select:not([disabled])',
 	'textarea:not([disabled])',

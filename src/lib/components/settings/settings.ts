@@ -19,7 +19,12 @@ import {
 } from '#lib/features/settings/contracts/models.ts';
 import { SaveKeyInputSchema } from '#lib/features/settings/contracts/save-key.ts';
 import type { SettingsStatus } from '#lib/features/settings/contracts/settings-status.ts';
+import { LocaleSchema } from '#lib/features/settings/contracts/language.ts';
+import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
+import { ChoiceGroup } from './choice-group';
+import { GlobalInstructions } from './global-instructions';
 import styles from './settings.module.css';
 
 const Secret = Schema.Redacted(Schema.String);
@@ -46,6 +51,8 @@ export const SettingsMessage = UiSchema.TaggedEnum({
 	SavedModels: {},
 	FailedModels: { reason: SettingsFailureReasonSchema },
 	ClosedModelsDialog: {},
+	PickedLanguage: { value: Schema.String },
+	PickedTheme: { value: Schema.String },
 });
 
 const SettingsModel = Schema.Struct({
@@ -99,10 +106,23 @@ const optionsOf = (lists: ModelLists | null, kind: ModelKind, current: string | 
 
 const idle = { checking: false, keyFieldError: null, keyAlert: null } as const;
 
+const LANGUAGES = [
+	{ value: 'en', label: () => m.languageEnglish() },
+	{ value: 'sv-se', label: () => m.languageSwedish() },
+] as const;
+
+const THEMES = [
+	{ value: 'system', label: () => m.themeSystem() },
+	{ value: 'light', label: () => m.themeLight() },
+	{ value: 'dark', label: () => m.themeDark() },
+] as const;
+
 /**
- * Settings (`/settings`): the OpenAI key and the models (#632). The key goes to the server,
- * which checks it with OpenAI and keeps it where the page can't read it (REQ-028, REQ-029).
- * The other groups (instructions, language, appearance) join in #633.
+ * Settings (`/settings`), four groups that each save on their own (docs/v2/ux-proposal.md,
+ * "Settings"). The key goes to the server, which checks it with OpenAI and keeps it where the
+ * page can't read it (REQ-028, REQ-029). The instructions stay in this browser (REQ-050).
+ * The language and theme apply at once, through the Preferences provider (REQ-294-3,
+ * REQ-419).
  */
 export const SettingsNoDeps = Html.component({
 	name: 'Settings',
@@ -114,6 +134,7 @@ export const SettingsNoDeps = Html.component({
 		// when a key is saved.
 		models: { query: ListModels, args: () => ({}) },
 	},
+	reads: { preferences: PreferencesNoDeps },
 }).make({
 	init: () => ({
 		key: EMPTY_KEY,
@@ -196,6 +217,16 @@ export const SettingsNoDeps = Html.component({
 			}),
 		FailedModels: ($, { reason }) => $.evolve({ savingModels: false, modelsNotice: () => reason }),
 		ClosedModelsDialog: ($) => $.evolve({ modelsDialog: false, openPicker: () => null }),
+		PickedLanguage: ($, { value }) =>
+			Option.match(Schema.decodeUnknownOption(LocaleSchema)(value), {
+				onNone: () => $.model,
+				onSome: (locale) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseLanguage({ locale })),
+			}),
+		PickedTheme: ($, { value }) =>
+			Option.match(Schema.decodeUnknownOption(ThemeChoiceSchema)(value), {
+				onNone: () => $.model,
+				onSome: (theme) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseTheme({ theme })),
+			}),
 	},
 	head: () => [Head.title(m.settings())],
 	view: (h, model) => {
@@ -390,6 +421,30 @@ export const SettingsNoDeps = Html.component({
 					: null,
 				keyGroup,
 				modelsGroup,
+				h.section
+					.class(styles.group)
+					.attr('aria-labelledby', 'settings-instructions-title')
+					.children(
+						h.h2
+							.class(styles.groupTitle)
+							.attr('id', 'settings-instructions-title')
+							.children(m.globalInstructions()),
+						GlobalInstructions(h, {}),
+					),
+				ChoiceGroup(h, {
+					id: 'language',
+					title: m.languageGroup(),
+					value: h.reads.preferences.locale,
+					choices: LANGUAGES.map(({ value, label }) => ({ value, label: label() })),
+					onPick: (value) => SettingsMessage.PickedLanguage({ value }),
+				}),
+				ChoiceGroup(h, {
+					id: 'appearance',
+					title: m.appearance(),
+					value: h.reads.preferences.theme,
+					choices: THEMES.map(({ value, label }) => ({ value, label: label() })),
+					onPick: (value) => SettingsMessage.PickedTheme({ value }),
+				}),
 				Dialog(h, {
 					props: { open: model.modelsDialog },
 					onEmit: {

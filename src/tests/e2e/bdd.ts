@@ -13,6 +13,8 @@ export type Ctx = {
 	answers?: { path: string; method: string; status: number; json: boolean; listed: boolean }[];
 	/** The key a scenario typed on Settings. */
 	key?: string;
+	/** The Settings group a scenario last chose in, for "I choose … there". */
+	group?: 'Language' | 'Appearance';
 	/** The comic "a script made a comic through the generation API" made. */
 	comic?: Comic;
 };

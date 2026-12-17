@@ -9,7 +9,10 @@ import {
 } from '#lib/features/settings/client/settings-api.ts';
 import type { SettingsStatus } from '#lib/features/settings/contracts/settings-status.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
 import { SettingsMessage, SettingsNoDeps } from './settings';
+
+const english = { locale: 'en', theme: 'system' } as const;
 
 const typed = (key: string) => SettingsMessage.ChangedKey({ key: Redacted.make(key) });
 const noKey: SettingsStatus = { hasKey: false, textModel: null, imageModel: null };
@@ -22,7 +25,9 @@ const settings = (
 	models: { text: string[]; image: string[] } = noModels,
 ) =>
 	Story.make(SettingsNoDeps, {}).pipe(
-		Effect.map((s) => s.loaded('status', status).loaded('models', models)),
+		Effect.map((s) =>
+			s.shared(PreferencesNoDeps, english).loaded('status', status).loaded('models', models),
+		),
 	);
 
 describe('Settings', () => {
@@ -119,6 +124,7 @@ describe('Settings', () => {
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(SettingsNoDeps, {});
 			scene
+				.shared(PreferencesNoDeps, english)
 				.loaded('status', noKey)
 				.loadFailed('models', new SettingsFailure({ reason: 'invalidKey' }))
 				.expect(Locator.text(m.keyBadgeMissing()))
@@ -137,6 +143,7 @@ describe('Settings', () => {
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(SettingsNoDeps, {});
 			scene
+				.shared(PreferencesNoDeps, english)
 				.loaded('status', { hasKey: true, textModel: 'gpt-6-luna', imageModel: null })
 				.loaded('models', { text: ['gpt-6-luna'], image: ['gpt-image-2.5-flare'] })
 				.expect(Locator.text(m.keyBadgeSaved()))
@@ -148,5 +155,23 @@ describe('Settings', () => {
 				.expect(Locator.text(m.noKeyModelsHint()))
 				.toBeAbsent();
 		}),
+	);
+
+	it.effect(
+		'hands a language or theme it knows to Preferences, and ignores any other (REQ-294-3, REQ-419-1)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* settings();
+				s.send(SettingsMessage.PickedLanguage({ value: 'sv-se' })).sent(
+					PreferencesNoDeps,
+					PreferencesMessage.ChoseLanguage({ locale: 'sv-se' }),
+				);
+				s.send(SettingsMessage.PickedTheme({ value: 'dark' })).sent(
+					PreferencesNoDeps,
+					PreferencesMessage.ChoseTheme({ theme: 'dark' }),
+				);
+				s.send(SettingsMessage.PickedTheme({ value: 'sepia' })).expectNone();
+				s.send(SettingsMessage.PickedLanguage({ value: 'fi' })).expectNone();
+			}),
 	);
 });

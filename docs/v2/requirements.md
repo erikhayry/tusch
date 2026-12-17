@@ -106,8 +106,8 @@ Ordered by the issue that brings it back, then by id.
 | REQ-419-4  | Go back to following my system                                                             | `tests/e2e/theme.feature`                                            | reworded | #633  | [New words](#req-419-4)                                                                                                                                                                                                          |
 | REQ-419-6  | Choose a theme in the reader                                                               | `tests/e2e/theme.feature`                                            | retired  | #633  | v2's Reader bar holds only "Back to editing", "Download" and "Library", with no theme control. The theme is chosen in Settings (REQ-419-1), and the Reader follows it (REQ-419-5).                                               |
 | REQ-419-8  | The Theme menu works with a keyboard and a screen reader                                   | `tests/e2e/theme.feature`                                            | reworded | #633  | [New words](#req-419-8)                                                                                                                                                                                                          |
-| REQ-444-2  | Switching to Swedish on a phone                                                            | `tests/e2e/language.feature`                                         | reworded | #633  | Moved from #627: the language control is in Settings. [New words](#req-444-2)                                                                                                                                                    |
-| REQ-444-3  | Switching back to English on a phone                                                       | `tests/e2e/language.feature`                                         | reworded | #633  | Moved from #627. [New words](#req-444-3)                                                                                                                                                                                         |
+| REQ-444-2  | Switching to Swedish on a phone                                                            | `tests/e2e/language.feature`                                         | reworded | #635  | Moved from #627: the language control is in Settings. Moved from #633: its Given makes a comic, which the composer (#635) first allows. [New words](#req-444-2)                                                                  |
+| REQ-444-3  | Switching back to English on a phone                                                       | `tests/e2e/language.feature`                                         | reworded | #635  | Moved from #627, then from #633: its Given makes a comic. [New words](#req-444-3)                                                                                                                                                |
 | REQ-479-5  | The status bar follows my theme choice                                                     | `tests/e2e/pwa.feature`                                              | reworded | #633  | Moved from #631: the theme is chosen in Settings. [New words](#req-479-5)                                                                                                                                                        |
 | REQ-489-1  | Save instructions waits until the page has loaded                                          | `routes/settings/test/globalInstructions.feature`                    | retired  | #633  | v2 has no server rendering: Settings renders once its script runs, so no control can be pressed before it works.                                                                                                                 |
 | REQ-007    | Invalid input is rejected with a message                                                   | `routes/(local)/comic/create/test/createForm.feature`                | carried  | #635  |                                                                                                                                                                                                                                  |
@@ -753,7 +753,7 @@ Scenario: The theme choice works with a keyboard and a screen reader
 
 ### REQ-444-2
 
-#633. Moved from #627: the language control is in Settings.
+#635. Moved from #627: the language control is in Settings. Moved from #633: its Given makes a comic.
 
 ```gherkin
 @REQ-444-2
@@ -767,7 +767,7 @@ Scenario: Switching to Swedish on a phone
 
 ### REQ-444-3
 
-#633. Moved from #627.
+#635. Moved from #627, then from #633.
 
 ```gherkin
 @REQ-444-3

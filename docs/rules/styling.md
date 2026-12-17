@@ -122,6 +122,9 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   stays on the moved row's handle. It is the storyboard's keyboard path.
 - `Tabs` (`makeTabs({ value })` for typed values): the arrows move and wrap,
   Home and End jump, and with `activateOnFocus` the focused tab's panel shows.
+- `RadioGroup`: a roving tabindex, so Tab stops only on the chosen radio, and the
+  arrow keys move and pick. Settings' Language and Appearance groups use it, with no
+  Save button (REQ-419-8).
 - `Menu`: ArrowDown on the trigger opens it on the first item, the arrows move
   the highlight, Enter picks, Escape closes, and focus goes back to the trigger.
 - `AlertDialog`: `role="alertdialog"`, `aria-modal`, labelled by its `title`.

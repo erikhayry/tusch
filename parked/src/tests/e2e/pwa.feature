@@ -1,12 +1,5 @@
 Feature: Installed app
 
-  @REQ-479-5
-  Scenario: The status bar follows my theme choice
-    Given my system asks for a light colour scheme
-    And I open my library
-    When I choose "Dark" from the "Theme" menu in the header
-    Then the browser's bar turns the header's navy right away
-
   @REQ-479-6
   Scenario: Nothing hides under the notch
     Given I installed Tusch on a phone with a notch

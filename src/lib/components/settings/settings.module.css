@@ -55,7 +55,8 @@
 
 	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
 	.input,
-	.picker {
+	.picker,
+	.textarea {
 		min-block-size: var(--size-target);
 		inline-size: 100%;
 		padding-inline: var(--space-3);
@@ -68,9 +69,25 @@
 		text-align: start;
 	}
 
+	.textarea {
+		padding-block: var(--space-2);
+		resize: vertical;
+	}
+
 	.hint {
 		color: inherit;
 		font-size: var(--text-sm);
+	}
+
+	.hintLine,
+	.counterOver {
+		display: block;
+	}
+
+	/* Over the limit; the words say so too once Save is pressed (REQ-300-2, REQ-052). */
+	.counterOver {
+		color: var(--danger);
+		font-weight: var(--weight-bold);
 	}
 
 	.error {
@@ -92,6 +109,44 @@
 	.button:disabled {
 		background: var(--muted);
 		color: var(--on-muted);
+	}
+
+	/* A choice applies at once, so the radios look like a row of toggles. */
+	.choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.choice {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3) var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+	}
+
+	.choice[aria-checked='true'] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+		font-weight: var(--weight-bold);
+	}
+
+	/* A ring for every choice, filled for the chosen one: not colour alone. */
+	.indicator {
+		inline-size: var(--space-3);
+		block-size: var(--space-3);
+		border: var(--border-thick) solid currentcolor;
+		border-radius: var(--radius-full);
+	}
+
+	.choice[aria-checked='true'] .indicator {
+		background: currentcolor;
 	}
 
 	.checking {

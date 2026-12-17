@@ -29,20 +29,6 @@ Feature: Header
     When I open the comic's page on a phone, scroll to the bottom and tab back up through it
     Then every control I reach is fully visible below the header
 
-  @REQ-294-3
-  Scenario Outline: The header switches language at every width
-    When I open Settings on a <width> px wide screen
-    Then the language menu shows "EN", with "English" chosen
-    When I choose "SV" from the language menu in the header
-    Then Settings is in Swedish and the language menu shows "SV"
-    When I choose "EN" from the language menu in the header
-    Then Settings is in English and the language menu shows "EN"
-
-    Examples:
-      | width |
-      | 1024  |
-      | 320   |
-
   @REQ-294-6
   Scenario Outline: Text fields are at least 16 px on narrow screens
     When I open <page> on a 320 px wide screen
