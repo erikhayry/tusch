@@ -494,7 +494,7 @@ Most of the brief fits the proposal as it is. Several rules add work to the desi
 - **Public preview.** Pin the `effect` version and plan for API changes. The per-module APIs are documented in `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/src/90_ui`, not on the website.
 - **Accessibility is not certified.** The kit covers keyboard, focus and ARIA but claims no WCAG conformance, so the axe, keyboard and 320 px checks stay as release gates (REQ-035, REQ-037).
 - **Platform requirement.** The AI proxy is one Effect HttpApi, deployed as a single Vercel Function beside a static Effect UI client, with no server rendering. The existing server code and its scenarios need porting from SvelteKit. The rules about keys, cookies and Sentry hold either way (REQ-029, REQ-185-3).
-- **Offline and install.** Confirm that the service worker and manifest set-up works with Effect UI's browser host and lazy chunks (REQ-93).
+- **Offline and install.** Confirm that the service worker and manifest set-up works with Effect UI's browser host and lazy chunks (REQ-93). Confirmed in #631: the build writes every chunk into the worker's precache list (`architecture.md`, "Installed app and offline").
 
 ## Delivery plan
 

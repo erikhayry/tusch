@@ -1,0 +1,15 @@
+{
+	// The worker's own program: worker types instead of the DOM's (sw.ts).
+	"compilerOptions": {
+		"target": "ES2023",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"lib": ["ES2023", "WebWorker"],
+		"types": [],
+		"strict": true,
+		"noEmit": true,
+		"isolatedModules": true,
+		"skipLibCheck": true
+	},
+	"include": ["sw.ts"]
+}

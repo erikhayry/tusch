@@ -5,9 +5,23 @@ import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 import { BrowserLive } from '#lib/client/layers.ts';
 import { App } from '#lib/components/app/app.ts';
 import { AppRoute } from '#lib/routes.ts';
+import { followThemeColor } from './styles/theme-color.ts';
 
 // A browser may cache a failed chunk request; reloading fetches it again.
 window.addEventListener('vite:preloadError', () => location.reload());
+
+followThemeColor();
+
+// Only a production build has a worker (vite.config.ts, `serviceWorker`): in `vite dev`
+// it would serve stale modules. E2E runs the production build, so it is tested. It waits
+// for `load`, so precaching doesn't compete with the first visit's own requests.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+	window.addEventListener('load', () => {
+		navigator.serviceWorker.register('/sw.js', { type: 'module' }).catch(() => {
+			// Without a worker the app still works online; it only won't open offline.
+		});
+	});
+}
 
 const program = Effect.gen(function* () {
 	const container = document.getElementById('app');
