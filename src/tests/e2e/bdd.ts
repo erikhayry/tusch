@@ -1,4 +1,5 @@
 import { createBdd, test as base } from 'playwright-bdd';
+import type { Comic } from '#lib/types/comic.ts';
 
 /** What one step leaves for the next within a scenario; issues add fields as steps need them. */
 export type Ctx = {
@@ -10,6 +11,8 @@ export type Ctx = {
 	walk?: { unreached: Record<string, string[]>; unmarked: Record<string, string[]> };
 	/** The answers a scenario got from the API, by path. */
 	answers?: { path: string; method: string; status: number; json: boolean; listed: boolean }[];
+	/** The comic "a script made a comic through the generation API" made. */
+	comic?: Comic;
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

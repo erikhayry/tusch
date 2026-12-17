@@ -37,7 +37,7 @@ that owns:
 - its name, as part of a fixed set (`code-style.md`, "Fixed value sets")
 - the input Schema, with the field rules and translated field messages
 - for server work, the result and error Schemas and the prompt DTO, which the
-  `HttpApi` definition is built from (`src/lib/api/tusch-api.ts`, from #629)
+  `HttpApi` definition is built from (`src/lib/api/tusch-api.ts`)
 
 Both sides import the contract, and the contract imports neither side.
 

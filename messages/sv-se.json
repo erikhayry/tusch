@@ -17,5 +17,13 @@
 	"addressNotFound": "Tusch har ingen sida på den här adressen.",
 	"backToLibrary": "Tillbaka till biblioteket",
 	"backToComic": "Tillbaka till serien",
-	"viewUnavailable": "Den här delen av Tusch gick inte att läsa in. Ladda om sidan för att försöka igen."
+	"viewUnavailable": "Den här delen av Tusch gick inte att läsa in. Ladda om sidan för att försöka igen.",
+	"createComicPanelCountError": "Antal rutor måste vara ett heltal från 1 till 100.",
+	"createComicUrlInvalid": "Ange en fullständig webbadress som börjar med https://.",
+	"createComicStoryTooShort": "Skriv minst {min} tecken.",
+	"createComicStoryTooLong": "Korta ner berättelsen till högst {max} tecken.",
+	"customStyleTooShort": "Beskriv din stil med minst 10 tecken",
+	"customStyleTooLong": "Håll beskrivningen till högst 500 tecken",
+	"createComicSourceHint": "Ange en URL, en berättelse eller båda. En berättelse är 20–10 000 tecken.",
+	"createComicInstructionsTooLong": "Korta ner instruktionerna till högst {max} tecken."
 }

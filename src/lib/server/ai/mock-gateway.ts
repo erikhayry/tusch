@@ -1,0 +1,236 @@
+// The AI gateway E2E runs against (`PLAYWRIGHT_TEST=true`): canned answers, and failures
+// driven by markers in what a request sends (docs/rules/testing.md, "AI is always mocked").
+// Markers are read per request, never from shared state: scenarios run in parallel.
+import { Effect, Layer, Schema } from 'effect';
+import { CharacterPromptSchema } from '#lib/features/comics/contracts/prompts.ts';
+import {
+	type AiCredentials,
+	AiGateway,
+	AiGatewayError,
+	type AiImageRequest,
+	type AiTextRequest,
+	IMAGE_SIZE,
+	type OpenAiOutput,
+	TEXT_SCHEMA,
+} from './ai-gateway';
+import {
+	CANNED_COMIC_TITLE,
+	type CannedCharacter,
+	CREATE_COVER_IMAGE_RESPONSE,
+	CREATE_PANEL_IMAGE_RESPONSE,
+	createComicResponse,
+	createLandscapeImageResponse,
+	createPanelImageResponse,
+	createPanelResponse,
+	IMAGE_WITHOUT_IMAGE_RESPONSE,
+	INVALID_TEXT_RESPONSE,
+} from './mock/responses';
+import { strictTextFormat } from './strict-text-format';
+import {
+	COVER_CLEAR_AREA_RULE,
+	COVER_IMAGE,
+	EARLIER_CHARACTERS_PREFIX,
+	PANEL_CLEAR_AREAS_RULE,
+	PANEL_COUNT_AUTO_RULE,
+	PANEL_COUNT_PREFIX,
+	STRIP_PANEL_COUNT_RULE,
+} from '../generation/messages';
+
+/** A request whose scope holds `mock-error:<kind>` fails with that gateway error. */
+const MOCK_FAILURES = {
+	auth: { kind: 'auth', message: 'API key is invalid or rejected' },
+	'rate-limit': {
+		kind: 'rate-limit',
+		message: 'AI provider rate limit reached, try again shortly',
+	},
+	upstream: { kind: 'upstream', message: 'AI provider request failed (HTTP 500)' },
+} as const;
+
+const NO_IMAGE = 'mock-error:no-image';
+/** Contains `NO_IMAGE`, so it is checked first. */
+const NO_IMAGE_ONCE = 'mock-error:no-image-once';
+const INVALID_TEXT = 'mock-error:invalid-text';
+/** A create-comic request answered with an empty title (REQ-236-3). */
+const EMPTY_TITLE = 'mock-error:empty-title';
+/** A create-comic request answered with no characters, or only one (REQ-297-1). */
+const NO_CHARACTERS = 'mock-error:no-characters';
+const ONE_CHARACTER = 'mock-error:one-character';
+/** A create-comic request answered with no panels (REQ-373-1). */
+const NO_PANELS = 'mock-error:no-panels';
+/** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
+const NO_VARIANT_IMAGE = [
+	{ marker: 'mock-error:no-portrait', size: IMAGE_SIZE.portrait },
+	{ marker: 'mock-error:no-landscape', size: IMAGE_SIZE.landscape },
+] as const;
+
+/** The panels a quick strip gets: the model's pick within the 3 or 4 its rule asks for. */
+const STRIP_PANEL_COUNT = 3;
+
+const CUSTOM_STYLE_PREFIX = 'MANDATORY CUSTOM STYLE: ';
+const PRESET_STYLE_PREFIXES = ['MANDATORY MASTER PROMPT PREFIX: ', 'STYLE PRESET: '];
+const GLOBAL_INSTRUCTIONS_PREFIX = 'USER GLOBAL INSTRUCTIONS: ';
+const USER_INSTRUCTION_PREFIX = 'USER INSTRUCTION: ';
+const CHARACTERS_PREFIX = 'Characters in comic: ';
+
+const fail = (scope: ReadonlyArray<string>) => {
+	const text = scope.join('\n');
+	const failure = Object.entries(MOCK_FAILURES).find(([kind]) =>
+		text.includes(`mock-error:${kind}`),
+	);
+	return failure ? Effect.fail(new AiGatewayError(failure[1])) : Effect.void;
+};
+
+const isStyleLine = (message: string) =>
+	message.startsWith(CUSTOM_STYLE_PREFIX) ||
+	PRESET_STYLE_PREFIXES.some((prefix) => message.startsWith(prefix));
+
+/**
+ * An image prompt carries exactly one style block, with any global instructions after it;
+ * otherwise no image, so a scenario that sees the image proves the style is in the prompt
+ * (REQ-97-3).
+ */
+function hasSoundStyle(messages: ReadonlyArray<string>): boolean {
+	const styles = messages.filter(isStyleLine);
+	const [style] = styles;
+	const custom = style?.startsWith(CUSTOM_STYLE_PREFIX);
+	const description = style?.slice(CUSTOM_STYLE_PREFIX.length).replace(/^"|"$/g, '').trim();
+	if (styles.length !== 1 || (custom && !description)) {
+		return false;
+	}
+	const global = messages.findIndex((message) => message.startsWith(GLOBAL_INSTRUCTIONS_PREFIX));
+	return global === -1 || global > messages.findIndex(isStyleLine);
+}
+
+const decodeCharacters = Schema.decodeUnknownOption(
+	Schema.fromJsonString(Schema.Array(CharacterPromptSchema)),
+);
+
+/** The characters JSON on the line starting with `prefix`; none when it is missing or broken. */
+function charactersOnLine(messages: ReadonlyArray<string>, prefix: string) {
+	const line = messages.find((message) => message.startsWith(prefix));
+	if (line === undefined) {
+		return undefined;
+	}
+	const decoded = decodeCharacters(line.slice(prefix.length));
+	return decoded._tag === 'Some' ? decoded.value : [];
+}
+
+/**
+ * The looks a non-empty USER INSTRUCTION changes: the first character's hair and top take
+ * the instruction, and the others keep theirs (REQ-412-2).
+ */
+function cannedCharacters(messages: ReadonlyArray<string>): CannedCharacter[] | undefined {
+	const characters = charactersOnLine(messages, CHARACTERS_PREFIX);
+	const instruction = messages
+		.find((message) => message.startsWith(USER_INSTRUCTION_PREFIX))
+		?.slice(USER_INSTRUCTION_PREFIX.length)
+		.trim();
+	return characters?.map(({ id, description }, index) => ({
+		id,
+		description:
+			index === 0 && instruction && description
+				? {
+						...description,
+						facialFeatures: { ...description.facialFeatures, hairStyleAndColor: instruction },
+						defaultOutfit: { ...description.defaultOutfit, top: instruction },
+					}
+				: null,
+	}));
+}
+
+/**
+ * The panel count a create-comic request asks for. With the AI's choice the canned panels
+ * come back only when that rule is in the prompt (REQ-506-1); otherwise none.
+ */
+function requestedPanelCount(messages: ReadonlyArray<string>): number | undefined {
+	const line = messages.find((message) => message.startsWith(PANEL_COUNT_PREFIX));
+	if (line === undefined) {
+		if (messages.includes(STRIP_PANEL_COUNT_RULE)) {
+			return STRIP_PANEL_COUNT;
+		}
+		return messages.includes(PANEL_COUNT_AUTO_RULE) ? undefined : 0;
+	}
+	const count = Number.parseInt(line.slice(PANEL_COUNT_PREFIX.length), 10);
+	return Number.isNaN(count) ? undefined : count;
+}
+
+function requestedCharacterCount(text: string): number | undefined {
+	if (text.includes(NO_CHARACTERS)) {
+		return 0;
+	}
+	return text.includes(ONE_CHARACTER) ? 1 : undefined;
+}
+
+function textAnswer({ schemaName, messages }: AiTextRequest): OpenAiOutput {
+	const text = messages.join('\n');
+	if (text.includes(INVALID_TEXT)) {
+		return INVALID_TEXT_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.initComic) {
+		return createComicResponse(
+			text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE,
+			text.includes(NO_PANELS) ? 0 : requestedPanelCount(messages),
+			requestedCharacterCount(text),
+			charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX) ?? [],
+		);
+	}
+	return createPanelResponse();
+}
+
+function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
+	// The prompt isn't visible in the UI: no image without the rule proves it is there (REQ-423).
+	const isCover = messages[0] === COVER_IMAGE.WHAT;
+	if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {
+		return IMAGE_WITHOUT_IMAGE_RESPONSE;
+	}
+	if (!hasSoundStyle(messages)) {
+		return IMAGE_WITHOUT_IMAGE_RESPONSE;
+	}
+	if (isCover) {
+		return size === IMAGE_SIZE.landscape
+			? createLandscapeImageResponse([])
+			: CREATE_COVER_IMAGE_RESPONSE;
+	}
+	const looks = cannedCharacters(messages);
+	if (size === IMAGE_SIZE.landscape) {
+		return createLandscapeImageResponse(looks ?? []);
+	}
+	return looks ? createPanelImageResponse(looks) : CREATE_PANEL_IMAGE_RESPONSE;
+}
+
+/**
+ * Image calls per request, for `no-image-once`. The middleware decodes one credentials
+ * value per HTTP request, so it stands for the request; nothing outlives it.
+ */
+const imageCalls = new WeakMap<AiCredentials, number>();
+
+export const MockGatewayLive = Layer.succeed(
+	AiGateway,
+	AiGateway.of({
+		text: (request, credentials) =>
+			Effect.gen(function* () {
+				// Built as the real gateway builds it: a schema strict mode rejects fails here too.
+				strictTextFormat(request.schemaName, request.responseSchema);
+				// The key and the text model count too (testing.md).
+				yield* fail([credentials.apiKey, credentials.textModel, ...request.messages]);
+				return textAnswer(request);
+			}),
+		image: (request, credentials) =>
+			Effect.gen(function* () {
+				strictTextFormat(request.schemaName, request.responseSchema);
+				// An image request is made by the text model, with the image model as its tool.
+				yield* fail([credentials.textModel, credentials.imageModel, ...request.messages]);
+				// The key counts for the no-image markers: a script has no user text (#316).
+				const text = [credentials.apiKey, ...request.messages].join('\n');
+				const calls = imageCalls.get(credentials) ?? 0;
+				imageCalls.set(credentials, calls + 1);
+				const withoutVariant = NO_VARIANT_IMAGE.some(
+					({ marker, size }) => request.size === size && text.includes(marker),
+				);
+				const withoutImage = text.includes(NO_IMAGE_ONCE)
+					? calls === 0
+					: text.includes(NO_IMAGE) || withoutVariant;
+				return withoutImage ? IMAGE_WITHOUT_IMAGE_RESPONSE : imageAnswer(request);
+			}),
+	}),
+);

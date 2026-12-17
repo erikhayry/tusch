@@ -54,8 +54,10 @@ When(
 Then('only the endpoints the UI calls answer', ({ ctx }) => {
 	const listed = (ctx.answers ?? []).filter(({ listed }) => listed);
 	expect(listed).not.toHaveLength(0);
+	// A bare request may be refused (a generation endpoint needs a key), but by the
+	// endpoint itself: anything but the 404 an unknown path gets.
 	for (const answer of listed) {
-		expect(answer.status, `${answer.method} ${answer.path}`).toBeLessThan(400);
+		expect(answer.status, `${answer.method} ${answer.path}`).not.toBe(404);
 		expect(answer.json, `${answer.method} ${answer.path}`).toBe(true);
 	}
 });

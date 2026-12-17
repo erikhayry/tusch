@@ -90,7 +90,8 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
 ## AI is always mocked
 
 E2E runs against a production build with `PLAYWRIGHT_TEST=true`, which swaps in
-the mock `AiGateway` Layer and nothing else (from #629). Never call the real API.
+the mock `AiGateway` Layer (`src/lib/server/ai/mock-gateway.ts`) and nothing else.
+Never call the real API.
 
 Drive failures from the UI with markers in submitted text:
 
@@ -108,7 +109,7 @@ Drive failures from the UI with markers in submitted text:
   image; the server's retry succeeds
 - `mock-error:invalid-text`: a text request gets a response whose data doesn't
   match the schema
-- `mock-error:invalid-crop`: a crop fix gets boxes outside the image, so the
+- `mock-error:invalid-crop` (from #647): a crop fix gets boxes outside the image, so the
   server rejects them (in the API key too, since the crop request has no user text)
 - `mock-error:no-panels`: a create-comic request gets `panels: []`, so the server
   rejects it as `invalid_ai_response` (REQ-373-1)
