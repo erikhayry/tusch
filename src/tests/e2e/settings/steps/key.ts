@@ -1,0 +1,173 @@
+import { m } from '#lib/paraglide/messages.js';
+import { expect } from '@playwright/test';
+import { Given, Then, When } from '../../bdd';
+import { activate } from '../../keyboard';
+import { LibraryPage } from '../../library/pages/libraryPage';
+import { HeaderPage } from '../../app/pages/headerPage';
+import { VIEWS } from '../../views';
+import { keepKey, keyCookie, SettingsPage } from '../pages/settingsPage';
+
+/** The key "I saved my OpenAI key" saves. */
+const EARLIER_KEY = 'sk-earlier-key';
+/** The mock rejects any key containing "invalid", as OpenAI does a revoked one. */
+const REJECTED_KEY = 'sk-invalid-earlier-key';
+
+Given('I have no OpenAI key saved', async ({ context }) => {
+	expect(await keyCookie(context)).toBeUndefined();
+});
+
+Given('I saved my OpenAI key', async ({ page }) => {
+	const settings = new SettingsPage(page);
+	await settings.goto();
+	await settings.saveKey(EARLIER_KEY);
+	await settings.closeModelsDialog();
+});
+
+Given('my browser has the key {string} from an earlier visit', async ({ context }, key: string) => {
+	await keepKey(context, key);
+});
+
+Given('my browser has a key that OpenAI no longer accepts', async ({ context }) => {
+	await keepKey(context, REJECTED_KEY);
+});
+
+When(
+	/^I save the key "([^"]*)" on Settings(, choosing models later)?$/,
+	async ({ page, ctx }, key: string, later: string | undefined) => {
+		ctx.key = key;
+		const settings = new SettingsPage(page);
+		if (!page.url().endsWith(VIEWS.settings)) {
+			await settings.goto();
+		}
+		await settings.saveKey(key);
+		if (later) {
+			await settings.closeModelsDialog();
+		}
+	},
+);
+
+When('I go to my library', async ({ page }) => {
+	await new LibraryPage(page).goto();
+});
+
+When('I go to Settings', async ({ page }) => {
+	await new SettingsPage(page).goto();
+});
+
+When('I reload the page', async ({ page }) => {
+	await page.reload();
+	await expect(page.locator('html[data-hydrated]')).toHaveCount(1);
+});
+
+// REQ-028
+
+Then(
+	"the key is saved in a cookie the page's scripts can't read",
+	async ({ page, context, ctx }) => {
+		await expect(page.getByRole('status').filter({ hasText: m.keyAdded() })).toBeVisible();
+		const cookie = await keyCookie(context);
+		expect(decodeURIComponent(cookie?.value ?? '')).toBe(ctx.key);
+		expect(cookie?.httpOnly).toBe(true);
+		expect(await page.evaluate(() => document.cookie)).not.toContain(ctx.key ?? '?');
+	},
+);
+
+Then(
+	/^I see "([^"]*)" and (no key is saved|my earlier key is still saved)$/,
+	async ({ page, context }, message: string, saved: string) => {
+		await expect(new SettingsPage(page).keyGroup.getByText(message, { exact: true })).toBeVisible();
+		const cookie = await keyCookie(context);
+		if (saved === 'no key is saved') {
+			expect(cookie).toBeUndefined();
+		} else {
+			expect(decodeURIComponent(cookie?.value ?? '')).toBe(EARLIER_KEY);
+		}
+	},
+);
+
+// REQ-029
+
+Then(
+	'{string} is neither in the page nor in its readable cookies',
+	async ({ page }, key: string) => {
+		await expect(page.getByRole('main')).toBeVisible();
+		expect(await page.content()).not.toContain(key);
+		expect(await page.evaluate(() => document.cookie)).not.toContain(key);
+	},
+);
+
+// REQ-034
+
+When('I follow {string} in the header', async ({ page }, label: string) => {
+	await activate(page, new HeaderPage(page).navLink(label));
+});
+
+Then('I see a page titled {string}', async ({ page }, title: string) => {
+	await expect(page).toHaveURL((url) => url.pathname === VIEWS.settings);
+	await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+	await expect(page).toHaveTitle(new RegExp(title));
+});
+
+Then('I see my library', async ({ page }) => {
+	await expect(page).toHaveURL((url) => url.pathname === VIEWS.library);
+	await expect(new LibraryPage(page).heading).toBeVisible();
+});
+
+// REQ-234-4
+
+Then(
+	/^the key card's badge reads "([^"]*)", (with no word of a saved key|and "[^"]*" sits above an empty key field|and it says "[^"]*")$/,
+	async ({ page }, badge: string, helper: string) => {
+		const quoted = helper.split('"')[1];
+		const above = helper.endsWith('an empty key field') ? quoted : undefined;
+		const settings = new SettingsPage(page);
+		await expect(settings.keyGroup.getByText(badge, { exact: true })).toBeVisible();
+		if (helper.startsWith('with no word')) {
+			await expect(settings.keyInput).toBeVisible();
+			await expect(settings.keyGroup.getByText(m.keyStatus())).toHaveCount(0);
+			return;
+		}
+		const text = settings.keyGroup.getByText(quoted ?? '?', { exact: true });
+		await expect(text).toBeVisible();
+		if (above) {
+			await expect(settings.keyInput).toHaveValue('');
+			const [textBox, inputBox] = [await text.boundingBox(), await settings.keyInput.boundingBox()];
+			expect(textBox?.y).toBeLessThan(inputBox?.y ?? 0);
+		}
+	},
+);
+
+// REQ-234-5. The instructions group's labels join this check in #633.
+
+When('I open Settings in English', async ({ page }) => {
+	await new SettingsPage(page).goto();
+});
+
+Then(
+	/^Settings shows its plain labels in English, (with|without) "([^"]*)"$/,
+	async ({ page }, hint: string, noKeyHint: string) => {
+		expect(noKeyHint).toBe(m.noKeyModelsHint());
+		const settings = new SettingsPage(page);
+		await expect(settings.keyGroup.getByRole('heading', { name: m.keyCardTitle() })).toBeVisible();
+		await expect(settings.keyInput).toHaveAttribute('placeholder', m.keyPlaceholder());
+		await expect(settings.keyInput).toHaveAccessibleDescription(m.keyHint());
+		await expect(settings.saveKeyButton).toBeVisible();
+		await expect(settings.modelsGroup.getByRole('heading', { name: m.config() })).toBeVisible();
+		await expect(settings.modelsGroup.getByText(noKeyHint)).toHaveCount(hint === 'with' ? 1 : 0);
+		if (hint === 'without') {
+			await expect(settings.picker('text')).toHaveAccessibleDescription(m.textModelHelp());
+			await expect(settings.picker('image')).toHaveAccessibleDescription(m.imageModelHelp());
+			await expect(
+				settings.modelsGroup.getByRole('button', { name: m.saveConfig(), exact: true }),
+			).toBeVisible();
+		}
+	},
+);
+
+Then(
+	/^Settings says "([^"]*)" and no longer "([^"]*)"$/,
+	async ({ page }, saved: string, hint: string) => {
+		await expect(page.getByRole('status').filter({ hasText: saved })).toBeVisible();
+		await expect(page.getByText(hint)).toHaveCount(0);
+	},
+);

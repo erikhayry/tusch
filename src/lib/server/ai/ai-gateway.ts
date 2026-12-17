@@ -75,5 +75,10 @@ export class AiGateway extends Context.Service<
 			request: AiImageRequest,
 			credentials: AiCredentials,
 		) => Effect.Effect<OpenAiOutput, AiGatewayError>;
+		/**
+		 * The models the key may use. Listing them is also how a key is checked: a key the
+		 * provider rejects fails with `auth` (REQ-028).
+		 */
+		readonly models: (apiKey: string) => Effect.Effect<ReadonlyArray<string>, AiGatewayError>;
 	}
 >()('tusch/AiGateway') {}

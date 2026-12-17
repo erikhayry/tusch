@@ -1,4 +1,5 @@
 import { Layer } from 'effect';
+import { FetchHttpClient } from 'effect/http';
 import { KeyValueStore } from 'effect/persistence';
 import { AssetStore } from './assets/asset-store';
 import { Ids } from './ids';
@@ -14,5 +15,8 @@ export const ComicsLive = Layer.mergeAll(
 	AssetStore.layer,
 ).pipe(Layer.provide(Ids.layer));
 
-/** The browser's storage: the platform Layer the entry module provides. */
-export const BrowserLive = KeyValueStore.layerStorage(() => localStorage);
+/** The browser's storage and HTTP client: the platform Layers the entry module provides. */
+export const BrowserLive = Layer.mergeAll(
+	KeyValueStore.layerStorage(() => localStorage),
+	FetchHttpClient.layer,
+);

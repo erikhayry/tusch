@@ -19,8 +19,9 @@ Feature: Checks over every view
     Then <result>
 
     Examples:
-      | setup        | action                        | result                              |
-      | the app runs | I press Tab through each view | Tab reached every control, in order |
+      | setup                 | action                                                    | result                              |
+      | the app runs          | I press Tab through each view                             | Tab reached every control, in order |
+      | I saved my OpenAI key | I choose "gpt-6-luna" as the text model with the keyboard | the text model shows "gpt-6-luna"   |
 
   @REQ-038
   Scenario Outline: The focused control has a visible focus indicator

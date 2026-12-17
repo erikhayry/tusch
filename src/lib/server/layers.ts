@@ -6,7 +6,7 @@ import { MockGatewayLive } from './ai/mock-gateway';
 import { OpenAiGatewayLive } from './ai/openai-gateway';
 import { GenerateApiLive, GenerationAccessLive } from './api/generate';
 import { NotFoundLive } from './api/not-found';
-import { SettingsApiLive } from './api/settings';
+import { DecodedInputLive, SettingsApiLive } from './api/settings';
 import { ServerIds } from './ids';
 
 /** `PLAYWRIGHT_TEST=true` swaps in the mock gateway and nothing else (architecture.md). */
@@ -21,11 +21,11 @@ export const makeServer = <E>(gateway: Layer.Layer<AiGateway, E>) =>
 	Layer.mergeAll(
 		HttpApiBuilder.layer(TuschApi).pipe(
 			Layer.provide([
-				SettingsApiLive,
+				SettingsApiLive.pipe(Layer.provide(gateway)),
 				GenerateApiLive.pipe(Layer.provide([gateway, ServerIds.layer])),
 			]),
 			// Merged, not only provided: building the routes resolves the middleware too.
-			Layer.provideMerge(GenerationAccessLive),
+			Layer.provideMerge(Layer.mergeAll(GenerationAccessLive, DecodedInputLive)),
 		),
 		NotFoundLive,
 	);

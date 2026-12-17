@@ -32,11 +32,14 @@ When(
 	async ({ request, ctx }, root: string) => {
 		const listed = endpoints();
 		expect(listed.every(({ path }) => path.startsWith(root))).toBe(true);
-		// Every listed path under a method it doesn't have answers as an unlisted one.
-		const wrongMethods = listed.map(({ method, path }) => ({
-			method: method === 'GET' ? 'DELETE' : 'GET',
-			path,
-		}));
+		// Every listed path under a method it doesn't have answers as an unlisted one. A path
+		// may have two endpoints (GET and POST), so a method it has is never counted.
+		const wrongMethods = listed
+			.map(({ method, path }) => ({ method: method === 'GET' ? 'DELETE' : 'GET', path }))
+			.filter(
+				(other) =>
+					!listed.some(({ method, path }) => method === other.method && path === other.path),
+			);
 		ctx.answers = [];
 		for (const [list, isListed] of [
 			[listed, true],

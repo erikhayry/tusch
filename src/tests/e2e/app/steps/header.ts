@@ -121,3 +121,17 @@ Then('no page text shows above the header', async ({ page }) => {
 	}, UPRIGHT.insets.top);
 	expect(strangers).toEqual([]);
 });
+
+// REQ-294-6: a phone zooms into a text field smaller than 16 px.
+
+Then('every text field on it is at least 16 px', async ({ page }) => {
+	// A key field is a password input, which has no textbox role: every field, by its tag.
+	const fields = page.getByRole('main').locator('input:not([type="hidden"]), textarea');
+	const sizes = await fields.evaluateAll((elements) =>
+		elements.map((element) => parseFloat(getComputedStyle(element).fontSize)),
+	);
+	expect(sizes.length).toBeGreaterThan(0);
+	for (const size of sizes) {
+		expect(size).toBeGreaterThanOrEqual(16);
+	}
+});
