@@ -10,6 +10,8 @@ const PER_VIEW = 4_000;
 /** Waits until the view is still: no request in flight, and no finite animation running. */
 export async function settled(page: Page) {
 	await page.waitForLoadState('networkidle');
+	// A view says it is still loading with aria-busy (Settings until its key status comes).
+	await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 	// Scanned mid-fade, colours are part-transparent and fail contrast. A spinner's
 	// infinite animation never ends, so only finite ones are awaited.
 	await page.waitForFunction(() =>

@@ -378,38 +378,43 @@ export const SettingsNoDeps = Html.component({
 				h.p.attr('role', 'status').children(model.modelsNotice === 'saved' ? m.modelsSaved() : ''),
 			);
 
-		return h.section.class(styles.root).children(
-			h.h1(m.settings()),
-			AsyncResult.isFailure(h.queries.status)
-				? h.p.class(styles.error).attr('role', 'alert').children(m.settingsUnavailable())
-				: null,
-			keyGroup,
-			modelsGroup,
-			Dialog(h, {
-				props: { open: model.modelsDialog },
-				onEmit: {
-					RequestedOpen: () => undefined,
-					RequestedClose: () => SettingsMessage.ClosedModelsDialog(),
-					Settled: () => undefined,
-				},
-				view: (dialog) =>
-					h.div(
-						dialog
-							.portal(h.div)
-							?.children(
-								dialog.backdrop(h.div.class(styles.backdrop)) ?? null,
-								dialog
-									.popup(h.div.class(styles.dialog))
-									.children(
-										dialog.title(h.h2.class(styles.groupTitle)).children(m.modelsDialogTitle()),
-										dialog.description(h.p.class(styles.hint)).children(m.modelsDialogText()),
-										modelsForm('dialog'),
-										dialog.close(h.button.class(styles.button)).children(m.later()),
-									),
-							),
-					),
-			}),
-		);
+		// Busy until the key status answers: every group waits for it.
+		const busy = AsyncResult.isInitial(h.queries.status);
+		return h.section
+			.class(styles.root)
+			.attr('aria-busy', busy ? 'true' : 'false')
+			.children(
+				h.h1(m.settings()),
+				AsyncResult.isFailure(h.queries.status)
+					? h.p.class(styles.error).attr('role', 'alert').children(m.settingsUnavailable())
+					: null,
+				keyGroup,
+				modelsGroup,
+				Dialog(h, {
+					props: { open: model.modelsDialog },
+					onEmit: {
+						RequestedOpen: () => undefined,
+						RequestedClose: () => SettingsMessage.ClosedModelsDialog(),
+						Settled: () => undefined,
+					},
+					view: (dialog) =>
+						h.div(
+							dialog
+								.portal(h.div)
+								?.children(
+									dialog.backdrop(h.div.class(styles.backdrop)) ?? null,
+									dialog
+										.popup(h.div.class(styles.dialog))
+										.children(
+											dialog.title(h.h2.class(styles.groupTitle)).children(m.modelsDialogTitle()),
+											dialog.description(h.p.class(styles.hint)).children(m.modelsDialogText()),
+											modelsForm('dialog'),
+											dialog.close(h.button.class(styles.button)).children(m.later()),
+										),
+								),
+						),
+				}),
+			);
 	},
 });
 
