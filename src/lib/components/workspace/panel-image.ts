@@ -1,7 +1,7 @@
 import { Layer, Schema, Struct } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { FileDrop, makeTabs, Switch, Toaster } from 'effect/ui/kit';
+import { FileDrop, makeTabs, Menu, Switch, Toaster } from 'effect/ui/kit';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
@@ -29,6 +29,8 @@ import { FAILURES } from '../activity-card/failures';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
+import { StoredImage } from '../stored-image/stored-image';
+import { referenceChoices } from './cast';
 import { panelPlace } from './selection';
 import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
@@ -40,6 +42,8 @@ const DraftFields = {
 	useCurrentImage: Schema.Boolean,
 	/** A photo attached for this request only, as a data URL (REQ-354). */
 	photo: Schema.NullOr(Schema.String),
+	/** The crop chosen for each character's reference; a character left off has none (REQ-100-2). */
+	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
 };
 
 /** The file types Upload and "Attach a photo" take (REQ-584-7, REQ-354-7). */
@@ -72,6 +76,10 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	PreparedPhoto: { dataUrl: Schema.String },
 	FailedPhoto: {},
 	RemovedPhoto: {},
+	OpenedReferences: { characterId: Schema.String },
+	ClosedReferences: {},
+	/** `imageId` is a crop's id, or `NO_REFERENCE` to turn the chip off. */
+	PickedReference: { characterId: Schema.String, imageId: Schema.String },
 	PickedUpload: { file: Schema.instanceOf(File) },
 	RejectedUpload: {},
 	Uploaded: { variant: ImageVariantSchema },
@@ -108,6 +116,8 @@ const PanelImageModel = Schema.Struct({
 			panelId: Schema.String,
 			...DraftFields,
 			photoState: Schema.Literals(['none', 'preparing', 'refused']),
+			/** The character whose reference menu is open. */
+			referenceMenu: Schema.NullOr(Schema.String),
 		}),
 	),
 	/** An upload running on a panel, and the last one that failed and why (REQ-584). */
@@ -179,7 +189,10 @@ const offerRestore = (comic: Comic, panelId: string) =>
 const hasImage = (comic: Comic, panelId: string) =>
 	panelPlace(comic, panelId)?.panel.image !== undefined;
 
-const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null };
+const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null, references: [] };
+
+/** The reference menu's item that turns a chip off. */
+const NO_REFERENCE = 'none';
 
 /** Built per draw, so the words follow the language. */
 const VARIANT_WORDS: Record<
@@ -242,6 +255,7 @@ const requestImage = (comicId: string, request: Request) =>
 			useCurrentImage: request.useCurrentImage,
 			variant: request.variant,
 			photo: request.photo,
+			references: request.references,
 		},
 	}).pipe(
 		Command.match({
@@ -481,6 +495,7 @@ const stage = (
 									.class(styles.hint)
 									.attr('id', 'panel-image-look-note')
 									.children(comic.written ? m.writtenLookNote() : m.lookNote()),
+								referencesField(h, comic, drawer),
 								image
 									? Switch(h, {
 											props: { checked: drawer.useCurrentImage },
@@ -513,6 +528,85 @@ const stage = (
  * that panel's image, and no other panel can start one (REQ-468-4).
  */
 type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
+
+/**
+ * A reference chip per character the panel can show (docs/v2/ux-proposal.md, "Generate
+ * drawer"): off until the user picks one of the character's crops from other panels in its
+ * menu, and off again with "No reference" (REQ-100-1, REQ-323-4, REQ-439-1).
+ */
+const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, drawer: Drawer) => {
+	const choices = referenceChoices(comic, drawer.panelId);
+	if (choices.length === 0) {
+		return null;
+	}
+	return h.fieldset.class(styles.references).children(
+		h.legend.class(styles.label).children(m.characterReferences()),
+		h.div.class(styles.chips).children(
+			choices.map(({ characterId, name, crops }) => {
+				const chosenId = drawer.references.find(
+					(chosen) => chosen.characterId === characterId,
+				)?.imageId;
+				const chosen = crops.find(({ image }) => image.id === chosenId);
+				const items = [
+					{ value: NO_REFERENCE, label: m.noReference(), checked: chosen === undefined },
+					...crops.map(({ number, image }) => ({
+						value: image.id,
+						label: m.panelNumber({ number }),
+						checked: image.id === chosenId,
+					})),
+				];
+				const thumb = (head: (typeof crops)[number]['image']['head']) =>
+					h.span.class(styles.chipThumb).children(
+						StoredImage(h, {
+							key: head.src,
+							props: { src: head.src, alt: '', width: head.width, height: head.height },
+						}),
+					);
+				return Menu(h, {
+					key: characterId,
+					props: { open: drawer.referenceMenu === characterId, items },
+					onEmit: {
+						RequestedOpen: () => PanelImageMessage.OpenedReferences({ characterId }),
+						RequestedClose: () => PanelImageMessage.ClosedReferences(),
+						Picked: ({ value }) =>
+							PanelImageMessage.PickedReference({ characterId, imageId: value }),
+						Highlighted: () => undefined,
+						RequestedQuery: () => undefined,
+						Settled: () => undefined,
+					},
+					view: (parts) =>
+						h.div.children(
+							parts
+								.trigger({
+									element: h.button
+										.class(styles.chip)
+										.attrs({ type: 'button', 'data-on': chosen ? 'true' : 'false' }),
+								})
+								.children(
+									h.span.class(styles.chipName).children(name),
+									chosen ? thumb(chosen.image.head) : null,
+									h.span.children(
+										chosen ? m.panelNumber({ number: chosen.number }) : m.noReference(),
+									),
+								),
+							parts.positioner(h.div.class(styles.menuPositioner)).children(
+								parts.popup(h.div.class(styles.menu)).children(
+									parts.radioGroup(h.div).children(
+										items.map(({ value, label }) => {
+											const crop = crops.find(({ image }) => image.id === value);
+											return parts
+												.radioItem({ element: h.div.class(styles.menuItem), value })
+												.children(crop ? thumb(crop.image.head) : null, label);
+										}),
+									),
+								),
+							),
+						),
+				});
+			}),
+		),
+	);
+};
 
 /**
  * "Attach a photo" in the Generate drawer: the photo goes with this request only and is never
@@ -592,11 +686,30 @@ export const PanelImageNoDeps = Html.component({
 			}
 			return $.evolve({
 				drawer: (drawer) =>
-					drawer?.panelId === panelId ? null : { panelId, ...EMPTY_DRAFT, photoState: 'none' },
+					drawer?.panelId === panelId
+						? null
+						: { panelId, ...EMPTY_DRAFT, photoState: 'none', referenceMenu: null },
 			});
 		},
 		ChangedInstructions: ($, { text }) =>
 			$.evolve({ drawer: (drawer) => drawer && { ...drawer, instructions: text } }),
+		OpenedReferences: ($, { characterId }) =>
+			$.evolve({ drawer: (drawer) => drawer && { ...drawer, referenceMenu: characterId } }),
+		ClosedReferences: ($) =>
+			$.evolve({ drawer: (drawer) => drawer && { ...drawer, referenceMenu: null } }),
+		// One crop per character: picking another replaces it, and "No reference" clears it.
+		PickedReference: ($, { characterId, imageId }) =>
+			$.evolve({
+				drawer: (drawer) =>
+					drawer && {
+						...drawer,
+						referenceMenu: null,
+						references: [
+							...drawer.references.filter((chosen) => chosen.characterId !== characterId),
+							...(imageId === NO_REFERENCE ? [] : [{ characterId, imageId }]),
+						],
+					},
+			}),
 		ToggledCurrentImage: ($) =>
 			$.evolve({
 				drawer: (drawer) => drawer && { ...drawer, useCurrentImage: !drawer.useCurrentImage },
@@ -612,7 +725,7 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			const request = {
-				...Struct.omit(drawer, ['photoState']),
+				...Struct.omit(drawer, ['photoState', 'referenceMenu']),
 				variant: null,
 				replaces: hasImage($.props.comic, drawer.panelId),
 				failure: null,
@@ -691,7 +804,7 @@ export const PanelImageNoDeps = Html.component({
 			const draft = Struct.omit(request, ['variant', 'replaces', 'failure']);
 			return $.evolve({
 				request: () => null,
-				drawer: () => ({ ...draft, photoState: 'none' as const }),
+				drawer: () => ({ ...draft, photoState: 'none' as const, referenceMenu: null }),
 			}).run(focusGenerate);
 		},
 		// The photo is scaled down in the browser and kept only in the drawer (REQ-354-6, -8).

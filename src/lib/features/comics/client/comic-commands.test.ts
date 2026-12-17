@@ -1,11 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer, Ref } from 'effect';
+import { Effect, Layer, Ref, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Comic } from '#lib/types/comic.ts';
+import { type Comic, ComicSchema } from '#lib/types/comic.ts';
 import {
 	ComicRepository,
 	addComic,
+	removeCharacterMark,
+	setCharacterCrop,
+	undoCharacterCropFix,
 	changePanel,
 	deleteComic,
 	deletePanel,
@@ -25,14 +28,14 @@ const firstId = first?.id ?? '';
 const firstPanelId = first?.panels[0]?.id ?? '';
 
 /** A stored library that counts its reads and writes, and can refuse to write. */
-function storage(options: { failWrites?: boolean } = {}) {
+function storage(options: { failWrites?: boolean; comics?: ReadonlyArray<Comic> } = {}) {
 	return Effect.gen(function* () {
 		const loads = yield* Ref.make(0);
 		const writes = yield* Ref.make<ReadonlyArray<ReadonlyArray<Comic>>>([]);
 		const persistence = ComicPersistence.of({
 			load: Effect.as(
 				Ref.update(loads, (n) => n + 1),
-				EXAMPLES,
+				options.comics ?? EXAMPLES,
 			),
 			save: (comics) =>
 				options.failWrites
@@ -191,6 +194,116 @@ describe('domain commands', () => {
 					images.some(({ panelId }) => panelId === firstPanelId),
 				),
 			);
+			assert.strictEqual((yield* Ref.get(writes)).length, 1);
+		}),
+	);
+
+	// A character crop of the first panel, as a generated image leaves it, for the crop commands.
+	const CROP_ID = 'aaaaaaaa-0000-4000-8000-0000000000f1';
+	const withCrop = (() => {
+		const comic = first as Comic;
+		const [character] = comic.characters;
+		const panel = comic.panels[0];
+		return Schema.decodeUnknownSync(ComicSchema)({
+			...comic,
+			panels: comic.panels.map((each) =>
+				each.id === panel?.id ? { ...each, imageCropIds: [CROP_ID] } : each,
+			),
+			characters: comic.characters.map((each) =>
+				each.id === character?.id
+					? {
+							...each,
+							images: [
+								{
+									id: CROP_ID,
+									panelId: panel?.id,
+									head: { src: 'head-1.webp', width: 10, height: 12 },
+									full: { src: 'full-1.webp', width: 40, height: 90 },
+								},
+							],
+						}
+					: each,
+			),
+		});
+	})();
+	const characterId = withCrop.characters[0]?.id ?? '';
+	const cropsOf = (comics: ReadonlyArray<Comic>) =>
+		comics.find(({ id }) => id === firstId)?.characters.find(({ id }) => id === characterId)
+			?.images ?? [];
+	const FIXED = {
+		head: { src: 'head-2.webp', width: 8, height: 9 },
+		full: { src: 'full-2.webp', width: 30, height: 80 },
+		boxes: {
+			head: { x: 1, y: 2, width: 8, height: 9 },
+			full: { x: 0, y: 0, width: 30, height: 80 },
+		},
+	};
+
+	it.effect(
+		'REQ-219-1: a crop fix keeps the version it replaced as one undo step, in one write',
+		() =>
+			Effect.gen(function* () {
+				const { writes, layer } = yield* storage({ comics: [withCrop] });
+				const comics = yield* Effect.gen(function* () {
+					yield* setCharacterCrop(firstId, characterId, CROP_ID, FIXED);
+					yield* setCharacterCrop(firstId, characterId, CROP_ID, {
+						...FIXED,
+						head: { ...FIXED.head, src: 'head-3.webp' },
+					});
+					return yield* allComics;
+				}).pipe(Effect.provide(layer));
+				const [crop] = cropsOf(comics);
+				assert.strictEqual(crop?.head.src, 'head-3.webp');
+				// Only the last fix can be undone: the original is gone (REQ-219-2).
+				assert.strictEqual(crop?.previous?.head.src, 'head-2.webp');
+				assert.strictEqual((yield* Ref.get(writes)).length, 2);
+			}),
+	);
+
+	it.effect('REQ-219-2: undoing a fix brings back the version before it, with no undo left', () =>
+		Effect.gen(function* () {
+			const { layer } = yield* storage({ comics: [withCrop] });
+			const result = yield* Effect.gen(function* () {
+				yield* setCharacterCrop(firstId, characterId, CROP_ID, FIXED);
+				yield* undoCharacterCropFix(firstId, characterId, CROP_ID);
+				const comics = yield* allComics;
+				const again = yield* Effect.flip(undoCharacterCropFix(firstId, characterId, CROP_ID));
+				return { comics, again };
+			}).pipe(Effect.provide(layer));
+			const [crop] = cropsOf(result.comics);
+			assert.strictEqual(crop?.head.src, 'head-1.webp');
+			assert.isUndefined(crop?.previous);
+			assert.isUndefined(crop?.boxes);
+			assert.strictEqual(result.again._tag, 'NoCropFixError');
+		}),
+	);
+
+	it.effect('a crop command for a crop the comic lacks is refused, and nothing is written', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({ comics: [withCrop] });
+			const error = yield* Effect.flip(
+				setCharacterCrop(firstId, characterId, firstPanelId, FIXED),
+			).pipe(Effect.provide(layer));
+			assert.strictEqual(error._tag, 'CharacterImageNotFoundError');
+			assert.deepStrictEqual(yield* Ref.get(writes), []);
+		}),
+	);
+
+	it.effect('REQ-497-2: "Not this character" drops the crop and the placement in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({ comics: [withCrop] });
+			const comics = yield* Effect.gen(function* () {
+				yield* removeCharacterMark(firstId, characterId, CROP_ID);
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.deepStrictEqual(cropsOf(comics), []);
+			const panel = comics.find(({ id }) => id === firstId)?.panels[0];
+			assert.deepStrictEqual(panel?.imageCropIds, []);
+			for (const variant of [panel?.image?.portrait, panel?.image?.landscape]) {
+				assert.isFalse(variant?.characters?.some(({ id }) => id === characterId) ?? false);
+			}
+			// The other characters it places stay.
+			assert.isTrue((panel?.image?.portrait?.characters?.length ?? 0) > 0);
 			assert.strictEqual((yield* Ref.get(writes)).length, 1);
 		}),
 	);

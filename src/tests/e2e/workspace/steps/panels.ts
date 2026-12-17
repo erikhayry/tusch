@@ -122,7 +122,7 @@ async function deletePanel(page: Page, ctx: Ctx, number: number) {
 // REQ-013, REQ-225-4
 
 When(
-	/^I delete panel (\d+)(?: on the comic's page| and confirm)$/,
+	/^I delete panel (\d+)(?: on the comic's page| and confirm)?$/,
 	async ({ page, ctx }, number: string) => {
 		await deletePanel(page, ctx, Number(number));
 	},

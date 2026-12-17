@@ -62,6 +62,13 @@
 		--size-inspector: 20rem;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
+		/* A crop on a reference chip, small enough to keep the chip one line. */
+		--size-chip-thumb: 1.75rem;
+		/* The crop inspector: the panel image beside the full-body crop. */
+		--size-crop-inspector: 56rem;
+		--size-full-crop: 24rem;
+		/* A dialog taller than the screen scrolls inside it, with a margin all round. */
+		--size-dialog-max: calc(100dvb - 2rem);
 		/* A Library tile's narrowest width, 220 px (REQ-235-3). */
 		--size-tile: 13.75rem;
 		--size-screen: 100dvb;

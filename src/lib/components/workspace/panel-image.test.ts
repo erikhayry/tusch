@@ -55,6 +55,7 @@ describe('PanelImage', () => {
 						useCurrentImage: false,
 						variant: null,
 						photo: null,
+						references: [],
 					},
 				});
 				s.keepPending(CreatePanelImage).send(PanelImageMessage.Submitted());
@@ -122,6 +123,7 @@ describe('PanelImage', () => {
 					useCurrentImage: false,
 					variant: null,
 					photo: null,
+					references: [],
 				},
 			});
 			assert.strictEqual(s.model.runs, 2);
@@ -160,6 +162,7 @@ describe('PanelImage', () => {
 					useCurrentImage: false,
 					variant: 'landscape',
 					photo: null,
+					references: [],
 				},
 			});
 			assert.isNull(s.model.partial);
@@ -215,6 +218,7 @@ describe('PanelImage', () => {
 			useCurrentImage: false,
 			variant: null,
 			photo,
+			references: [],
 		},
 	});
 	/** The image comes, and focus goes to it. */

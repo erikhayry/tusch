@@ -3,6 +3,7 @@
 // Markers are read per request, never from shared state: scenarios run in parallel.
 import { Effect, Layer, Schema } from 'effect';
 import { CharacterPromptSchema } from '#lib/features/comics/contracts/prompts.ts';
+import { type CharacterBoxes, CharacterBoxesSchema } from '#lib/types/comic.ts';
 import {
 	type AiCredentials,
 	AiGateway,
@@ -30,6 +31,7 @@ import { strictTextFormat } from './strict-text-format';
 import {
 	COVER_CLEAR_AREA_RULE,
 	COVER_IMAGE,
+	CURRENT_BOXES_PREFIX,
 	EARLIER_CHARACTERS_PREFIX,
 	PANEL_CLEAR_AREAS_RULE,
 	PANEL_COUNT_AUTO_RULE,
@@ -56,6 +58,8 @@ const NO_IMAGE = 'mock-error:no-image';
 /** Contains `NO_IMAGE`, so it is checked first. */
 const NO_IMAGE_ONCE = 'mock-error:no-image-once';
 const INVALID_TEXT = 'mock-error:invalid-text';
+/** A crop fix answered with boxes outside the image (REQ-219-4); read from the API key too. */
+const INVALID_CROP = 'mock-error:invalid-crop';
 /** A create-comic request answered with an empty title (REQ-236-3). */
 const EMPTY_TITLE = 'mock-error:empty-title';
 /** A create-comic request answered with no characters, or only one (REQ-297-1). */
@@ -168,6 +172,48 @@ function requestedCharacterCount(text: string): number | undefined {
 	return text.includes(ONE_CHARACTER) ? 1 : undefined;
 }
 
+/** Used when a crop fix has no boxes to start from. */
+const DEFAULT_BOXES: CharacterBoxes = {
+	head: { x: 190, y: 220, width: 170, height: 200 },
+	full: { x: 32, y: 220, width: 445, height: 1290 },
+};
+
+const decodeBoxes = Schema.decodeUnknownOption(Schema.fromJsonString(CharacterBoxesSchema));
+
+/** The boxes a crop fix says are current (the hint `buildFixCharacterCropMessages` adds). */
+const currentBoxes = (messages: ReadonlyArray<string>) => {
+	const line = messages.find((message) => message.startsWith(CURRENT_BOXES_PREFIX));
+	const decoded =
+		line === undefined ? undefined : decodeBoxes(line.slice(CURRENT_BOXES_PREFIX.length));
+	return decoded?._tag === 'Some' ? decoded.value : undefined;
+};
+
+type Box = CharacterBoxes['head'];
+
+/**
+ * A box 10% smaller on every side: the sizes change on every fix, a second fix starts from the
+ * first (REQ-228-1), and it stays inside the box it started from, so inside the image too.
+ */
+const shrink = ({ x, y, width, height }: Box): Box => ({
+	x: Math.round(x + width * 0.1),
+	y: Math.round(y + height * 0.1),
+	width: Math.round(width * 0.8),
+	height: Math.round(height * 0.8),
+});
+
+const answer = (data: unknown): OpenAiOutput => ({
+	output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ data }) }] }],
+});
+
+function fixCropAnswer(messages: ReadonlyArray<string>, apiKey: string): OpenAiOutput {
+	if ([apiKey, ...messages].join('\n').includes(INVALID_CROP)) {
+		const outside: Box = { x: 5000, y: 5000, width: 100, height: 100 };
+		return answer({ head: outside, full: outside });
+	}
+	const boxes = currentBoxes(messages) ?? DEFAULT_BOXES;
+	return answer({ head: shrink(boxes.head), full: shrink(boxes.full) });
+}
+
 function textAnswer({ schemaName, messages }: AiTextRequest): OpenAiOutput {
 	const text = messages.join('\n');
 	if (text.includes(INVALID_TEXT)) {
@@ -228,7 +274,9 @@ export const MockGatewayLive = Layer.succeed(
 				strictTextFormat(request.schemaName, request.responseSchema);
 				// The key and the text model count too (testing.md).
 				yield* fail([credentials.apiKey, credentials.textModel, ...request.messages]);
-				return textAnswer(request);
+				return request.schemaName === TEXT_SCHEMA.fixCharacterCrop
+					? fixCropAnswer(request.messages, credentials.apiKey)
+					: textAnswer(request);
 			}),
 		image: (request, credentials) =>
 			Effect.gen(function* () {

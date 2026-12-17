@@ -42,13 +42,17 @@ const PanelImageRequestSchema = Schema.Struct({
 	variant: Schema.NullOr(ImageVariantSchema),
 	/** A photo attached for this request only, as a data URL; never stored (REQ-354). */
 	photo: Schema.NullOr(Schema.String),
+	/** The crop chosen for each character's reference (REQ-100-2). */
+	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
 });
 
 /** What came back: everything asked for, or all but `failedVariant` (REQ-103-3). */
 const PanelImageMadeSchema = Schema.Struct({ failedVariant: Schema.NullOr(ImageVariantSchema) });
 
 /** A stored image as the AI gets it: the file, as a data URL. */
-const asDataUrl = Effect.fn('asDataUrl')(function* (asset: PanelImageAsset | undefined) {
+const asDataUrl = Effect.fn('asDataUrl')(function* (
+	asset: Pick<PanelImageAsset, 'src'> | undefined,
+) {
 	const src = asset?.src;
 	// A bundled picture has no stored file to send.
 	if (!src || src.startsWith('/')) {
@@ -89,7 +93,9 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				httpClient,
 				baseUrl: location.origin,
 			});
-			return ({ request: { comicId, panelId, instructions, useCurrentImage, variant, photo } }) =>
+			return ({
+				request: { comicId, panelId, instructions, useCurrentImage, variant, photo, references },
+			}) =>
 				Effect.gen(function* () {
 					const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);
 					if (!comic) {
@@ -112,6 +118,20 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 					const existingImage = variant
 						? yield* asDataUrl(panel.image?.[other(variant)])
 						: undefined;
+					// Each chosen crop's full body, named, so the prompt says whose look it shows
+					// (REQ-412-1). A crop gone since it was chosen, or a bundled one, sends nothing.
+					const characterReferences = yield* Effect.forEach(
+						references,
+						({ characterId, imageId }) =>
+							Effect.gen(function* () {
+								const character = comic.characters.find(({ id }) => id === characterId);
+								const crop = character?.images.find(({ id }) => id === imageId);
+								const image = crop ? yield* asDataUrl(crop.full) : undefined;
+								return character && image
+									? [{ characterId, characterName: character.name, image }]
+									: [];
+							}),
+					).pipe(Effect.map((all) => all.flat()));
 					const made = yield* api
 						.panelImage({
 							payload: {
@@ -136,6 +156,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								imageFormat: variant ?? comic.imageFormat ?? 'both',
 								...(existingImage && { existingImage }),
 								...(photo !== null && { photoImage: photo }),
+								...(characterReferences.length > 0 && { characterReferences }),
 							},
 						})
 						.pipe(
