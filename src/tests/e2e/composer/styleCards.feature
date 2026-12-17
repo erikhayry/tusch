@@ -1,0 +1,32 @@
+Feature: Choosing a comic style
+
+  @REQ-481-1
+  Scenario: The style cards sit two per row on a narrow screen
+    When I open the "Create New Comic" page on a 320 px wide screen, then on a 767 px wide screen
+    Then the comic styles are shown two per row, in order
+    And the page doesn't scroll sideways
+
+  @REQ-306-2
+  Scenario: The style cards sit at least three per row on a wide screen
+    When I open the "Create New Comic" page on a 768 px wide screen, then on a 1280 px wide screen
+    Then the comic styles are shown in rows of at least three, each row filling the form's width
+
+  @REQ-306-1
+  Scenario: The comic style is a choice of cards, with Anime chosen
+    When I open the "Create New Comic" page
+    Then it has a required "Comic style" choice whose first cards are, in this order: "Anime", "Classic Marvel", "Franco-Belgian", "Manga", "Noir", "Newspaper strip", "Watercolour storybook", "Webtoon", "Pop art", "Ukiyo-e", "Pencil sketch", "Linocut", "Engraving", "Pixel art", "Art nouveau", "Risograph", "Crayon drawing", "Graffiti" and "Stained glass", each with its name and a one-line description
+    And "Anime" is chosen, shown by more than colour
+    And the arrow keys move the choice, and Tab leaves the cards in one stop
+
+  @REQ-344-1
+  Scenario: Each built-in style card shows a picture of the style
+    When I open the "Create New Comic" page on a 320 px wide screen, then on a 1280 px wide screen
+    Then each built-in style's card shows its picture above its name, filling the card's width at 4:3, the same in light and dark
+    And the pictures load lazily and a screen reader skips them, so each card's name is only its style's name
+
+  @REQ-485-1
+  Scenario: Tabbing through the composer on a phone keeps each control in view
+    When I open the "Create New Comic" page on a 320 px wide screen, then on a 390 px wide screen
+    And I open "More options"
+    And I Tab from the first control to "Create comic"
+    Then each control I reach is fully in view

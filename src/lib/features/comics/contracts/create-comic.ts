@@ -12,8 +12,8 @@ import {
 } from '#lib/types/comic.ts';
 import { CharacterPromptSchema, GlobalInstructionsSchema, PanelPromptSchema } from './prompts';
 
-const STORY_MIN_LENGTH = 20;
-const STORY_MAX_LENGTH = 10_000;
+export const STORY_MIN_LENGTH = 20;
+export const STORY_MAX_LENGTH = 10_000;
 const CUSTOM_STYLE_MIN_LENGTH = 10;
 const PANEL_COUNT_MIN = 1;
 const PANEL_COUNT_MAX = 100;

@@ -2,7 +2,9 @@ import { expect } from '@playwright/test';
 import { GLOBAL_INSTRUCTIONS_STORAGE_KEY } from '#lib/features/settings/contracts/global-instructions.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
+import { ARTICLE, submitComic } from '../../createdComic';
 import { activate, tabTo } from '../../keyboard';
+import { storedComics } from '../../storage';
 import { SettingsPage } from '../pages/settingsPage';
 
 /**
@@ -119,4 +121,21 @@ Then('pressing {string} shows {string}', async ({ page }, button: string, error:
 	const settings = new SettingsPage(page);
 	await activate(page, settings.saveInstructionsButton);
 	await expect(settings.instructionsField).toHaveAccessibleDescription(new RegExp(error));
+});
+
+// REQ-051
+
+When('I make another comic from an article', async ({ page }) => {
+	await submitComic(page, { source: ARTICLE });
+});
+
+Then('the AI says {string} and nothing is added', async ({ page }, message: string) => {
+	await expect(page.getByRole('alert').filter({ hasText: message })).toBeVisible();
+	expect(await storedComics(page)).toHaveLength(1);
+});
+
+Then('the comic is made as usual', async ({ page, ctx }) => {
+	await expect(page).toHaveURL(/\/comic\//);
+	expect(page.url()).not.toBe(ctx.comicUrl);
+	await expect.poll(async () => (await storedComics(page)).length).toBe(2);
 });

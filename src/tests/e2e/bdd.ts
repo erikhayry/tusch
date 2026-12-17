@@ -1,4 +1,5 @@
 import { createBdd, test as base } from 'playwright-bdd';
+import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
 
 /** What one step leaves for the next within a scenario; issues add fields as steps need them. */
@@ -17,6 +18,18 @@ export type Ctx = {
 	group?: 'Language' | 'Appearance';
 	/** The comic "a script made a comic through the generation API" made. */
 	comic?: Comic;
+	/** The address of the comic "I made a comic …" made through the UI. */
+	comicUrl?: string;
+	/** The language a scenario chose, when not English. */
+	locale?: Locale;
+	/** The widths "… on a 320 px wide screen, then on a … px wide screen" names. */
+	widths?: number[];
+	/** The source field's example in each language, and whether it fit (REQ-470-1). */
+	examples?: { placeholder: string; fits: boolean }[];
+	/** The requests a scenario sent to make a comic. */
+	sent?: string[];
+	/** The field "I submit … on …" submitted. */
+	field?: 'story' | 'key';
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

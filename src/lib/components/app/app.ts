@@ -71,7 +71,7 @@ export const AppNoDeps = Html.component({
 		/** A screen of one comic, once the comics are loaded: its own, or not found. */
 		const ofComic = <Screen>(
 			comicRoute: Parameters<typeof resolveComicRoute>[0],
-			screen: (title: string) => Screen,
+			screen: (title: string, comic: Comic) => Screen,
 		) =>
 			AsyncResult.match(h.queries.comics, {
 				onInitial: () => null,
@@ -79,7 +79,7 @@ export const AppNoDeps = Html.component({
 				onSuccess: ({ value }) => {
 					const resolved = resolveComicRoute(comicRoute, value);
 					return resolved._tag === 'Found'
-						? screen(titleOf(resolved.comic))
+						? screen(titleOf(resolved.comic), resolved.comic)
 						: NotFound(h, {
 								key,
 								props: { missing: resolved.missing, comicId: resolved.comic?.id ?? null },
@@ -91,9 +91,12 @@ export const AppNoDeps = Html.component({
 			Library: () => Library(h, { key }),
 			Composer: () => Composer(h, { key, props: { title: m.newComic() } }),
 			Settings: () => Settings(h, { key }),
-			Comic: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
-			Panel: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
-			Cast: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
+			Comic: (r) =>
+				ofComic(r, (title, comic) => Workspace(h, { key, props: { title, comic }, fallback })),
+			Panel: (r) =>
+				ofComic(r, (title, comic) => Workspace(h, { key, props: { title, comic }, fallback })),
+			Cast: (r) =>
+				ofComic(r, (title, comic) => Workspace(h, { key, props: { title, comic }, fallback })),
 			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),
 			Reader: (r) => ofComic(r, (title) => Reader(h, { key, props: { title }, fallback })),
 			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),

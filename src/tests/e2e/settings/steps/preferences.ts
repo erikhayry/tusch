@@ -195,3 +195,26 @@ Then('Settings is in English', async ({ page }) => {
 	await expect(settings.keyGroup).toBeVisible();
 	expect(await sameWindow(page)).toBe(true);
 });
+
+// REQ-444-2, REQ-444-3
+
+const PHONE = { width: 390, height: 844 };
+
+Given("I'm on Settings on a phone", async ({ page }) => {
+	await page.setViewportSize(PHONE);
+	await new SettingsPage(page).goto();
+});
+
+Given("I'm on Settings in Swedish on a phone", async ({ page, ctx }) => {
+	await page.setViewportSize(PHONE);
+	await new SettingsPage(page).goto();
+	await choose(page, ctx, 'Language', 'Svenska');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'sv-se');
+});
+
+Then('Settings is in Swedish', async ({ page }) => {
+	const settings = new SettingsPage(page, 'sv-se');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'sv-se');
+	await expect(page.getByRole('heading', { level: 1, name: settings.t(m.settings) })).toBeVisible();
+	await expect(settings.keyGroup).toBeVisible();
+});

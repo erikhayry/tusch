@@ -21,6 +21,7 @@ import { SettingsStatusSchema } from '../features/settings/contracts/settings-st
 import { GenerationErrors, KeyCheckErrors } from './api-error';
 import { DecodedInput } from './decoded-input';
 import { GenerationAccess } from './generation-access';
+import { SavedAccess } from './saved-access';
 
 /**
  * The key and the models, kept in HttpOnly cookies on `/api` (REQ-028, REQ-029, REQ-030).
@@ -70,6 +71,24 @@ class GenerateApi extends HttpApiGroup.make('generate')
 	.middleware(GenerationAccess)
 	.prefix('/api/generate') {}
 
+/**
+ * The comics the app makes, with the key and models saved in Settings (REQ-029). The same
+ * use cases as the generation endpoints, which scripts call with headers instead.
+ */
+class ComicsApi extends HttpApiGroup.make('comics')
+	.add(
+		HttpApiEndpoint.post('create', '/', {
+			payload: CreateComicInputSchema,
+			success: CreateComicResultSchema,
+			error: GenerationErrors,
+		}),
+	)
+	.middleware(SavedAccess)
+	.prefix('/api/comics') {}
+
 // The one API both sides use: the server implements it and the client is derived
 // from it, so both decode with the same schemas.
-export class TuschApi extends HttpApi.make('tusch').add(SettingsApi).add(GenerateApi) {}
+export class TuschApi extends HttpApi.make('tusch')
+	.add(SettingsApi)
+	.add(GenerateApi)
+	.add(ComicsApi) {}

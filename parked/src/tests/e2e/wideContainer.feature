@@ -9,7 +9,6 @@ Feature: The width of each page
     Examples:
       | view       | check                                                   |
       | the viewer | the main content and the reader bar are 70rem wide      |
-      | Settings   | the settings form is 45rem wide                         |
 
   @REQ-330-3
   Scenario Outline: On wide screens only the main column grows

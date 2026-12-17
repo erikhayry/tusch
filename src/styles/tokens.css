@@ -52,6 +52,8 @@
 		--size-target: 2.75rem;
 		--size-content: 72rem;
 		--size-prose: 40rem;
+		/* Settings and the composer: a form, wider than prose (REQ-330-2). */
+		--size-form: 45rem;
 		--size-screen: 100dvb;
 		/* The widest the header bar and the main content grow (REQ-330-1). */
 		--size-wide: 118.75rem;

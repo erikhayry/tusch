@@ -1,11 +1,5 @@
 Feature: Creating a comic
 
-  @REQ-416-1
-  Scenario: The create form asks for the image format, preset to "Portrait only"
-    When I open the "Create New Comic" page
-    Then it has an "Image format" choice with "Portrait and landscape", "Portrait only" and "Landscape only"
-    And "Portrait only" is chosen
-
   @REQ-006
   Scenario: A new comic is "Portrait only" and gets only a portrait cover
     When I make a comic from the article "https://example.com/article" without changing the image format
