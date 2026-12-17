@@ -37,18 +37,6 @@ Feature: The panel page's layout
       | a comic           | 1      | the new first panel |
       | a one-panel comic | 1      | the comic page      |
 
-  @REQ-323-6
-  Scenario Outline: Controls on the panel page are at least 24 px tall
-    Given I made a comic from the article "https://example.com/article"
-    And I generated an image for panel 1
-    When I open its first panel on a <width> px wide screen
-    Then every visible button and link outside the site header is at least 24 px tall, and the dialogue avatars are <size> px
-
-    Examples:
-      | width | size |
-      | 1280  | 28   |
-      | 320   | 24   |
-
   @REQ-018
   Scenario Outline: Generated panel images produce character crops
     Given I made a comic from the article "https://example.com/article"

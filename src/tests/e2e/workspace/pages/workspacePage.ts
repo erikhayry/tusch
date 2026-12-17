@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { activate } from '../../keyboard';
+import { activate, typeInto } from '../../keyboard';
 
 type Message = (inputs: object, options: { locale: Locale }) => string;
 
@@ -21,6 +21,15 @@ export class WorkspacePage {
 	readonly read: Locator;
 	readonly previous: Locator;
 	readonly next: Locator;
+	/** "Generate new image", or "Add Image" on a panel without one; it opens the drawer. */
+	readonly generate: Locator;
+	readonly instructions: Locator;
+	readonly useCurrentImage: Locator;
+	/** The drawer's own Generate, which sends the request. */
+	readonly send: Locator;
+	/** The image on the stage, and the frame that takes focus when a new one comes. */
+	readonly image: Locator;
+	readonly imageFrame: Locator;
 
 	constructor(
 		readonly page: Page,
@@ -30,7 +39,8 @@ export class WorkspacePage {
 		this.title = page.getByRole('heading', { level: 1 });
 		this.storyboard = page.getByRole('navigation', { name: t(m.storyboard) });
 		const panelName = m.panelNumber({ number: 0 }, { locale }).replace('0', '\\d+');
-		this.panels = this.storyboard.getByRole('link', { name: new RegExp(`^${panelName}$`) });
+		// A panel's slot is named by its number, then its title (REQ-238-1).
+		this.panels = this.storyboard.getByRole('link', { name: new RegExp(`^${panelName}\\b`) });
 		this.cover = this.storyboard.getByRole('link', { name: t(m.cover), exact: true });
 		this.characters = this.storyboard
 			.getByRole('list', { name: t(m.inspectorCast) })
@@ -42,6 +52,40 @@ export class WorkspacePage {
 		this.read = page.getByRole('main').getByRole('link', { name: t(m.read), exact: true });
 		this.previous = page.getByRole('link', { name: t(m.previousPanel), exact: true });
 		this.next = page.getByRole('link', { name: t(m.nextPanel), exact: true });
+		this.generate = this.stage.getByRole('button', {
+			name: new RegExp(`^(${t(m.generateNewImage)}|${t(m.addImage)})$`),
+		});
+		this.instructions = this.stage.getByLabel(t(m.imageInstructions), { exact: true });
+		this.useCurrentImage = this.stage.getByRole('switch', { name: t(m.useCurrentImage) });
+		this.send = this.stage.getByRole('button', { name: t(m.generate), exact: true });
+		this.image = this.stage.locator('img').first();
+		this.imageFrame = this.stage.locator('[tabindex="-1"]').filter({ has: page.locator('img') });
+	}
+
+	/** Opens panel `number`'s page from the storyboard. */
+	async openPanel(number: number) {
+		await this.open(this.panels.nth(number - 1));
+		await expect(this.page).toHaveURL(/\/panel\//);
+		await expect(
+			this.stage.getByRole('heading', { name: m.panelNumber({ number }), exact: true }),
+		).toBeVisible();
+	}
+
+	/** Opens the drawer, types any instructions and sends the request; it doesn't wait. */
+	async startImage(instructions = '') {
+		await activate(this.page, this.generate);
+		await expect(this.send).toBeVisible();
+		if (instructions !== '') {
+			await typeInto(this.page, this.instructions, instructions);
+		}
+		await activate(this.page, this.send);
+	}
+
+	/** Makes the open panel's image and waits until it is on the stage. */
+	async makeImage(instructions = '') {
+		await this.startImage(instructions);
+		await expect(this.generate).toHaveText(m.generateNewImage());
+		await expect(this.image).toBeVisible();
 	}
 
 	/** Edits the title in place and saves it with Enter (REQ-398). */

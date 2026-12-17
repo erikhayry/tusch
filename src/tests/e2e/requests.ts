@@ -3,6 +3,7 @@ import type { Page, Request } from '@playwright/test';
 /** The API requests a scenario holds or fails, by the names its steps use. */
 export const API_PATHS = {
 	comic: '/api/comics',
+	panelImage: '/api/comics/panel-image',
 	key: '/api/settings/key',
 	models: '/api/settings/models',
 } as const;

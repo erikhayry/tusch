@@ -129,7 +129,8 @@ image, so a scenario that sees the image proves the prompt has it (REQ-423).
 A panel image request whose user instruction is not empty gets a changed
 description for the comic's first character: the instruction goes into its hair
 and top-of-outfit fields (REQ-412-2), so a scenario can change a look and see it
-carried into the next panel.
+carried into the next panel. An instruction holding a `mock-error:` marker changes
+no look, so the marker doesn't fail the comic's later requests too.
 
 The markers are read per request, never from shared state, since scenarios run
 in parallel against one server.

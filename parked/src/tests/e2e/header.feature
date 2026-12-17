@@ -1,10 +1,5 @@
 Feature: Header
 
-  @REQ-468-4
-  Scenario: A disabled button keeps the default cursor
-    When I open Settings without an API key saved
-    Then the disabled "Save models" button shows the default cursor
-
   @REQ-539-3
   Scenario: The panel bar sticks below the header on a phone
     Given I made a comic from the article "https://example.com/article"

@@ -4,6 +4,7 @@ import { Given, Then, When } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
+import { escapeRegExp, makeImage } from '../../panelImages';
 import { storedComic } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
 
@@ -11,13 +12,21 @@ import { WorkspacePage } from '../pages/workspacePage';
 const COMICS: Record<string, string | undefined> = {
 	'a comic without panel images': undefined,
 	'a one-panel comic': '1',
+	'a complete comic': undefined,
 };
 
 Given(
-	/^I made (a comic without panel images|a one-panel comic) from the article "([^"]*)"$/,
+	/^I made (a comic without panel images|a one-panel comic|a complete comic) from the article "([^"]*)"$/,
 	async ({ page, ctx }, comic: string, url: string) => {
 		const panels = COMICS[comic];
 		ctx.comicUrl = await createComic(page, panels ? { source: url, panels } : { source: url });
+		if (comic === 'a complete comic') {
+			// Complete: every panel has its image, made on the stage as a user makes them.
+			const { panels: made } = await storedComic(page, ctx.comicUrl);
+			for (const number of made.keys()) {
+				await makeImage(page, ctx, number + 1);
+			}
+		}
 	},
 );
 
@@ -43,7 +52,12 @@ Then(
 		await expect(workspace.panels).toHaveCount(comic.panels.length);
 		for (const [index, panel] of comic.panels.entries()) {
 			const slot = workspace.panels.nth(index);
-			await expect(slot).toHaveAccessibleName(m.panelNumber({ number: index + 1 }));
+			// Named by its number, then its title (REQ-238-1).
+			await expect(slot).toHaveAccessibleName(
+				new RegExp(
+					`^${m.panelNumber({ number: index + 1 })}\\s*${escapeRegExp(panel.editorialTitle)}$`,
+				),
+			);
 			await expect(slot.locator('img')).toHaveCount(panel.image ? 1 : 0);
 		}
 	},
@@ -62,7 +76,11 @@ Then(
 		await expect(
 			page.getByRole('heading', { level: 2, name: m.panelNumber({ number: last + 1 }) }),
 		).toBeVisible();
-		await expect(page.getByText(m.noPanelImage())).toBeVisible();
+		if (panel.image) {
+			await expect(workspace.image).toBeVisible();
+		} else {
+			await expect(page.getByText(m.noPanelImage())).toBeVisible();
+		}
 		for (const caption of panel.captions) {
 			await expect(workspace.inspector.getByText(caption)).toBeVisible();
 		}

@@ -9,7 +9,7 @@ import { RequestCredentials } from '../../api/generation-access';
 import { SavedAccess } from '../../api/saved-access';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
-import { createComic } from '../generation/generation';
+import { createComic, createPanelImage } from '../generation/generation';
 import type { ServerIds } from '../ids';
 import { mapBodyErrors } from './invalid-input';
 import { SETTINGS_COOKIE } from './settings';
@@ -43,10 +43,16 @@ export const ComicsApiLive = HttpApiBuilder.group(
 	'comics',
 	Effect.fn(function* (handlers) {
 		const services = yield* Effect.context<AiGateway | ServerIds>();
-		return handlers.handle('create', ({ payload }) =>
-			RequestCredentials.use((credentials) =>
-				createComic(payload, credentials).pipe(Effect.provideContext(services)),
-			),
-		);
+		return handlers
+			.handle('create', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					createComic(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('panelImage', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					createPanelImage(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			);
 	}),
 );

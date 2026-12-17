@@ -55,6 +55,13 @@ When(
 );
 
 When('I go to my library', async ({ page }) => {
+	// From a view with the header, by its link, as a user goes; the app stays loaded.
+	const link = page.getByRole('banner').getByRole('link', { name: m.library(), exact: true });
+	if (await link.isVisible()) {
+		await activate(page, link);
+		await expect(new LibraryPage(page).heading).toBeVisible();
+		return;
+	}
 	await new LibraryPage(page).goto();
 });
 

@@ -1,16 +1,5 @@
 Feature: The comic page
 
-  @REQ-010
-  Scenario Outline: The comic page shows the comic and its panels
-    Given I made <comic> from the article "https://example.com/article"
-    When I open its comic page
-    Then it shows the comic's title, its cover if it has one, and every panel in the Pages card with its image if it has one
-    And each panel links to its panel page, which shows its captions and dialogue
-
-    Examples:
-      | comic                                    |
-      | a complete comic                         |
-
   @REQ-103-1
   Scenario: The image format is a Comic settings choice I can change at any time
     Given I made a comic from the article "https://example.com/article"

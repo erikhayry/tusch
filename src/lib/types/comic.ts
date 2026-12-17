@@ -108,6 +108,8 @@ const CharacterImageSchema = Schema.Struct({
 	previous: Schema.optionalKey(CharacterImageCropsSchema),
 });
 
+export type CharacterImage = typeof CharacterImageSchema.Type;
+
 /** A comic's image format (REQ-103-1). A comic without one saved is `both`. */
 export const ImageFormatSchema = Schema.Literals(['both', 'portrait', 'landscape']);
 
@@ -148,6 +150,8 @@ export const CharacterDescriptionSchema = Schema.Struct({
 	}),
 	masterVisualPrompt: Schema.String,
 });
+
+export type CharacterDescription = typeof CharacterDescriptionSchema.Type;
 
 export const CharacterSchema = Schema.Struct({
 	id: Uuid,

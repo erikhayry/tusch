@@ -30,14 +30,6 @@ Feature: The panel list on the panel page
     When I open panel 1 and add a panel before panel 1
     Then the new panel's link in the panel list is named "Panel 1", and the page has no accessibility violations
 
-  @REQ-238-1
-  Scenario: Each panel in the list is a card with its image or a placeholder, and its number and title
-    Given I made a comic from the article "https://example.com/article"
-    And I generated an image for panel 1
-    When I open panel 1 and look at the panel list
-    Then panel 1's card is one link, named "Panel 1" and its title, showing its image with an empty alt text
-    And every other card is one link, named "Panel <number>" and its title, showing an empty 2:3 placeholder that screen readers skip, as big as that image
-
   @REQ-238-2
   Scenario Outline: The panel list is one row that scrolls in its own box at every width
     Given I made a comic from the article "https://example.com/article"

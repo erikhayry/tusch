@@ -50,6 +50,8 @@ const MOCK_FAILURES = {
 /** A key containing this is one OpenAI rejects (testing.md, "AI is always mocked"). */
 const INVALID_KEY = 'invalid';
 
+/** What every failure marker starts with. */
+const MARKER_PREFIX = 'mock-error:';
 const NO_IMAGE = 'mock-error:no-image';
 /** Contains `NO_IMAGE`, so it is checked first. */
 const NO_IMAGE_ONCE = 'mock-error:no-image-once';
@@ -121,7 +123,8 @@ function charactersOnLine(messages: ReadonlyArray<string>, prefix: string) {
 
 /**
  * The looks a non-empty USER INSTRUCTION changes: the first character's hair and top take
- * the instruction, and the others keep theirs (REQ-412-2).
+ * the instruction, and the others keep theirs (REQ-412-2). A failure marker is no look: kept
+ * in a description, it would fail every later request of the comic too.
  */
 function cannedCharacters(messages: ReadonlyArray<string>): CannedCharacter[] | undefined {
 	const characters = charactersOnLine(messages, CHARACTERS_PREFIX);
@@ -132,7 +135,7 @@ function cannedCharacters(messages: ReadonlyArray<string>): CannedCharacter[] | 
 	return characters?.map(({ id, description }, index) => ({
 		id,
 		description:
-			index === 0 && instruction && description
+			index === 0 && instruction && !instruction.includes(MARKER_PREFIX) && description
 				? {
 						...description,
 						facialFeatures: { ...description.facialFeatures, hairStyleAndColor: instruction },
