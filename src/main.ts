@@ -13,10 +13,13 @@ window.addEventListener('vite:preloadError', () => location.reload());
 followThemeColor();
 
 // Only a production build has a worker (vite.config.ts, `serviceWorker`): in `vite dev`
-// it would serve stale modules. E2E runs the production build, so it is tested.
+// it would serve stale modules. E2E runs the production build, so it is tested. It waits
+// for `load`, so precaching doesn't compete with the first visit's own requests.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-	navigator.serviceWorker.register('/sw.js', { type: 'module' }).catch(() => {
-		// Without a worker the app still works online; it only won't open offline.
+	window.addEventListener('load', () => {
+		navigator.serviceWorker.register('/sw.js', { type: 'module' }).catch(() => {
+			// Without a worker the app still works online; it only won't open offline.
+		});
 	});
 }
 

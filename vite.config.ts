@@ -105,7 +105,7 @@ function serviceWorker(): Plugin {
 			hash.update(readFileSync('index.html'));
 			const precache = {
 				version: hash.digest('hex').slice(0, 16),
-				files: ['/', ...built, ...statics].sort(),
+				files: ['/', ...built, ...statics].sort((a, b) => a.localeCompare(b)),
 			};
 			if (!worker.code.includes('__TUSCH_PRECACHE__')) {
 				this.error('the service worker no longer reads __TUSCH_PRECACHE__');
