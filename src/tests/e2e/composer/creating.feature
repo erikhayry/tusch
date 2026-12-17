@@ -12,3 +12,44 @@ Feature: Creating a comic
     Then the field says "Shorten the instructions to 500 characters or fewer." and nothing is sent
     When I make a comic with instructions of only spaces
     Then the comic has no instructions
+
+  @REQ-005
+  Scenario Outline: I make a comic from an article, a story or both
+    When I make a comic from <source>
+    Then its comic page opens with a title, characters and panels
+
+    Examples:
+      | source                                                |
+      | the article "https://example.com/article"             |
+      | a story                                               |
+      | the article "https://example.com/article" and a story |
+
+  @REQ-375-1
+  Scenario: Making a comic shows the activity card
+    When I start making a comic from the article "https://example.com/article"
+    Then the composer gives way to an activity card that says "Creating comic", shows the time from 0:00, the note "Stay on this page. Leaving cancels it." and "Cancel generation"
+    And no other loading bar or seconds counter shows
+    And the card gives way to the new comic when it opens, and shows the error in place when making it fails
+
+  @REQ-375-2
+  Scenario: The card takes focus without trapping it, and is announced once
+    When I start making a comic from the article "https://example.com/article"
+    Then focus is on "Cancel generation" in the card, and Tab can leave the card
+    And a screen reader hears "Creating comic. This can take a couple of minutes." once, and not the timer
+    And when making it fails, focus is on the card's "Try again"
+
+  @REQ-375-3
+  Scenario: "Cancel generation" stops making the comic
+    When I start making a comic from the article "https://example.com/article" and press "Cancel generation"
+    Then the card closes, no comic is made, no error shows and the composer keeps what I typed
+
+  @REQ-301-6
+  Scenario Outline: Reduced motion stills the card
+    Given my system asks for <motion> motion
+    When I start making a comic from the article "https://example.com/article"
+    Then <check>
+
+    Examples:
+      | motion  | check                                                    |
+      | full    | the card's timer counts up                               |
+      | reduced | nothing in the card moves, and its timer still counts up |

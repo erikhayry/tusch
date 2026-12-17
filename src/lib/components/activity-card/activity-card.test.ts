@@ -2,15 +2,30 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
 import { TestClock } from 'effect/testing';
 import { Command, Component, UiSchema } from 'effect/ui';
-import { Html } from 'effect/ui/html';
+import { Html, HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlPlay, HtmlScene } from 'effect/ui/html/testing';
 import { Locator, Story, TestHost } from 'effect/ui/testing';
 import { m } from '#lib/paraglide/messages.js';
-import { type Activity, ActivityCard, ActivityCardEvents, formatElapsed } from './activity-card';
+import { ReadNotifyState, RequestNotify } from '#lib/client/notifications.ts';
+import {
+	type Activity,
+	ActivityCard,
+	ActivityCardEvents,
+	ActivityCardMessage,
+	formatElapsed,
+	Settle,
+} from './activity-card';
 
-const running: Activity = { _tag: 'Running', description: 'Drawing panel 4', place: 'comic' };
+const running: Activity = {
+	_tag: 'Running',
+	description: 'Drawing panel 4',
+	announcement: 'Drawing panel 4. This can take a couple of minutes.',
+	note: 'Stay in this comic. Leaving cancels it.',
+	notify: false,
+};
 const failed: Activity = {
 	_tag: 'Failed',
+	title: "Couldn't generate the image",
 	message: 'OpenAI is busy or your limit is reached.',
 	nextStep: 'Wait a minute and try again.',
 	details: 'rate_limited',
@@ -36,25 +51,18 @@ describe('ActivityCard states (REQ-375-1)', () => {
 			Effect.gen(function* () {
 				const scene = yield* HtmlScene.make(ActivityCard, { activity: running });
 				scene
+					.resolve(Settle, ActivityCardMessage.Settled())
+					.resolve(HtmlCommand.Focus, { found: true })
 					.expect(HtmlLocator.role('status'))
-					.toHaveText('Drawing panel 4')
+					.toHaveText(running.announcement)
 					.expect(Locator.text(m.elapsedSoFar({ time: '0:00' })))
 					.toHaveText(m.elapsedSoFar({ time: '0:00' }))
-					.expect(Locator.text(m.stayInComic()))
-					.toHaveText(m.stayInComic())
+					.expect(Locator.text(running.note))
+					.toHaveText(running.note)
 					// A Play has no browser defaults: a click is what Enter and Space deliver.
 					.click(button(m.cancelGeneration()))
 					.emitted(ActivityCardEvents.Cancelled());
 			}),
-	);
-
-	it.effect('running on a page with no comic yet says to stay on the page', () =>
-		Effect.gen(function* () {
-			const scene = yield* HtmlScene.make(ActivityCard, {
-				activity: { ...running, place: 'page' },
-			});
-			scene.expect(Locator.text(m.stayOnPage())).toHaveText(m.stayOnPage());
-		}),
 	);
 
 	it.effect(
@@ -63,8 +71,10 @@ describe('ActivityCard states (REQ-375-1)', () => {
 			Effect.gen(function* () {
 				const scene = yield* HtmlScene.make(ActivityCard, { activity: failed });
 				scene
+					.resolve(Settle, ActivityCardMessage.Settled())
+					.resolve(HtmlCommand.Focus, { found: true })
 					.expect(HtmlLocator.role('alert'))
-					.toHaveText(`${failed.message}${failed.nextStep}`)
+					.toHaveText(`${failed.title}${failed.message}${failed.nextStep}`)
 					.expect(Locator.text(m.inputsKept()))
 					.toHaveText(m.inputsKept())
 					.expect(Locator.text('rate_limited'))
@@ -92,7 +102,11 @@ describe('ActivityCard states (REQ-375-1)', () => {
 			const scene = yield* HtmlScene.make(ActivityCard, {
 				activity: { ...failed, details: null },
 			});
-			scene.expect(button(m.showDetails())).toBeAbsent();
+			scene
+				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(HtmlCommand.Focus, { found: true })
+				.expect(button(m.showDetails()))
+				.toBeAbsent();
 		}),
 	);
 
@@ -108,13 +122,95 @@ describe('ActivityCard states (REQ-375-1)', () => {
 	);
 });
 
+describe('ActivityCard notifications (REQ-92-1)', () => {
+	const offering: Activity = { ...running, notify: true };
+	const notifySwitch = HtmlLocator.role('switch', { name: m.notifyWhenDone() });
+
+	it.effect('offers the switch without asking, asks once when turned on, then stays on', () =>
+		Effect.gen(function* () {
+			const scene = yield* HtmlScene.make(ActivityCard, { activity: offering });
+			scene
+				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(HtmlCommand.Focus, { found: true })
+				.resolve(ReadNotifyState, 'off')
+				.expect(notifySwitch)
+				.toHaveAttribute('aria-checked', 'false')
+				.click(notifySwitch)
+				.expectExact(RequestNotify)
+				.resolve(RequestNotify, 'on')
+				.expect(notifySwitch)
+				.toHaveAttribute('aria-checked', 'true')
+				.expect(notifySwitch)
+				.toHaveAttribute('aria-readonly', 'true');
+		}),
+	);
+
+	it.effect('blocked notifications get a note and no switch; unsupported ones get nothing', () =>
+		Effect.gen(function* () {
+			const blocked = yield* HtmlScene.make(ActivityCard, { activity: offering });
+			blocked
+				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(HtmlCommand.Focus, { found: true })
+				.resolve(ReadNotifyState, 'blocked')
+				.expect(notifySwitch)
+				.toBeAbsent()
+				.expect(Locator.text(m.notificationsBlocked()))
+				.toHaveText(m.notificationsBlocked());
+			const unsupported = yield* HtmlScene.make(ActivityCard, { activity: offering });
+			unsupported
+				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(HtmlCommand.Focus, { found: true })
+				.resolve(ReadNotifyState, 'unsupported')
+				.expect(notifySwitch)
+				.toBeAbsent()
+				.expect(Locator.text(m.notificationsBlocked()))
+				.toBeAbsent();
+		}),
+	);
+
+	it.effect('a card that offers no switch never reads the permission', () =>
+		Effect.gen(function* () {
+			const scene = yield* HtmlScene.make(ActivityCard, { activity: running });
+			scene
+				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(HtmlCommand.Focus, { found: true })
+				.expect(notifySwitch)
+				.toBeAbsent();
+		}),
+	);
+});
+
+describe('ActivityCard focus (REQ-375-2)', () => {
+	it.effect('takes focus on Cancel while running, and on Try again once failed', () =>
+		Effect.gen(function* () {
+			const runningCard = yield* HtmlPlay.make(ActivityCard, { activity: running });
+			// After a beat, so a second press of the key that started it can't cancel (REQ-032).
+			yield* runningCard.expect(button(m.cancelGeneration())).toBeFocused(false);
+			yield* TestClock.adjust('400 millis');
+			yield* runningCard.expect(button(m.cancelGeneration())).toBeFocused();
+			const failedCard = yield* HtmlPlay.make(ActivityCard, { activity: failed });
+			yield* TestClock.adjust('400 millis');
+			yield* failedCard.expect(button(m.tryAgain())).toBeFocused();
+		}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+	);
+});
+
 describe('ActivityCard clock', () => {
 	it.effect('ticks only while the request runs', () =>
 		Effect.gen(function* () {
 			const s = yield* Story.make(ActivityCard, { activity: running });
-			assert.deepStrictEqual(s.subscriptions, ['elapsed']);
+			assert.deepStrictEqual(
+				s.resolve(Settle, ActivityCardMessage.Settled()).resolve(HtmlCommand.Focus, { found: true })
+					.subscriptions,
+				['elapsed'],
+			);
 			const done = yield* Story.make(ActivityCard, { activity: failed });
-			assert.deepStrictEqual(done.subscriptions, []);
+			assert.deepStrictEqual(
+				done
+					.resolve(Settle, ActivityCardMessage.Settled())
+					.resolve(HtmlCommand.Focus, { found: true }).subscriptions,
+				[],
+			);
 		}),
 	);
 });

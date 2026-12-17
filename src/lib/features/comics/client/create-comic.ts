@@ -7,6 +7,8 @@ import type { KeyValueStore } from 'effect/persistence';
 import { Command } from 'effect/ui';
 import { TuschApi } from '#lib/api/tusch-api.ts';
 import { CreateComicInputSchema } from '#lib/features/comics/contracts/create-comic.ts';
+import { notifyIfHidden } from '#lib/client/notifications.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { readGlobalInstructions } from '#lib/features/settings/client/preferences.ts';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ComicRepository } from './comic-commands';
@@ -86,6 +88,8 @@ export class CreateComic extends Command.Service<CreateComic>()('tusch/comics/Cr
 						payload: { ...input, ...(globalInstructions !== '' && { globalInstructions }) },
 					});
 					yield* saveNewComic(comic);
+					// Saved first, so the notification never names a comic the library lacks.
+					yield* notifyIfHidden(m.notifyComicReady(), comic.title);
 					return comic.id;
 				}).pipe(Effect.mapError(toFailure), Effect.provideContext(services));
 		}),

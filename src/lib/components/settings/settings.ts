@@ -1,7 +1,7 @@
 import { Layer, Option, Redacted, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, UiSchema } from 'effect/ui';
-import { Html } from 'effect/ui/html';
+import { Html, HtmlCommand } from 'effect/ui/html';
 import { Dialog, Field, Select } from 'effect/ui/kit';
 import {
 	GetSettingsStatus,
@@ -45,6 +45,7 @@ export const SettingsMessage = UiSchema.TaggedEnum({
 	SavedKey: { modelsSaved: Schema.Boolean },
 	FailedKey: { reason: SettingsFailureReasonSchema },
 	CancelledKeyCheck: {},
+	ClosedKeyFailure: {},
 	OpenedPicker: { kind: ModelKindSchema },
 	ClosedPicker: {},
 	PickedModel: { kind: ModelKindSchema, model: Schema.String },
@@ -59,8 +60,8 @@ export const SettingsMessage = UiSchema.TaggedEnum({
 const SettingsModel = Schema.Struct({
 	key: Secret,
 	keyFieldError: Schema.NullOr(KeyFieldErrorSchema),
-	/** A failure that isn't about the key itself, such as a rate limit. */
-	keyAlert: Schema.NullOr(SettingsFailureReasonSchema),
+	/** A check that failed for a reason other than the key itself, such as a rate limit. */
+	keyFailure: Schema.NullOr(SettingsFailureReasonSchema),
 	checking: Schema.Boolean,
 	/** How many key checks have started: the activity card's key, so each starts afresh. */
 	keyChecks: Schema.Number,
@@ -85,6 +86,21 @@ const FAILURE_TEXT: Record<SettingsFailureReason, () => string> = {
 	connection: m.errorConnection,
 };
 
+/** A failed key check in the activity card: why, and what to do next (REQ-447-1). */
+const KEY_FAILURES: Record<
+	Exclude<SettingsFailureReason, 'invalidKey'>,
+	{ message: () => string; next: () => string }
+> = {
+	rateLimited: { message: m.errorRateLimited, next: m.failedRateLimitedNext },
+	permission: { message: m.failedPermission, next: m.failedPermissionNext },
+	provider: { message: m.failedProvider, next: m.failedProviderNext },
+	connection: { message: m.failedConnection, next: m.failedConnectionNext },
+};
+
+const SaveKeyButton = Html.ref('Settings.saveKey', 'button');
+/** Focus goes back to "Save key" when the card goes, never onto nothing (forms.md). */
+const focusSaveKey = HtmlCommand.focus(SaveKeyButton, () => Component.noop);
+
 const PICKERS: Record<
 	ModelKind,
 	{ label: () => string; hint: () => string; list: keyof ModelLists }
@@ -107,7 +123,7 @@ const optionsOf = (lists: ModelLists | null, kind: ModelKind, current: string | 
 	return values.map((value) => ({ value, label: value }));
 };
 
-const idle = { checking: false, keyFieldError: null, keyAlert: null } as const;
+const idle = { checking: false, keyFieldError: null, keyFailure: null } as const;
 
 const LANGUAGES = [
 	{ value: 'en', label: () => m.languageEnglish() },
@@ -160,7 +176,8 @@ export const SettingsNoDeps = Html.component({
 				key: Redacted.value($.model.key),
 			});
 			return Option.match(decoded, {
-				onNone: () => $.evolve({ keyFieldError: () => 'required' as const, keyAlert: () => null }),
+				onNone: () =>
+					$.evolve({ keyFieldError: () => 'required' as const, keyFailure: () => null }),
 				onSome: ({ key }) =>
 					$.evolve({ ...idle, checking: true, keySaved: false, keyChecks: (n) => n + 1 }).run(
 						SaveKey.make({ key: Redacted.make(key) }).pipe(
@@ -175,13 +192,16 @@ export const SettingsNoDeps = Html.component({
 		// The typed key goes as soon as it is saved, so the page holds it no longer.
 		SavedKey: ($, { modelsSaved }) =>
 			$.evolve({ ...idle, key: () => EMPTY_KEY, keySaved: true, modelsDialog: !modelsSaved }),
+		// A key OpenAI rejects is an answer about the field, not a failed request (REQ-449-5).
 		FailedKey: ($, { reason }) =>
 			$.evolve(
 				reason === 'invalidKey'
 					? { ...idle, keyFieldError: () => 'invalidKey' as const }
-					: { ...idle, keyAlert: () => reason },
+					: { ...idle, keyFailure: () => reason },
 			),
-		CancelledKeyCheck: ($) => $.evolve({ checking: false }).run(Command.interrupt(SaveKey)),
+		CancelledKeyCheck: ($) =>
+			$.evolve({ checking: false }).run(Command.interrupt(SaveKey), focusSaveKey),
+		ClosedKeyFailure: ($) => $.evolve({ keyFailure: () => null }).run(focusSaveKey),
 		OpenedPicker: ($, { kind }) => $.evolve({ openPicker: () => kind }),
 		ClosedPicker: ($) => $.evolve({ openPicker: () => null }),
 		PickedModel: ($, { kind, model }) =>
@@ -321,6 +341,44 @@ export const SettingsNoDeps = Html.component({
 					? m.invalidKey()
 					: null;
 
+		// The key check is an AI request like any other, so it shows the one card (REQ-449).
+		// Keyed per check and state, so each starts its clock at 0:00 and takes focus.
+		const keyCard = () => {
+			const failure =
+				model.keyFailure === null || model.keyFailure === 'invalidKey'
+					? null
+					: KEY_FAILURES[model.keyFailure];
+			if (!model.checking && failure === null) {
+				return null;
+			}
+			return ActivityCard(h, {
+				key: `key-check-${model.keyChecks}-${failure === null ? 'running' : 'failed'}`,
+				props: {
+					activity:
+						failure === null
+							? {
+									_tag: 'Running',
+									description: m.checkingKeyProgress(),
+									announcement: m.checkingKeyProgress(),
+									note: m.quickGenerationNote(),
+									notify: false,
+								}
+							: {
+									_tag: 'Failed',
+									title: m.generationFailedKeyTitle(),
+									message: failure.message(),
+									nextStep: failure.next(),
+									details: null,
+								},
+				},
+				onEmit: {
+					Cancelled: () => SettingsMessage.CancelledKeyCheck(),
+					TriedAgain: () => SettingsMessage.SubmittedKey(),
+					Closed: () => SettingsMessage.ClosedKeyFailure(),
+				},
+			});
+		};
+
 		const keyGroup = h.section
 			.class(styles.group)
 			.attr('aria-labelledby', 'settings-key-title')
@@ -371,27 +429,11 @@ export const SettingsNoDeps = Html.component({
 						h.button
 							.class(styles.button)
 							.attr('type', 'submit')
+							.ref(SaveKeyButton)
 							.disabled(model.checking)
 							.children(m.add()),
 					),
-				// The key check is an AI request like any other, so it shows the one card (REQ-449).
-				// Keyed per check, so each starts its clock at 0:00.
-				model.checking
-					? ActivityCard(h, {
-							key: `key-check-${model.keyChecks}`,
-							props: {
-								activity: { _tag: 'Running', description: m.checkingKeyProgress(), place: 'page' },
-							},
-							onEmit: {
-								Cancelled: () => SettingsMessage.CancelledKeyCheck(),
-								TriedAgain: () => undefined,
-								Closed: () => undefined,
-							},
-						})
-					: null,
-				model.keyAlert === null
-					? null
-					: h.p.class(styles.error).attr('role', 'alert').children(FAILURE_TEXT[model.keyAlert]()),
+				keyCard(),
 				// Always rendered, so a screen reader hears the change (forms.md, "Controls").
 				h.p.attr('role', 'status').children(model.keySaved ? m.keyAdded() : ''),
 			);
@@ -411,7 +453,16 @@ export const SettingsNoDeps = Html.component({
 								modelsForm('page'),
 							]
 						: h.p.class(styles.hint).children(m.noKeyModelsHint()),
-				h.p.attr('role', 'status').children(model.modelsNotice === 'saved' ? m.modelsSaved() : ''),
+				// Says the save started and how it ended, each once (REQ-041, REQ-043).
+				h.p
+					.attr('role', 'status')
+					.children(
+						model.savingModels
+							? m.loadingSaveSettings()
+							: model.modelsNotice === 'saved'
+								? m.modelsSaved()
+								: '',
+					),
 			);
 
 		// Busy until the key status answers: every group waits for it.

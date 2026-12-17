@@ -9,11 +9,9 @@ Feature: Errors in the progress dialog
 
     Examples:
       | start                            | title                       |
-      | create another comic             | Couldn't create the comic   |
       | generate a new image for panel 1 | Couldn't generate the image |
       | add a panel after panel 1                  | Couldn't add the panel     |
       | fix the first character's crop for panel 1 | Couldn't fix the crop      |
-      | save the key "sk-new-key" on Settings      | Couldn't check the API key |
 
   @REQ-447-2
   Scenario Outline: Try again sends the same request again
@@ -25,20 +23,10 @@ Feature: Errors in the progress dialog
 
     Examples:
       | start                                                                                        | input                  | result                      |
-      | create a comic from the story "A cat on the moon who wants to go home"                      | story                  | the new comic opens         |
       | generate a new cover with the instructions "Make it blue"                                    | instructions           | the new cover shows         |
       | attach a PNG photo and generate a new image for panel 1 with the instructions "Make it blue" | instructions and photo | panel 1 shows the new image |
       | add a panel after panel 1 with the instruction "The cat steals the map" | instruction | panel 2 shows                                  |
       | fix the first character's crop for panel 1                              | panel image | the crop dialog offers "Undo crop fix"         |
-      | save the key "sk-new-key" on Settings                                   | key         | I see "Key saved. You can now create a comic." |
-
-  @REQ-447-3
-  Scenario: Close keeps what I typed and leaves no error on the page
-    When I create a comic from the article "https://example.com/article" and it fails
-    And I choose "Close"
-    Then the dialog closes and focus is back on "Create comic"
-    And the form still holds "https://example.com/article"
-    And the page shows no error
 
   @REQ-447-4
   Scenario: Escape closes the dialog once it shows an error

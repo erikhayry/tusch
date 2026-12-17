@@ -19,6 +19,13 @@ When('I make a comic from a story', async ({ page, ctx }) => {
 });
 
 When(
+	/^I make a comic from the article "([^"]*)"( and a story)?$/,
+	async ({ page, ctx }, url: string, story: string | undefined) => {
+		ctx.comicUrl = await createComic(page, { source: story ? `${url} ${STORY}` : url });
+	},
+);
+
+When(
 	'I make a comic with {int} panels from the article {string}',
 	async ({ page, ctx }, panels: number, url: string) => {
 		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels) });

@@ -21,7 +21,6 @@ Feature: Notifications when AI work is done
 
     Examples:
       | action                                                                    | result                                                              |
-      | I make a comic in a hidden tab                                            | one notification "Comic ready" shows, naming the comic              |
       | I add a cover to a comic I made, in a hidden tab                          | one notification "Cover ready" shows, naming the comic              |
       | I add an image to panel 1 of a comic I made, in a hidden tab              | one notification "Panel image ready" shows, naming the comic and "Panel 1" |
       | I insert a panel after panel 1 of a comic I made, in a hidden tab         | one notification "Panel ready" shows, naming the comic and "Panel 1" |

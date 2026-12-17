@@ -78,7 +78,6 @@
 	"close": "Close",
 	"showDetails": "Show details",
 	"elapsedSoFar": "{time} so far",
-	"stayInComic": "Stay in this comic. Leaving cancels it.",
 	"stayOnPage": "Stay on this page. Leaving cancels it.",
 	"inputsKept": "Everything you entered is kept.",
 	"source": "Source",
@@ -143,8 +142,8 @@
 	"failedPermissionNext": "Check its permissions in OpenAI, then try again.",
 	"failedProvider": "OpenAI couldn't answer just now.",
 	"failedProviderNext": "Try again in a moment.",
-	"failedInvalidAnswer": "The AI's answer couldn't be used.",
-	"failedInvalidAnswerNext": "Try again: a new answer usually works.",
+	"failedInvalidAnswer": "The AI returned something we couldn't use.",
+	"failedInvalidAnswerNext": "Try again.",
 	"failedNoImage": "The AI didn't draw the cover.",
 	"failedInvalidInput": "Tusch didn't accept what was sent.",
 	"failedInvalidInputNext": "Check the fields, then try again.",
@@ -154,5 +153,13 @@
 	"failedStorageNext": "Free some space in your browser, then try again.",
 	"workspacePanels": "Panels",
 	"workspacePanel": "Panel {n}: {title}",
-	"workspaceCharacters": "Characters"
+	"workspaceCharacters": "Characters",
+	"creatingComicAnnouncement": "Creating comic. This can take a couple of minutes.",
+	"loadingSaveSettings": "Saving settings",
+	"notifyWhenDone": "Notify me when it's done",
+	"notificationsBlocked": "Notifications are blocked in your browser",
+	"notifyComicReady": "Comic ready",
+	"generationFailedComicTitle": "Couldn't create the comic",
+	"generationFailedKeyTitle": "Couldn't check the API key",
+	"quickGenerationNote": "Usually takes less than a minute. Stay on this page."
 }

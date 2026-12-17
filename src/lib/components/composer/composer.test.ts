@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { CreateComic, CreateComicFailure } from '#lib/features/comics/client/create-comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
@@ -73,7 +74,9 @@ describe('Composer', () => {
 				.send(ComposerMessage.Submitted())
 				.expectExact(CreateComic)
 				.keepPending(CreateComic)
-				.send(ComposerMessage.CancelledCreate());
+				.send(ComposerMessage.CancelledCreate())
+				// Focus goes back to "Create comic" as the card goes.
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isFalse(s.model.running);
 			assert.strictEqual(s.model.source, ARTICLE);
 		}),

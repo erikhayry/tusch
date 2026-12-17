@@ -10,7 +10,6 @@ Feature: The progress dialog for panels, crops and keys
       | start                                                                   | title             | progress         |
       | add a panel after panel 1 with the instruction "The cat steals the map" | Adding panel…     | Adding panel     |
       | fix the first character's crop for panel 1                              | Fixing crop…      | Fixing crop      |
-      | save the key "sk-new-key" on Settings                                   | Checking API key… | Checking API key |
 
   @REQ-449-2
   Scenario Outline: Cancel generation aborts the request and changes nothing
@@ -23,7 +22,6 @@ Feature: The progress dialog for panels, crops and keys
       | start                                                                   | unchanged                           |
       | add a panel after panel 1 with the instruction "The cat steals the map" | the comic still has the same panels |
       | fix the first character's crop for panel 1                              | both crops are unchanged            |
-      | save the key "sk-new-key" on Settings                                   | no key is saved                     |
 
   @REQ-449-3
   Scenario: Close after a failed panel reopens the popup with my instruction
@@ -44,4 +42,3 @@ Feature: The progress dialog for panels, crops and keys
     Examples:
       | start                                      | button   | kept                                   |
       | fix the first character's crop for panel 1 | Fix crop | both crops are unchanged               |
-      | save the key "sk-new-key" on Settings      | Save key | the key field still holds "sk-new-key" |

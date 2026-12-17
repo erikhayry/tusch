@@ -134,7 +134,7 @@ Ordered by the issue that brings it back, then by id.
 | REQ-485-1  | Tabbing through the form on a phone never hides a control behind the "Create comic" bar    | `routes/(local)/comic/create/test/styleCards.feature`                | reworded | #635  | v2 has no bar with "Cancel" and "Create comic" pinned to the bottom. [New words](#req-485-1)                                                                                                                                     |
 | REQ-506-1  | The AI picks the number of panels when I leave it empty                                    | `routes/(local)/comic/create/test/createForm.feature`                | reworded | #635  | [New words](#req-506-1)                                                                                                                                                                                                          |
 | REQ-005    | I make a comic from an article, a story or both                                            | `routes/(local)/comic/create/test/creating.feature`                  | carried  | #636  |                                                                                                                                                                                                                                  |
-| REQ-009    | A provider failure shows a readable message                                                | `tests/e2e/aiFailures.feature`                                       | carried  | #636  |                                                                                                                                                                                                                                  |
+| REQ-009    | A provider failure shows a readable message                                                | `tests/e2e/aiFailures.feature`                                       | reworded | #636  | The card words each failure itself; the server's English sentence is behind "Show details". [New words](#req-009)                                                                                                                |
 | REQ-032    | Submissions show progress and can't be doubled                                             | `tests/e2e/progress.feature`                                         | reworded | #636  | v2 has no global progress bar: quick saves show their state in place, and AI requests in the activity card. #636 brings it back with the models and comic rows; #643 adds the restore row. [New words](#req-032)                 |
 | REQ-041    | A running submission shows what is running                                                 | `tests/e2e/progress.feature`                                         | reworded | #636  | v2 has no global loader. [New words](#req-041)                                                                                                                                                                                   |
 | REQ-042    | A running submission shows the seconds elapsed                                             | `tests/e2e/progress.feature`                                         | reworded | #636  | v2 shows the elapsed time in the activity card only. [New words](#req-042)                                                                                                                                                       |
@@ -971,6 +971,24 @@ Scenario Outline: Submissions can't be doubled
     | I made a comic whose panel 1 has an image I replaced | restore panel 1's previous image |
 ```
 
+### REQ-009
+
+#636. The proposal words each provider failure in its own translated sentence ("Error messages"), so the card no longer shows the server's English message: it sits behind "Show details". The rate-limit sentence is unchanged.
+
+```gherkin
+@REQ-009
+Scenario Outline: A provider failure shows a readable message
+  When making a comic from a story fails with <failure>
+  Then the activity card says "<message>", never raw JSON or "Internal Error"
+  And the server's own words are behind "Show details"
+  And I stay on the "Create New Comic" page
+  Examples:
+    | failure           | message                                           |
+    | a rejected key    | OpenAI didn't accept the key                      |
+    | a rate limit      | AI provider rate limit reached, try again shortly |
+    | an upstream error | OpenAI couldn't answer just now.                  |
+```
+
 ### REQ-041
 
 #636. v2 has no global loader.
@@ -1003,7 +1021,7 @@ Scenario: A running AI request shows the time elapsed
 
 ### REQ-043
 
-#636.
+#636. The models group ends on "Models saved.", as Settings already says, rather than a bare "Done" that doesn't say what was done.
 
 ```gherkin
 @REQ-043
@@ -1015,8 +1033,8 @@ Scenario Outline: Screen readers hear the start and the end, not the ticks
   Then <end>
   Examples:
     | action                                   | start                                              | end                                             |
-    | save the models on Settings              | Saving settings                                    | "Done" is announced                             |
-    | save the models on Settings and it fails | Saving settings                                    | the error is shown, and "Done" is not announced |
+    | save the models on Settings              | Saving settings                                    | "Models saved." is announced                             |
+    | save the models on Settings and it fails | Saving settings                                    | the error is shown, and "Models saved." is not announced |
     | make a comic from an article             | Creating comic. This can take a couple of minutes. | the new comic opens in the workspace            |
 ```
 

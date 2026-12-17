@@ -125,6 +125,9 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	FailedCreate: { reason: CreateComicFailureReasonSchema, details: Schema.NullOr(Schema.String) },
 });
 
+const SubmitButton = Html.ref('Composer.submit', 'button');
+const focusSubmit = HtmlCommand.focus(SubmitButton, () => Component.noop);
+
 /** A field's error, cleared once the user changes the field (REQ-201-3). */
 const clearError = (model: ComposerModel, field: keyof typeof NO_ERRORS) => ({
 	...model.errors,
@@ -208,8 +211,10 @@ export const ComposerNoDeps = Html.component({
 				),
 			);
 		},
-		CancelledCreate: ($) => $.evolve({ running: false }).run(Command.interrupt(CreateComic)),
-		ClosedFailure: ($) => $.evolve({ failure: null }),
+		// The card goes, so focus goes back to the button that started it (forms.md).
+		CancelledCreate: ($) =>
+			$.evolve({ running: false }).run(Command.interrupt(CreateComic), focusSubmit),
+		ClosedFailure: ($) => $.evolve({ failure: null }).run(focusSubmit),
 		// The card stays until the workspace opens in its place.
 		SucceededCreate: ($, { comicId }) =>
 			$.run(Navigation.Comic.push({ params: { comicId } }).pipe(Command.asNoop)),
@@ -230,12 +235,16 @@ export const ComposerNoDeps = Html.component({
 			});
 
 		if (model.running) {
-			return h.div
-				.class(styles.root)
-				.children(
-					h.h1.class(styles.title).children(h.props.title),
-					card({ _tag: 'Running', description: m.creatingComicProgress(), place: 'page' }),
-				);
+			return h.div.class(styles.root).children(
+				h.h1.class(styles.title).children(h.props.title),
+				card({
+					_tag: 'Running',
+					description: m.creatingComicProgress(),
+					announcement: m.creatingComicAnnouncement(),
+					note: m.stayOnPage(),
+					notify: true,
+				}),
+			);
 		}
 
 		const sourceError = model.errors.source === null ? null : SOURCE_ERRORS[model.errors.source]();
@@ -250,6 +259,7 @@ export const ComposerNoDeps = Html.component({
 				? null
 				: card({
 						_tag: 'Failed',
+						title: m.generationFailedComicTitle(),
 						message: FAILURES[model.failure.reason].message(),
 						nextStep: FAILURES[model.failure.reason].next(),
 						details: model.failure.details,
@@ -539,7 +549,11 @@ export const ComposerNoDeps = Html.component({
 					h.div
 						.class(styles.submitBar)
 						.children(
-							h.button.class(styles.submit).attr('type', 'submit').children(m.createComicSubmit()),
+							h.button
+								.class(styles.submit)
+								.attr('type', 'submit')
+								.ref(SubmitButton)
+								.children(m.createComicSubmit()),
 						),
 				),
 		);
