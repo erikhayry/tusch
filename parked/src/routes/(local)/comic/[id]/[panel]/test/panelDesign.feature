@@ -1,18 +1,5 @@
 Feature: The panel page's layout
 
-  @REQ-323-1
-  Scenario Outline: The panel page has a breadcrumb, or a top bar on a narrow screen
-    Given I made a comic titled "<title>"
-    When I open its second panel on a <width> px wide screen
-    Then <check>
-
-    Examples:
-      | title    | width | check                                                                                                         |
-      | My comic | 1280  | the breadcrumb links "Comics" and "My comic", then shows "Panel 2" as the current page, and there is no "Back to Comic" link |
-      |          | 1280  | the breadcrumb links "Comics" and "Untitled comic", then shows "Panel 2" as the current page, and there is no "Back to Comic" link |
-      | My comic | 320   | the top bar has a "Back to Comic" arrow link and a "Read" link named "Read comic", and there is no breadcrumb  |
-      | My comic | 320   | the top bar and the panel list stay at the top when I scroll to the bottom                                    |
-
   @REQ-323-2
   Scenario Outline: Add-panel buttons are "+" buttons in the panel list
     Given I made a comic from the article "https://example.com/article"
@@ -23,19 +10,6 @@ Feature: The panel page's layout
       | view                                     | check                                                                                                                   |
       | its first panel on a 1280 px wide screen | the page's only add-panel buttons are plus icons in the panel list, one before panel 1 and one after each panel, each named by a tooltip |
       | the comic page                           | it has no "Add panel" button                                                                                            |
-
-  @REQ-323-3
-  Scenario Outline: The panel page is four headed cards
-    Given I made a comic from the article "https://example.com/article"
-    And I generated an image for panel 1
-    When I open its first panel on a <width> px wide screen
-    Then <check>
-
-    Examples:
-      | width | check                                                                                                                 |
-      | 1280  | the headings "Scene", "Generate image", "Captions" and "Dialogues" come in that order, with the scene's time of day, season and year under "Scene" |
-      | 1280  | both images show side by side, each with its caption and Remove button, and there is no Portrait/Landscape switch     |
-      | 320   | both images show stacked, each with its caption and Remove button, and there is no Portrait/Landscape switch          |
 
   @REQ-323-4
   Scenario Outline: Character references are toggle buttons

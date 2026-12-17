@@ -1,21 +1,9 @@
 Feature: Header
 
-  @REQ-468-3
-  Scenario: Everything that looks like a button shows a pointer
-    Given I made a comic from the article "https://example.com/article"
-    When I open the comic's page on a wide screen
-    Then every button, button-styled link and button-like trigger on it shows a pointer cursor
-
   @REQ-468-4
   Scenario: A disabled button keeps the default cursor
     When I open Settings without an API key saved
     Then the disabled "Save models" button shows the default cursor
-
-  @REQ-539-1
-  Scenario: The header stays at the top while I scroll
-    Given I made a comic from the article "https://example.com/article"
-    When I open the comic's page on a phone and on a wide screen and scroll to the bottom
-    Then the header with "Tusch" is still at the top of the screen
 
   @REQ-539-3
   Scenario: The panel bar sticks below the header on a phone

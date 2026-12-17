@@ -1,16 +1,28 @@
+/** The ids a view of a comic is opened with: the comic's, its first panel's and character's. */
+export type ComicIds = {
+	readonly comic: string;
+	readonly panel: string;
+	readonly character: string;
+};
+
 /**
  * Every view, by name, with its address. The checks over every view take their list from
  * here (docs/rules/testing.md, "Accessibility"), so a new view is checked from its first
- * PR. The views of a comic come in with the workspace (#637): until then a comic opens a
- * stand-in that lists its panels.
+ * PR. A view of a comic is opened with a comic made through the UI (`viewPath`).
  */
 export const VIEWS = {
 	library: '/',
 	composer: '/new',
 	settings: '/settings',
 	notFound: '/nowhere',
+	comic: (ids: ComicIds) => `/comic/${ids.comic}`,
+	panel: (ids: ComicIds) => `/comic/${ids.comic}/panel/${ids.panel}`,
+	cast: (ids: ComicIds) => `/comic/${ids.comic}/cast/${ids.character}`,
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
 
 export const VIEW_NAMES = Object.keys(VIEWS) as ViewName[];
+
+/** Whether a view needs a comic to open. */
+export const ofComic = (name: ViewName) => typeof VIEWS[name] === 'function';

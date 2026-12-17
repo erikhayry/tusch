@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 import { Given, Then, When } from '../../bdd';
-import { eachView, expectNoFindings, failing, settled } from '../../everyView';
-import { VIEW_NAMES, VIEWS } from '../../views';
+import { comicIds, eachView, expectNoFindings, failing, settled } from '../../everyView';
+import { type ComicIds, ofComic, VIEW_NAMES, VIEWS } from '../../views';
 
 const schemeOf = (scheme: string) => (scheme === 'dark' ? 'dark' : 'light');
 
@@ -155,8 +155,21 @@ When('I open each view', async ({ browser, baseURL, ctx }) => {
 	const findings: Record<string, string[]> = {};
 	ctx.findings = findings;
 	const app = new URL(baseURL ?? '').origin;
+	// The views of a comic need one: it is made in a context of its own, and each such view
+	// opens in a fresh context with only its stored data, so fonts still come from the app.
+	let made: { state: Awaited<ReturnType<BrowserContext['storageState']>>; ids: ComicIds } | null =
+		null;
+	if (VIEW_NAMES.some(ofComic)) {
+		const maker = await browser.newContext({ baseURL: app });
+		const page = await maker.newPage();
+		made = { ids: await comicIds(page), state: await maker.storageState() };
+		await maker.close();
+	}
 	for (const name of VIEW_NAMES) {
-		const context = await browser.newContext();
+		const view = VIEWS[name];
+		const context = await browser.newContext(
+			typeof view === 'string' || !made ? {} : { storageState: made.state },
+		);
 		const page = await context.newPage();
 		const foreign: string[] = [];
 		const fonts: string[] = [];
@@ -171,7 +184,8 @@ When('I open each view', async ({ browser, baseURL, ctx }) => {
 				fonts.push(url.pathname);
 			}
 		});
-		await page.goto(new URL(VIEWS[name], app).href);
+		const path = typeof view === 'string' ? view : made ? view(made.ids) : '/';
+		await page.goto(new URL(path, app).href);
 		await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 		await settled(page);
 		await page.evaluate(() => document.fonts.ready);

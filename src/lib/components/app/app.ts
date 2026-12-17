@@ -10,6 +10,7 @@ import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/lang
 import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
+import type { Selection } from '../workspace/selection';
 import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
 import { Library } from '../library/library';
@@ -87,16 +88,18 @@ export const AppNoDeps = Html.component({
 				},
 			});
 
+		// Keyed by the comic, not the address: moving between its panels, its cover and its
+		// cast keeps the one workspace and what is open in it.
+		const workspace = (selection: Selection) => (title: string, comic: Comic) =>
+			Workspace(h, { key: `workspace-${comic.id}`, props: { title, comic, selection }, fallback });
+
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),
 			Composer: () => Composer(h, { key, props: { title: m.newComic() } }),
 			Settings: () => Settings(h, { key }),
-			Comic: (r) =>
-				ofComic(r, (title, comic) => Workspace(h, { key, props: { title, comic }, fallback })),
-			Panel: (r) =>
-				ofComic(r, (title, comic) => Workspace(h, { key, props: { title, comic }, fallback })),
-			Cast: (r) =>
-				ofComic(r, (title, comic) => Workspace(h, { key, props: { title, comic }, fallback })),
+			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' })),
+			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
+			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),
 			Reader: (r) => ofComic(r, (title) => Reader(h, { key, props: { title }, fallback })),
 			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
