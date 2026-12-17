@@ -149,6 +149,25 @@
 		border: var(--border-thick) solid var(--primary);
 	}
 
+	/* A cast member: as wide as the name, which wraps rather than spills. */
+	.castLink {
+		display: inline-flex;
+		align-items: center;
+		max-inline-size: 100%;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		color: inherit;
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		overflow-wrap: anywhere;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.castLink[aria-current='page'] {
+		border: var(--border-thick) solid var(--primary);
+	}
+
 	.slotLabel {
 		font-size: var(--text-sm);
 	}
@@ -227,6 +246,10 @@
 		background: var(--muted);
 		color: var(--on-muted);
 		border-radius: var(--radius-md);
+	}
+
+	.look {
+		overflow-wrap: anywhere;
 	}
 
 	.lines {

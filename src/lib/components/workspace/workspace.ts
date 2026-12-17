@@ -132,9 +132,9 @@ export const WorkspaceNoDeps = Html.component({
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
 		const { comic, selection, title } = h.props;
-		const link = (target: Selection, current: boolean) =>
+		const link = (target: Selection, current: boolean, look: string = styles.slot) =>
 			h.a
-				.class(styles.slot)
+				.class(look)
 				.attr('href', hrefOf(comic.id, target))
 				.attrs(current ? { 'aria-current': 'page' } : {});
 
@@ -251,6 +251,7 @@ export const WorkspaceNoDeps = Html.component({
 									link(
 										{ _tag: 'Character', characterId: each.id },
 										selection._tag === 'Character' && selection.characterId === each.id,
+										styles.castLink,
 									).children(each.name),
 								),
 						),
@@ -359,12 +360,11 @@ export const WorkspaceNoDeps = Html.component({
 				]
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
-		// The Cast tab gets its cards with #646; until then it names the character picked.
+		// The Cast tab gets its cards with #646; until then it shows the picked character's look.
 		const castTab = character
-			? [
-					h.h2.class(styles.heading).children(character.name),
-					character.look === undefined ? null : h.p.children(character.look),
-				]
+			? h.p
+					.class(character.look === undefined ? styles.hint : styles.look)
+					.children(character.look ?? m.noLookYet())
 			: h.p.class(styles.hint).children(m.pickCharacterHint());
 
 		const inspector = InspectorTabs(h, {

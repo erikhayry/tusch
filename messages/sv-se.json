@@ -185,5 +185,6 @@
 	"noCaptions": "Inga bildtexter",
 	"noDialogue": "Ingen dialog",
 	"pickPanelHint": "Välj en ruta i storyboarden för att se dess bildtexter och dialog.",
-	"pickCharacterHint": "Välj en figur i storyboarden för att se hur den ser ut."
+	"pickCharacterHint": "Välj en figur i storyboarden för att se hur den ser ut.",
+	"noLookYet": "Inget utseende beskrivet än."
 }

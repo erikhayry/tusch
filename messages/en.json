@@ -185,5 +185,6 @@
 	"noCaptions": "No captions",
 	"noDialogue": "No dialogue",
 	"pickPanelHint": "Pick a panel in the storyboard to see its captions and dialogue.",
-	"pickCharacterHint": "Pick a character in the storyboard to see their look."
+	"pickCharacterHint": "Pick a character in the storyboard to see their look.",
+	"noLookYet": "No look described yet."
 }
