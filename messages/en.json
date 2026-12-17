@@ -255,5 +255,13 @@
 	"attachedPhoto": "The attached photo",
 	"removePhoto": "Remove photo",
 	"preparingPhoto": "Preparing the photo…",
-	"photoNote": "Optional. The photo is sent with this request only and isn't kept."
+	"photoNote": "Optional. The photo is sent with this request only and isn't kept.",
+	"removeImage": "Remove image",
+	"removeImageTitle": "Remove this image?",
+	"removeImageDescription": "The image kept to restore goes too, and the panel's text stays. This can't be undone.",
+	"imageNotRemoved": "The image couldn't be removed in this browser. Try again.",
+	"restorePrevious": "Restore previous",
+	"imageNotRestored": "The previous image couldn't be restored in this browser. Try again.",
+	"imageReplaced": "Panel {number} has a new image.",
+	"notifications": "Notifications"
 }

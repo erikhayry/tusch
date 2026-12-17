@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect } from 'effect';
+import { Effect, Struct } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Component } from 'effect/ui';
@@ -8,13 +8,18 @@ import { Story } from 'effect/ui/testing';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import { PreparePhoto, PreparePhotoFailure } from '#lib/features/panels/client/prepare-photo.ts';
-import { RemovePanelVariant } from '#lib/features/panels/client/remove-panel-variant.ts';
+import {
+	RestorePanelImage,
+	RestorePanelImageFailure,
+} from '#lib/features/panels/client/restore-panel-image.ts';
+import { RemovePanelImage } from '#lib/features/panels/client/remove-panel-image.ts';
 import {
 	UploadPanelImage,
 	UploadPanelImageFailure,
 } from '#lib/features/panels/client/upload-panel-image.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { OfferRestore } from '../restore-toast/restore-toast';
 import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
 
 const english = { locale: 'en', theme: 'system' } as const;
@@ -74,9 +79,9 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.ToggledDrawer())
 				.send(PanelImageMessage.Submitted());
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(CreatePanelImage, { failedVariant: null }).emitted(
-				PanelImageEvents.Drawing({ panelId: null }),
-			);
+			s.resolve(CreatePanelImage, { failedVariant: null })
+				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(OfferRestore, Component.noop);
 		}),
 	);
 
@@ -139,6 +144,7 @@ describe('PanelImage', () => {
 				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
 				.resolve(CreatePanelImage, { failedVariant: 'landscape' })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(OfferRestore, Component.noop)
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.deepStrictEqual(s.model.partial, { panelId: first?.id, variant: 'landscape' });
 			assert.strictEqual(s.model.tab, 'portrait');
@@ -168,22 +174,22 @@ describe('PanelImage', () => {
 		Effect.gen(function* () {
 			const s = yield* stage();
 			s.send(PanelImageMessage.PickedVariant({ variant: 'landscape' }))
-				.send(PanelImageMessage.AskedRemoveVariant())
+				.send(PanelImageMessage.AskedRemove({ variant: 'landscape' }))
 				.expectExact();
 			assert.deepStrictEqual(s.model.removing, {
 				panelId: first?.id,
 				variant: 'landscape',
 				confirmed: false,
 			});
-			s.send(PanelImageMessage.ConfirmedRemove()).expectExact(RemovePanelVariant);
+			s.send(PanelImageMessage.ConfirmedRemove()).expectExact(RemovePanelImage);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				comicId: comic?.id,
 				panelId: first?.id,
 				variant: 'landscape',
 			});
-			s.keepPending(RemovePanelVariant).send(PanelImageMessage.ConfirmedRemove());
+			s.keepPending(RemovePanelImage).send(PanelImageMessage.ConfirmedRemove());
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(RemovePanelVariant, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			s.resolve(RemovePanelImage, Component.noop).resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.removing);
 			assert.strictEqual(s.model.tab, 'portrait');
 		}),
@@ -192,7 +198,7 @@ describe('PanelImage', () => {
 	it.effect('Cancel in the dialog removes nothing and goes back to the button', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();
-			s.send(PanelImageMessage.AskedRemoveVariant())
+			s.send(PanelImageMessage.AskedRemove({ variant: null }))
 				.send(PanelImageMessage.CancelledRemove())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.removing);
@@ -216,6 +222,7 @@ describe('PanelImage', () => {
 		s
 			.resolve(CreatePanelImage, { failedVariant: null })
 			.emitted(PanelImageEvents.Drawing({ panelId: null }))
+			.resolve(OfferRestore, Component.noop)
 			.resolve(HtmlCommand.Focus, { found: true });
 	const file = () => new File(['png'], 'photo.png', { type: 'image/png' });
 
@@ -301,7 +308,9 @@ describe('PanelImage', () => {
 			]);
 			s.keepPending(UploadPanelImage).send(PanelImageMessage.PickedUpload({ file: file() }));
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(UploadPanelImage, 'landscape').resolve(HtmlCommand.Focus, { found: true });
+			s.resolve(UploadPanelImage, 'landscape')
+				.resolve(OfferRestore, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.deepStrictEqual([s.model.uploading, s.model.tab], [null, 'landscape']);
 		}),
 	);
@@ -316,6 +325,87 @@ describe('PanelImage', () => {
 				new UploadPanelImageFailure({ reason: 'storage' }),
 			);
 			assert.deepStrictEqual(s.model.uploadError, { panelId: first?.id, reason: 'storage' });
+		}),
+	);
+
+	const image = { alt: 'A fox', portrait: { src: 'old.webp', width: 1024, height: 1536 } };
+	/** The stage on a first panel that has `image`, and so has one to replace. */
+	const drawnStage = () =>
+		Story.make(PanelImageNoDeps, {
+			comic: {
+				...(comic as Comic),
+				panels: (comic?.panels ?? []).map((panel) => ({ ...panel, image })),
+			},
+			panelId: first?.id ?? '',
+		}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
+	/** An upload that replaces the image, and the offer to restore it. */
+	const replaced = (s: Effect.Success<ReturnType<typeof stage>>) =>
+		s
+			.send(PanelImageMessage.PickedUpload({ file: file() }))
+			.resolve(UploadPanelImage, 'portrait')
+			.resolve(OfferRestore, Component.noop)
+			.resolve(HtmlCommand.Focus, { found: true });
+
+	it.effect('REQ-048: a replacement offers to restore, once, and focus goes to Generate', () =>
+		Effect.gen(function* () {
+			const s = yield* drawnStage();
+			replaced(s);
+			assert.strictEqual(s.model.offered, first?.id);
+			const restore = PanelImageMessage.PressedRestore({ panelId: first?.id ?? '' });
+			s.send(restore).resolve(OfferRestore, Component.noop).expectExact(RestorePanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: first?.id,
+			});
+			s.keepPending(RestorePanelImage).send(restore);
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(RestorePanelImage, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual([s.model.restoring, s.model.offered], [null, null]);
+		}),
+	);
+
+	it.effect('a first image offers nothing to restore', () =>
+		Effect.gen(function* () {
+			const s = yield* Story.make(PanelImageNoDeps, {
+				comic: {
+					...(comic as Comic),
+					panels: (comic?.panels ?? []).map((panel) => Struct.omit(panel, ['image'])),
+				},
+				panelId: first?.id ?? '',
+			}).pipe(Effect.map((made) => made.shared(PreferencesNoDeps, english)));
+			s.send(PanelImageMessage.PickedUpload({ file: file() }))
+				.resolve(UploadPanelImage, 'portrait')
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.offered);
+		}),
+	);
+
+	it.effect('a restore from another panel leaves focus where it is, and a failure says so', () =>
+		Effect.gen(function* () {
+			const s = yield* drawnStage();
+			const restore = PanelImageMessage.PressedRestore({ panelId: second?.id ?? '' });
+			s.send(restore).resolve(RestorePanelImage, Component.noop).expectExact();
+			s.send(restore).fail(RestorePanelImage, new RestorePanelImageFailure());
+			assert.deepStrictEqual(s.model.changeFailed, { panelId: second?.id, change: 'restore' });
+		}),
+	);
+
+	it.effect('REQ-176-2: removing the image withdraws the offer, and focus goes to Add Image', () =>
+		Effect.gen(function* () {
+			const s = yield* drawnStage();
+			replaced(s)
+				.send(PanelImageMessage.AskedRemove({ variant: null }))
+				.send(PanelImageMessage.ConfirmedRemove())
+				.expectExact(RemovePanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: first?.id,
+				variant: null,
+			});
+			s.resolve(RemovePanelImage, Component.noop)
+				.resolve(OfferRestore, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual([s.model.removing, s.model.offered], [null, null]);
 		}),
 	);
 });

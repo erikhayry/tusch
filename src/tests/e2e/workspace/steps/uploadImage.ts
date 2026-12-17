@@ -90,10 +90,17 @@ Then(
 );
 
 // REQ-584-3: the missing shape is on its own tab.
+/** The variant whose tab offers to create it, for "Create … image". */
+const CREATES: Record<string, ImageVariant> = {
+	[m.createPortraitImage()]: 'portrait',
+	[m.createLandscapeImage()]: 'landscape',
+};
+
+// REQ-584-3: a missing shape is offered on its own tab. REQ-048: Restore previous is on the stage.
 Then('it offers {string}', async ({ page }, name: string) => {
-	const variant: ImageVariant = name === m.createPortraitImage() ? 'portrait' : 'landscape';
-	const workspace = await showVariant(page, variant);
-	await expect(workspace.stage.getByRole('button', { name, exact: true })).toBeVisible();
+	const variant = CREATES[name];
+	const workspace = variant ? await showVariant(page, variant) : new WorkspacePage(page);
+	await expect(workspace.stage.getByRole('button', { name, exact: true }).first()).toBeVisible();
 });
 
 Then('no head next to its lines is a crop of the replaced image', async ({ page, ctx }) => {

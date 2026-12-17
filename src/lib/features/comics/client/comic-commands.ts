@@ -22,6 +22,12 @@ export class PanelNotFoundError extends Schema.TaggedError<PanelNotFoundError>()
 	{ comicId: Schema.String, panelId: Schema.String },
 ) {}
 
+/** The panel has no image kept to restore. */
+export class NoPreviousImageError extends Schema.TaggedError<NoPreviousImageError>()(
+	'NoPreviousImageError',
+	{ comicId: Schema.String, panelId: Schema.String },
+) {}
+
 type Comics = ReadonlyArray<Comic>;
 
 /** The comics in memory, loaded once, and the one way to change them. */
@@ -238,6 +244,68 @@ export const setPanelVariants = Effect.fn('setPanelVariants')(function* (
 							.filter(({ characterId }) => characterId === character.id)
 							.map(({ image: crop }) => crop),
 					],
+				})),
+			};
+		}),
+	);
+});
+
+/**
+ * Takes a panel's image away (REQ-017), with the one kept to restore and every crop made
+ * from the panel: nothing is left to undo.
+ */
+export const removePanelImage = Effect.fn('removePanelImage')(function* (
+	comicId: string,
+	panelId: string,
+) {
+	yield* changeComic(comicId, (comic) =>
+		comic.panels.some(({ id }) => id === panelId)
+			? Effect.succeed({
+					...comic,
+					panels: comic.panels.map((panel) =>
+						panel.id === panelId
+							? Struct.omit(panel, ['image', 'imageCropIds', 'previousImage'])
+							: panel,
+					),
+					characters: comic.characters.map((character) => ({
+						...character,
+						images: character.images.filter((image) => image.panelId !== panelId),
+					})),
+				})
+			: Effect.fail(new PanelNotFoundError({ comicId, panelId })),
+	);
+});
+
+/**
+ * Brings a panel's previous image back with its crops (REQ-048, REQ-049). The image it
+ * replaces goes, crops and all: there is one step of undo, and no redo.
+ */
+export const restorePanelImage = Effect.fn('restorePanelImage')(function* (
+	comicId: string,
+	panelId: string,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const previous = panel.previousImage;
+			if (!previous) {
+				return yield* new NoPreviousImageError({ comicId, panelId });
+			}
+			const dropped = new Set(panel.imageCropIds ?? []);
+			const next: Panel = {
+				...Struct.omit(panel, ['previousImage']),
+				image: previous.image,
+				imageCropIds: previous.cropIds,
+			};
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+				characters: comic.characters.map((character) => ({
+					...character,
+					images: character.images.filter(({ id }) => !dropped.has(id)),
 				})),
 			};
 		}),

@@ -62,6 +62,11 @@ export class WorkspacePage {
 	readonly removePhoto: Locator;
 	/** What a refused upload or photo says. */
 	readonly chooseImage: Locator;
+	/** Remove image, and Restore previous on the stage, not in its toast (REQ-017, REQ-048). */
+	readonly removeImage: Locator;
+	readonly restore: Locator;
+	/** The toast that offers Restore previous after a replacement. */
+	readonly toasts: Locator;
 
 	constructor(
 		readonly page: Page,
@@ -113,6 +118,12 @@ export class WorkspacePage {
 		this.photoPreview = this.stage.getByRole('img', { name: t(m.attachedPhoto), exact: true });
 		this.removePhoto = this.stage.getByRole('button', { name: t(m.removePhoto), exact: true });
 		this.chooseImage = this.stage.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
+		this.removeImage = this.stage.getByRole('button', { name: t(m.removeImage), exact: true });
+		this.toasts = page.getByRole('region', { name: t(m.notifications), exact: true });
+		// The toast is drawn after the stage's own buttons, so the first one is the stage's.
+		this.restore = this.stage
+			.getByRole('button', { name: t(m.restorePrevious), exact: true })
+			.first();
 	}
 
 	/** Activates `trigger` and gives the file chooser it opens `file` (testing.md: file inputs). */
@@ -193,6 +204,17 @@ export class WorkspacePage {
 		await activate(
 			this.page,
 			this.removeDialog.getByRole('button', { name: m.removeThisVersion(), exact: true }),
+		);
+		await expect(this.removeDialog).toHaveCount(0);
+	}
+
+	/** Presses Remove image and confirms it (REQ-017). */
+	async removeWholeImage() {
+		await activate(this.page, this.removeImage);
+		await expect(this.removeDialog).toBeVisible();
+		await activate(
+			this.page,
+			this.removeDialog.getByRole('button', { name: m.removeImage(), exact: true }),
 		);
 		await expect(this.removeDialog).toHaveCount(0);
 	}

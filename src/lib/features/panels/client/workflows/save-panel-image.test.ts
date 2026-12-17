@@ -11,7 +11,13 @@ import {
 	ComicStorageError,
 } from '#lib/features/comics/client/comic-persistence.ts';
 import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
-import { removePanelVariant, savePanelImage, savePanelVariant } from './save-panel-image';
+import {
+	removePanelImageFiles,
+	removePanelVariant,
+	restorePreviousImage,
+	savePanelImage,
+	savePanelVariant,
+} from './save-panel-image';
 import { uploadPanelImage } from './upload-panel-image';
 
 const PICTURE = 'UklGRg=='; // "RIFF" in base64: any bytes will do for the store.
@@ -411,6 +417,50 @@ describe("uploading the user's own picture as a panel's image (REQ-584)", () => 
 			}).pipe(Effect.provide(layer));
 			assert.deepStrictEqual(left, []);
 			assert.isUndefined((yield* Ref.get(saved))[0]?.panels[0]?.image);
+		}),
+	);
+});
+
+describe("removing and restoring a panel's image", () => {
+	it.effect('REQ-048, REQ-049: restores the last image and its crops, one step back', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			const { second, left, again } = yield* Effect.gen(function* () {
+				yield* savePanelImage(comic.id, panelId, made, []);
+				yield* savePanelImage(comic.id, panelId, both, []);
+				const [second] = yield* Ref.get(saved);
+				yield* savePanelImage(comic.id, panelId, made, []);
+				yield* restorePreviousImage(comic.id, panelId);
+				const left = yield* files;
+				const again = yield* Effect.flip(restorePreviousImage(comic.id, panelId));
+				return { second, left, again };
+			}).pipe(Effect.provide(layer));
+			const [after] = yield* Ref.get(saved);
+			const [panel, earlier] = [after?.panels[0], second?.panels[0]];
+			assert.deepStrictEqual(panel?.image, earlier?.image);
+			assert.deepStrictEqual(panel?.imageCropIds, earlier?.imageCropIds);
+			assert.deepStrictEqual(cropsOf(after), earlier?.imageCropIds);
+			assert.isUndefined(panel?.previousImage);
+			// Two variants and two crops of each character: the other two images' files are gone.
+			assert.strictEqual(left.length, 6);
+			assert.strictEqual(again._tag, 'NoPreviousImageError');
+		}),
+	);
+
+	it.effect('REQ-017: removes the image, the one kept to restore, and all their files', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			const left = yield* Effect.gen(function* () {
+				yield* savePanelImage(comic.id, panelId, made, []);
+				yield* savePanelImage(comic.id, panelId, made, []);
+				yield* removePanelImageFiles(comic.id, panelId);
+				return yield* files;
+			}).pipe(Effect.provide(layer));
+			const [after] = yield* Ref.get(saved);
+			// The panel is as it was before it had an image.
+			assert.deepStrictEqual(after?.panels[0], comic.panels[0]);
+			assert.deepStrictEqual(cropsOf(after), []);
+			assert.deepStrictEqual(left, []);
 		}),
 	);
 });

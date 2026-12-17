@@ -8,6 +8,8 @@ import {
 	ComicNotFoundError,
 	ComicRepository,
 	PanelNotFoundError,
+	removePanelImage,
+	restorePanelImage,
 	setPanelImage,
 	setPanelVariants,
 } from '#lib/features/comics/client/comic-commands.ts';
@@ -136,7 +138,7 @@ export const removePanelVariant = (comicId: string, panelId: string, variant: Im
 		Effect.gen(function* () {
 			const { comic, panel } = yield* findPanel(comicId, panelId);
 			const image = panel.image;
-			// The last variant is never removed alone: that is "Remove image" (#643).
+			// The last variant is never removed alone: that is "Remove image" (REQ-017).
 			if (!image?.[variant] || !image[variant === 'portrait' ? 'landscape' : 'portrait']) {
 				return;
 			}
@@ -160,3 +162,11 @@ export const removePanelVariant = (comicId: string, panelId: string, variant: Im
 			yield* setPanelVariants(comicId, panelId, kept, crops);
 		}),
 	);
+
+/** Takes a panel's whole image away, with its undo step, and deletes their files (REQ-017). */
+export const removePanelImageFiles = (comicId: string, panelId: string) =>
+	runAssetWorkflow(() => removePanelImage(comicId, panelId));
+
+/** Brings the previous image back and deletes the replaced one's files (REQ-048, REQ-049). */
+export const restorePreviousImage = (comicId: string, panelId: string) =>
+	runAssetWorkflow(() => restorePanelImage(comicId, panelId));

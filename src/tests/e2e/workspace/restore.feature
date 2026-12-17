@@ -5,7 +5,7 @@ Feature: Removing and restoring a panel image
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1
     When I remove the image of panel 1
-    Then panel 1 has no image and offers "Add Image"
+    Then panel 1 has no image and offers "Add Image" and "Upload"
 
   @REQ-176-2
   Scenario: Focus moves to "Add Image" after removing a panel image
@@ -19,9 +19,9 @@ Feature: Removing and restoring a panel image
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1
     When I open panel 1
-    Then it offers no "Restore previous image"
+    Then it offers no "Restore previous"
     When I replace its image and reload the page
-    Then it offers "Restore previous image"
+    Then it offers "Restore previous"
     When I replace its image again and restore the previous image
     Then the image from before the last replacement is back with both its variants, and nothing is left to restore
     And the files of the other two images are deleted

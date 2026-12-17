@@ -255,5 +255,13 @@
 	"attachedPhoto": "Det bifogade fotot",
 	"removePhoto": "Ta bort fotot",
 	"preparingPhoto": "Förbereder fotot…",
-	"photoNote": "Valfritt. Fotot skickas bara med den här förfrågan och sparas inte."
+	"photoNote": "Valfritt. Fotot skickas bara med den här förfrågan och sparas inte.",
+	"removeImage": "Ta bort bilden",
+	"removeImageTitle": "Ta bort den här bilden?",
+	"removeImageDescription": "Bilden som sparats för återställning försvinner också, men rutans text finns kvar. Det går inte att ångra.",
+	"imageNotRemoved": "Bilden kunde inte tas bort i den här webbläsaren. Försök igen.",
+	"restorePrevious": "Återställ föregående",
+	"imageNotRestored": "Den föregående bilden kunde inte återställas i den här webbläsaren. Försök igen.",
+	"imageReplaced": "Ruta {number} har en ny bild.",
+	"notifications": "Aviseringar"
 }

@@ -1,14 +1,5 @@
 Feature: Upload my own image
 
-  @REQ-584-2
-  Scenario: An uploaded image replaces the panel's image and the old one can be restored
-    Given I made a comic from the article "https://example.com/article"
-    And I generated an image for panel 1
-    When I open panel 1 and upload a PNG image
-    Then panel 1 shows my image and offers "Restore previous image"
-    When I restore the previous image
-    Then the generated image is back, and the file of my image is deleted
-
   @REQ-584-8
   Scenario: An uploaded cover replaces the cover and the old one can be restored
     Given I made a comic from the article "https://example.com/article"
