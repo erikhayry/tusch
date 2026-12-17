@@ -1,5 +1,12 @@
 Feature: Renaming a comic
 
+  @REQ-398-1
+  Scenario: Rename a comic I made
+    Given I made a comic from the article "https://example.com/article"
+    When I change its title to "Moon landing"
+    Then the comic page shows the title "Moon landing"
+    And my library shows "Moon landing"
+
   @REQ-398-2
   Scenario: The new title is kept after a reload
     Given I made a comic from the article "https://example.com/article"
@@ -27,8 +34,8 @@ Feature: Renaming a comic
     Then the comic page shows the title "Moon landing"
 
   @REQ-398-6
-  Scenario: Rename an example comic from an earlier visit
-    Given my browser stores an example comic from an earlier visit
+  Scenario: Rename an example comic I changed on an earlier visit
+    Given my browser stores the three bundled example comics from an earlier visit, one renamed "The keepers"
     When I open it and change its title to "Moon landing"
     Then the comic page shows the title "Moon landing"
 
@@ -42,3 +49,4 @@ Feature: Renaming a comic
     Examples:
       | page           |
       | the comic page |
+      | my library     |

@@ -186,5 +186,20 @@
 	"noDialogue": "No dialogue",
 	"pickPanelHint": "Pick a panel in the storyboard to see its captions and dialogue.",
 	"pickCharacterHint": "Pick a character in the storyboard to see their look.",
-	"noLookYet": "No look described yet."
+	"noLookYet": "No look described yet.",
+	"styleCustomName": "Custom",
+	"panelCountOne": "1 panel",
+	"panelCountMany": "{count} panels",
+	"comicCount": "{count} comics",
+	"comicCountOne": "1 comic",
+	"editComic": "Edit {title}",
+	"edit": "Edit",
+	"readComic": "Read {title}",
+	"moreForComic": "More for {title}",
+	"more": "More",
+	"deleteAction": "Delete",
+	"deleteComicTitle": "Delete “{title}”?",
+	"deleteComicDescription": "Its panels and images are deleted from this browser too. This can't be undone.",
+	"deleteComicConfirm": "Delete comic",
+	"comicNotDeleted": "The comic couldn't be deleted in this browser. Try again."
 }

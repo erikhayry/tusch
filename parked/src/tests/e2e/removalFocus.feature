@@ -32,14 +32,6 @@ Feature: Focus after a removal
     When I delete panel 1 on the comic's page
     Then focus is on the Delete button of panel 1 on the comic's page
 
-  @REQ-225-5
-  Scenario: Deleting a comic moves focus to the next comic, and the last one to the heading
-    Given I made two comics from the article "https://example.com/article"
-    When I delete the first comic in my library
-    Then focus is on the Delete button of the comic that is left
-    When I delete the first comic in my library
-    Then focus is on the "Your comics" heading
-
   @REQ-225-6
   Scenario: Deleting the cover moves focus to "Add Cover"
     Given I made a comic from the article "https://example.com/article"

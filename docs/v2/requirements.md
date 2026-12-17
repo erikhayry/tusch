@@ -169,7 +169,7 @@ Ordered by the issue that brings it back, then by id.
 | REQ-398-3  | Cancel editing the title                                                                   | `routes/(local)/comic/[id]/test/title.feature`                       | carried  | #637  |                                                                                                                                                                                                                                                                      |
 | REQ-398-4  | An empty title is refused                                                                  | `routes/(local)/comic/[id]/test/title.feature`                       | carried  | #637  |                                                                                                                                                                                                                                                                      |
 | REQ-398-5  | Spaces around the title are removed                                                        | `routes/(local)/comic/[id]/test/title.feature`                       | carried  | #637  |                                                                                                                                                                                                                                                                      |
-| REQ-398-6  | Rename an example comic                                                                    | `routes/(local)/comic/[id]/test/title.feature`                       | reworded | #637  | v2 ships no example comics; only one saved by v1 can be renamed. [New words](#req-398-6)                                                                                                                                                                             |
+| REQ-398-6  | Rename an example comic                                                                    | `routes/(local)/comic/[id]/test/title.feature`                       | reworded | #637  | v2 ships no example comics, and drops a stored one the visitor never changed (REQ-326-2), so only one they changed can be renamed (#638). [New words](#req-398-6)                                                                                                    |
 | REQ-468-3  | Everything that looks like a button shows a pointer                                        | `tests/e2e/header.feature`                                           | carried  | #637  | Moved from #627: it needs a comic in the workspace.                                                                                                                                                                                                                  |
 | REQ-471-1  | Nothing on the comic page touches the next thing at <width> px                             | `routes/(local)/comic/[id]/test/spacing.feature`                     | retired  | #637  | It checks the spacing of v1's cards. The screenshot baselines over every view (#663) show v2's spacing.                                                                                                                                                              |
 | REQ-473-1  | The cover column is on the left on a wide screen                                           | `routes/(local)/comic/[id]/test/cardLayout.feature`                  | retired  | #637  | It places v1's cards in two columns. The workspace has a storyboard, a stage and an inspector instead.                                                                                                                                                               |
@@ -1276,12 +1276,12 @@ Scenario Outline: The workspace links to the reader
 
 ### REQ-398-6
 
-#637. v2 ships no example comics; only one saved by v1 can be renamed.
+#637. v2 ships no example comics, and drops a stored one the visitor never changed (REQ-326-2), so only one they changed can be renamed (#638).
 
 ```gherkin
 @REQ-398-6
-Scenario: Rename an example comic from an earlier visit
-  Given my browser stores an example comic from an earlier visit
+Scenario: Rename an example comic I changed on an earlier visit
+  Given my browser stores the three bundled example comics from an earlier visit, one renamed "The keepers"
   When I open it and change its title to "Moon landing"
   Then the comic page shows the title "Moon landing"
 ```

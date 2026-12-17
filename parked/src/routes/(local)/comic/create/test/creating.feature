@@ -8,12 +8,6 @@ Feature: Creating a comic
     When I make a comic from the article "https://example.com/article" and a story
     Then its "Source" shows the link and the story
 
-  @REQ-008
-  Scenario: Making a comic keeps the comics I already have
-    Given I made a comic from the article "https://example.com/article"
-    When I load the "Create New Comic" page afresh and make another comic
-    Then my library lists both comics
-
   @REQ-372-3
   Scenario: A comic's instructions reach every generation for it
     Given I made a comic with the instructions "Make it funny"

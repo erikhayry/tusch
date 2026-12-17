@@ -1,28 +1,257 @@
 import { Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Head } from 'effect/ui';
-import { Html } from 'effect/ui/html';
+import { Command, Component, Head, UiSchema } from 'effect/ui';
+import { Html, HtmlCommand } from 'effect/ui/html';
+import { AlertDialog, Menu } from 'effect/ui/kit';
+import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { AppRoute } from '#lib/routes.ts';
+import type { Comic } from '#lib/types/comic.ts';
+import { StoredImage } from '../stored-image/stored-image';
+import styles from './library.module.css';
+import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
 
-// The Library at `/`; the App provides its query. It lists the stored comics in #638; until then it says when
-// there are none, and the first-run choice replaces that line in #631.
-export const Library = Html.component({
+/** The tile menu's items; New episode joins them with series (#659). */
+const TileActionSchema = Schema.Literals(['delete']);
+/** Built per draw, so the labels follow the language. */
+const tileActions = () => [{ value: 'delete' as const, label: m.deleteAction() }];
+
+const Heading = Html.ref('Library.heading', 'h1');
+/** Each tile's menu button, by comic id: focus comes back to it, or moves to the next one. */
+const MenuButton = Html.ref('Library.menuButton', 'button');
+
+export const LibraryMessage = UiSchema.TaggedEnum({
+	OpenedMenu: { comicId: Schema.String },
+	ClosedMenu: {},
+	PickedAction: { comicId: Schema.String, action: Schema.String },
+	CancelledDelete: {},
+	ConfirmedDelete: {},
+	DeletedComic: { comicId: Schema.String },
+	FailedDelete: {},
+	Settled: {},
+});
+
+const LibraryModel = Schema.Struct({
+	/** The comic whose tile menu is open. */
+	menuFor: Schema.NullOr(Schema.String),
+	/** The comic the delete dialog asks about. */
+	confirming: Schema.NullOr(Schema.String),
+	/** A delete is running, so a second confirm does nothing. */
+	deleting: Schema.Boolean,
+	failed: Schema.Boolean,
+});
+
+const settled = () => LibraryMessage.Settled();
+const focusMenuButton = (comicId: string) => HtmlCommand.focus(MenuButton.at(comicId), settled);
+
+/**
+ * The Library at `/` (docs/v2/ux-proposal.md, "Library and series"): the comics as tiles,
+ * each with Read, Edit and a menu with Delete, which asks first. The App provides its query.
+ */
+export const LibraryNoDeps = Html.component({
 	name: 'Library',
-	model: Schema.Struct({}),
-	message: Schema.Never,
+	model: LibraryModel,
+	message: LibraryMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
 }).make({
-	init: () => ({}),
-	update: ($) => $.model,
+	init: () => ({ menuFor: null, confirming: null, deleting: false, failed: false }),
+	update: {
+		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
+		ClosedMenu: ($) => $.evolve({ menuFor: () => null }),
+		PickedAction: ($, { comicId, action }) => {
+			const picked = Schema.decodeUnknownOption(TileActionSchema)(action);
+			return picked._tag === 'Some'
+				? $.evolve({ menuFor: () => null, confirming: () => comicId, failed: false })
+				: $.evolve({ menuFor: () => null });
+		},
+		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
+		CancelledDelete: ($) => {
+			const comicId = $.model.confirming;
+			const next = $.evolve({ confirming: () => null });
+			return comicId === null ? next : next.run(focusMenuButton(comicId));
+		},
+		ConfirmedDelete: ($) => {
+			const comicId = $.model.confirming;
+			if (comicId === null || $.model.deleting) {
+				return $.model;
+			}
+			return $.evolve({ deleting: true }).run(
+				DeleteComic.make({ comicId }).pipe(
+					Command.match({
+						onSuccess: () => LibraryMessage.DeletedComic({ comicId }),
+						onFailure: () => LibraryMessage.FailedDelete(),
+					}),
+				),
+			);
+		},
+		// Focus moves to the next comic's menu button, or to the heading when none is left
+		// (REQ-225-5); the dialog's own button is gone.
+		DeletedComic: ($, { comicId }) => {
+			const ids = AsyncResult.isSuccess($.queries.comics)
+				? $.queries.comics.value.map(({ id }) => id)
+				: [];
+			const next = focusAfterDelete(ids, comicId);
+			return $.evolve({ confirming: () => null, deleting: false }).run(
+				next === null ? HtmlCommand.focus(Heading, settled) : focusMenuButton(next),
+			);
+		},
+		FailedDelete: ($) => $.evolve({ confirming: () => null, deleting: false, failed: true }),
+		Settled: ($) => $.model,
+	},
 	head: () => [Head.title(m.yourComics())],
-	view: (h) =>
-		h.section(
-			h.h1(m.yourComics()),
+	view: (h, model) => {
+		const comics = AsyncResult.isSuccess(h.queries.comics) ? h.queries.comics.value : [];
+
+		const cover = (comic: Comic, index: number) => {
+			const shown = comic.cover?.portrait ?? comic.cover?.landscape;
+			// The cover only repeats the title, so a screen reader skips it (REQ-235-1).
+			return h.div
+				.class(styles.cover)
+				.attr('aria-hidden', 'true')
+				.children(
+					shown
+						? StoredImage(h, {
+								key: shown.src,
+								props: {
+									src: shown.src,
+									alt: '',
+									width: shown.width,
+									height: shown.height,
+									lazy: index >= EAGER_COVERS,
+								},
+							})
+						: h.span.class(styles.coverTitle).children(titleOf(comic)),
+				);
+		};
+
+		const menu = (comic: Comic) =>
+			Menu(h, {
+				key: comic.id,
+				props: { open: model.menuFor === comic.id, items: tileActions() },
+				onEmit: {
+					RequestedOpen: () => LibraryMessage.OpenedMenu({ comicId: comic.id }),
+					RequestedClose: () => LibraryMessage.ClosedMenu(),
+					Picked: ({ value }) => LibraryMessage.PickedAction({ comicId: comic.id, action: value }),
+					Highlighted: () => undefined,
+					RequestedQuery: () => undefined,
+					Settled: () => undefined,
+				},
+				view: (parts) =>
+					h.div.class(styles.menu).children(
+						parts
+							.trigger({ element: h.button.class(styles.action).ref(MenuButton.at(comic.id)) })
+							.attr('aria-label', m.moreForComic({ title: titleOf(comic) }))
+							.children(m.more()),
+						parts
+							.positioner(h.div.class(styles.positioner))
+							.children(
+								parts
+									.popup(h.div.class(styles.popup))
+									.children(
+										tileActions().map(({ value, label }) =>
+											parts.item({ element: h.div.class(styles.item), value }).children(label),
+										),
+									),
+							),
+					),
+			});
+
+		const tile = (comic: Comic, index: number) => {
+			const title = titleOf(comic);
+			return h.li
+				.key(comic.id)
+				.class(styles.tile)
+				.children(
+					cover(comic, index),
+					h.h2.class(styles.title).children(title),
+					h.p.class(styles.details).children(detailsOf(comic)),
+					h.div.class(styles.actions).children(
+						h.a
+							.class(styles.action)
+							.attrs({
+								href: AppRoute.Reader.href({ params: { comicId: comic.id } }),
+								'aria-label': m.readComic({ title }),
+							})
+							.children(m.read()),
+						h.a
+							.class(styles.action)
+							.attrs({
+								href: AppRoute.Comic.href({ params: { comicId: comic.id } }),
+								'aria-label': m.editComic({ title }),
+							})
+							.children(m.edit()),
+						menu(comic),
+					),
+				);
+		};
+
+		const confirming = comics.find(({ id }) => id === model.confirming);
+		const dialog = AlertDialog(h, {
+			props: { open: confirming !== undefined },
+			onEmit: {
+				RequestedOpen: () => undefined,
+				RequestedClose: () => LibraryMessage.CancelledDelete(),
+				Settled: () => undefined,
+			},
+			// A closed dialog has no portal, so the view always has its wrapper.
+			view: (parts) =>
+				h.div.children(
+					parts
+						.portal(h.div)
+						?.children(
+							parts.backdrop(h.div.class(styles.backdrop)),
+							parts
+								.popup(h.div.class(styles.dialog))
+								.children(
+									parts
+										.title(h.h2.class(styles.dialogTitle))
+										.children(m.deleteComicTitle({ title: confirming ? titleOf(confirming) : '' })),
+									parts.description(h.p).children(m.deleteComicDescription()),
+									h.div
+										.class(styles.dialogActions)
+										.children(
+											parts
+												.initialFocus(parts.close(h.button.class(styles.action)))
+												.children(m.cancel()),
+											h.button
+												.class(styles.danger)
+												.attr('type', 'button')
+												.on('click', LibraryMessage.ConfirmedDelete())
+												.children(m.deleteComicConfirm()),
+										),
+								),
+						),
+				),
+		});
+
+		const count = comics.length;
+		return h.section.class(styles.root).children(
+			h.div.class(styles.header).children(
+				h.div.class(styles.heading).children(
+					h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
+					// The number for the eye; the words for a screen reader (REQ-295-2).
+					h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
+					h.span
+						.class(styles.visuallyHidden)
+						.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+				),
+				h.a.class(styles.primary).attr('href', AppRoute.Composer.href()).children(m.newComic()),
+			),
+			model.failed
+				? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
+				: null,
 			AsyncResult.match(h.queries.comics, {
 				onInitial: () => null,
 				onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
-				onSuccess: ({ value }) => (value.length === 0 ? h.p(m.emptyLibrary()) : null),
+				onSuccess: ({ value }) =>
+					value.length === 0
+						? h.p.class(styles.empty).children(m.emptyLibrary())
+						: h.ul.class(styles.grid).children(value.map(tile)),
 			}),
-		),
+			dialog,
+		);
+	},
 });
+
+export const Library = LibraryNoDeps.pipe(Component.provide(DeleteComic.layer));

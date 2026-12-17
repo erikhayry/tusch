@@ -122,10 +122,43 @@ describe('ComicPersistence', () => {
 				{ comics_db: fixture('comics-db-unversioned.json') },
 				Effect.flatMap(ComicPersistence, (p) => p.load),
 			);
-			assert.lengthOf(result, 2);
+			// Its second comic is v1's unchanged example, which goes as v1's own load dropped it.
+			assert.deepStrictEqual(
+				result.map(({ id }) => id),
+				['dddddddd-0000-4000-8000-000000000004'],
+			);
 			const saved = JSON.parse((yield* store.get('comics_db')) ?? '{}');
 			assert.strictEqual(saved.version, 2);
 			assert.deepStrictEqual(saved.comics, json(result));
+		}),
+	);
+
+	it.effect('drops v1\u2019s unchanged examples and saves once (REQ-326-2)', () =>
+		Effect.gen(function* () {
+			const { result, store } = yield* run(
+				{ comics_db: fixture('comics-db-v2-examples.json') },
+				Effect.flatMap(ComicPersistence, (p) => p.load),
+			);
+			assert.deepStrictEqual(result, []);
+			assert.deepStrictEqual(JSON.parse((yield* store.get('comics_db')) ?? ''), {
+				version: 2,
+				comics: [],
+			});
+		}),
+	);
+
+	it.effect('keeps an example the visitor changed (REQ-326-3)', () =>
+		Effect.gen(function* () {
+			const snapshot = JSON.parse(fixture('comics-db-v2-examples.json'));
+			snapshot.comics[1].title = 'Moon landing';
+			const { result } = yield* run(
+				{ comics_db: JSON.stringify(snapshot) },
+				Effect.flatMap(ComicPersistence, (p) => p.load),
+			);
+			assert.deepStrictEqual(
+				result.map(({ title }) => title),
+				['Moon landing'],
+			);
 		}),
 	);
 
