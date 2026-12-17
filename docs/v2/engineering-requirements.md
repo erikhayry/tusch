@@ -23,7 +23,7 @@ This tab holds the code quality requirements for rebuilding Tusch with Effect v4
 1. Never write Effect APIs from memory. Read `node_modules/effect/AGENTS.md` and `node_modules/effect/ai-docs/src/90_ui` first.
 2. Vendor Effect as a read-only reference under `repos/effect` with `git subtree`. Exclude `repos/**` from search, watching and auto-import, and never import from it or edit it. Read its `LLMS.md` and the examples under `examples/ui`.
 3. Install the Effect language service. Its diagnostics are part of the typecheck.
-4. Confirm every _(verify)_ API name in those docs before using it.
+4. Confirm every _(verify)_ API name in those docs before using it. The names confirmed so far are in `docs/rules/styling.md`, "Kit notes".
 
 ## Checks that fail CI
 
@@ -55,18 +55,18 @@ All of these run in CI's `checks` job. Typecheck, lint and the requirement check
 - Framework-owned types stay TypeScript types. Behaviour contracts (AI gateway, asset store, comic persistence) are services, with a `Context` tag and a `Layer`.
 - Each fixed set of values (error codes, message names, statuses, formats) is defined once and imported, never repeated as a string literal.
 
-**Errors.** Each expected failure kind is one tagged error class (`Data.TaggedError` or `Schema.TaggedError` _(verify)_), recovered with `Effect.catchTag`. Defects stay out of the error channel and are caught only at boundaries.
+**Errors.** Each expected failure kind is one tagged error class (`Data.TaggedError` or `Schema.TaggedError`), recovered with `Effect.catchTag`. Defects stay out of the error channel and are caught only at boundaries.
 
 - Commands and workflows declare their errors in their signature. A workflow that staged assets rolls them back on failure.
 - Provider failures are mapped to typed errors in one place on the server, then to an HTTP status and `{ code, message }`.
 - Users never see raw JSON, a stack trace or "Internal Error": every message is translated and says what to do.
 
-**Effect usage.** Effects are written with `Effect.gen`, and reusable ones are named with `Effect.fn` _(verify)_. There are no globals: the gateway, storage, clock, router and ID generator are all services. `Effect.runPromise` appears only at the program edge, and time comes from `Clock`.
+**Effect usage.** Effects are written with `Effect.gen`, and reusable ones are named with `Effect.fn`. There are no globals: the gateway, storage, clock, router and ID generator are all services. `Effect.runPromise` appears only at the program edge, and time comes from `Clock`.
 
 **Effect UI components.**
 
 - One definition per component: a Schema Model, `TaggedEnum` Messages, `init`, `update`, `subscriptions` and `view`.
-- All state changes happen in the pure `update`. Side effects are returned as Commands or Subscriptions. Each Command's overlap mode (`concurrent`, `switch` or `queue`) is chosen on purpose, so a duplicate submit never runs twice.
+- All state changes happen in the pure `update`. Side effects are returned as Commands or Subscriptions. Each Command's overlap mode (`concurrent`, `switch` or `queue`) is chosen on purpose. No mode ignores a repeat, so `update` issues nothing while the Model says a run is going, and a duplicate submit never runs twice.
 - State is read from the model, never from closures. Logic stays out of `view`. Sibling instances get `.key(id)`. Services come from `Component.provide`, so a missing one is a compile error.
 
 **Naming and text.**
@@ -113,8 +113,8 @@ All of these run in CI's `checks` job. Typecheck, lint and the requirement check
 
 **Server and deployment (Vercel)**
 
-- The client is a static `vite build`. Every non-`/api` path rewrites to `index.html`. Prerendering the shell with `HtmlServerVite.plugin` is optional _(verify)_.
-- The API is one `HttpApi` definition built from the feature contracts, with status annotations on its errors. It is implemented with `HttpApiBuilder` and exported as a web handler (`toWebHandler`) _(verify)_ from one Vercel Function (Node.js, Fluid compute, `maxDuration` around 300 s).
+- The client is a static `vite build`. Every non-`/api` path rewrites to `index.html`. Prerendering the shell with `HtmlServerVite.plugin` is optional.
+- The API is one `HttpApi` definition built from the feature contracts, with status annotations on its errors. It is implemented with `HttpApiBuilder` and exported as a web handler (`HttpRouter.toWebHandler`) from one Vercel Function (Node.js, Fluid compute, `maxDuration` around 300 s).
 - The client uses `HttpApiClient.make(TuschApi)`, so client and server decode with the same schemas.
 - The handler is built once per instance from `ServerLive`. `PLAYWRIGHT_TEST=true` swaps in the mock `AiGateway` Layer and nothing else.
 - `POST /api/settings/key` checks the key and stores it in an `HttpOnly; Secure; SameSite=Strict; Path=/api` cookie. `GET /api/settings/status` says whether a key is set, never what it is.
@@ -128,7 +128,7 @@ All of these run in CI's `checks` job. Typecheck, lint and the requirement check
 
 - Every control, surface and feedback state is a Kit component. Never hand-build something the Kit has.
 - **CSS Modules** sit next to each component and are applied with `.class(styles.root)`. The only global classes are in the base layer.
-- **Cascade layers** are declared once: `reset, tokens, base, kit, components, utilities`. Kit state is styled through the ARIA and data attributes the Kit sets _(verify)_, not extra classes.
+- **Cascade layers** are declared once: `reset, tokens, base, kit, components, utilities`. Kit state is styled through the ARIA and data attributes the Kit sets (`docs/rules/styling.md`, "Kit notes"), not extra classes.
 - **Tokens** live only in `src/styles/tokens.css`, in OKLCH. Colour roles are paper, ink, surface, muted, primary (comic red), secondary (sunny yellow), accent (pop cyan), danger, focus and border, each with an `-on-` text pair, plus `frame-1…5`. There are also space, size, type (Inter for body, Bangers for display), radius, border, duration and easing tokens. A missing value becomes a new token.
 - **Dark mode** comes from `prefers-color-scheme` and `:root[data-theme='dark']`, applied before first paint. In dark mode the paper becomes ink navy and colours brighten. Print always uses light values.
 - **Responsive** layouts are mobile first, with one breakpoint at `48em`, logical properties and container queries.

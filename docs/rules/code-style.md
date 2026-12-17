@@ -57,7 +57,7 @@ API from memory:
 ## Errors
 
 - Each expected failure kind is one tagged error class (`Data.TaggedError` or
-  `Schema.TaggedError` _(verify)_), recovered with `Effect.catchTag`.
+  `Schema.TaggedError`), recovered with `Effect.catchTag`.
 - Defects stay out of the error channel and are caught only at boundaries.
 - Commands and workflows declare their errors in their signature. A workflow
   that staged assets rolls them back on failure.
@@ -70,7 +70,7 @@ API from memory:
 ## Effect usage
 
 - Effects are written with `Effect.gen`, and reusable ones are named with
-  `Effect.fn` _(verify)_.
+  `Effect.fn`.
 - No globals: the AI gateway, storage, clock, router and ID generator are all
   services.
 - `Effect.runPromise` appears only at the program edge. Time comes from `Clock`,
@@ -79,11 +79,12 @@ API from memory:
 ## Effect UI components
 
 - One definition per component: a Schema Model, `TaggedEnum` Messages, `init`,
-  `update`, `subscriptions` and `view` (`Html.component` _(verify)_).
+  `update`, `subscriptions` and `view` (`Html.component`).
 - All state changes happen in the pure `update`. Side effects are returned as
   Commands or Subscriptions.
 - Each Command's overlap mode (`concurrent`, `switch` or `queue`) is chosen on
-  purpose, so a duplicate submit never runs twice.
+  purpose. No mode ignores a repeat, so a duplicate submit is ignored by the
+  Model: `update` issues nothing while a run is going (`styling.md`, "Kit notes").
 - State is read from the Model, never from closures. Logic stays out of `view`:
   a derived value is a selector, a pure function tested on its own.
 - Sibling instances get `.key(id)`. Services come from `Component.provide`, so a

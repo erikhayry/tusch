@@ -53,8 +53,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - Server code (`src/lib/server/**`, `api/`) never imports components, client
   code (`src/lib/client/**`, any `features/*/client`) or client state.
 - The client never imports server code: it calls the server only through the
-  client derived from the shared API definition (`HttpApiClient.make(TuschApi)`
-  _(verify)_). The Effect language service also rejects a global `fetch`.
+  client derived from the shared API definition (`HttpApiClient.make(TuschApi)`). The Effect language service also rejects a global `fetch`.
 - Contracts and the API definition (`src/lib/api/`) import neither side; both
   sides import them.
 - Components send Messages and run client commands and workflows through
@@ -96,8 +95,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   the library doesn't have is found by `resolveComicRoute`, in the App.
 - Local comic state is loaded once, in the shared parent (the App's
   `ListComics` query), never per page.
-- The browser uses `BrowserRouter.layer` and Effect tests use `Router.memory`
-  _(verify)_.
+- The browser uses `BrowserRouter.layer` and Effect tests use `Router.memory`.
 - `Component.lazy` loads the workspace, page mode and Reader on demand, to keep
   the Library inside the web vitals budget (REQ-039). Only the App imports
   their modules, and only through it.
@@ -113,7 +111,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   outside `/api` to `index.html`.
 - The API is one `HttpApi` definition built from the feature contracts, with a
   status annotation on each error. It is implemented with `HttpApiBuilder` and
-  exported as a web handler _(verify)_ from one Vercel Function, `api/[...path].ts`
+  exported as a web handler (`HttpRouter.toWebHandler`) from one Vercel Function, `api/[...path].ts`
   (Node.js, Fluid compute, `maxDuration` around 300 s).
 - The server exposes only the endpoints the UI calls (REQ-033).
 - The handler is built once per instance from `ServerLive`. `PLAYWRIGHT_TEST=true`
