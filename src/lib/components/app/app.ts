@@ -82,7 +82,7 @@ export const AppNoDeps = Html.component({
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),
 			Composer: () => Composer(h, { key, props: { title: m.newComic() } }),
-			Settings: () => Settings(h, { key, props: { title: m.settings() } }),
+			Settings: () => Settings(h, { key }),
 			Comic: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
 			Panel: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),
 			Cast: (r) => ofComic(r, (title) => Workspace(h, { key, props: { title }, fallback })),

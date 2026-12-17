@@ -332,3 +332,6 @@ export const INVALID_TEXT_RESPONSE: OpenAiOutput = {
 		},
 	],
 };
+
+/** The models the mock lists for any key it accepts: one text model and one image model. */
+export const MOCK_MODELS = ['gpt-6-luna', 'gpt-image-2.5-flare'] as const;

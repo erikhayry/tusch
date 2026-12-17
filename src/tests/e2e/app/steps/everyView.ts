@@ -6,8 +6,8 @@ import { VIEW_NAMES, VIEWS } from '../../views';
 
 const schemeOf = (scheme: string) => (scheme === 'dark' ? 'dark' : 'light');
 
-// No view has a dialog yet: a view that gets one opens it here before it is checked, so
-// the dialog is checked too ("with its dialog open").
+// A view with a dialog opens it before it is checked (`DIALOGS` in everyView.ts), so the
+// dialog is checked too ("with its dialog open").
 
 // REQ-035
 
@@ -25,7 +25,7 @@ When(
 						`${id} (${impact}): ${nodes.map((node) => node.target.join(' ')).join(', ')}`,
 				);
 			},
-			{ before: () => page.emulateMedia({ colorScheme: schemeOf(scheme) }) },
+			{ before: () => page.emulateMedia({ colorScheme: schemeOf(scheme) }), withDialog: true },
 		);
 	},
 );
@@ -50,7 +50,7 @@ When(
 				}));
 				return scrollWidth > clientWidth ? [`${scrollWidth} px wide in ${clientWidth} px`] : [];
 			},
-			{ before: () => page.setViewportSize({ width, height: 640 }) },
+			{ before: () => page.setViewportSize({ width, height: 640 }), withDialog: true },
 		);
 	},
 );

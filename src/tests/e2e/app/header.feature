@@ -27,3 +27,12 @@ Feature: The header
     When I open my library and scroll down
     Then the header's colour fills the screen above it, behind the notch
     And no page text shows above the header
+
+  @REQ-294-6
+  Scenario Outline: Text fields are at least 16 px on narrow screens
+    When I open <page> on a 320 px wide screen
+    Then every text field on it is at least 16 px
+
+    Examples:
+      | page     |
+      | Settings |

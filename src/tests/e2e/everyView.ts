@@ -1,6 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { Ctx } from './bdd';
 import { gotoHydrated } from './gotoHydrated';
+import { SettingsPage } from './settings/pages/settingsPage';
 import { VIEW_NAMES, VIEWS, type ViewName } from './views';
 
 /** What one more view may take on top of the scenario's own timeout. */
@@ -23,6 +24,19 @@ export async function settled(page: Page) {
 }
 
 /**
+ * How a view with a dialog opens it, so the checks "with its dialog open" see the dialog
+ * and the view behind it. Settings asks for models once a key is saved (REQ-480).
+ */
+const DIALOGS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
+	settings: async (page) => {
+		const settings = new SettingsPage(page);
+		await settings.goto();
+		await settings.saveKey('sk-every-view');
+		await expect(settings.modelsDialog).toBeVisible();
+	},
+};
+
+/**
  * Opens each view in `names` in turn, as a user gets there, and keeps what `check` found
  * in it. `before` sets up the page (a colour scheme, a width) before the first view.
  */
@@ -33,7 +47,8 @@ export async function eachView(
 	{
 		names = VIEW_NAMES,
 		before,
-	}: { names?: readonly ViewName[]; before?: () => Promise<void> } = {},
+		withDialog = false,
+	}: { names?: readonly ViewName[]; before?: () => Promise<void>; withDialog?: boolean } = {},
 ) {
 	test.info().setTimeout(test.info().timeout + names.length * PER_VIEW);
 	await before?.();
@@ -41,6 +56,9 @@ export async function eachView(
 	ctx.findings = findings;
 	for (const name of names) {
 		await gotoHydrated(page, VIEWS[name]);
+		if (withDialog) {
+			await DIALOGS[name]?.(page);
+		}
 		findings[name] = await check(page, name);
 	}
 }

@@ -83,6 +83,12 @@ const create = (apiKey: string, params: () => ResponseCreateParamsNonStreaming) 
 export const OpenAiGatewayLive = Layer.succeed(
 	AiGateway,
 	AiGateway.of({
+		models: (apiKey) =>
+			Effect.tryPromise({
+				// The first page holds every model: OpenAI doesn't page this list.
+				try: async () => (await new OpenAI({ apiKey }).models.list()).data.map(({ id }) => id),
+				catch: toGatewayError,
+			}),
 		text: (
 			{ schemaName, responseSchema, messages, imageUrls }: AiTextRequest,
 			credentials: AiCredentials,

@@ -51,7 +51,6 @@ Feature: Header
     Examples:
       | page            |
       | the create page |
-      | Settings        |
 
   @REQ-468-2
   Scenario: The phone menu's links have the same icons

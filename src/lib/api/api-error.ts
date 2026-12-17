@@ -83,3 +83,11 @@ export const GenerationErrors = [
 	AiNoImageError,
 	ProviderError,
 ] as const;
+
+/** What checking a key may fail with besides a body that doesn't decode (REQ-028). */
+export const KeyCheckErrors = [
+	ProviderAuthError,
+	ProviderPermissionError,
+	RateLimitedError,
+	ProviderError,
+] as const;

@@ -33,6 +33,7 @@ server rendering or form actions.
 | Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              |      |
 | Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
 | Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |      |
+| Settings queries and commands, over the typed API client               | `src/lib/features/settings/client/`                                  |      |
 | Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
 | Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  |      |
 | Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
@@ -129,9 +130,12 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - The server exposes only the endpoints the UI calls (REQ-033).
 - The handler is built once per instance from `ServerLive`. `PLAYWRIGHT_TEST=true`
   swaps in the mock `AiGateway` Layer and nothing else.
-- `POST /api/settings/key` checks the key and stores it in an
-  `HttpOnly; Secure; SameSite=Strict; Path=/api` cookie. `GET /api/settings/status`
-  says whether a key is set, never what it is.
+- `POST /api/settings/key` checks the key with OpenAI (by listing its models) and stores
+  it in an `HttpOnly; Secure; SameSite=Strict; Path=/api` cookie; a rejected key leaves an
+  earlier one in place. `GET /api/settings/status` says whether a key is set, never what
+  it is, and names the chosen models. `GET /api/settings/models` lists the models the key
+  may use, and `POST /api/settings/models` keeps the two chosen ones in cookies of the
+  same kind (`src/lib/server/api/settings.ts`).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
   serves the production build to E2E, so tests exercise production code
   (`src/lib/server/node-adapter.ts`).

@@ -45,14 +45,3 @@ Feature: The progress dialog for panels, crops and keys
       | start                                      | button   | kept                                   |
       | fix the first character's crop for panel 1 | Fix crop | both crops are unchanged               |
       | save the key "sk-new-key" on Settings      | Save key | the key field still holds "sk-new-key" |
-
-  @REQ-449-5
-  Scenario Outline: A key OpenAI rejects, or no key, is not shown as a failure
-    Given I have no OpenAI key saved
-    When I save <key> on Settings
-    Then the dialog closes by itself, and "<message>" shows under the key field with no "Try again"
-
-    Examples:
-      | key            | message                                                |
-      | an invalid key | OpenAI didn't accept this key. Check it and try again. |
-      | an empty key   | Enter your OpenAI API key.                             |

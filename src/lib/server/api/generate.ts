@@ -1,9 +1,9 @@
 // The generation endpoints (REQ-71): the middleware checks the request's key and models,
 // and each handler runs one use case with them.
-import { Effect, Layer, SchemaIssue } from 'effect';
+import { Effect, Layer } from 'effect';
 import { HttpServerRequest } from 'effect/http';
-import { HttpApiBuilder, HttpApiError } from 'effect/http-api';
-import { API_ERROR_CODE, InvalidInputError, ProviderAuthError } from '../../api/api-error';
+import { HttpApiBuilder } from 'effect/http-api';
+import { API_ERROR_CODE, ProviderAuthError } from '../../api/api-error';
 import {
 	GenerationAccess,
 	IMAGE_MODEL_HEADER,
@@ -19,33 +19,12 @@ import {
 	createPanel,
 	createPanelImage,
 } from '../generation/generation';
+import { invalidInput, mapBodyErrors } from './invalid-input';
 
 const BEARER = /^Bearer\s+(\S+)$/;
 
 const MISSING_KEY = 'Send your OpenAI key as an Authorization: Bearer <key> header';
 const MISSING_MODELS = `Send your models as the ${TEXT_MODEL_HEADER} and ${IMAGE_MODEL_HEADER} headers`;
-const INVALID_BODY = 'Some values are invalid. Check the field errors and try again.';
-
-const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
-
-/** The messages for each top-level field; '' holds what applies to the whole body. */
-function fieldErrors(error: HttpApiError.HttpApiSchemaError): Record<string, string[]> {
-	const errors: Record<string, string[]> = {};
-	for (const { path, message } of formatIssues(error.cause.issue).issues) {
-		const [first] = path ?? [];
-		const field = String(typeof first === 'object' && first !== null ? first.key : (first ?? ''));
-		errors[field] = [...(errors[field] ?? []), message];
-	}
-	return errors;
-}
-
-const invalidInput = (message: string, errors?: Record<string, string[]>) =>
-	new InvalidInputError({
-		code: API_ERROR_CODE.invalidInput,
-		message,
-		...(errors && { fieldErrors: errors }),
-	});
-
 export const GenerationAccessLive = Layer.succeed(
 	GenerationAccess,
 	GenerationAccess.of((httpEffect) =>
@@ -67,17 +46,7 @@ export const GenerationAccessLive = Layer.succeed(
 			}
 			return yield* httpEffect.pipe(
 				Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
-				// The middleware wraps decoding, so the body's decode failure passes through here.
-				Effect.catchIf(
-					(error) => HttpApiError.HttpApiSchemaError.is(error),
-					(error) =>
-						Effect.fail(
-							invalidInput(
-								INVALID_BODY,
-								fieldErrors(error as unknown as HttpApiError.HttpApiSchemaError),
-							),
-						),
-				),
+				mapBodyErrors,
 			);
 		}),
 	),

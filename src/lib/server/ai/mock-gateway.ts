@@ -24,6 +24,7 @@ import {
 	createPanelResponse,
 	IMAGE_WITHOUT_IMAGE_RESPONSE,
 	INVALID_TEXT_RESPONSE,
+	MOCK_MODELS,
 } from './mock/responses';
 import { strictTextFormat } from './strict-text-format';
 import {
@@ -45,6 +46,9 @@ const MOCK_FAILURES = {
 	},
 	upstream: { kind: 'upstream', message: 'AI provider request failed (HTTP 500)' },
 } as const;
+
+/** A key containing this is one OpenAI rejects (testing.md, "AI is always mocked"). */
+const INVALID_KEY = 'invalid';
 
 const NO_IMAGE = 'mock-error:no-image';
 /** Contains `NO_IMAGE`, so it is checked first. */
@@ -207,6 +211,14 @@ const imageCalls = new WeakMap<AiCredentials, number>();
 export const MockGatewayLive = Layer.succeed(
 	AiGateway,
 	AiGateway.of({
+		models: (apiKey) =>
+			Effect.gen(function* () {
+				yield* fail([apiKey]);
+				if (apiKey.includes(INVALID_KEY)) {
+					return yield* new AiGatewayError(MOCK_FAILURES.auth);
+				}
+				return MOCK_MODELS;
+			}),
 		text: (request, credentials) =>
 			Effect.gen(function* () {
 				// Built as the real gateway builds it: a schema strict mode rejects fails here too.

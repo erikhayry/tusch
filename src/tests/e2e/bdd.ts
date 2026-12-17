@@ -11,6 +11,8 @@ export type Ctx = {
 	walk?: { unreached: Record<string, string[]>; unmarked: Record<string, string[]> };
 	/** The answers a scenario got from the API, by path. */
 	answers?: { path: string; method: string; status: number; json: boolean; listed: boolean }[];
+	/** The key a scenario typed on Settings. */
+	key?: string;
 	/** The comic "a script made a comic through the generation API" made. */
 	comic?: Comic;
 };
