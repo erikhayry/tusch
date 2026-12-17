@@ -193,8 +193,10 @@ Then('it is no longer saved in this browser', async ({ page, ctx }) => {
 
 Then('my library is empty', async ({ page }) => {
 	const library = new LibraryPage(page);
+	await expect(library.heading).toBeVisible();
 	await expect(library.emptyMessage).toBeVisible();
 	await expect(library.tiles).toHaveCount(0);
+	await expect(page).toHaveURL(/\/$/);
 });
 
 Then('my library is still empty after I reload it', async ({ page }) => {
