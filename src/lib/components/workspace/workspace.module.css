@@ -530,7 +530,7 @@
 		gap: var(--space-2);
 	}
 
-	.chip {
+	.refChip {
 		display: inline-flex;
 		gap: var(--space-2);
 		align-items: center;
@@ -544,12 +544,12 @@
 	}
 
 	/* A chosen reference: a solid border and its crop, not colour alone. */
-	.chip[data-on='true'] {
+	.refChip[data-on='true'] {
 		border-style: solid;
 		border-color: var(--primary);
 	}
 
-	.chip:focus-visible {
+	.refChip:focus-visible {
 		outline: var(--border-thick) solid var(--focus);
 		outline-offset: var(--space-1);
 	}

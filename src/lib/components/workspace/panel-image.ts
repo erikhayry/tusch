@@ -579,7 +579,7 @@ const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, drawer: Dra
 							parts
 								.trigger({
 									element: h.button
-										.class(styles.chip)
+										.class(styles.refChip)
 										.attrs({ type: 'button', 'data-on': chosen ? 'true' : 'false' }),
 								})
 								.children(
