@@ -1,5 +1,5 @@
 import { Schema } from 'effect';
-import { UiSchema } from 'effect/ui';
+import { UiSchema, type View } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { Collapsible } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
@@ -46,6 +46,7 @@ const lock = <M>(h: Html.H<M>) =>
 		.children(h.path.attr('d', 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'));
 
 const ComicFactsMessage = UiSchema.TaggedEnum({ ToggledRaw: { open: Schema.Boolean } });
+type ComicFactsMessage = typeof ComicFactsMessage.Type;
 
 /**
  * What was fixed when the comic was made, each with a lock (REQ-372-4, REQ-105-1): its style,
@@ -64,43 +65,37 @@ export const ComicFacts = Html.component({
 	},
 	view: (h, model) => {
 		const comic = h.props.comic;
-		const fact = (key: string, label: string, value: ReturnType<typeof h.dd.children>) =>
+		const fact = (key: string, label: string, ...value: View.Children<ComicFactsMessage, never>) =>
 			h.div
 				.key(key)
 				.class(styles.fact)
-				.children(h.dt.class(styles.term).children(lock(h), label), value);
+				.children(h.dt.class(styles.term).children(lock(h), label), h.dd.children(...value));
 		const facts = [
 			fact(
 				'style',
 				m.detailsStyle(),
-				h.dd.children(
-					styleName(comic.style),
-					comic.customStyle === undefined
-						? null
-						: h.span.class(styles.detail).children(comic.customStyle),
-				),
+				styleName(comic.style),
+				comic.customStyle === undefined
+					? null
+					: h.span.class(styles.detail).children(comic.customStyle),
 			),
 			comic.source === undefined
 				? null
 				: fact(
 						'source',
 						m.source(),
-						h.dd.children(
-							h.a
-								.class(styles.link)
-								.attrs({ href: comic.source, target: '_blank', rel: 'noopener noreferrer' })
-								.children(comic.source),
-						),
+						h.a
+							.class(styles.link)
+							.attrs({ href: comic.source, target: '_blank', rel: 'noopener noreferrer' })
+							.children(comic.source),
 					),
 			comic.story === undefined || comic.story === ''
 				? null
-				: fact('story', m.detailsStory(), h.dd.class(styles.long).children(comic.story)),
+				: fact('story', m.detailsStory(), h.span.class(styles.long).children(comic.story)),
 			comic.instructions === undefined || comic.instructions === ''
 				? null
-				: fact('instructions', m.detailsInstructions(), h.dd.children(comic.instructions)),
-			comic.setting === undefined
-				? null
-				: fact('setting', m.setting(), h.dd.children(settingText(comic.setting))),
+				: fact('instructions', m.detailsInstructions(), comic.instructions),
+			comic.setting === undefined ? null : fact('setting', m.setting(), settingText(comic.setting)),
 		];
 		return h.div.class(styles.facts).children(
 			h.section

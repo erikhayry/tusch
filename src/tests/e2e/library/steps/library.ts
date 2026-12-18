@@ -147,9 +147,7 @@ Then('only the first four covers load right away; the later ones load lazily', a
 Given(
 	'I made a comic with {int} panel in the {string} style from the article {string}',
 	async ({ page, ctx }, panels: number, style: string, url: string) => {
-		// Anime is the composer's first style, chosen until the user picks another.
-		expect(style).toBe(m.styleAnime());
-		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels) });
+		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels), style });
 	},
 );
 

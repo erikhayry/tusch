@@ -107,7 +107,7 @@ const cleared = {
  * each, with a live sample, and an own colour as `#RRGGBB`. Saved together with one button;
  * a code that isn't a colour is refused next to its field and nothing is saved.
  */
-const BoxLooksFormNoDeps = Html.component({
+export const BoxLooksFormNoDeps = Html.component({
 	name: 'BoxLooksForm',
 	props: Schema.Struct({ comic: ComicSchema }),
 	model: BoxLooksFormModel,
@@ -258,7 +258,6 @@ const BoxLooksFormNoDeps = Html.component({
 						kind === 'caption' ? lookBox(h, preview, 'title', comic.title) : null,
 					),
 				Switch(h, {
-					key: `own-${kind}`,
 					props: { checked: draft.own },
 					onToggle: () => BoxLooksFormMessage.ToggledOwn({ kind }),
 					view: (parts) =>

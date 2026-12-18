@@ -66,7 +66,15 @@ export async function chooseOption(page: Page, trigger: Locator, option: string)
 			await expect(target).toBeHidden();
 			return;
 		}
+		// The Kit moves focus after it draws, so wait for it before the next press, or the
+		// presses run ahead of the check and pass the option.
+		const before = await page.evaluateHandle(() => document.activeElement);
 		await page.keyboard.press('ArrowDown');
+		await page
+			.waitForFunction((previous) => document.activeElement !== previous, before, {
+				timeout: 1_000,
+			})
+			.catch(() => undefined);
 	}
 	throw new Error(
 		`Could not reach the option "${option}"; focus ended on ${await describeFocused(page)}`,
