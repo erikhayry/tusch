@@ -10,8 +10,8 @@ import { ComposerMessage, ComposerNoDeps } from './composer';
 const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 
-const composer = () =>
-	Story.make(ComposerNoDeps, { title: 'New comic', focusSource: false }).pipe(
+const composer = (mode: 'full' | 'strip' = 'full') =>
+	Story.make(ComposerNoDeps, { title: 'New comic', focusSource: false, mode }).pipe(
 		Effect.map((s) => s.shared(PreferencesNoDeps, english)),
 	);
 
@@ -100,5 +100,31 @@ describe('Composer', () => {
 			assert.strictEqual(s.model.runs, 2);
 			s.fail(CreateComic, new GenerationFailure({ reason: 'connection', details: null }));
 		}),
+	);
+
+	it.effect(
+		'a quick strip sends the source and its own style, and keeps both across modes (REQ-583-1, REQ-583-3)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* composer('strip');
+				assert.strictEqual(s.model.stripStyle, 'newspaper-strip');
+				s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
+					.send(ComposerMessage.PickedStyle({ value: 'noir' }))
+					// Full comic keeps its own style; the source carries over.
+					.send(ComposerMessage.PickedMode({ mode: 'full' }));
+				assert.deepStrictEqual([s.model.style, s.model.source], ['anime', ARTICLE]);
+				s.send(ComposerMessage.PickedMode({ mode: 'strip' }))
+					.send(ComposerMessage.Submitted())
+					.expectExact(CreateComic);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					input: { url: ARTICLE, style: 'noir', imageFormat: 'portrait', layout: 'strip' },
+				});
+				// A failure keeps the mode, the source and the style (REQ-583-5).
+				s.fail(CreateComic, new GenerationFailure({ reason: 'provider', details: null }));
+				assert.deepStrictEqual(
+					[s.model.mode, s.model.source, s.model.stripStyle],
+					['strip', ARTICLE, 'noir'],
+				);
+			}),
 	);
 });

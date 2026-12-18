@@ -13,6 +13,8 @@ export type ComicIds = {
 export const VIEWS = {
 	library: '/',
 	composer: '/new',
+	// The composer on its Quick strip tab (#657).
+	composerStrip: '/new?mode=strip',
 	settings: '/settings',
 	notFound: '/nowhere',
 	comic: (ids: ComicIds) => `/comic/${ids.comic}`,

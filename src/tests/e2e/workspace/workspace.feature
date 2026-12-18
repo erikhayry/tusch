@@ -1,6 +1,6 @@
 Feature: The comic's workspace
 
-  @REQ-010
+  @REQ-010 @slow
   Scenario Outline: The workspace shows the comic and its panels
     Given I made <comic> from the article "https://example.com/article"
     When I open its comic page

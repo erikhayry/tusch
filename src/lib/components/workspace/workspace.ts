@@ -42,6 +42,7 @@ import {
 } from './selection';
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardFocusSchema } from './storyboard';
+import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 
 const KIND_LABELS: Record<ComicKind, () => string> = {
@@ -573,10 +574,34 @@ export const WorkspaceNoDeps = Html.component({
 					),
 		});
 
+		// A strip whose panel images couldn't all be made says which, with a link to each (REQ-583-4).
+		const missing = panelsNeedingImage(comic);
+		const needsImages =
+			missing.length === 0
+				? null
+				: h.div.class(styles.needsImages).children(
+						h.p.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.stripNeedsImages()),
+						h.ul.class(styles.needsImagesList).children(
+							missing.map(({ panel, number }) =>
+								h.li.key(panel.id).children(
+									h.a
+										.attr(
+											'href',
+											AppRoute.Panel.href({
+												params: { comicId: comic.id, panelId: panel.id },
+											}),
+										)
+										.children(m.panelNumber({ number })),
+								),
+							),
+						),
+					);
+
 		return h.div
 			.class(styles.root)
 			.children(
 				topBar,
+				needsImages,
 				viewTabs,
 				h.div
 					.class(styles.regions)

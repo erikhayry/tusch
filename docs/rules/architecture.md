@@ -91,7 +91,8 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - Every route is rendered in the client. The addresses are those in
   `docs/v2/ux-proposal.md`, "Information architecture": `/`, `/new`,
   `/comic/{id}`, `/comic/{id}/panel/{panel}`, `/comic/{id}/page/{n}`,
-  `/comic/{id}/cast/{character}`, `/comic/{id}/read` and `/settings`.
+  `/comic/{id}/cast/{character}`, `/comic/{id}/read` and `/settings`. `/new?mode=strip`
+  opens the composer on its Quick strip tab.
 - Params are decoded with Schema. A route either has complete data or shows
   not found (REQ-024). An address whose params don't decode matches the
   catch-all `NotFound` route; one that names a comic, panel, page or character
