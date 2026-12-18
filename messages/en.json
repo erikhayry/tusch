@@ -383,5 +383,16 @@
 	"downloadFile": "Download to read anywhere",
 	"downloadFileNote": "Works offline, no editing",
 	"printNote": "Portrait images, white pages",
-	"downloadPrivacy": "Your comic stays in this browser until you download or export it."
+	"downloadPrivacy": "Your comic stays in this browser until you download or export it.",
+	"backUpComic": "Back up or move to another browser",
+	"backUpComicNote": "Can be imported into Tusch again",
+	"shareAndExport": "Share and export",
+	"importComic": "Import a comic file",
+	"importedCopy": "Imported as a copy",
+	"importing": "Importing the comic…",
+	"importNotComicFile": "This isn't a Tusch comic file.",
+	"importDamagedFile": "This comic file is damaged and can't be imported.",
+	"importNewerVersion": "This comic file was made by a newer version of Tusch. Reload the page and try again.",
+	"importNoStorage": "There isn't enough storage space in this browser to import this comic. Delete a comic and try again.",
+	"seasons": "Seasons"
 }

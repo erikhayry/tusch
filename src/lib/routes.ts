@@ -17,7 +17,11 @@ export const AppRoute = Route.union({
 		search: { from: Schema.optional(Schema.Literals(['first-run'])) },
 	}),
 	Settings: Route.make('/settings'),
-	Comic: Route.make('/comic/:comicId', { params: { comicId: Id } }),
+	// `imported=copy` says the comic was just imported beside the one it copies (REQ-493-2).
+	Comic: Route.make('/comic/:comicId', {
+		params: { comicId: Id },
+		search: { imported: Schema.optional(Schema.Literals(['copy'])) },
+	}),
 	Panel: Route.make('/comic/:comicId/panel/:panelId', { params: { comicId: Id, panelId: Id } }),
 	Page: Route.make('/comic/:comicId/page/:page', { params: { comicId: Id, page: PageNumber } }),
 	Cast: Route.make('/comic/:comicId/cast/:characterId', {

@@ -4,6 +4,7 @@ import { Html, HtmlCommand } from 'effect/ui/html';
 import { Drawer, makeTabs } from 'effect/ui/kit';
 import { BoxLooksForm } from '../comic-details/box-looks-form';
 import { ComicFacts } from '../comic-details/comic-facts';
+import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
 import { SetImageFormat } from '#lib/features/comics/client/set-image-format.ts';
 import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
@@ -18,6 +19,8 @@ import {
 	type Panel,
 } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { DownloadComic } from '../reader/download-comic';
+import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
@@ -78,6 +81,9 @@ const EditTitleButton = Html.ref('Workspace.editTitle', 'button');
 const focusTitleField = HtmlCommand.focus(TitleField, () => Component.noop);
 const focusEditTitle = HtmlCommand.focus(EditTitleButton, () => Component.noop);
 
+/** The workspace's Share and export menu: the file to read and the backup. */
+const SHARE_ACTIONS = ['file', 'backup'] as const;
+
 export const WorkspaceMessage = UiSchema.TaggedEnum({
 	StartedEditingTitle: {},
 	ChangedTitle: { text: Schema.String },
@@ -89,6 +95,9 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	OpenedDetails: {},
 	ClosedDetails: {},
+	OpenedShare: {},
+	ClosedShare: {},
+	PickedShare: { value: Schema.String },
 	PickedImageFormat: { value: Schema.String },
 	SavedImageFormat: {},
 	FailedImageFormat: {},
@@ -116,6 +125,8 @@ const WorkspaceModel = Schema.Struct({
 	drawing: Schema.NullOr(Schema.String),
 	/** The Comic details sheet is open (docs/v2/ux-proposal.md, "Comic details"). */
 	details: Schema.Boolean,
+	/** The Share and export menu is open. */
+	shareOpen: Schema.Boolean,
 	/** The format picked, shown at once while its write and the refetch run. */
 	pickedFormat: Schema.NullOr(ImageFormatSchema),
 	formatStatus: Schema.NullOr(FormatStatusSchema),
@@ -146,7 +157,13 @@ const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | 
  */
 export const WorkspaceNoDeps = Html.component({
 	name: 'Workspace',
-	props: Schema.Struct({ title: Schema.String, comic: ComicSchema, selection: SelectionSchema }),
+	props: Schema.Struct({
+		title: Schema.String,
+		comic: ComicSchema,
+		selection: SelectionSchema,
+		/** It was just imported from a file of a comic the library had: it is a copy (REQ-493-2). */
+		importedCopy: Schema.Boolean,
+	}),
 	model: WorkspaceModel,
 	message: WorkspaceMessage,
 	// Read only so a language switch redraws it in the new language (REQ-444-2).
@@ -164,6 +181,7 @@ export const WorkspaceNoDeps = Html.component({
 		tab: tabFor($.props.selection),
 		drawing: null,
 		details: false,
+		shareOpen: false,
 		pickedFormat: null,
 		formatStatus: null,
 		deleting: null,
@@ -205,6 +223,19 @@ export const WorkspaceNoDeps = Html.component({
 		OpenedDetails: ($) =>
 			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
 		ClosedDetails: ($) => $.evolve({ details: false }),
+		OpenedShare: ($) => $.evolve({ shareOpen: true }),
+		ClosedShare: ($) => $.evolve({ shareOpen: false }),
+		PickedShare: ($, { value }) => {
+			const closed = $.evolve({ shareOpen: false });
+			const { title, comic } = $.props;
+			const action = shareActionOf(value);
+			if (action._tag === 'None') {
+				return closed;
+			}
+			return action.value === 'backup'
+				? closed.run(ExportComic.make({ title, comic }))
+				: closed.run(DownloadComic.make({ title, comic }));
+		},
 		// A pick applies at once, with no Save button, as Settings' choices do (REQ-103-1).
 		PickedImageFormat: ($, { value }) => {
 			const format = Schema.decodeUnknownOption(ImageFormatSchema)(value);
@@ -373,10 +404,22 @@ export const WorkspaceNoDeps = Html.component({
 			titleArea,
 			h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
 			details,
+			// Printing belongs to the Reader, which prints the comic, not the editor (REQ-89).
+			shareMenu(h, {
+				key: 'share',
+				open: model.shareOpen,
+				actions: SHARE_ACTIONS,
+				trigger: m.shareAndExport(),
+				triggerClass: styles.button,
+				onOpen: () => WorkspaceMessage.OpenedShare(),
+				onClose: () => WorkspaceMessage.ClosedShare(),
+				onPick: (value) => WorkspaceMessage.PickedShare({ value }),
+			}),
 			h.a
 				.class(styles.action)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.read()),
+			h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 		);
 
 		const storyboard = Storyboard(h, {
@@ -544,5 +587,13 @@ export const WorkspaceNoDeps = Html.component({
 });
 
 export const Workspace = WorkspaceNoDeps.pipe(
-	Component.provide(Layer.mergeAll(RenameComic.layer, SetImageFormat.layer, DeletePanel.layer)),
+	Component.provide(
+		Layer.mergeAll(
+			RenameComic.layer,
+			SetImageFormat.layer,
+			DeletePanel.layer,
+			DownloadComic.layer,
+			ExportComic.layer,
+		),
+	),
 );

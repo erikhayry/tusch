@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
@@ -68,6 +69,19 @@ export type Ctx = {
 	apiCalls?: string[];
 	/** The cover the comic was made with, and the first one a scenario made (REQ-413). */
 	covers?: { original?: Comic['cover']; firstMade?: Comic['cover'] };
+	/** The comic file a scenario exported, or the one it will import (REQ-90, REQ-493). */
+	exported?: ComicFile;
+	importFile?: { name: string; mimeType: string; buffer: Buffer };
+	/** The id of the character image whose file a scenario lost (REQ-90-3). */
+	lost?: string;
+	/** "Another browser": its own context, with none of this one's storage (REQ-493-1). */
+	another?: Page;
+};
+
+/** A saved comic file: its name, and the envelope it holds. */
+export type ComicFile = {
+	readonly name: string;
+	readonly json: { format: string; version: number; comic: Comic };
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

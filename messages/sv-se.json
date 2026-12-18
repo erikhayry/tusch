@@ -383,5 +383,16 @@
 	"downloadFile": "Ladda ner för att läsa var som helst",
 	"downloadFileNote": "Fungerar offline, utan redigering",
 	"printNote": "Stående bilder, vita sidor",
-	"downloadPrivacy": "Din serie stannar i den här webbläsaren tills du laddar ner eller exporterar den."
+	"downloadPrivacy": "Din serie stannar i den här webbläsaren tills du laddar ner eller exporterar den.",
+	"backUpComic": "Säkerhetskopiera eller flytta till en annan webbläsare",
+	"backUpComicNote": "Kan importeras till Tusch igen",
+	"shareAndExport": "Dela och exportera",
+	"importComic": "Importera en seriefil",
+	"importedCopy": "Importerad som en kopia",
+	"importing": "Importerar serien…",
+	"importNotComicFile": "Det här är inte en seriefil från Tusch.",
+	"importDamagedFile": "Den här seriefilen är skadad och kan inte importeras.",
+	"importNewerVersion": "Den här seriefilen gjordes av en nyare version av Tusch. Ladda om sidan och försök igen.",
+	"importNoStorage": "Det finns inte tillräckligt med lagringsutrymme i den här webbläsaren för att importera serien. Radera en serie och försök igen.",
+	"seasons": "Årstider"
 }

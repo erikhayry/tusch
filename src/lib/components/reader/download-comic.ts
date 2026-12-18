@@ -3,10 +3,11 @@ import { Effect, Layer, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { HtmlFiles, HtmlServer } from 'effect/ui/html';
 import { EmbeddedComic } from '#lib/features/comics/client/embedded-comic.ts';
+import { fileNameOf } from '#lib/features/comics/client/file-name.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { ComicSchema } from '#lib/types/comic.ts';
 import { ComicFile } from './comic-file';
-import { comicDocument, fileNameOf } from './comic-document';
+import { comicDocument } from './comic-document';
 
 /**
  * Puts the comic's pictures in it, draws it as the Reader does and saves the document.
@@ -23,7 +24,9 @@ export class DownloadComic extends Command.Service<DownloadComic>()('tusch/reade
 					const inFile = yield* embedded.embed(comic);
 					const { html } = yield* HtmlServer.renderToHtml(ComicFile, { title, comic: inFile });
 					const document = comicDocument({ lang: getLocale(), title, body: html });
-					yield* HtmlFiles.download(new File([document], fileNameOf(title), { type: 'text/html' }));
+					yield* HtmlFiles.download(
+						new File([document], fileNameOf(title, 'html'), { type: 'text/html' }),
+					);
 				}).pipe(embedded.withFiles);
 		}),
 	).pipe(Layer.provide(EmbeddedComic.layer));

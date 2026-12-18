@@ -15,6 +15,8 @@ export class EmbeddedComic extends Context.Service<
 	EmbeddedComic,
 	{
 		readonly embed: (comic: Comic) => Effect.Effect<Comic>;
+		/** One image file as a data URL; none when the browser lost it (REQ-90-3). */
+		readonly dataUrl: (src: string) => Effect.Effect<Option.Option<string>>;
 		/** Gives `effect` the image files, so a view drawn off screen can read them. */
 		readonly withFiles: <A, E, R>(
 			effect: Effect.Effect<A, E, R>,
@@ -77,6 +79,11 @@ export class EmbeddedComic extends Context.Service<
 			};
 
 			return EmbeddedComic.of({
+				dataUrl: (src) =>
+					read(src).pipe(
+						Effect.map(Option.some),
+						Effect.orElseSucceed(() => Option.none<string>()),
+					),
 				withFiles: (effect) => Effect.provideService(effect, AssetStore, assets),
 				embed: Effect.fn('EmbeddedComic.embed')(function* (comic: Comic): Effect.fn.Return<Comic> {
 					const [cover, images] = yield* Effect.all(

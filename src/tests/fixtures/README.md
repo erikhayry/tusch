@@ -17,3 +17,8 @@ usage"). Never edit one to make a test pass: a fixture that v2 can't read is a b
     file stored as both variants.
 - `comics-db-*.v1-read.json`: the comics v1's own `readComicSnapshot` returned for
   each snapshot, run from v1's code in git history (`e1d3de1e`). v1 accepted all four.
+- `comic-file-v1.json`: a comic file as v1's "Export comic data" wrote it (#654): the
+  `{ format: 'tusch-comic', version: 1, comic }` envelope around the complete comic in
+  `comics-db-v2.json`, each image `src` replaced by a data URL, as v1's `buildComicData`
+  did (`src/lib/client/export/export-comic-data.ts`, removed in `dc39337b4`). Every image is
+  the same 1×1 WebP, so the file stays small.
