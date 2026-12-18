@@ -21,3 +21,4 @@ adds entries after a merge.
 - A form control that needs explaining gets a short helper line, tied to it with `aria-describedby`, in the same PR; don't treat a UX hint as optional, and a "not blocking" reviewer note for a missing one is a fix (#212, #281).
 - Grep new code for string literals that belong to a fixed set (variant, format, status); each use imports the shared enum or constant (#281).
 - Text laid over an image gets a long-text check in the screenshot: with a long title the left and right spacing must match, not run edge to edge (#313).
+- When a ticket says "small copy" or names a size, compare the changed screenshot's size with that wording and with the element it replaces, not only with the listed views (#614).
