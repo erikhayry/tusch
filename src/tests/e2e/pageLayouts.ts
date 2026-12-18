@@ -1,6 +1,6 @@
 // Pages as a scenario reads them: the storyboard's pages, moving a panel with its Move menu,
 // and page mode's layout picker (REQ-593, REQ-594, REQ-595).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';
 import { activate, tabTo } from './keyboard';
@@ -72,18 +72,27 @@ const placeItem = (place: string) => {
 		: m.placeSlot({ page: Number(page), slot: Number(slot) });
 };
 
-/** Picks `place` in panel `number`'s Move menu by keyboard, and waits for the write. */
-export async function movePanel(page: Page, ctx: Ctx, number: number, place: string) {
-	await openComic(page, ctx);
-	ctx.panelsAsMade ??= await panelIds(page, ctx);
-	const before = JSON.stringify((await stored(page, ctx)).pages ?? null);
-	await activate(page, page.getByRole('button', { name: m.movePanelTo({ number }), exact: true }));
-	const item = page.getByRole('menuitem', { name: placeItem(place), exact: true });
+/** Opens a Kit menu from `trigger` and picks the item named `name`, by keyboard. */
+export async function pickMenuItem(page: Page, trigger: Locator, name: string) {
+	await activate(page, trigger);
+	const item = page.getByRole('menuitem', { name, exact: true });
 	await expect(item).toBeVisible();
 	for (let step = 0; step < 40 && (await item.getAttribute('data-highlighted')) === null; step++) {
 		await page.keyboard.press('ArrowDown');
 	}
 	await page.keyboard.press('Enter');
+}
+
+/** Picks `place` in panel `number`'s Move menu by keyboard, and waits for the write. */
+export async function movePanel(page: Page, ctx: Ctx, number: number, place: string) {
+	await openComic(page, ctx);
+	ctx.panelsAsMade ??= await panelIds(page, ctx);
+	const before = JSON.stringify((await stored(page, ctx)).pages ?? null);
+	await pickMenuItem(
+		page,
+		page.getByRole('button', { name: m.movePanelTo({ number }), exact: true }),
+		placeItem(place),
+	);
 	await expect
 		.poll(async () => JSON.stringify((await stored(page, ctx)).pages ?? null))
 		.not.toBe(before);

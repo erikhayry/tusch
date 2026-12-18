@@ -93,6 +93,38 @@ export const insertPanelIn = (
 	return [...pages.slice(0, where), pageOf(panelId), ...pages.slice(where)];
 };
 
+/**
+ * Puts a new panel in an empty slot it was added in (page mode's "Add panel here"). None when
+ * that slot isn't there or isn't empty, so the caller places it as usual.
+ */
+export const fillSlotIn = (
+	pages: ReadonlyArray<ComicPage>,
+	panelId: string,
+	{ page, slot }: PanelPlace,
+): ReadonlyArray<ComicPage> | undefined =>
+	slot === null || pages[page]?.slots[slot] !== null
+		? undefined
+		: pages.map((each, at) =>
+				at === page
+					? { ...each, slots: each.slots.map((id, s) => (s === slot ? panelId : id)) }
+					: each,
+			);
+
+/**
+ * Where in the comic's panels a new one in `place` goes: after the last panel the pages show
+ * before that slot, so its number follows reading order; first when none comes before it.
+ */
+export const indexAt = (comic: Comic, { page, slot }: PanelPlace): number => {
+	const before = pagesOf(comic).flatMap((each, at) =>
+		at < page ? each.slots : at === page ? each.slots.slice(0, slot ?? each.slots.length) : [],
+	);
+	const indices = before.flatMap((id) => {
+		const index = comic.panels.findIndex((panel) => panel.id === id);
+		return index === -1 ? [] : [index];
+	});
+	return indices.length === 0 ? 0 : Math.max(...indices) + 1;
+};
+
 /** A comic's pages: the stored ones, or one panel per page before any were stored (REQ-496-1). */
 export const pagesOf = (comic: Comic): ReadonlyArray<ComicPage> =>
 	comic.pages ?? comic.panels.map(({ id }) => pageOf(id));

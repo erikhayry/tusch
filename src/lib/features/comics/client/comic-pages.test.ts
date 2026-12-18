@@ -1,10 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
-import type { ComicPage } from '#lib/types/comic.ts';
+import type { Comic, ComicPage } from '#lib/types/comic.ts';
 import {
 	layoutPage,
 	layoutPageIn,
 	addPageIn,
 	deletePageIn,
+	fillSlotIn,
+	indexAt,
 	insertPanelIn,
 	movePanelIn,
 	pagesOf,
@@ -15,6 +17,36 @@ const page = (layout: ComicPage['layout'], slots: (string | null)[], side: strin
 	layout,
 	slots,
 	side,
+});
+
+describe("page mode's Add panel here (REQ-720-4)", () => {
+	const comic = (pages: ComicPage[], ids: string[]) =>
+		({ panels: ids.map((id) => ({ id })), pages }) as unknown as Comic;
+
+	it('REQ-720-4: a new panel fills the empty slot it was added in', () => {
+		const pages = [page('two-side-by-side', ['a', null]), page('one', ['b'])];
+		assert.deepStrictEqual(fillSlotIn(pages, 'new', { page: 0, slot: 1 }), [
+			page('two-side-by-side', ['a', 'new']),
+			page('one', ['b']),
+		]);
+	});
+
+	it('a full slot, a tray or a missing page is left to the usual placing', () => {
+		const pages = [page('two-side-by-side', ['a', null])];
+		assert.strictEqual(fillSlotIn(pages, 'new', { page: 0, slot: 0 }), undefined);
+		assert.strictEqual(fillSlotIn(pages, 'new', { page: 0, slot: null }), undefined);
+		assert.strictEqual(fillSlotIn(pages, 'new', { page: 3, slot: 0 }), undefined);
+	});
+
+	it('its number follows the panels the pages show before the slot', () => {
+		const pages = [page('two-side-by-side', ['a', null]), page('two-stacked', [null, 'b'])];
+		assert.strictEqual(indexAt(comic(pages, ['a', 'b']), { page: 0, slot: 1 }), 1);
+		assert.strictEqual(indexAt(comic(pages, ['a', 'b']), { page: 1, slot: 0 }), 1);
+		assert.strictEqual(
+			indexAt(comic([page('one', [null]), ...pages], ['a', 'b']), { page: 0, slot: 0 }),
+			0,
+		);
+	});
 });
 
 describe('stored pages when a panel comes or goes', () => {

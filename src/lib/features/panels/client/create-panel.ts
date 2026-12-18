@@ -16,6 +16,7 @@ import {
 	toGenerationFailure,
 } from '#lib/features/comics/client/generation-failure.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
+import { PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { readGlobalInstructions } from '#lib/features/settings/client/preferences.ts';
 
 /** Writes a panel at `index` and keeps it; the comic's request runs until it answers. */
@@ -25,6 +26,8 @@ export class CreatePanel extends Command.Service<CreatePanel>()('tusch/panels/Cr
 		index: Schema.Int,
 		/** What should happen in the panel; empty asks for nothing in particular (REQ-445-3). */
 		instruction: Schema.String,
+		/** The empty slot it was asked for, on page mode's canvas. */
+		place: Schema.optional(PanelPlaceSchema),
 	},
 	success: Schema.Struct({ panelId: Schema.String }),
 	error: GenerationFailure,
@@ -40,7 +43,7 @@ export class CreatePanel extends Command.Service<CreatePanel>()('tusch/panels/Cr
 				httpClient,
 				baseUrl: location.origin,
 			});
-			return ({ comicId, index, instruction }) =>
+			return ({ comicId, index, instruction, place }) =>
 				Effect.gen(function* () {
 					const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);
 					if (!comic) {
@@ -61,7 +64,7 @@ export class CreatePanel extends Command.Service<CreatePanel>()('tusch/panels/Cr
 							...(globalInstructions !== '' && { globalInstructions }),
 						},
 					});
-					yield* insertPanel(comicId, made.panel, index);
+					yield* insertPanel(comicId, made.panel, index, place);
 					return { panelId: made.panel.id };
 				}).pipe(Effect.mapError(toGenerationFailure), Effect.provideContext(services));
 		}),
