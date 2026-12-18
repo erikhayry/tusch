@@ -77,21 +77,21 @@ All of these run in CI's `checks` job. Typecheck, lint and the requirement check
 
 ## Architecture
 
-| Concern                                                                | Location                                                             |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Domain schemas                                                         | `src/lib/types/`                                                     |
-| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              |
-| Client comic state, commands, workflows                                | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |
-| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |
-| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               |
-| Components and their CSS Modules                                       | `src/lib/components/<name>/`                                         |
-| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 |
-| Generation use cases                                                   | `src/lib/server/generation/`                                         |
-| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 |
-| HTTP API handlers                                                      | `src/lib/server/api/`                                                |
-| Vercel Function entry, wiring only                                     | `api/[...path].ts`                                                   |
-| Tokens, reset, base and print styles                                   | `src/styles/`                                                        |
-| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                            |
+| Concern                                                                | Location                                                                    |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Domain schemas                                                         | `src/lib/types/`                                                            |
+| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                                     |
+| Client comic state, commands, workflows                                | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/`        |
+| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                                    |
+| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`                      |
+| Components and their CSS Modules                                       | `src/lib/components/<name>/`                                                |
+| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                        |
+| Generation use cases                                                   | `src/lib/server/generation/`                                                |
+| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                        |
+| HTTP API handlers                                                      | `src/lib/server/api/`                                                       |
+| Vercel Function entry, wiring only                                     | `src/lib/server/vercel-function.ts`, bundled by `scripts/vercel-output.mjs` |
+| Tokens, reset, base and print styles                                   | `src/styles/`                                                               |
+| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                                   |
 
 **Dependency rules**
 
