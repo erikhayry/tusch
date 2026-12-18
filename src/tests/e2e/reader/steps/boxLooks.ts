@@ -1,0 +1,140 @@
+// Captions and speech bubbles in the Reader take the comic's box looks (REQ-482-1, REQ-498,
+// REQ-540): one table drives the stage, the Reader and the downloaded file
+// (docs/rules/styling.md, "Box looks").
+import { expect, type Locator, type Page } from '@playwright/test';
+import { Then, type Ctx } from '../../bdd';
+import { comicOf } from '../../panelImages';
+import { ReaderPage } from '../pages/readerPage';
+import { tokenColour } from './reader';
+
+/** The colour role each colour word in a scenario stands for, with its text pair. */
+const COLOURS = {
+	yellow: ['--secondary', '--on-secondary'],
+	white: ['--surface', '--on-surface'],
+	cream: ['--muted', '--on-muted'],
+	cyan: ['--accent', '--on-accent'],
+	dark: ['--ink', '--on-ink'],
+} as const;
+type ColourWord = keyof typeof COLOURS;
+
+const BORDERS = { 'thick border': '--border-thick', 'thin border': '--border-thin' } as const;
+
+type Shape = 'square' | 'rounded' | 'oval';
+
+/** A look as a scenario words it, e.g. "white ovals, thick border, bold capitals". */
+type Look = {
+	readonly shape: Shape;
+	readonly border: keyof typeof BORDERS | 'no border';
+	readonly italic: boolean;
+	readonly capitals: boolean;
+	readonly bold: boolean;
+};
+
+function lookIn(words: string): Look {
+	const border = (['thick border', 'thin border', 'no border'] as const).find((phrase) =>
+		words.includes(phrase),
+	);
+	expect(border, `a border in "${words}"`).toBeDefined();
+	return {
+		shape: words.includes('oval') ? 'oval' : words.includes('rounded') ? 'rounded' : 'square',
+		border: border!,
+		italic: words.includes('italic'),
+		capitals: words.includes('capital'),
+		bold: words.includes('bold'),
+	};
+}
+
+/** A width token as the browser computes it, in pixels. */
+const tokenWidth = (page: Page, token: string) =>
+	page.evaluate((name) => {
+		const probe = document.body.appendChild(document.createElement('div'));
+		probe.style.borderTop = `var(${name}) solid`;
+		const width = parseFloat(getComputedStyle(probe).borderTopWidth);
+		probe.remove();
+		return width;
+	}, token);
+
+/** A CSS colour as the browser computes it, so a hex code compares with `rgb()`. */
+const cssColour = (page: Page, colour: string) =>
+	page.evaluate((value) => {
+		const probe = document.body.appendChild(document.createElement('div'));
+		probe.style.color = value;
+		const computed = getComputedStyle(probe).color;
+		probe.remove();
+		return computed;
+	}, colour);
+
+/** What a box looks like, as the browser draws it. */
+const drawn = (box: Locator) =>
+	box.evaluate((element) => {
+		const style = getComputedStyle(element);
+		const { width, height } = element.getBoundingClientRect();
+		const radius = parseFloat(style.borderTopLeftRadius);
+		return {
+			background: style.backgroundColor,
+			color: style.color,
+			border: parseFloat(style.borderTopWidth),
+			radius,
+			half: Math.min(width, height) / 2,
+			italic: style.fontStyle === 'italic',
+			capitals: style.textTransform === 'uppercase',
+			// The bold token is 650, a semibold that reads as bold.
+			bold: Number(style.fontWeight) >= 600,
+		};
+	});
+
+async function expectShape(page: Page, box: Locator, look: Look) {
+	await expect(box).toBeVisible();
+	const actual = await drawn(box);
+	const border = look.border === 'no border' ? 0 : await tokenWidth(page, BORDERS[look.border]);
+	expect(actual.border, 'border width').toBe(border);
+	if (look.shape === 'square') {
+		expect(actual.radius, 'square corners').toBe(0);
+	} else if (look.shape === 'rounded') {
+		expect(actual.radius, 'rounded corners').toBeGreaterThan(0);
+		expect(actual.radius, 'rounded, not an oval').toBeLessThan(actual.half - 0.5);
+	} else {
+		expect(actual.radius, 'an oval').toBeGreaterThanOrEqual(actual.half - 0.5);
+	}
+	expect(actual.italic, 'italic').toBe(look.italic);
+	expect(actual.capitals, 'capital letters').toBe(look.capitals);
+	expect(actual.bold, 'bold').toBe(look.bold);
+	return actual;
+}
+
+const readerOf = (page: Page, ctx: Ctx) => new ReaderPage(page, comicOf(ctx));
+
+const boxesNamed = (reader: ReaderPage, which: string) =>
+	(which === 'captions' ? reader.captions() : reader.speech()).first();
+
+// `[a-z]+` keeps these apart from the own-colour steps, whose colour is a quoted code.
+Then(
+	/^its (captions|speech bubbles) are ([a-z]+) (.+)$/,
+	async ({ page, ctx }, which: string, word: string, rest: string) => {
+		expect(Object.keys(COLOURS), `the colour "${word}"`).toContain(word);
+		const [background, text] = COLOURS[word as ColourWord];
+		const box = boxesNamed(readerOf(page, ctx), which);
+		const actual = await expectShape(page, box, lookIn(rest));
+		expect(actual.background, 'background').toBe(await tokenColour(page, background));
+		expect(actual.color, 'text colour').toBe(await cssColour(page, `var(${text})`));
+	},
+);
+
+Then(
+	/^its (captions|speech bubbles) are "(#[0-9A-Fa-f]{6})" (.+)$/,
+	async ({ page, ctx }, which: string, hex: string, rest: string) => {
+		const box = boxesNamed(readerOf(page, ctx), which);
+		const actual = await expectShape(page, box, lookIn(rest));
+		// A user's own colour stays the same in dark mode, with black or white text (REQ-540).
+		expect(actual.background, 'background').toBe(await cssColour(page, hex));
+		const text = rest.includes('black text') ? '#000000' : '#ffffff';
+		expect(actual.color, 'text colour').toBe(await cssColour(page, text));
+	},
+);
+
+Then('the title is a light box with dark text', async ({ page, ctx }) => {
+	// The Noir caption's colours swapped (REQ-498-5): its light text becomes the background.
+	const actual = await drawn(readerOf(page, ctx).title);
+	expect(actual.background, 'background').toBe(await tokenColour(page, '--on-ink'));
+	expect(actual.color, 'text colour').toBe(await cssColour(page, 'var(--ink)'));
+});

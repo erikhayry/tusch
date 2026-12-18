@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';
 import { Given, Then, When } from '../../bdd';
@@ -6,7 +6,8 @@ import { createComic } from '../../createdComic';
 import { activate } from '../../keyboard';
 import { API_PATHS } from '../../requests';
 import { VIEWS } from '../../views';
-import { storedComics } from '../../storage';
+import { storedComic, storedComics } from '../../storage';
+import { ReaderPage } from '../../reader/pages/readerPage';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
 import { makeImage } from '../../panelImages';
 import { gotoHydrated } from '../../gotoHydrated';
@@ -304,4 +305,61 @@ When(
 // Only the network's own page: "I see …" is also a field error's step on the title.
 Then(/^I see "(mocked [^"]*)"$/, async ({ page }, text: string) => {
 	await expect(page.getByText(text, { exact: true })).toBeVisible();
+});
+
+// REQ-93-2
+
+Given(
+	'I made a comic with images and visited Tusch once with its service worker',
+	async ({ page, ctx }) => {
+		ctx.comicUrl = await createComic(page);
+		await makeImage(page, ctx);
+		await visitWithServiceWorker(page);
+	},
+);
+
+const OFFLINE_PAGES = {
+	'my library': () => '/',
+	'its comic page': (comicUrl: string) => comicUrl,
+	'its first panel': (comicUrl: string) => comicUrl,
+	'its viewer': (comicUrl: string) => `${new URL(comicUrl, 'http://tusch').pathname}/read`,
+} as const;
+
+When(
+	/^I go offline and open (my library|its comic page|its first panel|its viewer)$/,
+	async ({ page, context, ctx }, where: keyof typeof OFFLINE_PAGES) => {
+		await context.setOffline(true);
+		await gotoHydrated(page, OFFLINE_PAGES[where](ctx.comicUrl!));
+		if (where === 'its first panel') {
+			await new WorkspacePage(page).openPanel(1);
+		}
+	},
+);
+
+/** Waits until `image` has its file: it was read from this browser's storage, offline. */
+const loaded = (image: Locator) =>
+	expect
+		.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth))
+		.toBeGreaterThan(0);
+
+Then('its card shows', async ({ page, ctx }) => {
+	const title = (await storedComic(page, ctx.comicUrl!)).title;
+	await expect(new LibraryPage(page).tile(title)).toBeVisible();
+});
+
+Then('its title shows', async ({ page, ctx }) => {
+	const title = (await storedComic(page, ctx.comicUrl!)).title;
+	await expect(new WorkspacePage(page).title).toHaveText(title);
+});
+
+Then('its image shows', async ({ page }) => {
+	const image = new WorkspacePage(page).image;
+	await expect(image).toBeVisible();
+	await loaded(image);
+});
+
+Then('its title and an image show', async ({ page, ctx }) => {
+	const reader = new ReaderPage(page, ctx.comicUrl!);
+	await expect(reader.title).toHaveText((await storedComic(page, ctx.comicUrl!)).title);
+	await loaded(reader.images.first());
 });

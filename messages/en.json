@@ -375,5 +375,7 @@
 	"speechSample": "Speech bubble",
 	"saveBoxLooks": "Save looks",
 	"boxLooksSaved": "Looks saved.",
-	"boxLooksNotSaved": "The looks couldn't be saved in this browser. Check that it allows storage, then try again."
+	"boxLooksNotSaved": "The looks couldn't be saved in this browser. Check that it allows storage, then try again.",
+	"backToEditing": "Back to editing",
+	"readerLinks": "Comic"
 }

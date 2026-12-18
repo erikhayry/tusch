@@ -2,7 +2,7 @@
 // (docs/v2/ux-proposal.md, "Cover"; REQ-011, REQ-012, REQ-280-1, REQ-413, REQ-414, REQ-584-8).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import type { Comic, ImageVariant } from '#lib/types/comic.ts';
+import type { Comic } from '#lib/types/comic.ts';
 import { activityCard, anyActivityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { ARTICLE, createComic } from '../../createdComic';
@@ -22,13 +22,15 @@ import { control, type Plan } from '../../requests';
 import { loseStoredFile, storedFiles } from '../../storage';
 import { expectAnnouncedOnce, expectFocusLeaves } from '../../steps/activity';
 import { WorkspacePage } from '../pages/workspacePage';
+import {
+	addLandscapeCover,
+	coverOf,
+	deleteCover,
+	openCover,
+	removeCoverVariant,
+	stageButton,
+} from '../../covers';
 import { addPanel } from './panels';
-
-const coverOf = async (page: Page, ctx: Ctx) => (await stored(page, ctx)).cover;
-
-/** A button on the stage, by its name. */
-const stageButton = (page: Page, name: string) =>
-	new WorkspacePage(page).stage.getByRole('button', { name, exact: true });
 
 /** "Add Cover", or "Generate new cover" once there is one: it opens the drawer. */
 const generateButton = (page: Page) =>
@@ -42,39 +44,6 @@ async function remember(page: Page, ctx: Ctx) {
 	ctx.filesBefore = await storedFiles(page);
 }
 const coverBefore = (ctx: Ctx) => (ctx.before as Comic | undefined)?.cover;
-
-/** The comic's cover on the stage, opened from the storyboard when the page is elsewhere. */
-async function openCover(page: Page, ctx: Ctx) {
-	const workspace = await openComic(page, ctx);
-	if (new URL(page.url()).pathname !== new URL(ctx.comicUrl!, page.url()).pathname) {
-		await workspace.open(workspace.cover);
-	}
-	await expect(
-		workspace.stage.getByRole('heading', { name: m.cover(), exact: true }),
-	).toBeVisible();
-	return workspace;
-}
-
-/** Deletes the whole cover from the stage, confirming in the dialog. */
-async function deleteCover(page: Page, ctx: Ctx) {
-	const workspace = await openCover(page, ctx);
-	await activate(page, stageButton(page, m.deleteCover()));
-	await expect(workspace.removeDialog).toBeVisible();
-	await activate(
-		page,
-		workspace.removeDialog.getByRole('button', { name: m.deleteCover(), exact: true }),
-	);
-	await expect(workspace.removeDialog).toHaveCount(0);
-	await expect.poll(() => coverOf(page, ctx)).toBeUndefined();
-}
-
-/** Removes one of the cover's variants from its tab, confirming in the dialog. */
-async function removeCoverVariant(page: Page, ctx: Ctx, variant: ImageVariant) {
-	const workspace = await openCover(page, ctx);
-	await workspace.pickVariant(VARIANT_TABS[variant]());
-	await workspace.removeShownVersion();
-	await expect.poll(async () => (await coverOf(page, ctx))?.[variant]).toBeUndefined();
-}
 
 type CoverRequest = {
 	readonly plan?: Plan;
@@ -243,11 +212,7 @@ Given('I removed its cover', async ({ page, ctx }) => {
 
 // A new comic is portrait only (#636), so its cover gets a landscape version first.
 Given('I removed its landscape cover', async ({ page, ctx }) => {
-	const workspace = await openCover(page, ctx);
-	await workspace.setImageFormat('both');
-	await workspace.pickVariant(VARIANT_TABS.landscape());
-	await activate(page, stageButton(page, m.createLandscapeCover()));
-	await expect.poll(async () => (await coverOf(page, ctx))?.landscape).toBeDefined();
+	await addLandscapeCover(page, ctx);
 	await removeCoverVariant(page, ctx, 'landscape');
 });
 
