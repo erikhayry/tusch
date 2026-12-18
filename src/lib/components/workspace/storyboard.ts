@@ -399,13 +399,18 @@ export const StoryboardNoDeps = Html.component({
 
 				/** "Move", with every slot and tray but the panel's own place (REQ-593-3 … REQ-593-6). */
 				const moveMenu = (panelId: string, number: number) => {
-					const here = placeOf(pages, panelId);
-					const items = places
-						.filter((place) => here?.page !== place.page || here.slot !== place.slot)
-						.map((place) => ({ value: placeValue(place), label: placeLabel(place) }));
+					const open = model.moveFor === panelId;
+					// Only the open menu lists its places: every panel's closed menu holding every
+					// slot and tray made the storyboard redraw panels × places items on each change.
+					const here = open ? placeOf(pages, panelId) : undefined;
+					const items = open
+						? places
+								.filter((place) => here?.page !== place.page || here.slot !== place.slot)
+								.map((place) => ({ value: placeValue(place), label: placeLabel(place) }))
+						: [];
 					return Menu(h, {
 						key: `move-${panelId}`,
-						props: { open: model.moveFor === panelId, items },
+						props: { open, items },
 						onEmit: {
 							RequestedOpen: () => StoryboardMessage.OpenedMove({ panelId }),
 							RequestedClose: () => StoryboardMessage.ClosedMove(),
