@@ -28,8 +28,6 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
   `settings`, `app` for checks over the whole app, `api` for the HTTP API). Each
   holds `<topic>.feature` files, `steps/` and `pages/` (page objects). Steps that
   several areas share go in `src/tests/e2e/steps/` (from #622).
-- A scenario brought back from `parked/` moves into its area's folder, keeping its
-  feature file name.
 - Write steps in plain user words, the way the approved scenario reads. Quote what
   the user types or reads as data (a URL, a title). Name controls in plain words
   ("I delete it from my library"), and let the step find them through `m.*()`
@@ -211,7 +209,7 @@ and no sideways scrolling.
   (`@REQ-98-1`), so parallel tickets can't collide.
 - `pnpm run check:requirements` (in CI) fails on unknown, duplicate, malformed or
   new sequential ids, a scenario without exactly one id, and tagged skipped
-  scenarios. It reads `src` only, so `parked/` isn't counted.
+  scenarios. It reads `src` only.
 - Run the scenarios for one requirement: `pnpm exec playwright test --grep @REQ-019`,
   or list them with `pnpm run test:list @REQ-019`. For an issue-scoped id, anchor
   the end: `--grep "@REQ-98-1(?!\d)"`.
@@ -220,7 +218,7 @@ and no sideways scrolling.
 
 - The screenshot scenario captures every view in the registry with
   `toHaveScreenshot()`, with dark baselines for the Library, a comic and Settings
-  (`src/tests/e2e/app/screenshots.feature`; final baselines in #663). A new view gets a
+  (`src/tests/e2e/app/screenshots.feature`). A new view gets a
   screenshot in the same PR.
 - Baselines live in `src/tests/e2e/__screenshots__/` and are Linux-only: CI runs
   inside `mcr.microsoft.com/playwright:<version>-noble` (keep the tag in sync with

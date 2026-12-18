@@ -11,4 +11,4 @@ Feature: Screenshots
     Examples:
       | views              | scheme |
       | every view         | light  |
-      | library, settings  | dark   |
+      | library, comic, settings | dark   |
