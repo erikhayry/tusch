@@ -377,5 +377,7 @@
 	"boxLooksSaved": "Looks saved.",
 	"boxLooksNotSaved": "The looks couldn't be saved in this browser. Check that it allows storage, then try again.",
 	"backToEditing": "Back to editing",
-	"readerLinks": "Comic"
+	"download": "Download",
+	"printOrSavePdf": "Print or save as PDF",
+	"theEnd": "The end"
 }

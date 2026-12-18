@@ -1,12 +1,5 @@
 Feature: Installed app
 
-  @REQ-479-6
-  Scenario: Nothing hides under the notch
-    Given I installed Tusch on a phone with a notch
-    When I open my library, a comic, a panel and the reader, upright and on its side
-    Then the header, the page and the reader's controls stay clear of the notch and the rounded corners
-    And the page background still fills the screen behind them
-
   @REQ-93-1
   Scenario Outline: The app has a web app manifest and icons
     When I look at <page>

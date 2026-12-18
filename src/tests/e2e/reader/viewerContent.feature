@@ -56,3 +56,20 @@ Feature: What the Reader shows
     And the title is a box over the top-left of the cover, in the caption box's colours swapped
     When the comic has no cover and I open the viewer again
     Then the title box is over a cover-coloured placeholder frame, before the first panel
+
+  @REQ-87-1
+  Scenario: The workspace links to the Reader and the Reader links back
+    Given I made a comic with a cover and an image for its first panel
+    When I open its comic page
+    Then its top bar has a "Read" link, and the global navigation a "Library" link
+    When I follow "Read"
+    Then the Reader opens, with a "Back to editing" link in its bar and another on its end card
+    When I follow "Back to editing" in the Reader's bar
+    Then I'm back in its workspace
+
+  @REQ-87-3
+  Scenario: The viewer shows no editing data or controls
+    Given I made a comic with a cover and an image for its first panel
+    When I open the viewer
+    Then it has no form, and no button but "Download"
+    And it shows no visual descriptions, character looks, style, source, story, character list, setting or head crops

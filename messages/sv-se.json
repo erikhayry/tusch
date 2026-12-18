@@ -377,5 +377,7 @@
 	"boxLooksSaved": "Utseendena är sparade.",
 	"boxLooksNotSaved": "Utseendena kunde inte sparas i den här webbläsaren. Kontrollera att den tillåter lagring och försök igen.",
 	"backToEditing": "Tillbaka till redigeringen",
-	"readerLinks": "Serie"
+	"download": "Ladda ner",
+	"printOrSavePdf": "Skriv ut eller spara som PDF",
+	"theEnd": "Slut"
 }

@@ -34,6 +34,10 @@ export class ReaderPage {
 	/** The cover's box: the picture the title sits over, an image or an empty frame. */
 	readonly cover: Locator;
 	readonly coverImage: Locator;
+	/** The Reader's own bar, the page's only banner (REQ-299-1). */
+	readonly bar: Locator;
+	/** The end card after the last panel (REQ-299-2). */
+	readonly endCard: Locator;
 
 	constructor(
 		readonly page: Page,
@@ -46,6 +50,8 @@ export class ReaderPage {
 		this.images = this.main.getByRole('img');
 		this.cover = this.title.locator('xpath=../..');
 		this.coverImage = this.cover.getByRole('img');
+		this.bar = page.getByRole('banner');
+		this.endCard = this.main.getByRole('region', { name: m.theEnd() });
 	}
 
 	get address() {
@@ -56,6 +62,15 @@ export class ReaderPage {
 		await gotoHydrated(this.page, this.address);
 		await expect(this.title).toBeVisible();
 		return this;
+	}
+
+	/** Back to editing, Download and Library, in that order, in the bar or on the end card. */
+	actions(scope: Locator) {
+		return [
+			scope.getByRole('link', { name: m.backToEditing(), exact: true }),
+			scope.getByRole('button', { name: m.download(), exact: true }),
+			scope.getByRole('link', { name: m.library(), exact: true }),
+		] as const;
 	}
 
 	panelHeading(number: number, scope: Page | Locator = this.main) {

@@ -1,23 +1,5 @@
 Feature: What the viewer and the downloaded file show
 
-  @REQ-87-1
-  Scenario: The comic page links to the viewer and the viewer links back
-    Given I made a comic with a cover and an image for its first panel
-    When I open its comic page
-    Then a "Back" link to my library comes before the title, and a "View comic" link after it, both before the first card
-    And neither link adds a heading
-    When I follow "View comic"
-    Then the viewer opens, with a "Back to editing" link in its header and another in its ending block
-    When I follow "Back to editing" in the viewer's header
-    Then I'm back on its comic page
-
-  @REQ-87-3
-  Scenario: The viewer shows no editing data or controls
-    Given I made a comic with a cover and an image for its first panel
-    When I open the viewer
-    Then it has no form and no button but "Theme"
-    And it shows no visual descriptions, character looks, style, source, story, character list, setting or head crops
-
   @REQ-88-1
   Scenario Outline: The viewer's "Download comic" links save one .html file named after the comic
     Given I made a comic titled "<title>"

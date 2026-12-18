@@ -112,8 +112,14 @@ export const AppNoDeps = Html.component({
 		const current =
 			route._tag === 'Library' ? 'library' : route._tag === 'Settings' ? 'settings' : null;
 		const main = h.main.class(styles.main).children(screen);
+		// The Reader draws its own bar and main, so its bar is the page's banner; a comic it
+		// can't find still shows in the shell's main.
+		const readerFound =
+			route._tag === 'Reader' &&
+			AsyncResult.isSuccess(h.queries.comics) &&
+			resolveComicRoute(route, h.queries.comics.value)._tag === 'Found';
 		return route._tag === 'Reader'
-			? h.div.class(styles.shell).children(main)
+			? h.div.class(styles.shell).children(readerFound ? screen : main)
 			: h.div.class(styles.shell).children(
 					// Keyed by the language, so a switch draws it anew in that language; it holds
 					// nothing to lose. The current screen reads the language itself.
