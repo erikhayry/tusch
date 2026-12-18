@@ -51,7 +51,26 @@ export async function exportComicData(page: Page, comicUrl: string): Promise<Com
 /** The page a scenario acts in: "another browser" once it opened one. */
 export const activePage = (page: Page, ctx: Ctx) => ctx.another ?? page;
 
-/** Chooses the scenario's file with the Library's Import button, reached by keyboard. */
+/**
+ * Picks `item` from the Library's New menu by keyboard (#726): Enter on its button opens it,
+ * the arrows move to the item, Enter picks it.
+ */
+export async function pickFromNewMenu(page: Page, item: string, locale: 'en' | 'sv-se' = 'en') {
+	await activate(
+		page,
+		page
+			.getByRole('main')
+			.getByRole('button', { name: m.moreWaysToStart({}, { locale }), exact: true }),
+	);
+	const target = page.getByRole('menuitem', { name: item, exact: true });
+	await expect(target).toBeVisible();
+	for (let step = 0; step < 5 && (await target.getAttribute('data-highlighted')) === null; step++) {
+		await page.keyboard.press('ArrowDown');
+	}
+	await page.keyboard.press('Enter');
+}
+
+/** Chooses the scenario's file with the New menu's Import, reached by keyboard. */
 export async function importFile(page: Page, ctx: Ctx) {
 	const library = new LibraryPage(page);
 	if (new URL(page.url()).pathname !== '/') {
@@ -62,10 +81,8 @@ export async function importFile(page: Page, ctx: Ctx) {
 		throw new Error('No file to import: export one or make one first');
 	}
 	// In the language the scenario chose (REQ-495-3).
-	const button = page
-		.getByRole('main')
-		.getByRole('button', { name: m.importComic({}, { locale: ctx.locale ?? 'en' }) });
+	const locale = ctx.locale ?? 'en';
 	const chooser = page.waitForEvent('filechooser');
-	await activate(page, button);
+	await pickFromNewMenu(page, m.importComic({}, { locale }), locale);
 	await (await chooser).setFiles(file);
 }
