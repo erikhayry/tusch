@@ -9,6 +9,10 @@
 		font-size: var(--text-3xl);
 	}
 
+	.dialogHost {
+		display: contents;
+	}
+
 	/* The modes: a pill-shaped tab list above the form, as the workspace's tabs are. */
 	/* "Characters from" and the earlier comic's title, above the tabs (REQ-499-1). */
 	.from {

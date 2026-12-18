@@ -1187,7 +1187,8 @@ export const ComposerNoDeps = Html.component({
 
 		return h.div.class(styles.root).children(
 			h.h1.class(styles.title).children(h.props.title),
-			styleDialog,
+			// The closed dialog still draws its wrapper; this keeps it out of the grid's gaps.
+			h.div.class(styles.dialogHost).children(styleDialog),
 			model.writeFailed
 				? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
 				: null,
