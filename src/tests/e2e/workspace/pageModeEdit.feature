@@ -25,6 +25,17 @@ Feature: Editing a page on its canvas
     And I make its image from the drawer under the canvas
     Then panel 1 on the canvas shows its new image
 
+  @REQ-738-1
+  Scenario: An image made in page edit mode keeps being made while I go back to the storyboard
+    Given I made a comic from the article "https://example.com/article"
+    When I open page 1 in page edit mode, pick panel 1 on the canvas and start its image while the AI is still working
+    And I go back to the storyboard
+    Then the request is still running, and the storyboard marks panel 1 as being drawn
+    When I open page 1 in page edit mode and pick panel 1 on the canvas
+    Then the drawer under the canvas still shows panel 1's image being made
+    When the AI answers
+    Then panel 1 on the canvas shows its new image
+
   @REQ-720-4
   Scenario: "Add panel here" writes a new panel into the empty slot
     Given I made a comic from the article "https://example.com/article"

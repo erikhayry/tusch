@@ -12,7 +12,7 @@ import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.t
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import { PagesFailure } from '#lib/features/pages/contracts/pages.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import { PageModeMessage, PageModeNoDeps } from './page-mode';
+import { PageModeEvents, PageModeMessage, PageModeNoDeps } from './page-mode';
 
 const [comic] = JSON.parse(
 	readFileSync(
@@ -21,7 +21,8 @@ const [comic] = JSON.parse(
 	),
 ).comics as Comic[];
 
-const make = () => Story.make(PageModeNoDeps, { title: 'Comic', comic: comic as Comic, page: 1 });
+const make = () =>
+	Story.make(PageModeNoDeps, { title: 'Comic', comic: comic as Comic, page: 1, drawing: null });
 
 /** The comic with page 1 holding its first panel and an empty slot. */
 const [first, second] = (comic as Comic).panels;
@@ -36,7 +37,7 @@ const withEmptySlot = (written = false): Comic => ({
 	],
 });
 const makeOn = (shown: Comic) =>
-	Story.make(PageModeNoDeps, { title: 'Comic', comic: shown, page: 1 });
+	Story.make(PageModeNoDeps, { title: 'Comic', comic: shown, page: 1, drawing: null });
 
 const attempt = { _tag: 'Navigate', href: '/comic/elsewhere', replace: false } as const;
 
@@ -122,6 +123,7 @@ describe('PageMode', () => {
 			const panelId = first?.id ?? '';
 			s.send(PageModeMessage.StartedBoxEdit({ panelId, kind: 'caption', index: 0 }))
 				.expectExact(HtmlCommand.Focus)
+				.emitted(PageModeEvents.Picked({ panelId }))
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.strictEqual(s.model.selected, panelId);
 			assert.strictEqual(s.model.boxEdit?.text, first?.captions[0]);
@@ -171,6 +173,7 @@ describe('PageMode', () => {
 			assert.isNull(s.model.adding);
 			s.resolve(CreatePanel, { panelId: 'new' })
 				.expectExact(HtmlCommand.Focus)
+				.emitted(PageModeEvents.Picked({ panelId: 'new' }))
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.strictEqual(s.model.selected, 'new');
 			assert.isNull(s.model.request);
@@ -216,6 +219,7 @@ describe('PageMode', () => {
 			});
 			s.resolve(AddWrittenPanel, 'written')
 				.expectExact(HtmlCommand.Focus)
+				.emitted(PageModeEvents.Picked({ panelId: 'written' }))
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.strictEqual(s.model.selected, 'written');
 		}),
@@ -236,6 +240,7 @@ describe('PageMode', () => {
 			assert.isNull(s.model.moveHere);
 			s.resolve(MovePanel, Component.noop)
 				.expectExact(HtmlCommand.Focus)
+				.emitted(PageModeEvents.Picked({ panelId }))
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.strictEqual(s.model.selected, panelId);
 		}),
@@ -249,7 +254,12 @@ describe('PageMode', () => {
 		};
 		const emptyPage = withEmptyPage.pages?.length ?? 0;
 		const onEmptyPage = () =>
-			Story.make(PageModeNoDeps, { title: 'Comic', comic: withEmptyPage, page: emptyPage });
+			Story.make(PageModeNoDeps, {
+				title: 'Comic',
+				comic: withEmptyPage,
+				page: emptyPage,
+				drawing: null,
+			});
 
 		it.effect('REQ-593-8: a page that holds panels is not asked about', () =>
 			Effect.gen(function* () {
@@ -291,10 +301,14 @@ describe('PageMode', () => {
 		it.effect('closing the sheet puts the panel down and gives focus back to it', () =>
 			Effect.gen(function* () {
 				const s = yield* make();
-				s.send(PageModeMessage.Selected({ value: [first?.id ?? ''] }));
+				// The App holds the picked panel's image, so it hears of each pick (#738).
+				s.send(PageModeMessage.Selected({ value: [first?.id ?? ''] })).emitted(
+					PageModeEvents.Picked({ panelId: first?.id ?? '' }),
+				);
 				assert.strictEqual(s.model.selected, first?.id);
 				s.send(PageModeMessage.ClosedInspector())
 					.expectExact(HtmlCommand.Focus)
+					.emitted(PageModeEvents.Picked({ panelId: null }))
 					.resolve(HtmlCommand.Focus, { found: true });
 				assert.isNull(s.model.selected);
 			}),

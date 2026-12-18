@@ -26,6 +26,7 @@ const workspace = () =>
 		comic,
 		selection: { _tag: 'Cover' },
 		importedCopy: false,
+		drawing: null,
 		deletePage: null,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' })));
 

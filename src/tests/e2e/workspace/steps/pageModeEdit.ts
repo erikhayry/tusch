@@ -11,7 +11,9 @@ import {
 	pickMenuItem,
 	pickOnCanvas,
 } from '../../pageLayouts';
+import { activityCard } from '../../activityCard';
 import { stored } from '../../panelImages';
+import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
 
 /** The canvas's slot `slot`, counted from 1. */
@@ -89,6 +91,29 @@ When('I make its image from the drawer under the canvas', async ({ page }) => {
 	await expect(dock).toBeVisible();
 	await new WorkspacePage(page).makeImage();
 });
+
+// REQ-738-1: the App holds the panel image, so its request outlives page mode.
+
+When(
+	'I open page 1 in page edit mode, pick panel 1 on the canvas and start its image while the AI is still working',
+	async ({ page, ctx }) => {
+		await openPageMode(page, ctx, 1);
+		await pickOnCanvas(page, 1);
+		ctx.requests = await control(page, 'panelImage', { hold: true });
+		ctx.card = 'panel';
+		await new WorkspacePage(page).startImage();
+		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+	},
+);
+
+Then(
+	"the drawer under the canvas still shows panel 1's image being made",
+	async ({ page, ctx }) => {
+		const dock = page.getByRole('region', { name: m.panelImageDock({ number: 1 }), exact: true });
+		await expect(dock.locator(activityCard(page, 'panel', 'running'))).toBeVisible();
+		expect(ctx.requests?.aborted).toHaveLength(0);
+	},
+);
 
 Then('panel 1 on the canvas shows its new image', async ({ page }) => {
 	const image = panelOn(page, 1).locator('img');

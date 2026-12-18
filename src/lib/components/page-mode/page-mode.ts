@@ -36,7 +36,6 @@ import { StoredImage } from '../stored-image/stored-image';
 import { addPanelActivity } from '../workspace/add-panel-activity';
 import { moveMenu, pickMenu, placeFrom } from '../workspace/move-menu';
 import { LAYOUT_NAMES, layoutsFor, misfitNote } from '../workspace/page-layouts';
-import { PanelImage } from '../workspace/panel-image';
 import { PanelText } from '../workspace/panel-text';
 import styles from './page-mode.module.css';
 
@@ -100,7 +99,6 @@ const PageModeModel = Schema.Struct({
 	/** The empty slot whose "Move a panel here" menu is open. */
 	moveHere: Schema.NullOr(Schema.Number),
 	/** The panel whose image is being drawn, marked on the canvas (REQ-301). */
-	drawing: Schema.NullOr(Schema.String),
 	/** "Delete page" is asking first (REQ-593-8). */
 	deletingPage: Schema.Boolean,
 });
@@ -140,7 +138,6 @@ export const PageModeMessage = UiSchema.TaggedEnum({
 	ClosedMoveHere: {},
 	PickedMoveHere: { slot: Schema.Number, panelId: Schema.String },
 	MovedHere: { panelId: Schema.String },
-	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	AskedDeletePage: {},
 	CancelledDeletePage: {},
 	ConfirmedDeletePage: {},
@@ -220,6 +217,14 @@ const variantOf = (image: ResponsivePanelImage | undefined, tall: boolean) =>
  * the only place its layout changes. A picked layout reflows the canvas at once; it reaches
  * the comic only on Save, in one write, and leaving with it unsaved asks first (REQ-594-3).
  */
+/**
+ * Page mode tells the App which panel is picked: the App holds the comic's panel image, so
+ * its request outlives this view (#738, REQ-301-4).
+ */
+export const PageModeEvents = UiSchema.TaggedEnum({
+	Picked: { panelId: Schema.NullOr(Schema.String) },
+});
+
 export const PageModeNoDeps = Html.component({
 	name: 'PageMode',
 	props: Schema.Struct({
@@ -227,9 +232,14 @@ export const PageModeNoDeps = Html.component({
 		comic: ComicSchema,
 		/** The page, counted from 1 as its address has it. */
 		page: Schema.Number,
+		/** The panel whose image is being made, from the App's panel image. */
+		drawing: Schema.NullOr(Schema.String),
 	}),
 	model: PageModeModel,
 	message: PageModeMessage,
+	events: PageModeEvents,
+	// The picked panel's image, which the App holds and places here.
+	slots: ['panelImage'],
 }).make({
 	init: (): PageModeModel => ({
 		draft: null,
@@ -244,7 +254,6 @@ export const PageModeNoDeps = Html.component({
 		request: null,
 		runs: 0,
 		moveHere: null,
-		drawing: null,
 		deletingPage: false,
 	}),
 	update: {
@@ -259,7 +268,9 @@ export const PageModeNoDeps = Html.component({
 		PickedPreview: ($, { value: [preview] }) =>
 			preview === undefined ? $.model : $.evolve({ preview: () => preview }),
 		Selected: ($, { value: [panelId] }) =>
-			$.evolve({ selected: () => panelId ?? null, moveOpen: false }),
+			$.evolve({ selected: () => panelId ?? null, moveOpen: false }).emit(
+				PageModeEvents.Picked({ panelId: panelId ?? null }),
+			),
 		PressedSave: ($) => {
 			const { draft, busy } = $.model;
 			return draft === null || busy
@@ -318,7 +329,9 @@ export const PageModeNoDeps = Html.component({
 			return $.evolve({
 				selected: () => panelId,
 				boxEdit: () => ({ panelId, kind, index, text, empty: false }),
-			}).run(focusOn(BoxField));
+			})
+				.run(focusOn(BoxField))
+				.emit(PageModeEvents.Picked({ panelId }));
 		},
 		ChangedBoxEdit: ($, { text }) =>
 			$.evolve({ boxEdit: (edit) => edit && { ...edit, text, empty: false } }),
@@ -411,9 +424,9 @@ export const PageModeNoDeps = Html.component({
 		},
 		// After an AI request, focus goes to the result: the new panel, picked on the canvas.
 		AddedHere: ($, { panelId }) =>
-			$.evolve({ request: () => null, busy: false, selected: () => panelId }).run(
-				focusOn(panelRef(panelId)),
-			),
+			$.evolve({ request: () => null, busy: false, selected: () => panelId })
+				.run(focusOn(panelRef(panelId)))
+				.emit(PageModeEvents.Picked({ panelId })),
 		FailedAddHere: ($, { reason, details }) =>
 			$.evolve({ request: (request) => request && { ...request, failure: { reason, details } } }),
 		CancelledRequest: ($) => {
@@ -463,8 +476,9 @@ export const PageModeNoDeps = Html.component({
 		},
 		// Focus follows the panel to the slot it now fills.
 		MovedHere: ($, { panelId }) =>
-			$.evolve({ busy: false, selected: () => panelId }).run(focusOn(panelRef(panelId))),
-		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
+			$.evolve({ busy: false, selected: () => panelId })
+				.run(focusOn(panelRef(panelId)))
+				.emit(PageModeEvents.Picked({ panelId })),
 		// Only an empty page goes, and not while its layout is unsaved (REQ-593-8).
 		AskedDeletePage: ($) => {
 			const page = pagesOf($.props.comic)[$.props.page - 1];
@@ -491,7 +505,9 @@ export const PageModeNoDeps = Html.component({
 		// The narrow screen's sheet closes by putting the panel down; focus goes back to it.
 		ClosedInspector: ($) => {
 			const panelId = $.model.selected;
-			const closed = $.evolve({ selected: () => null, boxEdit: () => null });
+			const closed = $.evolve({ selected: () => null, boxEdit: () => null }).emit(
+				PageModeEvents.Picked({ panelId: null }),
+			);
 			return panelId === null ? closed : closed.run(focusOn(panelRef(panelId)));
 		},
 	},
@@ -717,7 +733,7 @@ export const PageModeNoDeps = Html.component({
 						.item({ element: h.button.class(styles.panel).ref(panelRef(panelId)), value: panelId })
 						.children(
 							picture(found.panel, tall),
-							model.drawing === panelId
+							h.props.drawing === panelId
 								? h.span.class(styles.badge).children(m.drawingNow())
 								: null,
 							h.span.class(styles.panelLabel).children(m.panelNumber({ number: found.index + 1 })),
@@ -966,13 +982,7 @@ export const PageModeNoDeps = Html.component({
 										'aria-label': m.panelImageDock({ number: selected.index + 1 }),
 									},
 						)
-						.children(
-							PanelImage(h, {
-								key: 'panel-image',
-								props: { comic, panelId: selected?.panel.id ?? null },
-								onEmit: { Drawing: ({ panelId }) => PageModeMessage.Drawing({ panelId }) },
-							}),
-						),
+						.children(h.slots.panelImage),
 				),
 				inspector,
 			),
