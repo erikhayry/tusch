@@ -340,12 +340,25 @@ Then('its buttons stay clear of the home bar', async ({ page }) => {
 
 // What sticks below the header (REQ-539-3, REQ-539-4).
 
+/**
+ * Scrolls to the bottom, again on every try: right after the viewport changes, layout may not
+ * have settled, and a single scroll then leaves the page at the top (#729).
+ */
+async function scrollToBottom(page: Page) {
+	await expect(async () => {
+		const scrolled = await page.evaluate(() => {
+			window.scrollTo(0, document.documentElement.scrollHeight);
+			return window.scrollY;
+		});
+		expect(scrolled).toBeGreaterThan(0);
+	}).toPass();
+}
+
 When('I open its first panel on a phone and scroll down', async ({ page, ctx }) => {
 	await openPanelOnPhone(page, ctx, 1);
 	// A low screen makes the panel scroll, the way a long one does.
 	await page.setViewportSize({ width: UPRIGHT.viewport.width, height: 480 });
-	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	await scrollToBottom(page);
 });
 
 Then(
@@ -365,7 +378,7 @@ When(
 	async ({ page, ctx }) => {
 		await page.setViewportSize(UPRIGHT.viewport);
 		await openComic(page, ctx);
-		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await scrollToBottom(page);
 		const found: string[] = [];
 		for (let presses = 0; presses < 60; presses++) {
 			await page.keyboard.press('Shift+Tab');
