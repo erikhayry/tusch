@@ -45,3 +45,18 @@ Feature: Importing a comic
     When I import that file from my library
     Then I see the error "There isn't enough storage space in this browser to import this comic. Delete a comic and try again."
     And my library still shows "Your comics" with 1 next to it, and no image of the file is saved
+
+  @REQ-654-1
+  Scenario: A comic file the first version of Tusch exported imports
+    Given I have a comic file the first version of Tusch exported
+    When I import that file from my library
+    Then its comic page opens with the title "Everything v1 saved" and its cover
+    And my library lists it, also after I reload
+
+  @REQ-495-3
+  Scenario: An imported comic's setting shows every season and time of day in Swedish
+    Given I have a Tusch comic file whose setting has every season and every time of day
+    And I chose Swedish
+    When I import that file from my library
+    Then its Comic details list the seasons "Vår", "Sommar", "Höst" and "Vinter" under "Årstider"
+    And the times "Gryning", "Morgon", "Mitt på dagen", "Eftermiddag", "Skymning" and "Natt" under "Tid på dygnet"

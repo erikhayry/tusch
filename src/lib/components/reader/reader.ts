@@ -1,11 +1,12 @@
 import { Layer, Schema } from 'effect';
 import { Component, Head, UiSchema } from 'effect/ui';
 import { Html, HtmlSubscription } from 'effect/ui/html';
-import { Menu } from 'effect/ui/kit';
+import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { PrintComic } from '#lib/features/comics/client/print-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { ComicSchema } from '#lib/types/comic.ts';
+import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { DownloadComic } from './download-comic';
 import { ReaderContent } from './reader-content';
 import { panelCount } from './reading-order';
@@ -15,14 +16,8 @@ import styles from './reader.module.css';
 const PlaceSchema = Schema.Literals(['bar', 'end']);
 type Place = typeof PlaceSchema.Type;
 
-/**
- * The Download menu's items, each with its note (docs/v2/ux-proposal.md, "Share and export
- * menu"); #654 adds the backup. Built per draw, so the labels follow the language.
- */
-const downloads = () => [
-	{ value: 'file' as const, label: m.downloadFile(), note: m.downloadFileNote() },
-	{ value: 'print' as const, label: m.printOrSavePdf(), note: m.printNote() },
-];
+/** The Reader's Download menu offers every way out (docs/v2/ux-proposal.md, "Reader"). */
+const ACTIONS = ['file', 'print', 'backup'] as const;
 
 /** How far the page must scroll before the bar fades or comes back, in CSS pixels. */
 const SCROLL_STEP = 8;
@@ -79,10 +74,18 @@ export const ReaderNoDeps = Html.component({
 		PickedDownload: ($, { value }) => {
 			const closed = $.evolve({ downloadOpen: () => null });
 			const { title, comic } = $.props;
-			if (value === 'file') {
-				return closed.run(DownloadComic.make({ title, comic }));
+			const action = shareActionOf(value);
+			if (action._tag === 'None') {
+				return closed;
 			}
-			return value === 'print' ? closed.run(PrintComic.make({})) : closed;
+			switch (action.value) {
+				case 'file':
+					return closed.run(DownloadComic.make({ title, comic }));
+				case 'backup':
+					return closed.run(ExportComic.make({ title, comic }));
+				case 'print':
+					return closed.run(PrintComic.make({}));
+			}
 		},
 	},
 	subscriptions: () => [
@@ -97,35 +100,15 @@ export const ReaderNoDeps = Html.component({
 				.class(styles.action)
 				.attr('href', AppRoute.Comic.href({ params: { comicId: comic.id } }))
 				.children(m.backToEditing()),
-			Menu(h, {
+			shareMenu(h, {
 				key: `download-${place}`,
-				props: { open: model.downloadOpen === place, items: downloads() },
-				onEmit: {
-					RequestedOpen: () => ReaderMessage.OpenedDownload({ place }),
-					RequestedClose: () => ReaderMessage.ClosedDownload(),
-					Picked: ({ value }) => ReaderMessage.PickedDownload({ value }),
-					Highlighted: () => undefined,
-					RequestedQuery: () => undefined,
-					Settled: () => undefined,
-				},
-				view: (parts) =>
-					h.div.class(styles.menu).children(
-						parts.trigger({ element: h.button.class(styles.action) }).children(m.download()),
-						parts.positioner(h.div.class(styles.positioner)).children(
-							parts.popup(h.div.class(styles.popup)).children(
-								...downloads().map(({ value, label, note }) =>
-									parts
-										.item({ element: h.div.class(styles.item), value })
-										.children(
-											h.span.class(styles.itemLabel).children(label),
-											h.span.class(styles.itemNote).children(note),
-										),
-								),
-								// Local-first as a reason to trust it: nothing leaves until you take it out.
-								h.p.class(styles.privacy).children(m.downloadPrivacy()),
-							),
-						),
-					),
+				open: model.downloadOpen === place,
+				actions: ACTIONS,
+				trigger: m.download(),
+				triggerClass: styles.action,
+				onOpen: () => ReaderMessage.OpenedDownload({ place }),
+				onClose: () => ReaderMessage.ClosedDownload(),
+				onPick: (value) => ReaderMessage.PickedDownload({ value }),
 			}),
 			h.a.class(styles.action).attr('href', AppRoute.Library.href()).children(m.library()),
 		];
@@ -157,5 +140,5 @@ export const ReaderNoDeps = Html.component({
 });
 
 export const Reader = ReaderNoDeps.pipe(
-	Component.provide(Layer.mergeAll(PrintComic.layer, DownloadComic.layer)),
+	Component.provide(Layer.mergeAll(PrintComic.layer, DownloadComic.layer, ExportComic.layer)),
 );

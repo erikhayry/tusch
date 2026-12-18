@@ -5,9 +5,11 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
+import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { RenameComic, RenameComicFailure } from '#lib/features/comics/client/rename-comic.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { DownloadComic } from '../reader/download-comic';
 import { WorkspaceMessage, WorkspaceNoDeps } from './workspace';
 
 const [example] = JSON.parse(
@@ -19,9 +21,12 @@ const [example] = JSON.parse(
 const comic = example as Comic;
 
 const workspace = () =>
-	Story.make(WorkspaceNoDeps, { title: comic.title, comic, selection: { _tag: 'Cover' } }).pipe(
-		Effect.map((s) => s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' })),
-	);
+	Story.make(WorkspaceNoDeps, {
+		title: comic.title,
+		comic,
+		selection: { _tag: 'Cover' },
+		importedCopy: false,
+	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' })));
 
 describe('Workspace', () => {
 	it.effect('saves a trimmed title (REQ-398-5)', () =>
@@ -82,6 +87,21 @@ describe('Workspace', () => {
 				.fail(RenameComic, new RenameComicFailure());
 			assert.strictEqual(s.model.titleError, 'notSaved');
 			assert.isTrue(s.model.editingTitle);
+		}),
+	);
+
+	it.effect('REQ-90-1: Share and export saves the backup and the file to read', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.OpenedShare())
+				.send(WorkspaceMessage.PickedShare({ value: 'backup' }))
+				.expectExact(ExportComic);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { title: comic.title, comic });
+			assert.isFalse(s.model.shareOpen);
+			s.resolve(ExportComic, Component.noop)
+				.send(WorkspaceMessage.PickedShare({ value: 'file' }))
+				.expectExact(DownloadComic)
+				.resolve(DownloadComic, Component.noop);
 		}),
 	);
 });

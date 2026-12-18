@@ -1,9 +1,14 @@
-import { Schema } from 'effect';
+import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Command, Component, Head, UiSchema } from 'effect/ui';
+import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Menu } from 'effect/ui/kit';
+import { FileDrop, Menu } from 'effect/ui/kit';
 import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
+import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
+import {
+	type ImportFailureReason,
+	ImportFailureReasonSchema,
+} from '#lib/features/comics/contracts/comic-file.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
@@ -32,6 +37,10 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	DeletedComic: { comicId: Schema.String },
 	FailedDelete: {},
 	Settled: {},
+	PickedImport: { file: Schema.instanceOf(File) },
+	RejectedImport: {},
+	Imported: { comicId: Schema.String, copy: Schema.Boolean },
+	FailedImport: { reason: ImportFailureReasonSchema },
 });
 
 const LibraryModel = Schema.Struct({
@@ -42,7 +51,24 @@ const LibraryModel = Schema.Struct({
 	/** A delete is running, so a second confirm does nothing. */
 	deleting: Schema.Boolean,
 	failed: Schema.Boolean,
+	/** A file is being imported, so another one waits until it is done. */
+	importing: Schema.Boolean,
+	/** Why the last file wasn't imported, until the next one (REQ-493-3 … REQ-493-6). */
+	importError: Schema.NullOr(ImportFailureReasonSchema),
 });
+
+/** Each refusal in its own words, with what to do next. */
+const IMPORT_FAILURES = {
+	notComicFile: () => m.importNotComicFile(),
+	damaged: () => m.importDamagedFile(),
+	newerVersion: () => m.importNewerVersion(),
+	noStorage: () => m.importNoStorage(),
+} satisfies Record<ImportFailureReason, () => string>;
+
+/** A comic file is JSON; any other file is refused as not one (REQ-493-3). */
+const COMIC_FILE_TYPES = ['.json', 'application/json'];
+
+const Navigation = Router.navigable(AppRoute);
 
 const settled = () => LibraryMessage.Settled();
 const focusMenuButton = (comicId: string) => HtmlCommand.focus(MenuButton.at(comicId), settled);
@@ -57,7 +83,14 @@ export const LibraryNoDeps = Html.component({
 	message: LibraryMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
 }).make({
-	init: () => ({ menuFor: null, confirming: null, deleting: false, failed: false }),
+	init: () => ({
+		menuFor: null,
+		confirming: null,
+		deleting: false,
+		failed: false,
+		importing: false,
+		importError: null,
+	}),
 	update: {
 		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
 		ClosedMenu: ($) => $.evolve({ menuFor: () => null }),
@@ -100,6 +133,27 @@ export const LibraryNoDeps = Html.component({
 		},
 		FailedDelete: ($) => $.evolve({ confirming: () => null, deleting: false, failed: true }),
 		Settled: ($) => $.model,
+		PickedImport: ($, { file }) =>
+			$.model.importing
+				? $.model
+				: $.evolve({ importing: true, importError: () => null }).run(
+						ImportComic.make({ file }).pipe(
+							Command.match({
+								onSuccess: ({ comicId, copy }) => LibraryMessage.Imported({ comicId, copy }),
+								onFailure: ({ reason }) => LibraryMessage.FailedImport({ reason }),
+							}),
+						),
+					),
+		RejectedImport: ($) => $.evolve({ importError: () => 'notComicFile' as const }),
+		// The copy opens at once; its page says it is a copy when the library had the comic.
+		Imported: ($, { comicId, copy }) =>
+			$.evolve({ importing: false }).run(
+				Navigation.Comic.push({
+					params: { comicId },
+					search: copy ? { imported: 'copy' as const } : {},
+				}).pipe(Command.asNoop),
+			),
+		FailedImport: ($, { reason }) => $.evolve({ importing: false, importError: () => reason }),
 	},
 	head: () => [Head.title(m.yourComics())],
 	view: (h, model) => {
@@ -199,41 +253,72 @@ export const LibraryNoDeps = Html.component({
 		});
 
 		const count = comics.length;
-		return h.section.class(styles.root).children(
-			// Above the main heading, while there is no comic yet (REQ-234-2, REQ-532-2).
-			// Keyed, so the heading below stays the same element as it appears, and keeps focus
-			// after the last comic is deleted (REQ-225-5).
-			AsyncResult.isSuccess(h.queries.comics) && count === 0
-				? FirstRun(h, { key: 'first-run' })
-				: null,
-			h.div
-				.class(styles.header)
-				.key('header')
-				.children(
-					h.div.class(styles.heading).children(
-						h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
-						// The number for the eye; the words for a screen reader (REQ-295-2).
-						h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
-						h.span
-							.class(styles.visuallyHidden)
-							.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
-					),
-					h.a.class(styles.primary).attr('href', AppRoute.Composer.href()).children(m.newComic()),
+		// The whole Library takes a dropped comic file; the button chooses one (docs/v2/ux-proposal.md,
+		// "Import").
+		return FileDrop(h, {
+			props: { accept: COMIC_FILE_TYPES, disabled: model.importing },
+			onEmit: {
+				Picked: ({ files: [file] }) =>
+					file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
+				Rejected: () => LibraryMessage.RejectedImport(),
+			},
+			view: (drop) =>
+				drop.root(h.section.class(styles.root)).children(
+					// Above the main heading, while there is no comic yet (REQ-234-2, REQ-532-2).
+					// Keyed, so the heading below stays the same element as it appears, and keeps focus
+					// after the last comic is deleted (REQ-225-5).
+					AsyncResult.isSuccess(h.queries.comics) && count === 0
+						? FirstRun(h, { key: 'first-run' })
+						: null,
+					h.div
+						.class(styles.header)
+						.key('header')
+						.children(
+							h.div.class(styles.heading).children(
+								h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
+								// The number for the eye; the words for a screen reader (REQ-295-2).
+								h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
+								h.span
+									.class(styles.visuallyHidden)
+									.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+							),
+							h.div
+								.class(styles.headerActions)
+								.children(
+									drop.trigger(h.button.class(styles.action)).children(m.importComic()),
+									h.a
+										.class(styles.primary)
+										.attr('href', AppRoute.Composer.href())
+										.children(m.newComic()),
+								),
+						),
+					model.importError === null
+						? null
+						: h.p
+								.class(styles.alert)
+								.attr('role', 'alert')
+								.children(IMPORT_FAILURES[model.importError]()),
+					h.p
+						.class(styles.visuallyHidden)
+						.attr('role', 'status')
+						.children(model.importing ? m.importing() : ''),
+					model.failed
+						? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
+						: null,
+					AsyncResult.match(h.queries.comics, {
+						onInitial: () => null,
+						onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
+						onSuccess: ({ value }) =>
+							value.length === 0
+								? h.p.class(styles.empty).children(m.emptyLibrary())
+								: h.ul.class(styles.grid).children(value.map(tile)),
+					}),
+					dialog,
 				),
-			model.failed
-				? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
-				: null,
-			AsyncResult.match(h.queries.comics, {
-				onInitial: () => null,
-				onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
-				onSuccess: ({ value }) =>
-					value.length === 0
-						? h.p.class(styles.empty).children(m.emptyLibrary())
-						: h.ul.class(styles.grid).children(value.map(tile)),
-			}),
-			dialog,
-		);
+		});
 	},
 });
 
-export const Library = LibraryNoDeps.pipe(Component.provide(DeleteComic.layer));
+export const Library = LibraryNoDeps.pipe(
+	Component.provide(Layer.mergeAll(DeleteComic.layer, ImportComic.layer)),
+);

@@ -89,8 +89,14 @@ export const AppNoDeps = Html.component({
 
 		// Keyed by the comic, not the address: moving between its panels, its cover and its
 		// cast keeps the one workspace and what is open in it.
-		const workspace = (selection: Selection) => (title: string, comic: Comic) =>
-			Workspace(h, { key: `workspace-${comic.id}`, props: { title, comic, selection }, fallback });
+		const workspace =
+			(selection: Selection, importedCopy = false) =>
+			(title: string, comic: Comic) =>
+				Workspace(h, {
+					key: `workspace-${comic.id}`,
+					props: { title, comic, selection, importedCopy },
+					fallback,
+				});
 
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),
@@ -100,7 +106,7 @@ export const AppNoDeps = Html.component({
 					props: { title: m.newComic(), focusSource: r.search.from === 'first-run' },
 				}),
 			Settings: () => Settings(h, { key }),
-			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' })),
+			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' }, r.search.imported === 'copy')),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),

@@ -21,14 +21,16 @@ export const countsOf = (comic: Pick<Comic, 'panels' | 'characters'>) => {
 	return parts.join(' · ');
 };
 
-/** The comic's setting in words: its years, places, times of day and seasons. */
-const settingText = (setting: NonNullable<Comic['setting']>) =>
-	[
-		...setting.years.map(String),
-		...setting.locations,
-		...setting.timeOfDays.map((time) => TIMES[time]()),
-		...setting.seasons.map((season) => SEASONS[season]()),
-	].join(', ');
+type Setting = NonNullable<Comic['setting']>;
+
+/** Where and when the comic is set: its years and places. */
+const placeText = (setting: Setting) =>
+	[...setting.years.map(String), ...setting.locations].join(', ');
+
+/** Its times of day and its seasons, each under its own name (REQ-495-3). */
+const timesText = (setting: Setting) => setting.timeOfDays.map((time) => TIMES[time]()).join(', ');
+const seasonsText = (setting: Setting) =>
+	setting.seasons.map((season) => SEASONS[season]()).join(', ');
 
 // A closed padlock, in the text's colour; the "Read only" heading names it for a screen reader.
 const lock = <M>(h: Html.H<M>) =>
@@ -65,6 +67,17 @@ export const ComicFacts = Html.component({
 	},
 	view: (h, model) => {
 		const comic = h.props.comic;
+		/** Each part of the setting the comic has, as a fact; an empty one is left out. */
+		const settingFacts = (setting: Setting | undefined) =>
+			setting === undefined
+				? []
+				: [
+						['setting', m.setting(), placeText(setting)] as const,
+						['times', m.timeOfDay(), timesText(setting)] as const,
+						['seasons', m.seasons(), seasonsText(setting)] as const,
+					]
+						.filter(([, , value]) => value !== '')
+						.map(([key, label, value]) => fact(key, label, value));
 		const fact = (key: string, label: string, ...value: View.Children<ComicFactsMessage, never>) =>
 			h.div
 				.key(key)
@@ -95,7 +108,7 @@ export const ComicFacts = Html.component({
 			comic.instructions === undefined || comic.instructions === ''
 				? null
 				: fact('instructions', m.detailsInstructions(), comic.instructions),
-			comic.setting === undefined ? null : fact('setting', m.setting(), settingText(comic.setting)),
+			...settingFacts(comic.setting),
 		];
 		return h.div.class(styles.facts).children(
 			h.section

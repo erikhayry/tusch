@@ -35,12 +35,6 @@ const POLICY = "default-src 'none'; img-src data:; font-src data:; style-src 'un
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
 
-/** Characters no file system takes in a name; each becomes "-" (REQ-88-1). */
-const UNSAFE_IN_NAME = /[\\/:*?"<>|]/g;
-
-/** The file's name: the comic's title, made safe, as an .html file (REQ-88-1). */
-export const fileNameOf = (title: string) => `${title.replace(UNSAFE_IN_NAME, '-')}.html`;
-
 /** The whole document around the comic's rendered markup. */
 export const comicDocument = ({
 	lang,

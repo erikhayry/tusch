@@ -8,6 +8,7 @@ import { Locator, Story } from 'effect/ui/testing';
 import { PrintComic } from '#lib/features/comics/client/print-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
+import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { DownloadComic } from './download-comic';
 import { Reader, ReaderMessage, ReaderNoDeps } from './reader';
 
@@ -117,6 +118,18 @@ describe('Reader', () => {
 			assert.deepStrictEqual(s.pending[0]?.command.args, { title: 'The title', comic });
 			assert.isNull(s.model.downloadOpen);
 			s.resolve(DownloadComic, Component.noop);
+		}),
+	);
+
+	it.effect('REQ-90-1: "Back up or move to another browser" exports the comic data', () =>
+		Effect.gen(function* () {
+			const s = yield* Story.make(ReaderNoDeps, { title: 'The title', comic });
+			s.send(ReaderMessage.OpenedDownload({ place: 'end' }))
+				.send(ReaderMessage.PickedDownload({ value: 'backup' }))
+				.expectExact(ExportComic);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { title: 'The title', comic });
+			assert.isNull(s.model.downloadOpen);
+			s.resolve(ExportComic, Component.noop);
 		}),
 	);
 });

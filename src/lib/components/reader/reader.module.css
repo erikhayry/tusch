@@ -44,53 +44,6 @@
 		cursor: pointer;
 	}
 
-	.menu {
-		display: contents;
-	}
-
-	.positioner {
-		z-index: 2;
-	}
-
-	.popup {
-		display: grid;
-		padding: var(--space-1);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.item {
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-	}
-
-	.itemLabel {
-		display: block;
-		font-weight: var(--weight-bold);
-	}
-
-	.itemNote {
-		display: block;
-		font-size: var(--text-sm);
-	}
-
-	/* The privacy line under the items: the comic stays here until it is taken out. */
-	.privacy {
-		max-inline-size: var(--size-menu);
-		margin: 0;
-		padding: var(--space-2) var(--space-3);
-		border-block-start: var(--border-thin) solid var(--border);
-		font-size: var(--text-sm);
-	}
-
-	.item[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
-	}
-
 	.main {
 		max-inline-size: var(--size-wide);
 		margin-inline: auto;

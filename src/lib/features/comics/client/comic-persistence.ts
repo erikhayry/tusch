@@ -101,12 +101,24 @@ function normalized(comic: Comic): Comic {
 	};
 }
 
-type V1Comic = (typeof V1SnapshotSchema.Type)['comics'][number];
+/**
+ * A comic as any version of Tusch stored or exported it: with each page's slots, or with
+ * only its layout, as version 1 had (REQ-593). `withSlots` reads either as today's.
+ */
+export const StoredComicSchema = Schema.Union([ComicSchema, V1ComicSchema]);
+type StoredComic = typeof StoredComicSchema.Type;
 
 /** A comic in a version 1 snapshot that was already saved with slots. */
-function hasSlots(comic: V1Comic): comic is Comic {
+function hasSlots(comic: StoredComic): comic is Comic {
 	return comic.pages === undefined || comic.pages.every((page) => 'slots' in page);
 }
+
+/**
+ * A comic of any version with each page's slots, filled as v1 filled them. An imported file
+ * needs only this: its images are data URLs, and two the same are still two pictures.
+ */
+export const withSlots = (comic: StoredComic): Comic =>
+	hasSlots(comic) ? comic : { ...comic, pages: pagesFromLayouts(comic.panels, comic.pages ?? []) };
 
 /** The comics in a stored snapshot of any version, and whether it needs writing again. */
 function comicsOf(snapshot: StoredSnapshot): { comics: Comic[]; upgraded: boolean } {
@@ -114,14 +126,7 @@ function comicsOf(snapshot: StoredSnapshot): { comics: Comic[]; upgraded: boolea
 		return { comics: snapshot.map(([, comic]) => normalized(comic)), upgraded: true };
 	}
 	if (snapshot.version === 1) {
-		const comics = snapshot.comics.map((comic) =>
-			normalized(
-				hasSlots(comic)
-					? comic
-					: { ...comic, pages: pagesFromLayouts(comic.panels, comic.pages ?? []) },
-			),
-		);
-		return { comics, upgraded: true };
+		return { comics: snapshot.comics.map((comic) => normalized(withSlots(comic))), upgraded: true };
 	}
 	return { comics: snapshot.comics.map(normalized), upgraded: false };
 }
