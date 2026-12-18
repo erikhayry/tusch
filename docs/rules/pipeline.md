@@ -60,9 +60,7 @@ disagree, this file wins.
 ## Reviewer
 
 Apply these subagents' checklists to the diff (read `.claude/agents/<name>.md`;
-on GitHub, inline rather than as a subagent). Until #620 rewrites them for v2,
-read their Svelte and Tailwind items as the matching Effect UI, Kit and CSS
-Modules rules in `styling.md` and `code-style.md`.
+on GitHub, inline rather than as a subagent).
 
 | Subagent        | When the diff touches                                       | Blocking findings                                      |
 | --------------- | ----------------------------------------------------------- | ------------------------------------------------------ |

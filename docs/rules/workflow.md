@@ -119,8 +119,7 @@ only when they all did:
 Every check `checks` runs is listed in `docs/v2/engineering-requirements.md`,
 "Checks that fail CI": the typecheck with the Effect language service, Prettier,
 ESLint, stylelint, CSS Modules, the Effect tests, dependency-cruiser, the messages
-check, knip, the requirement ids and the changelog. Until CI has its own step for
-the Effect tests, `pnpm run check` runs them (#621, #620).
+check, knip, the requirement ids and the changelog.
 
 `checks` also fails when a commit by an agent changes `.github/` or `.claude/`
 (`pnpm exec peppeli check-agent-commits`, which also covers `peppeli.config.json`).
@@ -146,13 +145,15 @@ skipped that way would count as passed.
 
 Installed automatically by `pnpm install` (`simple-git-hooks`, configured in `package.json`):
 
-| Hook       | Runs                                                             |
-| ---------- | ---------------------------------------------------------------- |
-| pre-commit | Prettier + ESLint `--fix` on **staged files** (`lint-staged`)    |
-| pre-push   | `pnpm run check`, `pnpm run lint`, `pnpm run check:requirements` |
+| Hook       | Runs                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------- |
+| pre-commit | Prettier + ESLint `--fix` on **staged files** (`lint-staged`)                          |
+| pre-push   | `pnpm run check`, `pnpm run test:unit`, `pnpm run lint`, `pnpm run check:requirements` |
 
-`pnpm run check` is the typecheck (`tsc`, strict, with the Effect language service)
-and, until CI has its own step, the Effect tests.
+`pnpm run check` is the typecheck (`tsc`, strict, with the Effect language service).
+It, `pnpm run build` and `pnpm run dev` compile the messages first
+(`pnpm run compile:messages`), since `vite.config.ts` loads the API handler, which
+imports them; a fresh clone or Vercel's build has none yet.
 
 E2E runs in CI, not in hooks. Use `--no-verify` only in an emergency, and say so in the PR.
 
@@ -160,8 +161,9 @@ E2E runs in CI, not in hooks. Use `--no-verify` only in an emergency, and say so
 
 Vercel deploys `main` only (`vercel.json`, `git.deploymentEnabled`); branches
 and PRs get no preview deployments. v2 deploys a static client and one Vercel
-Function for `/api` (`architecture.md`, "Server and deployment"); the project
-settings for it are #620. Production has no server API key: AI
+Function for `/api` (`architecture.md`, "Server and deployment"). `vercel.json`
+holds the project's build settings (framework "Other", `pnpm run build`, `dist`, and
+the Function's `maxDuration`); the dashboard overrides none of them. Production has no server API key: AI
 features need the visitor's own key in Settings. Try a branch locally with
 `pnpm run dev`.
 
