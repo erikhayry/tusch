@@ -104,7 +104,8 @@ export const AppNoDeps = Html.component({
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),
-			Reader: (r) => ofComic(r, (title) => Reader(h, { key, props: { title }, fallback })),
+			Reader: (r) =>
+				ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
 		});
 

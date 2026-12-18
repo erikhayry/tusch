@@ -1,4 +1,4 @@
-Feature: The viewer shows the image variant that fits the screen
+Feature: The Reader shows the image variant that fits the screen
 
   @REQ-103-5
   Scenario Outline: The viewer shows the panel image variant that fits the screen

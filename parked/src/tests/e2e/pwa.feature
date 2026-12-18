@@ -17,19 +17,6 @@ Feature: Installed app
       | page           |
       | a comic's page |
 
-  @REQ-93-2
-  Scenario Outline: The app opens offline after one online visit
-    Given I made a comic with images and visited Tusch once with its service worker
-    When I go offline and open <page>
-    Then <shows>
-
-    Examples:
-      | page            | shows                          |
-      | my library      | its card shows                 |
-      | its comic page  | its title shows                |
-      | its first panel | its image shows                |
-      | its viewer      | its title and an image show    |
-
   @REQ-93-3
   Scenario Outline: The service worker leaves other requests to the network
     Given I made a comic with images and visited its first panel with the service worker

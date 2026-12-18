@@ -1,0 +1,117 @@
+@layer components {
+	.reader {
+		display: flow-root;
+	}
+
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+		margin-block-end: var(--space-3);
+	}
+
+	.link {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+	}
+
+	/* The cover and each panel: the gap below shows the top of the next one (REQ-283-4). */
+	.cover,
+	.panel {
+		margin-block-end: var(--space-3);
+	}
+
+	/* As wide as the Reader and nearly a screen tall, the picture cropped to fill (REQ-283-4). */
+	.frame {
+		position: relative;
+		inline-size: 100%;
+		block-size: var(--size-reader-picture);
+		overflow: hidden;
+	}
+
+	.picture,
+	.frame img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	/* On a landscape screen a portrait-only picture is a centred phone screen (REQ-417, REQ-459). */
+	@media (orientation: landscape) {
+		.phone {
+			inline-size: auto;
+			aspect-ratio: 9 / 16;
+			margin-inline: auto;
+		}
+	}
+
+	/* A picture with no image: a frame in a placeholder colour, under the panel's boxes. */
+	.empty {
+		position: absolute;
+		inset: 0;
+	}
+
+	.tone1 {
+		background: var(--frame-1);
+	}
+
+	.tone2 {
+		background: var(--frame-3);
+	}
+
+	.tone3 {
+		background: var(--frame-5);
+	}
+
+	.coverTone {
+		background: var(--frame-4);
+	}
+
+	/* The title box over the top left of the cover (REQ-283-5). */
+	.title {
+		position: absolute;
+		inset-block-start: var(--space-2);
+		inset-inline-start: var(--space-2);
+		max-inline-size: var(--size-reader-box);
+	}
+
+	/* Captions over the top left, speech over the bottom, in reading order (REQ-283-1). */
+	.boxes {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		padding: var(--space-2);
+	}
+
+	.captions,
+	.speech {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.captions {
+		max-inline-size: var(--size-reader-box);
+	}
+
+	.speech {
+		margin-block-start: auto;
+	}
+
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+}

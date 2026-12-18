@@ -375,5 +375,7 @@
 	"speechSample": "Pratbubbla",
 	"saveBoxLooks": "Spara utseenden",
 	"boxLooksSaved": "Utseendena är sparade.",
-	"boxLooksNotSaved": "Utseendena kunde inte sparas i den här webbläsaren. Kontrollera att den tillåter lagring och försök igen."
+	"boxLooksNotSaved": "Utseendena kunde inte sparas i den här webbläsaren. Kontrollera att den tillåter lagring och försök igen.",
+	"backToEditing": "Tillbaka till redigeringen",
+	"readerLinks": "Serie"
 }

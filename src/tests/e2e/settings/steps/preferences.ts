@@ -6,23 +6,10 @@ import { HeaderPage } from '../../app/pages/headerPage';
 import { head, headerColour, near, toRgb } from '../../app/pages/installedApp';
 import { tabTo } from '../../keyboard';
 import { VIEWS } from '../../views';
+import { expectScheme } from '../../colourScheme';
 import { SettingsPage } from '../pages/settingsPage';
 
 type Group = NonNullable<Ctx['group']>;
-
-/** The page's paper, as sRGB: what "light" and "dark" mean to someone looking at it. */
-async function paper(page: Page) {
-	const background = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-	return toRgb(page, background);
-}
-
-const brightness = ([r, g, b]: readonly number[]) => ((r ?? 0) + (g ?? 0) + (b ?? 0)) / 3;
-
-async function expectScheme(page: Page, scheme: 'light' | 'dark') {
-	await expect
-		.poll(async () => brightness(await paper(page)), { message: `the page is ${scheme}` })
-		[scheme === 'dark' ? 'toBeLessThan' : 'toBeGreaterThan'](128);
-}
 
 /**
  * Picks a choice and marks the window first, so a Then step can tell the choice applied
@@ -74,8 +61,11 @@ When(/^I choose "([^"]*)" there$/, async ({ page, ctx }, choice: string) => {
 });
 
 Then(
-	/^(?:the|its) "(Language|Appearance)" group shows "([^"]*)" chosen$/,
-	async ({ page, ctx }, group: Group, choice: string) => {
+	/^(?:the|its) "(Language|Appearance)" group( in Settings)? shows "([^"]*)" chosen$/,
+	async ({ page, ctx }, group: Group, inSettings: string | undefined, choice: string) => {
+		if (inSettings) {
+			await new SettingsPage(page).goto();
+		}
 		ctx.group = group;
 		await expect(new SettingsPage(page).choice(group, choice)).toHaveAttribute(
 			'aria-checked',

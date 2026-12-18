@@ -144,7 +144,11 @@ export class WorkspacePage {
 	}
 
 	/** Opens Comic details from the top bar. */
+	/** Opens Comic details, unless an earlier step left it open. */
 	async openDetails() {
+		if (await this.details.isVisible()) {
+			return;
+		}
 		await activate(this.page, this.detailsButton);
 		await expect(this.details).toBeVisible();
 	}

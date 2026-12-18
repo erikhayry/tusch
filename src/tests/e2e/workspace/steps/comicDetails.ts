@@ -126,7 +126,27 @@ const fact = (details: Locator, label: string) =>
 			has: details.page().locator(`xpath=preceding-sibling::dt[normalize-space(.)="${label}"]`),
 		});
 
-const lookPicker = (details: Locator, kind: 'caption' | 'speech') =>
+type BoxKind = 'caption' | 'speech';
+
+/** "captions" or "speech bubbles", as a scenario names them. */
+const kindNamed = (which: string): BoxKind => (which === 'captions' ? 'caption' : 'speech');
+
+/** Each box's own-colour switch and colour code field (REQ-540). */
+const OWN_COLOUR = {
+	caption: { switch: m.ownCaptionColour, code: m.captionColourCode },
+	speech: { switch: m.ownBubbleColour, code: m.speechColourCode },
+} as const;
+
+/** Turns on a box's own colour, types its code and saves the looks. */
+async function giveOwnColour(page: Page, ctx: Ctx, kind: BoxKind, code: string) {
+	const { details } = await openDetails(page, ctx);
+	await activate(page, details.getByRole('switch', { name: OWN_COLOUR[kind].switch() }), 'Space');
+	await typeInto(page, details.getByRole('textbox', { name: OWN_COLOUR[kind].code() }), code);
+	await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+	return details;
+}
+
+const lookPicker = (details: Locator, kind: BoxKind) =>
 	details.getByRole('combobox', {
 		name: kind === 'caption' ? m.captionLook() : m.speechBubbleLook(),
 		exact: true,
@@ -216,10 +236,10 @@ Then(
 );
 
 When(
-	'I choose the {string} look for captions in Comic details and save it',
-	async ({ page, ctx }, look: string) => {
+	/^I choose the "([^"]*)" look for (captions|speech bubbles) in Comic details and save it$/,
+	async ({ page, ctx }, look: string, which: string) => {
 		const { details } = await openDetails(page, ctx);
-		await chooseOption(page, lookPicker(details, 'caption'), look);
+		await chooseOption(page, lookPicker(details, kindNamed(which)), look);
 		await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
 		await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
 	},
@@ -235,12 +255,27 @@ Then(
 );
 
 When(
-	'I give the captions my own colour {string} in Comic details and save it',
-	async ({ page, ctx }, code: string) => {
+	/^I give the (captions|speech bubbles) my own colour "([^"]*)" in Comic details and save it$/,
+	async ({ page, ctx }, which: string, code: string) => {
+		await giveOwnColour(page, ctx, kindNamed(which), code);
+	},
+);
+
+Given('I gave the captions my own colour {string}', async ({ page, ctx }, code: string) => {
+	const details = await giveOwnColour(page, ctx, 'caption', code);
+	await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+});
+
+When(
+	'I turn off my own colour for captions in Comic details and save it',
+	async ({ page, ctx }) => {
 		const { details } = await openDetails(page, ctx);
-		await activate(page, details.getByRole('switch', { name: m.ownCaptionColour() }), 'Space');
-		await typeInto(page, details.getByRole('textbox', { name: m.captionColourCode() }), code);
+		const own = details.getByRole('switch', { name: OWN_COLOUR.caption.switch() });
+		await expect(own).toBeChecked();
+		await activate(page, own, 'Space');
+		await expect(own).not.toBeChecked();
 		await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+		await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
 	},
 );
 

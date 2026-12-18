@@ -157,33 +157,39 @@ const BORDERS: Record<BoxBorder, string | null> = {
 };
 
 /**
- * A box in the comic's look for `kind`, holding `text`. The title box is the caption look
- * with its colours swapped (REQ-498-5). A user's own colour is an inline background that
- * stays the same in dark mode, with black or white text (REQ-540).
+ * The classes and the inline style of a box in the comic's look for `kind`, for a box drawn
+ * as another element (the Reader's title is its `h1`). The title box is the caption look with
+ * its colours swapped (REQ-498-5). A user's own colour is an inline background that stays the
+ * same in dark mode, with black or white text (REQ-540).
  */
+export const boxLookOf = (comic: Pick<Comic, 'style' | 'boxLooks'>, kind: BoxKind) => {
+	const chosen = boxLookStylesOf(comic);
+	const speech = kind === 'speech';
+	const look = BOX_LOOKS[speech ? chosen.speech : chosen.caption][speech ? 'speech' : 'caption'];
+	const own = speech ? chosen.speechColour : chosen.captionColour;
+	return {
+		classes: [
+			styles.box,
+			COLOURS[look.colour],
+			SHAPES[look.shape],
+			BORDERS[look.border],
+			look.italic === true && styles.italic,
+			look.capitals === true && styles.capitals,
+			look.bold === true && styles.bold,
+			kind === 'title' && styles.title,
+		],
+		style: own === undefined ? null : `--box-colour: ${own}; --box-text: ${ownTextColour(own)}`,
+	};
+};
+
+/** A box in the comic's look for `kind`, holding `text` (`boxLookOf`). */
 export const lookBox = <M>(
 	h: Html.H<M>,
 	comic: Pick<Comic, 'style' | 'boxLooks'>,
 	kind: BoxKind,
 	text: string,
 ) => {
-	const chosen = boxLookStylesOf(comic);
-	const speech = kind === 'speech';
-	const look = BOX_LOOKS[speech ? chosen.speech : chosen.caption][speech ? 'speech' : 'caption'];
-	const own = speech ? chosen.speechColour : chosen.captionColour;
-	const box = h.p.class(
-		styles.box,
-		COLOURS[look.colour],
-		SHAPES[look.shape],
-		BORDERS[look.border],
-		look.italic === true && styles.italic,
-		look.capitals === true && styles.capitals,
-		look.bold === true && styles.bold,
-		kind === 'title' && styles.title,
-	);
-	return (
-		own === undefined
-			? box
-			: box.attr('style', `--box-colour: ${own}; --box-text: ${ownTextColour(own)}`)
-	).children(text);
+	const { classes, style } = boxLookOf(comic, kind);
+	const box = h.p.class(...classes);
+	return (style === null ? box : box.attr('style', style)).children(text);
 };
