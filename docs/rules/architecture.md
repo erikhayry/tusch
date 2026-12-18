@@ -27,26 +27,26 @@ server rendering or form actions.
 
 ## Where code goes
 
-| Concern                                                                | Location                                                             | From |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ---- |
-| Domain schemas                                                         | `src/lib/types/`                                                     |      |
-| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              |      |
-| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
-| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |      |
-| Settings queries and commands, over the typed API client               | `src/lib/features/settings/client/`                                  |      |
-| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
-| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  |      |
-| Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
-| The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                  |      |
-| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 |      |
-| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                         |      |
-| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 |      |
-| HTTP API handlers                                                      | `src/lib/server/api/`                                                | #621 |
-| Vercel Function entry, wiring only                                     | `api/[...path].ts`                                                   | #621 |
-| Tokens, reset, base and print styles                                   | `src/styles/`                                                        |      |
-| Service worker, with its own tsconfig                                  | `src/service-worker/`                                                |      |
-| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                            |      |
-| E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                      | #622 |
+| Concern                                                                | Location                                                                    | From |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
+| Domain schemas                                                         | `src/lib/types/`                                                            |      |
+| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                                     |      |
+| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/`        |      |
+| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                                    |      |
+| Settings queries and commands, over the typed API client               | `src/lib/features/settings/client/`                                         |      |
+| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`                      | #621 |
+| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                         |      |
+| Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)             | #621 |
+| The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                         |      |
+| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                        |      |
+| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                                |      |
+| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                        |      |
+| HTTP API handlers                                                      | `src/lib/server/api/`                                                       | #621 |
+| Vercel Function entry, wiring only                                     | `src/lib/server/vercel-function.ts`, bundled by `scripts/vercel-output.mjs` | #621 |
+| Tokens, reset, base and print styles                                   | `src/styles/`                                                               |      |
+| Service worker, with its own tsconfig                                  | `src/service-worker/`                                                       |      |
+| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                                   |      |
+| E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                             | #622 |
 
 ## Dependency rules
 
@@ -127,11 +127,14 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 
 ## Server and deployment (Vercel)
 
-- The client is a static `vite build`. `vercel.json` rewrites every path
-  outside `/api` to `index.html`.
+- `pnpm run build:vercel` (`vercel.json`'s build command) writes the deployment in
+  Vercel's Build Output API format (`scripts/vercel-output.mjs`): the static client
+  from `vite build`, one bundled Node function for every `/api` path, and routes that
+  send every other path to `index.html`. Nothing lives under `api/`: Vercel would
+  build a file there on its own, unbundled, and route to it first.
 - The API is one `HttpApi` definition built from the feature contracts, with a
   status annotation on each error. It is implemented with `HttpApiBuilder` and
-  exported as a web handler (`HttpRouter.toWebHandler`) from one Vercel Function, `api/[...path].ts`
+  exported as a web handler (`HttpRouter.toWebHandler`) from one Vercel Function, `src/lib/server/vercel-function.ts`
   (Node.js, Fluid compute, `maxDuration` around 300 s).
 - The server exposes only the endpoints the UI calls (REQ-033).
 - The handler is built once per instance from `ServerLive`. `PLAYWRIGHT_TEST=true`

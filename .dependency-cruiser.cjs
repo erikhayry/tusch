@@ -10,9 +10,9 @@ module.exports = {
 	forbidden: [
 		{
 			name: 'server-stays-server',
-			comment: 'Server code (src/lib/server, api/) never imports components or client code.',
+			comment: 'Server code (src/lib/server) never imports components or client code.',
 			severity: 'error',
-			from: { path: ['^src/lib/server/', '^api/'] },
+			from: { path: ['^src/lib/server/'] },
 			to: { path: CLIENT },
 		},
 		{
@@ -21,7 +21,7 @@ module.exports = {
 				'The client reaches the server only through the client derived from the shared API definition (src/lib/api), never by importing server code.',
 			severity: 'error',
 			from: { path: [...CLIENT, '^src/main\\.ts$'] },
-			to: { path: ['^src/lib/server/', '^api/'] },
+			to: { path: ['^src/lib/server/'] },
 		},
 		{
 			name: 'contracts-are-shared',
@@ -29,7 +29,7 @@ module.exports = {
 				'Contracts and the API definition are imported by both sides, so they import neither side.',
 			severity: 'error',
 			from: { path: ['^src/lib/features/[^/]+/contracts/', '^src/lib/api/'] },
-			to: { path: [...CLIENT, '^src/lib/server/', '^api/'] },
+			to: { path: [...CLIENT, '^src/lib/server/'] },
 		},
 		{
 			name: 'components-use-commands',
@@ -50,7 +50,7 @@ module.exports = {
 			comment: 'Server use cases call the generation service directly, never their own API.',
 			severity: 'error',
 			from: { path: '^src/lib/server/generation/' },
-			to: { path: ['^src/lib/server/api/', '^api/'] },
+			to: { path: ['^src/lib/server/api/'] },
 		},
 		{
 			name: 'openai-only-in-gateway',

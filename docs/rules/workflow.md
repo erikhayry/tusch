@@ -162,8 +162,9 @@ E2E runs in CI, not in hooks. Use `--no-verify` only in an emergency, and say so
 Vercel deploys `main` only (`vercel.json`, `git.deploymentEnabled`); branches
 and PRs get no preview deployments. v2 deploys a static client and one Vercel
 Function for `/api` (`architecture.md`, "Server and deployment"). `vercel.json`
-holds the project's build settings (framework "Other", `pnpm run build`, `dist`, and
-the Function's `maxDuration`); the dashboard overrides none of them. Production has no server API key: AI
+sets framework "Other" and `pnpm run build:vercel`, which writes `.vercel/output`
+(the static files, the function with its `maxDuration` and the routes); the
+dashboard overrides none of it. Production has no server API key: AI
 features need the visitor's own key in Settings. Try a branch locally with
 `pnpm run dev`.
 
