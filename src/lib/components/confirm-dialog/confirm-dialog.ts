@@ -17,6 +17,8 @@ export const confirmDialog = <M>(
 		readonly confirm: string;
 		readonly onCancel: () => M;
 		readonly onConfirm: M;
+		/** A choice between Cancel and the removal, such as "Save layout" when leaving. */
+		readonly other?: { readonly label: string; readonly onPick: M };
 	},
 ) =>
 	AlertDialog(h, {
@@ -44,6 +46,13 @@ export const confirmDialog = <M>(
 										parts
 											.initialFocus(parts.close(h.button.class(styles.button)))
 											.children(m.cancel()),
+										options.other
+											? h.button
+													.class(styles.button)
+													.attr('type', 'button')
+													.on('click', options.other.onPick)
+													.children(options.other.label)
+											: null,
 										h.button
 											.class(styles.danger)
 											.attr('type', 'button')

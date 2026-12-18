@@ -109,7 +109,10 @@ export const AppNoDeps = Html.component({
 			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' }, r.search.imported === 'copy')),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
-			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),
+			Page: (r) =>
+				ofComic(r, (title, comic) =>
+					PageMode(h, { key, props: { title, comic, page: r.params.page }, fallback }),
+				),
 			Reader: (r) =>
 				ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),

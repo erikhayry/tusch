@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import type { Comic, Panel } from '#lib/types/comic.ts';
-import { imageFormatOf, isPhoneShaped, readPanels } from './reading-order';
+import { imageFormatOf, isPhoneShaped, isTallCell, readPages, readPanels } from './reading-order';
 
 const panel = (id: string) => ({ id }) as Panel;
 const comic = (pages?: Comic['pages']) =>
@@ -48,5 +48,43 @@ describe('isPhoneShaped (REQ-417, REQ-459)', () => {
 	it('reads a comic without a saved format as both (REQ-103-1)', () => {
 		assert.strictEqual(imageFormatOf({}), 'both');
 		assert.strictEqual(imageFormatOf({ imageFormat: 'portrait' }), 'portrait');
+	});
+});
+
+describe('readPages', () => {
+	const cellsOf = (pages: ReturnType<typeof readPages>) =>
+		pages.map(({ layout, cells }) => [layout, cells.map(({ panel: { id }, slot }) => [id, slot])]);
+
+	it('reads one page per panel when no page was set up', () => {
+		assert.deepStrictEqual(cellsOf(readPages(comic())), [
+			['one', [['a', 0]]],
+			['one', [['b', 0]]],
+			['one', [['c', 0]]],
+		]);
+	});
+
+	it('REQ-496-5: keeps each panel in its slot, leaving out empty slots, trays and empty pages', () => {
+		const pages: Comic['pages'] = [
+			{ layout: 'big-and-two-small', slots: ['a', null, 'c'], side: ['b'] },
+			{ layout: 'one', slots: [null], side: [] },
+		];
+		assert.deepStrictEqual(cellsOf(readPages(comic(pages))), [
+			[
+				'big-and-two-small',
+				[
+					['a', 0],
+					['c', 2],
+				],
+			],
+		]);
+	});
+
+	it('shows the portrait image in the cells taller than wide', () => {
+		assert.isFalse(isTallCell('one', 0));
+		assert.isFalse(isTallCell('two-stacked', 1));
+		assert.isTrue(isTallCell('two-side-by-side', 0));
+		assert.isFalse(isTallCell('big-and-two-small', 0));
+		assert.isTrue(isTallCell('big-and-two-small', 2));
+		assert.isTrue(isTallCell('four-grid', 3));
 	});
 });

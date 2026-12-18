@@ -6,7 +6,7 @@ import { ComicSchema, type Panel, type ResponsivePanelImage } from '#lib/types/c
 import { boxLookOf } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { ReaderPicture } from './reader-picture';
-import { imageFormatOf, isPhoneShaped, readPanels } from './reading-order';
+import { imageFormatOf, isPhoneShaped, isTallCell, readPages } from './reading-order';
 import styles from './reader.module.css';
 
 /** Adds a box look's inline style (a user's own colour), when it has one. */
@@ -44,9 +44,10 @@ export const ReaderContent = Html.component({
 			title: boxLookOf(comic, 'title'),
 		};
 
-		const image = (picture: ResponsivePanelImage) => {
+		/** A tall cell shows the portrait image on every screen; others pick by orientation. */
+		const image = (picture: ResponsivePanelImage, tall: boolean) => {
 			const { portrait, landscape, alt } = picture;
-			if (portrait !== undefined && landscape !== undefined) {
+			if (portrait !== undefined && landscape !== undefined && !tall) {
 				return ReaderPicture(h, {
 					key: `${portrait.src}|${landscape.src}`,
 					props: { portrait, landscape, alt },
@@ -65,6 +66,7 @@ export const ReaderContent = Html.component({
 		const frame = (
 			picture: ResponsivePanelImage | undefined,
 			tone: string,
+			tall: boolean,
 			...over: View.Children<never, never>
 		) =>
 			h.div
@@ -72,7 +74,7 @@ export const ReaderContent = Html.component({
 				.children(
 					picture === undefined
 						? h.div.class(styles.empty, tone).attr('aria-hidden', 'true')
-						: image(picture),
+						: image(picture, tall),
 					...over,
 				);
 
@@ -117,6 +119,7 @@ export const ReaderContent = Html.component({
 					frame(
 						comic.cover,
 						styles.coverTone,
+						false,
 						h.div
 							.class(styles.title)
 							.children(
@@ -124,13 +127,29 @@ export const ReaderContent = Html.component({
 							),
 					),
 				),
-			...readPanels(comic).map(({ panel, number }) =>
-				h.section
-					.key(panel.id)
-					.class(styles.panel)
+			// Each page holds its panels in its layout's cells on a landscape screen and in print;
+			// on a phone they stack, one per screen (REQ-496-5 … REQ-496-7).
+			...readPages(comic).map(({ layout, cells }) =>
+				h.div
+					.key(`page-${cells[0]?.panel.id ?? ''}`)
+					.class(styles.page)
+					.attr('data-layout', layout)
 					.children(
-						h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),
-						frame(panel.image, TONES[(number - 1) % TONES.length] ?? styles.tone1, boxes(panel)),
+						cells.map(({ panel, number, slot }) =>
+							h.section
+								.key(panel.id)
+								.class(styles.panel)
+								.attr('data-slot', String(slot))
+								.children(
+									h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),
+									frame(
+										panel.image,
+										TONES[(number - 1) % TONES.length] ?? styles.tone1,
+										isTallCell(layout, slot),
+										boxes(panel),
+									),
+								),
+						),
 					),
 			),
 		);

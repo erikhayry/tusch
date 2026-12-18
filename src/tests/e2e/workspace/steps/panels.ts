@@ -413,7 +413,11 @@ Then(
 );
 
 When('I press {string}', async ({ page }, name: string) => {
-	await activate(page, new Panels(page).add(name));
+	// In page mode the button is on its page; in the workspace, in the storyboard.
+	const target = new URL(page.url()).pathname.includes('/page/')
+		? page.getByRole('main').getByRole('button', { name, exact: true })
+		: new Panels(page).add(name);
+	await activate(page, target);
 });
 
 Then('{string} is empty', async ({ page }, field: string) => {

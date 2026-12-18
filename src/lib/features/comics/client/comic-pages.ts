@@ -2,7 +2,12 @@
 // REQ-593-10, REQ-496-4). A comic without stored pages has every panel on a page of its own and
 // keeps no pages, which reads the same.
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
-import type { Comic, ComicPage } from '#lib/types/comic.ts';
+import {
+	type Comic,
+	type ComicPage,
+	type PageLayout,
+	PANELS_PER_LAYOUT,
+} from '#lib/types/comic.ts';
 
 const isId = (id: string | null): id is string => id !== null;
 
@@ -174,3 +179,26 @@ export const deletePageIn = (
 		? undefined
 		: pages.filter((_, at) => at !== index);
 };
+
+/**
+ * The page in another layout (REQ-496-2, REQ-593-1): its panels keep their order, extra slots
+ * are left empty, and the panels that no longer fit go to its tray, in front of those there.
+ */
+export const layoutPage = (page: ComicPage, layout: PageLayout): ComicPage => {
+	const cells = PANELS_PER_LAYOUT[layout];
+	return {
+		layout,
+		slots: Array.from({ length: cells }, (_, slot) => page.slots[slot] ?? null),
+		side: [...page.slots.slice(cells).filter(isId), ...page.side],
+	};
+};
+
+/** The pages with page `index` in `layout`; none when the page isn't there. */
+export const layoutPageIn = (
+	pages: ReadonlyArray<ComicPage>,
+	index: number,
+	layout: PageLayout,
+): ReadonlyArray<ComicPage> | undefined =>
+	pages[index] === undefined
+		? undefined
+		: pages.map((page, at) => (at === index ? layoutPage(page, layout) : page));

@@ -165,6 +165,46 @@
 		margin-block-start: auto;
 	}
 
+	/*
+	 * A page: on a phone its panels stack, one per screen (REQ-496-6). On a landscape screen and
+	 * in print they sit in the layout's cells, wide (16 / 9), tall (3 / 4) or near square
+	 * (4 / 5), and the big panel of "1 big and 2 small" spans the top row (REQ-496-5, REQ-496-7).
+	 */
+	@media screen and (orientation: landscape), print {
+		.page:is(
+			[data-layout='two-side-by-side'],
+			[data-layout='big-and-two-small'],
+			[data-layout='four-grid']
+		) {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: var(--space-3);
+		}
+
+		.page:not([data-layout='one']) .frame {
+			inline-size: 100%;
+			block-size: auto;
+			margin-inline: 0;
+			aspect-ratio: 16 / 9;
+		}
+
+		.page:is([data-layout='two-side-by-side'], [data-layout='big-and-two-small']) .frame {
+			aspect-ratio: 3 / 4;
+		}
+
+		.page[data-layout='four-grid'] .frame {
+			aspect-ratio: 4 / 5;
+		}
+
+		.page[data-layout='big-and-two-small'] > [data-slot='0'] {
+			grid-column: 1 / -1;
+		}
+
+		.page[data-layout='big-and-two-small'] > [data-slot='0'] .frame {
+			aspect-ratio: 16 / 9;
+		}
+	}
+
 	.visuallyHidden {
 		position: absolute;
 		inline-size: var(--border-thin);
@@ -175,7 +215,7 @@
 	}
 
 	/*
-	 * Printed: A4 portrait pages, each panel whole and on a page of its own, white with dark
+	 * Printed: A4 portrait pages, each page of the comic whole and on a page of its own, white with dark
 	 * text, without the bar or the end card's actions (REQ-89-1, REQ-89-2, REQ-89-3).
 	 */
 	@media print {
@@ -195,8 +235,10 @@
 			break-inside: avoid;
 		}
 
-		.panel {
+		/* Each page of the comic on a printed page of its own, its panels together. */
+		.page {
 			break-before: page;
+			break-inside: avoid;
 		}
 
 		.frame {

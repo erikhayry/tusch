@@ -1,5 +1,11 @@
 import { m } from '#lib/paraglide/messages.js';
-import type { Comic, ImageFormat, Panel, ResponsivePanelImage } from '#lib/types/comic.ts';
+import type {
+	Comic,
+	ImageFormat,
+	PageLayout,
+	Panel,
+	ResponsivePanelImage,
+} from '#lib/types/comic.ts';
 
 /** A panel the Reader shows, with its number in the comic. */
 export type ReadPanel = { readonly panel: Panel; readonly number: number };
@@ -18,6 +24,40 @@ export const readPanels = (comic: Comic): ReadonlyArray<ReadPanel> => {
 		placed === null || placed.has(panel.id) ? [{ panel, number: index + 1 }] : [],
 	);
 };
+
+/** A panel in its page's slot, which gives it its cell's shape. */
+type ReadCell = ReadPanel & { readonly slot: number };
+
+/** A page as read: its layout, and the panels in its slots (empty slots left out). */
+export type ReadPage = { readonly layout: PageLayout; readonly cells: ReadonlyArray<ReadCell> };
+
+/**
+ * The pages a reader reads, in order (REQ-496-5, REQ-496-7): each with the panels in its slots,
+ * and none that holds no panel. Before the user set up pages, every panel is a page of its own.
+ */
+export const readPages = (comic: Comic): ReadonlyArray<ReadPage> => {
+	const numbered = new Map(
+		comic.panels.map((panel, index) => [panel.id, { panel, number: index + 1 }]),
+	);
+	const pages =
+		comic.pages ?? comic.panels.map(({ id }) => ({ layout: 'one' as const, slots: [id] }));
+	return pages.flatMap(({ layout, slots }) => {
+		const cells = slots.flatMap((id, slot) => {
+			const read = id === null ? undefined : numbered.get(id);
+			return read === undefined ? [] : [{ ...read, slot }];
+		});
+		return cells.length === 0 ? [] : [{ layout, cells }];
+	});
+};
+
+/**
+ * Whether a page's cell is taller than wide on a landscape screen, so it shows a panel's
+ * portrait image there, as on a phone.
+ */
+export const isTallCell = (layout: PageLayout, slot: number) =>
+	layout === 'two-side-by-side' ||
+	layout === 'four-grid' ||
+	(layout === 'big-and-two-small' && slot > 0);
 
 /** A comic without a saved format means both (REQ-103-1). */
 export const imageFormatOf = (comic: Pick<Comic, 'imageFormat'>): ImageFormat =>

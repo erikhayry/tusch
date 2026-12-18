@@ -1,6 +1,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import type { ComicPage } from '#lib/types/comic.ts';
 import {
+	layoutPage,
+	layoutPageIn,
 	addPageIn,
 	deletePageIn,
 	insertPanelIn,
@@ -115,5 +117,30 @@ describe('moving panels between pages', () => {
 		assert.isUndefined(deletePageIn(pages, 0));
 		assert.isUndefined(deletePageIn(pages, 2));
 		assert.isUndefined(deletePageIn([page('one', [null], ['c'])], 0));
+	});
+});
+
+describe('changing a page layout', () => {
+	it('REQ-496-2: more slots keep the panels and leave the new slots empty', () => {
+		assert.deepStrictEqual(
+			layoutPage(page('one', ['a']), 'two-side-by-side'),
+			page('two-side-by-side', ['a', null]),
+		);
+	});
+
+	it('REQ-593-1: fewer slots send the panels that no longer fit to the tray, first', () => {
+		assert.deepStrictEqual(
+			layoutPage(page('two-side-by-side', ['a', 'b'], ['c']), 'one'),
+			page('one', ['a'], ['b', 'c']),
+		);
+	});
+
+	it('REQ-594-3: changes only the page named, and refuses one that is not there', () => {
+		const pages = [page('one', ['a']), page('one', ['b'])];
+		assert.deepStrictEqual(layoutPageIn(pages, 1, 'two-stacked'), [
+			page('one', ['a']),
+			page('two-stacked', ['b', null]),
+		]);
+		assert.isUndefined(layoutPageIn(pages, 2, 'one'));
 	});
 });

@@ -45,8 +45,12 @@ export const VARIANT_TABS: Record<ImageVariant, () => string> = {
 export async function openComic(page: Page, ctx: Ctx) {
 	const comicPath = new URL(comicOf(ctx), 'http://tusch').pathname;
 	const path = new URL(page.url()).pathname;
-	// The Reader's address starts with the comic's too, but it isn't the workspace.
-	if (!path.startsWith(comicPath) || path === `${comicPath}/read`) {
+	// The Reader's and page mode's addresses start with the comic's too, but aren't the workspace.
+	if (
+		!path.startsWith(comicPath) ||
+		path === `${comicPath}/read` ||
+		path.startsWith(`${comicPath}/page/`)
+	) {
 		await gotoHydrated(page, comicOf(ctx));
 	}
 	return new WorkspacePage(page);
