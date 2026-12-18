@@ -337,5 +337,19 @@
 	"fixingCrop": "Finding {name} in the panel again",
 	"fixingCropAnnouncement": "Fixing the crop",
 	"cropFixFailedTitle": "The crop couldn't be fixed",
-	"cropNotChanged": "The crop couldn't be changed in this browser. Try again."
+	"cropNotChanged": "The crop couldn't be changed in this browser. Try again.",
+	"notifyCoverReady": "Cover ready",
+	"notifyCoverFailed": "Cover failed",
+	"coverReplaced": "The cover has a new image.",
+	"generateNewCover": "Generate new cover",
+	"addCover": "Add Cover",
+	"deleteCover": "Delete Cover",
+	"deleteCoverTitle": "Delete the cover?",
+	"deleteCoverDescription": "The cover kept to restore goes too, so Restore previous will no longer be available. This can't be undone.",
+	"generationFailedCoverTitle": "Couldn't generate the cover",
+	"generatingCoverAnnouncement": "Generating cover. This can take a couple of minutes.",
+	"generatingCover": "Generating cover, {variants}",
+	"useCurrentCover": "Use current cover as reference",
+	"createPortraitCover": "Create portrait cover",
+	"createLandscapeCover": "Create landscape cover"
 }

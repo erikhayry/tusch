@@ -11,6 +11,7 @@ import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
 import {
 	createComic,
+	createCoverImage,
 	createPanel,
 	createPanelImage,
 	fixCharacterCrop,
@@ -62,6 +63,11 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('panelImage', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					createPanelImage(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('coverImage', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					createCoverImage(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('cropFix', ({ payload }) =>

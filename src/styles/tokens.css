@@ -64,6 +64,8 @@
 		--size-thumb: 5rem;
 		/* A crop on a reference chip, small enough to keep the chip one line. */
 		--size-chip-thumb: 1.75rem;
+		/* How far across the cover its title box may reach, leaving the rest to the picture. */
+		--size-cover-title: 60%;
 		/* The crop inspector: the panel image beside the full-body crop. */
 		--size-crop-inspector: 56rem;
 		--size-full-crop: 24rem;

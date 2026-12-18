@@ -66,6 +66,8 @@ export type Ctx = {
 	pictureBytes?: number;
 	/** The API requests the browser sent since a step started listening (REQ-584-5). */
 	apiCalls?: string[];
+	/** The cover the comic was made with, and the first one a scenario made (REQ-413). */
+	covers?: { original?: Comic['cover']; firstMade?: Comic['cover'] };
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */

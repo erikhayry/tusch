@@ -8,7 +8,13 @@ import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#lib/types/comic.ts';
+import {
+	COVER_ID,
+	ComicSchema,
+	type ImageFormat,
+	ImageFormatSchema,
+	type Panel,
+} from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
@@ -391,6 +397,7 @@ export const WorkspaceNoDeps = Html.component({
 				: undefined;
 
 		const shown = panel ? panelPlace(comic, panel.id) : null;
+		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
 		const stage = h.section
 			.class(styles.stage)
 			.attr('aria-labelledby', 'workspace-stage')
@@ -413,10 +420,15 @@ export const WorkspaceNoDeps = Html.component({
 				// moves around the comic (REQ-301-4).
 				PanelImage(h, {
 					key: 'panel-image',
-					props: { comic, panelId: panel?.id ?? null },
+					props: { comic, panelId: panel?.id ?? (coverStage ? COVER_ID : null) },
 					onEmit: { Drawing: ({ panelId }) => WorkspaceMessage.Drawing({ panelId }) },
 				}),
-				panel ? panelStage(panel) : character ? null : stageImage(h, comic.cover, m.noCoverImage()),
+				// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
+				panel
+					? panelStage(panel)
+					: character || coverStage
+						? null
+						: stageImage(h, comic.cover, m.noCoverImage()),
 			);
 
 		// Delete panel sits at the bottom, and asks first (docs/v2/ux-proposal.md, "Inspector").

@@ -2,6 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer, Schema } from 'effect';
 import { HttpRouter, HttpServer } from 'effect/http';
 import { CreateComicResultSchema } from '#lib/features/comics/contracts/create-comic.ts';
+import {
+	CreateCoverImageResultSchema,
+	toCoverPrompt,
+} from '#lib/features/comics/contracts/create-cover-image.ts';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { makeServer } from '../layers';
 import { SETTINGS_COOKIE } from './settings';
@@ -83,10 +87,11 @@ describe('POST /api/comics (REQ-029)', () => {
 
 // A 600 × 1600 picture, as a data URL the endpoint accepts; the mock reads only the prompt.
 const PICTURE = `data:image/png;base64,${btoa('picture')}`;
-const cropFix = (body: unknown, cookies: Record<string, string> = SAVED) =>
+/** Posts `body` to one of the app's comics endpoints, with the saved cookies. */
+const post = (path: string, body: unknown, cookies: Record<string, string> = SAVED) =>
 	Effect.promise(async () => {
 		const response = await handler(
-			new Request('http://localhost/api/comics/crop-fix', {
+			new Request(`http://localhost/api/comics/${path}`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json', cookie: cookieHeader(cookies) },
 				body: JSON.stringify(body),
@@ -94,6 +99,8 @@ const cropFix = (body: unknown, cookies: Record<string, string> = SAVED) =>
 		);
 		return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 	});
+const cropFix = (body: unknown, cookies?: Record<string, string>) =>
+	post('crop-fix', body, cookies);
 const fixRequest = {
 	character: {
 		id: 'aaaaaaaa-0000-4000-8000-0000000000c1',
@@ -134,6 +141,37 @@ describe('POST /api/comics/crop-fix (REQ-219-1)', () => {
 			});
 			assert.strictEqual(status, 502);
 			assert.strictEqual(body['code'], 'invalid_ai_response');
+		}),
+	);
+});
+
+describe('POST /api/comics/cover-image (REQ-413-1)', () => {
+	const comic = Effect.map(create(request, SAVED), (answer) =>
+		toCoverPrompt(Schema.decodeUnknownSync(CreateComicResultSchema)(answer.body).comic),
+	);
+
+	it.effect('draws a new cover with the saved key, in the variants asked for', () =>
+		Effect.gen(function* () {
+			const { status, body } = yield* post('cover-image', {
+				comic: yield* comic,
+				instructions: 'Make it night',
+				imageFormat: 'both',
+			});
+			assert.strictEqual(status, 200);
+			const { image } = Schema.decodeUnknownSync(CreateCoverImageResultSchema)(body);
+			assert.isDefined(image.portrait);
+			assert.isDefined(image.landscape);
+		}),
+	);
+
+	it.effect('REQ-029: answers 401 without a saved key, and draws nothing', () =>
+		Effect.gen(function* () {
+			const { status } = yield* post(
+				'cover-image',
+				{ comic: yield* comic, instructions: '' },
+				{ ...SAVED, [SETTINGS_COOKIE.key]: '' },
+			);
+			assert.strictEqual(status, 401);
 		}),
 	);
 });

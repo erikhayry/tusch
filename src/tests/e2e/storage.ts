@@ -79,3 +79,11 @@ export async function loseStoredFiles(page: Page) {
 		}
 	});
 }
+
+/** Deletes one image file, as a browser that lost it would. */
+export async function loseStoredFile(page: Page, name: string) {
+	await page.evaluate(async (file) => {
+		const root = await navigator.storage.getDirectory();
+		await root.removeEntry(file);
+	}, name);
+}

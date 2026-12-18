@@ -17,12 +17,13 @@ import {
 } from '#lib/features/panels/client/upload-panel-image.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
+	COVER_ID,
 	type Comic,
 	ComicSchema,
 	type ImageFormat,
 	type ImageVariant,
 	ImageVariantSchema,
-	type Panel,
+	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
@@ -180,14 +181,70 @@ const CHANGE_ERRORS = {
 /** The toast that offers to restore goes: the offer was taken, or no longer holds. */
 const withdrawOffer = OfferRestore.make({ title: null }).pipe(Command.asNoop);
 
-/** Offers to restore the image a new one has just replaced, on this panel. */
+/** Offers to restore the image a new one has just replaced, on this panel or the cover. */
 const offerRestore = (comic: Comic, panelId: string) =>
 	OfferRestore.make({
-		title: m.imageReplaced({ number: panelPlace(comic, panelId)?.number ?? '' }),
+		title:
+			panelId === COVER_ID
+				? m.coverReplaced()
+				: m.imageReplaced({ number: panelPlace(comic, panelId)?.number ?? '' }),
 	}).pipe(Command.asNoop);
 
-const hasImage = (comic: Comic, panelId: string) =>
-	panelPlace(comic, panelId)?.panel.image !== undefined;
+const hasImage = (comic: Comic, panelId: string) => slotOf(comic, panelId)?.image !== undefined;
+
+/** Built per draw, so the words follow the language. */
+const SLOT_WORDS = {
+	panel: {
+		generate: m.generateNewImage,
+		add: m.addImage,
+		empty: m.noPanelImage,
+		remove: m.removeImage,
+		removeTitle: m.removeImageTitle,
+		removeDescription: m.removeImageDescription,
+		failedTitle: m.generationFailedImageTitle,
+		announcement: m.generatingImageAnnouncement,
+		useCurrent: m.useCurrentImage,
+		create: { portrait: m.createPortraitImage, landscape: m.createLandscapeImage },
+	},
+	cover: {
+		generate: m.generateNewCover,
+		add: m.addCover,
+		empty: m.noCoverImage,
+		remove: m.deleteCover,
+		removeTitle: m.deleteCoverTitle,
+		removeDescription: m.deleteCoverDescription,
+		failedTitle: m.generationFailedCoverTitle,
+		announcement: m.generatingCoverAnnouncement,
+		useCurrent: m.useCurrentCover,
+		create: { portrait: m.createPortraitCover, landscape: m.createLandscapeCover },
+	},
+};
+
+/**
+ * What the stage draws for its target: a panel's image, or the cover, which is made and
+ * changed the same way (docs/v2/ux-proposal.md, "Cover"). `null` when the target is gone.
+ */
+const slotOf = (comic: Comic, target: string | null) => {
+	if (target === COVER_ID) {
+		return {
+			id: COVER_ID,
+			panel: null,
+			image: comic.cover,
+			hasPrevious: comic.previousCover !== undefined,
+			words: SLOT_WORDS.cover,
+		};
+	}
+	const place = target === null ? null : panelPlace(comic, target);
+	return (
+		place && {
+			id: place.panel.id,
+			panel: place,
+			image: place.panel.image,
+			hasPrevious: place.panel.previousImage !== undefined,
+			words: SLOT_WORDS.panel,
+		}
+	);
+};
 
 const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null, references: [] };
 
@@ -199,7 +256,6 @@ const VARIANT_WORDS: Record<
 	ImageVariant,
 	{
 		tab: () => string;
-		create: () => string;
 		missing: () => string;
 		removeTitle: () => string;
 		failed: () => string;
@@ -207,14 +263,12 @@ const VARIANT_WORDS: Record<
 > = {
 	portrait: {
 		tab: m.variantTabPortrait,
-		create: m.createPortraitImage,
 		missing: m.noPortraitImage,
 		removeTitle: m.removePortraitTitle,
 		failed: m.portraitImageFailed,
 	},
 	landscape: {
 		tab: m.variantTabLandscape,
-		create: m.createLandscapeImage,
 		missing: m.noLandscapeImage,
 		removeTitle: m.removeLandscapeTitle,
 		failed: m.landscapeImageFailed,
@@ -226,9 +280,9 @@ const other = (variant: ImageVariant): ImageVariant =>
 	variant === 'portrait' ? 'landscape' : 'portrait';
 
 /** Which variant the stage shows when there are no tabs: the format's, or the one there is. */
-const singleVariant = (format: ImageFormat, panel: Panel): ImageVariant => {
-	const wanted = format === 'landscape' ? 'landscape' : 'portrait';
-	return panel.image && !panel.image[wanted] ? other(wanted) : wanted;
+const singleVariant = (format: ImageFormat, image: ResponsivePanelImage | undefined) => {
+	const wanted: ImageVariant = format === 'landscape' ? 'landscape' : 'portrait';
+	return image && !image[wanted] ? other(wanted) : wanted;
 };
 
 const VARIANTS: Record<ImageFormat, () => string> = {
@@ -238,8 +292,8 @@ const VARIANTS: Record<ImageFormat, () => string> = {
 };
 
 /** The card's words for a failure; a panel image that never came says so plainly (REQ-447-6). */
-const failureText = (reason: GenerationFailureReason) =>
-	reason === 'noImage'
+const failureText = (reason: GenerationFailureReason, cover: boolean) =>
+	reason === 'noImage' && !cover
 		? { message: m.failedNoPanelImage, next: m.failedInvalidAnswerNext }
 		: FAILURES[reason];
 
@@ -272,17 +326,18 @@ const stage = (
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
 ) => {
-	const place = panelId === null ? null : panelPlace(comic, panelId);
-	if (place === null) {
+	const slot = slotOf(comic, panelId);
+	if (slot === null) {
 		return h.div.attr('hidden', '');
 	}
-	const { panel, number } = place;
+	const { panel: place, words: slotWords } = slot;
 	const format = comic.imageFormat ?? 'both';
-	const request = model.request?.panelId === panel.id ? model.request : null;
+	const request = model.request?.panelId === slot.id ? model.request : null;
 
 	if (request) {
 		const failure = request.failure;
-		const words = failure && failureText(failure.reason);
+		const words = failure && failureText(failure.reason, place === null);
+		const variants = VARIANTS[request.variant ?? format]();
 		return ActivityCard(h, {
 			key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
 			props: {
@@ -290,18 +345,20 @@ const stage = (
 					failure === null || words === null
 						? {
 								_tag: 'Running',
-								description: m.drawingPanelImage({
-									number,
-									title: panel.editorialTitle,
-									variants: VARIANTS[request.variant ?? format](),
-								}),
-								announcement: m.generatingImageAnnouncement(),
+								description: place
+									? m.drawingPanelImage({
+											number: place.number,
+											title: place.panel.editorialTitle,
+											variants,
+										})
+									: m.generatingCover({ variants }),
+								announcement: slotWords.announcement(),
 								note: m.stayInComic(),
 								notify: true,
 							}
 						: {
 								_tag: 'Failed',
-								title: m.generationFailedImageTitle(),
+								title: slotWords.failedTitle(),
 								message: words.message(),
 								nextStep: words.next(),
 								details: failure.details,
@@ -315,9 +372,9 @@ const stage = (
 		});
 	}
 
-	const drawer = model.drawer?.panelId === panel.id ? model.drawer : null;
+	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
 	const busy = running(model.request);
-	const image = panel.image;
+	const image = slot.image;
 	const both = image?.portrait !== undefined && image.landscape !== undefined;
 	const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
 	const generate = h.button
@@ -331,10 +388,12 @@ const stage = (
 		})
 		.disabled(busy)
 		.on('click', PanelImageMessage.ToggledDrawer())
-		.children(image ? m.generateNewImage() : m.addImage());
+		.children(image ? slotWords.generate() : slotWords.add());
 
 	const uploading = model.uploading !== null;
-	const uploadError = model.uploadError?.panelId === panel.id ? model.uploadError.reason : null;
+	const uploadError = model.uploadError?.panelId === slot.id ? model.uploadError.reason : null;
+	// The cover carries the comic's title, as the Reader shows it (docs/v2/ux-proposal.md, "Cover").
+	const title = place === null ? comic.title : null;
 
 	// The user's own picture, by the button or a drop on the stage (REQ-584).
 	return FileDrop(h, {
@@ -353,28 +412,32 @@ const stage = (
 			const variantBody = (variant: ImageVariant, tabbed: boolean) => {
 				if (image && !image[variant]) {
 					return [
-						stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
+						stageImage(h, image, VARIANT_WORDS[variant].missing(), {
+							ref: ImageFrame,
+							variant,
+							title,
+						}),
 						h.div.class(styles.imageActions).children(
 							h.button
 								.class(styles.action)
 								.attrs({ type: 'button', ...busyNote })
 								.disabled(busy)
 								.on('click', PanelImageMessage.CreatedVariant({ variant }))
-								.children(VARIANT_WORDS[variant].create()),
+								.children(slotWords.create[variant]()),
 						),
 					];
 				}
 				return [
-					stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
+					stageImage(h, image, slotWords.empty(), { ref: ImageFrame, variant, title }),
 					h.div.class(styles.imageActions).children(
 						generate,
 						upload,
-						panel.previousImage
+						slot.hasPrevious
 							? h.button
 									.class(styles.action)
 									.attrs({ type: 'button', ...busyNote })
 									.disabled(busy)
-									.on('click', PanelImageMessage.PressedRestore({ panelId: panel.id }))
+									.on('click', PanelImageMessage.PressedRestore({ panelId: slot.id }))
 									.children(m.restorePrevious())
 							: null,
 						image
@@ -387,7 +450,7 @@ const stage = (
 										'click',
 										PanelImageMessage.AskedRemove({ variant: tabbed && both ? variant : null }),
 									)
-									.children(tabbed && both ? m.removeThisVersion() : m.removeImage())
+									.children(tabbed && both ? m.removeThisVersion() : slotWords.remove())
 							: null,
 					),
 				];
@@ -419,10 +482,10 @@ const stage = (
 									),
 								),
 						})
-					: variantBody(singleVariant(format, panel), false);
+					: variantBody(singleVariant(format, image), false);
 
-			const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
-			const removing = model.removing?.panelId === panel.id ? model.removing : null;
+			const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
+			const removing = model.removing?.panelId === slot.id ? model.removing : null;
 
 			return drop.root(h.div.class(styles.stageBody)).children(
 				partial
@@ -432,7 +495,7 @@ const stage = (
 								activity: {
 									_tag: 'Partial',
 									note: VARIANT_WORDS[partial].failed(),
-									retryLabel: VARIANT_WORDS[partial].create(),
+									retryLabel: slotWords.create[partial](),
 								},
 							},
 							onEmit: {
@@ -452,7 +515,7 @@ const stage = (
 							.attrs({ id: 'panel-image-upload-error', role: 'alert' })
 							.children(UPLOAD_ERRORS[uploadError]())
 					: null,
-				model.changeFailed?.panelId === panel.id
+				model.changeFailed?.panelId === slot.id
 					? h.p
 							.class(styles.error)
 							.attr('role', 'alert')
@@ -462,11 +525,11 @@ const stage = (
 					open: removing !== null && !removing.confirmed,
 					title: removing?.variant
 						? VARIANT_WORDS[removing.variant].removeTitle()
-						: m.removeImageTitle(),
+						: slotWords.removeTitle(),
 					description: removing?.variant
 						? m.removeVersionDescription()
-						: m.removeImageDescription(),
-					confirm: removing?.variant ? m.removeThisVersion() : m.removeImage(),
+						: slotWords.removeDescription(),
+					confirm: removing?.variant ? m.removeThisVersion() : slotWords.remove(),
 					onCancel: () => PanelImageMessage.CancelledRemove(),
 					onConfirm: PanelImageMessage.ConfirmedRemove(),
 				}),
@@ -485,17 +548,21 @@ const stage = (
 									.attrs({
 										id: 'panel-image-instructions',
 										rows: '3',
-										'aria-describedby': 'panel-image-look-note',
+										...(place && { 'aria-describedby': 'panel-image-look-note' }),
 									})
 									.value(drawer.instructions)
 									.on('input', ({ value }) =>
 										PanelImageMessage.ChangedInstructions({ text: value }),
 									),
-								h.p
-									.class(styles.hint)
-									.attr('id', 'panel-image-look-note')
-									.children(comic.written ? m.writtenLookNote() : m.lookNote()),
-								referencesField(h, comic, drawer),
+								// A cover changes no one's look and takes no references or photo: it
+								// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
+								place
+									? h.p
+											.class(styles.hint)
+											.attr('id', 'panel-image-look-note')
+											.children(comic.written ? m.writtenLookNote() : m.lookNote())
+									: null,
+								place ? referencesField(h, comic, drawer) : null,
 								image
 									? Switch(h, {
 											props: { checked: drawer.useCurrentImage },
@@ -507,11 +574,11 @@ const stage = (
 														parts
 															.root(h.button.class(cardStyles.switch))
 															.children(parts.thumb(h.span.class(cardStyles.thumb))),
-														m.useCurrentImage(),
+														slotWords.useCurrent(),
 													),
 										})
 									: null,
-								photoField(h, drawer),
+								place ? photoField(h, drawer) : null,
 								h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
 							)
 					: null,

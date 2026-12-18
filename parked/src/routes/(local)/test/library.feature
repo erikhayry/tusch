@@ -1,12 +1,5 @@
 Feature: Comic library
 
-  @REQ-235-2
-  Scenario: A comic without a cover shows "No cover yet"
-    Given I made a comic from the article "https://example.com/article"
-    And I removed its cover
-    When I open my library
-    Then its card shows "No cover yet" in a box the shape of a cover, with no picture
-
   @REQ-533-1
   Scenario: Comics made from each other are grouped in my library
     Given I made a comic from the article "https://example.com/article"

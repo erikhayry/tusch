@@ -337,5 +337,19 @@
 	"fixingCrop": "Letar efter {name} i rutan igen",
 	"fixingCropAnnouncement": "Rättar utsnittet",
 	"cropFixFailedTitle": "Utsnittet kunde inte rättas",
-	"cropNotChanged": "Utsnittet kunde inte ändras i den här webbläsaren. Försök igen."
+	"cropNotChanged": "Utsnittet kunde inte ändras i den här webbläsaren. Försök igen.",
+	"notifyCoverReady": "Omslaget är klart",
+	"notifyCoverFailed": "Omslaget misslyckades",
+	"coverReplaced": "Omslaget har en ny bild.",
+	"generateNewCover": "Skapa nytt omslag",
+	"addCover": "Lägg till omslag",
+	"deleteCover": "Ta bort omslag",
+	"deleteCoverTitle": "Ta bort omslaget?",
+	"deleteCoverDescription": "Omslaget som sparats för att återställa försvinner också, så Återställ föregående går inte längre. Det kan inte ångras.",
+	"generationFailedCoverTitle": "Omslaget kunde inte skapas",
+	"generatingCoverAnnouncement": "Skapar omslag. Det kan ta ett par minuter.",
+	"generatingCover": "Skapar omslag, {variants}",
+	"useCurrentCover": "Använd nuvarande omslag som referens",
+	"createPortraitCover": "Skapa stående omslag",
+	"createLandscapeCover": "Skapa liggande omslag"
 }
