@@ -278,6 +278,9 @@ When(
 			await workspace.startVariant(variant);
 		}
 		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+		// The storyboard marks the panel a moment after the card shows. A later step that tabs
+		// through the storyboard could otherwise race that redraw (#728).
+		await expect(new WorkspacePage(page).panels.first()).toContainText(m.drawingNow());
 	},
 );
 
