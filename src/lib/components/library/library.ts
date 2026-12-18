@@ -28,7 +28,18 @@ const tileActions = () => [
 	{ value: 'delete' as const, label: m.deleteAction() },
 ];
 
+/** The header's New menu: the composer's other modes, and Import (docs/v2/ux-proposal.md). */
+const NewActionSchema = Schema.Literals(['strip', 'written', 'import']);
+/** Built per draw, so the labels follow the language. */
+const newActions = () => [
+	{ value: 'strip' as const, label: m.quickStrip() },
+	{ value: 'written' as const, label: m.writeMyOwn() },
+	{ value: 'import' as const, label: m.importComic() },
+];
+
 const Heading = Html.ref('Library.heading', 'h1');
+/** The file input the New menu's Import opens; dropping a file on the Library also works. */
+const ImportInput = Html.ref('Library.importInput', 'input');
 /** Each tile's menu button, by comic id: focus comes back to it, or moves to the next one. */
 const MenuButton = Html.ref('Library.menuButton', 'button');
 /** Each series' Open series button, by its group: focus goes there when a closed one has it. */
@@ -48,6 +59,9 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	Imported: { comicId: Schema.String, copy: Schema.Boolean },
 	FailedImport: { reason: ImportFailureReasonSchema },
 	ToggledSeries: { key: Schema.String, open: Schema.Boolean },
+	OpenedNewMenu: {},
+	ClosedNewMenu: {},
+	PickedNew: { value: Schema.String },
 });
 
 const LibraryModel = Schema.Struct({
@@ -64,6 +78,7 @@ const LibraryModel = Schema.Struct({
 	importError: Schema.NullOr(ImportFailureReasonSchema),
 	/** The series whose episodes are listed, by its group. */
 	openSeries: Schema.NullOr(Schema.String),
+	newMenuOpen: Schema.Boolean,
 });
 
 /** Each refusal in its own words, with what to do next. */
@@ -100,6 +115,7 @@ export const LibraryNoDeps = Html.component({
 		importing: false,
 		importError: null,
 		openSeries: null,
+		newMenuOpen: false,
 	}),
 	update: {
 		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
@@ -116,6 +132,25 @@ export const LibraryNoDeps = Html.component({
 						Navigation.Composer.push({ search: { episodeOf: comicId } }).pipe(Command.asNoop),
 					)
 				: closed.evolve({ confirming: () => comicId, failed: false });
+		},
+		OpenedNewMenu: ($) => $.evolve({ newMenuOpen: true }),
+		ClosedNewMenu: ($) => $.evolve({ newMenuOpen: false }),
+		// The composer opens on the picked mode; Import opens the file picker, within the key
+		// press or click that picked it, as the browser requires.
+		PickedNew: ($, { value }) => {
+			const picked = Schema.decodeUnknownOption(NewActionSchema)(value);
+			const closed = $.evolve({ newMenuOpen: false });
+			if (picked._tag === 'None') {
+				return closed;
+			}
+			if (picked.value === 'import') {
+				return $.model.importing
+					? closed
+					: closed.run(HtmlCommand.showPicker(ImportInput, () => Component.noop));
+			}
+			return closed.run(
+				Navigation.Composer.push({ search: { mode: picked.value } }).pipe(Command.asNoop),
+			);
 		},
 		ToggledSeries: ($, { key, open }) => $.evolve({ openSeries: () => (open ? key : null) }),
 		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
@@ -354,6 +389,36 @@ export const LibraryNoDeps = Html.component({
 			onConfirm: LibraryMessage.ConfirmedDelete(),
 		});
 
+		const newMenu = Menu(h, {
+			key: 'new-menu',
+			props: { open: model.newMenuOpen, items: newActions() },
+			onEmit: {
+				RequestedOpen: () => LibraryMessage.OpenedNewMenu(),
+				RequestedClose: () => LibraryMessage.ClosedNewMenu(),
+				Picked: ({ value }) => LibraryMessage.PickedNew({ value }),
+				Highlighted: () => undefined,
+				RequestedQuery: () => undefined,
+				Settled: () => undefined,
+			},
+			view: (parts) =>
+				h.div
+					.class(styles.menu)
+					.children(
+						parts.trigger({ element: h.button.class(styles.action) }).children(m.moreWaysToStart()),
+						parts
+							.positioner(h.div.class(styles.positioner))
+							.children(
+								parts
+									.popup(h.div.class(styles.popup))
+									.children(
+										newActions().map(({ value, label }) =>
+											parts.item({ element: h.div.class(styles.item), value }).children(label),
+										),
+									),
+							),
+					),
+		});
+
 		const count = comics.length;
 		// The whole Library takes a dropped comic file; the button chooses one (docs/v2/ux-proposal.md,
 		// "Import").
@@ -384,15 +449,27 @@ export const LibraryNoDeps = Html.component({
 									.class(styles.visuallyHidden)
 									.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
 							),
-							h.div
-								.class(styles.headerActions)
-								.children(
-									drop.trigger(h.button.class(styles.action)).children(m.importComic()),
-									h.a
-										.class(styles.primary)
-										.attr('href', AppRoute.Composer.href())
-										.children(m.newComic()),
-								),
+							h.div.class(styles.headerActions).children(
+								h.a
+									.class(styles.primary)
+									.attr('href', AppRoute.Composer.href())
+									.children(m.newComic()),
+								newMenu,
+								// Chosen through the New menu's Import; a dropped file needs no input.
+								h.input
+									.class(styles.visuallyHidden)
+									.ref(ImportInput)
+									.attrs({
+										type: 'file',
+										accept: COMIC_FILE_TYPES.join(','),
+										tabindex: '-1',
+										'aria-hidden': 'true',
+									})
+									.disabled(model.importing)
+									.on('change', ({ files: [file] }) =>
+										file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
+									),
+							),
 						),
 					model.importError === null
 						? null

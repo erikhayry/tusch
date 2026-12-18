@@ -70,12 +70,13 @@ describe('Library importing', () => {
 		}),
 	);
 
+	// Import is in the header's New menu, which the empty Library shows too.
 	it.effect('REQ-493-1: the empty Library offers Import too', () =>
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(LibraryNoDeps, {});
 			scene
 				.loaded('comics', [])
-				.expect(HtmlLocator.role('button', { name: m.importComic() }))
+				.expect(HtmlLocator.role('button', { name: m.moreWaysToStart() }))
 				.toExist();
 		}),
 	);
