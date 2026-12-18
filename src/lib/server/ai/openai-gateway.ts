@@ -1,107 +1,127 @@
+// The AI gateway for production: OpenAI's Responses API, with the caller's own key. The
+// only module that imports the OpenAI SDK (docs/rules/architecture.md, "Dependency rules").
+import { Effect, Layer, Schema } from 'effect';
+import OpenAI from 'openai';
+import type { ResponseCreateParamsNonStreaming } from 'openai/resources/responses/responses';
 import {
-	OpenAiOutputSchema,
+	type AiCredentials,
+	AiGateway,
+	AiGatewayError,
 	type AiImageRequest,
 	type AiTextRequest,
-	type OpenAiOutput,
-} from '#lib/utils/ai/aiTypes.ts';
-import { getSchemaAsTextFormat } from '#lib/utils/ai/utils/format.ts';
-import { getChatMessages, getImageMessages } from '#lib/utils/ai/utils/messages.ts';
-import { IMAGE_SIZE, TOOLS } from '#lib/utils/ai/utils/settings.ts';
-import OpenAI from 'openai';
-import type { ResponseCreateParamsWithTools } from 'openai/lib/ResponsesParser.mjs';
-import { AiGatewayError, type AiCredentials, type AiGateway } from './ai-gateway';
+	OpenAiOutputSchema,
+} from './ai-gateway';
+import { strictTextFormat } from './strict-text-format';
 
-export function toAiGatewayError(error: unknown): AiGatewayError {
-	if (error instanceof AiGatewayError) {
-		return error;
-	}
+/** Every provider failure becomes one gateway error, so no caller sees an SDK type. */
+function toGatewayError(error: unknown): AiGatewayError {
+	const fail = (kind: AiGatewayError['kind'], message: string) =>
+		new AiGatewayError({ kind, message });
 	if (error instanceof OpenAI.AuthenticationError) {
-		return new AiGatewayError('auth', 'API key is invalid or rejected', 401);
+		return fail('auth', 'API key is invalid or rejected');
 	}
 	if (error instanceof OpenAI.PermissionDeniedError) {
-		return new AiGatewayError('permission', 'API key lacks permission', 403);
+		return fail('permission', 'API key lacks permission');
 	}
 	if (error instanceof OpenAI.RateLimitError) {
-		return new AiGatewayError(
-			'rate-limit',
-			'AI provider rate limit reached, try again shortly',
-			429,
-		);
+		return fail('rate-limit', 'AI provider rate limit reached, try again shortly');
 	}
 	if (error instanceof OpenAI.APIConnectionError) {
-		return new AiGatewayError('connection', 'Could not connect to the AI provider');
+		return fail('connection', 'Could not connect to the AI provider');
 	}
 	if (error instanceof OpenAI.APIError) {
-		return new AiGatewayError(
-			'upstream',
-			`AI provider request failed (HTTP ${error.status}): ${error.message}`,
-			error.status,
-		);
+		return fail('upstream', `AI provider request failed (HTTP ${error.status})`);
 	}
-
-	return new AiGatewayError(
-		'upstream',
-		`AI provider request failed: ${error instanceof Error ? error.message : String(error)}`,
-	);
+	return fail('upstream', 'AI provider request failed');
 }
 
-export function createOpenAiGateway({ apiKey, textModel, imageModel }: AiCredentials): AiGateway {
-	function client(): OpenAI {
-		if (!apiKey) {
-			throw new AiGatewayError('missing-key', 'Add an OpenAI API key in Settings', 401);
-		}
-		return new OpenAI({ apiKey });
+/** Each instruction is its own system message; reference images follow as one user message. */
+function input(messages: ReadonlyArray<string>, imageUrls: ReadonlyArray<string> = []) {
+	const system = messages.map((content) => ({ role: 'system' as const, content }));
+	if (imageUrls.length === 0) {
+		return system;
 	}
+	return [
+		...system,
+		{
+			role: 'user' as const,
+			content: [
+				{
+					type: 'input_text' as const,
+					text: 'Use attached images as reference to user instruction',
+				},
+				...imageUrls.map((image_url) => ({
+					type: 'input_image' as const,
+					image_url,
+					detail: 'auto' as const,
+				})),
+			],
+		},
+	];
+}
 
-	async function parse(request: ResponseCreateParamsWithTools): Promise<OpenAiOutput> {
-		try {
-			return OpenAiOutputSchema.parse(await client().responses.parse(request));
-		} catch (error) {
-			throw toAiGatewayError(error);
-		}
-	}
+// Suspended: building the format throws for a schema strict mode rejects, a defect.
+const create = (apiKey: string, params: () => ResponseCreateParamsNonStreaming) =>
+	Effect.suspend(() => {
+		const body = params();
+		return Effect.tryPromise({
+			try: () => new OpenAI({ apiKey }).responses.create(body),
+			catch: toGatewayError,
+		});
+	}).pipe(
+		Effect.flatMap(Schema.decodeUnknownEffect(OpenAiOutputSchema)),
+		Effect.mapError((error) =>
+			error instanceof AiGatewayError
+				? error
+				: new AiGatewayError({
+						kind: 'upstream',
+						message: 'AI provider answered in an unknown shape',
+					}),
+		),
+	);
 
-	return {
-		text: ({ messages, schemaName, imageUrls = [] }: AiTextRequest) =>
-			parse({
-				model: textModel,
-				input: [...getChatMessages(messages), ...getImageMessages(imageUrls)],
-				text: { format: getSchemaAsTextFormat(schemaName) },
+export const OpenAiGatewayLive = Layer.succeed(
+	AiGateway,
+	AiGateway.of({
+		models: (apiKey) =>
+			Effect.tryPromise({
+				// The first page holds every model: OpenAI doesn't page this list.
+				try: async () => (await new OpenAI({ apiKey }).models.list()).data.map(({ id }) => id),
+				catch: toGatewayError,
 			}),
-
-		// Forced: without it the model sometimes answers with text only and no image (#185).
-		// Covered by review only; E2E never calls OpenAI.
-		image: ({ messages, schemaName, imageUrls, size = IMAGE_SIZE.PORTRAIT }: AiImageRequest) =>
-			parse({
-				model: textModel,
-				input: [...getChatMessages(messages), ...getImageMessages(imageUrls)],
-				tools: [TOOLS.image(size, imageModel || '')],
+		text: (
+			{ schemaName, responseSchema, messages, imageUrls }: AiTextRequest,
+			credentials: AiCredentials,
+		) =>
+			create(credentials.apiKey, () => ({
+				model: credentials.textModel,
+				input: input(messages, imageUrls),
+				text: { format: strictTextFormat(schemaName, responseSchema) },
+			})),
+		// The image tool is forced: without it the model sometimes answers in text alone
+		// (#185). Covered by review only; E2E never calls OpenAI.
+		image: (
+			{ schemaName, responseSchema, messages, imageUrls, size }: AiImageRequest,
+			credentials: AiCredentials,
+		) =>
+			create(credentials.apiKey, () => ({
+				model: credentials.textModel,
+				input: input(messages, imageUrls),
+				tools: [
+					{
+						type: 'image_generation',
+						model: credentials.imageModel,
+						quality: 'low',
+						output_format: 'webp',
+						background: 'opaque',
+						moderation: 'auto',
+						size,
+					},
+				],
 				tool_choice: { type: 'image_generation' },
 				store: true,
 				include: [],
-				text: { format: getSchemaAsTextFormat(schemaName) },
-			}),
-
-		async ping() {
-			try {
-				await client().models.list();
-				return { success: true, message: 'API key is valid' };
-			} catch (error) {
-				const failure = toAiGatewayError(error);
-				if (failure.kind === 'rate-limit') {
-					throw failure;
-				}
-				return { success: false, message: failure.message };
-			}
-		},
-
-		async models() {
-			try {
-				const list = await client().models.list();
-				return list.data.map(({ id }) => id);
-			} catch (error) {
-				throw toAiGatewayError(error);
-			}
-		},
-	};
-}
+				text: { format: strictTextFormat(schemaName, responseSchema) },
+			})),
+	}),
+);

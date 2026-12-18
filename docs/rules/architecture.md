@@ -1,66 +1,186 @@
 # Architecture
 
-Tusch is a local-first SvelteKit (Svelte 5) app. Comic metadata lives in
-`localStorage`, images in OPFS; the server only proxies AI generation.
+Tusch is a local-first app built with Effect and Effect UI (v2, from the
+"v2 rewrite" issues). It is a static client plus one Effect `HttpApi` on a
+Vercel Function. Comic metadata lives in `localStorage`, images in OPFS, and
+the server only proxies AI generation. The spec is `docs/v2/`; where a rule
+names code that a v2 issue hasn't built yet, it says "from #n".
+
+## Stack
+
+| Concern      | Tusch uses                                                                  |
+| ------------ | --------------------------------------------------------------------------- |
+| UI           | Effect UI components (`effect/ui`): Model, Message, `update`, `view`        |
+| Components   | The Effect UI Kit (`effect/ui/kit`), headless, with Tusch's own markup      |
+| Data types   | Effect `Schema`                                                             |
+| Errors       | Tagged errors in the Effect error channel                                   |
+| Dependencies | Services, each a `Context` tag supplied as a `Layer`                        |
+| Side effects | Effect UI Commands and Subscriptions, written with `Effect.gen`             |
+| Server       | A static client plus one Effect `HttpApi` on a Vercel Function              |
+| Routing      | Effect UI `Route`s with Schema-typed params                                 |
+| i18n         | Paraglide (`messages/*.json` → `m.key()` from `#lib/paraglide/messages.js`) |
+| Styling      | Plain CSS: CSS Modules, cascade layers and Tusch's tokens (`styling.md`)    |
+| Tests        | playwright-bdd scenarios, Effect tests and Bombadil (`testing.md`)          |
+
+There is no SvelteKit, Svelte, shadcn-svelte, Tailwind or Zod in v2, and no
+server rendering or form actions.
 
 ## Where code goes
 
-| Concern                                                                         | Location                                                                                | Example                                                   |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Domain types (Zod)                                                              | `src/lib/types/`                                                                        | `index.ts` (`ComicSchema`, `PanelSchema`)                 |
-| Route data schemas                                                              | `src/lib/types/routeData.ts`                                                            | `PanelPageDataSchema`                                     |
-| Feature contract: action name, form decoding, value/result schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                                                 | `panels/contracts/addCaption.ts`                          |
-| Client state                                                                    | `src/lib/features/comics/client/`                                                       | `comic-store.svelte.ts`, `comic-selectors.ts`             |
-| Domain commands (one aggregate update each)                                     | `src/lib/features/comics/client/comic-commands.ts`                                      | `addCaption`, `commitPanelImage`                          |
-| Client commands bound to a form                                                 | `src/lib/features/<feature>/client/`                                                    | `panels/client/add-caption.ts`                            |
-| Multi-step client workflows (assets + metadata)                                 | `src/lib/features/<feature>/client/workflows/`                                          | `panels/client/workflows/commit-generated-panel-image.ts` |
-| Asset storage boundary                                                          | `src/lib/client/assets/`                                                                | `asset-store.ts`, `opfs-asset-store.ts`                   |
-| Production wiring for workflows                                                 | `src/lib/client/workflow-deps.ts`                                                       |                                                           |
-| Shared form plumbing                                                            | `src/lib/forms/`                                                                        | `enhance-action.ts`, `form-data.ts`                       |
-| Components                                                                      | `src/lib/components/<name>/` (forms in `components/forms/<name>Form/`)                  | `forms/addCaptionForm/`                                   |
-| UI library (shadcn-svelte, CLI-generated; `styling.md`)                         | `src/lib/components/ui/<name>/`, `src/lib/utils.ts` (`cn`)                              | `ui/button/`, `ui/field/`                                 |
-| AI provider boundary                                                            | `src/lib/server/ai/`                                                                    | `ai-gateway.ts`, `openai-gateway.ts`, `mock-gateway.ts`   |
-| Generation use cases                                                            | `src/lib/server/generation/generation-service.ts`                                       | `createComic`                                             |
-| Server action handlers                                                          | `src/lib/server/actions/`                                                               | `generation-actions.ts`, `settings-actions.ts`            |
-| Routes                                                                          | `src/routes/`                                                                           | see below                                                 |
-| Translations                                                                    | `messages/en.json`, `messages/sv-se.json` → `m.key()` from `#lib/paraglide/messages.js` |                                                           |
-
-`src/lib/utils/` is older shared code (AI prompt builders, crop, storage
-primitives, `db/dbTypes.ts`). Extend it only when the code is genuinely shared;
-new feature code goes under `features/`.
-
-## Routes
-
-- Every route that reads local comic state lives in the `src/routes/(local)/`
-  group. Its `+layout.ts` sets `ssr = false` and calls `bootstrapComics()`
-  **once**. Never add `ssr = false` or `bootstrapComics()` to a page.
-- Page loads `await parent()`, read through selectors, and return complete data
-  or `error(404, …)`. Example: `(local)/comic/[id]/[panel]/+page.ts`.
-- Each `+page.server.ts` exports **only** the actions its forms post to, as a
-  map keyed by the contract's action name. Example: `(local)/comic/[id]/+page.server.ts`.
-  The REQ-033 scenario (`src/tests/e2e/everyView.feature`) checks every route's map.
-- `/settings` and `/api/ai/models` are outside the group and render on the server.
+| Concern                                                                | Location                                                             | From |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------- | ---- |
+| Domain schemas                                                         | `src/lib/types/`                                                     |      |
+| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                              |      |
+| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/` |      |
+| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                             |      |
+| Settings queries and commands, over the typed API client               | `src/lib/features/settings/client/`                                  |      |
+| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`               | #621 |
+| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                  |      |
+| Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)      | #621 |
+| The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                  |      |
+| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                 |      |
+| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                         |      |
+| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                 |      |
+| HTTP API handlers                                                      | `src/lib/server/api/`                                                | #621 |
+| Vercel Function entry, wiring only                                     | `api/[...path].ts`                                                   | #621 |
+| Tokens, reset, base and print styles                                   | `src/styles/`                                                        |      |
+| Service worker, with its own tsconfig                                  | `src/service-worker/`                                                |      |
+| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                            |      |
+| E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                      | #622 |
 
 ## Dependency rules
 
 Enforced by dependency-cruiser (`.dependency-cruiser.cjs`, `pnpm run lint:deps`,
 part of `pnpm run lint`). Change a rule there in the same PR as here.
 
-- `src/lib/server/**` must not import from `src/lib/components`, any
-  `features/*/client`, `src/lib/client`, or `*.svelte.ts` state.
-- Contracts must not import server or client code; both sides import contracts.
-- Components call client commands or workflows; they never import storage
-  (`utils/storage`), crop, ID generation or `comicStore` writes directly.
-- Server code reaches the AI provider only through `AiGateway`
-  (`getAiGateway(credentialsFromCookies(cookies))`), never the OpenAI SDK.
-- Actions call `GenerationService` directly; never `event.fetch('/api/…')`.
+- Server code (`src/lib/server/**`, `api/`) never imports components, client
+  code (`src/lib/client/**`, any `features/*/client`) or client state.
+- The client never imports server code: it calls the server only through the
+  client derived from the shared API definition (`HttpApiClient.make(TuschApi)`). The Effect language service also rejects a global `fetch`.
+- Contracts and the API definition (`src/lib/api/`) import neither side; both
+  sides import them.
+- Components send Messages and run client commands and workflows through
+  Commands. They never import asset storage (`src/lib/client/assets/`),
+  persistence (`features/*/client/persistence…`), crop or ID generation
+  (`crop` and `ids` under `src/lib/client/` or a feature's `client/`), and never
+  write the comic store directly.
+- Only the AI gateway's OpenAI Layer (`src/lib/server/ai/openai-*`) imports the
+  OpenAI SDK. Server use cases (`src/lib/server/generation/`) call the generation
+  service directly, never their own API.
+- Nothing imports from `repos/`, and there are no circular imports.
 
-## Data flow (one form submission)
+## Data flow (one user action)
 
-1. A native `<form>` posts to `?/<action>` (see `forms.md`).
-2. The contract decodes `FormData` explicitly and validates with Zod.
-3. Server work (if any): action → `GenerationService` → `AiGateway`.
-4. The shared enhancer handles loading and errors, then runs the client step.
-5. The client step is a workflow (stage assets → one command) or a command.
-6. The command makes one copy-on-write update to the store and one
-   persistence write (`comic-persistence.ts`, versioned snapshot).
+`forms.md` describes each step:
+
+1. A view event sends a Message.
+2. `update` decodes the input with the contract's Schema. Invalid input becomes
+   a field error, and no request is sent.
+3. Server work is a Command that calls the typed API client. The request goes to
+   the handler, then the generation service, then `AiGateway`. The endpoint
+   decodes its input and answers 400 with a typed error when it is invalid.
+4. The result Message updates the loading and error state. Loading and global
+   errors each have one owner component.
+5. After a successful server result, a workflow stages assets in OPFS and runs
+   one domain command.
+6. That command makes one copy-on-write update and exactly one persistence write
+   of the versioned snapshot.
+
+## Routes
+
+- Every route is rendered in the client. The addresses are those in
+  `docs/v2/ux-proposal.md`, "Information architecture": `/`, `/new`,
+  `/comic/{id}`, `/comic/{id}/panel/{panel}`, `/comic/{id}/page/{n}`,
+  `/comic/{id}/cast/{character}`, `/comic/{id}/read` and `/settings`.
+- Params are decoded with Schema. A route either has complete data or shows
+  not found (REQ-024). An address whose params don't decode matches the
+  catch-all `NotFound` route; one that names a comic, panel, page or character
+  the library doesn't have is found by `resolveComicRoute`, in the App.
+- Local comic state is loaded once, in the shared parent (the App's
+  `ListComics` query), never per page.
+- The browser uses `BrowserRouter.layer` and Effect tests use `Router.memory`.
+- `Component.lazy` loads the workspace, page mode and Reader on demand, to keep
+  the Library inside the web vitals budget (REQ-039). Only the App imports
+  their modules, and only through it.
+- The language isn't in the address: Paraglide keeps the choice in
+  `localStorage` and a first visit follows the browser's language.
+- The language and theme are app-wide state in the `Preferences` provider
+  (`src/lib/components/preferences/`), which the App hosts and reads. Settings
+  sends it the user's choice; a new language is shared only once Paraglide has
+  it, so every reader redraws in it with no reload (REQ-294-3). A component
+  whose text must follow a switch while it is on screen reads the provider.
+- Every view but the Reader has the shared header; every view's content is in
+  one `<main>`, and its title is `<view> · Tusch`.
+- The UI doesn't need to work before its script loads.
+
+## Installed app and offline
+
+- `static/manifest.webmanifest` and the icons beside it make Tusch installable; `index.html`
+  links them with the iOS home-screen tags. `theme-color` follows the header's colour in the
+  scheme shown (`src/styles/theme-color.ts`, REQ-479-4).
+- The service worker (`src/service-worker/sw.ts`) is built as `/sw.js` by the
+  `serviceWorker` plugin in `vite.config.ts`, which writes the build's files, lazy chunks
+  included, and a version into it. It is registered only in a production build.
+- It precaches those files, answers a navigation from the network or else with the cached
+  shell, and leaves `/api/`, other origins and every non-GET request to the network. Each
+  build has one cache; a new worker deletes the others (REQ-93-4).
+
+## Server and deployment (Vercel)
+
+- The client is a static `vite build`. `vercel.json` rewrites every path
+  outside `/api` to `index.html`.
+- The API is one `HttpApi` definition built from the feature contracts, with a
+  status annotation on each error. It is implemented with `HttpApiBuilder` and
+  exported as a web handler (`HttpRouter.toWebHandler`) from one Vercel Function, `api/[...path].ts`
+  (Node.js, Fluid compute, `maxDuration` around 300 s).
+- The server exposes only the endpoints the UI calls (REQ-033).
+- The handler is built once per instance from `ServerLive`. `PLAYWRIGHT_TEST=true`
+  swaps in the mock `AiGateway` Layer and nothing else.
+- `POST /api/settings/key` checks the key with OpenAI (by listing its models) and stores
+  it in an `HttpOnly; Secure; SameSite=Strict; Path=/api` cookie; a rejected key leaves an
+  earlier one in place. `GET /api/settings/status` says whether a key is set, never what
+  it is, and names the chosen models. `GET /api/settings/models` lists the models the key
+  may use, and `POST /api/settings/models` keeps the two chosen ones in cookies of the
+  same kind (`src/lib/server/api/settings.ts`).
+- The app makes comics through `POST /api/comics`, with the key and models read from
+  those cookies on the server (`SavedAccess`, `src/lib/server/api/comics.ts`), so the key
+  never reaches the page. The `/api/generate/*` endpoints run the same use cases for
+  scripts, which send the key as `Authorization: Bearer` and never the cookie (REQ-71-2).
+- `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
+  serves the production build to E2E, so tests exercise production code
+  (`src/lib/server/node-adapter.ts`).
+
+## Storage
+
+Critical and serious review findings here block a PR (`db-expert`).
+
+- A change that breaks decoding of a stored snapshot needs a version bump and a
+  migration. v2 decodes v1's `comics_db` snapshot at version 2, and the version 1
+  and unversioned formats v1 still reads (`docs/v2/ux-proposal.md`, "Saved comics
+  from v1"). OPFS file names and folders stay as v1 wrote them.
+- Stored data is decoded before use; a decode failure is a typed error.
+- `ComicPersistence` (`features/comics/client/comic-persistence.ts`) reads and
+  writes `comics_db`; the root provides `ComicRepository`, which loads it once.
+  A snapshot that fails to decode is kept in `comics_db_invalid` (REQ-026).
+- A v1 fixture (`src/tests/fixtures/comics-db-*.json`) never changes. Each has
+  what v1 read from it beside it (`*.v1-read.json`), and v2 must read the same.
+- Each domain command writes once.
+- Image workflows roll back if the metadata write fails, and clean up orphaned
+  files (REQ-025). Each runs inside `runAssetWorkflow`
+  (`features/comics/client/workflows/asset-workflow.ts`): it stages files through
+  `stage`, runs one domain command, deletes what it staged if it fails or is
+  cancelled, and on success deletes the files no comic refers to any more.
+- `AssetStore` (`src/lib/client/assets/`) keeps images as v1 did: `<uuid>.webp` at
+  the OPFS root, referred to by that name. A name starting with `/` is a bundled
+  file, never stored or deleted.
+
+## Security
+
+High and critical review findings here block a PR.
+
+- The key never reaches the browser (REQ-029), and the cookie flags above stay
+  as they are.
+- Every endpoint decodes its input.
+- Prompts never appear in logs, errors, bundles or Sentry.
+- Sentry sends no cookies, headers, bodies, query params, user info or AI input
+  or output, and masks anything that looks like an OpenAI key (from #661).

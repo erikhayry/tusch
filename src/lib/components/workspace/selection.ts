@@ -1,0 +1,85 @@
+// What the workspace shows: the cover, a panel or a character, from the address
+// (docs/v2/ux-proposal.md, "Comic workspace"). Pure, so each is tested on its own.
+import { Schema } from 'effect';
+import { AppRoute } from '#lib/routes.ts';
+import type { Comic, Panel } from '#lib/types/comic.ts';
+
+export const SelectionSchema = Schema.TaggedUnion({
+	Cover: {},
+	Panel: { panelId: Schema.String },
+	Character: { characterId: Schema.String },
+});
+export type Selection = typeof SelectionSchema.Type;
+
+/** One string per selection, to tell whether it changed. */
+export const selectionKey = (selection: Selection) =>
+	selection._tag === 'Panel'
+		? `panel:${selection.panelId}`
+		: selection._tag === 'Character'
+			? `character:${selection.characterId}`
+			: 'cover';
+
+/** Where a panel sits in reading order, and its neighbours, for "Panel 3 of 12". */
+export type PanelPlace = {
+	readonly panel: Panel;
+	readonly number: number;
+	readonly total: number;
+	readonly previous: Panel | null;
+	readonly next: Panel | null;
+};
+
+export function panelPlace(comic: Comic, panelId: string): PanelPlace | null {
+	const index = comic.panels.findIndex(({ id }) => id === panelId);
+	const panel = comic.panels[index];
+	if (!panel) {
+		return null;
+	}
+	return {
+		panel,
+		number: index + 1,
+		total: comic.panels.length,
+		previous: comic.panels[index - 1] ?? null,
+		next: comic.panels[index + 1] ?? null,
+	};
+}
+
+/** The inspector's tabs, and which one a selection opens. */
+export const InspectorTabSchema = Schema.Literals(['panel', 'cast']);
+export type InspectorTab = typeof InspectorTabSchema.Type;
+
+/**
+ * What a narrow workspace shows (docs/v2/ux-proposal.md, "Narrow screens"): the Pages, Panel
+ * or Cast tab. A wide one shows the storyboard and the stage too, and its inspector the Panel
+ * tab for Pages.
+ */
+export const ViewTabSchema = Schema.Literals(['pages', 'panel', 'cast']);
+export type ViewTab = typeof ViewTabSchema.Type;
+
+/** The tab a selection opens: a character the Cast tab, a panel its own, the cover Pages. */
+export const tabFor = (selection: Selection): ViewTab =>
+	selection._tag === 'Character' ? 'cast' : selection._tag === 'Panel' ? 'panel' : 'pages';
+
+/** The inspector's tab for a view tab: Pages shows no inspector, so it keeps Panel. */
+export const inspectorTabOf = (tab: ViewTab): InspectorTab => (tab === 'pages' ? 'panel' : tab);
+
+/** What the workspace calls a comic: the badge that explains why some controls are missing. */
+export const ComicKindSchema = Schema.Literals(['generated', 'strip', 'written']);
+export type ComicKind = typeof ComicKindSchema.Type;
+
+export const kindOf = (comic: Comic): ComicKind =>
+	comic.written ? 'written' : comic.layout === 'strip' ? 'strip' : 'generated';
+
+/** The image a panel or the cover shows: portrait first, as the stage does. */
+export const shownVariant = (image: Comic['cover']) => image?.portrait ?? image?.landscape;
+
+/** The comic's address for a selection, so each panel and character keeps its own (REQ-023). */
+export const hrefOf = (comicId: string, selection: Selection) => {
+	switch (selection._tag) {
+		case 'Cover':
+			return AppRoute.Comic.href({ params: { comicId } });
+		case 'Panel':
+			return AppRoute.Panel.href({ params: { comicId, panelId: selection.panelId } });
+		case 'Character':
+			return AppRoute.Cast.href({ params: { comicId, characterId: selection.characterId } });
+	}
+};

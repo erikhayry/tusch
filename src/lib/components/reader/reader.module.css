@@ -1,0 +1,216 @@
+@layer components {
+	.reader {
+		min-block-size: var(--size-screen);
+	}
+
+	/* The Reader's bar: it stays at the top and fades while reading (REQ-87-1, REQ-299-1). */
+	.bar {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1;
+		padding-block: calc(var(--safe-top) + var(--space-2)) var(--space-2);
+		padding-inline: calc(var(--safe-left) + var(--gutter)) calc(var(--safe-right) + var(--gutter));
+		background: var(--paper);
+		border-block-end: var(--border-thin) solid var(--border);
+		transition:
+			opacity var(--duration-base) var(--ease-out),
+			translate var(--duration-base) var(--ease-out);
+	}
+
+	.hidden {
+		opacity: 0;
+		translate: 0 -100%;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.action {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.main {
+		max-inline-size: var(--size-wide);
+		margin-inline: auto;
+		padding: var(--space-3) calc(var(--safe-right) + var(--gutter))
+			calc(var(--space-7) + var(--safe-bottom)) calc(var(--safe-left) + var(--gutter));
+	}
+
+	/* The end card: "The end", the panel count, and the bar's three actions (REQ-299-2). */
+	.end {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-3);
+		padding-block: var(--space-6);
+		text-align: center;
+	}
+
+	.theEnd {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--text-2xl);
+	}
+
+	.count {
+		margin: 0;
+		color: var(--on-paper);
+	}
+
+	/* The cover and the panels sit straight in the Reader's main, and in the file's. */
+	.content {
+		display: contents;
+	}
+
+	/* The cover and each panel: the gap below shows the top of the next one (REQ-283-4). */
+	.cover,
+	.panel {
+		margin-block-end: var(--space-3);
+	}
+
+	/* As wide as the Reader and nearly a screen tall, the picture cropped to fill (REQ-283-4). */
+	.frame {
+		position: relative;
+		inline-size: 100%;
+		block-size: var(--size-reader-picture);
+		overflow: hidden;
+	}
+
+	.picture,
+	.frame img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	/* On a landscape screen a portrait-only picture is a centred phone screen (REQ-417, REQ-459). */
+	@media screen and (orientation: landscape) {
+		.phone {
+			inline-size: auto;
+			aspect-ratio: 9 / 16;
+			margin-inline: auto;
+		}
+	}
+
+	/* A picture with no image: a frame in a placeholder colour, under the panel's boxes. */
+	.empty {
+		position: absolute;
+		inset: 0;
+	}
+
+	.tone1 {
+		background: var(--frame-1);
+	}
+
+	.tone2 {
+		background: var(--frame-3);
+	}
+
+	.tone3 {
+		background: var(--frame-5);
+	}
+
+	.coverTone {
+		background: var(--frame-4);
+	}
+
+	/* The title box over the top left of the cover (REQ-283-5). */
+	.title {
+		position: absolute;
+		inset-block-start: var(--space-2);
+		inset-inline-start: var(--space-2);
+		max-inline-size: var(--size-reader-box);
+	}
+
+	/* Captions over the top left, speech over the bottom, in reading order (REQ-283-1). */
+	.boxes {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		padding: var(--space-2);
+	}
+
+	.captions,
+	.speech {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.captions {
+		max-inline-size: var(--size-reader-box);
+	}
+
+	.speech {
+		margin-block-start: auto;
+	}
+
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	/*
+	 * Printed: A4 portrait pages, each panel whole and on a page of its own, white with dark
+	 * text, without the bar or the end card's actions (REQ-89-1, REQ-89-2, REQ-89-3).
+	 */
+	@media print {
+		.bar,
+		.actions {
+			display: none;
+		}
+
+		.main {
+			max-inline-size: none;
+			padding: 0;
+		}
+
+		.cover,
+		.panel,
+		.end {
+			break-inside: avoid;
+		}
+
+		.panel {
+			break-before: page;
+		}
+
+		.frame {
+			block-size: var(--size-print-picture);
+		}
+
+		/* A picture with no image prints as an outline, with no fill (REQ-89-2). */
+		.empty {
+			background: none;
+			border: var(--border-thin) solid var(--on-print-paper);
+		}
+
+		.count {
+			color: var(--on-print-paper);
+		}
+	}
+}

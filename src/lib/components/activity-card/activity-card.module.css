@@ -1,0 +1,145 @@
+@layer components {
+	/* One frame for every state, so the card looks the same wherever it appears. The state's
+	   colour is a stripe at the start edge; its words say the same (not colour alone). */
+	.card {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		padding: var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-inline-start-width: var(--space-2);
+		border-radius: var(--radius-lg);
+	}
+
+	.card[data-state='running'] {
+		border-inline-start-color: var(--accent);
+	}
+
+	.card[data-state='failed'] {
+		border-inline-start-color: var(--danger);
+	}
+
+	.card[data-state='partial'] {
+		border-inline-start-color: var(--secondary);
+	}
+
+	.title {
+		font-weight: var(--weight-bold);
+	}
+
+	.note {
+		font-size: var(--text-sm);
+	}
+
+	/* Not a progress bar: nothing knows how far along a request is. It pulses while it runs,
+	   and stands still under reduced motion (the duration token is 0 there). */
+	.progress {
+		inline-size: 100%;
+		block-size: var(--space-2);
+		background: var(--accent);
+		border-radius: var(--radius-full);
+		animation: pulse var(--duration-pulse) var(--ease-standard) infinite alternate;
+	}
+
+	@keyframes pulse {
+		from {
+			opacity: 1;
+		}
+
+		to {
+			opacity: 0.4;
+		}
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-block-start: var(--space-2);
+	}
+
+	.button {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+	}
+
+	.button[data-primary] {
+		background: var(--primary);
+		color: var(--on-primary);
+	}
+
+	.link {
+		min-block-size: var(--size-target);
+		padding: 0;
+		background: none;
+		color: inherit;
+		border: 0;
+		font: inherit;
+		text-decoration: underline;
+	}
+
+	.details {
+		max-inline-size: 100%;
+		overflow-x: auto;
+		padding: var(--space-2);
+		background: var(--paper);
+		color: var(--on-paper);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-sm);
+		white-space: pre-wrap;
+	}
+
+	/* Heard, not seen: the sentence a screen reader gets once when the card appears. */
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	.notify {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+	}
+
+	/* The track and thumb; the thumb's place, and the words beside it, say on or off. */
+	.switch {
+		display: inline-flex;
+		align-items: center;
+		inline-size: calc(var(--space-4) * 3);
+		block-size: calc(var(--space-4) * 1.5);
+		padding: var(--space-1);
+		background: var(--paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+	}
+
+	.switch[aria-checked='true'] {
+		justify-content: flex-end;
+		background: var(--accent);
+	}
+
+	.switch:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.thumb {
+		inline-size: var(--space-4);
+		block-size: var(--space-4);
+		background: var(--ink);
+		border-radius: var(--radius-full);
+	}
+}

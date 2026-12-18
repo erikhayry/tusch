@@ -36,7 +36,7 @@ jobs:
           persist-credentials: false
 
       # Same environment as CI, so Claude can run typecheck and tests before pushing.
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.6.0
 
@@ -47,13 +47,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+      - run: pnpm run compile:messages
 
       - run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Claude Code
         id: claude
-        uses: anthropics/claude-code-action@v1
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
@@ -66,4 +66,4 @@ jobs:
           # running the project's checks. No network tools, no arbitrary shell.
           claude_args: |
             --max-turns 60
-            --allowedTools "Edit,MultiEdit,Write,Bash(pnpm install:*),Bash(pnpm run check),Bash(pnpm run test:e2e),Bash(pnpm exec playwright test:*),Bash(pnpm exec prettier:*),Bash(pnpm exec svelte-kit sync),Bash(git status:*),Bash(git diff:*),Bash(git log:*),mcp__github__create_pull_request"
+            --allowedTools "Edit,MultiEdit,Write,Bash(pnpm install:*),Bash(pnpm run check),Bash(pnpm run test:unit),Bash(pnpm run test:e2e),Bash(pnpm exec playwright test:*),Bash(pnpm exec prettier:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),mcp__github__create_pull_request"

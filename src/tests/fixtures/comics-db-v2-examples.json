@@ -1,0 +1,412 @@
+{
+	"version": 2,
+	"comics": [
+		{
+			"id": "aaaaaaaa-0000-4000-8000-000000000001",
+			"style": "anime",
+			"source": "https://example.com/lighthouse-keepers",
+			"title": "Example: The Lighthouse Keepers",
+			"cover": {
+				"portrait": {
+					"src": "/examples/simple/cover-a-portrait.png",
+					"width": 512,
+					"height": 768
+				},
+				"alt": "A flat dark slate cover labelled \"Comic A · cover\"."
+			},
+			"characters": [
+				{
+					"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+					"name": "Mara",
+					"description": {
+						"apparentAge": "adult",
+						"gender": "unspecified",
+						"ethnicityOrSpecies": "human",
+						"facialFeatures": {
+							"faceShape": "oval",
+							"eyeColorAndShape": "round brown eyes",
+							"hairStyleAndColor": "short dark hair",
+							"facialHair": null,
+							"distinguishingMarks": null
+						},
+						"bodyType": "average",
+						"height": "average",
+						"defaultOutfit": {
+							"top": "yellow raincoat",
+							"bottom": "dark trousers",
+							"footwear": "boots",
+							"accessories": []
+						},
+						"masterVisualPrompt": "Mara, adult, short dark hair, yellow raincoat, dark trousers, boots"
+					},
+					"images": []
+				},
+				{
+					"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+					"name": "Tobias",
+					"description": {
+						"apparentAge": "adult",
+						"gender": "unspecified",
+						"ethnicityOrSpecies": "human",
+						"facialFeatures": {
+							"faceShape": "oval",
+							"eyeColorAndShape": "round brown eyes",
+							"hairStyleAndColor": "short dark hair",
+							"facialHair": null,
+							"distinguishingMarks": null
+						},
+						"bodyType": "average",
+						"height": "average",
+						"defaultOutfit": {
+							"top": "grey wool sweater",
+							"bottom": "dark trousers",
+							"footwear": "boots",
+							"accessories": []
+						},
+						"masterVisualPrompt": "Tobias, adult, short dark hair, grey wool sweater, dark trousers, boots"
+					},
+					"images": []
+				}
+			],
+			"panels": [
+				{
+					"id": "aaaaaaaa-0000-4000-8000-0000000000a1",
+					"editorialTitle": "The storm arrives",
+					"captions": ["A storm rolls in over the island."],
+					"dialogue": [
+						{
+							"characterId": "aaaaaaaa-0000-4000-8000-0000000000c1",
+							"text": "Light the lamp, Tobias."
+						},
+						{
+							"characterId": "aaaaaaaa-0000-4000-8000-0000000000c2",
+							"text": "It is already burning."
+						}
+					],
+					"visualDescription": "Mara and Tobias stand in the lamp room as dark clouds gather outside.",
+					"place": "Lighthouse lamp room",
+					"season": "autumn",
+					"timeOfDay": "dusk",
+					"year": 1952,
+					"image": {
+						"portrait": {
+							"src": "/examples/simple/a1-portrait.png",
+							"width": 512,
+							"height": 768,
+							"characters": [
+								{
+									"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+									"head": {
+										"x": 60,
+										"y": 100,
+										"width": 80,
+										"height": 90
+									},
+									"full": {
+										"x": 30,
+										"y": 100,
+										"width": 180,
+										"height": 600
+									}
+								},
+								{
+									"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+									"head": {
+										"x": 300,
+										"y": 150,
+										"width": 80,
+										"height": 90
+									},
+									"full": {
+										"x": 270,
+										"y": 150,
+										"width": 180,
+										"height": 600
+									}
+								}
+							]
+						},
+						"alt": "A flat blue panel labelled \"A · panel 1\"."
+					}
+				},
+				{
+					"id": "aaaaaaaa-0000-4000-8000-0000000000a2",
+					"editorialTitle": "The long climb",
+					"captions": ["Mara climbs the stairs to check the glass."],
+					"dialogue": [
+						{
+							"characterId": "aaaaaaaa-0000-4000-8000-0000000000c1",
+							"text": "The wind is shaking the whole tower."
+						}
+					],
+					"visualDescription": "Mara climbs the spiral staircase with a lantern in her hand.",
+					"place": "Lighthouse stairs",
+					"season": "autumn",
+					"timeOfDay": "night",
+					"year": 1952,
+					"image": {
+						"landscape": {
+							"src": "/examples/simple/a2-landscape.png",
+							"width": 768,
+							"height": 512,
+							"characters": [
+								{
+									"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+									"head": {
+										"x": 200,
+										"y": 60,
+										"width": 100,
+										"height": 110
+									},
+									"full": {
+										"x": 160,
+										"y": 60,
+										"width": 220,
+										"height": 420
+									}
+								}
+							]
+						},
+						"portrait": {
+							"src": "/examples/simple/a2-portrait.png",
+							"width": 512,
+							"height": 768,
+							"characters": [
+								{
+									"id": "aaaaaaaa-0000-4000-8000-0000000000c1",
+									"head": {
+										"x": 150,
+										"y": 80,
+										"width": 90,
+										"height": 100
+									},
+									"full": {
+										"x": 110,
+										"y": 80,
+										"width": 200,
+										"height": 640
+									}
+								}
+							]
+						},
+						"alt": "A flat light blue panel labelled \"A · panel 2\"."
+					}
+				},
+				{
+					"id": "aaaaaaaa-0000-4000-8000-0000000000a3",
+					"editorialTitle": "Morning calm",
+					"captions": ["By morning the sea is calm again.", "The ships sail past safely."],
+					"dialogue": [
+						{
+							"characterId": "aaaaaaaa-0000-4000-8000-0000000000c2",
+							"text": "Not a single ship lost."
+						}
+					],
+					"visualDescription": "Tobias leans on the balcony railing and watches the calm sea.",
+					"place": "Lighthouse balcony",
+					"season": "autumn",
+					"timeOfDay": "morning",
+					"year": 1952,
+					"image": {
+						"landscape": {
+							"src": "/examples/simple/a3-landscape.png",
+							"width": 768,
+							"height": 512,
+							"characters": [
+								{
+									"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+									"head": {
+										"x": 300,
+										"y": 70,
+										"width": 100,
+										"height": 110
+									},
+									"full": {
+										"x": 260,
+										"y": 70,
+										"width": 220,
+										"height": 420
+									}
+								}
+							]
+						},
+						"portrait": {
+							"src": "/examples/simple/a3-portrait.png",
+							"width": 512,
+							"height": 768,
+							"characters": [
+								{
+									"id": "aaaaaaaa-0000-4000-8000-0000000000c2",
+									"head": {
+										"x": 200,
+										"y": 90,
+										"width": 90,
+										"height": 100
+									},
+									"full": {
+										"x": 160,
+										"y": 90,
+										"width": 200,
+										"height": 640
+									}
+								}
+							]
+						},
+						"alt": "A flat green panel labelled \"A · panel 3\"."
+					}
+				}
+			]
+		},
+		{
+			"id": "bbbbbbbb-0000-4000-8000-000000000001",
+			"style": "classic-marvel",
+			"source": "https://example.com/letter-never-sent",
+			"title": "Example: A Letter Never Sent",
+			"characters": [
+				{
+					"id": "bbbbbbbb-0000-4000-8000-0000000000c1",
+					"name": "Nora",
+					"description": {
+						"apparentAge": "adult",
+						"gender": "unspecified",
+						"ethnicityOrSpecies": "human",
+						"facialFeatures": {
+							"faceShape": "oval",
+							"eyeColorAndShape": "round brown eyes",
+							"hairStyleAndColor": "short dark hair",
+							"facialHair": null,
+							"distinguishingMarks": null
+						},
+						"bodyType": "average",
+						"height": "average",
+						"defaultOutfit": {
+							"top": "green cardigan",
+							"bottom": "dark trousers",
+							"footwear": "boots",
+							"accessories": []
+						},
+						"masterVisualPrompt": "Nora, adult, short dark hair, green cardigan, dark trousers, boots"
+					},
+					"images": []
+				}
+			],
+			"panels": [
+				{
+					"id": "bbbbbbbb-0000-4000-8000-0000000000b1",
+					"editorialTitle": "The empty desk",
+					"captions": [
+						"Nora sits down to write a letter.",
+						"She has been putting it off for years."
+					],
+					"dialogue": [
+						{
+							"characterId": "bbbbbbbb-0000-4000-8000-0000000000c1",
+							"text": "Dear Anna, where do I even begin?"
+						}
+					],
+					"visualDescription": "Nora sits at a wooden desk with a blank sheet of paper in front of her.",
+					"place": "Nora’s study",
+					"season": "winter",
+					"timeOfDay": "night",
+					"year": 1987
+				},
+				{
+					"id": "bbbbbbbb-0000-4000-8000-0000000000b2",
+					"editorialTitle": "The unsent letter",
+					"captions": ["In the end the letter stays in the drawer."],
+					"dialogue": [
+						{
+							"characterId": "bbbbbbbb-0000-4000-8000-0000000000c1",
+							"text": "Maybe tomorrow."
+						}
+					],
+					"visualDescription": "Nora folds the letter and puts it in a drawer full of old envelopes.",
+					"place": "Nora’s study",
+					"season": "winter",
+					"timeOfDay": "night",
+					"year": 1987
+				}
+			]
+		},
+		{
+			"id": "cccccccc-0000-4000-8000-000000000001",
+			"style": "franco-belgian",
+			"source": "https://example.com/one-small-step",
+			"title": "Example: One Small Step",
+			"cover": {
+				"landscape": {
+					"src": "/examples/simple/cover-c-landscape.png",
+					"width": 768,
+					"height": 512
+				},
+				"portrait": {
+					"src": "/examples/simple/cover-c-portrait.png",
+					"width": 512,
+					"height": 768
+				},
+				"alt": "A flat plum cover labelled \"Comic C · cover\"."
+			},
+			"characters": [
+				{
+					"id": "cccccccc-0000-4000-8000-0000000000c1",
+					"name": "Oliver",
+					"description": {
+						"apparentAge": "adult",
+						"gender": "unspecified",
+						"ethnicityOrSpecies": "human",
+						"facialFeatures": {
+							"faceShape": "oval",
+							"eyeColorAndShape": "round brown eyes",
+							"hairStyleAndColor": "short dark hair",
+							"facialHair": null,
+							"distinguishingMarks": null
+						},
+						"bodyType": "average",
+						"height": "average",
+						"defaultOutfit": {
+							"top": "white spacesuit",
+							"bottom": "dark trousers",
+							"footwear": "boots",
+							"accessories": []
+						},
+						"masterVisualPrompt": "Oliver, adult, short dark hair, white spacesuit, dark trousers, boots"
+					},
+					"images": []
+				}
+			],
+			"panels": [
+				{
+					"id": "cccccccc-0000-4000-8000-0000000000d1",
+					"editorialTitle": "The first step",
+					"captions": ["Oliver steps onto the surface."],
+					"dialogue": [
+						{
+							"characterId": "cccccccc-0000-4000-8000-0000000000c1",
+							"text": "One small step."
+						}
+					],
+					"visualDescription": "Oliver puts his boot on grey dust under a black sky.",
+					"place": "The Moon",
+					"season": "summer",
+					"timeOfDay": "noon",
+					"year": 1969,
+					"image": {
+						"landscape": {
+							"src": "/examples/simple/c1-landscape.png",
+							"width": 768,
+							"height": 512,
+							"characters": []
+						},
+						"portrait": {
+							"src": "/examples/simple/c1-portrait.png",
+							"width": 512,
+							"height": 768,
+							"characters": []
+						},
+						"alt": "A flat rose panel labelled \"C · panel 1\"."
+					}
+				}
+			]
+		}
+	]
+}

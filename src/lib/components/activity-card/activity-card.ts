@@ -1,0 +1,289 @@
+import { Effect, Layer, Schema, Stream } from 'effect';
+import { Command, Component, Subscription, UiSchema } from 'effect/ui';
+import { Html, HtmlCommand } from 'effect/ui/html';
+import { Collapsible, Switch } from 'effect/ui/kit';
+import { NotifyStateSchema, ReadNotifyState, RequestNotify } from '#lib/client/notifications.ts';
+import { m } from '#lib/paraglide/messages.js';
+import styles from './activity-card.module.css';
+
+/**
+ * What an AI request is doing, as the card shows it (docs/v2/ux-proposal.md, "AI operations,
+ * undo and errors"). Its owner words each state; the card only draws it.
+ */
+export const ActivitySchema = Schema.TaggedUnion({
+	/**
+	 * In flight: what is being made, the sentence a screen reader hears once, the note on
+	 * staying, and whether to offer "Notify me when it's done" (REQ-92-1).
+	 */
+	Running: {
+		description: Schema.String,
+		announcement: Schema.String,
+		note: Schema.String,
+		notify: Schema.Boolean,
+	},
+	/** Failed: what failed, a plain reason, what to do next, and details for "Show details". */
+	Failed: {
+		title: Schema.String,
+		message: Schema.String,
+		nextStep: Schema.String,
+		details: Schema.NullOr(Schema.String),
+	},
+	/** Part of the result came, part didn't: the owner shows the part beside the card. */
+	Partial: { note: Schema.String, retryLabel: Schema.String },
+});
+export type Activity = typeof ActivitySchema.Type;
+
+export const ActivityCardEvents = UiSchema.TaggedEnum({
+	Cancelled: {},
+	TriedAgain: {},
+	Closed: {},
+});
+
+export const ActivityCardMessage = UiSchema.TaggedEnum({
+	Ticked: {},
+	PressedCancel: {},
+	PressedTryAgain: {},
+	PressedClose: {},
+	ToggledDetails: { open: Schema.Boolean },
+	ReadNotify: { state: NotifyStateSchema },
+	ToggledNotify: {},
+	Settled: {},
+	Focused: {},
+});
+
+/**
+ * Focus moves into a new card after a beat, not at once: a quick second press of the key that
+ * started the request would otherwise land on "Cancel generation" and stop it (REQ-032).
+ */
+export const Settle = Command.make('ActivityCard.settle', {}, () =>
+	Effect.sleep('400 millis').pipe(Effect.as(ActivityCardMessage.Settled())),
+);
+
+/** The first action of each state, which takes focus as the card appears (REQ-375-2). */
+const CancelButton = Html.ref('ActivityCard.cancel', 'button');
+const TryAgainButton = Html.ref('ActivityCard.tryAgain', 'button');
+
+/** Whole seconds as the card reads them: "0:42", "12:05". */
+export const formatElapsed = (seconds: number) =>
+	`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+/**
+ * "Notify me when it's done": off until the user asks, then on for good. Blocked
+ * notifications get a note instead, and a browser without them gets nothing (REQ-92).
+ */
+const notifySwitch = (
+	h: Html.H<typeof ActivityCardMessage.Type>,
+	state: typeof NotifyStateSchema.Type,
+) => {
+	switch (state) {
+		case 'unsupported':
+			return null;
+		case 'blocked':
+			return h.p.class(styles.note).children(m.notificationsBlocked());
+		case 'off':
+		case 'on':
+			return Switch(h, {
+				props: { checked: state === 'on', readOnly: state === 'on' },
+				onToggle: () => ActivityCardMessage.ToggledNotify(),
+				view: (parts) =>
+					h.label
+						.class(styles.notify)
+						.children(
+							parts
+								.root(h.button.class(styles.switch))
+								.children(parts.thumb(h.span.class(styles.thumb))),
+							m.notifyWhenDone(),
+						),
+			});
+	}
+};
+
+/**
+ * The one card every AI request shows, in place of the thing being made (REQ-375-1). The
+ * owner keys it per request and state, so a new request starts it over from 0:00 and each
+ * state takes focus as it appears: Cancel while running, Try again once failed. Focus moves
+ * in but isn't trapped (REQ-375-2).
+ */
+const ActivityCardNoDeps = Html.component({
+	name: 'ActivityCard',
+	props: Schema.Struct({ activity: ActivitySchema }),
+	model: Schema.Struct({
+		elapsed: Schema.Number,
+		detailsOpen: Schema.Boolean,
+		notify: NotifyStateSchema,
+	}),
+	message: ActivityCardMessage,
+	events: ActivityCardEvents,
+}).make({
+	init: ($) => {
+		const step = $.set({ elapsed: 0, detailsOpen: false, notify: 'unsupported' });
+		switch ($.props.activity._tag) {
+			case 'Running':
+				return step.run(
+					Settle.make({}),
+					...($.props.activity.notify
+						? [
+								ReadNotifyState.make({}).pipe(
+									Command.map((state) => ActivityCardMessage.ReadNotify({ state })),
+								),
+							]
+						: []),
+				);
+			case 'Failed':
+				return step.run(Settle.make({}));
+			case 'Partial':
+				return step;
+		}
+	},
+	update: {
+		Ticked: ($) => $.evolve({ elapsed: (elapsed) => elapsed + 1 }),
+		PressedCancel: ($) => $.emit(ActivityCardEvents.Cancelled()),
+		PressedTryAgain: ($) => $.emit(ActivityCardEvents.TriedAgain()),
+		PressedClose: ($) => $.emit(ActivityCardEvents.Closed()),
+		ToggledDetails: ($, { open }) => $.evolve({ detailsOpen: open }),
+		ReadNotify: ($, { state }) => $.evolve({ notify: () => state }),
+		// Turning it on asks the browser once; an allowed switch stays on, since only the
+		// browser's settings can take a permission back.
+		ToggledNotify: ($) =>
+			$.model.notify === 'off'
+				? $.run(
+						RequestNotify.make({}).pipe(
+							Command.map((state) => ActivityCardMessage.ReadNotify({ state })),
+						),
+					)
+				: $.model,
+		Settled: ($) =>
+			$.run(
+				HtmlCommand.focus($.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton, () =>
+					ActivityCardMessage.Focused(),
+				),
+			),
+		Focused: ($) => $.model,
+	},
+	// The clock runs only while the request does: cancelled or done, it stops. Time comes
+	// from the Clock, so a test moves it with TestClock.
+	subscriptions: ({ props }) => [
+		props.activity._tag === 'Running' &&
+			Subscription.make(
+				'elapsed',
+				Stream.fromEffect(Effect.sleep('1 second')).pipe(
+					Stream.forever,
+					Stream.map(() => ActivityCardMessage.Ticked()),
+				),
+			),
+	],
+	view: (h, model) => {
+		const { activity } = h.props;
+		switch (activity._tag) {
+			case 'Running':
+				return (
+					h.section
+						.class(styles.card)
+						.attr('data-state', 'running')
+						// Named for what it is doing, so it is a region a screen reader can find.
+						.attr('aria-label', activity.description)
+						.children(
+							h.p.class(styles.title).children(activity.description),
+							// Announced once, when the card appears; the clock below isn't, or a screen
+							// reader would read it every second (REQ-043).
+							h.p
+								.class(styles.visuallyHidden)
+								.attr('role', 'status')
+								.children(activity.announcement),
+							h.div.class(styles.progress).attr('aria-hidden', 'true'),
+							h.p.children(m.elapsedSoFar({ time: formatElapsed(model.elapsed) })),
+							h.p.class(styles.note).children(activity.note),
+							activity.notify ? notifySwitch(h, model.notify) : null,
+							h.div
+								.class(styles.actions)
+								.children(
+									h.button
+										.class(styles.button)
+										.attr('type', 'button')
+										.ref(CancelButton)
+										.on('click', ActivityCardMessage.PressedCancel())
+										.children(m.cancelGeneration()),
+								),
+						)
+				);
+			case 'Failed':
+				return (
+					h.section
+						.class(styles.card)
+						.attr('data-state', 'failed')
+						// Named for what it is doing, so it is a region a screen reader can find.
+						.attr('aria-label', activity.title)
+						.children(
+							// What failed, why and what to do are announced; the buttons aren't read out.
+							h.div
+								.attr('role', 'alert')
+								.children(
+									h.p.class(styles.title).children(activity.title),
+									h.p.children(activity.message),
+									h.p.children(activity.nextStep),
+								),
+							h.p.class(styles.note).children(m.inputsKept()),
+							activity.details === null
+								? null
+								: Collapsible(h, {
+										props: { open: model.detailsOpen },
+										onEmit: {
+											Toggled: ({ open }) => ActivityCardMessage.ToggledDetails({ open }),
+											Settled: () => undefined,
+										},
+										view: (details) =>
+											details
+												.root(h.div)
+												.children(
+													details
+														.trigger(h.button.class(styles.link).attr('type', 'button'))
+														.children(m.showDetails()),
+													details.panel(h.pre.class(styles.details))?.children(activity.details),
+												),
+									}),
+							h.div
+								.class(styles.actions)
+								.children(
+									h.button
+										.class(styles.button)
+										.attr('type', 'button')
+										.attr('data-primary', '')
+										.ref(TryAgainButton)
+										.on('click', ActivityCardMessage.PressedTryAgain())
+										.children(m.tryAgain()),
+									h.button
+										.class(styles.button)
+										.attr('type', 'button')
+										.on('click', ActivityCardMessage.PressedClose())
+										.children(m.close()),
+								),
+						)
+				);
+			case 'Partial':
+				return (
+					h.section
+						.class(styles.card)
+						.attr('data-state', 'partial')
+						// Named for what it is doing, so it is a region a screen reader can find.
+						.attr('aria-label', activity.note)
+						.children(
+							h.p.class(styles.title).attr('role', 'status').children(activity.note),
+							h.div
+								.class(styles.actions)
+								.children(
+									h.button
+										.class(styles.button)
+										.attr('type', 'button')
+										.on('click', ActivityCardMessage.PressedTryAgain())
+										.children(activity.retryLabel),
+								),
+						)
+				);
+		}
+	},
+});
+
+/** The card with the browser's notification permission behind it. */
+export const ActivityCard = ActivityCardNoDeps.pipe(
+	Component.provide(Layer.mergeAll(ReadNotifyState.layer, RequestNotify.layer)),
+);

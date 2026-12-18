@@ -1,0 +1,943 @@
+@layer components {
+	/* Mobile first: the regions stack, storyboard first. The workspace measures itself, so
+	   the three regions go side by side once it has the room, whatever the window is. */
+	.root {
+		display: grid;
+		gap: var(--space-4);
+		container-type: inline-size;
+	}
+
+	.topBar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		padding-block-end: var(--space-3);
+		border-block-end: var(--border-thin) solid var(--border);
+	}
+
+	.titleRow,
+	.titleForm {
+		display: flex;
+		flex-wrap: wrap;
+		flex: 1 1 auto;
+		gap: var(--space-2);
+		align-items: center;
+		min-inline-size: 0;
+	}
+
+	.title {
+		min-inline-size: 0;
+		font-size: var(--text-3xl);
+		overflow-wrap: anywhere;
+	}
+
+	.label {
+		inline-size: 100%;
+		font-weight: var(--weight-bold);
+	}
+
+	.titleInput {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+	}
+
+	.titleInput[aria-invalid='true'] {
+		border-color: var(--danger);
+	}
+
+	.error {
+		inline-size: 100%;
+		color: var(--danger);
+		font-weight: var(--weight-bold);
+	}
+
+	.button,
+	.action {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	/* Disabled while another panel's image is drawn; the line under it says why (REQ-468-4). */
+	.action:disabled,
+	.action[aria-disabled='true'] {
+		background: var(--muted);
+		color: var(--on-muted);
+		border-style: dashed;
+		cursor: default;
+	}
+
+	.badge {
+		padding: var(--space-1) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.regions {
+		display: grid;
+		gap: var(--space-5);
+		min-inline-size: 0;
+	}
+
+	.heading {
+		font-family: var(--font-body);
+		font-size: var(--text-xl);
+	}
+
+	.storyboard,
+	.stage,
+	.inspector {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+		min-inline-size: 0;
+	}
+
+	.subheading {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+	}
+
+	.cast {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.slots {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.slot {
+		display: grid;
+		gap: var(--space-1);
+		inline-size: var(--size-thumb);
+		padding: var(--space-1);
+		color: inherit;
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	/*
+	 * The selected slot: a thicker frame in the primary colour, and aria-current says it too.
+	 * The padding gives up what the frame takes, so its image is as big as every other slot's.
+	 */
+	.slot[aria-current='page'] {
+		padding: calc(var(--space-1) - var(--border-thick) + var(--border-thin));
+		border: var(--border-thick) solid var(--primary);
+	}
+
+	/* A cast member: as wide as the name, which wraps rather than spills. */
+	.castLink {
+		display: inline-flex;
+		align-items: center;
+		max-inline-size: 100%;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		color: inherit;
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		overflow-wrap: anywhere;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.castLink[aria-current='page'] {
+		border: var(--border-thick) solid var(--primary);
+	}
+
+	.slotLabel {
+		font-size: var(--text-sm);
+	}
+
+	.slotTitle {
+		overflow: hidden;
+		font-size: var(--text-sm);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* The image, or the activity card in its place, then its actions and the drawer. */
+	.stageBody {
+		display: grid;
+		gap: var(--space-3);
+		max-inline-size: var(--size-prose);
+	}
+
+	.imageActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* The Generate drawer opens under the stage, so the image stays in sight. */
+	.drawer {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.drawerActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* The narrow workspace's Pages, Panel and Cast tabs; a wide one shows all three regions. */
+	.viewTabs {
+		display: none;
+	}
+
+	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
+	.photo {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.photoPreview {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-2);
+	}
+
+	.photoImage {
+		inline-size: var(--size-tile);
+		block-size: auto;
+		border-radius: var(--radius-md);
+	}
+
+	/* The inspector's Panel tab: captions, dialogue, scene and setting (REQ-019, REQ-020). */
+	.panelText {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+	}
+
+	.textRow {
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: 0;
+	}
+
+	.textEdit {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.textActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	.small {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.input {
+		min-block-size: var(--size-target);
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+	}
+
+	.scene {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.sceneText {
+		color: var(--on-paper);
+	}
+
+	/* Each part of the setting as a chip: its name, then its value. */
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.chip {
+		display: flex;
+		gap: var(--space-1);
+		padding: var(--space-1) var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-full);
+	}
+
+	.chip dt::after {
+		content: ':';
+	}
+
+	.textarea {
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+	}
+
+	.emptyThumb {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 2 / 3;
+		background: var(--surface);
+		color: var(--on-surface);
+		font-weight: var(--weight-bold);
+	}
+
+	.frame {
+		position: relative;
+		max-inline-size: var(--size-prose);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+
+	/* The cover's title sits in the top-left corner the cover leaves free (REQ-423-3), as an
+	   inverted caption, like the Reader's (docs/v2/ux-proposal.md, "Cover"). */
+	.coverTitle {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-start: var(--space-3);
+		max-inline-size: var(--size-cover-title);
+	}
+
+	.emptyFrame {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 2 / 3;
+		background: var(--surface);
+		color: var(--on-surface);
+	}
+
+	/* A missing landscape version keeps the landscape shape (REQ-279-1). */
+	.emptyFrame[data-variant='landscape'] {
+		aspect-ratio: 3 / 2;
+	}
+
+	.moves {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+		max-inline-size: var(--size-prose);
+	}
+
+	.tabs {
+		display: flex;
+		gap: var(--space-1);
+		padding: var(--space-1);
+		background: var(--surface);
+		border-radius: var(--radius-full);
+	}
+
+	.tab {
+		flex: 1 1 0;
+		min-block-size: var(--size-target);
+		background: none;
+		color: var(--on-surface);
+		border: 0;
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.tab[aria-selected='true'] {
+		background: var(--paper);
+		color: var(--on-paper);
+		box-shadow: inset 0 0 0 var(--border-thin) var(--border);
+	}
+
+	.tab:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.tabPanel {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.hint {
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.look {
+		overflow-wrap: anywhere;
+	}
+
+	.lines {
+		display: grid;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.speaker {
+		font-weight: var(--weight-bold);
+	}
+
+	.line {
+		display: flex;
+		gap: var(--space-2);
+		align-items: start;
+	}
+
+	/* A speaker's head beside their line, as big as a tap target. */
+	.head {
+		flex: none;
+		inline-size: var(--size-target);
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: var(--radius-full);
+		background: var(--surface);
+	}
+
+	.variants {
+		display: grid;
+		gap: var(--space-3);
+		max-inline-size: var(--size-prose);
+	}
+
+	.detailsHost {
+		display: contents;
+	}
+
+	/* The crop inspector: the panel image with the crop marked, beside the full-body crop. */
+	.cropInspector {
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(var(--size-crop-inspector), 100%);
+		max-block-size: var(--size-dialog-max);
+		overflow-y: auto;
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.inspectorBody {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	@media (min-width: 48em) {
+		.inspectorBody {
+			grid-template-columns: 2fr 1fr;
+			align-items: start;
+		}
+	}
+
+	.cropSource {
+		position: relative;
+	}
+
+	.cropSource img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	/* The marks sit on the picture at the stored boxes, as shares of its size. */
+	.fullMark,
+	.headMark {
+		position: absolute;
+		border-radius: var(--radius-sm);
+	}
+
+	.fullMark {
+		pointer-events: none;
+		border: var(--border-thick) dashed var(--secondary);
+	}
+
+	/* The head box is a control: the arrows move it and Shift resizes it. */
+	.headMark {
+		padding: 0;
+		background: transparent;
+		border: var(--border-thick) solid var(--primary);
+	}
+
+	.headMark:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.inspectorSide {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+	}
+
+	.fullCrop img {
+		display: block;
+		max-inline-size: 100%;
+		block-size: auto;
+		margin-inline: auto;
+		max-block-size: var(--size-full-crop);
+	}
+
+	.inspectorActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* Reference chips in the Generate drawer, each a menu of the character's crops. */
+	.references {
+		display: grid;
+		gap: var(--space-2);
+		padding: 0;
+		border: 0;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.refChip {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+	}
+
+	/* A chosen reference: a solid border and its crop, not colour alone. */
+	.refChip[data-on='true'] {
+		border-style: solid;
+		border-color: var(--primary);
+	}
+
+	.refChip:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	/* The item the arrows are on: a filled row and a border, so it shows in either scheme. */
+	.menuItem[data-highlighted] {
+		background: var(--muted);
+		color: var(--on-muted);
+		box-shadow: inset 0 0 0 var(--border-thick) var(--focus);
+	}
+
+	.chipName {
+		font-weight: var(--weight-bold);
+	}
+
+	.chipThumb img {
+		display: block;
+		inline-size: var(--size-chip-thumb);
+		block-size: var(--size-chip-thumb);
+		object-fit: cover;
+		border-radius: var(--radius-full);
+	}
+
+	.menuPositioner {
+		z-index: 1;
+	}
+
+	.menu {
+		display: grid;
+		gap: var(--space-1);
+		padding: var(--space-2);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.menuItem {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-sm);
+	}
+
+	.menuItem[aria-checked='true'] {
+		font-weight: var(--weight-bold);
+	}
+
+	/* The Cast tab: a card per character (docs/v2/ux-proposal.md, "Cast"). */
+	.castCards {
+		display: grid;
+		gap: var(--space-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castCard {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-3);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.castCard[aria-current='true'] {
+		border-color: var(--primary);
+		border-width: var(--border-thick);
+	}
+
+	.castName {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+	}
+
+	.castCount {
+		font-size: var(--text-sm);
+	}
+
+	.lookParts {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--space-1) var(--space-3);
+	}
+
+	.lookParts div {
+		display: contents;
+	}
+
+	.lookParts dt {
+		font-weight: var(--weight-bold);
+	}
+
+	/* Same-size square thumbnails that wrap, each with its panel under it (REQ-472-1). */
+	.castTiles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castTile {
+		padding: 0;
+		background: none;
+		border: 0;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.castTile:focus-visible,
+	.castTilePreview:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.castTile,
+	.castTilePreview {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: center;
+		inline-size: var(--size-thumb);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.castTile img,
+	.castHead {
+		display: block;
+		inline-size: var(--size-thumb);
+		block-size: var(--size-thumb);
+		object-fit: cover;
+		background: var(--muted);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	/* A crop never stored: a dashed frame and "Preview" say so, not colour alone (REQ-472-3). */
+	.castTilePreview .castHead {
+		border-style: dashed;
+		border-width: var(--border-thick);
+	}
+
+	.castTileLabel {
+		font-size: var(--text-sm);
+	}
+
+	/* Add-panel controls between the storyboard's thumbnails (REQ-021, REQ-323-2). */
+	.addRow {
+		display: grid;
+		justify-items: center;
+	}
+
+	.addHost {
+		display: contents;
+	}
+
+	.add {
+		display: inline-grid;
+		place-items: center;
+		inline-size: var(--size-target);
+		block-size: var(--size-target);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.tipPositioner {
+		overflow: visible;
+		padding: 0;
+		background: transparent;
+		border: 0;
+	}
+
+	.tip {
+		padding: var(--space-1) var(--space-2);
+		background: var(--ink);
+		color: var(--on-ink);
+		border-radius: var(--radius-md);
+		white-space: nowrap;
+	}
+
+	/* The activity card where the new panel goes, as wide as the storyboard. */
+	.addingSlot {
+		grid-column: 1 / -1;
+	}
+
+	/* The add-panel popup, centred over the workspace. */
+	.dialogViewport {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: var(--space-4);
+		pointer-events: none;
+	}
+
+	.dialog {
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(var(--size-prose), 100%);
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.dialogForm {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.dialogActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* "Panel 2 of 6" above the stage's heading (REQ-298-1). */
+	.position {
+		color: var(--on-paper);
+	}
+
+	/* Delete panel at the bottom of the inspector (docs/v2/ux-proposal.md, "Inspector"). */
+	.deleteArea {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		margin-block-start: var(--space-5);
+	}
+
+	.danger {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--danger);
+		color: var(--on-danger);
+		border: 0;
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.sheetBackdrop {
+		position: fixed;
+		inset: 0;
+		background: var(--ink);
+		opacity: 0.4;
+	}
+
+	/* Comic details: a sheet along the bottom edge (docs/v2/ux-proposal.md, "Comic details"). */
+	.sheetViewport {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		align-content: end;
+		justify-items: center;
+		pointer-events: none;
+	}
+
+	.sheet {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+		inline-size: min(var(--size-prose), 100%);
+		max-block-size: 100%;
+		overflow-y: auto;
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-block-end: 0;
+		border-start-start-radius: var(--radius-lg);
+		border-start-end-radius: var(--radius-lg);
+	}
+
+	.sheetContent {
+		display: grid;
+		gap: var(--space-3);
+		inline-size: 100%;
+	}
+
+	@container (min-width: 60rem) {
+		.regions {
+			grid-template-columns: var(--size-storyboard) minmax(0, 1fr) var(--size-inspector);
+		}
+
+		.subheading {
+			font-family: var(--font-body);
+			font-size: var(--text-lg);
+		}
+
+		.cast {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--space-2);
+			padding: 0;
+			list-style: none;
+		}
+
+		/* The panels scroll in their own box, so a long comic keeps the current one in view
+		   beside the stage (REQ-238-2). */
+		.slots {
+			flex-direction: column;
+			flex-wrap: nowrap;
+			max-block-size: var(--size-storyboard-list);
+			overflow-y: auto;
+		}
+	}
+
+	/* Narrow (docs/v2/ux-proposal.md, "Narrow screens"): one region at a time, picked by the
+	   tabs, which stick just below the header (REQ-539-3). The regions stay drawn, so a
+	   request keeps running and its card stays pinned above whichever tab is open. */
+	@container not (min-width: 48em) {
+		.viewTabs {
+			position: sticky;
+			inset-block-start: var(--header-height, 0);
+			z-index: 1;
+			display: block;
+			padding-block: var(--space-2);
+			background: var(--paper);
+		}
+
+		/* What Tab reaches scrolls clear of the tabs as well as the header (REQ-539-4). */
+		.regions :focus {
+			scroll-margin-block-start: var(--size-target);
+		}
+
+		.inspectorTabs,
+		.regions[data-view='pages'] > .inspector,
+		.regions[data-view='panel'] > .storyboard,
+		.regions[data-view='cast'] > .storyboard {
+			display: none;
+		}
+
+		.regions:not([data-view='panel']) > .stage {
+			order: -1;
+		}
+
+		.regions:not([data-view='panel']) > .stage:not(:has([data-state='running'])),
+		.regions:not([data-view='panel']) > .stage > :not([data-state], :has([data-state])) {
+			display: none;
+		}
+
+		/* Generate is a sheet at the bottom, clear of the home bar, with the image above it. */
+		.drawer {
+			position: fixed;
+			inset-inline: 0;
+			inset-block-end: 0;
+			z-index: 2;
+			max-block-size: var(--size-sheet);
+			overflow-y: auto;
+			padding-block-end: calc(var(--space-4) + var(--safe-bottom));
+			padding-inline: calc(var(--space-4) + var(--safe-left))
+				calc(var(--space-4) + var(--safe-right));
+			border-end-start-radius: 0;
+			border-end-end-radius: 0;
+		}
+	}
+}

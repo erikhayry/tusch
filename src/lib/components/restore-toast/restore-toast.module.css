@@ -1,0 +1,41 @@
+@layer components {
+	/* No box of its own, so the body sits in its parent's layout as if the toast weren't there. */
+	.host {
+		display: contents;
+	}
+
+	/* A popover in the top layer: the browser's box for it is undone here. */
+	.viewport {
+		inset: auto var(--gutter) var(--gutter) auto;
+		inline-size: min(var(--size-inspector), calc(100% - 2 * var(--gutter)));
+		margin: 0;
+		padding: 0;
+		background: none;
+		border: 0;
+		overflow: visible;
+	}
+
+	.toast {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.button {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+}

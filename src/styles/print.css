@@ -1,0 +1,14 @@
+/* The one page rule (REQ-89-1); each module keeps its own print rules. */
+@layer base {
+	@page {
+		size: A4 portrait;
+		margin: var(--print-page-margin);
+	}
+
+	@media print {
+		body {
+			background: var(--print-paper);
+			color: var(--on-print-paper);
+		}
+	}
+}

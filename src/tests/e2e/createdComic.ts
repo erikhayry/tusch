@@ -1,158 +1,64 @@
+import { expect, type Page } from '@playwright/test';
+import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { ComicSchema, type Comic, type ImageFormat } from '#lib/types/index.ts';
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gotoHydrated } from './gotoHydrated';
-import { panelRows } from './pages';
-import { activate, chooseOption, typeInto } from './keyboard';
-import { confirmDeletion } from './confirm';
-import { CreatePage } from '../../routes/(local)/comic/create/test/utils/createPage';
+import { MOCK_MODELS } from '#lib/server/ai/mock/responses.ts';
+import { ComposerPage, type ComicFields } from './composer/pages/composerPage';
+import { SETTINGS_COOKIE } from '#lib/server/api/settings.ts';
+import { SettingsPage } from './settings/pages/settingsPage';
+import { WorkspacePage } from './workspace/pages/workspacePage';
 
-export type CharacterImage = Comic['characters'][number]['images'][number];
-
-export const ARTICLE_URL = 'https://example.com/article';
-
-/** What one step of setting up a comic through the UI may take on a loaded runner (#534). */
-const SETUP_STEP_TIMEOUT = 10_000;
+export const ARTICLE = 'https://example.com/article';
+const KEY = 'sk-e2e-key';
+const COMIC_ADDRESS = /\/comic\/[0-9a-f-]{36}$/;
 
 /**
- * Give the running test the time a setup step takes, on top of its own budget. A test that
- * makes its comic through the UI pays for those clicks, so its own checks keep the usual
- * 10 s: under load (4 workers on 4 CPUs) making the comic alone used it up (#534, #421).
- * Outside a test, e.g. in a worker fixture, there is no budget to extend.
+ * Saves a key and chooses the models in Settings, as a user must before making a comic,
+ * unless this browser has done so already. A key saved without models gets them on the page.
  */
-export function budgetSetupStep() {
-	let info;
-	try {
-		info = test.info();
-	} catch {
+export async function setUpAi(page: Page, locale: Locale = 'en') {
+	const saved = new Set((await page.context().cookies()).map(({ name }) => name));
+	if (
+		[SETTINGS_COOKIE.key, SETTINGS_COOKIE.textModel, SETTINGS_COOKIE.imageModel].every((name) =>
+			saved.has(name),
+		)
+	) {
 		return;
 	}
-	// 0 means no timeout (e.g. --debug); adding to it would set one.
-	if (info.timeout > 0) {
-		info.setTimeout(info.timeout + SETUP_STEP_TIMEOUT);
+	const settings = new SettingsPage(page, locale);
+	await settings.goto();
+	if (saved.has(SETTINGS_COOKIE.key)) {
+		await settings.chooseModels(MOCK_MODELS[0], MOCK_MODELS[1]);
+		await expect(
+			settings.modelsGroup.getByRole('status').filter({ hasText: settings.t(m.modelsSaved) }),
+		).toBeVisible();
+		return;
 	}
+	await settings.saveKey(KEY);
+	await expect(settings.modelsDialog).toBeVisible();
+	await settings.chooseModels(MOCK_MODELS[0], MOCK_MODELS[1], settings.modelsDialog);
+	await expect(settings.modelsDialog).toHaveCount(0);
 }
 
-/** What the create form asks for; left out, the form's defaults apply. `style` is the style card's name. */
-type ComicOptions = { url?: string; panels?: number; imageFormat?: ImageFormat; style?: string };
+/** Fills in the composer and presses Create comic, without waiting for the result. */
+export async function submitComic(page: Page, fields: ComicFields, locale: Locale = 'en') {
+	const composer = new ComposerPage(page, locale);
+	if (!(await composer.submit.isVisible())) {
+		await composer.goto();
+	}
+	await composer.fill(fields);
+	await composer.create();
+}
 
-/** The comic's image format choices, as the user sees them (REQ-103-1, REQ-416-1). */
-export const IMAGE_FORMATS = {
-	both: () => m.imageFormatBoth(),
-	portrait: () => m.imageFormatPortrait(),
-	landscape: () => m.imageFormatLandscape(),
-};
-
-/** Create a comic through the UI (mock AI), as a user does, and return its id. */
+/** Makes a comic through the UI, as a user does, and waits for its workspace to open. */
 export async function createComic(
 	page: Page,
-	url = ARTICLE_URL,
-	{ panels, imageFormat, style }: Pick<ComicOptions, 'panels' | 'imageFormat' | 'style'> = {},
-): Promise<string> {
-	budgetSetupStep();
-	await gotoHydrated(page, '/comic/create');
-	await typeInto(page, page.getByRole('textbox', { name: /url/i }), url);
-	if (panels !== undefined) {
-		const count = page.getByRole('spinbutton', { name: m.createComicPanelCount() });
-		await typeInto(page, count, String(panels));
-	}
-	if (style !== undefined) {
-		await new CreatePage(page).chooseStyle(style);
-	}
-	if (imageFormat !== undefined) {
-		const format = page.getByRole('combobox', { name: m.imageFormat(), exact: true });
-		// Fail here, clearly, when the choice is missing, instead of tabbing 80 times.
-		await expect(format).toBeVisible();
-		await chooseOption(page, format, IMAGE_FORMATS[imageFormat]());
-	}
-	await activate(page, page.getByRole('button', { name: m.createComicSubmit() }));
-	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
-	const id = page.url().split('/').at(-1);
-	if (!id) {
-		throw new Error('created comic has no id');
-	}
-	return id;
-}
-
-/** Create a comic through the UI and open its first panel, which has no image yet. */
-export async function createComicAtFirstPanel(page: Page) {
-	const comicId = await createComic(page);
-	const panel = (await storedComic(page, comicId)).panels[0];
-	if (!panel) {
-		throw new Error('created comic has no panel');
-	}
-	await gotoHydrated(page, `/comic/${comicId}/${panel.id}`);
-	return { comicId, panelId: panel.id };
-}
-
-/** The comic as persisted in `localStorage`, validated. */
-export async function storedComic(page: Page, comicId: string): Promise<Comic> {
-	const stored = await page.evaluate((id) => {
-		const { comics } = JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}');
-		return comics.find((comic: { id: string }) => comic.id === id);
-	}, comicId);
-	return ComicSchema.parse(stored);
-}
-
-export function imagesFromPanel(comic: Comic, panelId: string): CharacterImage[] {
-	return comic.characters.flatMap((character) =>
-		character.images.filter((image) => image.panelId === panelId),
-	);
-}
-
-export async function deletePanel(page: Page, comicId: string, number: number) {
-	budgetSetupStep();
-	await gotoHydrated(page, `/comic/${comicId}`);
-	const panels = panelRows(page);
-	const before = await panels.count();
-	await activate(page, page.getByRole('button', { name: m.deletePanel({ number }) }));
-	await confirmDeletion(page);
-	await expect(panels).toHaveCount(before - 1);
-}
-
-/** The preview of the current image in a create-image form; it sits right before the "include current image" field. */
-export function currentImagePreview(page: Page): Locator {
-	return page.locator('form img:has(+ input[type="hidden"] + [data-slot="field"])');
-}
-
-/** Generate the panel's image through the UI; the mock returns crops for the comic's characters. */
-export async function generatePanelImage(page: Page, comicId: string, panelId: string) {
-	budgetSetupStep();
-	await gotoHydrated(page, `/comic/${comicId}/${panelId}`);
-	await activate(page, page.getByRole('button', { name: m.addImage() }));
-	// `.first()`: a "Portrait and landscape" comic shows two images with the same alt text.
-	await expect(page.getByRole('img', { name: 'mock alt text' }).first()).toBeVisible();
-	await expect
-		.poll(async () => imagesFromPanel(await storedComic(page, comicId), panelId))
-		.not.toEqual([]);
-}
-
-/** A comic made through the UI with no panel image yet (replaces the example without images). */
-export async function createComicWithoutImages(
-	page: Page,
-	{ url = ARTICLE_URL, panels, imageFormat }: ComicOptions = {},
-): Promise<Comic> {
-	return storedComic(page, await createComic(page, url, { panels, imageFormat }));
-}
-
-/**
- * A "complete" comic made through the UI (mock AI), as a user makes one: a cover, an
- * image on every panel and so crops for the characters in them. Replaces the bundled
- * complete example. Returns the stored comic, read after the last image is saved.
- *
- * Three panels by default, like the example it replaces: every panel image is a
- * generation, and the views and many tests make this comic first. "Portrait and
- * landscape" by default too, since those tests read both variants (a new comic is
- * "Portrait only", REQ-416-1).
- */
-export async function createCompleteComic(
-	page: Page,
-	{ url = ARTICLE_URL, panels = 3, imageFormat = 'both', style }: ComicOptions = {},
-): Promise<Comic> {
-	const comicId = await createComic(page, url, { panels, imageFormat, style });
-	for (const panel of (await storedComic(page, comicId)).panels) {
-		await generatePanelImage(page, comicId, panel.id);
-	}
-	await gotoHydrated(page, `/comic/${comicId}`);
-	return storedComic(page, comicId);
+	fields: ComicFields = { source: ARTICLE },
+	locale: Locale = 'en',
+) {
+	await setUpAi(page, locale);
+	await new ComposerPage(page, locale).goto();
+	await submitComic(page, fields, locale);
+	await expect(page).toHaveURL(COMIC_ADDRESS, { timeout: 30_000 });
+	await expect(new WorkspacePage(page, locale).title).toBeVisible();
+	return page.url();
 }

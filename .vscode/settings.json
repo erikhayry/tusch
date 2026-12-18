@@ -1,0 +1,8 @@
+{
+	// Effect's source under repos/ is for reading only (docs/rules/code-style.md, "Effect APIs").
+	"search.exclude": { "repos/**": true },
+	"files.watcherExclude": { "**/repos/**": true },
+	"typescript.preferences.autoImportFileExcludePatterns": ["**/repos/**"],
+	// Use the workspace TypeScript, so the Effect language service plugin loads.
+	"typescript.tsdk": "node_modules/typescript/lib"
+}

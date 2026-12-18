@@ -1,102 +1,90 @@
-import {
-	deleteUnreferencedAssets,
-	stageAssets,
-	type AssetStore,
-	type CleanupResult,
-} from '#lib/client/assets/asset-store.ts';
-import { ImageVariantEnum, type ImageAsset, type ImageVariant } from '#lib/types/index.ts';
-import { base64ToBlob } from '#lib/utils/storage/utils/base64ToBlob.ts';
-import type { CommandFailure, CommandFailureCode, CommandResult } from '../comic-commands';
-import type { ComicStoreState } from '../comic-store.svelte';
+import { Effect, Exit, Ref } from 'effect';
+import { AssetStore, type AssetStorageError } from '#lib/client/assets/asset-store.ts';
+import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
+import { ComicRepository } from '../comic-commands';
 
-export interface AssetWorkflowDeps {
-	assets: AssetStore;
-	store: Pick<ComicStoreState, 'comics'>;
-}
-
-const ASSET_FAILED_CODE = 'asset-failed' as const;
-
-export type WorkflowFailure = {
-	ok: false;
-	code: CommandFailureCode | typeof ASSET_FAILED_CODE;
-	message: string;
-	/** Present when staged assets had to be rolled back. */
-	rollback?: CleanupResult;
-};
-export type WorkflowSuccess = { ok: true; cleanup: CleanupResult };
-export type WorkflowResult = WorkflowSuccess | WorkflowFailure;
-
-/** Stages one asset and resolves with its id, rolled back if the workflow fails. */
-export type Stage = (blob: Blob, extension?: string) => Promise<string>;
-/** Builds the final metadata from staged assets and returns the single commit to run. */
-type Prepare = (stage: Stage) => Promise<(() => CommandResult) | CommandFailure>;
-
-export function base64ImageToBlob(base64: string): Blob {
-	return base64ToBlob(`data:image/webp;base64,${base64}`);
-}
-
-/** Stages the file of each variant that is present and returns the variants with their staged `src`. */
-export async function stageVariants<T extends ImageAsset>(
-	stage: Stage,
-	variants: Partial<Record<ImageVariant, T>>,
-): Promise<Partial<Record<ImageVariant, T>>> {
-	const staged: Partial<Record<ImageVariant, T>> = {};
-	for (const variant of ImageVariantEnum.options) {
-		const asset = variants[variant];
-		if (asset) {
-			staged[variant] = { ...asset, src: await stage(base64ImageToBlob(asset.src)) };
+/** Every image file the comics refer to. */
+function assetIdsOf(comics: ReadonlyArray<Comic>): Set<string> {
+	const ids = new Set<string>();
+	const addImage = (image: ResponsivePanelImage | undefined) => {
+		for (const variant of [image?.portrait, image?.landscape]) {
+			if (variant) {
+				ids.add(variant.src);
+			}
+		}
+	};
+	for (const comic of comics) {
+		addImage(comic.cover);
+		addImage(comic.previousCover);
+		for (const panel of comic.panels) {
+			addImage(panel.image);
+			addImage(panel.previousImage?.image);
+		}
+		for (const character of comic.characters) {
+			for (const image of character.images) {
+				// `previous` is the one undo step of a crop fix; its files go with the image.
+				for (const crops of [image, image.previous]) {
+					if (crops) {
+						ids.add(crops.head.src);
+						ids.add(crops.full.src);
+					}
+				}
+			}
 		}
 	}
-
-	return staged;
+	return ids;
 }
+
+/** Stores an image for the workflow and returns its name, to put in the comic. */
+export type Stage = (blob: Blob) => Effect.Effect<string, AssetStorageError>;
 
 /**
- * Stages every asset, commits metadata once, then removes assets the commit
- * made obsolete. Any failure before the commit rolls back staged assets, so
- * metadata never references an asset that failed to persist.
+ * Runs a workflow that stores images, then runs one domain command (REQ-025). If the
+ * workflow fails or is interrupted, the files it staged are deleted. If it succeeds,
+ * files that no comic refers to any more are deleted: the ones the command replaced,
+ * and any staged file it didn't use. A file that can't be deleted is logged; the
+ * workflow's own result stands.
  */
-export async function runAssetWorkflow(
-	{ assets, store }: AssetWorkflowDeps,
-	prepare: Prepare,
-): Promise<WorkflowResult> {
-	const staging = stageAssets(assets);
-	let commit: Awaited<ReturnType<Prepare>>;
+export const runAssetWorkflow = <A, E, R>(body: (stage: Stage) => Effect.Effect<A, E, R>) =>
+	Effect.gen(function* () {
+		const assets = yield* AssetStore;
+		const repository = yield* ComicRepository;
+		const before = yield* repository.all;
+		const staged = yield* Ref.make<ReadonlyArray<string>>([]);
 
-	try {
-		commit = await prepare(staging.put);
-	} catch (error) {
-		return {
-			ok: false,
-			code: ASSET_FAILED_CODE,
-			message: error instanceof Error ? error.message : 'Could not store image',
-			rollback: await staging.rollback(),
-		};
-	}
+		// Uninterruptible, so a file that was written always has its name recorded.
+		const stage: Stage = (blob) =>
+			Effect.uninterruptible(
+				Effect.tap(assets.put(blob), (name) => Ref.update(staged, (names) => [...names, name])),
+			);
 
-	if (typeof commit !== 'function') {
-		return { ...commit, rollback: await staging.rollback() };
-	}
+		const removeAll = (names: Iterable<string>) =>
+			Effect.forEach(
+				names,
+				(name) =>
+					assets
+						.remove(name)
+						.pipe(
+							Effect.catchTag('AssetStorageError', () =>
+								Effect.logWarning(`Could not delete the image file ${name}`),
+							),
+						),
+				{ concurrency: 'unbounded', discard: true },
+			);
 
-	const before = store.comics;
-	const result = commit();
-	if (!result.ok) {
-		return { ...result, rollback: await staging.rollback() };
-	}
+		const cleanUp = Effect.gen(function* () {
+			const referenced = assetIdsOf(yield* repository.all);
+			const candidates = new Set([...assetIdsOf(before), ...(yield* Ref.get(staged))]);
+			yield* removeAll([...candidates].filter((name) => !referenced.has(name)));
+		}).pipe(
+			Effect.catchTag('ComicStorageError', () =>
+				Effect.logWarning('Could not read the comics to clean up image files'),
+			),
+		);
 
-	return { ok: true, cleanup: await deleteUnreferencedAssets(assets, before, store.comics) };
-}
-
-/** Throws on workflow failure (surfaced by the form enhancer); logs cleanup problems. */
-export function expectWorkflow(result: WorkflowResult): void {
-	if (!result.ok) {
-		if (result.rollback && !result.rollback.ok) {
-			console.warn('Could not remove staged assets', result.rollback.failed);
-		}
-		throw new Error(result.message);
-	}
-
-	if (!result.cleanup.ok) {
-		console.warn('Could not remove obsolete assets', result.cleanup.failed);
-	}
-}
+		return yield* body(stage).pipe(
+			Effect.onExit((exit) =>
+				Exit.isSuccess(exit) ? cleanUp : Effect.flatMap(Ref.get(staged), removeAll),
+			),
+		);
+	});

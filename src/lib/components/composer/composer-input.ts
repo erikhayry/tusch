@@ -1,0 +1,93 @@
+// The composer's pure selectors: what its fields become as a request, and which field an
+// invalid request marks. The view words each error, so it follows a language switch.
+import { Option, Schema, SchemaIssue } from 'effect';
+import {
+	CreateComicInputSchema,
+	STORY_MIN_LENGTH,
+	type CreateComicInput,
+} from '#lib/features/comics/contracts/create-comic.ts';
+import type { ImageFormat, PresetStyle } from '#lib/types/comic.ts';
+
+const LINK = /https?:\/\/\S+/;
+
+/**
+ * One field takes a link, a story or both (docs/v2/ux-proposal.md, "Source field"): its
+ * first web address is the link, and the rest of the text is the story.
+ */
+export function splitSource(text: string): { url?: string; story?: string } {
+	const link = LINK.exec(text)?.[0];
+	const url = link !== undefined && URL.canParse(link) ? link : undefined;
+	const story = (url === undefined ? text : text.replace(url, '')).trim();
+	return { ...(url !== undefined && { url }), ...(story !== '' && { story }) };
+}
+
+/** The fields as the composer holds them. */
+export type ComposerFields = {
+	readonly source: string;
+	readonly style: PresetStyle;
+	readonly panelCount: number | null;
+	readonly imageFormat: ImageFormat;
+	readonly instructions: string;
+};
+
+/** Why the source field is invalid. */
+export const SourceErrorSchema = Schema.Literals(['missing', 'tooShort', 'tooLong']);
+export type SourceError = typeof SourceErrorSchema.Type;
+
+export const FieldErrorsSchema = Schema.Struct({
+	source: Schema.NullOr(SourceErrorSchema),
+	panelCount: Schema.Boolean,
+	instructions: Schema.Boolean,
+});
+export type FieldErrors = typeof FieldErrorsSchema.Type;
+
+export const NO_ERRORS: FieldErrors = { source: null, panelCount: false, instructions: false };
+
+const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
+
+/**
+ * The request the fields make, decoded with the contract, or the fields it marks. Nothing
+ * is sent for invalid input (docs/rules/forms.md, "The path").
+ */
+export function toRequest(
+	fields: ComposerFields,
+):
+	| { readonly _tag: 'Valid'; readonly input: CreateComicInput }
+	| { readonly _tag: 'Invalid'; readonly errors: FieldErrors } {
+	const source = splitSource(fields.source);
+	const instructions = fields.instructions.trim();
+	const decoded = Schema.decodeUnknownResult(CreateComicInputSchema)(
+		{
+			...source,
+			style: fields.style,
+			...(fields.panelCount !== null && { panelCount: fields.panelCount }),
+			imageFormat: fields.imageFormat,
+			...(instructions !== '' && { comicInstructions: fields.instructions }),
+		},
+		{ errors: 'all' },
+	);
+	if (decoded._tag === 'Success') {
+		return { _tag: 'Valid', input: decoded.success };
+	}
+	const errors = { ...NO_ERRORS };
+	for (const { path } of formatIssues(decoded.failure.issue).issues) {
+		const [first] = path ?? [];
+		const field = typeof first === 'object' && first !== null ? first.key : first;
+		if (field === 'panelCount') {
+			errors.panelCount = true;
+		} else if (field === 'comicInstructions') {
+			errors.instructions = true;
+		} else if (field === 'story') {
+			errors.source = (source.story?.length ?? 0) < STORY_MIN_LENGTH ? 'tooShort' : 'tooLong';
+		} else if (field === 'url') {
+			errors.source = 'missing';
+		}
+	}
+	return { _tag: 'Invalid', errors };
+}
+
+/** Whether the story is near its limit, when the field shows its count (REQ-307-1). */
+export const storyCountShown = (text: string, max: number) =>
+	Option.fromNullishOr(splitSource(text).story).pipe(
+		Option.match({ onNone: () => false, onSome: (story) => story.length >= max * 0.9 }),
+	);

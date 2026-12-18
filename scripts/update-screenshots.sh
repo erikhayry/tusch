@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PLAYWRIGHT_SCREENSHOTS:-}" = 1 ]; then
-	pnpm exec svelte-kit sync
+	pnpm exec bddgen
 	if ! pnpm exec playwright test screenshots --update-snapshots=all; then
 		echo "The screenshot run failed; the Playwright output above says which views differ." >&2
 		exit 1

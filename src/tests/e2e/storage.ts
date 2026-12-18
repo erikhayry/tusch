@@ -1,6 +1,50 @@
 import type { Page } from '@playwright/test';
+import type { Comic } from '#lib/types/comic.ts';
 
-/** File names currently stored in OPFS. */
+/** Where v1 kept its comics, and v2 keeps them too (docs/rules/architecture.md, "Storage"). */
+const COMICS_KEY = 'comics_db';
+
+/** The comics stored in this browser, as raw JSON objects. */
+export function storedComics(page: Page): Promise<Record<string, unknown>[]> {
+	return page.evaluate(
+		(key) => JSON.parse(localStorage.getItem(key) ?? '{"comics":[]}').comics,
+		COMICS_KEY,
+	);
+}
+
+/** The stored comic at a comic address (`/comic/<id>…`), as v2 saved it. */
+export async function storedComic(page: Page, address: string): Promise<Comic> {
+	const id = new URL(address, 'http://tusch').pathname.split('/')[2];
+	const comic = (await storedComics(page)).find((each) => each.id === id);
+	if (!comic) {
+		throw new Error(`No stored comic ${id}`);
+	}
+	return comic as unknown as Comic;
+}
+
+/**
+ * Puts comics in this browser's storage, as an earlier visit left them. On the app's page it
+ * writes at once; before the first page it writes as that page loads, once per tab, so a
+ * reload keeps what the app has written since.
+ */
+export async function storeComics(page: Page, comics: ReadonlyArray<unknown>) {
+	const snapshot = JSON.stringify({ version: 2, comics });
+	if (page.url().startsWith('http')) {
+		await page.evaluate(([key, value]) => localStorage.setItem(key, value), [COMICS_KEY, snapshot]);
+		return;
+	}
+	await page.addInitScript(
+		([key, value]) => {
+			if (sessionStorage.getItem('tusch-seeded') === null) {
+				sessionStorage.setItem('tusch-seeded', '1');
+				localStorage.setItem(key, value);
+			}
+		},
+		[COMICS_KEY, snapshot],
+	);
+}
+
+/** The names of the image files kept in this browser's storage (OPFS), sorted. */
 export function storedFiles(page: Page): Promise<string[]> {
 	return page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
@@ -8,75 +52,38 @@ export function storedFiles(page: Page): Promise<string[]> {
 		for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
 			names.push(name);
 		}
-		return names.sort((a, b) => a.localeCompare(b));
+		return names.sort();
 	});
 }
 
-/** A stored file's bytes as base64, the form they take inside a `data:` URL. */
+/** A stored image file's bytes, as base64: what a data URL of it carries. */
 export function storedFileBase64(page: Page, name: string): Promise<string> {
-	return page.evaluate(async (fileName) => {
+	return page.evaluate(async (file) => {
 		const root = await navigator.storage.getDirectory();
-		const file = await (await root.getFileHandle(fileName)).getFile();
-		const dataUrl = await new Promise<string>((resolve, reject) => {
-			const reader = new FileReader();
-			reader.onload = () => resolve(reader.result as string);
-			reader.onerror = () => reject(new Error('Failed to read file'));
-			reader.readAsDataURL(file);
-		});
-		return dataUrl.slice(dataUrl.indexOf(',') + 1);
+		const blob = await (await root.getFileHandle(file)).getFile();
+		const bytes = new Uint8Array(await blob.arrayBuffer());
+		let binary = '';
+		for (const byte of bytes) {
+			binary += String.fromCharCode(byte);
+		}
+		return btoa(binary);
 	}, name);
 }
 
-/** Size in bytes of every file in OPFS (generated covers, panel images, crops). */
-export function storedFileSizes(page: Page): Promise<number[]> {
-	return page.evaluate(async () => {
+/** Deletes every image file, as a browser that cleared its storage would. */
+export async function loseStoredFiles(page: Page) {
+	await page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
-		const sizes: number[] = [];
-		const entries = (
-			root as unknown as { entries(): AsyncIterable<[string, FileSystemFileHandle]> }
-		).entries();
-		for await (const [, handle] of entries) {
-			sizes.push((await handle.getFile()).size);
+		for await (const name of (root as unknown as { keys(): AsyncIterable<string> }).keys()) {
+			await root.removeEntry(name, { recursive: true });
 		}
-		return sizes;
 	});
 }
 
-/** The comics currently stored in localStorage, as raw JSON objects. */
-export function storedComics(page: Page): Promise<Record<string, unknown>[]> {
-	return page.evaluate(
-		() => JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}').comics,
-	);
-}
-
-/** The stored src of a panel's current image (its portrait, or landscape if that is all), if any. */
-export function panelImageSrc(
-	page: Page,
-	comicId: string,
-	panelId: string,
-): Promise<string | undefined> {
-	return page.evaluate(
-		({ comicId, panelId }) => {
-			const { comics } = JSON.parse(localStorage.getItem('comics_db') ?? '{"comics":[]}');
-			const comic = comics.find((c: { id: string }) => c.id === comicId);
-			const panel = comic?.panels.find((p: { id: string }) => p.id === panelId);
-			return (panel?.image?.portrait ?? panel?.image?.landscape)?.src;
-		},
-		{ comicId, panelId },
-	);
-}
-
-/** The pixel size of a stored image file. */
-export function storedImageSize(
-	page: Page,
-	name: string,
-): Promise<{ width: number; height: number }> {
-	return page.evaluate(async (fileName) => {
+/** Deletes one image file, as a browser that lost it would. */
+export async function loseStoredFile(page: Page, name: string) {
+	await page.evaluate(async (file) => {
 		const root = await navigator.storage.getDirectory();
-		const file = await (await root.getFileHandle(fileName)).getFile();
-		const bitmap = await createImageBitmap(file);
-		const size = { width: bitmap.width, height: bitmap.height };
-		bitmap.close();
-		return size;
+		await root.removeEntry(file);
 	}, name);
 }

@@ -1,11 +1,5 @@
 {
 	"extraKnownMarketplaces": {
-		"svelte": {
-			"source": {
-				"source": "github",
-				"repo": "sveltejs/ai-tools"
-			}
-		},
 		"peppeli": {
 			"source": {
 				"source": "github",
@@ -14,7 +8,6 @@
 		}
 	},
 	"enabledPlugins": {
-		"svelte@svelte": true,
 		"peppeli@peppeli": true
 	}
 }

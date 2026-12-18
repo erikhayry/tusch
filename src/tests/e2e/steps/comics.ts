@@ -1,17 +1,91 @@
-import { Given, test } from '../bdd';
-import { createComic, storedComic } from '../createdComic';
+import { expect } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
+import { Given, Then, When } from '../bdd';
+import { createComic } from '../createdComic';
+import { gotoHydrated } from '../gotoHydrated';
+import { SettingsPage } from '../settings/pages/settingsPage';
+import { WorkspacePage } from '../workspace/pages/workspacePage';
 
-// Through the UI with the mock AI, as a user makes one (testing.md, "Build for real usage").
-// Both variants: the cover and panel scenarios that use this step assume a portrait and a
-// landscape image; a new comic is "Portrait only" (REQ-416-1), so the format is chosen here.
+/** A story long enough for the composer, and its own words, not a link. */
+export const STORY =
+	'A small fox finds a lantern in the woods and lights the way home for her friends.';
+
 Given('I made a comic from the article {string}', async ({ page, ctx }, url: string) => {
-	ctx.comic = await storedComic(page, await createComic(page, url, { imageFormat: 'both' }));
+	ctx.comicUrl = await createComic(page, { source: url });
 });
 
-Given('I made five comics from the article {string}', async ({ page, ctx }, url: string) => {
-	// Five covers, so there are more than the four that load right away (REQ-235-3).
-	test.slow();
-	for (let made = 0; made < 5; made++) {
-		ctx.comic = await storedComic(page, await createComic(page, url));
-	}
+When('I make a comic from a story', async ({ page, ctx }) => {
+	ctx.comicUrl = await createComic(page, { source: STORY });
 });
+
+When(
+	/^I make a comic from the article "([^"]*)"( and a story)?$/,
+	async ({ page, ctx }, url: string, story: string | undefined) => {
+		ctx.comicUrl = await createComic(page, { source: story ? `${url} ${STORY}` : url });
+	},
+);
+
+When(
+	'I make a comic with {int} panels from the article {string}',
+	async ({ page, ctx }, panels: number, url: string) => {
+		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels) });
+	},
+);
+
+When(
+	'I make a comic from the article {string} and leave the number of panels empty',
+	async ({ page, ctx }, url: string) => {
+		ctx.comicUrl = await createComic(page, { source: url });
+	},
+);
+
+Given('I chose Swedish', async ({ page, ctx }) => {
+	const settings = new SettingsPage(page);
+	await settings.goto();
+	await settings.choose('Language', 'Svenska');
+	ctx.locale = 'sv-se';
+});
+
+When('I make a comic in Swedish from the article {string}', async ({ page, ctx }, url: string) => {
+	ctx.comicUrl = await createComic(page, { source: url }, 'sv-se');
+});
+
+Then('its comic page opens with a title, characters and panels', async ({ page }) => {
+	const workspace = new WorkspacePage(page);
+	await expect(workspace.title).not.toHaveText('');
+	expect(await workspace.characters.count()).toBeGreaterThan(0);
+	expect(await workspace.panels.count()).toBeGreaterThan(0);
+});
+
+Then('its workspace lists {int} panels', async ({ page }, panels: number) => {
+	await expect(new WorkspacePage(page).panels).toHaveCount(panels);
+});
+
+Then(
+	'the comic is made, and its workspace lists the panels the AI chose, from 1 to 30',
+	async ({ page }) => {
+		const count = await new WorkspacePage(page).panels.count();
+		expect(count).toBeGreaterThanOrEqual(1);
+		expect(count).toBeLessThanOrEqual(30);
+	},
+);
+
+/** The workspace in a language: its address, its sections and its title. */
+async function expectWorkspaceIn(page: import('@playwright/test').Page, locale: 'en' | 'sv-se') {
+	const workspace = new WorkspacePage(page, locale);
+	await expect(page.locator('html')).toHaveAttribute('lang', locale);
+	await expect(workspace.panels.first()).toBeVisible();
+	await expect(page).toHaveTitle(new RegExp(`· ${m.tusch({}, { locale })}$`));
+}
+
+Then("the comic's page is in Swedish", async ({ page }) => {
+	await expectWorkspaceIn(page, 'sv-se');
+});
+
+Then(
+	/^the comic's workspace is in (Swedish|English) when I open it$/,
+	async ({ page, ctx }, language: string) => {
+		await gotoHydrated(page, new URL(ctx.comicUrl ?? '/').pathname);
+		await expectWorkspaceIn(page, language === 'Swedish' ? 'sv-se' : 'en');
+	},
+);

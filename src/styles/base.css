@@ -1,0 +1,47 @@
+/* Element styles every view shares. The only global classes live in this layer. */
+@layer base {
+	/* Focus never lands under the sticky header: it measures itself (header-height.ts). */
+	html {
+		scroll-padding-block-start: calc(var(--header-height, var(--space-3)) + var(--space-3));
+	}
+
+	body {
+		min-block-size: var(--size-screen);
+		background: var(--paper);
+		color: var(--on-paper);
+		font-family: var(--font-body);
+		font-size: var(--text-base);
+		line-height: var(--leading-base);
+	}
+
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-display);
+		font-weight: var(--weight-regular);
+		letter-spacing: var(--tracking-display);
+		line-height: var(--leading-tight);
+	}
+
+	h1 {
+		font-size: var(--text-3xl);
+	}
+
+	h2 {
+		font-size: var(--text-2xl);
+	}
+
+	h3 {
+		font-size: var(--text-xl);
+	}
+
+	a {
+		color: inherit;
+	}
+
+	/* Every focusable control shows a ring in the focus colour (REQ-038). */
+	:focus-visible {
+		outline: var(--focus-ring-width) solid var(--focus);
+		outline-offset: var(--focus-ring-offset);
+	}
+}

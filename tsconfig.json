@@ -1,10 +1,59 @@
 {
-	"extends": "$app/tsconfig",
 	"compilerOptions": {
-		"sourceMap": true,
-		"strict": true
+		"target": "ES2023",
+		"module": "ESNext",
+		"moduleResolution": "bundler",
+		"lib": ["ES2023", "DOM", "DOM.Iterable"],
+		"types": ["node", "vite/client"],
+		"strict": true,
+		// Effect UI needs it: without it some component types are inferred too widely.
+		"exactOptionalPropertyTypes": true,
+		"noEmit": true,
+		"isolatedModules": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true,
+		"resolveJsonModule": true,
+		"allowImportingTsExtensions": true,
+		// Effect's lint rules (docs/rules/code-style.md). Each one named here fails
+		// `pnpm run check`; the rest keep the plugin's defaults.
+		"plugins": [
+			{
+				"name": "@effect/language-service",
+				"diagnosticSeverity": {
+					// Its default errors: missing services, floating and unyielded effects.
+					"floatingEffect": "error",
+					"missingEffectContext": "error",
+					"missingLayerContext": "error",
+					"missingEffectError": "error",
+					"missingStarInYieldEffectGen": "error",
+					"missingReturnYieldStar": "error",
+					// Its warnings that hide bugs.
+					"outdatedApi": "error",
+					"duplicatePackage": "error",
+					"effectInFailure": "error",
+					"effectInVoidSuccess": "error",
+					"globalErrorInEffectCatch": "error",
+					"globalErrorInEffectFailure": "error",
+					"unknownInEffectCatch": "error",
+					"lazyPromiseInEffectSync": "error",
+					"layerMergeAllWithDependencies": "error",
+					"multipleEffectProvide": "error",
+					// No globals: time comes from Clock, randomness and ids from services, and the
+					// client reaches the server only through the typed API client.
+					"globalDate": "error",
+					"globalDateInEffect": "error",
+					"globalRandom": "error",
+					"globalRandomInEffect": "error",
+					"globalFetch": "error",
+					"globalFetchInEffect": "error",
+					// Expected failures are tagged errors, never `extends Error`.
+					"extendsNativeError": "error"
+				}
+			}
+		]
 	},
-	"include": ["src", "vite.config.ts", "playwright.config.ts"],
-	// The worker has its own tsconfig (webworker lib), see src/service-worker/tsconfig.json.
-	"exclude": ["src/service-worker"]
+	"include": ["src", "api", "scripts/**/*.ts", "knip.ts", "vite.config.ts", "playwright.config.ts"],
+	// Effect's own source, vendored for reading only (docs/rules/code-style.md, "Effect APIs").
+	// The service worker has its own program, with worker types (src/service-worker/tsconfig.json).
+	"exclude": ["repos", "src/service-worker"]
 }

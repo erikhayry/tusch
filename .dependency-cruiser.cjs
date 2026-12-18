@@ -1,69 +1,70 @@
 // Import rules from docs/rules/architecture.md ("Dependency rules").
 // Run: pnpm run lint:deps (also part of CI). A rule change goes in the same PR
 // as the architecture.md change it enforces.
+
+/** Code that runs in the browser: components, client code and client state. */
+const CLIENT = ['^src/lib/components/', '^src/lib/client/', '^src/lib/features/[^/]+/client/'];
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
 	forbidden: [
 		{
 			name: 'server-stays-server',
-			comment:
-				'src/lib/server must not import components, client code (features/*/client, src/lib/client) or *.svelte.ts state.',
+			comment: 'Server code (src/lib/server, api/) never imports components or client code.',
 			severity: 'error',
-			from: { path: '^src/lib/server/' },
-			to: {
-				path: [
-					'^src/lib/components/',
-					'^src/lib/features/[^/]+/client/',
-					'^src/lib/client/',
-					'\\.svelte\\.ts$',
-				],
-			},
+			from: { path: ['^src/lib/server/', '^api/'] },
+			to: { path: CLIENT },
+		},
+		{
+			name: 'client-stays-client',
+			comment:
+				'The client reaches the server only through the client derived from the shared API definition (src/lib/api), never by importing server code.',
+			severity: 'error',
+			from: { path: [...CLIENT, '^src/main\\.ts$'] },
+			to: { path: ['^src/lib/server/', '^api/'] },
 		},
 		{
 			name: 'contracts-are-shared',
 			comment:
-				'Contracts are imported by both sides, so they must not import server, client or component code.',
+				'Contracts and the API definition are imported by both sides, so they import neither side.',
 			severity: 'error',
-			from: { path: '^src/lib/features/[^/]+/contracts/' },
-			to: {
-				path: [
-					'^src/lib/server/',
-					'^src/lib/features/[^/]+/client/',
-					'^src/lib/client/',
-					'^src/lib/components/',
-					'\\.svelte\\.ts$',
-				],
-			},
+			from: { path: ['^src/lib/features/[^/]+/contracts/', '^src/lib/api/'] },
+			to: { path: [...CLIENT, '^src/lib/server/', '^api/'] },
 		},
 		{
 			name: 'components-use-commands',
 			comment:
-				'Components call client commands, workflows or the asset store; never storage, crop or ID generation directly.',
+				'Components run client commands and workflows through Commands. They never import asset storage, persistence, crop or ID generation.',
 			severity: 'error',
 			from: { path: '^src/lib/components/' },
-			to: { path: ['^src/lib/utils/storage/', '^src/lib/utils/crop/', '^src/lib/utils/id\\.ts$'] },
-		},
-		{
-			name: 'only-loader-and-error-read-global-state',
-			comment: 'Only Loader.svelte and Error.svelte read globalLoading/globalError (forms.md).',
-			severity: 'error',
-			from: {
-				path: '^src/',
-				pathNot: [
-					'^src/lib/components/loader/Loader\\.svelte$',
-					'^src/lib/components/error/Error\\.svelte$',
-					'^src/lib/forms/',
+			to: {
+				path: [
+					'^src/lib/client/assets/',
+					'^src/lib/features/[^/]+/client/persistence',
+					'^src/lib/(client|features/[^/]+/client)/(crop|ids)(/|\\.ts$)',
 				],
 			},
-			to: { path: '^src/lib/utils/states/(loading|error)\\.svelte\\.ts$' },
+		},
+		{
+			name: 'use-cases-skip-the-api',
+			comment: 'Server use cases call the generation service directly, never their own API.',
+			severity: 'error',
+			from: { path: '^src/lib/server/generation/' },
+			to: { path: ['^src/lib/server/api/', '^api/'] },
 		},
 		{
 			name: 'openai-only-in-gateway',
-			comment:
-				'Server code reaches the AI provider only through AiGateway. The prompt builders in utils/ai may use OpenAI types and the zod format helper, but make no calls.',
+			comment: "Only the AI gateway's OpenAI Layer (src/lib/server/ai/openai-*) imports the SDK.",
 			severity: 'error',
-			from: { pathNot: ['^src/lib/server/ai/openai-gateway\\.ts$', '^src/lib/utils/ai/'] },
+			from: { pathNot: '^src/lib/server/ai/openai-' },
 			to: { path: '(^|/)node_modules/openai/' },
+		},
+		{
+			name: 'no-repos',
+			comment: "repos/ holds Effect's source for reading only; import from effect.",
+			severity: 'error',
+			from: {},
+			to: { path: '^repos/' },
 		},
 		{
 			name: 'no-circular',
@@ -75,28 +76,18 @@ module.exports = {
 			name: 'not-to-unresolvable',
 			severity: 'error',
 			from: {},
-			// SvelteKit virtual modules ($app/*, $env/*) and generated ./$types. Lucide's icon
-			// aliases (loader-2, circle-alert) resolve at runtime, but their `types` export names a
-			// .svelte.d.ts that only the canonical icon has, and the resolver doesn't fall back.
-			to: {
-				couldNotResolve: true,
-				pathNot: [
-					'^\\$(app|env|service-worker)(/|$)',
-					'(^|/)\\$types$',
-					'^@lucide/svelte/icons/[a-z0-9-]+$',
-				],
-			},
+			to: { couldNotResolve: true },
 		},
 	],
 	options: {
 		doNotFollow: { path: 'node_modules' },
-		exclude: { path: ['^src/lib/paraglide/', '\\.svelte-kit/'] },
+		exclude: { path: ['^src/lib/paraglide/'] },
 		tsConfig: { fileName: 'tsconfig.json' },
 		tsPreCompilationDeps: true,
 		enhancedResolveOptions: {
 			exportsFields: ['exports'],
-			conditionNames: ['import', 'require', 'node', 'default', 'types', 'svelte'],
-			extensions: ['.ts', '.js', '.svelte', '.json'],
+			conditionNames: ['import', 'require', 'node', 'default', 'types'],
+			extensions: ['.ts', '.js', '.json'],
 		},
 	},
 };

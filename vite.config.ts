@@ -1,13 +1,18 @@
 // vite.config.ts
 import { paraglideVitePlugin } from '@inlang/paraglide-js';
-import { sentrySvelteKit } from '@sentry/sveltekit/vite';
-import adapter from '@sveltejs/adapter-vercel';
-import { sveltekit } from '@sveltejs/kit/vite';
-import tailwindcss from '@tailwindcss/vite';
-import { existsSync, readFileSync } from 'node:fs';
-import { defineConfig, loadEnv } from 'vite';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import type { Connect, Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
+import { handler } from './src/lib/server/api/web-handler';
+import { serveWithNode } from './src/lib/server/node-adapter';
+import { THEME_SCRIPT } from './src/styles/theme-script';
 
 const INLANG_PROJECT = './project.inlang';
+const PUBLIC_DIR = 'static';
+const SERVICE_WORKER = 'src/service-worker/sw.ts';
+const SERVICE_WORKER_NAME = 'sw';
 
 /**
  * The inlang plugins are local files from node_modules, not CDN URLs, so a network blip can't
@@ -26,37 +31,114 @@ function assertInlangPluginsExist() {
 	}
 }
 
-export default defineConfig(({ mode }) => {
+/** Mounts the API handler on `/api` in `vite dev` and `vite preview`, as Vercel does. */
+function api(): Plugin {
+	const middleware: Connect.NextHandleFunction = (req, res, next) => {
+		if (!req.url?.startsWith('/api/')) {
+			next();
+			return;
+		}
+		serveWithNode(handler, req, res).catch(next);
+	};
+	return {
+		name: 'tusch-api',
+		configureServer: (server) => {
+			server.middlewares.use(middleware);
+		},
+		configurePreviewServer: (server) => {
+			server.middlewares.use(middleware);
+		},
+	};
+}
+
+/** Every file under `dir`, as the path the server serves it at. */
+function publicFiles(dir: string, prefix = ''): string[] {
+	return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+		entry.isDirectory()
+			? publicFiles(path.join(dir, entry.name), `${prefix}/${entry.name}`)
+			: [`${prefix}/${entry.name}`],
+	);
+}
+
+/**
+ * Builds the service worker (src/service-worker/sw.ts) as `/sw.js` and writes over its
+ * `__TUSCH_PRECACHE__` the build's files, lazy chunks included, and a version that changes
+ * with any of them, so a deploy installs a new worker that drops the old cache (REQ-93-4).
+ */
+function serviceWorker(): Plugin {
+	return {
+		name: 'tusch-service-worker',
+		apply: 'build',
+		config: () => ({
+			build: {
+				rollupOptions: {
+					input: { main: 'index.html', [SERVICE_WORKER_NAME]: SERVICE_WORKER },
+					output: {
+						entryFileNames: (chunk) =>
+							chunk.name === SERVICE_WORKER_NAME ? 'sw.js' : 'assets/[name]-[hash].js',
+					},
+				},
+			},
+		}),
+		generateBundle(_options, bundle) {
+			const worker = Object.values(bundle).find(
+				(file) => file.type === 'chunk' && file.name === SERVICE_WORKER_NAME,
+			);
+			if (worker?.type !== 'chunk') {
+				this.error('the service worker chunk is missing');
+				return;
+			}
+			const built = Object.keys(bundle)
+				.filter(
+					(file) => file !== worker.fileName && file !== 'index.html' && !file.endsWith('.map'),
+				)
+				.map((file) => `/${file}`);
+			const statics = publicFiles(PUBLIC_DIR);
+			const hash = createHash('sha256');
+			// Built files carry their content hash in their name; static ones don't.
+			for (const file of built) {
+				hash.update(file);
+			}
+			for (const file of statics) {
+				hash.update(file).update(readFileSync(path.join(PUBLIC_DIR, file)));
+			}
+			hash.update(readFileSync('index.html'));
+			const precache = {
+				version: hash.digest('hex').slice(0, 16),
+				files: ['/', ...built, ...statics].sort((a, b) => a.localeCompare(b)),
+			};
+			if (!worker.code.includes('__TUSCH_PRECACHE__')) {
+				this.error('the service worker no longer reads __TUSCH_PRECACHE__');
+			}
+			worker.code = worker.code.replaceAll('__TUSCH_PRECACHE__', JSON.stringify(precache));
+		},
+	};
+}
+
+/** Inlines the theme script at the top of <head>, so it runs before first paint. */
+function theme(): Plugin {
+	return {
+		name: 'tusch-theme',
+		transformIndexHtml: () => [{ tag: 'script', children: THEME_SCRIPT, injectTo: 'head-prepend' }],
+	};
+}
+
+export default defineConfig(() => {
 	assertInlangPluginsExist();
-	// Source maps are uploaded only where SENTRY_AUTH_TOKEN is set (optional, Vercel).
-	const { SENTRY_AUTH_TOKEN } = loadEnv(mode, process.cwd(), 'SENTRY_');
 
 	return {
+		publicDir: PUBLIC_DIR,
 		// Node's own clients (the style-swatch script, #316) try `localhost` as IPv4 only and
 		// don't fall back to ::1, which is where Vite binds `localhost` on some machines.
 		// 127.0.0.1 is reachable from every client, so both servers listen there.
-		server: { host: '127.0.0.1' },
+		server: { host: '127.0.0.1', watch: { ignored: ['**/repos/**'] } },
+		// Only our own page: Effect's vendored examples under repos/ have index.html files too.
+		optimizeDeps: { entries: ['index.html'] },
 		preview: { host: '127.0.0.1' },
 		plugins: [
-			tailwindcss(),
-			sentrySvelteKit({
-				adapter: 'vercel',
-				autoUploadSourceMaps: Boolean(SENTRY_AUTH_TOKEN),
-				org: 'erik-portin-vz',
-				project: 'tusch',
-				authToken: SENTRY_AUTH_TOKEN,
-			}),
-			sveltekit({
-				compilerOptions: {
-					runes: ({ filename }) =>
-						filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
-				},
-				adapter: adapter(),
-				// The offline shell (the cached `/`) is served for every URL, so its asset
-				// links must be root-relative: relative ones resolve against `/comic/<id>`.
-				paths: { relative: false },
-			}),
-
+			api(),
+			theme(),
+			serviceWorker(),
 			paraglideVitePlugin({
 				project: INLANG_PROJECT,
 				outdir: './src/lib/paraglide',
@@ -65,10 +147,13 @@ export default defineConfig(({ mode }) => {
 				// `#lib/paraglide/messages` in plain Node (Playwright), which can't load
 				// `virtual:` URLs, so keep real files on disk.
 				outputStructure: 'message-modules',
-				// The header's language links change the locale through the path (/sv-se/…,
-				// REQ-294-3). Without `url` the server ignores the prefix and renders English.
-				strategy: ['url', 'cookie', 'baseLocale'],
+				// v2's addresses carry no language: the choice is kept in this browser, and a first
+				// visit follows the browser's language (docs/v2/ux-proposal.md, "Settings").
+				strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
 			}),
 		],
+		test: {
+			include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+		},
 	};
 });

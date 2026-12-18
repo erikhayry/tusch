@@ -1,0 +1,36 @@
+Feature: The progress dialog for panels, crops and keys
+
+  @REQ-449-1
+  Scenario Outline: Adding a panel, fixing a crop or saving a key opens the progress dialog
+    Given I made a comic from the article "https://example.com/article"
+    When I <start> while the AI is still working
+    Then a "<title>" dialog has a timer counting up from 0:00, a "<progress>" progress bar, the note "Usually takes less than a minute. Stay on this page." and a "Cancel generation" button, and no other loader shows
+
+    Examples:
+      | start                                                                   | title             | progress         |
+      | add a panel after panel 1 with the instruction "The cat steals the map" | Adding panel…     | Adding panel     |
+      | fix the first character's crop for panel 1                              | Fixing crop…      | Fixing crop      |
+
+  @REQ-449-2
+  Scenario Outline: Cancel generation aborts the request and changes nothing
+    Given I made a comic from the article "https://example.com/article"
+    When I <start> while the AI is still working
+    And I press "Cancel generation" in the dialog
+    Then the dialog closes, the browser aborted the request and <unchanged>, with no error on the page
+
+    Examples:
+      | start                                                                   | unchanged                           |
+      | add a panel after panel 1 with the instruction "The cat steals the map" | the comic still has the same panels |
+      | fix the first character's crop for panel 1                              | both crops are unchanged            |
+
+  @REQ-449-4
+  Scenario Outline: Close after a failed crop fix or key check gives focus back
+    Given I made a comic from the article "https://example.com/article"
+    When I <start> and it fails
+    And I choose "Close"
+    Then the dialog closes, focus is back on "<button>" and <kept>
+    And the page shows no error
+
+    Examples:
+      | start                                      | button   | kept                                   |
+      | fix the first character's crop for panel 1 | Fix crop | both crops are unchanged               |

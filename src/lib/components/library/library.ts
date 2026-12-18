@@ -1,0 +1,324 @@
+import { Layer, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
+import { Html, HtmlCommand } from 'effect/ui/html';
+import { FileDrop, Menu } from 'effect/ui/kit';
+import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
+import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
+import {
+	type ImportFailureReason,
+	ImportFailureReasonSchema,
+} from '#lib/features/comics/contracts/comic-file.ts';
+import { ListComics } from '#lib/features/comics/client/list-comics.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { AppRoute } from '#lib/routes.ts';
+import type { Comic } from '#lib/types/comic.ts';
+import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { StoredImage } from '../stored-image/stored-image';
+import { FirstRun } from '../first-run/first-run';
+import styles from './library.module.css';
+import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
+
+/** The tile menu's items; New episode joins them with series (#659). */
+const TileActionSchema = Schema.Literals(['delete']);
+/** Built per draw, so the labels follow the language. */
+const tileActions = () => [{ value: 'delete' as const, label: m.deleteAction() }];
+
+const Heading = Html.ref('Library.heading', 'h1');
+/** Each tile's menu button, by comic id: focus comes back to it, or moves to the next one. */
+const MenuButton = Html.ref('Library.menuButton', 'button');
+
+export const LibraryMessage = UiSchema.TaggedEnum({
+	OpenedMenu: { comicId: Schema.String },
+	ClosedMenu: {},
+	PickedAction: { comicId: Schema.String, action: Schema.String },
+	CancelledDelete: {},
+	ConfirmedDelete: {},
+	DeletedComic: { comicId: Schema.String },
+	FailedDelete: {},
+	Settled: {},
+	PickedImport: { file: Schema.instanceOf(File) },
+	RejectedImport: {},
+	Imported: { comicId: Schema.String, copy: Schema.Boolean },
+	FailedImport: { reason: ImportFailureReasonSchema },
+});
+
+const LibraryModel = Schema.Struct({
+	/** The comic whose tile menu is open. */
+	menuFor: Schema.NullOr(Schema.String),
+	/** The comic the delete dialog asks about. */
+	confirming: Schema.NullOr(Schema.String),
+	/** A delete is running, so a second confirm does nothing. */
+	deleting: Schema.Boolean,
+	failed: Schema.Boolean,
+	/** A file is being imported, so another one waits until it is done. */
+	importing: Schema.Boolean,
+	/** Why the last file wasn't imported, until the next one (REQ-493-3 … REQ-493-6). */
+	importError: Schema.NullOr(ImportFailureReasonSchema),
+});
+
+/** Each refusal in its own words, with what to do next. */
+const IMPORT_FAILURES = {
+	notComicFile: () => m.importNotComicFile(),
+	damaged: () => m.importDamagedFile(),
+	newerVersion: () => m.importNewerVersion(),
+	noStorage: () => m.importNoStorage(),
+} satisfies Record<ImportFailureReason, () => string>;
+
+/** A comic file is JSON; any other file is refused as not one (REQ-493-3). */
+const COMIC_FILE_TYPES = ['.json', 'application/json'];
+
+const Navigation = Router.navigable(AppRoute);
+
+const settled = () => LibraryMessage.Settled();
+const focusMenuButton = (comicId: string) => HtmlCommand.focus(MenuButton.at(comicId), settled);
+
+/**
+ * The Library at `/` (docs/v2/ux-proposal.md, "Library and series"): the comics as tiles,
+ * each with Read, Edit and a menu with Delete, which asks first. The App provides its query.
+ */
+export const LibraryNoDeps = Html.component({
+	name: 'Library',
+	model: LibraryModel,
+	message: LibraryMessage,
+	queries: { comics: { query: ListComics, args: () => ({}) } },
+}).make({
+	init: () => ({
+		menuFor: null,
+		confirming: null,
+		deleting: false,
+		failed: false,
+		importing: false,
+		importError: null,
+	}),
+	update: {
+		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
+		ClosedMenu: ($) => $.evolve({ menuFor: () => null }),
+		PickedAction: ($, { comicId, action }) => {
+			const picked = Schema.decodeUnknownOption(TileActionSchema)(action);
+			return picked._tag === 'Some'
+				? $.evolve({ menuFor: () => null, confirming: () => comicId, failed: false })
+				: $.evolve({ menuFor: () => null });
+		},
+		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
+		CancelledDelete: ($) => {
+			const comicId = $.model.confirming;
+			const next = $.evolve({ confirming: () => null });
+			return comicId === null ? next : next.run(focusMenuButton(comicId));
+		},
+		ConfirmedDelete: ($) => {
+			const comicId = $.model.confirming;
+			if (comicId === null || $.model.deleting) {
+				return $.model;
+			}
+			return $.evolve({ deleting: true }).run(
+				DeleteComic.make({ comicId }).pipe(
+					Command.match({
+						onSuccess: () => LibraryMessage.DeletedComic({ comicId }),
+						onFailure: () => LibraryMessage.FailedDelete(),
+					}),
+				),
+			);
+		},
+		// Focus moves to the next comic's menu button, or to the heading when none is left
+		// (REQ-225-5); the dialog's own button is gone.
+		DeletedComic: ($, { comicId }) => {
+			const ids = AsyncResult.isSuccess($.queries.comics)
+				? $.queries.comics.value.map(({ id }) => id)
+				: [];
+			const next = focusAfterDelete(ids, comicId);
+			return $.evolve({ confirming: () => null, deleting: false }).run(
+				next === null ? HtmlCommand.focus(Heading, settled) : focusMenuButton(next),
+			);
+		},
+		FailedDelete: ($) => $.evolve({ confirming: () => null, deleting: false, failed: true }),
+		Settled: ($) => $.model,
+		PickedImport: ($, { file }) =>
+			$.model.importing
+				? $.model
+				: $.evolve({ importing: true, importError: () => null }).run(
+						ImportComic.make({ file }).pipe(
+							Command.match({
+								onSuccess: ({ comicId, copy }) => LibraryMessage.Imported({ comicId, copy }),
+								onFailure: ({ reason }) => LibraryMessage.FailedImport({ reason }),
+							}),
+						),
+					),
+		RejectedImport: ($) => $.evolve({ importError: () => 'notComicFile' as const }),
+		// The copy opens at once; its page says it is a copy when the library had the comic.
+		Imported: ($, { comicId, copy }) =>
+			$.evolve({ importing: false }).run(
+				Navigation.Comic.push({
+					params: { comicId },
+					search: copy ? { imported: 'copy' as const } : {},
+				}).pipe(Command.asNoop),
+			),
+		FailedImport: ($, { reason }) => $.evolve({ importing: false, importError: () => reason }),
+	},
+	head: () => [Head.title(m.yourComics())],
+	view: (h, model) => {
+		const comics = AsyncResult.isSuccess(h.queries.comics) ? h.queries.comics.value : [];
+
+		const cover = (comic: Comic, index: number) => {
+			const shown = comic.cover?.portrait ?? comic.cover?.landscape;
+			// The cover only repeats the title, so a screen reader skips it (REQ-235-1).
+			return h.div
+				.class(styles.cover)
+				.attr('aria-hidden', 'true')
+				.children(
+					shown
+						? StoredImage(h, {
+								key: shown.src,
+								props: {
+									src: shown.src,
+									alt: '',
+									width: shown.width,
+									height: shown.height,
+									lazy: index >= EAGER_COVERS,
+								},
+							})
+						: h.span.class(styles.coverTitle).children(titleOf(comic)),
+				);
+		};
+
+		const menu = (comic: Comic) =>
+			Menu(h, {
+				key: comic.id,
+				props: { open: model.menuFor === comic.id, items: tileActions() },
+				onEmit: {
+					RequestedOpen: () => LibraryMessage.OpenedMenu({ comicId: comic.id }),
+					RequestedClose: () => LibraryMessage.ClosedMenu(),
+					Picked: ({ value }) => LibraryMessage.PickedAction({ comicId: comic.id, action: value }),
+					Highlighted: () => undefined,
+					RequestedQuery: () => undefined,
+					Settled: () => undefined,
+				},
+				view: (parts) =>
+					h.div.class(styles.menu).children(
+						parts
+							.trigger({ element: h.button.class(styles.action).ref(MenuButton.at(comic.id)) })
+							.attr('aria-label', m.moreForComic({ title: titleOf(comic) }))
+							.children(m.more()),
+						parts
+							.positioner(h.div.class(styles.positioner))
+							.children(
+								parts
+									.popup(h.div.class(styles.popup))
+									.children(
+										tileActions().map(({ value, label }) =>
+											parts.item({ element: h.div.class(styles.item), value }).children(label),
+										),
+									),
+							),
+					),
+			});
+
+		const tile = (comic: Comic, index: number) => {
+			const title = titleOf(comic);
+			return h.li
+				.key(comic.id)
+				.class(styles.tile)
+				.children(
+					cover(comic, index),
+					h.h2.class(styles.title).children(title),
+					h.p.class(styles.details).children(detailsOf(comic)),
+					h.div.class(styles.actions).children(
+						h.a
+							.class(styles.action)
+							.attrs({
+								href: AppRoute.Reader.href({ params: { comicId: comic.id } }),
+								'aria-label': m.readComic({ title }),
+							})
+							.children(m.read()),
+						h.a
+							.class(styles.action)
+							.attrs({
+								href: AppRoute.Comic.href({ params: { comicId: comic.id } }),
+								'aria-label': m.editComic({ title }),
+							})
+							.children(m.edit()),
+						menu(comic),
+					),
+				);
+		};
+
+		const confirming = comics.find(({ id }) => id === model.confirming);
+		const dialog = confirmDialog(h, {
+			open: confirming !== undefined,
+			title: m.deleteComicTitle({ title: confirming ? titleOf(confirming) : '' }),
+			description: m.deleteComicDescription(),
+			confirm: m.deleteComicConfirm(),
+			onCancel: () => LibraryMessage.CancelledDelete(),
+			onConfirm: LibraryMessage.ConfirmedDelete(),
+		});
+
+		const count = comics.length;
+		// The whole Library takes a dropped comic file; the button chooses one (docs/v2/ux-proposal.md,
+		// "Import").
+		return FileDrop(h, {
+			props: { accept: COMIC_FILE_TYPES, disabled: model.importing },
+			onEmit: {
+				Picked: ({ files: [file] }) =>
+					file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
+				Rejected: () => LibraryMessage.RejectedImport(),
+			},
+			view: (drop) =>
+				drop.root(h.section.class(styles.root)).children(
+					// Above the main heading, while there is no comic yet (REQ-234-2, REQ-532-2).
+					// Keyed, so the heading below stays the same element as it appears, and keeps focus
+					// after the last comic is deleted (REQ-225-5).
+					AsyncResult.isSuccess(h.queries.comics) && count === 0
+						? FirstRun(h, { key: 'first-run' })
+						: null,
+					h.div
+						.class(styles.header)
+						.key('header')
+						.children(
+							h.div.class(styles.heading).children(
+								h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
+								// The number for the eye; the words for a screen reader (REQ-295-2).
+								h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
+								h.span
+									.class(styles.visuallyHidden)
+									.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+							),
+							h.div
+								.class(styles.headerActions)
+								.children(
+									drop.trigger(h.button.class(styles.action)).children(m.importComic()),
+									h.a
+										.class(styles.primary)
+										.attr('href', AppRoute.Composer.href())
+										.children(m.newComic()),
+								),
+						),
+					model.importError === null
+						? null
+						: h.p
+								.class(styles.alert)
+								.attr('role', 'alert')
+								.children(IMPORT_FAILURES[model.importError]()),
+					h.p
+						.class(styles.visuallyHidden)
+						.attr('role', 'status')
+						.children(model.importing ? m.importing() : ''),
+					model.failed
+						? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
+						: null,
+					AsyncResult.match(h.queries.comics, {
+						onInitial: () => null,
+						onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
+						onSuccess: ({ value }) =>
+							value.length === 0
+								? h.p.class(styles.empty).children(m.emptyLibrary())
+								: h.ul.class(styles.grid).children(value.map(tile)),
+					}),
+					dialog,
+				),
+		});
+	},
+});
+
+export const Library = LibraryNoDeps.pipe(
+	Component.provide(Layer.mergeAll(DeleteComic.layer, ImportComic.layer)),
+);

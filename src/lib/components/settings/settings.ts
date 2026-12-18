@@ -1,0 +1,148 @@
+import { Option, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { Component, Head, UiSchema } from 'effect/ui';
+import { Html } from 'effect/ui/html';
+import { GetSettingsStatus } from '#lib/features/settings/client/settings-api.ts';
+import { LocaleSchema } from '#lib/features/settings/contracts/language.ts';
+import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
+import { m } from '#lib/paraglide/messages.js';
+import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
+import { ChoiceGroup } from './choice-group';
+import { GlobalInstructions } from './global-instructions';
+import { KeyForm } from './key-form';
+import { ModelsDialog, ModelsOnPage } from './models-form';
+import styles from './settings.module.css';
+
+export const SettingsMessage = UiSchema.TaggedEnum({
+	SavedKey: { modelsSaved: Schema.Boolean },
+	ClosedModelsDialog: {},
+	PickedLanguage: { value: Schema.String },
+	PickedTheme: { value: Schema.String },
+});
+
+const LANGUAGES = [
+	{ value: 'en', label: () => m.languageEnglish() },
+	{ value: 'sv-se', label: () => m.languageSwedish() },
+] as const;
+
+const THEMES = [
+	{ value: 'system', label: () => m.themeSystem() },
+	{ value: 'light', label: () => m.themeLight() },
+	{ value: 'dark', label: () => m.themeDark() },
+] as const;
+
+/**
+ * Settings (`/settings`), four groups that each save on their own (docs/v2/ux-proposal.md,
+ * "Settings"). The key goes to the server, which checks it with OpenAI and keeps it where the
+ * page can't read it (REQ-028, REQ-029). The instructions stay in this browser (REQ-050).
+ * The language and theme apply at once, through the Preferences provider (REQ-294-3,
+ * REQ-419).
+ */
+export const SettingsNoDeps = Html.component({
+	name: 'Settings',
+	model: Schema.Struct({ modelsDialog: Schema.Boolean }),
+	message: SettingsMessage,
+	queries: { status: { query: GetSettingsStatus, args: () => ({}) } },
+	reads: { preferences: PreferencesNoDeps },
+}).make({
+	init: () => ({ modelsDialog: false }),
+	update: {
+		// Models are asked for right after a key only when none are saved (REQ-480-2, REQ-480-3).
+		SavedKey: ($, { modelsSaved }) => $.evolve({ modelsDialog: !modelsSaved }),
+		ClosedModelsDialog: ($) => $.evolve({ modelsDialog: false }),
+		PickedLanguage: ($, { value }) =>
+			Option.match(Schema.decodeUnknownOption(LocaleSchema)(value), {
+				onNone: () => $.model,
+				onSome: (locale) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseLanguage({ locale })),
+			}),
+		PickedTheme: ($, { value }) =>
+			Option.match(Schema.decodeUnknownOption(ThemeChoiceSchema)(value), {
+				onNone: () => $.model,
+				onSome: (theme) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseTheme({ theme })),
+			}),
+	},
+	head: () => [Head.title(m.settings())],
+	view: (h, model) => {
+		const status = AsyncResult.isSuccess(h.queries.status) ? h.queries.status.value : null;
+
+		const keyGroup = h.section
+			.class(styles.group)
+			.attr('aria-labelledby', 'settings-key-title')
+			.children(
+				h.div
+					.class(styles.groupHeader)
+					.children(
+						h.h2
+							.class(styles.groupTitle)
+							.attr('id', 'settings-key-title')
+							.children(m.keyCardTitle()),
+						status === null
+							? null
+							: h.span
+									.class(styles.badge)
+									.children(status.hasKey ? m.keyBadgeSaved() : m.keyBadgeMissing()),
+					),
+				status?.hasKey ? h.p.class(styles.hint).children(m.keyStatus()) : null,
+				KeyForm(h, {
+					props: { autofocus: false },
+					onEmit: { Saved: ({ modelsSaved }) => SettingsMessage.SavedKey({ modelsSaved }) },
+				}),
+			);
+
+		const modelsGroup = h.section
+			.class(styles.group)
+			.attr('aria-labelledby', 'settings-models-title')
+			.children(
+				h.h2.class(styles.groupTitle).attr('id', 'settings-models-title').children(m.config()),
+				status === null
+					? null
+					: status.hasKey
+						? ModelsOnPage(h)
+						: h.p.class(styles.hint).children(m.noKeyModelsHint()),
+			);
+
+		// Busy until the key status answers: every group waits for it.
+		const busy = AsyncResult.isInitial(h.queries.status);
+		return h.section
+			.class(styles.root)
+			.attr('aria-busy', busy ? 'true' : 'false')
+			.children(
+				h.h1(m.settings()),
+				AsyncResult.isFailure(h.queries.status)
+					? h.p.class(styles.error).attr('role', 'alert').children(m.settingsUnavailable())
+					: null,
+				keyGroup,
+				modelsGroup,
+				h.section
+					.class(styles.group)
+					.attr('aria-labelledby', 'settings-instructions-title')
+					.children(
+						h.h2
+							.class(styles.groupTitle)
+							.attr('id', 'settings-instructions-title')
+							.children(m.globalInstructions()),
+						GlobalInstructions(h, {}),
+					),
+				ChoiceGroup(h, {
+					id: 'language',
+					title: m.languageGroup(),
+					value: h.reads.preferences.locale,
+					choices: LANGUAGES.map(({ value, label }) => ({ value, label: label() })),
+					onPick: (value) => SettingsMessage.PickedLanguage({ value }),
+				}),
+				ChoiceGroup(h, {
+					id: 'appearance',
+					title: m.appearance(),
+					value: h.reads.preferences.theme,
+					choices: THEMES.map(({ value, label }) => ({ value, label: label() })),
+					onPick: (value) => SettingsMessage.PickedTheme({ value }),
+				}),
+				ModelsDialog(h, {
+					open: model.modelsDialog,
+					onClose: () => SettingsMessage.ClosedModelsDialog(),
+				}),
+			);
+	},
+});
+
+export const Settings = SettingsNoDeps.pipe(Component.provide(GetSettingsStatus.layer));

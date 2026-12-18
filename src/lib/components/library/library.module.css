@@ -1,0 +1,159 @@
+@layer components {
+	.root {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.header {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.headerActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.heading {
+		display: flex;
+		gap: var(--space-3);
+		align-items: baseline;
+	}
+
+	.h1 {
+		font-size: var(--text-3xl);
+	}
+
+	.count {
+		font-size: var(--text-xl);
+		font-weight: var(--weight-bold);
+	}
+
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	/* Tiles never narrower than 220 px; one per row on a phone (REQ-235-3). */
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(var(--size-tile), 100%), 1fr));
+		gap: var(--space-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	.tile {
+		display: grid;
+		gap: var(--space-2);
+		align-content: start;
+		min-inline-size: 0;
+	}
+
+	/* A fixed shape, so nothing shifts while covers load (REQ-039 CLS). */
+	.cover {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.coverTitle {
+		padding: var(--space-4);
+		font-family: var(--font-display);
+		font-size: var(--text-xl);
+		text-align: center;
+		overflow-wrap: anywhere;
+	}
+
+	.title {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+		overflow-wrap: anywhere;
+	}
+
+	.details {
+		color: var(--on-muted);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.action,
+	.primary {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.primary {
+		background: var(--primary);
+		color: var(--on-primary);
+		border-color: var(--primary);
+	}
+
+	.menu {
+		display: contents;
+	}
+
+	.positioner {
+		z-index: 1;
+	}
+
+	.popup {
+		display: grid;
+		min-inline-size: var(--size-thumb);
+		padding: var(--space-1);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.item {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+
+	.item[data-highlighted] {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.alert {
+		padding: var(--space-3);
+		background: var(--danger);
+		color: var(--on-danger);
+		border-radius: var(--radius-md);
+	}
+
+	.empty {
+		color: var(--on-muted);
+	}
+}

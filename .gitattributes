@@ -1,0 +1,3 @@
+# Effect's source, vendored read-only with git subtree (docs/rules/code-style.md):
+# GitHub leaves it out of language stats and collapses it in diffs.
+repos/** linguist-vendored linguist-generated

@@ -1,0 +1,72 @@
+import type { Page, Request } from '@playwright/test';
+
+/** The API requests a scenario holds or fails, by the names its steps use. */
+export const API_PATHS = {
+	comic: '/api/comics',
+	panel: '/api/comics/panel',
+	panelImage: '/api/comics/panel-image',
+	coverImage: '/api/comics/cover-image',
+	key: '/api/settings/key',
+	models: '/api/settings/models',
+} as const;
+export type ApiRequest = keyof typeof API_PATHS;
+
+/** How the next sends of a request go: through, failing, or held until the step says. */
+export type Plan = {
+	/** The first sends that fail as if the connection dropped. */
+	readonly failFirst?: number;
+	/** Held until `finish()`, so a step can look at what shows meanwhile. */
+	readonly hold?: boolean;
+	/** With `hold`, whether the held send then fails instead of going through. */
+	readonly failOnFinish?: boolean;
+};
+
+/** What the browser sent, and the handle that lets a held request go on. */
+export type Controlled = {
+	readonly bodies: string[];
+	/** The held sends go on, or fail: as the plan says, unless `fail` says otherwise. */
+	finish(fail?: boolean): void;
+	/** Sends the browser itself aborted, such as on Cancel. */
+	readonly aborted: Request[];
+};
+
+/**
+ * Takes over one API request with `page.route`, a test-only hook (testing.md): it records
+ * what was sent and fails or holds it as the plan says. Other requests are untouched.
+ */
+export async function control(page: Page, request: ApiRequest, plan: Plan = {}) {
+	let release: (fail: boolean) => void = () => undefined;
+	const gate = new Promise<boolean>((resolve) => {
+		release = resolve;
+	});
+	const controlled: Controlled = {
+		bodies: [],
+		finish: (fail = plan.failOnFinish ?? false) => release(fail),
+		aborted: [],
+	};
+	const path = API_PATHS[request];
+	page.on('requestfailed', (failed) => {
+		if (
+			new URL(failed.url()).pathname === path &&
+			/abort/i.test(failed.failure()?.errorText ?? '')
+		) {
+			controlled.aborted.push(failed);
+		}
+	});
+	await page.route(
+		(url) => url.pathname === path,
+		async (route) => {
+			if (route.request().method() !== 'POST') {
+				return route.fallback();
+			}
+			controlled.bodies.push(route.request().postData() ?? '');
+			if (controlled.bodies.length <= (plan.failFirst ?? 0)) {
+				return route.abort('connectionfailed');
+			}
+			const fail = plan.hold ? await gate : false;
+			// The page may have given up on it meanwhile (Cancel), and then there's nothing to send.
+			await (fail ? route.abort('connectionfailed') : route.continue()).catch(() => undefined);
+		},
+	);
+	return controlled;
+}

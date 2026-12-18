@@ -1,0 +1,278 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import type { Locale } from '#lib/features/settings/contracts/language.ts';
+import { m } from '#lib/paraglide/messages.js';
+import type { ImageFormat, ImageVariant } from '#lib/types/comic.ts';
+import { activate, tabTo, typeInto } from '../../keyboard';
+import type { FilePayload } from '../../pictures';
+
+/** The image formats by the names Comic details and the composer give them. */
+export const FORMAT_LABELS: Record<ImageFormat, () => string> = {
+	both: m.imageFormatBoth,
+	portrait: m.imageFormatPortrait,
+	landscape: m.imageFormatLandscape,
+};
+
+const CREATE_VARIANT: Record<ImageVariant, () => string> = {
+	portrait: m.createPortraitImage,
+	landscape: m.createLandscapeImage,
+};
+
+type Message = (inputs: object, options: { locale: Locale }) => string;
+
+/** A comic's workspace, found by its regions' names in the language it is shown in. */
+export class WorkspacePage {
+	readonly title: Locator;
+	readonly storyboard: Locator;
+	/** The storyboard's panel slots, in reading order. */
+	readonly panels: Locator;
+	readonly cover: Locator;
+	/** The storyboard's cast strip. */
+	readonly characters: Locator;
+	readonly stage: Locator;
+	readonly inspector: Locator;
+	readonly editTitle: Locator;
+	readonly titleField: Locator;
+	readonly read: Locator;
+	readonly previous: Locator;
+	readonly next: Locator;
+	/** "Generate new image", or "Add Image" on a panel without one; it opens the drawer. */
+	readonly generate: Locator;
+	readonly instructions: Locator;
+	readonly useCurrentImage: Locator;
+	/** The drawer's own Generate, which sends the request. */
+	readonly send: Locator;
+	/** The image on the stage, and the frame that takes focus when a new one comes. */
+	readonly image: Locator;
+	readonly imageFrame: Locator;
+	/** The variant tabs, when the format asks for both (REQ-103-4). */
+	readonly variantTabs: Locator;
+	/** "Create portrait image" and "Create landscape image" (REQ-279-1). */
+	readonly createVariant: Locator;
+	readonly removeVersion: Locator;
+	/** The dialog that asks before a version goes, and its confirm button. */
+	readonly removeDialog: Locator;
+	/** The top bar's Comic details button, and the sheet it opens. */
+	readonly detailsButton: Locator;
+	readonly details: Locator;
+	readonly formatGroup: Locator;
+	/** Upload on the stage, and "Attach a photo" with its preview in the drawer (REQ-584, REQ-354). */
+	readonly upload: Locator;
+	readonly attachPhoto: Locator;
+	readonly photoPreview: Locator;
+	readonly removePhoto: Locator;
+	/** What a refused upload or photo says. */
+	readonly chooseImage: Locator;
+	/** Remove image, and Restore previous on the stage, not in its toast (REQ-017, REQ-048). */
+	readonly removeImage: Locator;
+	readonly restore: Locator;
+	/** The toast that offers Restore previous after a replacement. */
+	readonly toasts: Locator;
+
+	constructor(
+		readonly page: Page,
+		readonly locale: Locale = 'en',
+	) {
+		const t = (message: Message, inputs: object = {}) => message(inputs, { locale });
+		this.title = page.getByRole('heading', { level: 1 });
+		this.storyboard = page.getByRole('navigation', { name: t(m.storyboard) });
+		const panelName = m.panelNumber({ number: 0 }, { locale }).replace('0', '\\d+');
+		// A panel's slot is named by its number, then its title (REQ-238-1).
+		this.panels = this.storyboard.getByRole('link', { name: new RegExp(`^${panelName}\\b`) });
+		this.cover = this.storyboard.getByRole('link', { name: t(m.cover), exact: true });
+		this.characters = this.storyboard
+			.getByRole('list', { name: t(m.inspectorCast) })
+			.getByRole('link');
+		this.stage = page.getByRole('main').getByRole('region').first();
+		this.inspector = page.getByRole('region', { name: t(m.inspector) });
+		this.editTitle = page.getByRole('button', { name: t(m.editTitle), exact: true });
+		this.titleField = page.getByLabel(t(m.titleLabel), { exact: true });
+		this.read = page.getByRole('main').getByRole('link', { name: t(m.read), exact: true });
+		this.previous = page.getByRole('link', { name: t(m.previousPanel), exact: true });
+		this.next = page.getByRole('link', { name: t(m.nextPanel), exact: true });
+		this.generate = this.stage.getByRole('button', {
+			name: new RegExp(`^(${t(m.generateNewImage)}|${t(m.addImage)})$`),
+		});
+		this.instructions = this.stage.getByLabel(t(m.imageInstructions), { exact: true });
+		this.useCurrentImage = this.stage.getByRole('switch', { name: t(m.useCurrentImage) });
+		this.send = this.stage.getByRole('button', { name: t(m.generate), exact: true });
+		this.image = this.stage.locator('img').first();
+		this.imageFrame = this.stage.locator('[tabindex="-1"]').filter({ has: page.locator('img') });
+		this.variantTabs = this.stage
+			.getByRole('tablist', { name: t(m.imageVersions) })
+			.getByRole('tab');
+		this.createVariant = this.stage.getByRole('button', {
+			name: new RegExp(`^(${t(m.createPortraitImage)}|${t(m.createLandscapeImage)})$`),
+		});
+		this.removeVersion = this.stage.getByRole('button', {
+			name: t(m.removeThisVersion),
+			exact: true,
+		});
+		this.removeDialog = page.getByRole('alertdialog');
+		this.detailsButton = page
+			.getByRole('main')
+			.getByRole('button', { name: t(m.comicDetails), exact: true });
+		this.details = page.getByRole('dialog', { name: t(m.comicDetails) });
+		this.formatGroup = this.details.getByRole('radiogroup', { name: t(m.imageFormat) });
+		this.upload = this.stage.getByRole('button', { name: t(m.uploadImage), exact: true });
+		this.attachPhoto = this.stage.getByRole('button', { name: t(m.attachPhoto), exact: true });
+		this.photoPreview = this.stage.getByRole('img', { name: t(m.attachedPhoto), exact: true });
+		this.removePhoto = this.stage.getByRole('button', { name: t(m.removePhoto), exact: true });
+		this.chooseImage = this.stage.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
+		this.removeImage = this.stage.getByRole('button', { name: t(m.removeImage), exact: true });
+		this.toasts = page.getByRole('region', { name: t(m.notifications), exact: true });
+		// The toast is drawn after the stage's own buttons, so the first one is the stage's.
+		this.restore = this.stage
+			.getByRole('button', { name: t(m.restorePrevious), exact: true })
+			.first();
+	}
+
+	/** Activates `trigger` and gives the file chooser it opens `file` (testing.md: file inputs). */
+	async chooseFile(trigger: Locator, file: FilePayload) {
+		const chooser = this.page.waitForEvent('filechooser');
+		await activate(this.page, trigger);
+		await (await chooser).setFiles(file);
+	}
+
+	/** A variant tab on the stage, by its name. */
+	variantTab(name: string) {
+		return this.stage.getByRole('tab', { name, exact: true });
+	}
+
+	/** The radio for an image format in Comic details. */
+	formatRadio(format: ImageFormat) {
+		return this.formatGroup.getByRole('radio', { name: FORMAT_LABELS[format](), exact: true });
+	}
+
+	/** Opens Comic details from the top bar. */
+	/** Opens Comic details, unless an earlier step left it open. */
+	async openDetails() {
+		if (await this.details.isVisible()) {
+			return;
+		}
+		await activate(this.page, this.detailsButton);
+		await expect(this.details).toBeVisible();
+	}
+
+	/**
+	 * Picks an image format in the open Comic details and waits until it is saved: Tab reaches
+	 * the chosen one, and the arrows move and pick, each pick saved at once.
+	 */
+	async chooseFormat(format: ImageFormat) {
+		const target = this.formatRadio(format);
+		if ((await target.getAttribute('aria-checked')) === 'true') {
+			return;
+		}
+		await tabTo(this.page, this.formatGroup.locator('[role="radio"][aria-checked="true"]'));
+		for (let step = 0; step < 3 && (await target.getAttribute('aria-checked')) !== 'true'; step++) {
+			await this.page.keyboard.press('ArrowRight');
+		}
+		await expect(target).toHaveAttribute('aria-checked', 'true');
+		// The looks form has a status line of its own.
+		await expect(
+			this.details.getByRole('status').filter({ hasText: m.imageFormatSaved() }),
+		).toBeVisible();
+	}
+
+	/** Sets the comic's image format in Comic details, then closes the sheet. */
+	async setImageFormat(format: ImageFormat) {
+		await this.openDetails();
+		await this.chooseFormat(format);
+		await activate(this.page, this.details.getByRole('button', { name: m.close(), exact: true }));
+		await expect(this.details).toHaveCount(0);
+	}
+
+	/**
+	 * Picks a variant tab: Tab reaches the selected one, the arrows move to the other, and
+	 * Enter picks it.
+	 */
+	async pickVariant(name: string) {
+		const tab = this.variantTab(name);
+		if ((await tab.getAttribute('aria-selected')) !== 'true') {
+			await tabTo(this.page, this.stage.locator('[role="tab"][aria-selected="true"]'));
+			await this.page.keyboard.press('ArrowRight');
+			await expect(tab).toBeFocused();
+			await this.page.keyboard.press('Enter');
+		}
+		await expect(tab).toHaveAttribute('aria-selected', 'true');
+	}
+
+	/** Starts making the variant the image lacks, from its own tab; it doesn't wait. */
+	async startVariant(variant: ImageVariant) {
+		await activate(
+			this.page,
+			this.stage.getByRole('button', { name: CREATE_VARIANT[variant](), exact: true }),
+		);
+	}
+
+	/** Removes the shown version, confirming in the dialog. */
+	async removeShownVersion() {
+		await activate(this.page, this.removeVersion);
+		await expect(this.removeDialog).toBeVisible();
+		await activate(
+			this.page,
+			this.removeDialog.getByRole('button', { name: m.removeThisVersion(), exact: true }),
+		);
+		await expect(this.removeDialog).toHaveCount(0);
+	}
+
+	/** Presses Remove image and confirms it (REQ-017). */
+	async removeWholeImage() {
+		await activate(this.page, this.removeImage);
+		await expect(this.removeDialog).toBeVisible();
+		await activate(
+			this.page,
+			this.removeDialog.getByRole('button', { name: m.removeImage(), exact: true }),
+		);
+		await expect(this.removeDialog).toHaveCount(0);
+	}
+
+	/** Opens panel `number`'s page from the storyboard. */
+	async openPanel(number: number) {
+		await this.open(this.panels.nth(number - 1));
+		await expect(this.page).toHaveURL(/\/panel\//);
+		await expect(this.position(number)).toBeVisible();
+	}
+
+	/** The stage's "Panel 2 of 6" line, above the panel's title (REQ-298-1). */
+	position(number: number) {
+		return this.stage.getByText(positionOf(number, this.locale));
+	}
+
+	/** Opens the drawer, types any instructions and sends the request; it doesn't wait. */
+	async startImage(instructions = '') {
+		await activate(this.page, this.generate);
+		await expect(this.send).toBeVisible();
+		if (instructions !== '') {
+			await typeInto(this.page, this.instructions, instructions);
+		}
+		await activate(this.page, this.send);
+	}
+
+	/** Makes the open panel's image and waits until it is on the stage. */
+	async makeImage(instructions = '') {
+		await this.startImage(instructions);
+		await expect(this.generate).toHaveText(m.generateNewImage());
+		await expect(this.image).toBeVisible();
+	}
+
+	/** Edits the title in place and saves it with Enter (REQ-398). */
+	async rename(title: string) {
+		await activate(this.page, this.editTitle);
+		await expect(this.titleField).toBeFocused();
+		await this.page.keyboard.press('ControlOrMeta+A');
+		await this.page.keyboard.press('Backspace');
+		if (title !== '') {
+			await this.page.keyboard.insertText(title);
+		}
+		await this.page.keyboard.press('Enter');
+	}
+
+	/** Opens a slot of the storyboard by keyboard. */
+	async open(slot: Locator) {
+		await activate(this.page, slot);
+	}
+}
+
+/** "Panel 2 of …" whatever the total, in the language shown. */
+export const positionOf = (number: number, locale: Locale = 'en') =>
+	new RegExp(`^${m.panelOfTotal({ number, total: 0 }, { locale }).replace(/0$/, '\\d+')}$`);

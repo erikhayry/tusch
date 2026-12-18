@@ -43,7 +43,7 @@ when the tag moves, with no commit here:
 
 What starts which role, and what the upkeep does, is in peppeli's
 `docs/upkeep.md`. Tusch's settings for both (commands, setup, the Playwright
-container, the Svelte plugin, merge rules, SonarCloud) are in
+container, plugins, merge rules, SonarCloud) are in
 `peppeli.config.json`; agents never change it, and the workflows read it from
 `main` only. Tusch's own steps per role are in `pipeline.md`.
 
@@ -108,13 +108,18 @@ Specific to Tusch:
 `ci.yml` runs its jobs side by side, and `test`, the only required check, passes
 only when they all did:
 
-| Job      | Does                                                                                         |
-| -------- | -------------------------------------------------------------------------------------------- |
-| `scope`  | Decides full or light (below)                                                                |
-| `checks` | Typecheck, lint, the requirement ids, changelog entries, knip and the pipeline script checks |
-| `e2e`    | The E2E suite in 3 shards, one runner each                                                   |
-| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                    |
-| `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots` |
+| Job      | Does                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------- |
+| `scope`  | Decides full or light (below)                                                                              |
+| `checks` | Typecheck, lint, Effect tests, the requirement ids, changelog entries, knip and the pipeline script checks |
+| `e2e`    | The E2E suite in 3 shards, one runner each                                                                 |
+| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                                  |
+| `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots`               |
+
+Every check `checks` runs is listed in `docs/v2/engineering-requirements.md`,
+"Checks that fail CI": the typecheck with the Effect language service, Prettier,
+ESLint, stylelint, CSS Modules, the Effect tests, dependency-cruiser, the messages
+check, knip, the requirement ids and the changelog.
 
 `checks` also fails when a commit by an agent changes `.github/` or `.claude/`
 (`pnpm exec peppeli check-agent-commits`, which also covers `peppeli.config.json`).
@@ -140,29 +145,36 @@ skipped that way would count as passed.
 
 Installed automatically by `pnpm install` (`simple-git-hooks`, configured in `package.json`):
 
-| Hook       | Runs                                                             |
-| ---------- | ---------------------------------------------------------------- |
-| pre-commit | Prettier + ESLint `--fix` on **staged files** (`lint-staged`)    |
-| pre-push   | `pnpm run check`, `pnpm run lint`, `pnpm run check:requirements` |
+| Hook       | Runs                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------- |
+| pre-commit | Prettier + ESLint `--fix` on **staged files** (`lint-staged`)                          |
+| pre-push   | `pnpm run check`, `pnpm run test:unit`, `pnpm run lint`, `pnpm run check:requirements` |
+
+`pnpm run check` is the typecheck (`tsc`, strict, with the Effect language service).
+It, `pnpm run build` and `pnpm run dev` compile the messages first
+(`pnpm run compile:messages`), since `vite.config.ts` loads the API handler, which
+imports them; a fresh clone or Vercel's build has none yet.
 
 E2E runs in CI, not in hooks. Use `--no-verify` only in an emergency, and say so in the PR.
 
 ## Vercel
 
 Vercel deploys `main` only (`vercel.json`, `git.deploymentEnabled`); branches
-and PRs get no preview deployments. Production has no server API key: AI
+and PRs get no preview deployments. v2 deploys a static client and one Vercel
+Function for `/api` (`architecture.md`, "Server and deployment"). `vercel.json`
+holds the project's build settings (framework "Other", `pnpm run build`, `dist`, and
+the Function's `maxDuration`); the dashboard overrides none of them. Production has no server API key: AI
 features need the visitor's own key in Settings. Try a branch locally with
 `pnpm run dev`.
 
 ## Error monitoring (Sentry)
 
-`@sentry/sveltekit` reports errors from the browser (`src/hooks.client.ts`) and
-the server (`src/instrumentation.server.ts`, `handleError` in
-`src/hooks.server.ts`) to the Sentry project `erik-portin-vz/tusch`.
+Sentry reports errors from the client and from the Vercel Function to the Sentry
+project `erik-portin-vz/tusch` (from #661; v1 used `@sentry/sveltekit`).
 
-- It's on only where `PUBLIC_SENTRY_DSN` is set: Vercel production. Local dev,
+- It's on only where the DSN is set: Vercel production. Local dev,
   CI and E2E runs send nothing.
-- Privacy (`src/lib/sentry-options.ts`): no cookies, headers, request bodies,
+- Privacy, in one options module shared by both sides: no cookies, headers, request bodies,
   query params, local variables, user info or AI inputs/outputs. Anything that
   looks like an OpenAI key is masked. Keep it that way: the key must never leave
   the server (REQ-029).
@@ -196,6 +208,7 @@ proposing a release. To add a newer package, pick a version older than 7 days
 ```sh
 pnpm run check
 pnpm run lint
+pnpm run test:unit
 pnpm run test:e2e
 ```
 
@@ -203,6 +216,7 @@ Report results honestly in the PR, including skipped or flaky tests.
 
 ## Docs to keep current
 
-- `docs/data-flow-refactor-plan.md`: done (reference for module boundaries)
+- `docs/v2/`: the v2 spec; `docs/v2/requirements.md` says what becomes of each v1 scenario
+- `docs/data-flow-refactor-plan.md`: v1's refactor, done
 - `docs/agent-workflow-plan.md`: how the pipeline was built; it now lives in peppeli
 - `docs/rules/*`: update in the same PR when a convention changes

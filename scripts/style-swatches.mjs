@@ -26,8 +26,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { openSwatchResizer } from './swatch-size.mjs';
 
-// The nineteen preset ids (REQ-306-1). The source is `PresetStyleEnum` in
-// src/lib/types/index.ts; this plain Node script can't import it, so the E2E test
+// The nineteen preset ids (REQ-306-1). The source is `PresetStyleSchema` in
+// src/lib/types/comic.ts; this plain Node script can't import it, so the E2E test
 // fails when this list and that enum drift apart.
 const PRESET_STYLES = [
 	'anime',
@@ -101,7 +101,6 @@ function requestBody(style) {
 		characters: [SWATCH_CHARACTER],
 		instructions: '',
 		globalInstructions: '',
-		referenceImages: [],
 		imageFormat: 'landscape',
 	};
 }
@@ -186,7 +185,15 @@ async function main(argv) {
 
 	// The folder must already exist: this script never creates a directory from a
 	// command-line path. The owner makes `static/styles` once, or passes an existing one.
-	const out = path.resolve(values.out);
+	// It must also sit inside the repo the script runs from, so a mistyped or
+	// generated `--out` can't write swatches anywhere else on the machine.
+	const root = process.cwd();
+	const out = path.resolve(root, values.out);
+	if (out !== root && !out.startsWith(`${root}${path.sep}`)) {
+		console.error(`The output folder ${out} is outside ${root}. Pass a folder inside it.`);
+		process.exitCode = 1;
+		return;
+	}
 	const outStat = await stat(out).catch(() => undefined);
 	if (!outStat?.isDirectory()) {
 		console.error(`The output folder ${out} does not exist. Create it, or pass --out <dir>.`);

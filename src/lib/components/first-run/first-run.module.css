@@ -1,0 +1,67 @@
+@layer components {
+	/* The first run, above "Your comics" on the empty Library (REQ-532-2). */
+	.root {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.title {
+		font-size: var(--text-2xl);
+	}
+
+	/* Two equal ways to start: one column on a phone, side by side from the breakpoint. */
+	.paths {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	@media (min-width: 48em) {
+		.paths {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.path {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	.pathAction {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--primary);
+		color: var(--on-primary);
+		border: var(--border-thin) solid var(--primary);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.hint {
+		font-size: var(--text-sm);
+	}
+
+	.keyStep {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.keyStep[hidden] {
+		display: none;
+	}
+
+	.keyTitle {
+		font-size: var(--text-xl);
+	}
+}

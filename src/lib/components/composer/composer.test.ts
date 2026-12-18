@@ -1,0 +1,104 @@
+import { assert, describe, it } from '@effect/vitest';
+import { Effect } from 'effect';
+import { HtmlCommand } from 'effect/ui/html';
+import { Story } from 'effect/ui/testing';
+import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
+import { PreferencesNoDeps } from '../preferences/preferences';
+import { ComposerMessage, ComposerNoDeps } from './composer';
+
+const english = { locale: 'en', theme: 'system' } as const;
+const ARTICLE = 'https://example.com/article';
+
+const composer = () =>
+	Story.make(ComposerNoDeps, { title: 'New comic', focusSource: false }).pipe(
+		Effect.map((s) => s.shared(PreferencesNoDeps, english)),
+	);
+
+describe('Composer', () => {
+	it.effect('sends nothing for invalid input and marks the field (REQ-007)', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.Submitted()).expectNone();
+			assert.strictEqual(s.model.errors.source, 'missing');
+			// A changed field is no longer marked (REQ-201-3).
+			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }));
+			assert.isNull(s.model.errors.source);
+		}),
+	);
+
+	it.effect('opens More options to show an invalid panel count (REQ-289-2)', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
+				.send(ComposerMessage.UpdatedPanelCount({ value: 101 }))
+				.send(ComposerMessage.Submitted())
+				.expectNone();
+			assert.isTrue(s.model.errors.panelCount);
+			assert.isTrue(s.model.moreOpen);
+		}),
+	);
+
+	it.effect('makes one comic however often it is submitted (REQ-032)', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
+				.send(ComposerMessage.PickedStyle({ value: 'noir' }))
+				.send(ComposerMessage.PickedImageFormat({ value: 'both' }))
+				.send(ComposerMessage.UpdatedPanelCount({ value: 3 }))
+				.send(ComposerMessage.Submitted())
+				.expectExact(CreateComic);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				input: { url: ARTICLE, style: 'noir', panelCount: 3, imageFormat: 'both' },
+			});
+			s.keepPending(CreateComic).send(ComposerMessage.Submitted());
+			assert.strictEqual(s.pending.length, 1);
+			assert.strictEqual(s.model.runs, 1);
+			s.fail(CreateComic, new GenerationFailure({ reason: 'connection', details: null }));
+		}),
+	);
+
+	it.effect('ignores a style or format it doesn\u2019t know', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.PickedStyle({ value: 'custom' })).send(
+				ComposerMessage.PickedImageFormat({ value: 'square' }),
+			);
+			assert.deepStrictEqual([s.model.style, s.model.imageFormat], ['anime', 'portrait']);
+		}),
+	);
+
+	it.effect('Cancel stops the request and shows the form again with what was typed', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
+				.send(ComposerMessage.Submitted())
+				.expectExact(CreateComic)
+				.keepPending(CreateComic)
+				.send(ComposerMessage.CancelledCreate())
+				// Focus goes back to "Create comic" as the card goes.
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isFalse(s.model.running);
+			assert.strictEqual(s.model.source, ARTICLE);
+		}),
+	);
+
+	it.effect('a failure keeps every input, and Try again sends it again', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
+				.send(ComposerMessage.Submitted())
+				.expectExact(CreateComic)
+				.fail(
+					CreateComic,
+					new GenerationFailure({ reason: 'rateLimited', details: 'rate_limited' }),
+				);
+			assert.deepStrictEqual(s.model.failure, { reason: 'rateLimited', details: 'rate_limited' });
+			assert.strictEqual(s.model.source, ARTICLE);
+			s.send(ComposerMessage.Submitted()).expectExact(CreateComic);
+			assert.isNull(s.model.failure);
+			assert.strictEqual(s.model.runs, 2);
+			s.fail(CreateComic, new GenerationFailure({ reason: 'connection', details: null }));
+		}),
+	);
+});

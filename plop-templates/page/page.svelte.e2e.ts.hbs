@@ -1,9 +1,0 @@
-import { expect, test } from '@playwright/test';
-import { CreatePage } from './utils/createPage';
-
-// Tag every test with the id of the scenario it proves (its feature file's tag), e.g. '@REQ-033'.
-test('has expected title', { tag: '@REQ-TODO' }, async ({ page }) => {
-	const createPage = await new CreatePage(page).goto();
-
-	await expect(createPage.heading).toBeVisible();
-});

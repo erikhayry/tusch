@@ -1,15 +1,14 @@
-import { ComicSchema, type Comic } from '#lib/types/index.ts';
+// v1 put three example comics in a new visitor's library (REQ-004, removed by #326). A
+// returning visitor may still have them stored: an example they didn't change is dropped
+// on load, and one they changed is an ordinary comic (REQ-326-2, REQ-326-3). Only the ids
+// and fingerprints ship; the comics stay in `src/tests/fixtures/` for the tests.
+import type { Comic } from '#lib/types/comic.ts';
 
 /**
- * The three examples the app used to seed (REQ-004, removed by #326). Only their ids
- * and fingerprints ship in the client bundle; the data stays in `src/examples/` for
- * the tests. A stored comic whose fingerprint matches is an unchanged example and is
- * removed on the first load; one the user edited no longer matches and stays.
- *
- * Regenerate the table when an example changes: fingerprint `ComicSchema.parse(example)`
- * with `comicFingerprint`. The "removed" e2e scenario (REQ-326-2) fails when it drifts.
+ * Each example's fingerprint as v2 decodes it from v1's snapshot, the same as v1's own. `bundled-examples.test.ts`
+ * computes them from the fixture, so a change to decoding that alters an example fails there.
  */
-const BUNDLED_EXAMPLE_FINGERPRINTS = new Map<string, string>([
+const EXAMPLE_FINGERPRINTS: ReadonlyMap<string, string> = new Map([
 	['aaaaaaaa-0000-4000-8000-000000000001', '2cv2sg89pqv'],
 	['bbbbbbbb-0000-4000-8000-000000000001', '22joa8sc4yb'],
 	['cccccccc-0000-4000-8000-000000000001', '3q71nkjvkn'],
@@ -17,15 +16,13 @@ const BUNDLED_EXAMPLE_FINGERPRINTS = new Map<string, string>([
 
 /**
  * Code-unit order, not `localeCompare`: the fingerprint must be the same in every locale
- * and browser, or a bundled example would stop matching its table entry.
+ * and browser, or an example would stop matching its entry.
  */
-function compareKeys(a: string, b: string): number {
-	return a < b ? -1 : 1;
-}
+const compareKeys = (a: string, b: string) => (a < b ? -1 : 1);
 
 /** Object keys sorted at every level, so the fingerprint doesn't depend on key order. */
-function canonicalJson(value: unknown): string {
-	return JSON.stringify(value, (_key, nested: unknown) =>
+const canonicalJson = (value: unknown) =>
+	JSON.stringify(value, (_key, nested: unknown) =>
 		nested && typeof nested === 'object' && !Array.isArray(nested)
 			? Object.fromEntries(
 					Object.keys(nested)
@@ -34,14 +31,13 @@ function canonicalJson(value: unknown): string {
 				)
 			: nested,
 	);
-}
 
-/** cyrb53: a small 53-bit string hash. Only compares a stored comic with an example. */
+/** cyrb53, a small 53-bit string hash: it only tells an example from a changed copy. */
 function hash53(text: string): string {
 	let h1 = 0xdeadbeef;
 	let h2 = 0x41c6ce57;
 	for (let index = 0; index < text.length; index++) {
-		const code = text.codePointAt(index) ?? 0;
+		const code = text.charCodeAt(index);
 		h1 = Math.imul(h1 ^ code, 2654435761);
 		h2 = Math.imul(h2 ^ code, 1597334677);
 	}
@@ -50,12 +46,9 @@ function hash53(text: string): string {
 	return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 
-/** Fingerprint of a comic's content, as read from storage (after `ComicSchema` parsing). */
-export function comicFingerprint(comic: Comic): string {
-	return hash53(canonicalJson(ComicSchema.parse(comic)));
-}
+/** A comic's fingerprint, from its content as decoded. */
+export const comicFingerprint = (comic: Comic) => hash53(canonicalJson(comic));
 
-/** True when the comic is one of the bundled examples and still has its seeded content. */
-export function isUnchangedBundledExample(comic: Comic): boolean {
-	return BUNDLED_EXAMPLE_FINGERPRINTS.get(comic.id) === comicFingerprint(comic);
-}
+/** Whether the comic is one of v1's examples, still as it was seeded. */
+export const isUnchangedExample = (comic: Comic) =>
+	EXAMPLE_FINGERPRINTS.get(comic.id) === comicFingerprint(comic);
