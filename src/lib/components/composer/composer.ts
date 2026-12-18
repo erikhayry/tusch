@@ -1,12 +1,24 @@
 import { Layer, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Collapsible, makeTabs, NumberField, RadioGroup } from 'effect/ui/kit';
+import { AsyncResult } from 'effect/reactivity';
+import { Collapsible, makeTabs, Menu, NumberField, RadioGroup } from 'effect/ui/kit';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
+import { GenerateStyle } from '#lib/features/comics/client/generate-style.ts';
+import {
+	DeleteStyle,
+	ListSavedStyles,
+	SaveStyle,
+} from '#lib/features/comics/client/saved-style-store.ts';
+import {
+	SaveStyleInputSchema,
+	type SavedStyle,
+} from '#lib/features/comics/contracts/saved-style.ts';
 import { WrittenComicInputSchema } from '#lib/features/comics/contracts/written-comic.ts';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import {
+	CustomStyleSchema,
 	STORY_MAX_LENGTH,
 	StoryKindSchema,
 	type StoryKind,
@@ -18,6 +30,8 @@ import {
 	COMIC_INSTRUCTIONS_MAX_LENGTH,
 	type Comic,
 	ComicSchema,
+	ComicStyleSchema,
+	CUSTOM_STYLE_MAX_LENGTH,
 	ImageFormatSchema,
 	PresetStyleSchema,
 	type ImageFormat,
@@ -29,6 +43,8 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import {
 	ComposerModeSchema,
 	type ComposerMode,
+	type CustomStyleError,
+	customStyleError,
 	FieldErrorsSchema,
 	NO_ERRORS,
 	storyCountShown,
@@ -36,6 +52,8 @@ import {
 	type SourceError,
 } from './composer-input';
 import { STYLES } from '../comic-styles/comic-styles';
+import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { StoredImage } from '../stored-image/stored-image';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
 
@@ -48,6 +66,20 @@ const FIELD_REFS = {
 };
 
 const TitleField = Html.ref('Composer.title', 'input');
+const CustomStyleField = Html.ref('Composer.customStyle', 'textarea');
+const GenerateButton = Html.ref('Composer.generateStyle', 'button');
+const StyleMenuButton = Html.ref('Composer.styleMenu', 'button');
+
+/** The Custom card's value; a saved style's value is its id, a UUID (REQ-604-1). */
+const CUSTOM = 'custom';
+
+const CUSTOM_STYLE_ERRORS: Record<CustomStyleError, () => string> = {
+	tooShort: () => m.customStyleTooShort(),
+	tooLong: () => m.customStyleTooLong(),
+	noWords: () => m.generateStyleNeedsWords(),
+};
+
+const STYLE_ACTIONS = [{ value: 'delete', label: () => m.deleteStyle() }] as const;
 
 const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> = [
 	{ value: 'both', label: m.imageFormatBoth },
@@ -75,13 +107,14 @@ const STORY_KINDS: ReadonlyArray<{ value: StoryKind; label: () => string }> = [
 ];
 
 /**
- * A new episode starts in the earlier comic's style and image format (REQ-499-2). A custom
- * style has no card here yet (#660), so that comic's episode starts from the default.
+ * A new episode starts in the earlier comic's style and image format (REQ-499-2), a custom
+ * one with its description (REQ-499-3).
  */
 const startingLook = (earlier: Comic | null) => {
-	const style = Schema.decodeUnknownOption(PresetStyleSchema)(earlier?.style);
+	const style = Schema.decodeUnknownOption(ComicStyleSchema)(earlier?.style);
 	return {
 		style: style._tag === 'Some' ? style.value : ('anime' as const),
+		customStyle: earlier?.style === 'custom' ? (earlier.customStyle ?? '') : '',
 		// A comic stored without a format has both variants (REQ-103-1).
 		imageFormat: earlier ? (earlier.imageFormat ?? ('both' as const)) : ('portrait' as const),
 	};
@@ -102,7 +135,37 @@ const FailureSchema = Schema.Struct({
 const ComposerModel = Schema.Struct({
 	mode: ComposerModeSchema,
 	source: Schema.String,
-	style: PresetStyleSchema,
+	style: ComicStyleSchema,
+	/** The saved style chosen, by id; the style is then `custom`, with its description (REQ-604-3). */
+	savedStyle: Schema.NullOr(Schema.String),
+	/** The Custom card's description: typed, or generated and then maybe edited (REQ-97, REQ-602). */
+	customStyle: Schema.String,
+	/** A style is being generated, in the activity card (REQ-602-1). */
+	generating: Schema.Boolean,
+	/** How many generations have started: their card's key, so each clock starts at 0:00. */
+	styleRuns: Schema.Number,
+	/** The last generated style's name and picture, for Save style (REQ-604-2). */
+	generated: Schema.NullOr(
+		Schema.Struct({ name: Schema.String, picture: Schema.NullOr(Schema.String) }),
+	),
+	/** The description was made but its picture wasn't (REQ-602-6). */
+	pictureFailed: Schema.Boolean,
+	styleFailure: Schema.NullOr(
+		Schema.Struct({ reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) }),
+	),
+	savingStyle: Schema.Boolean,
+	/** A saved style's storage failed: saving or deleting it (REQ-604). */
+	styleStorageFailed: Schema.Boolean,
+	styleMenuFor: Schema.NullOr(Schema.String),
+	confirmingStyle: Schema.NullOr(Schema.String),
+	deletingStyle: Schema.Boolean,
+	/**
+	 * Where focus goes once the delete dialog has closed: back to a saved card's menu button
+	 * (by its style id), or to the chosen card once the style is gone.
+	 */
+	refocus: Schema.NullOr(
+		Schema.Union([Schema.Struct({ menu: Schema.String }), Schema.Literal('card')]),
+	),
 	/** A quick strip's style: each mode keeps its own choice and default. */
 	stripStyle: PresetStyleSchema,
 	/** Write my own's title, and whether it was refused as empty (REQ-494-3). */
@@ -131,6 +194,26 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	ChangedTitle: { text: Schema.String },
 	FailedWrite: {},
 	PickedStyle: { value: Schema.String },
+	ChangedCustomStyle: { text: Schema.String },
+	RequestedStyle: {},
+	CancelledStyle: {},
+	ClosedStyleFailure: {},
+	SucceededStyle: {
+		name: Schema.String,
+		description: Schema.String,
+		picture: Schema.NullOr(Schema.String),
+	},
+	FailedStyle: { reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) },
+	RequestedSaveStyle: {},
+	SavedStyle: { id: Schema.String },
+	OpenedStyleMenu: { id: Schema.String },
+	ClosedStyleMenu: {},
+	PickedStyleAction: { id: Schema.String, action: Schema.String },
+	CancelledStyleDelete: {},
+	SettledStyleDialog: {},
+	ConfirmedStyleDelete: {},
+	DeletedStyle: {},
+	FailedStyleStorage: {},
 	ToggledMoreOptions: { open: Schema.Boolean },
 	UpdatedPanelCount: { value: Schema.NullOr(Schema.Number) },
 	PickedImageFormat: { value: Schema.String },
@@ -144,7 +227,36 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	FailedCreate: { reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) },
 });
 
+/** A card's picture: a bundled example, or a stored or generated one, or none yet. */
+type CardPicture =
+	{ readonly bundled: string } | { readonly key: string; readonly src: string | null };
+
+/** The style RadioGroup's parts, as its view is given them. */
+type StyleGroup = Parameters<NonNullable<Parameters<typeof RadioGroup>[1]['view']>>[0];
+
 const SubmitButton = Html.ref('Composer.submit', 'button');
+const StyleCard = Html.ref('Composer.styleCard', 'button');
+
+/** The saved styles once read; none while they load or when they can't be read. */
+const savedStylesOf = (result: AsyncResult.AsyncResult<ReadonlyArray<SavedStyle>, unknown>) =>
+	AsyncResult.isSuccess(result) ? result.value : [];
+
+/**
+ * The style a request is made in: a saved style is sent as Custom with its description, so
+ * deleting it later changes no comic (REQ-604-3, REQ-604-4).
+ */
+const lookOf = (model: ComposerModel, saved: ReadonlyArray<SavedStyle>) => {
+	const chosen = saved.find(({ id }) => id === model.savedStyle);
+	return chosen
+		? { style: 'custom' as const, customStyle: chosen.description }
+		: { style: model.style, customStyle: model.customStyle };
+};
+
+/** The chosen card: a saved style's id, or the style itself. */
+const chosenCard = (model: ComposerModel) =>
+	model.mode === 'strip' ? model.stripStyle : (model.savedStyle ?? model.style);
+
+const focusCard = (value: string) => HtmlCommand.focus(StyleCard.at(value), () => Component.noop);
 const focusSubmit = HtmlCommand.focus(SubmitButton, () => Component.noop);
 
 /** The earlier comic a request names, when this is its next episode. */
@@ -176,11 +288,24 @@ export const ComposerNoDeps = Html.component({
 	message: ComposerMessage,
 	// Read only so a language switch redraws the form in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
+	queries: { savedStyles: { query: ListSavedStyles, args: () => ({}) } },
 }).make({
 	init: ($) => ({
 		mode: $.props.mode,
 		source: '',
 		...startingLook($.props.episodeOf),
+		savedStyle: null,
+		generating: false,
+		styleRuns: 0,
+		generated: null,
+		pictureFailed: false,
+		styleFailure: null,
+		savingStyle: false,
+		styleStorageFailed: false,
+		styleMenuFor: null,
+		confirmingStyle: null,
+		refocus: null,
+		deletingStyle: false,
 		stripStyle: 'newspaper-strip' as const,
 		title: '',
 		titleMissing: false,
@@ -203,14 +328,165 @@ export const ComposerNoDeps = Html.component({
 		ChangedSource: ($, { text }) =>
 			$.evolve({ source: text, errors: clearError($.model, 'source') }),
 		PickedStyle: ($, { value }) => {
-			const style = Schema.decodeUnknownOption(PresetStyleSchema)(value);
-			if (style._tag === 'None') {
+			// A quick strip has the built-in styles only.
+			if ($.model.mode === 'strip') {
+				const preset = Schema.decodeUnknownOption(PresetStyleSchema)(value);
+				return preset._tag === 'Some' ? $.evolve({ stripStyle: preset.value }) : $.model;
+			}
+			const errors = clearError($.model, 'customStyle');
+			const style = Schema.decodeUnknownOption(ComicStyleSchema)(value);
+			if (style._tag === 'Some') {
+				return $.evolve({ style: style.value, savedStyle: () => null, errors });
+			}
+			const saved = savedStylesOf($.queries.savedStyles).find(({ id }) => id === value);
+			return saved ? $.evolve({ style: CUSTOM, savedStyle: () => saved.id, errors }) : $.model;
+		},
+		ChangedCustomStyle: ($, { text }) =>
+			$.evolve({ customStyle: text, errors: clearError($.model, 'customStyle') }),
+		RequestedStyle: ($) => {
+			// One generation at a time (REQ-032, REQ-602-1).
+			if ($.model.generating) {
 				return $.model;
 			}
-			return $.model.mode === 'strip'
-				? $.evolve({ stripStyle: style.value })
-				: $.evolve({ style: style.value });
+			const words = $.model.customStyle.trim();
+			if (words === '' || words.length > CUSTOM_STYLE_MAX_LENGTH) {
+				// Nothing is sent, and the frame stays empty (REQ-602-2).
+				return $.evolve({
+					errors: { ...$.model.errors, customStyle: words === '' ? 'noWords' : 'tooLong' },
+				}).run(HtmlCommand.focus(CustomStyleField, () => Component.noop));
+			}
+			return $.evolve({
+				generating: true,
+				styleFailure: () => null,
+				pictureFailed: false,
+				errors: clearError($.model, 'customStyle'),
+				styleRuns: (runs) => runs + 1,
+			}).run(
+				GenerateStyle.make({ words }).pipe(
+					Command.match({
+						onSuccess: ({ name, description, picture }) =>
+							ComposerMessage.SucceededStyle({ name, description, picture: picture ?? null }),
+						onFailure: ({ reason, details }) => ComposerMessage.FailedStyle({ reason, details }),
+					}),
+				),
+			);
 		},
+		// The new description replaces the words, and focus goes to it (REQ-602-1).
+		SucceededStyle: ($, { name, description, picture }) =>
+			$.evolve({
+				generating: false,
+				customStyle: description,
+				generated: () => ({ name, picture }),
+				pictureFailed: picture === null,
+			}).run(HtmlCommand.focus(CustomStyleField, () => Component.noop)),
+		// What the user wrote stays (REQ-602-5).
+		FailedStyle: ($, { reason, details }) =>
+			$.evolve({ generating: false, styleFailure: () => ({ reason, details }) }),
+		CancelledStyle: ($) =>
+			$.evolve({ generating: false }).run(
+				Command.interrupt(GenerateStyle),
+				HtmlCommand.focus(GenerateButton, () => Component.noop),
+			),
+		ClosedStyleFailure: ($) =>
+			$.evolve({ styleFailure: () => null }).run(
+				HtmlCommand.focus(GenerateButton, () => Component.noop),
+			),
+		RequestedSaveStyle: ($) => {
+			const { generated } = $.model;
+			if ($.model.savingStyle || generated === null) {
+				return $.model;
+			}
+			// The description as it reads now: the user may have edited it (REQ-602-4).
+			const input = Schema.decodeUnknownOption(SaveStyleInputSchema)({
+				name: generated.name,
+				description: $.model.customStyle,
+				...(generated.picture !== null && { picture: generated.picture }),
+			});
+			if (input._tag === 'None') {
+				return $.evolve({
+					errors: { ...$.model.errors, customStyle: customStyleError($.model.customStyle) },
+				}).run(HtmlCommand.focus(CustomStyleField, () => Component.noop));
+			}
+			return $.evolve({ savingStyle: true, styleStorageFailed: false }).run(
+				SaveStyle.make({ style: input.value }).pipe(
+					Command.match({
+						onSuccess: (id) => ComposerMessage.SavedStyle({ id }),
+						onFailure: () => ComposerMessage.FailedStyleStorage(),
+					}),
+					// The new card is listed before it is chosen and focused.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		// The saved card is chosen, and Custom is empty again for the next one (REQ-604-1).
+		SavedStyle: ($, { id }) =>
+			$.evolve({
+				savingStyle: false,
+				style: CUSTOM,
+				savedStyle: () => id,
+				customStyle: '',
+				generated: () => null,
+				pictureFailed: false,
+			}).run(focusCard(id)),
+		OpenedStyleMenu: ($, { id }) => $.evolve({ styleMenuFor: () => id }),
+		ClosedStyleMenu: ($) => $.evolve({ styleMenuFor: () => null }),
+		PickedStyleAction: ($, { id, action }) =>
+			action === 'delete'
+				? $.evolve({ styleMenuFor: () => null, confirmingStyle: () => id })
+				: $.evolve({ styleMenuFor: () => null }),
+		CancelledStyleDelete: ($) => {
+			const id = $.model.confirmingStyle;
+			return $.evolve({
+				confirmingStyle: () => null,
+				refocus: () => (id === null ? null : { menu: id }),
+			});
+		},
+		SettledStyleDialog: ($) => {
+			const { refocus } = $.model;
+			const next = $.evolve({ refocus: () => null });
+			if (refocus === null) {
+				return next;
+			}
+			return next.run(
+				refocus === 'card'
+					? focusCard(chosenCard(next.model))
+					: HtmlCommand.focus(StyleMenuButton.at(refocus.menu), () => Component.noop),
+			);
+		},
+		ConfirmedStyleDelete: ($) => {
+			const id = $.model.confirmingStyle;
+			if (id === null || $.model.deletingStyle) {
+				return $.model;
+			}
+			return $.evolve({ deletingStyle: true, styleStorageFailed: false }).run(
+				DeleteStyle.make({ id }).pipe(
+					Command.match({
+						onSuccess: () => ComposerMessage.DeletedStyle(),
+						onFailure: () => ComposerMessage.FailedStyleStorage(),
+					}),
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		// A deleted chosen style gives way to Anime, the default (REQ-604-4); focus goes to the
+		// chosen card once the dialog has closed, as the deleted one is gone.
+		DeletedStyle: ($) => {
+			const wasChosen =
+				$.model.savedStyle !== null && $.model.savedStyle === $.model.confirmingStyle;
+			return $.evolve({
+				deletingStyle: false,
+				confirmingStyle: () => null,
+				refocus: () => 'card' as const,
+				...(wasChosen && { style: 'anime' as const, savedStyle: () => null }),
+			});
+		},
+		FailedStyleStorage: ($) =>
+			$.evolve({
+				savingStyle: false,
+				deletingStyle: false,
+				confirmingStyle: () => null,
+				styleStorageFailed: true,
+			}),
 		ToggledMoreOptions: ($, { open }) => $.evolve({ moreOpen: open }),
 		// A browser scrolls only a text box's caret into view, which can leave the box under
 		// the pinned "Create comic" bar; the whole box comes into view instead (REQ-485-1).
@@ -237,16 +513,31 @@ export const ComposerNoDeps = Html.component({
 			if ($.model.running || $.model.writing) {
 				return $.model;
 			}
+			const look = lookOf($.model, savedStylesOf($.queries.savedStyles));
 			// A written comic needs no AI and no key: it is made here, empty (REQ-494-2).
 			if ($.model.mode === 'written') {
+				const described =
+					look.style !== CUSTOM ||
+					Schema.decodeUnknownOption(CustomStyleSchema)(look.customStyle)._tag === 'Some';
 				const input = Schema.decodeUnknownOption(WrittenComicInputSchema)({
 					title: $.model.title,
-					style: $.model.style,
+					style: look.style,
+					...(look.style === CUSTOM && described && { customStyle: look.customStyle }),
 					imageFormat: $.model.imageFormat,
 				});
+				const titleMissing = $.model.title.trim() === '' || described;
 				return input._tag === 'None'
-					? $.evolve({ titleMissing: true, writeFailed: false }).run(
-							HtmlCommand.focus(TitleField, () => Component.noop),
+					? $.evolve({
+							titleMissing,
+							writeFailed: false,
+							errors: {
+								...$.model.errors,
+								customStyle: described ? null : customStyleError(look.customStyle),
+							},
+						}).run(
+							titleMissing
+								? HtmlCommand.focus(TitleField, () => Component.noop)
+								: HtmlCommand.focus(CustomStyleField, () => Component.noop),
 						)
 					: $.evolve({ writing: true, writeFailed: false }).run(
 							CreateWrittenComic.make({ input: input.value, ...episodeArgs($.props) }).pipe(
@@ -259,7 +550,7 @@ export const ComposerNoDeps = Html.component({
 							),
 						);
 			}
-			const request = toRequest($.model);
+			const request = toRequest({ ...$.model, ...look });
 			if (request._tag === 'Invalid') {
 				// Invalid input is marked next to its field, and nothing is sent (REQ-007).
 				return $.evolve({
@@ -327,6 +618,224 @@ export const ComposerNoDeps = Html.component({
 		const storyLength = model.source.trim().length;
 		const number = new Intl.NumberFormat(getLocale());
 		const instructionsLength = model.instructions.length;
+
+		const saved = savedStylesOf(h.queries.savedStyles);
+		// A quick strip has the built-in styles only; the others add Your styles and Custom.
+		const ownStyles = model.mode !== 'strip';
+		const styleValues: ReadonlyArray<string> = [
+			...PresetStyleSchema.literals,
+			...(ownStyles ? [...saved.map(({ id }) => id), CUSTOM] : []),
+		];
+		const describing = ownStyles && model.style === CUSTOM && model.savedStyle === null;
+		const customLength = model.customStyle.length;
+		const customError =
+			model.errors.customStyle === null ? null : CUSTOM_STYLE_ERRORS[model.errors.customStyle]();
+		const confirmingStyle = saved.find(({ id }) => id === model.confirmingStyle);
+
+		/** A 4:3 picture, or the empty frame where one would be; a screen reader skips both (REQ-344-2). */
+		const stylePicture = (key: string, src: string | null) =>
+			src === null
+				? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
+				: h.span.class(styles.pictureFrame).children(
+						StoredImage(h, {
+							key: `picture-${key}`,
+							props: { src, alt: '', width: 1536, height: 1024 },
+						}),
+					);
+
+		const styleCard = (
+			group: StyleGroup,
+			card: {
+				value: string;
+				name: string;
+				description: string;
+				picture: CardPicture;
+			},
+		) =>
+			group
+				.radio({
+					element: h.button
+						.class(styles.styleCard)
+						.key(card.value)
+						.ref(StyleCard.at(card.value))
+						// Named by the style alone; its description describes it (REQ-344-1).
+						.attrs({
+							'aria-labelledby': `style-${card.value}-name`,
+							'aria-describedby': `style-${card.value}-description`,
+						}),
+					value: card.value,
+				})
+				.children(
+					'bundled' in card.picture
+						? h.img.class(styles.stylePicture).attrs({
+								src: card.picture.bundled,
+								alt: '',
+								loading: 'lazy',
+								width: '400',
+								height: '300',
+							})
+						: stylePicture(card.picture.key, card.picture.src),
+					h.span.class(styles.styleName).children(
+						group.indicator({
+							element: h.span.class(styles.indicator),
+							value: card.value,
+							keepMounted: true,
+						}),
+						h.span.attr('id', `style-${card.value}-name`).children(card.name),
+					),
+					h.span
+						.class(styles.styleDescription)
+						.attr('id', `style-${card.value}-description`)
+						.children(card.description),
+				);
+
+		/** A saved style's card, with its menu beside it: Delete style asks first (REQ-604-4). */
+		const savedCard = (group: StyleGroup, style: SavedStyle) =>
+			h.div
+				.key(`saved-${style.id}`)
+				.class(styles.savedCard)
+				.children(
+					styleCard(group, {
+						value: style.id,
+						name: style.name,
+						description: style.description,
+						picture: { key: style.id, src: style.picture ?? null },
+					}),
+					Menu(h, {
+						key: `style-menu-${style.id}`,
+						props: {
+							open: model.styleMenuFor === style.id,
+							items: STYLE_ACTIONS.map(({ value, label }) => ({ value, label: label() })),
+						},
+						onEmit: {
+							RequestedOpen: () => ComposerMessage.OpenedStyleMenu({ id: style.id }),
+							RequestedClose: () => ComposerMessage.ClosedStyleMenu(),
+							Picked: ({ value }) =>
+								ComposerMessage.PickedStyleAction({ id: style.id, action: value }),
+							Highlighted: () => undefined,
+							RequestedQuery: () => undefined,
+							Settled: () => undefined,
+						},
+						view: (parts) =>
+							h.div.class(styles.styleMenu).children(
+								parts
+									.trigger({
+										element: h.button
+											.class(styles.styleMenuButton)
+											.ref(StyleMenuButton.at(style.id)),
+									})
+									.attr('aria-label', m.moreForStyle({ name: style.name }))
+									.children(m.more()),
+								parts
+									.positioner(h.div.class(styles.positioner))
+									.children(
+										parts
+											.popup(h.div.class(styles.popup))
+											.children(
+												STYLE_ACTIONS.map(({ value, label }) =>
+													parts
+														.item({ element: h.div.class(styles.item), value })
+														.children(label()),
+												),
+											),
+									),
+							),
+					}),
+				);
+
+		const styleActivity = (activity: Activity) =>
+			ActivityCard(h, {
+				key: `style-${model.styleRuns}-${activity._tag}`,
+				props: { activity },
+				onEmit: {
+					Cancelled: () => ComposerMessage.CancelledStyle(),
+					TriedAgain: () => ComposerMessage.RequestedStyle(),
+					Closed: () => ComposerMessage.ClosedStyleFailure(),
+				},
+			});
+
+		// The Custom card's description, and Generate style beside it (REQ-97-1, REQ-602).
+		const customField = h.div.class(styles.field).children(
+			h.label
+				.class(styles.label)
+				.attr('for', 'composer-custom-style')
+				.children(m.describeYourStyle()),
+			h.textarea
+				.ref(CustomStyleField)
+				.class(styles.textarea)
+				.attrs({
+					id: 'composer-custom-style',
+					rows: '4',
+					required: '',
+					'aria-describedby': [
+						'composer-custom-style-hint',
+						'composer-custom-style-count',
+						customError === null ? null : 'composer-custom-style-error',
+					]
+						.filter((id) => id !== null)
+						.join(' '),
+					'aria-invalid': customError === null ? 'false' : 'true',
+				})
+				.value(model.customStyle)
+				.on('input', ({ value }) => ComposerMessage.ChangedCustomStyle({ text: value })),
+			h.p
+				.class(styles.hint)
+				.attr('id', 'composer-custom-style-hint')
+				.children(m.generateStyleHint()),
+			// Part of the description and no live region: it follows typing (REQ-97-1).
+			h.p
+				.class(customLength > CUSTOM_STYLE_MAX_LENGTH ? styles.countOver : styles.hint)
+				.attr('id', 'composer-custom-style-count')
+				.children(
+					m.createComicStoryCount({
+						count: number.format(customLength),
+						max: number.format(CUSTOM_STYLE_MAX_LENGTH),
+					}),
+				),
+			customError === null
+				? null
+				: h.p.class(styles.error).attr('id', 'composer-custom-style-error').children(customError),
+			model.pictureFailed
+				? h.p.class(styles.notice).attr('role', 'status').children(m.stylePictureFailed())
+				: null,
+			model.generating
+				? styleActivity({
+						_tag: 'Running',
+						description: m.generatingStyle(),
+						announcement: m.generatingStyleAnnouncement(),
+						note: m.stayOnPage(),
+						notify: false,
+					})
+				: model.styleFailure === null
+					? null
+					: styleActivity({
+							_tag: 'Failed',
+							title: m.generationFailedStyleTitle(),
+							message: FAILURES[model.styleFailure.reason].message(),
+							nextStep: FAILURES[model.styleFailure.reason].next(),
+							details: model.styleFailure.details,
+						}),
+			// While it works, the card stands in for the button, so it can't be pressed again.
+			model.generating
+				? null
+				: h.div.class(styles.styleActions).children(
+						h.button
+							.class(styles.secondary)
+							.attr('type', 'button')
+							.ref(GenerateButton)
+							.on('click', ComposerMessage.RequestedStyle())
+							.children(model.generated === null ? m.generateStyle() : m.generateStyleAgain()),
+						// Only a generated style can be saved: it has a name and a picture (REQ-604-2).
+						model.generated === null
+							? null
+							: h.button
+									.class(styles.secondary)
+									.attr('type', 'button')
+									.attr('aria-disabled', model.savingStyle ? 'true' : 'false')
+									.on('click', ComposerMessage.RequestedSaveStyle())
+									.children(m.saveStyle()),
+					),
+		);
 
 		// A new episode continues the earlier story, or tells a new one (REQ-499-4, REQ-499-5).
 		const storyKindField = h.div.class(styles.field).children(
@@ -479,12 +988,15 @@ export const ComposerNoDeps = Html.component({
 							.class(styles.sectionTitle)
 							.attr('id', 'composer-style-title')
 							.children(m.comicStyles()),
+						model.styleStorageFailed
+							? h.p.class(styles.error).attr('role', 'alert').children(m.styleNotKept())
+							: null,
 						RadioGroup(h, {
 							key: 'style',
 							props: {
-								value: model.mode === 'strip' ? model.stripStyle : model.style,
+								value: chosenCard(model),
 								required: true,
-								items: PresetStyleSchema.literals.map((value) => ({ value })),
+								items: styleValues.map((value) => ({ value })),
 							},
 							onEmit: { Picked: ({ value }) => ComposerMessage.PickedStyle({ value }) },
 							view: (group) =>
@@ -497,43 +1009,37 @@ export const ComposerNoDeps = Html.component({
 									)
 									.children(
 										PresetStyleSchema.literals.map((value) =>
-											group
-												.radio({
-													element: h.button
-														.class(styles.styleCard)
-														.key(value)
-														// Named by the style alone; its description describes it (REQ-344-1).
-														.attrs({
-															'aria-labelledby': `style-${value}-name`,
-															'aria-describedby': `style-${value}-description`,
-														}),
-													value,
-												})
-												.children(
-													h.img.class(styles.stylePicture).attrs({
-														src: `/styles/${value}.webp`,
-														alt: '',
-														loading: 'lazy',
-														width: '400',
-														height: '300',
-													}),
-													h.span.class(styles.styleName).children(
-														group.indicator({
-															element: h.span.class(styles.indicator),
-															value,
-															keepMounted: true,
-														}),
-														h.span.attr('id', `style-${value}-name`).children(STYLES[value].name()),
-													),
-													h.span
-														.class(styles.styleDescription)
-														.attr('id', `style-${value}-description`)
-														.children(STYLES[value].description()),
-												),
+											styleCard(group, {
+												value,
+												name: STYLES[value].name(),
+												description: STYLES[value].description(),
+												picture: { bundled: `/styles/${value}.webp` },
+											}),
 										),
+										ownStyles && saved.length > 0
+											? h.h3
+													.class(styles.ownStyles)
+													.attr('id', 'composer-own-styles')
+													.children(m.yourStyles())
+											: null,
+										ownStyles ? saved.map((style) => savedCard(group, style)) : [],
+										ownStyles
+											? styleCard(group, {
+													value: CUSTOM,
+													name: m.styleCustomName(),
+													description: m.styleCustomDescription(),
+													picture: {
+														key: `custom-${model.styleRuns}`,
+														src: model.generated?.picture
+															? `data:image/webp;base64,${model.generated.picture}`
+															: null,
+													},
+												})
+											: null,
 									),
 						}),
 					),
+				describing ? customField : null,
 				// More options, closed by default (docs/v2/ux-proposal.md, "More options"). A quick
 				// strip has none: no title, instructions, panel count or image format (REQ-583-1).
 				model.mode === 'strip'
@@ -669,8 +1175,19 @@ export const ComposerNoDeps = Html.component({
 					),
 			);
 
+		const styleDialog = confirmDialog(h, {
+			open: confirmingStyle !== undefined,
+			title: m.deleteStyleTitle({ name: confirmingStyle?.name ?? '' }),
+			description: m.deleteStyleDescription(),
+			confirm: m.deleteStyle(),
+			onCancel: () => ComposerMessage.CancelledStyleDelete(),
+			onConfirm: ComposerMessage.ConfirmedStyleDelete(),
+			onSettled: ComposerMessage.SettledStyleDialog(),
+		});
+
 		return h.div.class(styles.root).children(
 			h.h1.class(styles.title).children(h.props.title),
+			styleDialog,
 			model.writeFailed
 				? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
 				: null,
@@ -716,5 +1233,14 @@ export const ComposerNoDeps = Html.component({
 });
 
 export const Composer = ComposerNoDeps.pipe(
-	Component.provide(Layer.mergeAll(CreateComic.layer, CreateWrittenComic.layer)),
+	Component.provide(
+		Layer.mergeAll(
+			CreateComic.layer,
+			CreateWrittenComic.layer,
+			GenerateStyle.layer,
+			SaveStyle.layer,
+			DeleteStyle.layer,
+			ListSavedStyles.layer,
+		),
+	),
 );

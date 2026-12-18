@@ -334,4 +334,15 @@ export const INVALID_TEXT_RESPONSE: OpenAiOutput = {
 };
 
 /** The models the mock lists for any key it accepts: one text model and one image model. */
+/**
+ * A custom style made from the user's words, so a scenario can see what it was made from
+ * (REQ-602-1): the name is the words, the description the words and a few more.
+ */
+export function createStyleResponse(words: string): OpenAiOutput {
+	const name = words.trim().slice(0, 40).trim();
+	const description = `${words.trim()}, with bold ink outlines, flat colour fills and soft light`;
+	const text = JSON.stringify({ data: { name, description: description.slice(0, 500) } });
+	return { output: [{ type: 'message', content: [{ type: 'output_text', text }] }] };
+}
+
 export const MOCK_MODELS = ['gpt-6-luna', 'gpt-image-2.5-flare'] as const;

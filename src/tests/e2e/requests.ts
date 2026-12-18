@@ -6,6 +6,7 @@ export const API_PATHS = {
 	panel: '/api/comics/panel',
 	panelImage: '/api/comics/panel-image',
 	coverImage: '/api/comics/cover-image',
+	style: '/api/comics/style',
 	key: '/api/settings/key',
 	models: '/api/settings/models',
 } as const;

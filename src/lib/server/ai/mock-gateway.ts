@@ -23,6 +23,7 @@ import {
 	createLandscapeImageResponse,
 	createPanelImageResponse,
 	createPanelResponse,
+	createStyleResponse,
 	IMAGE_WITHOUT_IMAGE_RESPONSE,
 	INVALID_TEXT_RESPONSE,
 	MOCK_MODELS,
@@ -37,6 +38,8 @@ import {
 	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
 	STRIP_PANEL_COUNT_RULE,
+	STYLE_IMAGE_WHAT,
+	STYLE_WORDS_PREFIX,
 } from '../generation/messages';
 
 /** A request whose scope holds `mock-error:<kind>` fails with that gateway error. */
@@ -219,6 +222,10 @@ function textAnswer({ schemaName, messages }: AiTextRequest): OpenAiOutput {
 	if (text.includes(INVALID_TEXT)) {
 		return INVALID_TEXT_RESPONSE;
 	}
+	if (schemaName === TEXT_SCHEMA.styleDescription) {
+		const words = messages.find((message) => message.startsWith(STYLE_WORDS_PREFIX));
+		return createStyleResponse(words?.slice(STYLE_WORDS_PREFIX.length) ?? '');
+	}
 	if (schemaName === TEXT_SCHEMA.initComic) {
 		return createComicResponse(
 			text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE,
@@ -232,6 +239,12 @@ function textAnswer({ schemaName, messages }: AiTextRequest): OpenAiOutput {
 
 function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
 	// The prompt isn't visible in the UI: no image without the rule proves it is there (REQ-423).
+	// A style's example picture has no text, so no clear areas; it still needs the style (REQ-602-1).
+	if (messages[0] === STYLE_IMAGE_WHAT) {
+		return hasSoundStyle(messages)
+			? createLandscapeImageResponse([])
+			: IMAGE_WITHOUT_IMAGE_RESPONSE;
+	}
 	const isCover = messages[0] === COVER_IMAGE.WHAT;
 	if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {
 		return IMAGE_WITHOUT_IMAGE_RESPONSE;

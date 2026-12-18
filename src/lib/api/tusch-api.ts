@@ -8,6 +8,10 @@ import {
 	CreateCoverImageResultSchema,
 } from '../features/comics/contracts/create-cover-image';
 import {
+	GenerateStyleInputSchema,
+	GenerateStyleResultSchema,
+} from '../features/comics/contracts/generate-style';
+import {
 	FixCharacterCropInputSchema,
 	FixCharacterCropResultSchema,
 } from '../features/panels/contracts/fix-character-crop';
@@ -104,6 +108,12 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('cropFix', '/crop-fix', {
 			payload: FixCharacterCropInputSchema,
 			success: FixCharacterCropResultSchema,
+			error: GenerationErrors,
+		}),
+		// A custom style from a few words, for the composer's Custom card (REQ-602).
+		HttpApiEndpoint.post('style', '/style', {
+			payload: GenerateStyleInputSchema,
+			success: GenerateStyleResultSchema,
 			error: GenerationErrors,
 		}),
 	)

@@ -175,3 +175,50 @@ describe('POST /api/comics/cover-image (REQ-413-1)', () => {
 		}),
 	);
 });
+
+const style = (body: unknown) =>
+	Effect.promise(async () => {
+		const response = await handler(
+			new Request('http://localhost/api/comics/style', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', cookie: cookieHeader(SAVED) },
+				body: JSON.stringify(body),
+			}),
+		);
+		return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+	});
+
+describe('POST /api/comics/style (REQ-602)', () => {
+	it.effect('REQ-602-1: makes a name, a description and a picture from a few words', () =>
+		Effect.gen(function* () {
+			const answer = yield* style({ words: 'moody 90s neon cyberpunk' });
+			assert.strictEqual(answer.status, 200);
+			assert.strictEqual(answer.body.name, 'moody 90s neon cyberpunk');
+			assert.match(String(answer.body.description), /^moody 90s neon cyberpunk, /);
+			assert.isString(answer.body.picture);
+		}),
+	);
+
+	it.effect('REQ-602-6: keeps the description when the picture cannot be made', () =>
+		Effect.gen(function* () {
+			const answer = yield* style({ words: 'neon mock-error:no-image' });
+			assert.strictEqual(answer.status, 200);
+			assert.isString(answer.body.description);
+			assert.isUndefined(answer.body.picture);
+		}),
+	);
+
+	it.effect('REQ-602-2: answers 400 for words that are only spaces', () =>
+		Effect.gen(function* () {
+			const answer = yield* style({ words: '   ' });
+			assert.strictEqual(answer.status, 400);
+		}),
+	);
+
+	it.effect('REQ-602-5: a provider failure is a typed error, never raw JSON', () =>
+		Effect.gen(function* () {
+			const answer = yield* style({ words: 'neon mock-error:upstream' });
+			assert.strictEqual(answer.body.code, 'provider_error');
+		}),
+	);
+});

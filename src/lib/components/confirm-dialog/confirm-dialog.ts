@@ -19,14 +19,20 @@ export const confirmDialog = <M>(
 		readonly onConfirm: M;
 		/** A choice between Cancel and the removal, such as "Save layout" when leaving. */
 		readonly other?: { readonly label: string; readonly onPick: M };
+		/**
+		 * Sent once the dialog has closed, for an owner that moves focus itself. A dialog opened
+		 * from a menu item would send focus back to that item, which is gone by then; focus moved
+		 * any earlier lands while the page is still inert.
+		 */
+		readonly onSettled?: M;
 	},
 ) =>
 	AlertDialog(h, {
-		props: { open: options.open },
+		props: { open: options.open, ...(options.onSettled ? { finalFocus: false } : {}) },
 		onEmit: {
 			RequestedOpen: () => undefined,
 			RequestedClose: options.onCancel,
-			Settled: () => undefined,
+			Settled: () => options.onSettled,
 		},
 		// A closed dialog has no portal, so the view always has its wrapper.
 		view: (parts) =>

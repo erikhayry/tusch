@@ -3,11 +3,12 @@
 import { Option, Schema, SchemaIssue } from 'effect';
 import {
 	CreateComicInputSchema,
+	CUSTOM_STYLE_MIN_LENGTH,
 	STORY_MIN_LENGTH,
 	type CreateComicInput,
 	type StoryKind,
 } from '#lib/features/comics/contracts/create-comic.ts';
-import type { ImageFormat, PresetStyle } from '#lib/types/comic.ts';
+import type { ComicStyle, ImageFormat, PresetStyle } from '#lib/types/comic.ts';
 
 const LINK = /https?:\/\/\S+/;
 
@@ -34,7 +35,9 @@ export type ComposerMode = typeof ComposerModeSchema.Type;
 export type ComposerFields = {
 	readonly mode: ComposerMode;
 	readonly source: string;
-	readonly style: PresetStyle;
+	readonly style: ComicStyle;
+	/** The custom style's description: typed, generated, or a saved style's (REQ-97, REQ-604-3). */
+	readonly customStyle: string;
 	/** A quick strip's style, kept apart so each mode keeps its own choice. */
 	readonly stripStyle: PresetStyle;
 	readonly panelCount: number | null;
@@ -48,14 +51,28 @@ export type ComposerFields = {
 export const SourceErrorSchema = Schema.Literals(['missing', 'tooShort', 'tooLong']);
 export type SourceError = typeof SourceErrorSchema.Type;
 
+/** Why the custom style's description can't be used, or can't be generated from (REQ-97-2, REQ-602-2). */
+export const CustomStyleErrorSchema = Schema.Literals(['tooShort', 'tooLong', 'noWords']);
+export type CustomStyleError = typeof CustomStyleErrorSchema.Type;
+
 export const FieldErrorsSchema = Schema.Struct({
 	source: Schema.NullOr(SourceErrorSchema),
+	customStyle: Schema.NullOr(CustomStyleErrorSchema),
 	panelCount: Schema.Boolean,
 	instructions: Schema.Boolean,
 });
 export type FieldErrors = typeof FieldErrorsSchema.Type;
 
-export const NO_ERRORS: FieldErrors = { source: null, panelCount: false, instructions: false };
+export const NO_ERRORS: FieldErrors = {
+	source: null,
+	customStyle: null,
+	panelCount: false,
+	instructions: false,
+};
+
+/** Too short when, trimmed, it has fewer than the contract's 10 characters (REQ-97-2). */
+export const customStyleError = (text: string): CustomStyleError =>
+	text.trim().length < CUSTOM_STYLE_MIN_LENGTH ? 'tooShort' : 'tooLong';
 
 const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 
@@ -81,6 +98,8 @@ export function toRequest(
 					...(fields.mode === 'episode' && fields.storyKind === 'continue' ? {} : source),
 					...(fields.mode === 'episode' && { storyKind: fields.storyKind }),
 					style: fields.style,
+					// Only a custom style sends its description (REQ-97-1).
+					...(fields.style === 'custom' && { customStyle: fields.customStyle }),
 					...(fields.panelCount !== null && { panelCount: fields.panelCount }),
 					imageFormat: fields.imageFormat,
 					...(instructions !== '' && { comicInstructions: fields.instructions }),
@@ -98,6 +117,8 @@ export function toRequest(
 			errors.panelCount = true;
 		} else if (field === 'comicInstructions') {
 			errors.instructions = true;
+		} else if (field === 'customStyle') {
+			errors.customStyle = customStyleError(fields.customStyle);
 		} else if (field === 'story') {
 			errors.source = (source.story?.length ?? 0) < STORY_MIN_LENGTH ? 'tooShort' : 'tooLong';
 		} else if (field === 'url') {

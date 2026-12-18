@@ -146,7 +146,10 @@ Then(
 Then(
 	"each built-in style's card shows its picture above its name, filling the card's width at 4:3, the same in light and dark",
 	async ({ page, ctx }) => {
-		const cards = composerOf(page, ctx).styleGroup.getByRole('radio');
+		// The built-in cards: Custom and saved styles have pictures of their own (REQ-344-2).
+		const cards = composerOf(page, ctx)
+			.styleGroup.getByRole('radio')
+			.filter({ has: page.locator('img[src^="/styles/"]') });
 		const read = () =>
 			cards.evaluateAll((els) =>
 				els.map((card) => {

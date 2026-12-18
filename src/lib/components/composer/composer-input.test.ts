@@ -12,6 +12,7 @@ const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
 	mode: 'full',
 	source: STORY,
 	style: 'anime',
+	customStyle: '',
 	stripStyle: 'newspaper-strip',
 	panelCount: null,
 	imageFormat: 'portrait',

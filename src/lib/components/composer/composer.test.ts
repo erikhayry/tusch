@@ -18,7 +18,7 @@ const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
 		focusSource: false,
 		mode,
 		episodeOf: null,
-	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
+	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
 
 describe('Composer', () => {
 	it.effect('sends nothing for invalid input and marks the field (REQ-007)', () =>
@@ -66,7 +66,7 @@ describe('Composer', () => {
 	it.effect('ignores a style or format it doesn\u2019t know', () =>
 		Effect.gen(function* () {
 			const s = yield* composer();
-			s.send(ComposerMessage.PickedStyle({ value: 'custom' })).send(
+			s.send(ComposerMessage.PickedStyle({ value: 'not-a-style' })).send(
 				ComposerMessage.PickedImageFormat({ value: 'square' }),
 			);
 			assert.deepStrictEqual([s.model.style, s.model.imageFormat], ['anime', 'portrait']);
@@ -175,7 +175,9 @@ describe('Composer', () => {
 					focusSource: false,
 					mode: 'episode',
 					episodeOf: earlier,
-				}).pipe(Effect.map((story) => story.shared(PreferencesNoDeps, english)));
+				}).pipe(
+					Effect.map((story) => story.shared(PreferencesNoDeps, english).loaded('savedStyles', [])),
+				);
 				assert.strictEqual(s.model.style, 'noir');
 				assert.strictEqual(s.model.imageFormat, 'both');
 				assert.strictEqual(s.model.storyKind, 'continue');

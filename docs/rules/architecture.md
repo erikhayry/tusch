@@ -151,6 +151,8 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   those cookies on the server (`SavedAccess`, `src/lib/server/api/comics.ts`), so the key
   never reaches the page. The `/api/generate/*` endpoints run the same use cases for
   scripts, which send the key as `Authorization: Bearer` and never the cookie (REQ-71-2).
+  `POST /api/comics/style` makes a custom style from a few words, its name, description
+  and example picture, for the composer's Custom card only (REQ-602).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
   serves the production build to E2E, so tests exercise production code
   (`src/lib/server/node-adapter.ts`).
@@ -178,6 +180,11 @@ Critical and serious review findings here block a PR (`db-expert`).
 - `AssetStore` (`src/lib/client/assets/`) keeps images as v1 did: `<uuid>.webp` at
   the OPFS root, referred to by that name. A name starting with `/` is a bundled
   file, never stored or deleted.
+- Saved styles are kept as v1 kept them: a JSON list under `saved_styles_db` in
+  `localStorage`, each style's example picture a file in OPFS
+  (`features/comics/client/saved-style-store.ts`, REQ-604). A style that doesn't decode is
+  left out. No comic refers to a saved style: a comic made in one keeps its own copy of
+  the description, so asset workflows never touch these files.
 
 ## Security
 
