@@ -174,6 +174,155 @@
 		border: var(--border-thick) solid var(--primary);
 	}
 
+	/* The pages (REQ-594-1): each a heading, a grid in its layout's shape, its tray and Delete. */
+	.pages {
+		display: grid;
+		gap: var(--space-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.page {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.pageHeading {
+		font-family: var(--font-body);
+		font-size: var(--text-base);
+		font-weight: var(--weight-bold);
+	}
+
+	.pageLayout {
+		font-size: var(--text-sm);
+	}
+
+	.pageGrid {
+		display: grid;
+		grid-template-columns: max-content;
+		gap: var(--space-2);
+		padding: var(--space-1);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		list-style: none;
+	}
+
+	.pageGrid[data-layout='two-side-by-side'],
+	.pageGrid[data-layout='four-grid'] {
+		grid-template-columns: repeat(2, max-content);
+	}
+
+	/* The big panel spans the left column; the two small ones stack beside it. */
+	.pageGrid[data-layout='big-and-two-small'] {
+		grid-template-columns: repeat(2, max-content);
+	}
+
+	.pageGrid[data-layout='big-and-two-small'] > .cell:first-child {
+		grid-row: span 2;
+	}
+
+	.cell {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: start;
+		align-content: start;
+	}
+
+	.emptyCell {
+		display: grid;
+		place-items: center;
+		inline-size: var(--size-thumb);
+		aspect-ratio: 2 / 3;
+		background: var(--muted);
+		color: var(--on-muted);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+	}
+
+	.cellAdd {
+		display: contents;
+		list-style: none;
+	}
+
+	/* A page's "Not in comic" tray: its panels wait here, off the page (REQ-593-5). */
+	.tray {
+		display: grid;
+		gap: var(--space-1);
+		padding: var(--space-2);
+		background: var(--surface);
+		color: var(--on-surface);
+		border-radius: var(--radius-md);
+	}
+
+	.trayHeading {
+		font-family: var(--font-body);
+		font-size: var(--text-sm);
+	}
+
+	.trayList {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.smallButton {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-size: var(--text-sm);
+		cursor: pointer;
+	}
+
+	.smallButton:disabled {
+		color: var(--on-muted);
+		background: var(--muted);
+		cursor: not-allowed;
+	}
+
+	.moveMenu {
+		display: contents;
+	}
+
+	.movePositioner {
+		z-index: 2;
+	}
+
+	.movePopup {
+		display: grid;
+		max-block-size: var(--size-menu);
+		padding: var(--space-1);
+		overflow-y: auto;
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.moveItem {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+
+	.moveItem[data-highlighted] {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.emptyNote {
+		color: var(--on-surface);
+	}
+
 	.slotLabel {
 		font-size: var(--text-sm);
 	}
@@ -886,6 +1035,9 @@
 		.slots {
 			flex-direction: column;
 			flex-wrap: nowrap;
+		}
+
+		.pages {
 			max-block-size: var(--size-storyboard-list);
 			overflow-y: auto;
 		}

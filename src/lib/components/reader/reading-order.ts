@@ -30,6 +30,11 @@ export const imageFormatOf = (comic: Pick<Comic, 'imageFormat'>): ImageFormat =>
 export const isPhoneShaped = (image: ResponsivePanelImage | undefined, format: ImageFormat) =>
 	image === undefined ? format === 'portrait' : image.landscape === undefined;
 
-/** "1 panel" or "n panels": the end card's count of the comic's panels (REQ-299-2). */
-export const panelCount = ({ panels }: Comic) =>
-	panels.length === 1 ? m.panelCountOne() : m.panelCountMany({ count: panels.length });
+/**
+ * "1 panel" or "n panels": the end card's count of the panels read (REQ-299-2), so a panel
+ * kept off the pages isn't counted (REQ-593-12).
+ */
+export const panelCount = (comic: Comic) => {
+	const count = readPanels(comic).length;
+	return count === 1 ? m.panelCountOne() : m.panelCountMany({ count });
+};

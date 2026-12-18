@@ -1,10 +1,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { Component } from 'effect/ui';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
+import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { PagesFailure } from '#lib/features/pages/contracts/pages.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
@@ -84,6 +87,80 @@ describe('Storyboard', () => {
 				.send(StoryboardMessage.Cancelled());
 			assert.isNull(s.model.request);
 			s.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
+	it.effect('REQ-593-3: a picked place moves the panel once, then focus follows it', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			const panelId = comic?.panels[0]?.id ?? '';
+			s.send(StoryboardMessage.OpenedMove({ panelId }))
+				.send(StoryboardMessage.PickedMove({ panelId, value: '2:0' }))
+				.expectExact(MovePanel);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId,
+				to: { page: 2, slot: 0 },
+			});
+			assert.isNull(s.model.moveFor);
+			// REQ-032: while it is written, another pick sends nothing.
+			s.keepPending(MovePanel).send(StoryboardMessage.PickedMove({ panelId, value: '1:tray' }));
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(MovePanel, Component.noop).resolve(HtmlCommand.Focus, {
+				found: true,
+			});
+			assert.isFalse(s.model.pagesBusy);
+		}),
+	);
+
+	it.effect('REQ-593-5: a tray is a place too, and a value it never offers moves nothing', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			const panelId = comic?.panels[2]?.id ?? '';
+			s.send(StoryboardMessage.PickedMove({ panelId, value: '0:tray' })).expectExact(MovePanel);
+			assert.deepStrictEqual((s.pending[0]?.command.args as { to: unknown } | undefined)?.to, {
+				page: 0,
+				slot: null,
+			});
+			s.fail(MovePanel, new PagesFailure());
+			assert.isTrue(s.model.pagesFailed);
+			s.send(StoryboardMessage.PickedMove({ panelId, value: 'page one' }));
+			assert.strictEqual(s.pending.length, 0);
+		}),
+	);
+
+	it.effect('REQ-593-7: Add page adds one page', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			s.send(StoryboardMessage.PressedAddPage()).expectExact(AddPage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { comicId: comic?.id });
+			s.resolve(AddPage, Component.noop);
+			assert.isFalse(s.model.pagesBusy);
+		}),
+	);
+
+	it.effect('REQ-593-8: Delete page asks first, then deletes and focus goes to Add page', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			s.send(StoryboardMessage.AskedDeletePage({ page: 2 }));
+			assert.strictEqual(s.model.deletingPage, 2);
+			s.send(StoryboardMessage.ConfirmedDeletePage()).expectExact(DeletePage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { comicId: comic?.id, page: 2 });
+			s.resolve(DeletePage, Component.noop).resolve(HtmlCommand.Focus, {
+				found: true,
+			});
+			assert.isNull(s.model.deletingPage);
+		}),
+	);
+
+	it.effect('REQ-593-8: Cancel deletes nothing and sends focus back to the button', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			s.send(StoryboardMessage.AskedDeletePage({ page: 1 }))
+				.send(StoryboardMessage.CancelledDeletePage())
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.deletingPage);
+			assert.strictEqual(s.pending.length, 0);
 		}),
 	);
 });
