@@ -171,16 +171,26 @@ features need the visitor's own key in Settings. Try a branch locally with
 ## Error monitoring (Sentry)
 
 Sentry reports errors from the client and from the Vercel Function to the Sentry
-project `erik-portin-vz/tusch` (from #661; v1 used `@sentry/sveltekit`).
+project `erik-portin-vz/tusch` (v1 used `@sentry/sveltekit`).
 
-- It's on only where the DSN is set: Vercel production. Local dev,
-  CI and E2E runs send nothing.
-- Privacy, in one options module shared by both sides: no cookies, headers, request bodies,
-  query params, local variables, user info or AI inputs/outputs. Anything that
-  looks like an OpenAI key is masked. Keep it that way: the key must never leave
-  the server (REQ-029).
-- Readable stack traces need source maps: set `SENTRY_AUTH_TOKEN` in Vercel and
-  the build uploads them (optional).
+- It's on only where `PUBLIC_SENTRY_DSN` is set: Vercel production. Local dev,
+  CI and E2E runs send nothing. The client reads it at build time
+  (`src/lib/client/monitoring.ts`) and loads `@sentry/browser` on its own, after the app,
+  for its uncaught errors and unhandled rejections. The function reads it at run time
+  (`ErrorReporter`, `src/lib/server/error-reporter.ts`).
+- The function reports only failures the user can't fix (REQ-185-3): an AI answer the
+  app can't use, a missing image, any other provider failure, and defects. A rejected
+  key, a missing permission, a rate limit or invalid input sends nothing. Each report
+  is a fresh error with the failure's code and message, never the request; a defect
+  sends only its name. The access middlewares report, through `reportFailures`
+  (`src/lib/server/api/report-failures.ts`), so every endpoint does.
+- Privacy, in one options module shared by both sides (`src/lib/monitoring/sentry-options.ts`):
+  no cookies, headers, request bodies, query params, local variables, source lines,
+  breadcrumbs, user info or AI inputs/outputs. Anything that looks like an OpenAI key is
+  masked. Keep it that way: the key must never leave the server (REQ-029).
+- E2E proves it with a second preview server whose DSN points at a stub
+  (`scripts/sentry-stub.mjs`), in the `sentry` Playwright project.
+- Source maps aren't uploaded yet, so stack traces show the bundles (#733).
 
 ## Dependencies
 

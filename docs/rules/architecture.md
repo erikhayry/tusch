@@ -195,4 +195,5 @@ High and critical review findings here block a PR.
 - Every endpoint decodes its input.
 - Prompts never appear in logs, errors, bundles or Sentry.
 - Sentry sends no cookies, headers, bodies, query params, user info or AI input
-  or output, and masks anything that looks like an OpenAI key (from #661).
+  or output, and masks anything that looks like an OpenAI key (`docs/rules/workflow.md`,
+  "Error monitoring (Sentry)").

@@ -100,7 +100,7 @@ Never call the real API.
 
 Drive failures from the UI with markers in submitted text:
 
-- `mock-error:auth`, `mock-error:rate-limit`, `mock-error:upstream`: the gateway
+- `mock-error:auth`, `mock-error:permission`, `mock-error:rate-limit`, `mock-error:upstream`: the gateway
   fails with that error (any request whose messages contain the marker; a text
   request's API key and text model count too, and an image request's two models)
 - an API key containing `invalid`: key validation fails

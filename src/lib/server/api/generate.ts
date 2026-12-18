@@ -19,37 +19,43 @@ import {
 	createPanel,
 	createPanelImage,
 } from '../generation/generation';
+import { ErrorReporter } from '../error-reporter';
 import { invalidInput, mapBodyErrors } from './invalid-input';
+import { reportFailures } from './report-failures';
 
 const BEARER = /^Bearer\s+(\S+)$/;
 
 const MISSING_KEY = 'Send your OpenAI key as an Authorization: Bearer <key> header';
 const MISSING_MODELS = `Send your models as the ${TEXT_MODEL_HEADER} and ${IMAGE_MODEL_HEADER} headers`;
-export const GenerationAccessLive = Layer.succeed(
+export const GenerationAccessLive = Layer.effect(
 	GenerationAccess,
-	GenerationAccess.of((httpEffect) =>
-		Effect.gen(function* () {
-			const { headers } = yield* HttpServerRequest.HttpServerRequest;
-			// Only the header: a cross-site page can't set it without a CORS preflight, and
-			// a key cookie must not count (REQ-71-2).
-			const apiKey = BEARER.exec(headers.authorization ?? '')?.[1];
-			if (!apiKey) {
-				return yield* new ProviderAuthError({
-					code: API_ERROR_CODE.providerAuth,
-					message: MISSING_KEY,
-				});
-			}
-			const textModel = headers[TEXT_MODEL_HEADER.toLowerCase()]?.trim();
-			const imageModel = headers[IMAGE_MODEL_HEADER.toLowerCase()]?.trim();
-			if (!textModel || !imageModel) {
-				return yield* invalidInput(MISSING_MODELS);
-			}
-			return yield* httpEffect.pipe(
-				Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
-				mapBodyErrors,
-			);
-		}),
-	),
+	Effect.gen(function* () {
+		const reported = reportFailures(yield* ErrorReporter);
+		return GenerationAccess.of((httpEffect) =>
+			Effect.gen(function* () {
+				const { headers } = yield* HttpServerRequest.HttpServerRequest;
+				// Only the header: a cross-site page can't set it without a CORS preflight, and
+				// a key cookie must not count (REQ-71-2).
+				const apiKey = BEARER.exec(headers.authorization ?? '')?.[1];
+				if (!apiKey) {
+					return yield* new ProviderAuthError({
+						code: API_ERROR_CODE.providerAuth,
+						message: MISSING_KEY,
+					});
+				}
+				const textModel = headers[TEXT_MODEL_HEADER.toLowerCase()]?.trim();
+				const imageModel = headers[IMAGE_MODEL_HEADER.toLowerCase()]?.trim();
+				if (!textModel || !imageModel) {
+					return yield* invalidInput(MISSING_MODELS);
+				}
+				return yield* httpEffect.pipe(
+					Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
+					mapBodyErrors,
+					reported,
+				);
+			}),
+		);
+	}),
 );
 
 // The use cases' services come from the group's Layer, so they are resolved once,
