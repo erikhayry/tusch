@@ -35,7 +35,10 @@ describe('Library deleting', () => {
 			assert.strictEqual(s.pending.length, 1);
 			assert.deepStrictEqual(s.pending[0]?.command.args, { comicId: first });
 			// Focus goes to the next comic's menu button (REQ-225-5).
-			s.resolve(DeleteComic, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			// Focus moves once the dialog has closed (#731).
+			s.resolve(DeleteComic, Component.noop)
+				.send(LibraryMessage.SettledDeleteDialog())
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.confirming);
 			assert.isFalse(s.model.deleting);
 		}),
@@ -46,6 +49,9 @@ describe('Library deleting', () => {
 			const s = yield* library();
 			s.send(LibraryMessage.PickedAction({ comicId: second, action: 'delete' }))
 				.send(LibraryMessage.CancelledDelete())
+				// Not while the dialog still closes, but once it has (#731).
+				.expectExact()
+				.send(LibraryMessage.SettledDeleteDialog())
 				.expectExact(HtmlCommand.Focus)
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.confirming);
@@ -99,7 +105,8 @@ describe('Library deleting', () => {
 			);
 			s.send(LibraryMessage.PickedAction({ comicId: LONE, action: 'delete' }))
 				.send(LibraryMessage.ConfirmedDelete())
-				.resolve(DeleteComic, Component.noop);
+				.resolve(DeleteComic, Component.noop)
+				.send(LibraryMessage.SettledDeleteDialog());
 			const focus = s.pending[0]?.command.args as { readonly ref?: { readonly key?: string } };
 			assert.include(JSON.stringify(focus), HEAD);
 			s.resolve(HtmlCommand.Focus, { found: true });

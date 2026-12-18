@@ -53,6 +53,7 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	ConfirmedDelete: {},
 	DeletedComic: { comicId: Schema.String },
 	FailedDelete: {},
+	SettledDeleteDialog: {},
 	Settled: {},
 	PickedImport: { file: Schema.instanceOf(File) },
 	RejectedImport: {},
@@ -69,6 +70,16 @@ const LibraryModel = Schema.Struct({
 	menuFor: Schema.NullOr(Schema.String),
 	/** The comic the delete dialog asks about. */
 	confirming: Schema.NullOr(Schema.String),
+	/**
+	 * Where focus goes once the delete dialog has closed: moving it while the dialog still
+	 * closes left it on the page behind, which is inert, or on the removed menu item (#731).
+	 */
+	refocus: Schema.NullOr(
+		Schema.Struct({
+			target: Schema.Literals(['menu', 'series', 'heading']),
+			id: Schema.String,
+		}),
+	),
 	/** A delete is running, so a second confirm does nothing. */
 	deleting: Schema.Boolean,
 	failed: Schema.Boolean,
@@ -110,6 +121,7 @@ export const LibraryNoDeps = Html.component({
 	init: () => ({
 		menuFor: null,
 		confirming: null,
+		refocus: null,
 		deleting: false,
 		failed: false,
 		importing: false,
@@ -156,8 +168,10 @@ export const LibraryNoDeps = Html.component({
 		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
 		CancelledDelete: ($) => {
 			const comicId = $.model.confirming;
-			const next = $.evolve({ confirming: () => null });
-			return comicId === null ? next : next.run(focusMenuButton(comicId));
+			return $.evolve({
+				confirming: () => null,
+				refocus: () => (comicId === null ? null : { target: 'menu' as const, id: comicId }),
+			});
 		},
 		ConfirmedDelete: ($) => {
 			const comicId = $.model.confirming;
@@ -180,21 +194,43 @@ export const LibraryNoDeps = Html.component({
 				? $.queries.comics.value.map(({ id }) => id)
 				: [];
 			const next = focusAfterDelete(ids, comicId);
-			const done = $.evolve({ confirming: () => null, deleting: false });
-			if (next === null) {
-				return done.run(HtmlCommand.focus(Heading, settled));
-			}
 			// A comic in a closed series has no menu button on screen: its series' button has focus.
 			const comics = AsyncResult.isSuccess($.queries.comics) ? $.queries.comics.value : [];
 			const rest = comics.filter(({ id }) => id !== comicId);
-			const series = seriesOf(rest, next);
-			return done.run(
-				series && series.key !== $.model.openSeries
-					? HtmlCommand.focus(SeriesButton.at(series.key), settled)
-					: focusMenuButton(next),
+			const series = next === null ? undefined : seriesOf(rest, next);
+			const refocus =
+				next === null
+					? { target: 'heading' as const, id: '' }
+					: series && series.key !== $.model.openSeries
+						? { target: 'series' as const, id: series.key }
+						: { target: 'menu' as const, id: next };
+			return $.evolve({ confirming: () => null, deleting: false, refocus: () => refocus });
+		},
+		// The comic is still there: focus goes back to its menu button.
+		FailedDelete: ($) => {
+			const comicId = $.model.confirming;
+			return $.evolve({
+				confirming: () => null,
+				deleting: false,
+				failed: true,
+				refocus: () => (comicId === null ? null : { target: 'menu' as const, id: comicId }),
+			});
+		},
+		// The dialog has closed and the page is no longer inert: now focus can move (#731).
+		SettledDeleteDialog: ($) => {
+			const { refocus } = $.model;
+			const next = $.evolve({ refocus: () => null });
+			if (refocus === null) {
+				return next;
+			}
+			return next.run(
+				refocus.target === 'heading'
+					? HtmlCommand.focus(Heading, settled)
+					: refocus.target === 'series'
+						? HtmlCommand.focus(SeriesButton.at(refocus.id), settled)
+						: focusMenuButton(refocus.id),
 			);
 		},
-		FailedDelete: ($) => $.evolve({ confirming: () => null, deleting: false, failed: true }),
 		Settled: ($) => $.model,
 		PickedImport: ($, { file }) =>
 			$.model.importing
@@ -387,6 +423,7 @@ export const LibraryNoDeps = Html.component({
 			confirm: m.deleteComicConfirm(),
 			onCancel: () => LibraryMessage.CancelledDelete(),
 			onConfirm: LibraryMessage.ConfirmedDelete(),
+			onSettled: LibraryMessage.SettledDeleteDialog(),
 		});
 
 		const newMenu = Menu(h, {
