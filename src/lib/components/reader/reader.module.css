@@ -1,20 +1,102 @@
 @layer components {
 	.reader {
-		display: flow-root;
+		min-block-size: var(--size-screen);
 	}
 
+	/* The Reader's bar: it stays at the top and fades while reading (REQ-87-1, REQ-299-1). */
 	.bar {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1;
+		padding-block: calc(var(--safe-top) + var(--space-2)) var(--space-2);
+		padding-inline: calc(var(--safe-left) + var(--gutter)) calc(var(--safe-right) + var(--gutter));
+		background: var(--paper);
+		border-block-end: var(--border-thin) solid var(--border);
+		transition:
+			opacity var(--duration-base) var(--ease-out),
+			translate var(--duration-base) var(--ease-out);
+	}
+
+	.hidden {
+		opacity: 0;
+		translate: 0 -100%;
+	}
+
+	.actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-3);
-		margin-block-end: var(--space-3);
+		gap: var(--space-2);
 	}
 
-	.link {
+	.action {
 		display: inline-flex;
 		align-items: center;
 		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.menu {
+		display: contents;
+	}
+
+	.positioner {
+		z-index: 2;
+	}
+
+	.popup {
+		display: grid;
+		padding: var(--space-1);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.item {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+
+	.item[data-highlighted] {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.main {
+		max-inline-size: var(--size-wide);
+		margin-inline: auto;
+		padding: var(--space-3) calc(var(--safe-right) + var(--gutter))
+			calc(var(--space-7) + var(--safe-bottom)) calc(var(--safe-left) + var(--gutter));
+	}
+
+	/* The end card: "The end", the panel count, and the bar's three actions (REQ-299-2). */
+	.end {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-3);
+		padding-block: var(--space-6);
+		text-align: center;
+	}
+
+	.theEnd {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--text-2xl);
+	}
+
+	.count {
+		margin: 0;
+		color: var(--on-paper);
 	}
 
 	/* The cover and each panel: the gap below shows the top of the next one (REQ-283-4). */

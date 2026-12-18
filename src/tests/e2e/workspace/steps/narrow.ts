@@ -9,7 +9,7 @@ import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
 import { openComic, startImage } from '../../panelImages';
-import { setSafeArea, UPRIGHT } from '../../safeArea';
+import { ON_ITS_SIDE, setSafeArea, UPRIGHT } from '../../safeArea';
 import { VIEWS } from '../../views';
 import { WorkspacePage } from '../pages/workspacePage';
 
@@ -21,6 +21,8 @@ const VIEW_TABS: Record<string, () => string> = {
 
 /** What a When step found, for its Then step: kept per page, as scenarios run in parallel. */
 const FOUND = new WeakMap<Page, string[]>();
+/** The pages whose background didn't fill the screen (REQ-479-6). */
+const UNFILLED = new WeakMap<Page, string[]>();
 
 const viewTabs = (page: Page) => page.getByRole('tablist', { name: m.workspaceTabs() });
 const viewTab = (page: Page, name: string) =>
@@ -60,14 +62,17 @@ const boxOf = async (locator: Locator) => {
 	return box!;
 };
 
+type Insets = { top?: number; right?: number; bottom?: number; left?: number };
+
 /**
- * The controls in `scope` that are on screen but reach into the notch or the home bar. With
- * `whole`, `scope`'s own box must stay clear too (a dialog); a sheet's background may not.
+ * The controls in `scope` that are on screen but reach into the notch, the home bar or a
+ * rounded corner. With `whole`, `scope`'s own box must stay clear too (a dialog); a sheet's
+ * background may not.
  */
-async function outsideSafeArea(scope: Locator, top: number, bottom: number, whole = false) {
+async function outsideSafeArea(scope: Locator, insets: Insets, whole = false) {
 	return scope.evaluate(
-		(root, [safeTop, safeBottom, all]) => {
-			const limit = window.innerHeight - safeBottom;
+		(root, [{ top = 0, right = 0, bottom = 0, left = 0 }, all]) => {
+			const limit = window.innerHeight - bottom;
 			const controls = [...root.querySelectorAll('button, a, input, textarea, [role="switch"]')];
 			return (all ? [root, ...controls] : controls)
 				.filter((el) => {
@@ -80,13 +85,20 @@ async function outsideSafeArea(scope: Locator, top: number, bottom: number, whol
 					return (
 						onScreen &&
 						shown &&
-						// Without a notch to check, the page may scroll a control off the top.
-						((safeTop > 0 && box.top < safeTop - 0.5) || box.bottom > limit + 0.5)
+						// An edge with no inset is the screen's: a control may scroll or overflow past it.
+						((top > 0 && box.top < top - 0.5) ||
+							(bottom > 0 && box.bottom > limit + 0.5) ||
+							(left > 0 && box.left < left - 0.5) ||
+							(right > 0 && box.right > window.innerWidth - right + 0.5))
 					);
 				})
-				.map((el) => `${el.tagName} "${el.textContent?.trim().slice(0, 30)}"`);
+				.map((el) => {
+					const { left, top, right, bottom } = el.getBoundingClientRect();
+					const at = [left, top, right, bottom].map(Math.round).join(',');
+					return `${el.tagName} "${el.textContent?.trim().slice(0, 30)}" at ${at}`;
+				});
 		},
-		[top, bottom, whole] as const,
+		[insets, whole] as const,
 	);
 }
 
@@ -179,7 +191,9 @@ When('I open a panel of a comic I made and the composer', async ({ page, ctx }) 
 				),
 			)
 			.toBe(true);
-		found.push(...(await outsideSafeArea(page.getByRole('main'), 0, UPRIGHT.insets.bottom)));
+		found.push(
+			...(await outsideSafeArea(page.getByRole('main'), { bottom: UPRIGHT.insets.bottom })),
+		);
 	}
 	FOUND.set(page, found);
 });
@@ -188,19 +202,90 @@ Then('every control at the bottom of the screen stays clear of the home bar', as
 	expect(FOUND.get(page)).toEqual([]);
 });
 
+/** Scrolls to the page's end and waits until it is there. */
+async function scrollToEnd(page: Page) {
+	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+	await expect
+		.poll(() =>
+			page.evaluate(
+				() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1,
+			),
+		)
+		.toBe(true);
+}
+
+/** Pages whose background doesn't reach the screen's edges, behind the notch and corners. */
+const unfilled = (page: Page) =>
+	page.evaluate(() => {
+		const root = document.documentElement;
+		const painted = [root, document.body].some(
+			(el) => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)',
+		);
+		return painted && root.getBoundingClientRect().width >= window.innerWidth
+			? []
+			: [location.pathname];
+	});
+
+When(
+	'I open my library, a comic, a panel and the reader, upright and on its side',
+	async ({ page, ctx }) => {
+		ctx.comicUrl = await createComic(page);
+		const comic = new URL(ctx.comicUrl, page.url()).pathname;
+		const found: string[] = [];
+		const filled: string[] = [];
+		for (const phone of [UPRIGHT, ON_ITS_SIDE]) {
+			await setSafeArea(page, phone);
+			for (const open of [
+				() => gotoHydrated(page, VIEWS.library),
+				() => gotoHydrated(page, comic),
+				async () => {
+					await gotoHydrated(page, comic);
+					await new WorkspacePage(page).openPanel(1);
+				},
+				() => gotoHydrated(page, `${comic}/read`),
+			]) {
+				await open();
+				// At the top the header and the page's first controls; at the end its last ones.
+				const where = `${new URL(page.url()).pathname} ${phone.viewport.width} px wide:`;
+				const clear = async (insets: Insets) =>
+					(await outsideSafeArea(page.locator('body'), insets)).map((el) => `${where} ${el}`);
+				// At the top, the notch and the sides: what's below the fold scrolls up past the
+				// home bar. At the end, the home bar and the sides: what's above scrolled under the
+				// status bar, as on any phone.
+				found.push(...(await clear({ ...phone.insets, bottom: 0 })));
+				await scrollToEnd(page);
+				found.push(...(await clear({ ...phone.insets, top: 0 })));
+				filled.push(...(await unfilled(page)));
+			}
+		}
+		FOUND.set(page, found);
+		UNFILLED.set(page, filled);
+	},
+);
+
+Then(
+	"the header, the page and the reader's controls stay clear of the notch and the rounded corners",
+	async ({ page }) => {
+		expect(FOUND.get(page)).toEqual([]);
+	},
+);
+
+Then('the page background still fills the screen behind them', async ({ page }) => {
+	expect(UNFILLED.get(page)).toEqual([]);
+});
+
 When(
 	'I open the Generate sheet on a panel and the "Delete panel" confirmation',
 	async ({ page, ctx }) => {
 		ctx.comicUrl = await createComic(page);
 		const workspace = await openPanelOnPhone(page, ctx, 1);
-		const { top, bottom } = UPRIGHT.insets;
 		await activate(page, workspace.generate);
-		const found = await outsideSafeArea(sheet(page), top, bottom);
+		const found = await outsideSafeArea(sheet(page), UPRIGHT.insets);
 		await activate(page, sheet(page).getByRole('button', { name: m.close(), exact: true }));
 		await activate(page, workspace.inspector.getByRole('button', { name: m.deletePanel() }));
 		const dialog = page.getByRole('alertdialog');
 		await expect(dialog).toBeVisible();
-		found.push(...(await outsideSafeArea(dialog, top, bottom, true)));
+		found.push(...(await outsideSafeArea(dialog, UPRIGHT.insets, true)));
 		FOUND.set(page, found);
 	},
 );
@@ -240,7 +325,7 @@ Then(
 );
 
 Then('its buttons stay clear of the home bar', async ({ page }) => {
-	expect(await outsideSafeArea(sheet(page), 0, UPRIGHT.insets.bottom)).toEqual([]);
+	expect(await outsideSafeArea(sheet(page), { bottom: UPRIGHT.insets.bottom })).toEqual([]);
 });
 
 // What sticks below the header (REQ-539-3, REQ-539-4).

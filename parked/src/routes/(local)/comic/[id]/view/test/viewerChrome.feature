@@ -1,29 +1,5 @@
 Feature: The viewer's header, ending block and printing
 
-  @REQ-299-1
-  Scenario Outline: The viewer has its own sticky header
-    Given I made a comic with a cover and an image for its first panel from the article "https://example.com/article"
-    When I read the comic on <screen>
-    Then <check>
-
-    Examples:
-      | screen             | check                                                                                                                         |
-      | a landscape screen | its only banner holds "Back to editing", the title as plain text on one line with an ellipsis, "Download comic" and "Theme", with no wordmark and no navigation |
-      | a landscape screen | the header stays at the top when I scroll to the last panel                                                                   |
-      | a phone            | "Back to editing" and "Download comic" are icon buttons of at least 36 px with those names, which Tab reaches                 |
-
-  @REQ-299-2
-  Scenario Outline: The viewer ends with an ending block
-    Given I made <comic> from the article "https://example.com/article"
-    When I read it to the end
-    Then after the last panel it shows "The end", <count> and a hidden "·", and the links "Download comic", "Back to editing" and "All comics"
-    And "All comics" opens my library, and "Back to editing" opens its comic page
-
-    Examples:
-      | comic                                               | count           |
-      | a comic with a cover and an image for its first panel | the panel count |
-      | a one-panel comic                                   | "1 panel"       |
-
   @REQ-89-1
   Scenario Outline: Printing uses A4 portrait pages with the comic's pages
     Given I made a comic with a cover and an image for its first panel from the article "https://example.com/article"
