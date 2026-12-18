@@ -373,10 +373,13 @@ async function generateAll(page: Page, ctx: Ctx) {
 	);
 }
 
-Given('I made a comic with the instructions {string}', async ({ page, ctx }, text: string) => {
-	ctx.comicUrl = await createComic(page, { source: ARTICLE, instructions: text });
-	ctx.typed = text;
-});
+Given(
+	/^I (?:make|made) a comic with the instructions "([^"]*)"$/,
+	async ({ page, ctx }, text: string) => {
+		ctx.comicUrl = await createComic(page, { source: ARTICLE, instructions: text });
+		ctx.typed = text;
+	},
+);
 
 When('I later make a panel image, insert a panel and add a cover', async ({ page, ctx }) => {
 	ctx.apiCalls = (await generateAll(page, ctx)).map((body) => JSON.stringify(body));

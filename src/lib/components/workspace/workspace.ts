@@ -2,6 +2,8 @@ import { Layer, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Drawer, makeTabs } from 'effect/ui/kit';
+import { BoxLooksForm } from '../comic-details/box-looks-form';
+import { ComicFacts } from '../comic-details/comic-facts';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
 import { SetImageFormat } from '#lib/features/comics/client/set-image-format.ts';
 import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
@@ -314,7 +316,8 @@ export const WorkspaceNoDeps = Html.component({
 							.children(m.editTitle()),
 					);
 
-		// Comic details: a sheet with what can still change, now the image format (REQ-103-1).
+		// Comic details: what was fixed when the comic was made, then what can still change: the
+		// image format (REQ-103-1) and the looks of its boxes (REQ-498).
 		const details = Drawer(h, {
 			props: { open: model.details, swipeDirection: 'down' },
 			onEmit: {
@@ -332,6 +335,7 @@ export const WorkspaceNoDeps = Html.component({
 							drawer.popup(h.div.class(styles.sheet)).children(
 								drawer.title(h.h2.class(styles.heading)).children(m.comicDetails()),
 								drawer.content(h.div.class(styles.sheetContent)).children(
+									ComicFacts(h, { key: 'facts', props: { comic } }),
 									ChoiceGroup(h, {
 										id: 'image-format',
 										title: m.imageFormat(),
@@ -343,6 +347,7 @@ export const WorkspaceNoDeps = Html.component({
 										onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
 									}),
 									formatStatus(h, model.formatStatus),
+									BoxLooksForm(h, { key: 'looks', props: { comic } }),
 								),
 								drawer.close(h.button.class(styles.button)).children(m.close()),
 							),

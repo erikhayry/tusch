@@ -393,7 +393,7 @@ const stage = (
 	const uploading = model.uploading !== null;
 	const uploadError = model.uploadError?.panelId === slot.id ? model.uploadError.reason : null;
 	// The cover carries the comic's title, as the Reader shows it (docs/v2/ux-proposal.md, "Cover").
-	const title = place === null ? comic.title : null;
+	const title = place === null ? comic : null;
 
 	// The user's own picture, by the button or a drop on the stage (REQ-584).
 	return FileDrop(h, {

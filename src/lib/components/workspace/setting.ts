@@ -6,14 +6,14 @@ import type { Panel } from '#lib/types/comic.ts';
 type Season = NonNullable<Panel['season']>;
 type TimeOfDay = NonNullable<Panel['timeOfDay']>;
 
-const SEASONS: Record<Season, () => string> = {
+export const SEASONS: Record<Season, () => string> = {
 	spring: m.seasonSpring,
 	summer: m.seasonSummer,
 	autumn: m.seasonAutumn,
 	winter: m.seasonWinter,
 };
 
-const TIMES: Record<TimeOfDay, () => string> = {
+export const TIMES: Record<TimeOfDay, () => string> = {
 	dawn: m.timeOfDayDawn,
 	morning: m.timeOfDayMorning,
 	noon: m.timeOfDayNoon,
