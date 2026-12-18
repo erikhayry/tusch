@@ -9,7 +9,10 @@
 		font-size: var(--text-3xl);
 	}
 
-	.dialogHost {
+	/* Neither the host nor the dialog's own wrapper is a grid item; the open dialog sits in
+	   the top layer. */
+	.dialogHost,
+	.dialogHost > div {
 		display: contents;
 	}
 
