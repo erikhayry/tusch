@@ -120,6 +120,36 @@ function buildStyleInstruction(styleKey: ComicStyle, customStyle: string | undef
 	];
 }
 
+/** The user's few words for a custom style; the E2E mock builds its answer from them (REQ-602-1). */
+export const STYLE_WORDS_PREFIX = 'STYLE WORDS: ';
+
+const STYLE_DESCRIPTION = {
+	WHAT: 'WHAT: Write a comic art style from the few words given in STYLE WORDS.',
+	HOWS: [
+		'RULES: Write one to three sentences that keep the meaning of the words and describe the drawing: line, colour, light, texture and mood. Keep it under 500 characters. Return it as "description".',
+		'NAME: Give the style a short name of at most 4 words, under 40 characters. Return it as "name".',
+	],
+};
+
+/** The example picture of a custom style: no text, so it needs no clear areas (REQ-602-1). */
+export const STYLE_IMAGE_WHAT =
+	'WHAT: Draw one example picture of a comic scene in the MANDATORY CUSTOM STYLE below. No text, letters or speech bubbles.';
+
+export function buildStyleDescriptionMessages(words: string): string[] {
+	return [STYLE_DESCRIPTION.WHAT, `${STYLE_WORDS_PREFIX}${words}`, ...STYLE_DESCRIPTION.HOWS];
+}
+
+export function buildStyleImageMessages(
+	description: string,
+	globalInstructions: string | undefined,
+): string[] {
+	return [
+		STYLE_IMAGE_WHAT,
+		...buildStyleInstruction('custom', description),
+		...buildGlobalInstructions(globalInstructions ?? ''),
+	];
+}
+
 /** Start of the earlier comic's characters line; the E2E mock reads them back from it (REQ-499-6). */
 export const EARLIER_CHARACTERS_PREFIX = 'CHARACTERS FROM THE EARLIER COMIC: ';
 /** Start of the earlier comic's panels line, sent only when the story continues (REQ-499-4). */

@@ -4,7 +4,7 @@ Feature: My saved styles
   Scenario: Save a generated style
     Given I generated a style from "moody 90s neon cyberpunk" on the "Create New Comic" page
     When I press the "Save style" button
-    Then a card with the style's name, its description and its example picture appears after "Ukiyo-e" and before "Custom", and it is chosen
+    Then a card with the style's name, its description and its example picture appears under "Your styles", after "Stained glass" and before "Custom", and it is chosen
     And the "Custom" card is back to an empty frame with an empty "Describe your style"
     And the card is still there after I reload the page
 
@@ -20,12 +20,14 @@ Feature: My saved styles
     Given I saved a style from "moody 90s neon cyberpunk"
     When I choose its card and make a comic from the article "https://example.com/article"
     Then the comic's cover and panel images are made with the saved description in place of a preset style
-    And its "Comic settings" show the style "Custom" with that description under it
+    And its Comic details show the style "Custom" with that description under it
 
   @REQ-604-4
   Scenario: Delete a saved style after confirming
     Given I saved a style from "moody 90s neon cyberpunk" and made a comic in it
-    When I press "Delete style" for it and confirm
+    When I choose "Delete style" from its card's menu
+    Then a dialog says comics already made in it are not changed
+    When I confirm
     Then its card is gone, also after a reload, and "Anime" is chosen
     And the comic still shows the style "Custom" with the saved description
 

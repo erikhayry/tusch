@@ -14,7 +14,7 @@ import { CharacterPromptSchema, GlobalInstructionsSchema, PanelPromptSchema } fr
 
 export const STORY_MIN_LENGTH = 20;
 export const STORY_MAX_LENGTH = 10_000;
-const CUSTOM_STYLE_MIN_LENGTH = 10;
+export const CUSTOM_STYLE_MIN_LENGTH = 10;
 const PANEL_COUNT_MIN = 1;
 const PANEL_COUNT_MAX = 100;
 

@@ -23,14 +23,14 @@ Feature: Describing my own comic style
   @REQ-97-4
   Scenario: A custom comic shows "Custom" and its description
     Given I made a comic from the article "https://example.com/article" in the "Custom" style, described "Soft watercolour washes with loose pencil lines"
-    Then its card in my library shows the style "Custom"
-    And its "Comic settings" show the style "Custom" with my description under it, which I can't edit there
+    Then its tile in my library shows the style "Custom"
+    And its Comic details show the style "Custom" with my description under it, locked
 
   @REQ-602-1
   Scenario: Generate a style from a few words
     Given I choose the "Custom" comic style on the "Create New Comic" page
     When I type "moody 90s neon cyberpunk" in "Describe your style" and press "Generate style"
-    Then while it works I see "Generating style…" and can't press the button again
+    Then while it works an activity card says "Generating style", and the button can't be pressed again
     And "Describe your style" then holds a longer description made from my words, which I can still edit
     And the "Custom" card shows an example picture at 4:3 in place of its empty frame, which a screen reader skips
     And the button now reads "Generate again"
@@ -51,7 +51,7 @@ Feature: Describing my own comic style
   Scenario: A comic made after generating uses the description as I left it
     Given I generated a style from "moody 90s neon cyberpunk" and edited the description
     When I make a comic from the article "https://example.com/article"
-    Then its "Comic settings" show the style "Custom" with my edited description under it
+    Then its Comic details show the style "Custom" with my edited description under it
 
   @REQ-602-5
   Scenario: A failed generation keeps what I wrote

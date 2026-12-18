@@ -476,5 +476,22 @@
 	"episodeCount": "{count} episodes",
 	"openSeries": "Open series",
 	"openSeriesOf": "Open series {title}",
-	"deleteSeriesHead": "\"{title}\" becomes the first episode of the series."
+	"deleteSeriesHead": "\"{title}\" becomes the first episode of the series.",
+	"yourStyles": "Your styles",
+	"styleCustomDescription": "Describe your own style",
+	"describeYourStyle": "Describe your style",
+	"generateStyle": "Generate style",
+	"generateStyleAgain": "Generate again",
+	"generatingStyle": "Generating style",
+	"generatingStyleAnnouncement": "Generating style. This can take a minute.",
+	"generationFailedStyleTitle": "Couldn't generate the style",
+	"generateStyleNeedsWords": "Write a few words about the style first",
+	"generateStyleHint": "Write a few words, or a whole description. Generate style turns a few words into a description and an example picture.",
+	"stylePictureFailed": "The example picture couldn't be made",
+	"saveStyle": "Save style",
+	"moreForStyle": "More for {name}",
+	"deleteStyle": "Delete style",
+	"deleteStyleTitle": "Delete \"{name}\"?",
+	"deleteStyleDescription": "Comics already made in this style are not changed.",
+	"styleNotKept": "Your styles couldn't be saved in this browser. Check that it allows storage, and try again."
 }

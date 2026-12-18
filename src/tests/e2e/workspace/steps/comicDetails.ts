@@ -19,7 +19,7 @@ const BEFORE_FORMATS = readFileSync(
 );
 
 /** Opens the comic's Comic details, from its workspace. */
-async function openDetails(page: Page, ctx: Ctx) {
+export async function openDetails(page: Page, ctx: Ctx) {
 	const workspace = await openComic(page, ctx);
 	await workspace.openDetails();
 	return workspace;

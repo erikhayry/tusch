@@ -476,5 +476,22 @@
 	"episodeCount": "{count} avsnitt",
 	"openSeries": "Öppna serien",
 	"openSeriesOf": "Öppna serien {title}",
-	"deleteSeriesHead": "\"{title}\" blir seriens första avsnitt."
+	"deleteSeriesHead": "\"{title}\" blir seriens första avsnitt.",
+	"yourStyles": "Dina stilar",
+	"styleCustomDescription": "Beskriv din egen stil",
+	"describeYourStyle": "Beskriv din stil",
+	"generateStyle": "Generera stil",
+	"generateStyleAgain": "Generera igen",
+	"generatingStyle": "Genererar stil",
+	"generatingStyleAnnouncement": "Genererar stil. Det kan ta en minut.",
+	"generationFailedStyleTitle": "Kunde inte generera stilen",
+	"generateStyleNeedsWords": "Skriv några ord om stilen först",
+	"generateStyleHint": "Skriv några ord eller en hel beskrivning. Generera stil gör en beskrivning och en exempelbild av några ord.",
+	"stylePictureFailed": "Exempelbilden kunde inte skapas",
+	"saveStyle": "Spara stil",
+	"moreForStyle": "Mer för {name}",
+	"deleteStyle": "Ta bort stil",
+	"deleteStyleTitle": "Ta bort \"{name}\"?",
+	"deleteStyleDescription": "Serier som redan gjorts i stilen ändras inte.",
+	"styleNotKept": "Dina stilar kunde inte sparas i webbläsaren. Kontrollera att den tillåter lagring och försök igen."
 }

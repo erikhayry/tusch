@@ -62,6 +62,12 @@ export type Ctx = {
 	card?: CardRequest;
 	/** What a scenario typed into the request it started: a source, a key or instructions. */
 	typed?: string;
+	/** Each description a scenario tried, and what the composer said to it (REQ-97-2, REQ-602-2). */
+	tries?: { text: string; message: string; sent: number; onComposer: boolean }[];
+	/** Whether "Describe your style" still showed after a preset was chosen again (REQ-97-1). */
+	customStyleShown?: boolean;
+	/** The saved style's description, as stored (REQ-604). */
+	savedStyle?: { name: string; description: string };
 	/** What was stored before a step changed it, for "… is as it was" and "… the same". */
 	before?: unknown;
 	/** The panel a scenario asked an image for, as it was stored before. */

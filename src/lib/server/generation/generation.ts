@@ -22,6 +22,10 @@ import {
 } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import {
+	type GenerateStyleInput,
+	GenerateStyleResultSchema,
+} from '#lib/features/comics/contracts/generate-style.ts';
+import {
 	type CreatePanelImageInput,
 	CreatePanelImageResultSchema,
 } from '#lib/features/panels/contracts/create-panel-image.ts';
@@ -56,6 +60,7 @@ import {
 	imageOf,
 	InitialComicSchema,
 	readAnswer,
+	StyleAnswerSchema,
 } from './ai-output';
 import {
 	buildCoverImageMessages,
@@ -63,6 +68,8 @@ import {
 	buildInitialMessages,
 	buildPanelImageMessages,
 	buildPanelMessages,
+	buildStyleDescriptionMessages,
+	buildStyleImageMessages,
 } from './messages';
 
 /** The one place a provider failure becomes what the API answers. */
@@ -418,4 +425,45 @@ export const fixCharacterCrop = Effect.fn('fixCharacterCrop')(function* (
 		return yield* invalid('the boxes lie outside the image');
 	}
 	return yield* asResult(FixCharacterCropResultSchema, boxes);
+});
+
+/**
+ * A custom style from the user's few words: the model writes its name and description, then
+ * draws one example picture of it. A picture that can't be made leaves the description
+ * standing (REQ-602-6); a description outside 10 to 500 characters is no style (REQ-97-2).
+ */
+export const generateStyle = Effect.fn('generateStyle')(function* (
+	input: GenerateStyleInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.styleDescription,
+				responseSchema: StyleAnswerSchema,
+				messages: buildStyleDescriptionMessages(input.words),
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toApiError));
+	const answer = yield* readAnswer(StyleAnswerSchema, output);
+	const style = yield* asResult(GenerateStyleResultSchema, answer);
+	const picture = yield* drawImage(
+		{
+			schemaName: IMAGE_SCHEMA,
+			responseSchema: CreateImageSchema,
+			messages: buildStyleImageMessages(style.description, input.globalInstructions),
+			size: IMAGE_SIZE.landscape,
+			imageUrls: [],
+		},
+		credentials,
+	).pipe(
+		Effect.map(({ src }) => src),
+		Effect.catchTags({
+			AiNoImageError: () => Effect.succeed(undefined),
+			InvalidAiResponseError: () => Effect.succeed(undefined),
+		}),
+	);
+	return { ...style, ...(picture !== undefined && { picture }) };
 });

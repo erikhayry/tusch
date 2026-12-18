@@ -9,6 +9,13 @@
 		font-size: var(--text-3xl);
 	}
 
+	/* Neither the host nor the dialog's own wrapper is a grid item; the open dialog sits in
+	   the top layer. */
+	.dialogHost,
+	.dialogHost > div {
+		display: contents;
+	}
+
 	/* The modes: a pill-shaped tab list above the form, as the workspace's tabs are. */
 	/* "Characters from" and the earlier comic's title, above the tabs (REQ-499-1). */
 	.from {
@@ -168,6 +175,104 @@
 
 	.styleDescription {
 		font-size: var(--text-sm);
+	}
+
+	/* The 4:3 frame a style without a picture shows, the size a picture would be (REQ-344-2). */
+	.emptyFrame,
+	.pictureFrame {
+		display: block;
+		inline-size: 100%;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--radius-sm);
+	}
+
+	.emptyFrame {
+		border: var(--border-thick) dashed var(--border);
+	}
+
+	.pictureFrame > * {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	/* "Your styles" heads the saved cards, across the whole row (REQ-604-1). */
+	.ownStyles {
+		grid-column: 1 / -1;
+		margin: var(--space-2) 0 0;
+		font-size: var(--text-lg);
+	}
+
+	/* A saved card, with its menu over the picture's corner. */
+	.savedCard {
+		display: grid;
+		position: relative;
+	}
+
+	.styleMenu {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-end: var(--space-3);
+	}
+
+	.styleMenuButton {
+		padding: var(--space-1) var(--space-2);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-size: var(--text-sm);
+	}
+
+	.positioner {
+		z-index: 1;
+	}
+
+	.popup {
+		display: grid;
+		min-inline-size: var(--size-thumb);
+		padding: var(--space-1);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.item {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+
+	.item[data-highlighted] {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.styleActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.secondary {
+		padding: var(--space-2) var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+	}
+
+	.notice {
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-sm);
 	}
 
 	.indicator {

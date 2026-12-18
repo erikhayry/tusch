@@ -41,6 +41,8 @@ export class CreateWrittenComic extends Command.Service<CreateWrittenComic>()(
 						id,
 						title: input.title,
 						style: input.style,
+						...(input.style === 'custom' &&
+							input.customStyle !== undefined && { customStyle: input.customStyle }),
 						imageFormat: input.imageFormat,
 						written: true,
 						panels: [],

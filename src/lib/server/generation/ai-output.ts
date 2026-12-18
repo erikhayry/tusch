@@ -48,6 +48,9 @@ export type InitialComic = typeof InitialComicSchema.Type;
  * An image's metadata. A character's `description` is null unless the request's
  * instruction changed their look (REQ-412-2); strict mode needs the key either way.
  */
+/** A custom style the model writes from the user's words (REQ-602-1); checked by the use case. */
+export const StyleAnswerSchema = Schema.Struct({ name: Schema.String, description: Schema.String });
+
 export const CreateImageSchema = Schema.Struct({
 	alt: Schema.String,
 	width: Schema.Finite,

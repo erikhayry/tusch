@@ -27,8 +27,10 @@ export type ComicFields = {
 	readonly panels?: string;
 	readonly format?: ImageFormat;
 	readonly instructions?: string;
-	/** A built-in style, by the name its card shows. */
+	/** A style, by the name its card shows. */
 	readonly style?: string;
+	/** The Custom card's description; Custom is chosen first unless `style` names a card. */
+	readonly customStyle?: string;
 };
 
 /** The composer, found by its controls' names in the language it is shown in. */
@@ -43,6 +45,11 @@ export class ComposerPage {
 	readonly form: Locator;
 	readonly source: Locator;
 	readonly styleGroup: Locator;
+	readonly custom: Locator;
+	readonly customStyle: Locator;
+	readonly customStyleCount: Locator;
+	readonly generateStyle: Locator;
+	readonly saveStyle: Locator;
 	readonly moreOptions: Locator;
 	readonly panelCount: Locator;
 	readonly formatGroup: Locator;
@@ -63,6 +70,13 @@ export class ComposerPage {
 		this.form = page.getByRole('main').locator('form');
 		this.source = page.getByLabel(t(m.source), { exact: true });
 		this.styleGroup = page.getByRole('radiogroup', { name: t(m.comicStyles) });
+		this.custom = this.styleGroup.getByRole('radio', { name: t(m.styleCustomName), exact: true });
+		this.customStyle = page.getByLabel(t(m.describeYourStyle), { exact: true });
+		this.customStyleCount = page.locator('#composer-custom-style-count');
+		this.generateStyle = page.getByRole('button', {
+			name: new RegExp(`^(${t(m.generateStyle)}|${t(m.generateStyleAgain)})$`),
+		});
+		this.saveStyle = page.getByRole('button', { name: t(m.saveStyle), exact: true });
 		this.moreOptions = page.getByRole('button', { name: t(m.moreOptions), exact: true });
 		this.panelCount = page.getByLabel(t(m.createComicPanelCount), { exact: true });
 		this.formatGroup = page.getByRole('radiogroup', { name: t(m.imageFormat) });
@@ -164,8 +178,11 @@ export class ComposerPage {
 		if (fields.source !== undefined) {
 			await this.enter(this.source, fields.source);
 		}
-		if (fields.style !== undefined) {
-			await this.chooseStyle(fields.style);
+		if (fields.style !== undefined || fields.customStyle !== undefined) {
+			await this.chooseStyle(fields.style ?? this.t(m.styleCustomName));
+		}
+		if (fields.customStyle !== undefined) {
+			await this.enter(this.customStyle, fields.customStyle);
 		}
 		// Write my own shows the image format on its own, with no More options.
 		if (
@@ -183,6 +200,22 @@ export class ComposerPage {
 		if (fields.instructions !== undefined) {
 			await this.enter(this.instructions, fields.instructions);
 		}
+	}
+
+	/** Types words into "Describe your style" and presses Generate style; it doesn't wait. */
+	async startStyle(words: string) {
+		if ((await this.custom.getAttribute('aria-checked')) !== 'true') {
+			await this.chooseStyle(this.t(m.styleCustomName));
+		}
+		await this.enter(this.customStyle, words);
+		await activate(this.page, this.generateStyle);
+	}
+
+	/** Generates a style from `words` and waits for its description. */
+	async makeStyle(words: string) {
+		await this.startStyle(words);
+		await expect(this.generateStyle).toHaveText(this.t(m.generateStyleAgain));
+		await expect(this.customStyle).not.toHaveValue(words);
 	}
 
 	async create() {

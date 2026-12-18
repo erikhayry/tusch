@@ -12,6 +12,7 @@ export const TEXT_SCHEMA = {
 	initComic: 'initComic',
 	createPanel: 'createPanel',
 	fixCharacterCrop: 'fixCharacterCrop',
+	styleDescription: 'styleDescription',
 } as const;
 export const IMAGE_SCHEMA = 'createImage';
 

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../bdd';
-import { createComic } from '../createdComic';
+import { createComic, submitComic } from '../createdComic';
 import { gotoHydrated } from '../gotoHydrated';
 import { SettingsPage } from '../settings/pages/settingsPage';
 import { WorkspacePage } from '../workspace/pages/workspacePage';
@@ -21,7 +21,16 @@ When('I make a comic from a story', async ({ page, ctx }) => {
 When(
 	/^I make a comic from the article "([^"]*)"( and a story)?$/,
 	async ({ page, ctx }, url: string, story: string | undefined) => {
-		ctx.comicUrl = await createComic(page, { source: story ? `${url} ${STORY}` : url });
+		const source = story ? `${url} ${STORY}` : url;
+		// On the composer already, the comic is made from what the form holds, such as a
+		// generated style (REQ-602-4); elsewhere, from a fresh form.
+		if (new URL(page.url()).pathname === '/new') {
+			await submitComic(page, { source });
+			await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+			ctx.comicUrl = page.url();
+			return;
+		}
+		ctx.comicUrl = await createComic(page, { source });
 	},
 );
 

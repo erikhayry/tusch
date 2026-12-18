@@ -72,7 +72,7 @@ async function startCover(page: Page, ctx: Ctx, request: CoverRequest = {}) {
 }
 
 /** Makes a new cover and waits until it is stored and on the stage. */
-async function makeCover(page: Page, ctx: Ctx, request: CoverRequest = {}) {
+export async function makeCover(page: Page, ctx: Ctx, request: CoverRequest = {}) {
 	const workspace = await startCover(page, ctx, request);
 	await expect
 		.poll(async () => filesOf(await coverOf(page, ctx)))

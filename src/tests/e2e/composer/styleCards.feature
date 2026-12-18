@@ -30,3 +30,9 @@ Feature: Choosing a comic style
     And I open "More options"
     And I Tab from the first control to "Create comic"
     Then each control I reach is fully in view
+
+  @REQ-344-2
+  Scenario: The Custom card shows an empty frame where the picture would be
+    When I open the "Create New Comic" page
+    Then the "Custom" card shows an empty bordered 4:3 frame instead of a picture, which a screen reader skips
+    And its name lines up with the names of the other cards in its row
