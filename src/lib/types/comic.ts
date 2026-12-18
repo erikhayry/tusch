@@ -50,7 +50,7 @@ export const CUSTOM_STYLE_MAX_LENGTH = 500;
 /** The user's instructions for a comic, added to every generation for it (REQ-372-3). */
 export const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;
 /** The longest look a user writes for a character by hand (REQ-494). */
-const CHARACTER_LOOK_MAX_LENGTH = 500;
+export const CHARACTER_LOOK_MAX_LENGTH = 500;
 
 const ComicStyleDescriptionSchema = Schema.Struct({
 	id: PresetStyleSchema,
@@ -164,6 +164,7 @@ export const CharacterSchema = Schema.Struct({
 	look: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(CHARACTER_LOOK_MAX_LENGTH))),
 	images: Schema.Array(CharacterImageSchema),
 });
+export type Character = typeof CharacterSchema.Type;
 
 const SettingSchema = Schema.Struct({
 	years: Schema.Array(Schema.Int),

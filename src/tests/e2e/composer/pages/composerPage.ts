@@ -18,7 +18,9 @@ export const FORMAT_NAMES: Record<ImageFormat, Message> = {
 /** What a scenario fills in; left out, a field keeps what it holds. */
 export type ComicFields = {
 	/** Quick strip; left out, the composer stays on Full comic. */
-	readonly mode?: 'strip';
+	readonly mode?: 'strip' | 'written';
+	/** Write my own's title (REQ-494). */
+	readonly title?: string;
 	readonly source?: string;
 	readonly panels?: string;
 	readonly format?: ImageFormat;
@@ -32,6 +34,8 @@ export class ComposerPage {
 	/** Full comic and Quick strip (REQ-583-1). */
 	readonly modes: Locator;
 	readonly quickStrip: Locator;
+	readonly writeMyOwn: Locator;
+	readonly title: Locator;
 	readonly form: Locator;
 	readonly source: Locator;
 	readonly styleGroup: Locator;
@@ -48,6 +52,8 @@ export class ComposerPage {
 		const t = this.t.bind(this);
 		this.modes = page.getByRole('tablist', { name: t(m.composerMode) });
 		this.quickStrip = this.modes.getByRole('tab', { name: t(m.quickStrip), exact: true });
+		this.writeMyOwn = this.modes.getByRole('tab', { name: t(m.writeMyOwn), exact: true });
+		this.title = page.getByLabel(t(m.titleLabel), { exact: true });
 		this.form = page.getByRole('main').locator('form');
 		this.source = page.getByLabel(t(m.source), { exact: true });
 		this.styleGroup = page.getByRole('radiogroup', { name: t(m.comicStyles) });
@@ -110,20 +116,30 @@ export class ComposerPage {
 		await expect(target).toHaveAttribute('aria-checked', 'true');
 	}
 
-	/** Picks Quick strip: Tab reaches the chosen mode, the arrow moves, Enter picks. */
-	async chooseQuickStrip() {
+	/** Picks a mode's tab: Tab reaches the chosen one, the arrows move, Enter picks. */
+	async chooseMode(mode: 'strip' | 'written') {
+		const target = mode === 'strip' ? this.quickStrip : this.writeMyOwn;
 		await tabTo(this.page, this.modes.locator('[role="tab"][aria-selected="true"]'));
-		await this.page.keyboard.press('ArrowRight');
-		await expect(this.quickStrip).toBeFocused();
-		if ((await this.quickStrip.getAttribute('aria-selected')) !== 'true') {
+		const count = await this.modes.getByRole('tab').count();
+		for (let step = 0; step < count; step++) {
+			if (await target.evaluate((tab) => tab === document.activeElement)) {
+				break;
+			}
+			await this.page.keyboard.press('ArrowRight');
+		}
+		await expect(target).toBeFocused();
+		if ((await target.getAttribute('aria-selected')) !== 'true') {
 			await this.page.keyboard.press('Enter');
 		}
-		await expect(this.quickStrip).toHaveAttribute('aria-selected', 'true');
+		await expect(target).toHaveAttribute('aria-selected', 'true');
 	}
 
 	async fill(fields: ComicFields) {
-		if (fields.mode === 'strip') {
-			await this.chooseQuickStrip();
+		if (fields.mode !== undefined) {
+			await this.chooseMode(fields.mode);
+		}
+		if (fields.title !== undefined) {
+			await typeInto(this.page, this.title, fields.title);
 		}
 		if (fields.source !== undefined) {
 			await this.enter(this.source, fields.source);
@@ -131,7 +147,11 @@ export class ComposerPage {
 		if (fields.style !== undefined) {
 			await this.chooseStyle(fields.style);
 		}
-		if (fields.panels !== undefined || fields.format || fields.instructions !== undefined) {
+		// Write my own shows the image format on its own, with no More options.
+		if (
+			fields.mode !== 'written' &&
+			(fields.panels !== undefined || fields.format || fields.instructions !== undefined)
+		) {
 			await this.openMoreOptions();
 		}
 		if (fields.panels !== undefined) {

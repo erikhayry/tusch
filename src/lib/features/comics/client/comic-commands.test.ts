@@ -5,7 +5,9 @@ import path from 'node:path';
 import { type Comic, ComicSchema } from '#lib/types/comic.ts';
 import {
 	ComicRepository,
+	addCharacter,
 	addComic,
+	changePanelText,
 	removeCharacterMark,
 	setCharacterCrop,
 	undoCharacterCropFix,
@@ -110,6 +112,43 @@ describe('domain commands', () => {
 			}).pipe(Effect.provide(layer));
 			assert.lengthOf(yield* Ref.get(writes), 1);
 			assert.isFalse(comics.some(({ id }) => id === firstId));
+		}),
+	);
+
+	it.effect('REQ-494-4: a character the user wrote is kept as typed, in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const comics = yield* Effect.gen(function* () {
+				yield* addCharacter(firstId, { id: 'mira', name: 'Mira', look: 'Red coat', images: [] });
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(comics[0]?.characters.at(-1), {
+				id: 'mira',
+				name: 'Mira',
+				look: 'Red coat',
+				images: [],
+			});
+		}),
+	);
+
+	it.effect('REQ-524-4, REQ-524-5: a line goes last, and the scene is replaced', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const speaker = first?.characters[0]?.id ?? '';
+			const comics = yield* Effect.gen(function* () {
+				yield* changePanelText(firstId, firstPanelId, {
+					_tag: 'AddLine',
+					characterId: speaker,
+					text: 'Look!',
+				});
+				yield* changePanelText(firstId, firstPanelId, { _tag: 'SetScene', text: 'A map' });
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 2);
+			const panel = comics[0]?.panels[0];
+			assert.deepStrictEqual(panel?.dialogue.at(-1), { characterId: speaker, text: 'Look!' });
+			assert.strictEqual(panel?.visualDescription, 'A map');
 		}),
 	);
 

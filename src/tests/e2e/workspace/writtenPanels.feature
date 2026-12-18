@@ -11,8 +11,8 @@ Feature: Writing panels myself
     Given I wrote a comic myself titled "The Lost Map"
     And I have not saved an OpenAI key
     When I add a panel with "Mira unfolds an old map on a kitchen table"
-    Then the new panel shows in the Pages card
-    And its page shows "Mira unfolds an old map on a kitchen table" as the scene, with no time of day, season or year
+    Then the new panel shows in the storyboard
+    And the inspector shows "Mira unfolds an old map on a kitchen table" as its scene, with no time of day, season or year
 
   @REQ-524-3
   Scenario: A panel needs a picture description

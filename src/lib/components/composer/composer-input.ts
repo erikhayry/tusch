@@ -23,9 +23,10 @@ export function splitSource(text: string): { url?: string; story?: string } {
 
 /**
  * The composer's modes (docs/v2/ux-proposal.md, "Creating a comic: one composer"): a full
- * comic, or a quick strip of 3 or 4 panels with their images (REQ-583).
+ * comic, a quick strip of 3 or 4 panels with their images (REQ-583), or a comic the user
+ * writes themselves, with no AI (REQ-494).
  */
-export const ComposerModeSchema = Schema.Literals(['full', 'strip']);
+export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written']);
 export type ComposerMode = typeof ComposerModeSchema.Type;
 
 /** The fields as the composer holds them. */

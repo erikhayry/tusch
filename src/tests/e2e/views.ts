@@ -15,6 +15,7 @@ export const VIEWS = {
 	composer: '/new',
 	// The composer on its Quick strip tab (#657).
 	composerStrip: '/new?mode=strip',
+	composerWritten: '/new?mode=written',
 	settings: '/settings',
 	notFound: '/nowhere',
 	comic: (ids: ComicIds) => `/comic/${ids.comic}`,
