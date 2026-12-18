@@ -72,6 +72,7 @@ const CropSchema = Schema.Struct({
 
 /** Where a character's head and whole body are in an image, in its pixels. */
 export const CharacterBoxesSchema = Schema.Struct({ head: CropSchema, full: CropSchema });
+export type CharacterBoxes = typeof CharacterBoxesSchema.Type;
 
 export const CharacterPositionSchema = Schema.Struct({
 	id: Schema.String,

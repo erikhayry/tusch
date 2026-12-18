@@ -80,3 +80,60 @@ describe('POST /api/comics (REQ-029)', () => {
 		}),
 	);
 });
+
+// A 600 × 1600 picture, as a data URL the endpoint accepts; the mock reads only the prompt.
+const PICTURE = `data:image/png;base64,${btoa('picture')}`;
+const cropFix = (body: unknown, cookies: Record<string, string> = SAVED) =>
+	Effect.promise(async () => {
+		const response = await handler(
+			new Request('http://localhost/api/comics/crop-fix', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', cookie: cookieHeader(cookies) },
+				body: JSON.stringify(body),
+			}),
+		);
+		return { status: response.status, body: (await response.json()) as Record<string, unknown> };
+	});
+const fixRequest = {
+	character: {
+		id: 'aaaaaaaa-0000-4000-8000-0000000000c1',
+		name: 'Mara',
+		look: 'A fox with a lantern',
+	},
+	image: PICTURE,
+	width: 600,
+	height: 1600,
+};
+
+describe('POST /api/comics/crop-fix (REQ-219-1)', () => {
+	it.effect('answers the boxes of the character in the picture', () =>
+		Effect.gen(function* () {
+			const { status, body } = yield* cropFix(fixRequest);
+			assert.strictEqual(status, 200);
+			assert.hasAllKeys(body, ['head', 'full']);
+		}),
+	);
+
+	it.effect('REQ-228-1: a second fix starts from the boxes of the first', () =>
+		Effect.gen(function* () {
+			const current = {
+				head: { x: 100, y: 100, width: 100, height: 100 },
+				full: { x: 50, y: 100, width: 300, height: 1000 },
+			};
+			const { body } = yield* cropFix({ ...fixRequest, current });
+			const head = body['head'] as typeof current.head;
+			assert.isTrue(head.width < current.head.width && head.x > current.head.x);
+		}),
+	);
+
+	it.effect('REQ-219-4: boxes outside the picture are an invalid answer, never stored', () =>
+		Effect.gen(function* () {
+			const { status, body } = yield* cropFix(fixRequest, {
+				...SAVED,
+				[SETTINGS_COOKIE.key]: 'sk-mock-error:invalid-crop',
+			});
+			assert.strictEqual(status, 502);
+			assert.strictEqual(body['code'], 'invalid_ai_response');
+		}),
+	);
+});

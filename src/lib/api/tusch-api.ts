@@ -8,6 +8,10 @@ import {
 	CreateCoverImageResultSchema,
 } from '../features/comics/contracts/create-cover-image';
 import {
+	FixCharacterCropInputSchema,
+	FixCharacterCropResultSchema,
+} from '../features/panels/contracts/fix-character-crop';
+import {
 	CreatePanelImageInputSchema,
 	CreatePanelImageResultSchema,
 } from '../features/panels/contracts/create-panel-image';
@@ -90,6 +94,11 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('panelImage', '/panel-image', {
 			payload: CreatePanelImageInputSchema,
 			success: CreatePanelImageResultSchema,
+			error: GenerationErrors,
+		}),
+		HttpApiEndpoint.post('cropFix', '/crop-fix', {
+			payload: FixCharacterCropInputSchema,
+			success: FixCharacterCropResultSchema,
 			error: GenerationErrors,
 		}),
 	)

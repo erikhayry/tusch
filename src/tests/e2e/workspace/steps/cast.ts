@@ -15,7 +15,7 @@ import { WorkspacePage } from '../pages/workspacePage';
  * Opens the inspector's Cast tab, where the character cards are: Tab reaches the selected tab
  * (the tabs keep one Tab stop), the arrows move to Cast, and Enter picks it.
  */
-async function castTab(page: Page) {
+export async function castTab(page: Page) {
 	const workspace = new WorkspacePage(page);
 	const tab = workspace.inspector.getByRole('tab', { name: m.inspectorCast(), exact: true });
 	if ((await tab.getAttribute('aria-selected')) !== 'true') {
@@ -33,6 +33,9 @@ const card = (panel: ReturnType<Page['locator']>, name: string) =>
 	panel
 		.getByRole('listitem')
 		.filter({ has: panel.page().getByRole('heading', { name, exact: true }) });
+
+/** A card's thumbnails: a stored crop opens the crop inspector, a preview opens its panel. */
+const tilesOf = (each: ReturnType<Page['locator']>) => each.getByRole('list').getByRole('listitem');
 
 /** The panels whose image places a character that has no stored crop from it. */
 const unstored = (comic: Comic, character: Comic['characters'][number]) =>
@@ -120,7 +123,7 @@ async function expectCounts(page: Page, ctx: Ctx, count: number) {
 		await expect(each).toContainText(
 			count === 1 ? m.appearsInOne() : m.appearsInMany({ count: String(count) }),
 		);
-		await expect(each.getByRole('link')).toHaveCount(count);
+		await expect(tilesOf(each)).toHaveCount(count);
 	}
 }
 
@@ -138,7 +141,7 @@ Then(
 		const cast = await castTab(page);
 		const sizes = new Set<string>();
 		for (const character of comic.characters) {
-			const links = card(cast, character.name).getByRole('link');
+			const links = tilesOf(card(cast, character.name));
 			for (const [index, link] of (await links.all()).entries()) {
 				const image = link.locator('img').first();
 				await expect(image).toBeVisible();
@@ -209,7 +212,7 @@ Then('after a reload the images from panel 1 are still gone', async ({ page, ctx
 	const cast = await castTab(page);
 	for (const character of ctx.comic!.characters) {
 		await expect(
-			cast.getByRole('link', { name: m.castHeadIn({ name: character.name, number: 1 }) }),
+			cast.getByRole('button', { name: m.castHeadIn({ name: character.name, number: 1 }) }),
 		).toHaveCount(
 			// Panel 1 is now the one that was panel 2, which keeps its crops.
 			cropsFrom(ctx.comic!, ctx.comic!.panels[1]!.id).some(({ id }) =>

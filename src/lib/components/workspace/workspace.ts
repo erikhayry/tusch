@@ -12,7 +12,7 @@ import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#l
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
-import { castTab } from './cast-tab';
+import { CastTab } from './cast-tab';
 import { PanelImage } from './panel-image';
 import { PanelText } from './panel-text';
 import {
@@ -450,11 +450,13 @@ export const WorkspaceNoDeps = Html.component({
 				]
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
-		const castTabView = castTab(
-			h,
-			comic,
-			selection._tag === 'Character' ? selection.characterId : null,
-		);
+		const castTabView = CastTab(h, {
+			key: 'cast',
+			props: {
+				comic,
+				currentId: selection._tag === 'Character' ? selection.characterId : null,
+			},
+		});
 
 		const inspector = InspectorTabs(h, {
 			props: { value: model.tab, tabs: TABS.map(({ value }) => ({ value })) },

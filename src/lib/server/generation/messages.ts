@@ -3,7 +3,7 @@
 // change to a marked constant changes what E2E proves.
 import type { CoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
-import type { ComicStyle, Panel } from '#lib/types/comic.ts';
+import type { CharacterBoxes, ComicStyle, Panel } from '#lib/types/comic.ts';
 import { STYLES } from './comic-styles';
 
 const GLOBAL_HOWS = {
@@ -302,5 +302,38 @@ export function buildPanelMessages(
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
 		...buildPanelInstruction(instruction),
+	];
+}
+
+/** Prefix of the hint line; the mock gateway reads the boxes back from it. */
+export const CURRENT_BOXES_PREFIX = 'Current boxes, may be wrong: ';
+
+const FIX_CROP = {
+	WHAT: 'Find one character in the attached comic panel image and return the pixel boxes of the head and of the full body.',
+	HOWS: [
+		'COORDINATES: Boxes are pixels of the attached image, origin at the top left. Every box MUST lie inside the image: x and y at least 0, x + width at most the image width, y + height at most the image height.',
+		'HEAD: The head box covers the whole head, including hair.',
+		'FULL BODY: The full box covers the whole body, from the top of the head to the feet.',
+		'IDENTITY: Use the character description to tell the character apart from the others in the image.',
+	],
+};
+
+export function buildFixCharacterCropMessages({
+	character,
+	width,
+	height,
+	current,
+}: {
+	character: CharacterPrompt;
+	width: number;
+	height: number;
+	current?: CharacterBoxes | undefined;
+}): string[] {
+	return [
+		FIX_CROP.WHAT,
+		`Image size: ${width}x${height}`,
+		`Character: ${JSON.stringify(character)}`,
+		...(current ? [`${CURRENT_BOXES_PREFIX}${JSON.stringify(current)}`] : []),
+		...FIX_CROP.HOWS,
 	];
 }

@@ -22,6 +22,10 @@ const CARD_NAMES = {
 		failed: m.generationFailedImageTitle,
 	},
 	newPanel: { running: m.addingPanel, failed: m.generationFailedPanelTitle },
+	cropFix: {
+		running: () => anyInputs(({ name = '' }) => m.fixingCrop({ name }), ['name']),
+		failed: m.cropFixFailedTitle,
+	},
 } as const;
 export type CardRequest = keyof typeof CARD_NAMES;
 
