@@ -59,3 +59,40 @@ Feature: My library
     When I open my library
     Then the page's only main heading is "Your comics"
     And "Tusch" shows only once on the page, as the header link
+
+  @REQ-533-1
+  Scenario: Comics made from each other are stacked in my library
+    Given I made a comic from the article "https://example.com/article"
+    And I made a new episode from it
+    When I open my library
+    Then I see one stack labelled with the first comic's title and "2 episodes"
+    And opening the stack lists both comics, the first one first
+    And my library shows "Your comics" with 2 next to it
+
+  @REQ-533-2
+  Scenario: A comic made from an episode joins the same stack, whatever its story
+    Given I made a comic from the article "https://example.com/article"
+    And I made a new episode from it
+    And from that episode I made another one, choosing "New story"
+    When I open my library
+    Then I see one stack labelled with the first comic's title and "3 episodes", listing them in the order they were made
+
+  @REQ-533-3
+  Scenario: A comic not made from another stays a single tile
+    Given I made two comics from the article "https://example.com/article"
+    When I open my library
+    Then I see no stack, and both comics are single tiles
+
+  @REQ-533-4
+  Scenario: Deleting the first comic of a stack keeps the rest together
+    Given I made a comic from the article "https://example.com/article"
+    And I made two new episodes from it
+    When I delete the first comic from my library
+    Then the other two stay one stack, labelled with the second comic's title and "2 episodes"
+
+  @REQ-533-5
+  Scenario: A stack with one comic left becomes a single tile
+    Given I made a comic from the article "https://example.com/article"
+    And I made a new episode from it
+    When I delete the first comic from my library
+    Then I see no stack, and the new episode is an ordinary tile

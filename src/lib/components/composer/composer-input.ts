@@ -5,6 +5,7 @@ import {
 	CreateComicInputSchema,
 	STORY_MIN_LENGTH,
 	type CreateComicInput,
+	type StoryKind,
 } from '#lib/features/comics/contracts/create-comic.ts';
 import type { ImageFormat, PresetStyle } from '#lib/types/comic.ts';
 
@@ -23,10 +24,10 @@ export function splitSource(text: string): { url?: string; story?: string } {
 
 /**
  * The composer's modes (docs/v2/ux-proposal.md, "Creating a comic: one composer"): a full
- * comic, a quick strip of 3 or 4 panels with their images (REQ-583), or a comic the user
- * writes themselves, with no AI (REQ-494).
+ * comic, a quick strip of 3 or 4 panels with their images (REQ-583), a comic the user
+ * writes themselves, with no AI (REQ-494), or the next episode of a comic (REQ-499).
  */
-export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written']);
+export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written', 'episode']);
 export type ComposerMode = typeof ComposerModeSchema.Type;
 
 /** The fields as the composer holds them. */
@@ -39,6 +40,8 @@ export type ComposerFields = {
 	readonly panelCount: number | null;
 	readonly imageFormat: ImageFormat;
 	readonly instructions: string;
+	/** A new episode continues the earlier story, or tells a new one with its characters. */
+	readonly storyKind: StoryKind;
 };
 
 /** Why the source field is invalid. */
@@ -73,7 +76,10 @@ export function toRequest(
 		fields.mode === 'strip'
 			? { ...source, style: fields.stripStyle, imageFormat: 'portrait', layout: 'strip' }
 			: {
-					...source,
+					// A continued episode follows on from the earlier panels and needs no source
+					// (REQ-499-4); a new story does (REQ-499-5).
+					...(fields.mode === 'episode' && fields.storyKind === 'continue' ? {} : source),
+					...(fields.mode === 'episode' && { storyKind: fields.storyKind }),
 					style: fields.style,
 					...(fields.panelCount !== null && { panelCount: fields.panelCount }),
 					imageFormat: fields.imageFormat,

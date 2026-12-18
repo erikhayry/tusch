@@ -1,0 +1,280 @@
+// A new comic with an earlier comic's characters: the New episode tab (REQ-499, REQ-581).
+import { expect, type Page } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
+import type { Comic } from '#lib/types/comic.ts';
+import { Given, Then, When, type Ctx } from '../../bdd';
+import { createComic } from '../../createdComic';
+import { makeEpisode, newEpisodeLink, startEpisode } from '../../episodes';
+import { activate } from '../../keyboard';
+import { stored } from '../../panelImages';
+import { control } from '../../requests';
+import { STORY } from '../../steps/comics';
+import { storedComic, storedComics } from '../../storage';
+import { WorkspacePage } from '../../workspace/pages/workspacePage';
+import { ComposerPage } from '../pages/composerPage';
+
+/** The earlier comic, as it was before the scenario made its next episode. */
+const earlier = (ctx: Ctx) => ctx.before as Comic;
+
+/** The body of the last create-comic request. */
+const lastRequest = (ctx: Ctx) =>
+	JSON.parse(ctx.requests!.bodies.at(-1)!) as {
+		storyKind?: string;
+		previousPanels?: unknown[];
+		previousCharacters?: unknown[];
+	};
+
+const FORMATS = {
+	'Portrait and landscape': 'both',
+	Portrait: 'portrait',
+	Landscape: 'landscape',
+} as const;
+
+/** "Characters from" and the earlier comic's title, above the composer's tabs. */
+const charactersFrom = (page: Page) =>
+	page.getByRole('main').getByText(m.charactersFrom(), { exact: true }).locator('xpath=..');
+
+// REQ-499-1
+
+Then('its top bar has "New episode"', async ({ page }) => {
+	await expect(newEpisodeLink(page)).toBeVisible();
+});
+
+Then(
+	`it opens the composer on the "New episode" tab, with "Characters from" and the comic's title at the top`,
+	async ({ page, ctx }) => {
+		const { title } = await stored(page, ctx);
+		await activate(page, newEpisodeLink(page));
+		const composer = new ComposerPage(page);
+		await expect(composer.newEpisode).toHaveAttribute('aria-selected', 'true');
+		await expect(charactersFrom(page)).toHaveText(`${m.charactersFrom()} ${title}`);
+	},
+);
+
+// REQ-499-2
+
+Given(
+	/^I made a comic in the "([^"]*)" style with "(Portrait and landscape|Portrait|Landscape)" images$/,
+	async ({ page, ctx }, style: string, format: keyof typeof FORMATS) => {
+		ctx.comicUrl = await createComic(page, {
+			source: 'https://example.com/article',
+			style,
+			format: FORMATS[format],
+		});
+	},
+);
+
+When('I start a new comic with its characters', async ({ page, ctx }) => {
+	await startEpisode(page, ctx);
+});
+
+Then(
+	/^"([^"]*)" and "([^"]*)" are chosen on the form$/,
+	async ({ page }, style: string, format: string) => {
+		const composer = new ComposerPage(page);
+		await expect(composer.styleGroup.getByRole('radio', { name: style })).toHaveAttribute(
+			'aria-checked',
+			'true',
+		);
+		await composer.openMoreOptions();
+		await expect(composer.formatGroup.getByRole('radio', { name: format })).toHaveAttribute(
+			'aria-checked',
+			'true',
+		);
+	},
+);
+
+When('I choose {string} and make the comic', async ({ page, ctx }, style: string) => {
+	const composer = new ComposerPage(page);
+	await composer.chooseStyle(style);
+	await composer.create();
+	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+	ctx.comicUrl = page.url();
+});
+
+Then('the new comic is in the {string} style', async ({ page, ctx }, style: string) => {
+	const comic = await stored(page, ctx);
+	expect(comic.style).toBe(style.toLowerCase());
+	expect(comic.imageFormat).toBe(earlier(ctx).imageFormat ?? 'both');
+});
+
+// REQ-499-4, REQ-499-5
+
+Then('"Continue the story" is chosen over "New story"', async ({ page }) => {
+	const composer = new ComposerPage(page);
+	await expect(composer.storyGroup.getByRole('radio', { name: m.continueStory() })).toHaveAttribute(
+		'aria-checked',
+		'true',
+	);
+	await expect(composer.storyGroup.getByRole('radio', { name: m.newStory() })).toHaveAttribute(
+		'aria-checked',
+		'false',
+	);
+	// A continued story needs no URL or story, so the form asks for none.
+	await expect(composer.source).toHaveCount(0);
+});
+
+When('I make the comic without a URL or a story', async ({ page, ctx }) => {
+	ctx.comicUrl = await makeEpisode(page, ctx);
+});
+
+Then('its comic page opens', async ({ page }) => {
+	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/);
+	await expect(new WorkspacePage(page).title).toBeVisible();
+});
+
+Then("the AI was given the earlier comic's panels to continue from", ({ ctx }) => {
+	const body = lastRequest(ctx);
+	expect(body.storyKind).toBe('continue');
+	expect(body.previousPanels).toHaveLength(earlier(ctx).panels.length);
+});
+
+When(
+	'I start a new comic with its characters, choose "New story" and leave the URL and story empty',
+	async ({ page, ctx }) => {
+		await setUpAndCount(page, ctx);
+		const composer = await startEpisode(page, ctx);
+		await composer.chooseStoryKind('new');
+		await composer.create();
+	},
+);
+
+When('I add a story and make the comic', async ({ page, ctx }) => {
+	ctx.requests = await control(page, 'comic');
+	const composer = new ComposerPage(page);
+	await composer.enter(composer.source, STORY);
+	await composer.create();
+	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+	ctx.comicUrl = page.url();
+});
+
+Then("the AI was not given the earlier comic's panels", ({ ctx }) => {
+	const body = lastRequest(ctx);
+	expect(body.storyKind).toBe('new');
+	expect(body.previousPanels).toBeUndefined();
+	expect(body.previousCharacters).toHaveLength(earlier(ctx).characters.length);
+});
+
+// REQ-499-6, REQ-499-7
+
+When('I make a new comic with its characters', async ({ page, ctx }) => {
+	await makeEpisode(page, ctx);
+});
+
+Then(
+	'the new comic has every earlier character with the same name and description, red hair and green coat included',
+	async ({ page, ctx }) => {
+		const made = await stored(page, ctx);
+		const before = earlier(ctx).characters;
+		expect(
+			made.characters
+				.slice(0, before.length)
+				.map(({ name, description }) => ({ name, description })),
+		).toEqual(before.map(({ name, description }) => ({ name, description })));
+		// The first panel's instruction changed a look; the new comic keeps it (REQ-412-2).
+		expect(
+			before.some(({ description }) => description?.facialFeatures.hairStyleAndColor === ctx.typed),
+		).toBe(true);
+	},
+);
+
+Then('the AI may add a character the story needs', async ({ page, ctx }) => {
+	const made = await stored(page, ctx);
+	const known = new Set(earlier(ctx).characters.map(({ id }) => id));
+	expect(made.characters.length).toBeGreaterThanOrEqual(known.size);
+	// Any added character is new, never a second copy of an earlier one.
+	expect(new Set(made.characters.map(({ id }) => id)).size).toBe(made.characters.length);
+});
+
+Then(
+	'the earlier comic has the same title, characters and panels as before',
+	async ({ page, ctx }) => {
+		const before = earlier(ctx);
+		const now = await storedComic(page, ctx.comicUrls![0]!);
+		expect({ title: now.title, characters: now.characters, panels: now.panels }).toEqual({
+			title: before.title,
+			characters: before.characters,
+			panels: before.panels,
+		});
+	},
+);
+
+// REQ-581
+
+When(
+	'I start a new comic with its characters and choose "Write it yourself"',
+	async ({ page, ctx }) => {
+		const composer = await startEpisode(page, ctx);
+		await composer.chooseMode('written');
+	},
+);
+
+Then(
+	`the form shows "Characters from" and the comic's title, "Title", the comic style and the image format`,
+	async ({ page, ctx }) => {
+		const composer = new ComposerPage(page);
+		await expect(charactersFrom(page)).toHaveText(`${m.charactersFrom()} ${earlier(ctx).title}`);
+		await expect(composer.title).toBeVisible();
+		await expect(composer.styleGroup).toBeVisible();
+		await expect(composer.formatGroup).toBeVisible();
+	},
+);
+
+Then(
+	'it has no "Continue the story" or "New story" choice, no URL, story, number of panels or instructions field, and no "Needs an OpenAI key" note',
+	async ({ page }) => {
+		const composer = new ComposerPage(page);
+		await expect(composer.storyGroup).toHaveCount(0);
+		await expect(composer.source).toHaveCount(0);
+		await expect(composer.moreOptions).toHaveCount(0);
+		await expect(composer.panelCount).toHaveCount(0);
+		await expect(composer.instructions).toHaveCount(0);
+		await expect(composer.form.getByText(/needs an OpenAI key/i)).toHaveCount(0);
+	},
+);
+
+When(
+	'I start a new comic with its characters and write it myself titled {string}',
+	async ({ page, ctx }, title: string) => {
+		await makeEpisode(page, ctx, { mode: 'written', title });
+	},
+);
+
+Then(
+	'its comic page opens with the title {string} and {string}',
+	async ({ page }, title: string, empty: string) => {
+		const workspace = new WorkspacePage(page);
+		await expect(workspace.title).toHaveText(title);
+		await expect(workspace.storyboard.getByText(empty, { exact: true })).toBeVisible();
+	},
+);
+
+Then(
+	'it has every earlier character with the same name and look, and no character images',
+	async ({ page, ctx }) => {
+		const made = await stored(page, ctx);
+		expect(made.written).toBe(true);
+		expect(
+			made.characters.map(({ name, description, look }) => ({ name, description, look })),
+		).toEqual(
+			earlier(ctx).characters.map(({ name, description, look }) => ({ name, description, look })),
+		);
+		expect(made.characters.every(({ images }) => images.length === 0)).toBe(true);
+		await expect(new WorkspacePage(page).characters).toHaveCount(made.characters.length);
+	},
+);
+
+When(
+	'I start a new comic with its characters, choose "Write it yourself", leave "Title" empty and press "Create comic"',
+	async ({ page, ctx }) => {
+		await setUpAndCount(page, ctx);
+		const composer = await startEpisode(page, ctx);
+		await composer.chooseMode('written');
+		await composer.create();
+	},
+);
+
+/** Counts the comics there are, for a step that says no comic is made. */
+async function setUpAndCount(page: Page, ctx: Ctx) {
+	ctx.comicsBefore = (await storedComics(page)).length;
+}

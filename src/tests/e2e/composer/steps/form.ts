@@ -20,9 +20,10 @@ const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const announced = (locator: Locator) =>
 	locator.evaluate((el) => el.closest('[aria-live], [role="status"], [role="alert"]') !== null);
 
-async function expectStillOnTheForm(page: Page) {
-	await expect(page).toHaveURL(/\/new$/);
-	expect(await storedComics(page)).toEqual([]);
+/** The composer is still open, and the library has the comics it had (none, unless a step counted). */
+async function expectStillOnTheForm(page: Page, ctx: Ctx) {
+	await expect(page).toHaveURL(/\/new(\?|$)/);
+	expect(await storedComics(page)).toHaveLength(ctx.comicsBefore ?? 0);
 }
 
 When('I open the "Create New Comic" page', async ({ page, ctx }) => {
@@ -116,7 +117,7 @@ Then(
 		expect(red, 'red').toBeGreaterThan(blue);
 		await composer.create();
 		await expect(composer.source).toHaveAttribute('aria-invalid', 'true');
-		await expectStillOnTheForm(page);
+		await expectStillOnTheForm(page, ctx);
 	},
 );
 
@@ -144,7 +145,7 @@ When(
 
 Then('I see {string} and no comic is made', async ({ page, ctx }, message: string) => {
 	await expect(composerOf(page, ctx).form.getByText(message, { exact: true })).toBeVisible();
-	await expectStillOnTheForm(page);
+	await expectStillOnTheForm(page, ctx);
 });
 
 When('I set it to 3 and try again', async ({ page, ctx }) => {
@@ -182,7 +183,7 @@ Then(
 		await expect(composer.source).toHaveAttribute('aria-invalid', 'true');
 		const description = await describe(composer.source);
 		expect(description).not.toMatch(/[{}]|Internal Error/);
-		await expectStillOnTheForm(page);
+		await expectStillOnTheForm(page, ctx);
 	},
 );
 

@@ -16,6 +16,7 @@ const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
 	panelCount: null,
 	imageFormat: 'portrait',
 	instructions: '',
+	storyKind: 'continue',
 	...changes,
 });
 
@@ -98,5 +99,22 @@ describe('toRequest for a quick strip (REQ-583-1, REQ-583-3)', () => {
 			_tag: 'Invalid',
 			errors: { ...NO_ERRORS, source: 'missing' },
 		});
+	});
+
+	it('REQ-499-4: a continued episode sends no source and needs none', () => {
+		const request = toRequest(fields({ mode: 'episode', source: '' }));
+		assert.strictEqual(request._tag, 'Valid');
+		if (request._tag === 'Valid') {
+			assert.strictEqual(request.input.storyKind, 'continue');
+			assert.isUndefined(request.input.story);
+			assert.isUndefined(request.input.url);
+		}
+	});
+
+	it('REQ-499-5: a new story needs a URL or a story', () => {
+		const empty = toRequest(fields({ mode: 'episode', storyKind: 'new', source: '' }));
+		assert.deepStrictEqual(empty, { _tag: 'Invalid', errors: { ...NO_ERRORS, source: 'missing' } });
+		const told = toRequest(fields({ mode: 'episode', storyKind: 'new' }));
+		assert.strictEqual(told._tag === 'Valid' && told.input.story, STORY);
 	});
 });

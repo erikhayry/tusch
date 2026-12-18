@@ -23,6 +23,39 @@ export class LibraryPage {
 		await gotoHydrated(this.page, '/');
 	}
 
+	/** Every comic's Read link, in a single tile or an open series. */
+	get readLinks() {
+		return this.page
+			.getByRole('main')
+			.getByRole('link', { name: new RegExp(`^${m.readComic({ title: '' })}`) });
+	}
+
+	/** A series' stacked tile, by its first comic's title (REQ-533-1). */
+	series(title: string) {
+		return this.tiles.filter({ has: this.openSeriesButton(title) });
+	}
+
+	openSeriesButton(title: string) {
+		return this.page.getByRole('button', { name: m.openSeriesOf({ title }), exact: true });
+	}
+
+	/** Every series on the shelf, by its Open series buttons. */
+	get seriesButtons() {
+		return this.page
+			.getByRole('main')
+			.getByRole('button', { name: new RegExp(`^${m.openSeriesOf({ title: '' })}`) });
+	}
+
+	/** Opens a series by keyboard, unless it is open, and returns its list of episodes. */
+	async openSeries(title: string) {
+		const button = this.openSeriesButton(title);
+		if ((await button.getAttribute('aria-expanded')) !== 'true') {
+			await activate(this.page, button);
+		}
+		await expect(button).toHaveAttribute('aria-expanded', 'true');
+		return this.page.getByRole('list', { name: title, exact: true });
+	}
+
 	/** The tile whose heading is `title`. */
 	tile(title: string) {
 		return this.tiles.filter({

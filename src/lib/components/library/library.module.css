@@ -59,6 +59,57 @@
 		min-inline-size: 0;
 	}
 
+	/* A series: one tile while closed; open, it takes the whole row for its episodes. */
+	.series {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+		min-inline-size: 0;
+	}
+
+	.series[data-open] {
+		grid-column: 1 / -1;
+	}
+
+	.seriesCard {
+		display: grid;
+		gap: var(--space-2);
+		align-content: start;
+		inline-size: 100%;
+		max-inline-size: var(--size-tile);
+	}
+
+	.series:not([data-open]) .seriesCard {
+		max-inline-size: none;
+	}
+
+	/* The cover with a second one behind it: a series at a glance. */
+	.stack {
+		margin-block-start: var(--space-2);
+		margin-inline-end: var(--space-2);
+		border-radius: var(--radius-md);
+		box-shadow:
+			var(--space-2) calc(var(--space-2) * -1) 0 calc(var(--border-thin) * -1) var(--surface),
+			var(--space-2) calc(var(--space-2) * -1) 0 0 var(--border);
+	}
+
+	.episodes {
+		padding: var(--space-4);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.newEpisode {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 3 / 4;
+		color: var(--on-paper);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-md);
+		font-weight: var(--weight-bold);
+	}
+
 	/* A fixed shape, so nothing shifts while covers load (REQ-039 CLS). */
 	.cover {
 		display: grid;

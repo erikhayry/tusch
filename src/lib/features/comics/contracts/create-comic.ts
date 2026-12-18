@@ -25,7 +25,8 @@ export const STRIP_PANEL_MAX = 4;
  * A comic made from an earlier one (REQ-499): its characters always carry over, its panels
  * only when the story continues, and only then may the new comic have no URL or story.
  */
-const StoryKindSchema = Schema.Literals(['continue', 'new']);
+export const StoryKindSchema = Schema.Literals(['continue', 'new']);
+export type StoryKind = typeof StoryKindSchema.Type;
 
 /** A custom style's description, trimmed before the length check (REQ-97-2, REQ-343-1). */
 export const CustomStyleSchema = Schema.Trim.check(

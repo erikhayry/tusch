@@ -2,7 +2,7 @@ import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { FileDrop, Menu } from 'effect/ui/kit';
+import { Collapsible, FileDrop, Menu } from 'effect/ui/kit';
 import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
 import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
 import {
@@ -10,6 +10,7 @@ import {
 	ImportFailureReasonSchema,
 } from '#lib/features/comics/contracts/comic-file.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
+import { seriesOf, shelfOf, type ShelfEntry } from '#lib/features/comics/client/series.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
@@ -19,14 +20,19 @@ import { FirstRun } from '../first-run/first-run';
 import styles from './library.module.css';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
 
-/** The tile menu's items; New episode joins them with series (#659). */
-const TileActionSchema = Schema.Literals(['delete']);
+/** The tile menu's items (docs/v2/ux-proposal.md, "Library and series"). */
+const TileActionSchema = Schema.Literals(['episode', 'delete']);
 /** Built per draw, so the labels follow the language. */
-const tileActions = () => [{ value: 'delete' as const, label: m.deleteAction() }];
+const tileActions = () => [
+	{ value: 'episode' as const, label: m.newEpisode() },
+	{ value: 'delete' as const, label: m.deleteAction() },
+];
 
 const Heading = Html.ref('Library.heading', 'h1');
 /** Each tile's menu button, by comic id: focus comes back to it, or moves to the next one. */
 const MenuButton = Html.ref('Library.menuButton', 'button');
+/** Each series' Open series button, by its group: focus goes there when a closed one has it. */
+const SeriesButton = Html.ref('Library.seriesButton', 'button');
 
 export const LibraryMessage = UiSchema.TaggedEnum({
 	OpenedMenu: { comicId: Schema.String },
@@ -41,6 +47,7 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	RejectedImport: {},
 	Imported: { comicId: Schema.String, copy: Schema.Boolean },
 	FailedImport: { reason: ImportFailureReasonSchema },
+	ToggledSeries: { key: Schema.String, open: Schema.Boolean },
 });
 
 const LibraryModel = Schema.Struct({
@@ -55,6 +62,8 @@ const LibraryModel = Schema.Struct({
 	importing: Schema.Boolean,
 	/** Why the last file wasn't imported, until the next one (REQ-493-3 … REQ-493-6). */
 	importError: Schema.NullOr(ImportFailureReasonSchema),
+	/** The series whose episodes are listed, by its group. */
+	openSeries: Schema.NullOr(Schema.String),
 });
 
 /** Each refusal in its own words, with what to do next. */
@@ -90,16 +99,25 @@ export const LibraryNoDeps = Html.component({
 		failed: false,
 		importing: false,
 		importError: null,
+		openSeries: null,
 	}),
 	update: {
 		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
 		ClosedMenu: ($) => $.evolve({ menuFor: () => null }),
 		PickedAction: ($, { comicId, action }) => {
 			const picked = Schema.decodeUnknownOption(TileActionSchema)(action);
-			return picked._tag === 'Some'
-				? $.evolve({ menuFor: () => null, confirming: () => comicId, failed: false })
-				: $.evolve({ menuFor: () => null });
+			const closed = $.evolve({ menuFor: () => null });
+			if (picked._tag === 'None') {
+				return closed;
+			}
+			// New episode opens the composer with this comic's characters (REQ-499).
+			return picked.value === 'episode'
+				? closed.run(
+						Navigation.Composer.push({ search: { episodeOf: comicId } }).pipe(Command.asNoop),
+					)
+				: closed.evolve({ confirming: () => comicId, failed: false });
 		},
+		ToggledSeries: ($, { key, open }) => $.evolve({ openSeries: () => (open ? key : null) }),
 		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
 		CancelledDelete: ($) => {
 			const comicId = $.model.confirming;
@@ -127,8 +145,18 @@ export const LibraryNoDeps = Html.component({
 				? $.queries.comics.value.map(({ id }) => id)
 				: [];
 			const next = focusAfterDelete(ids, comicId);
-			return $.evolve({ confirming: () => null, deleting: false }).run(
-				next === null ? HtmlCommand.focus(Heading, settled) : focusMenuButton(next),
+			const done = $.evolve({ confirming: () => null, deleting: false });
+			if (next === null) {
+				return done.run(HtmlCommand.focus(Heading, settled));
+			}
+			// A comic in a closed series has no menu button on screen: its series' button has focus.
+			const comics = AsyncResult.isSuccess($.queries.comics) ? $.queries.comics.value : [];
+			const rest = comics.filter(({ id }) => id !== comicId);
+			const series = seriesOf(rest, next);
+			return done.run(
+				series && series.key !== $.model.openSeries
+					? HtmlCommand.focus(SeriesButton.at(series.key), settled)
+					: focusMenuButton(next),
 			);
 		},
 		FailedDelete: ($) => $.evolve({ confirming: () => null, deleting: false, failed: true }),
@@ -242,11 +270,85 @@ export const LibraryNoDeps = Html.component({
 				);
 		};
 
+		/**
+		 * A series as one stacked tile, labelled with its first comic's title and the episode count
+		 * (REQ-533-1). Open series lists the episodes in the order they were made, each a tile of
+		 * its own, with New episode after the last.
+		 */
+		const seriesTile = (entry: Extract<ShelfEntry, { _tag: 'Series' }>, index: number) => {
+			const [first] = entry.comics;
+			const last = entry.comics.at(-1);
+			if (first === undefined || last === undefined) {
+				return null;
+			}
+			const title = titleOf(first);
+			const open = model.openSeries === entry.key;
+			const headingId = `series-${entry.key}`;
+			return Collapsible(h, {
+				key: `series-${entry.key}`,
+				props: { open },
+				onEmit: {
+					Toggled: ({ open: next }) => LibraryMessage.ToggledSeries({ key: entry.key, open: next }),
+					Settled: () => undefined,
+				},
+				view: (parts) =>
+					parts.root(h.li.class(styles.series)).children(
+						h.div
+							.class(styles.seriesCard)
+							.children(
+								h.div.class(styles.stack).children(cover(first, index)),
+								h.h2.class(styles.title).attr('id', headingId).children(title),
+								h.p.class(styles.details).children(m.episodeCount({ count: entry.comics.length })),
+								h.div
+									.class(styles.actions)
+									.children(
+										parts
+											.trigger(
+												h.button
+													.class(styles.action)
+													.ref(SeriesButton.at(entry.key))
+													.attr('aria-label', m.openSeriesOf({ title })),
+											)
+											.children(m.openSeries()),
+									),
+							),
+						parts.panel(h.div.class(styles.episodes))?.children(
+							h.ol
+								.class(styles.grid)
+								.attr('aria-labelledby', headingId)
+								.children(
+									entry.comics.map((comic, at) => tile(comic, index + at)),
+									h.li.key('new-episode').children(
+										h.a
+											.class(styles.newEpisode)
+											.attr('href', AppRoute.Composer.href({ search: { episodeOf: last.id } }))
+											.children(m.newEpisode()),
+									),
+								),
+						),
+					),
+			});
+		};
+
+		const shelf = (value: ReadonlyArray<Comic>) =>
+			h.ul
+				.class(styles.grid)
+				.children(
+					shelfOf(value).map((entry, index) =>
+						entry._tag === 'Single' ? tile(entry.comic, index) : seriesTile(entry, index),
+					),
+				);
+
 		const confirming = comics.find(({ id }) => id === model.confirming);
+		// Deleting a series' first comic hands the series to the next one (REQ-533-4).
+		const series = confirming ? seriesOf(comics, confirming.id) : undefined;
+		const heir = series?.comics[0]?.id === confirming?.id ? series?.comics[1] : undefined;
 		const dialog = confirmDialog(h, {
 			open: confirming !== undefined,
 			title: m.deleteComicTitle({ title: confirming ? titleOf(confirming) : '' }),
-			description: m.deleteComicDescription(),
+			description: heir
+				? `${m.deleteComicDescription()} ${m.deleteSeriesHead({ title: titleOf(heir) })}`
+				: m.deleteComicDescription(),
 			confirm: m.deleteComicConfirm(),
 			onCancel: () => LibraryMessage.CancelledDelete(),
 			onConfirm: LibraryMessage.ConfirmedDelete(),
@@ -311,7 +413,7 @@ export const LibraryNoDeps = Html.component({
 						onSuccess: ({ value }) =>
 							value.length === 0
 								? h.p.class(styles.empty).children(m.emptyLibrary())
-								: h.ul.class(styles.grid).children(value.map(tile)),
+								: shelf(value),
 					}),
 					dialog,
 				),

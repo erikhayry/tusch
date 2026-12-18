@@ -34,7 +34,9 @@ Then(
 	},
 );
 
+// The key lives in a cookie only the server reads; without it this browser has none saved.
 Given('I have not saved an OpenAI key', async ({ page }) => {
+	await page.context().clearCookies({ name: SETTINGS_COOKIE.key });
 	const names = (await page.context().cookies()).map(({ name }) => name);
 	expect(names).not.toContain(SETTINGS_COOKIE.key);
 });
@@ -77,10 +79,10 @@ When(
 	},
 );
 
-Then('"Title" says "Enter a title" and no comic is made', async ({ page }) => {
+Then('"Title" says "Enter a title" and no comic is made', async ({ page, ctx }) => {
 	const composer = new ComposerPage(page);
 	await expect(composer.title).toHaveAccessibleDescription(m.titleMissing());
 	await expect(composer.title).toBeFocused();
-	await expect(page).toHaveURL(/\/new$/);
-	expect(await storedComics(page)).toEqual([]);
+	await expect(page).toHaveURL(/\/new(\?|$)/);
+	expect(await storedComics(page)).toHaveLength(ctx.comicsBefore ?? 0);
 });
