@@ -69,6 +69,17 @@ export type ComicKind = typeof ComicKindSchema.Type;
 export const kindOf = (comic: Comic): ComicKind =>
 	comic.written ? 'written' : comic.layout === 'strip' ? 'strip' : 'generated';
 
+/**
+ * What the comic's own address opens on. A quick strip has no cover (REQ-583-2, REQ-585-1), so
+ * it opens on its first panel; with no panel left, on the cover, which still resolves (#723).
+ */
+export const openingSelection = (comic: Comic): Selection => {
+	const [first] = comic.panels;
+	return kindOf(comic) === 'strip' && first !== undefined
+		? { _tag: 'Panel', panelId: first.id }
+		: { _tag: 'Cover' };
+};
+
 /** The image a panel or the cover shows: portrait first, as the stage does. */
 export const shownVariant = (image: Comic['cover']) => image?.portrait ?? image?.landscape;
 

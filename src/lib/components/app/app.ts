@@ -10,7 +10,7 @@ import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/lang
 import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import type { Selection } from '../workspace/selection';
+import { openingSelection, type Selection } from '../workspace/selection';
 import { titleOf } from '../library/tiles';
 import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
@@ -90,11 +90,21 @@ export const AppNoDeps = Html.component({
 		// Keyed by the comic, not the address: moving between its panels, its cover and its
 		// cast keeps the one workspace and what is open in it.
 		const workspace =
-			(selection: Selection, importedCopy = false, deletePage: number | null = null) =>
+			(
+				selection: Selection | ((comic: Comic) => Selection),
+				importedCopy = false,
+				deletePage: number | null = null,
+			) =>
 			(title: string, comic: Comic) =>
 				Workspace(h, {
 					key: `workspace-${comic.id}`,
-					props: { title, comic, selection, importedCopy, deletePage },
+					props: {
+						title,
+						comic,
+						selection: typeof selection === 'function' ? selection(comic) : selection,
+						importedCopy,
+						deletePage,
+					},
 					fallback,
 				});
 
@@ -131,7 +141,7 @@ export const AppNoDeps = Html.component({
 			Comic: (r) =>
 				ofComic(
 					r,
-					workspace({ _tag: 'Cover' }, r.search.imported === 'copy', r.search.deletePage ?? null),
+					workspace(openingSelection, r.search.imported === 'copy', r.search.deletePage ?? null),
 				),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),

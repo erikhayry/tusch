@@ -2,7 +2,14 @@ import { assert, describe, it } from '@effect/vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
-import { inspectorTabOf, kindOf, panelPlace, selectionKey, tabFor } from './selection';
+import {
+	inspectorTabOf,
+	kindOf,
+	openingSelection,
+	panelPlace,
+	selectionKey,
+	tabFor,
+} from './selection';
 
 const [complete] = JSON.parse(
 	readFileSync(
@@ -13,6 +20,18 @@ const [complete] = JSON.parse(
 const comic = complete as Comic;
 
 describe('workspace selection', () => {
+	it('opens a quick strip on its first panel, and other comics on the cover (#723)', () => {
+		const [first] = comic.panels;
+		assert.deepStrictEqual(openingSelection({ ...comic, layout: 'strip' }), {
+			_tag: 'Panel',
+			panelId: first?.id ?? '',
+		});
+		assert.deepStrictEqual(openingSelection({ ...comic, layout: 'strip', panels: [] }), {
+			_tag: 'Cover',
+		});
+		assert.deepStrictEqual(openingSelection(comic), { _tag: 'Cover' });
+	});
+
 	it('places a panel in reading order with its neighbours (REQ-298-2)', () => {
 		const [first, second, third] = comic.panels;
 		if (!first || !second || !third) {
