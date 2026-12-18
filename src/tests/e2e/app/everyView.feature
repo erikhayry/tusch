@@ -37,6 +37,11 @@ Feature: Checks over every view
     When I open each view, with its dialog open, on a 320 px wide screen
     Then no view is wider than the screen
 
+  @REQ-735-1
+  Scenario: No view scrolls horizontally at 320 px in Swedish
+    When I open each view in Swedish on a 320 px wide screen
+    Then no view is wider than the screen
+
   @REQ-294-5
   Scenario: Fonts load from the app's own origin
     When I open each view
