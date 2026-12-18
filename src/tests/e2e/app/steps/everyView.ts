@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
+import type { Locale } from '#lib/features/settings/contracts/language.ts';
+import { localStorageKey } from '#lib/paraglide/runtime.js';
 import { Given, Then, When } from '../../bdd';
 import { comicIds, eachView, expectNoFindings, failing, settled } from '../../everyView';
 import { type ComicIds, ofComic, VIEW_NAMES, VIEWS } from '../../views';
@@ -36,21 +38,53 @@ Then('no view has an accessibility violation', ({ ctx }) => {
 
 // REQ-040
 
+/** How much wider than the screen a view is, if it is. */
+async function sidewaysScroll(view: Page) {
+	await settled(view);
+	const { scrollWidth, clientWidth } = await view.evaluate(() => ({
+		scrollWidth: document.documentElement.scrollWidth,
+		clientWidth: document.documentElement.clientWidth,
+	}));
+	return scrollWidth > clientWidth ? [`${scrollWidth} px wide in ${clientWidth} px`] : [];
+}
+
 When(
 	'I open each view, with its dialog open, on a {int} px wide screen',
 	async ({ page, ctx }, width: number) => {
+		await eachView(page, ctx, sidewaysScroll, {
+			before: () => page.setViewportSize({ width, height: 640 }),
+			withDialog: true,
+		});
+	},
+);
+
+// REQ-735-1: Swedish words are often longer, so English passing says little about Swedish.
+// The views' dialogs are opened by their English names, so this run opens none.
+When(
+	'I open each view in Swedish on a {int} px wide screen',
+	async ({ page, ctx }, width: number) => {
+		const locale: Locale = 'sv-se';
 		await eachView(
 			page,
 			ctx,
 			async (view) => {
-				await settled(view);
-				const { scrollWidth, clientWidth } = await view.evaluate(() => ({
-					scrollWidth: document.documentElement.scrollWidth,
-					clientWidth: document.documentElement.clientWidth,
-				}));
-				return scrollWidth > clientWidth ? [`${scrollWidth} px wide in ${clientWidth} px`] : [];
+				const found = await sidewaysScroll(view);
+				// A view that didn't draw in Swedish would pass for the wrong reason.
+				const lang = await view.locator('html').getAttribute('lang');
+				return lang === locale ? found : [...found, `drawn in "${lang}", not Swedish`];
 			},
-			{ before: () => page.setViewportSize({ width, height: 640 }), withDialog: true },
+			{
+				before: async () => {
+					await page.setViewportSize({ width, height: 640 });
+					// The views of a comic share one, made in English like every other check's.
+					await comicIds(page);
+					// Paraglide keeps the chosen language here; every view loaded after reads it.
+					await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
+						localStorageKey,
+						locale,
+					] as const);
+				},
+			},
 		);
 	},
 );
