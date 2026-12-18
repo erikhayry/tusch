@@ -8,7 +8,7 @@ import {
 } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { type Comic, ComicSchema } from '#lib/types/comic.ts';
+import { COVER_ID, type Comic, ComicSchema } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
 import { PreferencesNoDeps } from '../preferences/preferences';
@@ -16,9 +16,6 @@ import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
 import { hrefOf, type Selection, SelectionSchema, shownVariant } from './selection';
 import styles from './workspace.module.css';
-
-/** What a storyboard thumbnail is for: the cover, or a panel by id. */
-const COVER = 'cover';
 
 /** Asks the storyboard to focus a thumbnail; `seq` makes each ask new (REQ-225-4). */
 export const StoryboardFocusSchema = Schema.Struct({ target: Schema.String, seq: Schema.Number });
@@ -325,9 +322,9 @@ export const StoryboardNoDeps = Html.component({
 						h.h2.class(styles.heading).attr('id', 'workspace-storyboard').children(m.storyboard()),
 						h.ol.class(styles.slots).children(
 							h.li
-								.key(COVER)
+								.key(COVER_ID)
 								.children(
-									link({ _tag: 'Cover' }, COVER, selection._tag === 'Cover').children(
+									link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover').children(
 										thumbnail(comic.cover, m.cover()),
 										h.span.class(styles.slotLabel).children(m.cover()),
 									),

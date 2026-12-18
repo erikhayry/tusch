@@ -1,6 +1,7 @@
 // A comic's cover image, in the variants its format asks for (REQ-006, REQ-416-2).
-import { Schema } from 'effect';
+import { Schema, Struct } from 'effect';
 import {
+	type Comic,
 	ComicStyleSchema,
 	CUSTOM_STYLE_MAX_LENGTH,
 	ImageFormatSchema,
@@ -23,6 +24,17 @@ export const CoverPromptSchema = Schema.Struct({
 	panels: Schema.Array(PanelPromptSchema),
 });
 export type CoverPrompt = typeof CoverPromptSchema.Type;
+
+/** What a cover request needs to know about a comic: its look, not its images. */
+export const toCoverPrompt = (comic: Comic): CoverPrompt => ({
+	id: comic.id,
+	style: comic.style,
+	characters: comic.characters.map((character) => Struct.omit(character, ['images'])),
+	panels: comic.panels.map((panel) => ({
+		...Struct.omit(panel, ['image', 'imageCropIds', 'previousImage']),
+		hasImage: panel.image !== undefined,
+	})),
+});
 
 export const CreateCoverImageInputSchema = Schema.Struct({
 	comic: CoverPromptSchema,

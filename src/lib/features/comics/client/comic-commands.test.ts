@@ -14,6 +14,10 @@ import {
 	deletePanel,
 	insertPanel,
 	renameComic,
+	removeCover,
+	restoreCover,
+	setCover,
+	setCoverVariants,
 } from './comic-commands';
 import { ComicPersistence, ComicStorageError } from './comic-persistence';
 
@@ -305,6 +309,104 @@ describe('domain commands', () => {
 			// The other characters it places stay.
 			assert.isTrue((panel?.image?.portrait?.characters?.length ?? 0) > 0);
 			assert.strictEqual((yield* Ref.get(writes)).length, 1);
+		}),
+	);
+});
+
+describe('the cover (REQ-413)', () => {
+	const cover = (src: string) => ({ alt: 'Cover', portrait: { src, width: 2, height: 3 } });
+	const run = <A, E>(effect: Effect.Effect<A, E, ComicRepository>) =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const result = yield* Effect.result(
+				Effect.gen(function* () {
+					yield* effect;
+					return (yield* allComics).find(({ id }) => id === firstId);
+				}).pipe(Effect.provide(layer)),
+			);
+			return { result, writes: (yield* Ref.get(writes)).length };
+		});
+
+	it.effect('REQ-413-5: a new cover keeps only the one it replaced to restore, in one write', () =>
+		Effect.gen(function* () {
+			const { result, writes } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('a.webp'));
+					yield* setCover(firstId, cover('b.webp'));
+				}),
+			);
+			assert.strictEqual(writes, 2);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.deepStrictEqual(result.success?.cover, cover('b.webp'));
+				assert.deepStrictEqual(result.success?.previousCover, cover('a.webp'));
+			}
+		}),
+	);
+
+	it.effect('REQ-413-3: restore brings the previous cover back and keeps nothing to restore', () =>
+		Effect.gen(function* () {
+			const { result } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('a.webp'));
+					yield* setCover(firstId, cover('b.webp'));
+					yield* restoreCover(firstId);
+				}),
+			);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.deepStrictEqual(result.success?.cover, cover('a.webp'));
+				assert.isUndefined(result.success?.previousCover);
+			}
+		}),
+	);
+
+	it.effect('REQ-413-6: a cover never replaced has nothing to restore', () =>
+		Effect.gen(function* () {
+			const { result, writes } = yield* run(
+				Effect.gen(function* () {
+					yield* removeCover(firstId);
+					yield* restoreCover(firstId);
+				}),
+			);
+			assert.strictEqual(writes, 1);
+			assert.isTrue(result._tag === 'Failure' && result.failure._tag === 'NoPreviousCoverError');
+		}),
+	);
+
+	it.effect('REQ-413-7: deleting the cover drops the previous one too', () =>
+		Effect.gen(function* () {
+			const { result } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('b.webp'));
+					yield* removeCover(firstId);
+				}),
+			);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.isUndefined(result.success?.cover);
+				assert.isUndefined(result.success?.previousCover);
+			}
+		}),
+	);
+
+	it.effect('REQ-280-1: a variant change keeps the step of undo as it was', () =>
+		Effect.gen(function* () {
+			const { result } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('a.webp'));
+					yield* setCover(firstId, cover('b.webp'));
+					yield* setCoverVariants(firstId, {
+						...cover('b.webp'),
+						landscape: { src: 'c.webp', width: 3, height: 2 },
+					});
+				}),
+			);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.strictEqual(result.success?.cover?.landscape?.src, 'c.webp');
+				assert.deepStrictEqual(result.success?.previousCover, cover('a.webp'));
+			}
 		}),
 	);
 });

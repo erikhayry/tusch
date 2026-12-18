@@ -1,7 +1,7 @@
 // The generation use cases behind the API: each builds its prompt, asks the gateway, and
 // reads the answer into its contract's result. Provider failures become API errors here,
 // in one place (`toApiError`).
-import { Effect, Option, Schema, Struct } from 'effect';
+import { Effect, Option, Schema } from 'effect';
 import {
 	AiNoImageError,
 	InvalidAiResponseError,
@@ -16,9 +16,9 @@ import {
 	STRIP_PANEL_MAX,
 } from '#lib/features/comics/contracts/create-comic.ts';
 import {
-	type CoverPrompt,
 	type CreateCoverImageInput,
 	CreateCoverImageResultSchema,
+	toCoverPrompt,
 } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import {
@@ -170,20 +170,6 @@ const drawVariants = Effect.fn('drawVariants')(function* (
 		primary,
 		...(firstFailure && { failedVariant: firstFailure.variant }),
 	};
-});
-
-const withoutImages = (character: Comic['characters'][number]): CharacterPrompt =>
-	Struct.omit(character, ['images']);
-
-/** What a cover request needs to know about a comic: its look, not its images. */
-const toCoverPrompt = (comic: Comic): CoverPrompt => ({
-	id: comic.id,
-	style: comic.style,
-	characters: comic.characters.map(withoutImages),
-	panels: comic.panels.map((panel) => ({
-		...Struct.omit(panel, ['image', 'imageCropIds', 'previousImage']),
-		hasImage: panel.image !== undefined,
-	})),
 });
 
 export const createCoverImage = Effect.fn('createCoverImage')(function* (

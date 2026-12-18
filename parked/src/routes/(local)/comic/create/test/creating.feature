@@ -8,13 +8,6 @@ Feature: Creating a comic
     When I make a comic from the article "https://example.com/article" and a story
     Then its "Source" shows the link and the story
 
-  @REQ-372-3
-  Scenario: A comic's instructions reach every generation for it
-    Given I made a comic with the instructions "Make it funny"
-    When I later make a panel image, insert a panel and add a cover
-    Then each request carries the comic's instructions, after my global instructions
-    And a comic without instructions sends the same requests as before
-
   @REQ-372-4
   Scenario: Comic settings show the instructions read-only
     When I make a comic with the instructions "Make it funny"

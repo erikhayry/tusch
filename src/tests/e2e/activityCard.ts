@@ -22,6 +22,10 @@ const CARD_NAMES = {
 		failed: m.generationFailedImageTitle,
 	},
 	newPanel: { running: m.addingPanel, failed: m.generationFailedPanelTitle },
+	cover: {
+		running: () => anyInputs(({ variants = '' }) => m.generatingCover({ variants }), ['variants']),
+		failed: m.generationFailedCoverTitle,
+	},
 	cropFix: {
 		running: () => anyInputs(({ name = '' }) => m.fixingCrop({ name }), ['name']),
 		failed: m.cropFixFailedTitle,
