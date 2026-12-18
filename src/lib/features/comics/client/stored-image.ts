@@ -21,7 +21,8 @@ export class StoredImageUrl extends Query.Service<StoredImageUrl>()('tusch/comic
 		Effect.gen(function* () {
 			const assets = yield* AssetStore;
 			return ({ src }) =>
-				src.startsWith('/')
+				// A bundled file is an address already; so is a picture the downloaded file holds.
+				src.startsWith('/') || src.startsWith('data:')
 					? Effect.succeed(src)
 					: assets.read(src).pipe(
 							Effect.map((blob) => URL.createObjectURL(blob)),

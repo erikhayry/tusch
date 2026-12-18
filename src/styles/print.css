@@ -4,4 +4,11 @@
 		size: A4 portrait;
 		margin: var(--print-page-margin);
 	}
+
+	@media print {
+		body {
+			background: var(--print-paper);
+			color: var(--on-print-paper);
+		}
+	}
 }

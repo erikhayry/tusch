@@ -64,6 +64,7 @@ const ROLES = [
 	'danger',
 	'focus',
 	'border',
+	'print-paper',
 ] as const;
 const FRAMES = ['frame-1', 'frame-2', 'frame-3', 'frame-4', 'frame-5'] as const;
 const SCHEMES: Scheme[] = ['light', 'dark'];

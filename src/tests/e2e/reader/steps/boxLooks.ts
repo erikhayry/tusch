@@ -138,3 +138,10 @@ Then('the title is a light box with dark text', async ({ page, ctx }) => {
 	expect(actual.background, 'background').toBe(await tokenColour(page, '--on-ink'));
 	expect(actual.color, 'text colour').toBe(await cssColour(page, 'var(--ink)'));
 });
+
+// The title in the caption look's colours swapped, with the user's own colour (REQ-540-5).
+Then('the title is a black box with {string} text', async ({ page, ctx }, colour: string) => {
+	const actual = await drawn(readerOf(page, ctx).title);
+	expect(actual.background, 'background').toBe(await cssColour(page, 'black'));
+	expect(actual.color, 'text colour').toBe(await cssColour(page, colour));
+});

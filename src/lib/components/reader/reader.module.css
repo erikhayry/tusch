@@ -67,6 +67,25 @@
 		cursor: pointer;
 	}
 
+	.itemLabel {
+		display: block;
+		font-weight: var(--weight-bold);
+	}
+
+	.itemNote {
+		display: block;
+		font-size: var(--text-sm);
+	}
+
+	/* The privacy line under the items: the comic stays here until it is taken out. */
+	.privacy {
+		max-inline-size: var(--size-menu);
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		border-block-start: var(--border-thin) solid var(--border);
+		font-size: var(--text-sm);
+	}
+
 	.item[data-highlighted] {
 		background: var(--muted);
 		color: var(--on-muted);
@@ -99,6 +118,11 @@
 		color: var(--on-paper);
 	}
 
+	/* The cover and the panels sit straight in the Reader's main, and in the file's. */
+	.content {
+		display: contents;
+	}
+
 	/* The cover and each panel: the gap below shows the top of the next one (REQ-283-4). */
 	.cover,
 	.panel {
@@ -122,7 +146,7 @@
 	}
 
 	/* On a landscape screen a portrait-only picture is a centred phone screen (REQ-417, REQ-459). */
-	@media (orientation: landscape) {
+	@media screen and (orientation: landscape) {
 		.phone {
 			inline-size: auto;
 			aspect-ratio: 9 / 16;
@@ -195,5 +219,45 @@
 		overflow: hidden;
 		clip-path: circle(0);
 		white-space: nowrap;
+	}
+
+	/*
+	 * Printed: A4 portrait pages, each panel whole and on a page of its own, white with dark
+	 * text, without the bar or the end card's actions (REQ-89-1, REQ-89-2, REQ-89-3).
+	 */
+	@media print {
+		.bar,
+		.actions {
+			display: none;
+		}
+
+		.main {
+			max-inline-size: none;
+			padding: 0;
+		}
+
+		.cover,
+		.panel,
+		.end {
+			break-inside: avoid;
+		}
+
+		.panel {
+			break-before: page;
+		}
+
+		.frame {
+			block-size: var(--size-print-picture);
+		}
+
+		/* A picture with no image prints as an outline, with no fill (REQ-89-2). */
+		.empty {
+			background: none;
+			border: var(--border-thin) solid var(--on-print-paper);
+		}
+
+		.count {
+			color: var(--on-print-paper);
+		}
 	}
 }

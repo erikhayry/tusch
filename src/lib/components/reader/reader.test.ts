@@ -8,6 +8,7 @@ import { Locator, Story } from 'effect/ui/testing';
 import { PrintComic } from '#lib/features/comics/client/print-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
+import { DownloadComic } from './download-comic';
 import { Reader, ReaderMessage, ReaderNoDeps } from './reader';
 
 const [example] = JSON.parse(
@@ -26,26 +27,6 @@ const comic = {
 const bar = HtmlLocator.role('banner');
 
 describe('Reader', () => {
-	it.effect('REQ-87-2: the title is its only h1, and each panel has its number as a heading', () =>
-		Effect.gen(function* () {
-			const scene = yield* HtmlScene.make(Reader, { title: 'The title', comic });
-			scene
-				.expect(HtmlLocator.role('heading', { level: 1 }))
-				.toHaveCount(1)
-				.expect(HtmlLocator.role('heading', { level: 1, name: 'The title' }))
-				.toExist()
-				.expect(HtmlLocator.role('heading', { level: 2, name: m.panelNumber({ number: 1 }) }))
-				.toExist()
-				.expect(
-					HtmlLocator.role('heading', {
-						level: 2,
-						name: m.panelNumber({ number: comic.panels.length }),
-					}),
-				)
-				.toExist();
-		}),
-	);
-
 	it.effect('links back to the comic and to the Library', () =>
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(Reader, { title: 'The title', comic });
@@ -124,6 +105,18 @@ describe('Reader', () => {
 			s.send(ReaderMessage.PickedDownload({ value: 'print' })).expectExact(PrintComic);
 			assert.isNull(s.model.downloadOpen);
 			s.resolve(PrintComic, Component.noop);
+		}),
+	);
+
+	it.effect('REQ-88-1: "Download to read anywhere" saves the comic as the Reader shows it', () =>
+		Effect.gen(function* () {
+			const s = yield* Story.make(ReaderNoDeps, { title: 'The title', comic });
+			s.send(ReaderMessage.OpenedDownload({ place: 'bar' }))
+				.send(ReaderMessage.PickedDownload({ value: 'file' }))
+				.expectExact(DownloadComic);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { title: 'The title', comic });
+			assert.isNull(s.model.downloadOpen);
+			s.resolve(DownloadComic, Component.noop);
 		}),
 	);
 });

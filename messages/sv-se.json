@@ -379,5 +379,9 @@
 	"backToEditing": "Tillbaka till redigeringen",
 	"download": "Ladda ner",
 	"printOrSavePdf": "Skriv ut eller spara som PDF",
-	"theEnd": "Slut"
+	"theEnd": "Slut",
+	"downloadFile": "Ladda ner för att läsa var som helst",
+	"downloadFileNote": "Fungerar offline, utan redigering",
+	"printNote": "Stående bilder, vita sidor",
+	"downloadPrivacy": "Din serie stannar i den här webbläsaren tills du laddar ner eller exporterar den."
 }

@@ -119,6 +119,11 @@
 		--ease-out: cubic-bezier(0, 0, 0, 1);
 
 		--print-page-margin: 12mm;
+		/* Printed pages are white with dark text in either scheme (REQ-89-2). */
+		--print-paper: oklch(1 0 0);
+		--on-print-paper: oklch(0.2 0.03 265);
+		/* A printed picture: as tall as fits an A4 page inside its margins (REQ-89-1). */
+		--size-print-picture: 240mm;
 
 		/* The space beside the content, wider from the breakpoint up (base.css). */
 		--gutter: var(--space-4);
