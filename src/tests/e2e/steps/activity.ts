@@ -212,10 +212,11 @@ When('I choose "Try again"', async ({ page, ctx }) => {
 });
 
 When('I choose "Close" in the activity card', async ({ page, ctx }) => {
-	await activate(
-		page,
-		card(page, ctx, 'failed').getByRole('button', { name: m.close(), exact: true }),
-	);
+	const failed = card(page, ctx, 'failed');
+	// The card moves focus to "Try again" once it settles (REQ-375-2). Tabbing on before that
+	// lands lets the late focus take Enter, which then tries again instead of closing (#702).
+	await expect(failed.getByRole('button', { name: m.tryAgain(), exact: true })).toBeFocused();
+	await activate(page, failed.getByRole('button', { name: m.close(), exact: true }));
 });
 
 When('I press "Cancel generation" in the activity card', async ({ page, ctx }) => {
