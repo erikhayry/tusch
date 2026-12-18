@@ -13,6 +13,7 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { build } from 'vite';
+import { uploadSourceMaps, uploadsSourceMaps } from './source-maps.mjs';
 
 const OUTPUT = '.vercel/output';
 const FUNCTION = path.join(OUTPUT, 'functions/api.func');
@@ -30,6 +31,8 @@ await build({
 		emptyOutDir: true,
 		target: 'node24',
 		minify: false,
+		// Hidden maps for Sentry, only where the token is set (#733).
+		sourcemap: uploadsSourceMaps() ? 'hidden' : false,
 		rollupOptions: { output: { format: 'es', entryFileNames: 'index.mjs' } },
 	},
 	// Everything goes into the bundle: the function ships no node_modules.
@@ -60,4 +63,6 @@ await writeFile(
 		],
 	}),
 );
-console.log(`Wrote ${OUTPUT}`);
+// After everything is written: the maps go to Sentry and never into the deployment.
+const maps = await uploadSourceMaps([path.join(OUTPUT, 'static'), FUNCTION]);
+console.log(`Wrote ${OUTPUT} (source maps: ${maps})`);

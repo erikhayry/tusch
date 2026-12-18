@@ -190,7 +190,11 @@ project `erik-portin-vz/tusch` (v1 used `@sentry/sveltekit`).
   masked. Keep it that way: the key must never leave the server (REQ-029).
 - E2E proves it with a second preview server whose DSN points at a stub
   (`scripts/sentry-stub.mjs`), in the `sentry` Playwright project.
-- Source maps aren't uploaded yet, so stack traces show the bundles (#733).
+- Readable stack traces come from source maps (#733). Where Vercel has `SENTRY_AUTH_TOKEN`
+  (a Sentry auth token that can upload source maps), the client and the function are built
+  with hidden maps, and `pnpm run build:vercel` injects a debug id into each script,
+  uploads the maps (`scripts/source-maps.mjs`, with `@sentry/cli`) and deletes them, so
+  they are never deployed. With no token nothing is uploaded; a failed upload only warns.
 
 ## Dependencies
 
