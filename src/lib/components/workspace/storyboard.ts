@@ -587,7 +587,7 @@ export const StoryboardNoDeps = Html.component({
 							),
 						comic.panels.length === 0
 							? h.p.class(styles.emptyNote).children(m.noPanelsYet())
-							: h.ol.class(styles.pages).children(pages.map(pageView)),
+							: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
 						comic.panels.length === 0
 							? null
 							: h.button
