@@ -121,6 +121,21 @@ export async function openPageMode(page: Page, ctx: Ctx, number: number) {
 	).toBeVisible();
 }
 
+/** Page `number`'s canvas in page mode, and the button that picks panel `panel` on it. */
+export const pageCanvas = (page: Page, number = 1) =>
+	page.getByLabel(m.pagePanels({ number }), { exact: true });
+export const canvasPanel = (page: Page, panel: number, number = 1) =>
+	pageCanvas(page, number).getByRole('button', {
+		name: m.panelNumber({ number: panel }),
+		exact: true,
+	});
+
+/** Picks panel `panel` on page 1's canvas by keyboard, which opens its inspector. */
+export async function pickOnCanvas(page: Page, panel: number) {
+	await activate(page, canvasPanel(page, panel));
+	await expect(canvasPanel(page, panel)).toHaveAttribute('aria-pressed', 'true');
+}
+
 /** Picks `layout` by keyboard: Tab to the group's one stop, then the arrow keys to it. */
 export async function chooseLayout(page: Page, layout: string) {
 	const picker = layoutPicker(page);

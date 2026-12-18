@@ -240,4 +240,64 @@ describe('PageMode', () => {
 			assert.strictEqual(s.model.selected, panelId);
 		}),
 	);
+
+	describe('Delete page and the narrow sheet (#721)', () => {
+		/** The comic with an empty page after its last, which page mode has open. */
+		const withEmptyPage: Comic = {
+			...(comic as Comic),
+			pages: [...((comic as Comic).pages ?? []), { layout: 'one', slots: [null], side: [] }],
+		};
+		const emptyPage = withEmptyPage.pages?.length ?? 0;
+		const onEmptyPage = () =>
+			Story.make(PageModeNoDeps, { title: 'Comic', comic: withEmptyPage, page: emptyPage });
+
+		it.effect('REQ-593-8: a page that holds panels is not asked about', () =>
+			Effect.gen(function* () {
+				const s = yield* make();
+				s.send(PageModeMessage.AskedDeletePage()).expectExact();
+				assert.isFalse(s.model.deletingPage);
+			}),
+		);
+
+		it.effect('REQ-593-8: Delete page asks first, then leaves the address for the storyboard', () =>
+			Effect.gen(function* () {
+				const s = yield* onEmptyPage();
+				s.send(PageModeMessage.AskedDeletePage()).expectExact();
+				assert.isTrue(s.model.deletingPage);
+				s.send(PageModeMessage.ConfirmedDeletePage()).expectExact(Router.Push);
+				assert.isFalse(s.model.deletingPage);
+				assert.deepStrictEqual(JSON.parse(JSON.stringify(s.pending[0]?.command.args)).route, {
+					_tag: 'Comic',
+					params: { comicId: comic?.id },
+					search: { deletePage: emptyPage },
+				});
+				s.resolve(Router.Push, 'navigated');
+				// A second confirm, after the dialog closed, sends nothing (REQ-032).
+				s.send(PageModeMessage.ConfirmedDeletePage()).expectExact();
+			}),
+		);
+
+		it.effect('REQ-593-8: Cancel deletes nothing and gives focus back to Delete page', () =>
+			Effect.gen(function* () {
+				const s = yield* onEmptyPage();
+				s.send(PageModeMessage.AskedDeletePage())
+					.send(PageModeMessage.CancelledDeletePage())
+					.expectExact(HtmlCommand.Focus)
+					.resolve(HtmlCommand.Focus, { found: true });
+				assert.isFalse(s.model.deletingPage);
+			}),
+		);
+
+		it.effect('closing the sheet puts the panel down and gives focus back to it', () =>
+			Effect.gen(function* () {
+				const s = yield* make();
+				s.send(PageModeMessage.Selected({ value: [first?.id ?? ''] }));
+				assert.strictEqual(s.model.selected, first?.id);
+				s.send(PageModeMessage.ClosedInspector())
+					.expectExact(HtmlCommand.Focus)
+					.resolve(HtmlCommand.Focus, { found: true });
+				assert.isNull(s.model.selected);
+			}),
+		);
+	});
 });

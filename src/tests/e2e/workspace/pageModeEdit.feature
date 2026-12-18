@@ -44,3 +44,34 @@ Feature: Editing a page on its canvas
     Then panel 2 fills slot 2 on the canvas, with focus on it
     When I go back to the storyboard
     Then page 1 holds the panels that were 1 and 2
+
+  @REQ-721-1
+  Scenario: Delete an empty page in page edit mode
+    Given I made a comic with 3 panels from the article "https://example.com/article"
+    And I moved panel 3 to "Page 1, not in comic"
+    When I open page 3 in page edit mode
+    And I delete the page and confirm
+    Then the storyboard opens with focus on "Add page"
+    And the comic has 2 pages
+
+  @REQ-721-2
+  Scenario: A page that holds panels can't be deleted in page edit mode
+    Given I made a comic from the article "https://example.com/article"
+    When I open page 1 in page edit mode
+    Then "Delete page" is disabled
+
+  @REQ-721-3
+  Scenario: On a phone, the page strip is Previous and Next
+    Given I made a comic with 3 panels from the article "https://example.com/article"
+    When I open page 2 in page edit mode on a phone
+    Then it says "Page 2 of 3" between "Previous page" and "Next page"
+    When I follow "Next page"
+    Then page 3 is open in page edit mode, with no "Next page"
+
+  @REQ-721-4
+  Scenario: On a phone, a picked panel's inspector is a sheet that gives focus back
+    Given I made a comic from the article "https://example.com/article"
+    When I open page 1 in page edit mode on a phone and pick panel 1 on the canvas
+    Then the inspector is a sheet along the bottom of the screen
+    When I close the inspector sheet
+    Then focus is back on panel 1 on the canvas

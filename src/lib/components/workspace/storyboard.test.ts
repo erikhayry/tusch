@@ -1,6 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
-import { Component } from 'effect/ui';
+import { Component, Router } from 'effect/ui';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { HtmlCommand } from 'effect/ui/html';
@@ -28,6 +28,7 @@ const make = (shown: Comic = comic as Comic) =>
 		selection: { _tag: 'Cover' },
 		drawing: null,
 		focus: null,
+		deletePage: null,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
 
 describe('Storyboard', () => {
@@ -150,6 +151,39 @@ describe('Storyboard', () => {
 			s.resolve(DeletePage, Component.noop).resolve(HtmlCommand.Focus, {
 				found: true,
 			});
+			assert.isNull(s.model.deletingPage);
+		}),
+	);
+
+	it.effect('REQ-593-8: a page page mode asked to delete goes, and focus goes to Add page', () =>
+		Effect.gen(function* () {
+			// The comic with an empty page after its last.
+			const pages = [
+				...((comic as Comic).pages ?? []),
+				{ layout: 'one' as const, slots: [null], side: [] },
+			];
+			const s = yield* make({ ...(comic as Comic), pages });
+			s.send(StoryboardMessage.ArrivedToDelete({ page: pages.length })).expectExact(
+				Router.Replace,
+				DeletePage,
+			);
+			assert.deepStrictEqual(s.pending[1]?.command.args, {
+				comicId: comic?.id,
+				page: pages.length - 1,
+			});
+			s.resolve(Router.Replace, 'navigated')
+				.resolve(DeletePage, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.deletingPage);
+		}),
+	);
+
+	it.effect('REQ-593-8: a page that holds panels is never deleted from the address', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			s.send(StoryboardMessage.ArrivedToDelete({ page: 1 }))
+				.expectExact(Router.Replace)
+				.resolve(Router.Replace, 'navigated');
 			assert.isNull(s.model.deletingPage);
 		}),
 	);

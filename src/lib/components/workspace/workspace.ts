@@ -165,6 +165,8 @@ export const WorkspaceNoDeps = Html.component({
 		selection: SelectionSchema,
 		/** It was just imported from a file of a comic the library had: it is a copy (REQ-493-2). */
 		importedCopy: Schema.Boolean,
+		/** Page mode's Delete page, for the storyboard to finish (#721). */
+		deletePage: Schema.NullOr(Schema.Number),
 	}),
 	model: WorkspaceModel,
 	message: WorkspaceMessage,
@@ -431,7 +433,13 @@ export const WorkspaceNoDeps = Html.component({
 
 		const storyboard = Storyboard(h, {
 			key: 'storyboard',
-			props: { comic, selection, drawing: model.drawing, focus: model.focus },
+			props: {
+				comic,
+				selection,
+				drawing: model.drawing,
+				focus: model.focus,
+				deletePage: h.props.deletePage,
+			},
 		});
 
 		const panelStage = (panel: Panel) => {
