@@ -16,6 +16,8 @@ import type { Comic } from '#lib/types/comic.ts';
 import type { ComicRepository } from './comic-commands';
 import { GenerationFailure, toGenerationFailure } from './generation-failure';
 import { ComicsTag } from './list-comics';
+import { comicNamed } from './comic-named';
+import { episodeCharacters, episodePanels, groupKeyOf } from './series';
 import { saveNewComic } from './workflows/save-new-comic';
 
 /**
@@ -23,7 +25,11 @@ import { saveNewComic } from './workflows/save-new-comic';
  * kept first, then its panels are drawn, so a failed image never loses the strip.
  */
 export class CreateComic extends Command.Service<CreateComic>()('tusch/comics/CreateComic', {
-	args: { input: CreateComicInputSchema },
+	args: {
+		input: CreateComicInputSchema,
+		/** The comic this one is the next episode of, whose characters it keeps (REQ-499). */
+		episodeOf: Schema.optionalKey(Schema.String),
+	},
 	success: Schema.String,
 	error: GenerationFailure,
 	invalidates: () => [ComicsTag],
@@ -61,13 +67,24 @@ export class CreateComic extends Command.Service<CreateComic>()('tusch/comics/Cr
 						),
 					{ concurrency: 'unbounded', discard: true },
 				);
-			return ({ input }) =>
+			return ({ input, episodeOf }) =>
 				Effect.gen(function* () {
 					// Read at the moment of sending, so a change in Settings counts at once (REQ-051).
 					const globalInstructions = yield* readGlobalInstructions;
-					const { comic } = yield* api.create({
-						payload: { ...input, ...(globalInstructions !== '' && { globalInstructions }) },
+					const earlier = episodeOf === undefined ? undefined : yield* comicNamed(episodeOf);
+					const { comic: made } = yield* api.create({
+						payload: {
+							...input,
+							...(globalInstructions !== '' && { globalInstructions }),
+							...(earlier && {
+								previousCharacters: episodeCharacters(earlier),
+								// Only a continued story follows on from the earlier panels (REQ-499-5).
+								...(input.storyKind === 'continue' && { previousPanels: episodePanels(earlier) }),
+							}),
+						},
 					});
+					// The next episode joins the earlier comic's series, or starts one with it (REQ-533).
+					const comic = earlier ? { ...made, groupId: groupKeyOf(earlier) } : made;
 					yield* saveNewComic(comic);
 					if (comic.layout === 'strip') {
 						yield* drawStrip(comic, globalInstructions);

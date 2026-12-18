@@ -466,5 +466,15 @@
 	"lookTooLong": "Keep the look under {max} characters",
 	"lookCount": "{count} of {max} characters",
 	"characterNotAdded": "Couldn't add the character. Check that this browser allows storage, then try again.",
-	"aiCastsNote": "The AI casts this comic from its story. Characters are added by hand only in a comic you write yourself."
+	"aiCastsNote": "The AI casts this comic from its story. Characters are added by hand only in a comic you write yourself.",
+	"newEpisode": "New episode",
+	"makeNextEpisode": "Make the next episode",
+	"charactersFrom": "Characters from",
+	"storyKind": "Story",
+	"continueStory": "Continue the story",
+	"newStory": "New story",
+	"episodeCount": "{count} episodes",
+	"openSeries": "Open series",
+	"openSeriesOf": "Open series {title}",
+	"deleteSeriesHead": "\"{title}\" becomes the first episode of the series."
 }

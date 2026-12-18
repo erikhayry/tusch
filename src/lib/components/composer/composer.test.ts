@@ -13,9 +13,12 @@ const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 
 const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
-	Story.make(ComposerNoDeps, { title: 'New comic', focusSource: false, mode }).pipe(
-		Effect.map((s) => s.shared(PreferencesNoDeps, english)),
-	);
+	Story.make(ComposerNoDeps, {
+		title: 'New comic',
+		focusSource: false,
+		mode,
+		episodeOf: null,
+	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
 
 describe('Composer', () => {
 	it.effect('sends nothing for invalid input and marks the field (REQ-007)', () =>
@@ -153,5 +156,37 @@ describe('Composer', () => {
 			s.resolve(CreateWrittenComic, 'aaaaaaaa-0000-4000-8000-0000000000ff');
 			s.resolve(Router.Push, 'navigated');
 		}),
+	);
+
+	it.effect(
+		"REQ-499-2, REQ-499-4: an episode starts in the earlier comic's style and format, and continues it",
+		() =>
+			Effect.gen(function* () {
+				const earlier = {
+					id: 'aaaaaaaa-0000-4000-8000-0000000000e1',
+					title: 'The Lost Map',
+					style: 'noir' as const,
+					imageFormat: 'both' as const,
+					panels: [],
+					characters: [],
+				};
+				const s = yield* Story.make(ComposerNoDeps, {
+					title: 'New comic',
+					focusSource: false,
+					mode: 'episode',
+					episodeOf: earlier,
+				}).pipe(Effect.map((story) => story.shared(PreferencesNoDeps, english)));
+				assert.strictEqual(s.model.style, 'noir');
+				assert.strictEqual(s.model.imageFormat, 'both');
+				assert.strictEqual(s.model.storyKind, 'continue');
+				s.send(ComposerMessage.Submitted()).expectExact(CreateComic);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					input: { style: 'noir', imageFormat: 'both', storyKind: 'continue' },
+					episodeOf: earlier.id,
+				});
+				s.keepPending(CreateComic)
+					.send(ComposerMessage.CancelledCreate())
+					.resolve(HtmlCommand.Focus, { found: true });
+			}),
 	);
 });

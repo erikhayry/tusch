@@ -21,6 +21,8 @@ export type ComicFields = {
 	readonly mode?: 'strip' | 'written';
 	/** Write my own's title (REQ-494). */
 	readonly title?: string;
+	/** A new episode's story: Continue the story, or a New story (REQ-499-4, REQ-499-5). */
+	readonly storyKind?: 'continue' | 'new';
 	readonly source?: string;
 	readonly panels?: string;
 	readonly format?: ImageFormat;
@@ -35,7 +37,9 @@ export class ComposerPage {
 	readonly modes: Locator;
 	readonly quickStrip: Locator;
 	readonly writeMyOwn: Locator;
+	readonly newEpisode: Locator;
 	readonly title: Locator;
+	readonly storyGroup: Locator;
 	readonly form: Locator;
 	readonly source: Locator;
 	readonly styleGroup: Locator;
@@ -53,6 +57,8 @@ export class ComposerPage {
 		this.modes = page.getByRole('tablist', { name: t(m.composerMode) });
 		this.quickStrip = this.modes.getByRole('tab', { name: t(m.quickStrip), exact: true });
 		this.writeMyOwn = this.modes.getByRole('tab', { name: t(m.writeMyOwn), exact: true });
+		this.newEpisode = this.modes.getByRole('tab', { name: t(m.newEpisode), exact: true });
+		this.storyGroup = page.getByRole('radiogroup', { name: t(m.storyKind) });
 		this.title = page.getByLabel(t(m.titleLabel), { exact: true });
 		this.form = page.getByRole('main').locator('form');
 		this.source = page.getByLabel(t(m.source), { exact: true });
@@ -101,6 +107,17 @@ export class ComposerPage {
 		await expect(target).toHaveAttribute('aria-checked', 'true');
 	}
 
+	/** Picks a new episode's story: Tab reaches the chosen one, the arrows move and pick. */
+	async chooseStoryKind(kind: 'continue' | 'new') {
+		const name = this.t(kind === 'continue' ? m.continueStory : m.newStory);
+		const target = this.storyGroup.getByRole('radio', { name });
+		await tabTo(this.page, this.storyGroup.locator('[role="radio"][aria-checked="true"]'));
+		for (let step = 0; step < 2 && (await target.getAttribute('aria-checked')) !== 'true'; step++) {
+			await this.page.keyboard.press('ArrowRight');
+		}
+		await expect(target).toHaveAttribute('aria-checked', 'true');
+	}
+
 	/** Picks a style: Tab reaches the chosen card, the arrows move and pick. */
 	async chooseStyle(name: string) {
 		const target = this.styleGroup.getByRole('radio', { name });
@@ -140,6 +157,9 @@ export class ComposerPage {
 		}
 		if (fields.title !== undefined) {
 			await typeInto(this.page, this.title, fields.title);
+		}
+		if (fields.storyKind !== undefined) {
+			await this.chooseStoryKind(fields.storyKind);
 		}
 		if (fields.source !== undefined) {
 			await this.enter(this.source, fields.source);

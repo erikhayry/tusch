@@ -325,7 +325,12 @@ When('I load the "Create New Comic" page afresh and make another comic', async (
 Then('my library lists both comics', async ({ page, ctx }) => {
 	const library = new LibraryPage(page);
 	await library.goto();
-	await expect(library.tiles).toHaveCount(2);
+	// Two episodes of one series are one stack: opened, it lists both (REQ-533-1).
+	const series = library.seriesButtons;
+	if ((await series.count()) > 0) {
+		await activate(page, series.first());
+	}
+	await expect(library.readLinks).toHaveCount(2);
 	const ids = (ctx.comicUrls ?? []).map((address) => new URL(address).pathname.split('/')[2]);
 	expect((await storedComics(page)).map((comic) => comic.id).sort()).toEqual(ids.sort());
 });

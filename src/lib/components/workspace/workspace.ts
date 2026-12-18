@@ -421,6 +421,11 @@ export const WorkspaceNoDeps = Html.component({
 				.class(styles.action)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.read()),
+			// A new comic with these characters, in the composer (REQ-499-1).
+			h.a
+				.class(styles.action)
+				.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
+				.children(m.newEpisode()),
 			h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 		);
 

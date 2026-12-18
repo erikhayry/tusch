@@ -29,6 +29,8 @@ export type Ctx = {
 	comicUrl?: string;
 	/** The addresses of the comics "I made two comics …" made, in order. */
 	comicUrls?: string[];
+	/** Their titles as stored, kept before a step deletes one (REQ-533-4). */
+	titles?: string[];
 	/** Where the header was after scrolling to the bottom, at each width (REQ-539-1). */
 	headers?: { width: number; top: number; scrolled: number }[];
 	/** A panel's captions and line texts before a scenario edited them (REQ-019, REQ-020). */

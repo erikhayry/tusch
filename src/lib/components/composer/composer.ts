@@ -6,12 +6,18 @@ import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { WrittenComicInputSchema } from '#lib/features/comics/contracts/written-comic.ts';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
-import { STORY_MAX_LENGTH } from '#lib/features/comics/contracts/create-comic.ts';
+import {
+	STORY_MAX_LENGTH,
+	StoryKindSchema,
+	type StoryKind,
+} from '#lib/features/comics/contracts/create-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
 import {
 	COMIC_INSTRUCTIONS_MAX_LENGTH,
+	type Comic,
+	ComicSchema,
 	ImageFormatSchema,
 	PresetStyleSchema,
 	type ImageFormat,
@@ -30,6 +36,7 @@ import {
 	type SourceError,
 } from './composer-input';
 import { STYLES } from '../comic-styles/comic-styles';
+import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
 
 const Navigation = Router.navigable(AppRoute);
@@ -50,11 +57,35 @@ const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> 
 
 // The modes, a Kit Tabs list at the top: the source the user typed stays when it switches.
 const ModeTabs = makeTabs({ value: ComposerModeSchema });
-const MODES: ReadonlyArray<{ value: ComposerMode; label: () => string }> = [
+type ModeTab = { readonly value: ComposerMode; readonly label: () => string };
+const MODES: ReadonlyArray<ModeTab> = [
 	{ value: 'full', label: m.fullComic },
 	{ value: 'strip', label: m.quickStrip },
 	{ value: 'written', label: m.writeMyOwn },
 ];
+/** From a comic, the composer makes its next episode, by the AI or by hand (REQ-499, REQ-581). */
+const EPISODE_MODES: ReadonlyArray<ModeTab> = [
+	{ value: 'episode', label: m.newEpisode },
+	{ value: 'written', label: m.writeMyOwn },
+];
+
+const STORY_KINDS: ReadonlyArray<{ value: StoryKind; label: () => string }> = [
+	{ value: 'continue', label: m.continueStory },
+	{ value: 'new', label: m.newStory },
+];
+
+/**
+ * A new episode starts in the earlier comic's style and image format (REQ-499-2). A custom
+ * style has no card here yet (#660), so that comic's episode starts from the default.
+ */
+const startingLook = (earlier: Comic | null) => {
+	const style = Schema.decodeUnknownOption(PresetStyleSchema)(earlier?.style);
+	return {
+		style: style._tag === 'Some' ? style.value : ('anime' as const),
+		// A comic stored without a format has both variants (REQ-103-1).
+		imageFormat: earlier ? (earlier.imageFormat ?? ('both' as const)) : ('portrait' as const),
+	};
+};
 
 const SOURCE_ERRORS: Record<SourceError, () => string> = {
 	missing: () => m.createComicSourceHint(),
@@ -84,6 +115,7 @@ const ComposerModel = Schema.Struct({
 	panelCount: Schema.NullOr(Schema.Number),
 	imageFormat: ImageFormatSchema,
 	instructions: Schema.String,
+	storyKind: StoryKindSchema,
 	errors: FieldErrorsSchema,
 	/** A request is running: the activity card stands in for the form. */
 	running: Schema.Boolean,
@@ -102,6 +134,7 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	ToggledMoreOptions: { open: Schema.Boolean },
 	UpdatedPanelCount: { value: Schema.NullOr(Schema.Number) },
 	PickedImageFormat: { value: Schema.String },
+	PickedStoryKind: { value: Schema.String },
 	ChangedInstructions: { text: Schema.String },
 	FocusedField: { field: Schema.Literals(TEXT_FIELDS) },
 	Submitted: {},
@@ -113,6 +146,10 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 
 const SubmitButton = Html.ref('Composer.submit', 'button');
 const focusSubmit = HtmlCommand.focus(SubmitButton, () => Component.noop);
+
+/** The earlier comic a request names, when this is its next episode. */
+const episodeArgs = ({ episodeOf }: { readonly episodeOf: Comic | null }) =>
+	episodeOf === null ? {} : { episodeOf: episodeOf.id };
 
 /** A field's error, cleared once the user changes the field (REQ-201-3). */
 const clearError = (model: ComposerModel, field: keyof typeof NO_ERRORS) => ({
@@ -132,6 +169,8 @@ export const ComposerNoDeps = Html.component({
 		focusSource: Schema.Boolean,
 		/** The mode it opens in: `/new?mode=strip` opens Quick strip. */
 		mode: ComposerModeSchema,
+		/** The comic whose next episode this is, with its characters (REQ-499). */
+		episodeOf: Schema.NullOr(ComicSchema),
 	}),
 	model: ComposerModel,
 	message: ComposerMessage,
@@ -141,7 +180,7 @@ export const ComposerNoDeps = Html.component({
 	init: ($) => ({
 		mode: $.props.mode,
 		source: '',
-		style: 'anime' as const,
+		...startingLook($.props.episodeOf),
 		stripStyle: 'newspaper-strip' as const,
 		title: '',
 		titleMissing: false,
@@ -149,8 +188,9 @@ export const ComposerNoDeps = Html.component({
 		writeFailed: false,
 		moreOpen: false,
 		panelCount: null,
-		imageFormat: 'portrait' as const,
 		instructions: '',
+		// Continue is chosen first: most next episodes follow on (REQ-499-4).
+		storyKind: 'continue' as const,
 		errors: NO_ERRORS,
 		running: false,
 		failure: null,
@@ -184,6 +224,12 @@ export const ComposerNoDeps = Html.component({
 			const format = Schema.decodeUnknownOption(ImageFormatSchema)(value);
 			return format._tag === 'Some' ? $.evolve({ imageFormat: format.value }) : $.model;
 		},
+		PickedStoryKind: ($, { value }) => {
+			const kind = Schema.decodeUnknownOption(StoryKindSchema)(value);
+			return kind._tag === 'Some'
+				? $.evolve({ storyKind: kind.value, errors: clearError($.model, 'source') })
+				: $.model;
+		},
 		ChangedInstructions: ($, { text }) =>
 			$.evolve({ instructions: text, errors: clearError($.model, 'instructions') }),
 		Submitted: ($) => {
@@ -203,7 +249,7 @@ export const ComposerNoDeps = Html.component({
 							HtmlCommand.focus(TitleField, () => Component.noop),
 						)
 					: $.evolve({ writing: true, writeFailed: false }).run(
-							CreateWrittenComic.make({ input: input.value }).pipe(
+							CreateWrittenComic.make({ input: input.value, ...episodeArgs($.props) }).pipe(
 								Command.match({
 									onSuccess: (comicId) => ComposerMessage.SucceededCreate({ comicId }),
 									onFailure: () => ComposerMessage.FailedWrite(),
@@ -228,7 +274,7 @@ export const ComposerNoDeps = Html.component({
 				failure: null,
 				runs: (runs) => runs + 1,
 			}).run(
-				CreateComic.make({ input: request.input }).pipe(
+				CreateComic.make({ input: request.input, ...episodeArgs($.props) }).pipe(
 					Command.match({
 						onSuccess: (comicId) => ComposerMessage.SucceededCreate({ comicId }),
 						onFailure: ({ reason, details }) => ComposerMessage.FailedCreate({ reason, details }),
@@ -274,11 +320,38 @@ export const ComposerNoDeps = Html.component({
 			);
 		}
 
+		const { episodeOf } = h.props;
+		const modes = episodeOf === null ? MODES : EPISODE_MODES;
 		const sourceError = model.errors.source === null ? null : SOURCE_ERRORS[model.errors.source]();
 		const showCount = storyCountShown(model.source, STORY_MAX_LENGTH);
 		const storyLength = model.source.trim().length;
 		const number = new Intl.NumberFormat(getLocale());
 		const instructionsLength = model.instructions.length;
+
+		// A new episode continues the earlier story, or tells a new one (REQ-499-4, REQ-499-5).
+		const storyKindField = h.div.class(styles.field).children(
+			h.span.class(styles.label).attr('id', 'composer-story-label').children(m.storyKind()),
+			RadioGroup(h, {
+				key: 'story-kind',
+				props: { value: model.storyKind, items: STORY_KINDS.map(({ value }) => ({ value })) },
+				onEmit: { Picked: ({ value }) => ComposerMessage.PickedStoryKind({ value }) },
+				view: (group) =>
+					group
+						.root(h.div.class(styles.choices).attr('aria-labelledby', 'composer-story-label'))
+						.children(
+							STORY_KINDS.map(({ value, label }) =>
+								group.radio({ element: h.button.class(styles.choice).key(value), value }).children(
+									group.indicator({
+										element: h.span.class(styles.indicator),
+										value,
+										keepMounted: true,
+									}),
+									label(),
+								),
+							),
+						),
+			}),
+		);
 
 		// The image format: inside More options for a full comic, and on its own for a written one.
 		const formatField = h.div.class(styles.field).children(
@@ -389,8 +462,14 @@ export const ComposerNoDeps = Html.component({
 			.children(
 				model.mode === 'strip' ? h.p.class(styles.hint).children(m.quickStripHint()) : null,
 				model.mode === 'written' ? h.p.class(styles.hint).children(m.writeMyOwnHint()) : null,
-				// A written comic starts from its title; the others from a source (REQ-494-1).
-				model.mode === 'written' ? titleField : sourceField,
+				model.mode === 'episode' ? storyKindField : null,
+				// A written comic starts from its title (REQ-494-1); a continued episode from the
+				// earlier panels (REQ-499-4); the others from a source.
+				model.mode === 'written'
+					? titleField
+					: model.mode === 'episode' && model.storyKind === 'continue'
+						? null
+						: sourceField,
 				// The style: a grid of pictures, one stop for Tab, the arrows pick (REQ-306-1).
 				h.section
 					.class(styles.styles)
@@ -604,9 +683,19 @@ export const ComposerNoDeps = Html.component({
 						nextStep: FAILURES[model.failure.reason].next(),
 						details: model.failure.details,
 					}),
+			// The earlier comic, whose characters the new one keeps (REQ-499-1).
+			episodeOf === null
+				? null
+				: h.p
+						.class(styles.from)
+						.children(
+							h.span.class(styles.fromLabel).children(m.charactersFrom()),
+							' ',
+							h.strong.children(titleOf(episodeOf)),
+						),
 			ModeTabs(h, {
 				key: 'mode',
-				props: { value: model.mode, tabs: MODES.map(({ value }) => ({ value })) },
+				props: { value: model.mode, tabs: modes.map(({ value }) => ({ value })) },
 				onEmit: { Selected: ({ value }) => ComposerMessage.PickedMode({ mode: value }) },
 				view: (parts) =>
 					parts
@@ -615,7 +704,7 @@ export const ComposerNoDeps = Html.component({
 							parts
 								.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode()))
 								.children(
-									MODES.map(({ value, label }) =>
+									modes.map(({ value, label }) =>
 										parts.tab({ element: h.button.class(styles.mode), value }).children(label()),
 									),
 								),

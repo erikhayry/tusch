@@ -125,14 +125,22 @@ export const ReaderNoDeps = Html.component({
 				.on('click', () => ReaderMessage.Tapped())
 				.children(
 					ReaderContent(h, { props: { title, comic } }),
-					// The end card repeats the bar's three actions (REQ-299-2).
+					// The end card repeats the bar's three actions and leads into the next episode
+					// (REQ-299-2, docs/v2/ux-proposal.md, "Reader").
 					h.section
 						.class(styles.end)
 						.attr('aria-label', m.theEnd())
 						.children(
 							h.p.class(styles.theEnd).children(m.theEnd()),
 							h.p.class(styles.count).children(panelCount(comic)),
-							h.div.class(styles.actions).children(...actions('end')),
+							h.div.class(styles.actions).children(
+								...actions('end'),
+								// The way into the series: a new comic with these characters (REQ-499-1).
+								h.a
+									.class(styles.action)
+									.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
+									.children(m.makeNextEpisode()),
+							),
 						),
 				),
 		);

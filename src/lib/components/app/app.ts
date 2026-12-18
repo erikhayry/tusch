@@ -100,15 +100,33 @@ export const AppNoDeps = Html.component({
 
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),
-			Composer: (r) =>
-				Composer(h, {
-					key,
-					props: {
-						title: m.newComic(),
-						focusSource: r.search.from === 'first-run',
-						mode: r.search.mode ?? 'full',
+			Composer: (r) => {
+				const composer = (episodeOf: Comic | null) =>
+					Composer(h, {
+						key,
+						props: {
+							title: m.newComic(),
+							focusSource: r.search.from === 'first-run',
+							mode: episodeOf ? 'episode' : (r.search.mode ?? 'full'),
+							episodeOf,
+						},
+					});
+				const { episodeOf } = r.search;
+				if (episodeOf === undefined) {
+					return composer(null);
+				}
+				// A new episode needs its comic loaded; one the library lacks is not found (REQ-024).
+				return AsyncResult.match(h.queries.comics, {
+					onInitial: () => null,
+					onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
+					onSuccess: ({ value }) => {
+						const comic = value.find(({ id }) => id === episodeOf);
+						return comic
+							? composer(comic)
+							: NotFound(h, { key, props: { missing: 'comic', comicId: null } });
 					},
-				}),
+				});
+			},
 			Settings: () => Settings(h, { key }),
 			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' }, r.search.imported === 'copy')),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),

@@ -5,6 +5,8 @@ import { Command } from 'effect/ui';
 import { Ids } from '#lib/client/ids.ts';
 import { WrittenComicInputSchema } from '#lib/features/comics/contracts/written-comic.ts';
 import { addComic, type ComicRepository } from './comic-commands';
+import { comicNamed } from './comic-named';
+import { episodeCharacters, groupKeyOf } from './series';
 import { ComicsTag } from './list-comics';
 
 /** The comic couldn't be kept: this browser refused the write. */
@@ -17,7 +19,11 @@ export class CreateWrittenComicFailure extends Schema.TaggedError<CreateWrittenC
 export class CreateWrittenComic extends Command.Service<CreateWrittenComic>()(
 	'tusch/comics/CreateWrittenComic',
 	{
-		args: { input: WrittenComicInputSchema },
+		args: {
+			input: WrittenComicInputSchema,
+			/** The comic this one is the next episode of, whose characters it keeps (REQ-581). */
+			episodeOf: Schema.optionalKey(Schema.String),
+		},
 		success: Schema.String,
 		error: CreateWrittenComicFailure,
 		invalidates: () => [ComicsTag],
@@ -27,9 +33,10 @@ export class CreateWrittenComic extends Command.Service<CreateWrittenComic>()(
 		Effect.gen(function* () {
 			// The library and the id maker come from the root, captured once.
 			const services = yield* Effect.context<ComicRepository | Ids>();
-			return ({ input }) =>
+			return ({ input, episodeOf }) =>
 				Effect.gen(function* () {
 					const id = yield* (yield* Ids).next;
+					const earlier = episodeOf === undefined ? undefined : yield* comicNamed(episodeOf);
 					yield* addComic({
 						id,
 						title: input.title,
@@ -37,7 +44,11 @@ export class CreateWrittenComic extends Command.Service<CreateWrittenComic>()(
 						imageFormat: input.imageFormat,
 						written: true,
 						panels: [],
-						characters: [],
+						// The earlier comic's cast, with their names and looks but none of its images.
+						characters: earlier
+							? episodeCharacters(earlier).map((character) => ({ ...character, images: [] }))
+							: [],
+						...(earlier && { groupId: groupKeyOf(earlier) }),
 					});
 					return id;
 				}).pipe(

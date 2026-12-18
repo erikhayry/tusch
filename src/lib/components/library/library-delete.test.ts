@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { Component } from 'effect/ui';
+import { Component, Router } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { DeleteComic, DeleteComicFailure } from '#lib/features/comics/client/delete-comic.ts';
@@ -16,6 +16,9 @@ const comics = JSON.parse(
 	),
 ).comics as Comic[];
 const [first, second] = comics.map(({ id }) => id) as [string, string];
+const LONE = 'aaaaaaaa-0000-4000-8000-0000000000a1';
+const HEAD = 'aaaaaaaa-0000-4000-8000-0000000000a2';
+const EPISODE = 'aaaaaaaa-0000-4000-8000-0000000000a3';
 
 const library = () =>
 	Story.make(LibraryNoDeps, {}).pipe(Effect.map((s) => s.loaded('comics', comics)));
@@ -68,6 +71,38 @@ describe('Library deleting', () => {
 				.expectNone();
 			assert.isNull(s.model.menuFor);
 			assert.isNull(s.model.confirming);
+		}),
+	);
+
+	it.effect('REQ-499: New episode in the tile menu opens the composer with that comic', () =>
+		Effect.gen(function* () {
+			const s = yield* library();
+			s.send(LibraryMessage.OpenedMenu({ comicId: first }))
+				.send(LibraryMessage.PickedAction({ comicId: first, action: 'episode' }))
+				.expectExact(Router.Push);
+			assert.isNull(s.model.menuFor);
+			assert.isNull(s.model.confirming);
+			s.resolve(Router.Push, 'navigated');
+		}),
+	);
+
+	it.effect('REQ-533-4: focus goes to a closed series when the next comic is in it', () =>
+		Effect.gen(function* () {
+			const lone: Comic = { ...(comics[0] as Comic), id: LONE };
+			const series = [
+				lone,
+				{ ...(comics[0] as Comic), id: HEAD },
+				{ ...(comics[1] as Comic), id: EPISODE, groupId: HEAD },
+			];
+			const s = yield* Story.make(LibraryNoDeps, {}).pipe(
+				Effect.map((story) => story.loaded('comics', series)),
+			);
+			s.send(LibraryMessage.PickedAction({ comicId: LONE, action: 'delete' }))
+				.send(LibraryMessage.ConfirmedDelete())
+				.resolve(DeleteComic, Component.noop);
+			const focus = s.pending[0]?.command.args as { readonly ref?: { readonly key?: string } };
+			assert.include(JSON.stringify(focus), HEAD);
+			s.resolve(HtmlCommand.Focus, { found: true });
 		}),
 	);
 });
