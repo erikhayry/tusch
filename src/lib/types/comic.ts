@@ -204,7 +204,7 @@ export const PageLayoutSchema = Schema.Literals([
 	'big-and-two-small',
 	'four-grid',
 ]);
-type PageLayout = typeof PageLayoutSchema.Type;
+export type PageLayout = typeof PageLayoutSchema.Type;
 
 /** The cells each layout has: a page has one slot per cell (REQ-496-1). */
 export const PANELS_PER_LAYOUT: Record<PageLayout, number> = {
@@ -213,6 +213,16 @@ export const PANELS_PER_LAYOUT: Record<PageLayout, number> = {
 	'two-side-by-side': 2,
 	'big-and-two-small': 3,
 	'four-grid': 4,
+};
+
+/**
+ * The layouts each image format's images fit (REQ-595-1): a wide cell crops a tall image badly,
+ * so a portrait-only comic offers no wide-cell layout. Each list keeps PageLayoutSchema's order.
+ */
+export const LAYOUTS_PER_FORMAT: Record<ImageFormat, ReadonlyArray<PageLayout>> = {
+	both: PageLayoutSchema.literals,
+	portrait: ['one', 'two-side-by-side', 'four-grid'],
+	landscape: ['one', 'two-stacked'],
 };
 
 /**

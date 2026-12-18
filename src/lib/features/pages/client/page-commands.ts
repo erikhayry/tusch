@@ -1,4 +1,4 @@
-// The storyboard's moves (REQ-593): each runs one domain command, which writes once.
+// The storyboard's and page mode's page changes (REQ-593, REQ-594-3): each runs one domain command, which writes once.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import {
@@ -6,8 +6,10 @@ import {
 	ComicRepository,
 	deletePage,
 	movePanel,
+	setPageLayout,
 } from '#lib/features/comics/client/comic-commands.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
+import { PageLayoutSchema } from '#lib/types/comic.ts';
 import { PagesFailure, PanelPlaceSchema } from '../contracts/pages';
 
 /** Runs a page change with the library from the root, any failure as `PagesFailure`. */
@@ -48,4 +50,15 @@ export class DeletePage extends Command.Service<DeletePage>()('tusch/pages/Delet
 	invalidates: () => [ComicsTag],
 }) {
 	static readonly layer = this.toLayer(pageLayer(({ comicId, page }) => deletePage(comicId, page)));
+}
+
+/** Saves a page's layout from page mode (REQ-594-3). */
+export class SetPageLayout extends Command.Service<SetPageLayout>()('tusch/pages/SetPageLayout', {
+	args: { comicId: Schema.String, page: Schema.Int, layout: PageLayoutSchema },
+	error: PagesFailure,
+	invalidates: () => [ComicsTag],
+}) {
+	static readonly layer = this.toLayer(
+		pageLayer(({ comicId, page, layout }) => setPageLayout(comicId, page, layout)),
+	);
 }

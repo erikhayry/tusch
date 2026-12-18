@@ -1,94 +1,25 @@
-// Pages in the storyboard (REQ-496-1, REQ-593, REQ-594-1, REQ-374-1).
+// Pages in the storyboard and page mode (REQ-496, REQ-593, REQ-594, REQ-595, REQ-374-1).
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
-import { Given, Then, When, type Ctx } from '../../bdd';
+import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
-import { openComic, stored } from '../../panelImages';
+import {
+	chooseLayout,
+	layoutPicker,
+	movePanel,
+	openPageMode,
+	Pages,
+	panelIds,
+	setPageLayout,
+	was,
+} from '../../pageLayouts';
+import { formatNamed, openComic, stored } from '../../panelImages';
 import { storeComics } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
-
-/** The storyboard's pages, each found by its heading. */
-class Pages {
-	readonly workspace: WorkspacePage;
-	constructor(readonly page: Page) {
-		this.workspace = new WorkspacePage(page);
-	}
-
-	get all() {
-		return this.workspace.storyboard.getByRole('listitem', {
-			name: new RegExp(`^${m.pageNumber({ number: 0 }).replace('0', '\\d+')}$`),
-		});
-	}
-
-	pageOf(number: number) {
-		return this.workspace.storyboard.getByRole('listitem', {
-			name: m.pageNumber({ number }),
-			exact: true,
-		});
-	}
-
-	grid(number: number) {
-		return this.pageOf(number).getByRole('list', { name: m.pageSlots({ number }), exact: true });
-	}
-
-	tray(number: number) {
-		return this.pageOf(number).getByRole('group', { name: m.pageTray({ number }), exact: true });
-	}
-
-	/** The panel thumbnails in a page's slots, or in its tray. */
-	thumbs(scope: ReturnType<Page['locator']>) {
-		return scope.getByRole('link', {
-			name: new RegExp(`^${m.panelNumber({ number: 0 }).replace('0', '\\d+')}\\b`),
-		});
-	}
-
-	/** A panel's thumbnail, by its id. */
-	thumbOf(panelId: string) {
-		return this.workspace.storyboard.locator(`a[href$="/panel/${panelId}"]`);
-	}
-}
-
-/** The panel ids in reading order, as stored. */
-const panelIds = async (page: Page, ctx: Ctx) =>
-	(await stored(page, ctx)).panels.map(({ id }) => id);
-
-/** "The panel that was n": the ids as they were before the first move, kept in `ctx.before`. */
-const was = (ctx: Ctx, number: number) => {
-	const id = (ctx.before as string[] | undefined)?.[number - 1];
-	expect(id, `panel ${number} was recorded`).toBeDefined();
-	return id!;
-};
-
-/** "Page 1, slot 2" or "Page 1, not in comic", as the Move menu's item. */
-const placeItem = (place: string) => {
-	const match = /^Page (\d+), (?:slot (\d+)|not in comic)$/.exec(place);
-	expect(match, `a place: ${place}`).not.toBeNull();
-	const [, page, slot] = match!;
-	return slot === undefined
-		? m.placeTray({ page: Number(page) })
-		: m.placeSlot({ page: Number(page), slot: Number(slot) });
-};
-
-/** Picks `place` in panel `number`'s Move menu by keyboard, and waits for the write. */
-async function movePanel(page: Page, ctx: Ctx, number: number, place: string) {
-	await openComic(page, ctx);
-	ctx.before ??= await panelIds(page, ctx);
-	const before = JSON.stringify((await stored(page, ctx)).pages ?? null);
-	await activate(page, page.getByRole('button', { name: m.movePanelTo({ number }), exact: true }));
-	const item = page.getByRole('menuitem', { name: placeItem(place), exact: true });
-	await expect(item).toBeVisible();
-	for (let step = 0; step < 40 && (await item.getAttribute('data-highlighted')) === null; step++) {
-		await page.keyboard.press('ArrowDown');
-	}
-	await page.keyboard.press('Enter');
-	await expect
-		.poll(async () => JSON.stringify((await stored(page, ctx)).pages ?? null))
-		.not.toBe(before);
-}
 
 // Moving
 
@@ -169,7 +100,7 @@ Then(
 );
 
 Then(
-	/^page (\d+) holds panel 1, with the panel that was (\d+) in its "Not in comic" tray$/,
+	/^page (\d+) holds panel 1, with (?:the panel that was|panel) (\d+) in its "Not in comic" tray$/,
 	async ({ page, ctx }, at: string, panel: string) => {
 		const pages = new Pages(page);
 		await expect(pages.grid(Number(at)).locator(`a[href$="/panel/${was(ctx, 1)}"]`)).toHaveCount(1);
@@ -266,7 +197,7 @@ Given(
 		// the pages in order.
 		await storeComics(page, [{ ...comic!, panels, pages: [{ layout: 'two-stacked' }] }], 1);
 		ctx.comicUrl = `/comic/${comic!.id}`;
-		ctx.before = panels.map(({ id }) => id);
+		ctx.panelsAsMade = panels.map(({ id }) => id);
 	},
 );
 
@@ -335,5 +266,210 @@ Then(
 			);
 		}
 		expect(await panelIds(page, ctx)).toHaveLength(1);
+	},
+);
+
+// Page mode (REQ-496-2 … REQ-496-4, REQ-593-1, REQ-593-2, REQ-593-9, REQ-594-2 … REQ-594-4,
+// REQ-595)
+
+Given(
+	/^I set page (\d+)'s layout to "([^"]+)" and (?:save|saved) the pages$/,
+	async ({ page, ctx }, number: string, layout: string) => {
+		await setPageLayout(page, ctx, Number(number), layout);
+	},
+);
+
+Given('I saved {string} as its image format', async ({ page, ctx }, name: string) => {
+	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
+});
+
+When('I open page {int} in page edit mode', async ({ page, ctx }, number: number) => {
+	await openPageMode(page, ctx, number);
+});
+
+When(
+	/^I open page (\d+) in page edit mode and choose "([^"]+)" as its layout without saving$/,
+	async ({ page, ctx }, number: string, layout: string) => {
+		await openPageMode(page, ctx, Number(number));
+		await chooseLayout(page, layout);
+	},
+);
+
+/** The panel ids in page `number`'s slots, in order, with null for an empty slot. */
+async function slotsOf(page: Page, number: number) {
+	const cells = new Pages(page).grid(number).locator(':scope > li');
+	await expect(cells.first()).toBeVisible();
+	return cells.evaluateAll((items) =>
+		items.map(
+			(item) => /\/panel\/([^/?#]+)$/.exec(item.querySelector('a')?.href ?? '')?.[1] ?? null,
+		),
+	);
+}
+
+Then(
+	'page {int} holds panel {int} and an empty slot',
+	async ({ page, ctx }, number: number, panel: number) => {
+		await expect.poll(() => slotsOf(page, number)).toEqual([was(ctx, panel), null]);
+	},
+);
+
+Then('page {int} holds panel {int}', async ({ page, ctx }, number: number, panel: number) => {
+	await expect.poll(() => slotsOf(page, number)).toEqual([was(ctx, panel)]);
+});
+
+Then(
+	'page {int} holds the panels that were {int} and {int}',
+	async ({ page, ctx }, number: number, first: number, second: number) => {
+		await expect.poll(() => slotsOf(page, number)).toEqual([was(ctx, first), was(ctx, second)]);
+	},
+);
+
+Then(
+	"page {int}'s first slot is empty and its second still holds the panel that was {int}",
+	async ({ page, ctx }, number: number, panel: number) => {
+		await expect.poll(() => slotsOf(page, number)).toEqual([null, was(ctx, panel)]);
+		await expect(
+			new Pages(page).grid(number).getByText(m.emptySlot(), { exact: true }),
+		).toBeVisible();
+	},
+);
+
+Then(
+	'page {int} holds panel {int} and the new panel',
+	async ({ page, ctx }, number: number, panel: number) => {
+		const added = (await panelIds(page, ctx)).find((id) => !ctx.panelsAsMade!.includes(id));
+		expect(added, 'a panel was added').toBeDefined();
+		await expect.poll(() => slotsOf(page, number)).toEqual([was(ctx, panel), added]);
+	},
+);
+
+Then(/^page (\d+)'s layout is "([^"]*)"$/, async ({ page }, number: string, layout: string) => {
+	await expect(
+		new Pages(page).pageOf(Number(number)).getByText(m.pageLayout({ layout }), { exact: true }),
+	).toBeVisible();
+});
+
+// REQ-594-2: the cells' boxes, as the storyboard draws them.
+Then(
+	/^page (\d+)'s grid shows panel (\d+)'s thumbnail (and "Empty" side by side|above "Empty")$/,
+	async ({ page, ctx }, number: string, panel: string, how: string) => {
+		const cells = new Pages(page).grid(Number(number)).locator(':scope > li');
+		await expect(cells).toHaveCount(2);
+		await expect(cells.nth(0).locator(`a[href$="/panel/${was(ctx, Number(panel))}"]`)).toHaveCount(
+			1,
+		);
+		await expect(cells.nth(1).getByText(m.emptySlot(), { exact: true })).toBeVisible();
+		const [first, second] = [await cells.nth(0).boundingBox(), await cells.nth(1).boundingBox()];
+		if (how.includes('side by side')) {
+			expect(Math.abs(second!.y - first!.y)).toBeLessThanOrEqual(2);
+			expect(second!.x).toBeGreaterThanOrEqual(first!.x + first!.width - 1);
+		} else {
+			expect(second!.y).toBeGreaterThanOrEqual(first!.y + first!.height - 1);
+			expect(Math.abs(second!.x - first!.x)).toBeLessThanOrEqual(2);
+		}
+	},
+);
+
+// REQ-594-3
+
+Then(
+	"the canvas shows the new layout, and the Save bar says the layout isn't saved",
+	async ({ page, ctx }) => {
+		const canvas = page.getByRole('group', { name: m.pagePanels({ number: 1 }), exact: true });
+		await expect(canvas.getByText(m.emptySlot(), { exact: true })).toBeVisible();
+		await expect(page.getByRole('status').filter({ hasText: m.layoutUnsaved() })).toBeVisible();
+		expect((await stored(page, ctx)).pages?.[0]?.layout ?? 'one').toBe('one');
+	},
+);
+
+Then(
+	"page {int}'s grid in the storyboard still shows one slot",
+	async ({ page, ctx }, number: number) => {
+		// The storyboard in another tab of the same browser, which reads the same storage.
+		const other = await page.context().newPage();
+		await gotoHydrated(other, ctx.comicUrl!);
+		await expect(new Pages(other).grid(number).locator(':scope > li')).toHaveCount(1);
+		await other.close();
+	},
+);
+
+Then(
+	/^page (\d+)'s layout is still "([^"]*)"$/,
+	async ({ page, ctx }, number: string, layout: string) => {
+		await expect(
+			layoutPicker(page).getByRole('button', { name: layout, exact: true }),
+		).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.getByRole('status').filter({ hasText: m.layoutUnsaved() })).toHaveCount(0);
+		expect((await stored(page, ctx)).pages?.[Number(number) - 1]?.layout ?? 'one').toBe('one');
+	},
+);
+
+// REQ-594-4
+
+Then(
+	/^page (\d+)'s thumbnails are panels (\d+) and (\d+), in slot order, each with a "Move to…" menu that lists every page, slot and tray$/,
+	async ({ page, ctx }, number: string, first: string, second: string) => {
+		const at = Number(number);
+		await expect
+			.poll(() => slotsOf(page, at))
+			.toEqual([was(ctx, Number(first)), was(ctx, Number(second))]);
+		const pages = (await stored(page, ctx)).pages ?? [];
+		const places = pages.reduce((sum, { slots }) => sum + slots.length + 1, 0);
+		const cells = new Pages(page).grid(at).locator(':scope > li');
+		for (let index = 0; index < 2; index++) {
+			const trigger = cells.nth(index).getByRole('button', {
+				name: new RegExp(`^${m.movePanelTo({ number: 0 }).replace('0', '\\d+')}$`),
+			});
+			await activate(page, trigger);
+			// Every place but the panel's own.
+			await expect(page.getByRole('menuitem')).toHaveCount(places - 1);
+			await page.keyboard.press('Escape');
+			await expect(page.getByRole('menuitem')).toHaveCount(0);
+		}
+	},
+);
+
+// REQ-595
+
+Then(/^its layout picker offers (.+), in that order$/, async ({ page }, list: string) => {
+	const names = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name!);
+	await expect(layoutPicker(page).getByRole('button')).toHaveText(names);
+});
+
+/** A page's note that its layout doesn't fit, with the icon drawn beside it. */
+const misfitIn = (page: Page, number: number) =>
+	new Pages(page)
+		.pageOf(number)
+		.locator('p')
+		.filter({ hasText: new RegExp(`${m.layoutMisfitPortrait()}|${m.layoutMisfitLandscape()}`) });
+
+Then(
+	/^page (\d+)'s layout is still "([^"]*)", with a warning icon and "([^"]*)"$/,
+	async ({ page }, number: string, layout: string, note: string) => {
+		const pages = new Pages(page);
+		await expect(
+			pages.pageOf(Number(number)).getByText(m.pageLayout({ layout }), { exact: true }),
+		).toBeVisible();
+		const shown = misfitIn(page, Number(number));
+		await expect(shown).toHaveText(new RegExp(`${note}$`));
+		await expect(shown.locator('[aria-hidden="true"]')).toHaveText('⚠');
+	},
+);
+
+Then('page {int} has no warning', async ({ page }, number: number) => {
+	await expect(new Pages(page).pageOf(number)).toBeVisible();
+	await expect(misfitIn(page, number)).toHaveCount(0);
+});
+
+Then(
+	/^page (\d+) has no note and its layout no longer offers "([^"]*)"$/,
+	async ({ page, ctx }, number: string, layout: string) => {
+		await expect(new Pages(page).pageOf(Number(number))).toBeVisible();
+		await expect(misfitIn(page, Number(number))).toHaveCount(0);
+		await openPageMode(page, ctx, Number(number));
+		await expect(layoutPicker(page).getByRole('button').first()).toBeVisible();
+		await expect(layoutPicker(page).getByRole('button', { name: layout, exact: true })).toHaveCount(
+			0,
+		);
 	},
 );

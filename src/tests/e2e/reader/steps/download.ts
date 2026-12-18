@@ -126,6 +126,10 @@ When('I download the comic and open the file on a landscape screen', async ({ pa
 	await downloadAndOpen(page, ctx);
 });
 
+When('I download the comic and open the file on a phone', async ({ page, ctx }) => {
+	await downloadAndOpen(page, ctx, PORTRAIT);
+});
+
 Then(
 	'the file shows the title and every panel with its heading, captions and dialogue',
 	async ({ page, ctx }) => {
@@ -261,7 +265,10 @@ const styleOf = (page: Page, ctx: Ctx, number: number | 'cover') =>
 		: readerOf(page, ctx).panelSection(number)
 	).evaluate((element) => {
 		const style = getComputedStyle(element);
-		return { inside: style.breakInside, before: style.breakBefore };
+		// A panel starts a new page through the page of the comic it is on (REQ-496-7).
+		const page = element.parentElement && getComputedStyle(element.parentElement);
+		const before = style.breakBefore === 'page' ? 'page' : (page?.breakBefore ?? style.breakBefore);
+		return { inside: style.breakInside, before };
 	});
 
 Then(

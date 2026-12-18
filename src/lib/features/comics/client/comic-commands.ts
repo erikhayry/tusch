@@ -9,6 +9,7 @@ import type {
 	ComicPage,
 	BoxLooks,
 	ImageFormat,
+	PageLayout,
 	Panel,
 	ResponsivePanelImage,
 } from '#lib/types/comic.ts';
@@ -19,6 +20,7 @@ import {
 	addPageIn,
 	deletePageIn,
 	insertPanelIn,
+	layoutPageIn,
 	movePanelIn,
 	neighbourOf,
 	pagesOf,
@@ -567,6 +569,15 @@ export const addPage = Effect.fn('addPage')(function* (comicId: string) {
 /** Deletes an empty page (REQ-593-8). */
 export const deletePage = Effect.fn('deletePage')(function* (comicId: string, page: number) {
 	yield* changePages(comicId, (pages) => deletePageIn(pages, page));
+});
+
+/** Saves a page's layout, the one change page mode makes in one write (REQ-594-3). */
+export const setPageLayout = Effect.fn('setPageLayout')(function* (
+	comicId: string,
+	page: number,
+	layout: PageLayout,
+) {
+	yield* changePages(comicId, (pages) => layoutPageIn(pages, page, layout));
 });
 
 /** The head and full-body crops of one version of a character image (REQ-228-1). */

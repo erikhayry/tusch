@@ -68,6 +68,9 @@
 		--size-reader-picture: 90dvb;
 		/* The widest a caption or the title box gets over a Reader picture: its left half. */
 		--size-reader-box: 50%;
+		/* Page mode's canvas as a phone shows it (REQ-496-6), and its widest as a wide screen. */
+		--size-phone-preview: 22.5rem;
+		--size-page-canvas: 48rem;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
 		/* A crop on a reference chip, small enough to keep the chip one line. */

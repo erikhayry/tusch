@@ -1,16 +1,16 @@
 import { Layer, Schema } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Dialog, Menu, Tooltip } from 'effect/ui/kit';
+import { Dialog, Tooltip } from 'effect/ui/kit';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
-import { isEmptyPage, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
+import { isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
-import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { AppRoute } from '#lib/routes.ts';
 import { COVER_ID, type Comic, type ComicPage, ComicSchema } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -18,7 +18,8 @@ import { FAILURES } from '../activity-card/failures';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
-import { LAYOUT_NAMES } from './page-layouts';
+import { moveMenu, placeFrom } from './move-menu';
+import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import { hrefOf, type Selection, SelectionSchema, shownVariant } from './selection';
 import styles from './workspace.module.css';
 
@@ -89,21 +90,6 @@ const thumbRef = (target: string) => Html.ref(`Storyboard.thumb-${target}`, 'a')
 const InstructionField = Html.ref('Storyboard.instruction', 'textarea');
 const AddPageButton = Html.ref('Storyboard.addPage', 'button');
 const deletePageRef = (page: number) => Html.ref(`Storyboard.deletePage-${page}`, 'button');
-
-/** A place as a menu item's value, and back: `2:0` is page 3's first slot, `2:tray` its tray. */
-const placeValue = ({ page, slot }: PanelPlace) => `${page}:${slot ?? 'tray'}`;
-const placeFrom = (value: string): PanelPlace | undefined => {
-	const [page, slot] = value.split(':');
-	const decoded = Schema.decodeUnknownOption(PanelPlaceSchema)({
-		page: Number(page),
-		slot: slot === 'tray' ? null : Number(slot),
-	});
-	return decoded._tag === 'Some' ? decoded.value : undefined;
-};
-
-/** "Page 1, slot 2" or "Page 1, not in comic", counted from 1. */
-const placeLabel = ({ page, slot }: PanelPlace) =>
-	slot === null ? m.placeTray({ page: page + 1 }) : m.placeSlot({ page: page + 1, slot: slot + 1 });
 
 /** How a page change ends: a move answers with the panel it moved, for focus to follow. */
 const pageEnds = (panelId: string | null) =>
@@ -392,54 +378,12 @@ export const StoryboardNoDeps = Html.component({
 				const pages = pagesOf(comic);
 				const numbers = new Map(comic.panels.map((panel, index) => [panel.id, index + 1]));
 				const panelsById = new Map(comic.panels.map((panel) => [panel.id, panel]));
-				const places = pages.flatMap((page, at) => [
-					...page.slots.map((_, slot) => ({ page: at, slot })),
-					{ page: at, slot: null },
-				]);
-
-				/** "Move", with every slot and tray but the panel's own place (REQ-593-3 … REQ-593-6). */
-				const moveMenu = (panelId: string, number: number) => {
-					const open = model.moveFor === panelId;
-					// Only the open menu lists its places: every panel's closed menu holding every
-					// slot and tray made the storyboard redraw panels × places items on each change.
-					const here = open ? placeOf(pages, panelId) : undefined;
-					const items = open
-						? places
-								.filter((place) => here?.page !== place.page || here.slot !== place.slot)
-								.map((place) => ({ value: placeValue(place), label: placeLabel(place) }))
-						: [];
-					return Menu(h, {
-						key: `move-${panelId}`,
-						props: { open, items },
-						onEmit: {
-							RequestedOpen: () => StoryboardMessage.OpenedMove({ panelId }),
-							RequestedClose: () => StoryboardMessage.ClosedMove(),
-							Picked: ({ value }) => StoryboardMessage.PickedMove({ panelId, value }),
-							Highlighted: () => undefined,
-							RequestedQuery: () => undefined,
-							Settled: () => undefined,
-						},
-						view: (parts) =>
-							h.div.class(styles.moveMenu).children(
-								parts
-									.trigger({ element: h.button.class(styles.smallButton) })
-									.attr('aria-label', m.movePanelTo({ number }))
-									.children(m.move()),
-								parts
-									.positioner(h.div.class(styles.movePositioner))
-									.children(
-										parts
-											.popup(h.div.class(styles.movePopup))
-											.children(
-												items.map(({ value, label }) =>
-													parts
-														.item({ element: h.div.class(styles.moveItem), value })
-														.children(label),
-												),
-											),
-									),
-							),
-					});
+				const moveClasses = {
+					root: styles.moveMenu,
+					trigger: styles.smallButton,
+					positioner: styles.movePositioner,
+					popup: styles.movePopup,
+					item: styles.moveItem,
 				};
 
 				/** A panel's thumbnail with its Move menu, and the add button after it. */
@@ -460,7 +404,16 @@ export const StoryboardNoDeps = Html.component({
 							h.span.class(styles.slotTitle).children(panel.editorialTitle),
 							drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
 						),
-						moveMenu(panelId, number),
+						moveMenu(h, {
+							pages,
+							panelId,
+							number,
+							open: model.moveFor === panelId,
+							classes: moveClasses,
+							onOpen: () => StoryboardMessage.OpenedMove({ panelId }),
+							onClose: () => StoryboardMessage.ClosedMove(),
+							onPick: (value) => StoryboardMessage.PickedMove({ panelId, value }),
+						}),
 						h.ul.class(styles.cellAdd).children(card(number), addButton(number)),
 					];
 				};
@@ -480,6 +433,15 @@ export const StoryboardNoDeps = Html.component({
 							h.p
 								.class(styles.pageLayout)
 								.children(m.pageLayout({ layout: LAYOUT_NAMES[page.layout]() })),
+							misfitNote(h, comic, page.layout, styles.misfit),
+							// Page mode is the one place a layout changes (docs/v2/ux-proposal.md).
+							h.a
+								.class(styles.smallButton)
+								.attrs({
+									href: AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
+									'aria-label': m.editPageNumber({ number }),
+								})
+								.children(m.editPage()),
 							h.ol
 								.class(styles.pageGrid)
 								.attrs({ 'data-layout': page.layout, 'aria-label': m.pageSlots({ number }) })
