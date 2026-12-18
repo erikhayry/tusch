@@ -21,6 +21,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { castTiles, lookParts } from './cast';
 import { CropPreview } from './crop-preview';
+import { EditLookForm } from './edit-look';
 import { hrefOf, shownVariant } from './selection';
 import styles from './workspace.module.css';
 
@@ -389,6 +390,10 @@ export const CastTabNoDeps = Html.component({
 												),
 											)
 									: null,
+							EditLookForm(h, {
+								key: `look-${character.id}`,
+								props: { comicId: comic.id, character },
+							}),
 							tiles.length === 0
 								? h.p.class(styles.hint).children(m.noImagesYet())
 								: h.ul

@@ -404,6 +404,13 @@
 		display: none;
 	}
 
+	/* Edit look on a Cast card, with the status line that says a look was kept (#697). */
+	.editLook {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: start;
+	}
+
 	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
 	.photo {
 		display: grid;

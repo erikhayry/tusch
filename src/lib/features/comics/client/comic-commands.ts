@@ -15,6 +15,7 @@ import type {
 	ResponsivePanelImage,
 } from '#lib/types/comic.ts';
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
+import type { LookChange } from '#lib/features/comics/contracts/character-look.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
 import {
@@ -68,6 +69,12 @@ export class PanelTextNotFoundError extends Schema.TaggedError<PanelTextNotFound
 export class CharacterImageNotFoundError extends Schema.TaggedError<CharacterImageNotFoundError>()(
 	'CharacterImageNotFoundError',
 	{ comicId: Schema.String, characterId: Schema.String, imageId: Schema.String },
+) {}
+
+/** The character a look change names isn't there, or its look is of the other kind. */
+export class CharacterNotFoundError extends Schema.TaggedError<CharacterNotFoundError>()(
+	'CharacterNotFoundError',
+	{ comicId: Schema.String, characterId: Schema.String },
 ) {}
 
 /** The crop has no earlier version to go back to. */
@@ -159,6 +166,63 @@ export const addCharacter = Effect.fn('addCharacter')(function* (
 ) {
 	yield* changeComic(comicId, (comic) =>
 		Effect.succeed({ ...comic, characters: [...comic.characters, character] }),
+	);
+});
+
+/**
+ * A character with the look the user changed (#697). Their own words replace the old ones; an
+ * AI look takes the edited parts and keeps the rest, and its one-line summary is written from
+ * them, so no image request is still told the old look. A change of the other kind is refused.
+ */
+export const withLook = (character: Character, change: LookChange): Character | null => {
+	if (change._tag === 'Written') {
+		return character.description === undefined ? { ...character, look: change.look } : null;
+	}
+	const before = character.description;
+	if (before === undefined) {
+		return null;
+	}
+	const { age, hair, eyes, build, top, bottom, footwear } = change.parts;
+	const facialFeatures = {
+		...before.facialFeatures,
+		hairStyleAndColor: hair,
+		eyeColorAndShape: eyes,
+	};
+	const defaultOutfit = { ...before.defaultOutfit, top, bottom, footwear };
+	const wearing = [top, bottom, footwear, ...defaultOutfit.accessories].join(', ');
+	return {
+		...character,
+		description: {
+			...before,
+			apparentAge: age,
+			bodyType: build,
+			facialFeatures,
+			defaultOutfit,
+			masterVisualPrompt: `${character.name}: ${age}, ${before.gender}, ${before.ethnicityOrSpecies}. Hair: ${hair}. Eyes: ${eyes}. Build: ${build}. Wearing ${wearing}.`,
+		},
+	};
+};
+
+/** Changes a character's look, in one write (#697). Later images are drawn from it. */
+export const changeCharacterLook = Effect.fn('changeCharacterLook')(function* (
+	comicId: string,
+	characterId: string,
+	change: LookChange,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const character = comic.characters.find(({ id }) => id === characterId);
+			const changed = character === undefined ? null : withLook(character, change);
+			if (changed === null) {
+				return yield* new CharacterNotFoundError({ comicId, characterId });
+			}
+			return {
+				...comic,
+				characters: comic.characters.map((existing) =>
+					existing.id === characterId ? changed : existing,
+				),
+			};
+		}),
 	);
 });
 
