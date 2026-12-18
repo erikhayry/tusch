@@ -28,6 +28,33 @@ Feature: Installed app
     When I open my library with a light and then a dark colour scheme on my system
     Then the browser's bar is the header's white, then its navy, matching the header
 
+  @REQ-479-6
+  Scenario: Nothing hides under the notch
+    Given I installed Tusch on a phone with a notch
+    When I open my library, a comic, a panel and the reader, upright and on its side
+    Then the header, the page and the reader's controls stay clear of the notch and the rounded corners
+    And the page background still fills the screen behind them
+
+  @REQ-479-7
+  Scenario: Nothing hides under the home bar
+    Given I installed Tusch on a phone with a home bar
+    When I open a panel of a comic I made and the composer
+    Then every control at the bottom of the screen stays clear of the home bar
+
+  @REQ-479-8
+  Scenario: Sheets and dialogs stay clear of the notch and the home bar
+    Given I installed Tusch on a phone with a notch and a home bar
+    When I open the Generate sheet on a panel and the "Delete panel" confirmation
+    Then all their content and buttons stay clear of both
+
+  @REQ-603-1
+  Scenario: The Generate sheet reaches the bottom of the screen
+    Given I installed Tusch on a phone with a home bar
+    And I made a comic from the article "https://example.com/article"
+    When I open Generate on its second panel and scroll so content passes under the sheet
+    Then the sheet's background fills the screen down to its bottom edge, with no page content showing below it
+    And its buttons stay clear of the home bar
+
   @REQ-479-9
   Scenario: Without a notch nothing moves
     Given I open my library in a browser with no notch or home bar
@@ -60,3 +87,16 @@ Feature: Installed app
     Given my browser has the cache "old-version-cache" from an older version of Tusch
     When I open Tusch and its service worker installs
     Then only one cache is left, and "old-version-cache" is gone
+
+  @REQ-93-2
+  Scenario Outline: The app opens offline after one online visit
+    Given I made a comic with images and visited Tusch once with its service worker
+    When I go offline and open <page>
+    Then <shows>
+
+    Examples:
+      | page            | shows                          |
+      | my library      | its card shows                 |
+      | its comic page  | its title shows                |
+      | its first panel | its image shows                |
+      | its viewer      | its title and an image show    |

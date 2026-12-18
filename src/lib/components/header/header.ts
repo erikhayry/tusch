@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
+import { HeaderHeight } from './header-height';
 import styles from './header.module.css';
 
 /** The places global navigation names; every other view is reached from a comic. */
@@ -49,6 +50,7 @@ export const Header = Html.component({
 			);
 		return h.header
 			.class(styles.root)
+			.onMount(HeaderHeight())
 			.children(
 				h.div
 					.class(styles.bar)

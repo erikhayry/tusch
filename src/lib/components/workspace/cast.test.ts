@@ -3,7 +3,7 @@ import { Struct } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
-import { castTiles, lookParts } from './cast';
+import { castTiles, lookParts, referenceChoices } from './cast';
 
 const [example] = JSON.parse(
 	readFileSync(
@@ -42,7 +42,13 @@ describe('the Cast tab', () => {
 		const crop = { id: 'crop-1', panelId: first.id, head, full };
 		const stored = { ...mara, images: [crop] };
 		const tiles = castTiles({ ...comic, characters: [stored] }, stored);
-		assert.deepStrictEqual(tiles[0], { _tag: 'Stored', number: 1, panelId: first.id, head });
+		assert.deepStrictEqual(tiles[0], {
+			_tag: 'Stored',
+			number: 1,
+			panelId: first.id,
+			imageId: 'crop-1',
+			head,
+		});
 		assert.strictEqual(tiles.length, 2);
 	});
 
@@ -79,5 +85,29 @@ describe('the Cast tab', () => {
 		);
 		assert.include(lookParts(mara).at(-1)?.value ?? '', 'yellow raincoat');
 		assert.deepStrictEqual(lookParts(Struct.omit(mara, ['description'])), []);
+	});
+
+	it('offers as references the crops from other panels of the characters in a panel (REQ-439-1)', () => {
+		const [mara, ...others] = comic.characters;
+		const [first, second] = comic.panels;
+		if (!mara || !first || !second) {
+			return assert.fail('The example comic has characters and two panels');
+		}
+		const crops = [
+			{ id: 'crop-1', panelId: first.id, head, full },
+			{ id: 'crop-2', panelId: second.id, head, full },
+		];
+		const withCrops = { ...comic, characters: [{ ...mara, images: crops }, ...others] };
+		// Panel 2 places Mara: only her crop from panel 1 is offered, never panel 2's own.
+		assert.deepStrictEqual(
+			referenceChoices(withCrops, second.id).map(({ name, crops }) => [
+				name,
+				crops.map(({ number }) => number),
+			]),
+			[[mara.name, [1]]],
+		);
+		// A character with no crop from another panel isn't offered.
+		assert.deepStrictEqual(referenceChoices(comic, second.id), []);
+		assert.deepStrictEqual(referenceChoices(withCrops, 'no-such-panel'), []);
 	});
 });

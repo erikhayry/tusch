@@ -56,6 +56,20 @@ export function storedFiles(page: Page): Promise<string[]> {
 	});
 }
 
+/** A stored image file's bytes, as base64: what a data URL of it carries. */
+export function storedFileBase64(page: Page, name: string): Promise<string> {
+	return page.evaluate(async (file) => {
+		const root = await navigator.storage.getDirectory();
+		const blob = await (await root.getFileHandle(file)).getFile();
+		const bytes = new Uint8Array(await blob.arrayBuffer());
+		let binary = '';
+		for (const byte of bytes) {
+			binary += String.fromCharCode(byte);
+		}
+		return btoa(binary);
+	}, name);
+}
+
 /** Deletes every image file, as a browser that cleared its storage would. */
 export async function loseStoredFiles(page: Page) {
 	await page.evaluate(async () => {
@@ -64,4 +78,12 @@ export async function loseStoredFiles(page: Page) {
 			await root.removeEntry(name, { recursive: true });
 		}
 	});
+}
+
+/** Deletes one image file, as a browser that lost it would. */
+export async function loseStoredFile(page: Page, name: string) {
+	await page.evaluate(async (file) => {
+		const root = await navigator.storage.getDirectory();
+		await root.removeEntry(file);
+	}, name);
 }

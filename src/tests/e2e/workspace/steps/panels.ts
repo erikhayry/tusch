@@ -70,7 +70,13 @@ async function addName(page: Page, ctx: Ctx, where: string) {
 }
 
 /** Opens the popup from an add button, types any instruction and adds the panel. */
-async function addPanel(page: Page, ctx: Ctx, name: string, instruction: string, wait = true) {
+export async function addPanel(
+	page: Page,
+	ctx: Ctx,
+	name: string,
+	instruction: string,
+	wait = true,
+) {
 	ctx.before = await panelIds(page, ctx);
 	const panels = new Panels(page);
 	await activate(page, panels.add(name));
@@ -108,7 +114,7 @@ async function deleteOpenPanel(page: Page) {
 }
 
 /** Deletes panel `number`, confirming, and waits for it to go. */
-async function deletePanel(page: Page, ctx: Ctx, number: number) {
+export async function deletePanel(page: Page, ctx: Ctx, number: number) {
 	// The comic as it was, for the checks on what went with the panel (REQ-047).
 	ctx.comic = await stored(page, ctx);
 	ctx.before = ctx.comic.panels.map(({ id }) => id);
@@ -122,7 +128,7 @@ async function deletePanel(page: Page, ctx: Ctx, number: number) {
 // REQ-013, REQ-225-4
 
 When(
-	/^I delete panel (\d+)(?: on the comic's page| and confirm)$/,
+	/^I delete panel (\d+)(?: on the comic's page| and confirm)?$/,
 	async ({ page, ctx }, number: string) => {
 		await deletePanel(page, ctx, Number(number));
 	},

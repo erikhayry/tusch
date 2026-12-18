@@ -1,16 +1,24 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer, Ref } from 'effect';
+import { Effect, Layer, Ref, Schema } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Comic } from '#lib/types/comic.ts';
+import { type Comic, ComicSchema } from '#lib/types/comic.ts';
 import {
 	ComicRepository,
 	addComic,
+	removeCharacterMark,
+	setCharacterCrop,
+	undoCharacterCropFix,
 	changePanel,
 	deleteComic,
 	deletePanel,
 	insertPanel,
 	renameComic,
+	setBoxLooks,
+	removeCover,
+	restoreCover,
+	setCover,
+	setCoverVariants,
 } from './comic-commands';
 import { ComicPersistence, ComicStorageError } from './comic-persistence';
 
@@ -25,14 +33,14 @@ const firstId = first?.id ?? '';
 const firstPanelId = first?.panels[0]?.id ?? '';
 
 /** A stored library that counts its reads and writes, and can refuse to write. */
-function storage(options: { failWrites?: boolean } = {}) {
+function storage(options: { failWrites?: boolean; comics?: ReadonlyArray<Comic> } = {}) {
 	return Effect.gen(function* () {
 		const loads = yield* Ref.make(0);
 		const writes = yield* Ref.make<ReadonlyArray<ReadonlyArray<Comic>>>([]);
 		const persistence = ComicPersistence.of({
 			load: Effect.as(
 				Ref.update(loads, (n) => n + 1),
-				EXAMPLES,
+				options.comics ?? EXAMPLES,
 			),
 			save: (comics) =>
 				options.failWrites
@@ -192,6 +200,229 @@ describe('domain commands', () => {
 				),
 			);
 			assert.strictEqual((yield* Ref.get(writes)).length, 1);
+		}),
+	);
+
+	// A character crop of the first panel, as a generated image leaves it, for the crop commands.
+	const CROP_ID = 'aaaaaaaa-0000-4000-8000-0000000000f1';
+	const withCrop = (() => {
+		const comic = first as Comic;
+		const [character] = comic.characters;
+		const panel = comic.panels[0];
+		return Schema.decodeUnknownSync(ComicSchema)({
+			...comic,
+			panels: comic.panels.map((each) =>
+				each.id === panel?.id ? { ...each, imageCropIds: [CROP_ID] } : each,
+			),
+			characters: comic.characters.map((each) =>
+				each.id === character?.id
+					? {
+							...each,
+							images: [
+								{
+									id: CROP_ID,
+									panelId: panel?.id,
+									head: { src: 'head-1.webp', width: 10, height: 12 },
+									full: { src: 'full-1.webp', width: 40, height: 90 },
+								},
+							],
+						}
+					: each,
+			),
+		});
+	})();
+	const characterId = withCrop.characters[0]?.id ?? '';
+	const cropsOf = (comics: ReadonlyArray<Comic>) =>
+		comics.find(({ id }) => id === firstId)?.characters.find(({ id }) => id === characterId)
+			?.images ?? [];
+	const FIXED = {
+		head: { src: 'head-2.webp', width: 8, height: 9 },
+		full: { src: 'full-2.webp', width: 30, height: 80 },
+		boxes: {
+			head: { x: 1, y: 2, width: 8, height: 9 },
+			full: { x: 0, y: 0, width: 30, height: 80 },
+		},
+	};
+
+	it.effect(
+		'REQ-219-1: a crop fix keeps the version it replaced as one undo step, in one write',
+		() =>
+			Effect.gen(function* () {
+				const { writes, layer } = yield* storage({ comics: [withCrop] });
+				const comics = yield* Effect.gen(function* () {
+					yield* setCharacterCrop(firstId, characterId, CROP_ID, FIXED);
+					yield* setCharacterCrop(firstId, characterId, CROP_ID, {
+						...FIXED,
+						head: { ...FIXED.head, src: 'head-3.webp' },
+					});
+					return yield* allComics;
+				}).pipe(Effect.provide(layer));
+				const [crop] = cropsOf(comics);
+				assert.strictEqual(crop?.head.src, 'head-3.webp');
+				// Only the last fix can be undone: the original is gone (REQ-219-2).
+				assert.strictEqual(crop?.previous?.head.src, 'head-2.webp');
+				assert.strictEqual((yield* Ref.get(writes)).length, 2);
+			}),
+	);
+
+	it.effect('REQ-219-2: undoing a fix brings back the version before it, with no undo left', () =>
+		Effect.gen(function* () {
+			const { layer } = yield* storage({ comics: [withCrop] });
+			const result = yield* Effect.gen(function* () {
+				yield* setCharacterCrop(firstId, characterId, CROP_ID, FIXED);
+				yield* undoCharacterCropFix(firstId, characterId, CROP_ID);
+				const comics = yield* allComics;
+				const again = yield* Effect.flip(undoCharacterCropFix(firstId, characterId, CROP_ID));
+				return { comics, again };
+			}).pipe(Effect.provide(layer));
+			const [crop] = cropsOf(result.comics);
+			assert.strictEqual(crop?.head.src, 'head-1.webp');
+			assert.isUndefined(crop?.previous);
+			assert.isUndefined(crop?.boxes);
+			assert.strictEqual(result.again._tag, 'NoCropFixError');
+		}),
+	);
+
+	it.effect('a crop command for a crop the comic lacks is refused, and nothing is written', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({ comics: [withCrop] });
+			const error = yield* Effect.flip(
+				setCharacterCrop(firstId, characterId, firstPanelId, FIXED),
+			).pipe(Effect.provide(layer));
+			assert.strictEqual(error._tag, 'CharacterImageNotFoundError');
+			assert.deepStrictEqual(yield* Ref.get(writes), []);
+		}),
+	);
+
+	it.effect('REQ-497-2: "Not this character" drops the crop and the placement in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({ comics: [withCrop] });
+			const comics = yield* Effect.gen(function* () {
+				yield* removeCharacterMark(firstId, characterId, CROP_ID);
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.deepStrictEqual(cropsOf(comics), []);
+			const panel = comics.find(({ id }) => id === firstId)?.panels[0];
+			assert.deepStrictEqual(panel?.imageCropIds, []);
+			for (const variant of [panel?.image?.portrait, panel?.image?.landscape]) {
+				assert.isFalse(variant?.characters?.some(({ id }) => id === characterId) ?? false);
+			}
+			// The other characters it places stay.
+			assert.isTrue((panel?.image?.portrait?.characters?.length ?? 0) > 0);
+			assert.strictEqual((yield* Ref.get(writes)).length, 1);
+		}),
+	);
+});
+
+describe('the cover (REQ-413)', () => {
+	const cover = (src: string) => ({ alt: 'Cover', portrait: { src, width: 2, height: 3 } });
+	const run = <A, E>(effect: Effect.Effect<A, E, ComicRepository>) =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const result = yield* Effect.result(
+				Effect.gen(function* () {
+					yield* effect;
+					return (yield* allComics).find(({ id }) => id === firstId);
+				}).pipe(Effect.provide(layer)),
+			);
+			return { result, writes: (yield* Ref.get(writes)).length };
+		});
+
+	it.effect('REQ-413-5: a new cover keeps only the one it replaced to restore, in one write', () =>
+		Effect.gen(function* () {
+			const { result, writes } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('a.webp'));
+					yield* setCover(firstId, cover('b.webp'));
+				}),
+			);
+			assert.strictEqual(writes, 2);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.deepStrictEqual(result.success?.cover, cover('b.webp'));
+				assert.deepStrictEqual(result.success?.previousCover, cover('a.webp'));
+			}
+		}),
+	);
+
+	it.effect('REQ-413-3: restore brings the previous cover back and keeps nothing to restore', () =>
+		Effect.gen(function* () {
+			const { result } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('a.webp'));
+					yield* setCover(firstId, cover('b.webp'));
+					yield* restoreCover(firstId);
+				}),
+			);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.deepStrictEqual(result.success?.cover, cover('a.webp'));
+				assert.isUndefined(result.success?.previousCover);
+			}
+		}),
+	);
+
+	it.effect('REQ-413-6: a cover never replaced has nothing to restore', () =>
+		Effect.gen(function* () {
+			const { result, writes } = yield* run(
+				Effect.gen(function* () {
+					yield* removeCover(firstId);
+					yield* restoreCover(firstId);
+				}),
+			);
+			assert.strictEqual(writes, 1);
+			assert.isTrue(result._tag === 'Failure' && result.failure._tag === 'NoPreviousCoverError');
+		}),
+	);
+
+	it.effect('REQ-413-7: deleting the cover drops the previous one too', () =>
+		Effect.gen(function* () {
+			const { result } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('b.webp'));
+					yield* removeCover(firstId);
+				}),
+			);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.isUndefined(result.success?.cover);
+				assert.isUndefined(result.success?.previousCover);
+			}
+		}),
+	);
+
+	it.effect('REQ-280-1: a variant change keeps the step of undo as it was', () =>
+		Effect.gen(function* () {
+			const { result } = yield* run(
+				Effect.gen(function* () {
+					yield* setCover(firstId, cover('a.webp'));
+					yield* setCover(firstId, cover('b.webp'));
+					yield* setCoverVariants(firstId, {
+						...cover('b.webp'),
+						landscape: { src: 'c.webp', width: 3, height: 2 },
+					});
+				}),
+			);
+			assert.isTrue(result._tag === 'Success');
+			if (result._tag === 'Success') {
+				assert.strictEqual(result.success?.cover?.landscape?.src, 'c.webp');
+				assert.deepStrictEqual(result.success?.previousCover, cover('a.webp'));
+			}
+		}),
+	);
+});
+
+describe('setBoxLooks (REQ-498-4)', () => {
+	it.effect('keeps the chosen looks in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const boxLooks = { caption: 'noir', speech: 'manga', captionColour: '#FFB3C6' } as const;
+			const comics = yield* Effect.gen(function* () {
+				yield* setBoxLooks(firstId, boxLooks);
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(comics[0]?.boxLooks, boxLooks);
 		}),
 	);
 });

@@ -2,17 +2,28 @@ import { Layer, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Drawer, makeTabs } from 'effect/ui/kit';
+import { BoxLooksForm } from '../comic-details/box-looks-form';
+import { ComicFacts } from '../comic-details/comic-facts';
+import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
 import { SetImageFormat } from '#lib/features/comics/client/set-image-format.ts';
 import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#lib/types/comic.ts';
+import {
+	COVER_ID,
+	ComicSchema,
+	type ImageFormat,
+	ImageFormatSchema,
+	type Panel,
+} from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { DownloadComic } from '../reader/download-comic';
+import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
-import { castTab } from './cast-tab';
+import { CastTab } from './cast-tab';
 import { PanelImage } from './panel-image';
 import { PanelText } from './panel-text';
 import {
@@ -20,11 +31,14 @@ import {
 	hrefOf,
 	type InspectorTab,
 	InspectorTabSchema,
+	inspectorTabOf,
 	kindOf,
 	panelPlace,
 	SelectionSchema,
 	selectionKey,
 	tabFor,
+	type ViewTab,
+	ViewTabSchema,
 } from './selection';
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardFocusSchema } from './storyboard';
@@ -49,6 +63,16 @@ const TABS: ReadonlyArray<{ value: InspectorTab; label: () => string }> = [
 	{ value: 'cast', label: m.inspectorCast },
 ];
 
+// On a narrow screen the regions become these three tabs (docs/v2/ux-proposal.md, "Narrow
+// screens"). Their panels are the regions themselves, which stay drawn at every width, so
+// the list sets `data-view` and the stylesheet shows the one picked.
+const ViewTabs = makeTabs({ value: ViewTabSchema });
+const VIEW_TABS: ReadonlyArray<{ value: ViewTab; label: () => string }> = [
+	{ value: 'pages', label: m.pagesTab },
+	{ value: 'panel', label: m.inspectorPanel },
+	{ value: 'cast', label: m.inspectorCast },
+];
+
 const Navigation = Router.navigable(AppRoute);
 
 const TitleField = Html.ref('Workspace.titleField', 'input');
@@ -57,6 +81,9 @@ const EditTitleButton = Html.ref('Workspace.editTitle', 'button');
 const focusTitleField = HtmlCommand.focus(TitleField, () => Component.noop);
 const focusEditTitle = HtmlCommand.focus(EditTitleButton, () => Component.noop);
 
+/** The workspace's Share and export menu: the file to read and the backup. */
+const SHARE_ACTIONS = ['file', 'backup'] as const;
+
 export const WorkspaceMessage = UiSchema.TaggedEnum({
 	StartedEditingTitle: {},
 	ChangedTitle: { text: Schema.String },
@@ -64,10 +91,13 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	CancelledTitle: {},
 	RenamedComic: {},
 	FailedRename: {},
-	PickedTab: { tab: InspectorTabSchema },
+	PickedTab: { tab: ViewTabSchema },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	OpenedDetails: {},
 	ClosedDetails: {},
+	OpenedShare: {},
+	ClosedShare: {},
+	PickedShare: { value: Schema.String },
 	PickedImageFormat: { value: Schema.String },
 	SavedImageFormat: {},
 	FailedImageFormat: {},
@@ -89,12 +119,14 @@ const WorkspaceModel = Schema.Struct({
 	editingTitle: Schema.Boolean,
 	draftTitle: Schema.String,
 	titleError: Schema.NullOr(TitleErrorSchema),
-	/** The inspector tab picked here; a new selection opens its own (see `tabFor`). */
-	tab: InspectorTabSchema,
+	/** The tab picked here; a new selection opens its own (see `tabFor`). */
+	tab: ViewTabSchema,
 	/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 	drawing: Schema.NullOr(Schema.String),
 	/** The Comic details sheet is open (docs/v2/ux-proposal.md, "Comic details"). */
 	details: Schema.Boolean,
+	/** The Share and export menu is open. */
+	shareOpen: Schema.Boolean,
 	/** The format picked, shown at once while its write and the refetch run. */
 	pickedFormat: Schema.NullOr(ImageFormatSchema),
 	formatStatus: Schema.NullOr(FormatStatusSchema),
@@ -125,7 +157,13 @@ const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | 
  */
 export const WorkspaceNoDeps = Html.component({
 	name: 'Workspace',
-	props: Schema.Struct({ title: Schema.String, comic: ComicSchema, selection: SelectionSchema }),
+	props: Schema.Struct({
+		title: Schema.String,
+		comic: ComicSchema,
+		selection: SelectionSchema,
+		/** It was just imported from a file of a comic the library had: it is a copy (REQ-493-2). */
+		importedCopy: Schema.Boolean,
+	}),
 	model: WorkspaceModel,
 	message: WorkspaceMessage,
 	// Read only so a language switch redraws it in the new language (REQ-444-2).
@@ -143,6 +181,7 @@ export const WorkspaceNoDeps = Html.component({
 		tab: tabFor($.props.selection),
 		drawing: null,
 		details: false,
+		shareOpen: false,
 		pickedFormat: null,
 		formatStatus: null,
 		deleting: null,
@@ -184,6 +223,19 @@ export const WorkspaceNoDeps = Html.component({
 		OpenedDetails: ($) =>
 			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
 		ClosedDetails: ($) => $.evolve({ details: false }),
+		OpenedShare: ($) => $.evolve({ shareOpen: true }),
+		ClosedShare: ($) => $.evolve({ shareOpen: false }),
+		PickedShare: ($, { value }) => {
+			const closed = $.evolve({ shareOpen: false });
+			const { title, comic } = $.props;
+			const action = shareActionOf(value);
+			if (action._tag === 'None') {
+				return closed;
+			}
+			return action.value === 'backup'
+				? closed.run(ExportComic.make({ title, comic }))
+				: closed.run(DownloadComic.make({ title, comic }));
+		},
 		// A pick applies at once, with no Save button, as Settings' choices do (REQ-103-1).
 		PickedImageFormat: ($, { value }) => {
 			const format = Schema.decodeUnknownOption(ImageFormatSchema)(value);
@@ -308,7 +360,8 @@ export const WorkspaceNoDeps = Html.component({
 							.children(m.editTitle()),
 					);
 
-		// Comic details: a sheet with what can still change, now the image format (REQ-103-1).
+		// Comic details: what was fixed when the comic was made, then what can still change: the
+		// image format (REQ-103-1) and the looks of its boxes (REQ-498).
 		const details = Drawer(h, {
 			props: { open: model.details, swipeDirection: 'down' },
 			onEmit: {
@@ -326,6 +379,7 @@ export const WorkspaceNoDeps = Html.component({
 							drawer.popup(h.div.class(styles.sheet)).children(
 								drawer.title(h.h2.class(styles.heading)).children(m.comicDetails()),
 								drawer.content(h.div.class(styles.sheetContent)).children(
+									ComicFacts(h, { key: 'facts', props: { comic } }),
 									ChoiceGroup(h, {
 										id: 'image-format',
 										title: m.imageFormat(),
@@ -337,6 +391,7 @@ export const WorkspaceNoDeps = Html.component({
 										onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
 									}),
 									formatStatus(h, model.formatStatus),
+									BoxLooksForm(h, { key: 'looks', props: { comic } }),
 								),
 								drawer.close(h.button.class(styles.button)).children(m.close()),
 							),
@@ -349,10 +404,22 @@ export const WorkspaceNoDeps = Html.component({
 			titleArea,
 			h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
 			details,
+			// Printing belongs to the Reader, which prints the comic, not the editor (REQ-89).
+			shareMenu(h, {
+				key: 'share',
+				open: model.shareOpen,
+				actions: SHARE_ACTIONS,
+				trigger: m.shareAndExport(),
+				triggerClass: styles.button,
+				onOpen: () => WorkspaceMessage.OpenedShare(),
+				onClose: () => WorkspaceMessage.ClosedShare(),
+				onPick: (value) => WorkspaceMessage.PickedShare({ value }),
+			}),
 			h.a
 				.class(styles.action)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.read()),
+			h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 		);
 
 		const storyboard = Storyboard(h, {
@@ -391,6 +458,7 @@ export const WorkspaceNoDeps = Html.component({
 				: undefined;
 
 		const shown = panel ? panelPlace(comic, panel.id) : null;
+		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
 		const stage = h.section
 			.class(styles.stage)
 			.attr('aria-labelledby', 'workspace-stage')
@@ -413,10 +481,15 @@ export const WorkspaceNoDeps = Html.component({
 				// moves around the comic (REQ-301-4).
 				PanelImage(h, {
 					key: 'panel-image',
-					props: { comic, panelId: panel?.id ?? null },
+					props: { comic, panelId: panel?.id ?? (coverStage ? COVER_ID : null) },
 					onEmit: { Drawing: ({ panelId }) => WorkspaceMessage.Drawing({ panelId }) },
 				}),
-				panel ? panelStage(panel) : character ? null : stageImage(h, comic.cover, m.noCoverImage()),
+				// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
+				panel
+					? panelStage(panel)
+					: character || coverStage
+						? null
+						: stageImage(h, comic.cover, m.noCoverImage()),
 			);
 
 		// Delete panel sits at the bottom, and asks first (docs/v2/ux-proposal.md, "Inspector").
@@ -450,21 +523,25 @@ export const WorkspaceNoDeps = Html.component({
 				]
 			: h.p.class(styles.hint).children(m.pickPanelHint());
 
-		const castTabView = castTab(
-			h,
-			comic,
-			selection._tag === 'Character' ? selection.characterId : null,
-		);
+		const castTabView = CastTab(h, {
+			key: 'cast',
+			props: {
+				comic,
+				currentId: selection._tag === 'Character' ? selection.characterId : null,
+			},
+		});
 
 		const inspector = InspectorTabs(h, {
-			props: { value: model.tab, tabs: TABS.map(({ value }) => ({ value })) },
+			props: { value: inspectorTabOf(model.tab), tabs: TABS.map(({ value }) => ({ value })) },
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
 			view: (parts) =>
 				parts
 					.root(h.section.class(styles.inspector).attr('aria-label', m.inspector()))
 					.children(
 						parts
-							.list(h.div.class(styles.tabs).attr('aria-label', m.inspector()))
+							.list(
+								h.div.class(styles.tabs, styles.inspectorTabs).attr('aria-label', m.inspector()),
+							)
 							.children(
 								TABS.map(({ value, label }) =>
 									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
@@ -479,12 +556,44 @@ export const WorkspaceNoDeps = Html.component({
 					),
 		});
 
+		const viewTabs = ViewTabs(h, {
+			props: { value: model.tab, tabs: VIEW_TABS.map(({ value }) => ({ value })) },
+			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
+			view: (parts) =>
+				parts
+					.root(h.div.class(styles.viewTabs))
+					.children(
+						parts
+							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
+							.children(
+								VIEW_TABS.map(({ value, label }) =>
+									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+								),
+							),
+					),
+		});
+
 		return h.div
 			.class(styles.root)
-			.children(topBar, h.div.class(styles.regions).children(storyboard, stage, inspector));
+			.children(
+				topBar,
+				viewTabs,
+				h.div
+					.class(styles.regions)
+					.attr('data-view', model.tab)
+					.children(storyboard, stage, inspector),
+			);
 	},
 });
 
 export const Workspace = WorkspaceNoDeps.pipe(
-	Component.provide(Layer.mergeAll(RenameComic.layer, SetImageFormat.layer, DeletePanel.layer)),
+	Component.provide(
+		Layer.mergeAll(
+			RenameComic.layer,
+			SetImageFormat.layer,
+			DeletePanel.layer,
+			DownloadComic.layer,
+			ExportComic.layer,
+		),
+	),
 );

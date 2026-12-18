@@ -1,0 +1,79 @@
+@layer components {
+	/* Each colour class names a token pair; a user's own colour sets the two inline instead. */
+	.box {
+		margin: 0;
+		padding-block: var(--space-1);
+		padding-inline: var(--space-2);
+		background: var(--box-colour);
+		color: var(--box-text);
+		border: 0 solid var(--border);
+		font-size: var(--text-sm);
+		overflow-wrap: anywhere;
+	}
+
+	.secondary {
+		--box-colour: var(--secondary);
+		--box-text: var(--on-secondary);
+	}
+
+	.surface {
+		--box-colour: var(--surface);
+		--box-text: var(--on-surface);
+	}
+
+	.muted {
+		--box-colour: var(--muted);
+		--box-text: var(--on-muted);
+	}
+
+	.accent {
+		--box-colour: var(--accent);
+		--box-text: var(--on-accent);
+	}
+
+	.ink {
+		--box-colour: var(--ink);
+		--box-text: var(--on-ink);
+	}
+
+	.square {
+		border-radius: 0;
+	}
+
+	.rounded {
+		border-radius: var(--radius-md);
+	}
+
+	.oval {
+		border-radius: var(--radius-full);
+		padding-inline: var(--space-3);
+	}
+
+	.thin {
+		border-width: var(--border-thin);
+	}
+
+	.thick {
+		border-width: var(--border-thick);
+	}
+
+	.italic {
+		font-style: italic;
+	}
+
+	.capitals {
+		text-transform: uppercase;
+	}
+
+	.bold {
+		font-weight: var(--weight-bold);
+	}
+
+	/* The title box: the caption look with its colours swapped (REQ-498-5). */
+	.title {
+		background: var(--box-text);
+		color: var(--box-colour);
+		font-family: var(--font-display);
+		font-size: var(--text-xl);
+	}
+}

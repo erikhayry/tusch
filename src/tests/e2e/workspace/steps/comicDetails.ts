@@ -1,13 +1,16 @@
 // Comic details and the image format (REQ-006, REQ-103-1, REQ-416-2, REQ-416-3).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageFormat } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
-import { createComic } from '../../createdComic';
+import { ARTICLE, createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
+import { activate, chooseOption, typeInto } from '../../keyboard';
 import { formatNamed, openComic, stored } from '../../panelImages';
+import { STORY } from '../../steps/comics';
+import { WorkspacePage } from '../pages/workspacePage';
 
 /** A `comics_db` snapshot v1 saved before comics had an image format (src/tests/fixtures). */
 const BEFORE_FORMATS = readFileSync(
@@ -107,4 +110,180 @@ Then('its image format is {string}', async ({ page, ctx }, name: string) => {
 	await expect(page.getByRole('status').filter({ hasText: m.imageFormatNotSaved() })).toHaveCount(
 		0,
 	);
+});
+
+// The comic's facts, its raw data and the looks of its boxes (REQ-027, REQ-105-1, REQ-297-1,
+// REQ-372-4, REQ-498-1, REQ-498-4, REQ-540-6).
+
+/** The sheet's "Read only" part, which holds what was fixed when the comic was made. */
+const facts = (details: Locator) => details.getByRole('region', { name: m.readOnly() });
+
+/** A fact's value by its label, among the locked facts. */
+const fact = (details: Locator, label: string) =>
+	facts(details)
+		.getByRole('definition')
+		.filter({
+			has: details.page().locator(`xpath=preceding-sibling::dt[normalize-space(.)="${label}"]`),
+		});
+
+type BoxKind = 'caption' | 'speech';
+
+/** "captions" or "speech bubbles", as a scenario names them. */
+const kindNamed = (which: string): BoxKind => (which === 'captions' ? 'caption' : 'speech');
+
+/** Each box's own-colour switch and colour code field (REQ-540). */
+const OWN_COLOUR = {
+	caption: { switch: m.ownCaptionColour, code: m.captionColourCode },
+	speech: { switch: m.ownBubbleColour, code: m.speechColourCode },
+} as const;
+
+/** Turns on a box's own colour, types its code and saves the looks. */
+async function giveOwnColour(page: Page, ctx: Ctx, kind: BoxKind, code: string) {
+	const { details } = await openDetails(page, ctx);
+	await activate(page, details.getByRole('switch', { name: OWN_COLOUR[kind].switch() }), 'Space');
+	await typeInto(page, details.getByRole('textbox', { name: OWN_COLOUR[kind].code() }), code);
+	await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+	return details;
+}
+
+const lookPicker = (details: Locator, kind: BoxKind) =>
+	details.getByRole('combobox', {
+		name: kind === 'caption' ? m.captionLook() : m.speechBubbleLook(),
+		exact: true,
+	});
+
+When(
+	'I made a comic with {int} panels from the article {string}',
+	async ({ page, ctx }, panels: number, url: string) => {
+		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels) });
+	},
+);
+
+When('I reload its workspace', async ({ page, ctx }) => {
+	await gotoHydrated(page, ctx.comicUrl!);
+});
+
+When('I open "View raw data" in its Comic details', async ({ page, ctx }) => {
+	const workspace = await openDetails(page, ctx);
+	await activate(page, workspace.details.getByRole('button', { name: m.viewRawData() }));
+});
+
+Then(
+	/^it shows the comic's id, title and story as JSON, (and no source|and its source)$/,
+	async ({ page, ctx }, source: string) => {
+		const comic = await stored(page, ctx);
+		const raw = JSON.parse(
+			(await new WorkspacePage(page).details.locator('pre').textContent()) ?? '',
+		) as Comic;
+		expect(raw.id).toBe(comic.id);
+		expect(raw.title).toBe(comic.title);
+		expect(raw.story).toBe(STORY);
+		if (source === 'and no source') {
+			expect(raw.source).toBeUndefined();
+		} else {
+			expect(raw.source).toBe(ARTICLE);
+		}
+	},
+);
+
+Then(
+	/^its Comic details show (the story and no source link|the link and the story)$/,
+	async ({ page, ctx }, shown: string) => {
+		const { details } = await openDetails(page, ctx);
+		await expect(fact(details, m.detailsStory())).toHaveText(STORY);
+		const link = fact(details, m.source()).getByRole('link');
+		if (shown.startsWith('the link')) {
+			await expect(link).toHaveAttribute('href', ARTICLE);
+		} else {
+			await expect(link).toHaveCount(0);
+		}
+	},
+);
+
+Then('they say {string}', async ({ page }, meta: string) => {
+	await expect(
+		facts(new WorkspacePage(page).details).getByText(meta, { exact: true }),
+	).toBeVisible();
+});
+
+Then(
+	'its Comic details show {string} {string} with a lock, not as a field I can edit',
+	async ({ page, ctx }, label: string, value: string) => {
+		const { details } = await openDetails(page, ctx);
+		await expect(fact(details, label)).toHaveText(value);
+		await expect(details.getByRole('textbox', { name: label })).toHaveCount(0);
+		await expect(details.getByText(value, { exact: true })).toHaveCount(1);
+	},
+);
+
+Then(
+	'a comic made without instructions shows no {string} there',
+	async ({ page, ctx }, label: string) => {
+		ctx.comicUrl = await createComic(page, { source: ARTICLE });
+		const { details } = await openDetails(page, ctx);
+		await expect(fact(details, m.detailsStory())).toHaveCount(0);
+		await expect(facts(details).getByRole('term').filter({ hasText: label })).toHaveCount(0);
+	},
+);
+
+Then(
+	'they show {string} as the look of captions and of speech bubbles',
+	async ({ page }, look: string) => {
+		const { details } = new WorkspacePage(page);
+		await expect(lookPicker(details, 'caption')).toHaveText(look);
+		await expect(lookPicker(details, 'speech')).toHaveText(look);
+	},
+);
+
+When(
+	/^I choose the "([^"]*)" look for (captions|speech bubbles) in Comic details and save it$/,
+	async ({ page, ctx }, look: string, which: string) => {
+		const { details } = await openDetails(page, ctx);
+		await chooseOption(page, lookPicker(details, kindNamed(which)), look);
+		await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+		await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+	},
+);
+
+Then(
+	'Comic details show {string} as the look of captions and {string} as the look of speech bubbles',
+	async ({ page, ctx }, caption: string, speech: string) => {
+		const { details } = await openDetails(page, ctx);
+		await expect(lookPicker(details, 'caption')).toHaveText(caption);
+		await expect(lookPicker(details, 'speech')).toHaveText(speech);
+	},
+);
+
+When(
+	/^I give the (captions|speech bubbles) my own colour "([^"]*)" in Comic details and save it$/,
+	async ({ page, ctx }, which: string, code: string) => {
+		await giveOwnColour(page, ctx, kindNamed(which), code);
+	},
+);
+
+Given('I gave the captions my own colour {string}', async ({ page, ctx }, code: string) => {
+	const details = await giveOwnColour(page, ctx, 'caption', code);
+	await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+});
+
+When(
+	'I turn off my own colour for captions in Comic details and save it',
+	async ({ page, ctx }) => {
+		const { details } = await openDetails(page, ctx);
+		const own = details.getByRole('switch', { name: OWN_COLOUR.caption.switch() });
+		await expect(own).toBeChecked();
+		await activate(page, own, 'Space');
+		await expect(own).not.toBeChecked();
+		await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+		await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+	},
+);
+
+Then('I see {string} next to the caption colour', async ({ page, ctx }, text: string) => {
+	const field = new WorkspacePage(page).details.getByRole('textbox', {
+		name: m.captionColourCode(),
+	});
+	await expect(field).toHaveAccessibleDescription(new RegExp(text.replace(/[.#]/g, '\\$&')));
+	await expect(field).toHaveAttribute('aria-invalid', 'true');
+	expect((await stored(page, ctx)).boxLooks).toBeUndefined();
 });

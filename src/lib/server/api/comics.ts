@@ -9,7 +9,13 @@ import { RequestCredentials } from '../../api/generation-access';
 import { SavedAccess } from '../../api/saved-access';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
-import { createComic, createPanel, createPanelImage } from '../generation/generation';
+import {
+	createComic,
+	createCoverImage,
+	createPanel,
+	createPanelImage,
+	fixCharacterCrop,
+} from '../generation/generation';
 import type { ServerIds } from '../ids';
 import { mapBodyErrors } from './invalid-input';
 import { SETTINGS_COOKIE } from './settings';
@@ -57,6 +63,16 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('panelImage', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					createPanelImage(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('coverImage', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					createCoverImage(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('cropFix', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					fixCharacterCrop(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			);
 	}),

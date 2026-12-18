@@ -188,16 +188,20 @@ Then(/^focus is on the (Captions|Dialogue) heading$/, async ({ page }, which: st
 
 // REQ-423-2
 
-Given('its first panel has no captions or speech', async ({ page, ctx }) => {
+/** Removes every caption or every line of panel 1 in the inspector, one by one. */
+export async function removeAllText(page: Page, ctx: Ctx, kind: Kind) {
 	await openPanel(page, ctx, 1);
 	const part = new PanelTextPart(page);
-	for (const kind of ['caption', 'line'] as const) {
-		while ((await part.texts(kind)).length > 0) {
-			const left = (await part.texts(kind)).length;
-			await part.remove(kind, 1);
-			await expect.poll(async () => (await part.texts(kind)).length).toBe(left - 1);
-		}
+	while ((await part.texts(kind)).length > 0) {
+		const left = (await part.texts(kind)).length;
+		await part.remove(kind, 1);
+		await expect.poll(async () => (await part.texts(kind)).length).toBe(left - 1);
 	}
+}
+
+Given('its first panel has no captions or speech', async ({ page, ctx }) => {
+	await removeAllText(page, ctx, 'caption');
+	await removeAllText(page, ctx, 'line');
 	const panel = (await stored(page, ctx)).panels[0];
 	expect([panel?.captions, panel?.dialogue]).toEqual([[], []]);
 });

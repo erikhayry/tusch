@@ -1,7 +1,7 @@
 import { Layer, Schema, Struct } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { FileDrop, makeTabs, Switch, Toaster } from 'effect/ui/kit';
+import { FileDrop, makeTabs, Menu, Switch, Toaster } from 'effect/ui/kit';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
@@ -17,21 +17,25 @@ import {
 } from '#lib/features/panels/client/upload-panel-image.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
+	COVER_ID,
 	type Comic,
 	ComicSchema,
 	type ImageFormat,
 	type ImageVariant,
 	ImageVariantSchema,
-	type Panel,
+	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
+import { StoredImage } from '../stored-image/stored-image';
+import { referenceChoices } from './cast';
 import { panelPlace } from './selection';
 import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
+import { RevealStage } from './reveal-stage';
 import styles from './workspace.module.css';
 
 /** What the user asks for in the Generate drawer. */
@@ -40,6 +44,8 @@ const DraftFields = {
 	useCurrentImage: Schema.Boolean,
 	/** A photo attached for this request only, as a data URL (REQ-354). */
 	photo: Schema.NullOr(Schema.String),
+	/** The crop chosen for each character's reference; a character left off has none (REQ-100-2). */
+	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
 };
 
 /** The file types Upload and "Attach a photo" take (REQ-584-7, REQ-354-7). */
@@ -64,6 +70,7 @@ type Request = typeof RequestSchema.Type;
 
 export const PanelImageMessage = UiSchema.TaggedEnum({
 	ToggledDrawer: {},
+	ClosedDrawer: {},
 	ChangedInstructions: { text: Schema.String },
 	ToggledCurrentImage: {},
 	Submitted: {},
@@ -72,6 +79,10 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	PreparedPhoto: { dataUrl: Schema.String },
 	FailedPhoto: {},
 	RemovedPhoto: {},
+	OpenedReferences: { characterId: Schema.String },
+	ClosedReferences: {},
+	/** `imageId` is a crop's id, or `NO_REFERENCE` to turn the chip off. */
+	PickedReference: { characterId: Schema.String, imageId: Schema.String },
 	PickedUpload: { file: Schema.instanceOf(File) },
 	RejectedUpload: {},
 	Uploaded: { variant: ImageVariantSchema },
@@ -108,6 +119,8 @@ const PanelImageModel = Schema.Struct({
 			panelId: Schema.String,
 			...DraftFields,
 			photoState: Schema.Literals(['none', 'preparing', 'refused']),
+			/** The character whose reference menu is open. */
+			referenceMenu: Schema.NullOr(Schema.String),
 		}),
 	),
 	/** An upload running on a panel, and the last one that failed and why (REQ-584). */
@@ -170,23 +183,81 @@ const CHANGE_ERRORS = {
 /** The toast that offers to restore goes: the offer was taken, or no longer holds. */
 const withdrawOffer = OfferRestore.make({ title: null }).pipe(Command.asNoop);
 
-/** Offers to restore the image a new one has just replaced, on this panel. */
+/** Offers to restore the image a new one has just replaced, on this panel or the cover. */
 const offerRestore = (comic: Comic, panelId: string) =>
 	OfferRestore.make({
-		title: m.imageReplaced({ number: panelPlace(comic, panelId)?.number ?? '' }),
+		title:
+			panelId === COVER_ID
+				? m.coverReplaced()
+				: m.imageReplaced({ number: panelPlace(comic, panelId)?.number ?? '' }),
 	}).pipe(Command.asNoop);
 
-const hasImage = (comic: Comic, panelId: string) =>
-	panelPlace(comic, panelId)?.panel.image !== undefined;
+const hasImage = (comic: Comic, panelId: string) => slotOf(comic, panelId)?.image !== undefined;
 
-const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null };
+/** Built per draw, so the words follow the language. */
+const SLOT_WORDS = {
+	panel: {
+		generate: m.generateNewImage,
+		add: m.addImage,
+		empty: m.noPanelImage,
+		remove: m.removeImage,
+		removeTitle: m.removeImageTitle,
+		removeDescription: m.removeImageDescription,
+		failedTitle: m.generationFailedImageTitle,
+		announcement: m.generatingImageAnnouncement,
+		useCurrent: m.useCurrentImage,
+		create: { portrait: m.createPortraitImage, landscape: m.createLandscapeImage },
+	},
+	cover: {
+		generate: m.generateNewCover,
+		add: m.addCover,
+		empty: m.noCoverImage,
+		remove: m.deleteCover,
+		removeTitle: m.deleteCoverTitle,
+		removeDescription: m.deleteCoverDescription,
+		failedTitle: m.generationFailedCoverTitle,
+		announcement: m.generatingCoverAnnouncement,
+		useCurrent: m.useCurrentCover,
+		create: { portrait: m.createPortraitCover, landscape: m.createLandscapeCover },
+	},
+};
+
+/**
+ * What the stage draws for its target: a panel's image, or the cover, which is made and
+ * changed the same way (docs/v2/ux-proposal.md, "Cover"). `null` when the target is gone.
+ */
+const slotOf = (comic: Comic, target: string | null) => {
+	if (target === COVER_ID) {
+		return {
+			id: COVER_ID,
+			panel: null,
+			image: comic.cover,
+			hasPrevious: comic.previousCover !== undefined,
+			words: SLOT_WORDS.cover,
+		};
+	}
+	const place = target === null ? null : panelPlace(comic, target);
+	return (
+		place && {
+			id: place.panel.id,
+			panel: place,
+			image: place.panel.image,
+			hasPrevious: place.panel.previousImage !== undefined,
+			words: SLOT_WORDS.panel,
+		}
+	);
+};
+
+const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null, references: [] };
+
+/** The reference menu's item that turns a chip off. */
+const NO_REFERENCE = 'none';
 
 /** Built per draw, so the words follow the language. */
 const VARIANT_WORDS: Record<
 	ImageVariant,
 	{
 		tab: () => string;
-		create: () => string;
 		missing: () => string;
 		removeTitle: () => string;
 		failed: () => string;
@@ -194,14 +265,12 @@ const VARIANT_WORDS: Record<
 > = {
 	portrait: {
 		tab: m.variantTabPortrait,
-		create: m.createPortraitImage,
 		missing: m.noPortraitImage,
 		removeTitle: m.removePortraitTitle,
 		failed: m.portraitImageFailed,
 	},
 	landscape: {
 		tab: m.variantTabLandscape,
-		create: m.createLandscapeImage,
 		missing: m.noLandscapeImage,
 		removeTitle: m.removeLandscapeTitle,
 		failed: m.landscapeImageFailed,
@@ -213,9 +282,9 @@ const other = (variant: ImageVariant): ImageVariant =>
 	variant === 'portrait' ? 'landscape' : 'portrait';
 
 /** Which variant the stage shows when there are no tabs: the format's, or the one there is. */
-const singleVariant = (format: ImageFormat, panel: Panel): ImageVariant => {
-	const wanted = format === 'landscape' ? 'landscape' : 'portrait';
-	return panel.image && !panel.image[wanted] ? other(wanted) : wanted;
+const singleVariant = (format: ImageFormat, image: ResponsivePanelImage | undefined) => {
+	const wanted: ImageVariant = format === 'landscape' ? 'landscape' : 'portrait';
+	return image && !image[wanted] ? other(wanted) : wanted;
 };
 
 const VARIANTS: Record<ImageFormat, () => string> = {
@@ -225,8 +294,8 @@ const VARIANTS: Record<ImageFormat, () => string> = {
 };
 
 /** The card's words for a failure; a panel image that never came says so plainly (REQ-447-6). */
-const failureText = (reason: GenerationFailureReason) =>
-	reason === 'noImage'
+const failureText = (reason: GenerationFailureReason, cover: boolean) =>
+	reason === 'noImage' && !cover
 		? { message: m.failedNoPanelImage, next: m.failedInvalidAnswerNext }
 		: FAILURES[reason];
 
@@ -242,6 +311,7 @@ const requestImage = (comicId: string, request: Request) =>
 			useCurrentImage: request.useCurrentImage,
 			variant: request.variant,
 			photo: request.photo,
+			references: request.references,
 		},
 	}).pipe(
 		Command.match({
@@ -258,17 +328,18 @@ const stage = (
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
 ) => {
-	const place = panelId === null ? null : panelPlace(comic, panelId);
-	if (place === null) {
+	const slot = slotOf(comic, panelId);
+	if (slot === null) {
 		return h.div.attr('hidden', '');
 	}
-	const { panel, number } = place;
+	const { panel: place, words: slotWords } = slot;
 	const format = comic.imageFormat ?? 'both';
-	const request = model.request?.panelId === panel.id ? model.request : null;
+	const request = model.request?.panelId === slot.id ? model.request : null;
 
 	if (request) {
 		const failure = request.failure;
-		const words = failure && failureText(failure.reason);
+		const words = failure && failureText(failure.reason, place === null);
+		const variants = VARIANTS[request.variant ?? format]();
 		return ActivityCard(h, {
 			key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
 			props: {
@@ -276,18 +347,20 @@ const stage = (
 					failure === null || words === null
 						? {
 								_tag: 'Running',
-								description: m.drawingPanelImage({
-									number,
-									title: panel.editorialTitle,
-									variants: VARIANTS[request.variant ?? format](),
-								}),
-								announcement: m.generatingImageAnnouncement(),
+								description: place
+									? m.drawingPanelImage({
+											number: place.number,
+											title: place.panel.editorialTitle,
+											variants,
+										})
+									: m.generatingCover({ variants }),
+								announcement: slotWords.announcement(),
 								note: m.stayInComic(),
 								notify: true,
 							}
 						: {
 								_tag: 'Failed',
-								title: m.generationFailedImageTitle(),
+								title: slotWords.failedTitle(),
 								message: words.message(),
 								nextStep: words.next(),
 								details: failure.details,
@@ -301,9 +374,9 @@ const stage = (
 		});
 	}
 
-	const drawer = model.drawer?.panelId === panel.id ? model.drawer : null;
+	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
 	const busy = running(model.request);
-	const image = panel.image;
+	const image = slot.image;
 	const both = image?.portrait !== undefined && image.landscape !== undefined;
 	const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
 	const generate = h.button
@@ -317,10 +390,12 @@ const stage = (
 		})
 		.disabled(busy)
 		.on('click', PanelImageMessage.ToggledDrawer())
-		.children(image ? m.generateNewImage() : m.addImage());
+		.children(image ? slotWords.generate() : slotWords.add());
 
 	const uploading = model.uploading !== null;
-	const uploadError = model.uploadError?.panelId === panel.id ? model.uploadError.reason : null;
+	const uploadError = model.uploadError?.panelId === slot.id ? model.uploadError.reason : null;
+	// The cover carries the comic's title, as the Reader shows it (docs/v2/ux-proposal.md, "Cover").
+	const title = place === null ? comic : null;
 
 	// The user's own picture, by the button or a drop on the stage (REQ-584).
 	return FileDrop(h, {
@@ -339,28 +414,32 @@ const stage = (
 			const variantBody = (variant: ImageVariant, tabbed: boolean) => {
 				if (image && !image[variant]) {
 					return [
-						stageImage(h, image, VARIANT_WORDS[variant].missing(), { ref: ImageFrame, variant }),
+						stageImage(h, image, VARIANT_WORDS[variant].missing(), {
+							ref: ImageFrame,
+							variant,
+							title,
+						}),
 						h.div.class(styles.imageActions).children(
 							h.button
 								.class(styles.action)
 								.attrs({ type: 'button', ...busyNote })
 								.disabled(busy)
 								.on('click', PanelImageMessage.CreatedVariant({ variant }))
-								.children(VARIANT_WORDS[variant].create()),
+								.children(slotWords.create[variant]()),
 						),
 					];
 				}
 				return [
-					stageImage(h, image, m.noPanelImage(), { ref: ImageFrame, variant }),
+					stageImage(h, image, slotWords.empty(), { ref: ImageFrame, variant, title }),
 					h.div.class(styles.imageActions).children(
 						generate,
 						upload,
-						panel.previousImage
+						slot.hasPrevious
 							? h.button
 									.class(styles.action)
 									.attrs({ type: 'button', ...busyNote })
 									.disabled(busy)
-									.on('click', PanelImageMessage.PressedRestore({ panelId: panel.id }))
+									.on('click', PanelImageMessage.PressedRestore({ panelId: slot.id }))
 									.children(m.restorePrevious())
 							: null,
 						image
@@ -373,7 +452,7 @@ const stage = (
 										'click',
 										PanelImageMessage.AskedRemove({ variant: tabbed && both ? variant : null }),
 									)
-									.children(tabbed && both ? m.removeThisVersion() : m.removeImage())
+									.children(tabbed && both ? m.removeThisVersion() : slotWords.remove())
 							: null,
 					),
 				];
@@ -405,10 +484,10 @@ const stage = (
 									),
 								),
 						})
-					: variantBody(singleVariant(format, panel), false);
+					: variantBody(singleVariant(format, image), false);
 
-			const partial = model.partial?.panelId === panel.id ? model.partial.variant : null;
-			const removing = model.removing?.panelId === panel.id ? model.removing : null;
+			const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
+			const removing = model.removing?.panelId === slot.id ? model.removing : null;
 
 			return drop.root(h.div.class(styles.stageBody)).children(
 				partial
@@ -418,7 +497,7 @@ const stage = (
 								activity: {
 									_tag: 'Partial',
 									note: VARIANT_WORDS[partial].failed(),
-									retryLabel: VARIANT_WORDS[partial].create(),
+									retryLabel: slotWords.create[partial](),
 								},
 							},
 							onEmit: {
@@ -438,7 +517,7 @@ const stage = (
 							.attrs({ id: 'panel-image-upload-error', role: 'alert' })
 							.children(UPLOAD_ERRORS[uploadError]())
 					: null,
-				model.changeFailed?.panelId === panel.id
+				model.changeFailed?.panelId === slot.id
 					? h.p
 							.class(styles.error)
 							.attr('role', 'alert')
@@ -448,19 +527,27 @@ const stage = (
 					open: removing !== null && !removing.confirmed,
 					title: removing?.variant
 						? VARIANT_WORDS[removing.variant].removeTitle()
-						: m.removeImageTitle(),
+						: slotWords.removeTitle(),
 					description: removing?.variant
 						? m.removeVersionDescription()
-						: m.removeImageDescription(),
-					confirm: removing?.variant ? m.removeThisVersion() : m.removeImage(),
+						: slotWords.removeDescription(),
+					confirm: removing?.variant ? m.removeThisVersion() : slotWords.remove(),
 					onCancel: () => PanelImageMessage.CancelledRemove(),
 					onConfirm: PanelImageMessage.ConfirmedRemove(),
 				}),
 				drawer
 					? h.form
 							.class(styles.drawer)
-							.attrs({ id: 'panel-image-drawer', novalidate: '' })
+							.onMount(RevealStage())
+							.attrs({
+								id: 'panel-image-drawer',
+								novalidate: '',
+								'aria-label': m.generate(),
+							})
 							.on('submit', PanelImageMessage.Submitted())
+							.on('keydown', ({ key }) =>
+								key === 'Escape' ? PanelImageMessage.ClosedDrawer() : undefined,
+							)
 							.children(
 								h.label
 									.class(styles.label)
@@ -471,16 +558,21 @@ const stage = (
 									.attrs({
 										id: 'panel-image-instructions',
 										rows: '3',
-										'aria-describedby': 'panel-image-look-note',
+										...(place && { 'aria-describedby': 'panel-image-look-note' }),
 									})
 									.value(drawer.instructions)
 									.on('input', ({ value }) =>
 										PanelImageMessage.ChangedInstructions({ text: value }),
 									),
-								h.p
-									.class(styles.hint)
-									.attr('id', 'panel-image-look-note')
-									.children(comic.written ? m.writtenLookNote() : m.lookNote()),
+								// A cover changes no one's look and takes no references or photo: it
+								// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
+								place
+									? h.p
+											.class(styles.hint)
+											.attr('id', 'panel-image-look-note')
+											.children(comic.written ? m.writtenLookNote() : m.lookNote())
+									: null,
+								place ? referencesField(h, comic, drawer) : null,
 								image
 									? Switch(h, {
 											props: { checked: drawer.useCurrentImage },
@@ -492,12 +584,21 @@ const stage = (
 														parts
 															.root(h.button.class(cardStyles.switch))
 															.children(parts.thumb(h.span.class(cardStyles.thumb))),
-														m.useCurrentImage(),
+														slotWords.useCurrent(),
 													),
 										})
 									: null,
-								photoField(h, drawer),
-								h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+								place ? photoField(h, drawer) : null,
+								h.div
+									.class(styles.drawerActions)
+									.children(
+										h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+										h.button
+											.class(styles.button)
+											.attr('type', 'button')
+											.on('click', PanelImageMessage.ClosedDrawer())
+											.children(m.close()),
+									),
 							)
 					: null,
 			);
@@ -513,6 +614,85 @@ const stage = (
  * that panel's image, and no other panel can start one (REQ-468-4).
  */
 type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
+
+/**
+ * A reference chip per character the panel can show (docs/v2/ux-proposal.md, "Generate
+ * drawer"): off until the user picks one of the character's crops from other panels in its
+ * menu, and off again with "No reference" (REQ-100-1, REQ-323-4, REQ-439-1).
+ */
+const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, drawer: Drawer) => {
+	const choices = referenceChoices(comic, drawer.panelId);
+	if (choices.length === 0) {
+		return null;
+	}
+	return h.fieldset.class(styles.references).children(
+		h.legend.class(styles.label).children(m.characterReferences()),
+		h.div.class(styles.chips).children(
+			choices.map(({ characterId, name, crops }) => {
+				const chosenId = drawer.references.find(
+					(chosen) => chosen.characterId === characterId,
+				)?.imageId;
+				const chosen = crops.find(({ image }) => image.id === chosenId);
+				const items = [
+					{ value: NO_REFERENCE, label: m.noReference(), checked: chosen === undefined },
+					...crops.map(({ number, image }) => ({
+						value: image.id,
+						label: m.panelNumber({ number }),
+						checked: image.id === chosenId,
+					})),
+				];
+				const thumb = (head: (typeof crops)[number]['image']['head']) =>
+					h.span.class(styles.chipThumb).children(
+						StoredImage(h, {
+							key: head.src,
+							props: { src: head.src, alt: '', width: head.width, height: head.height },
+						}),
+					);
+				return Menu(h, {
+					key: characterId,
+					props: { open: drawer.referenceMenu === characterId, items },
+					onEmit: {
+						RequestedOpen: () => PanelImageMessage.OpenedReferences({ characterId }),
+						RequestedClose: () => PanelImageMessage.ClosedReferences(),
+						Picked: ({ value }) =>
+							PanelImageMessage.PickedReference({ characterId, imageId: value }),
+						Highlighted: () => undefined,
+						RequestedQuery: () => undefined,
+						Settled: () => undefined,
+					},
+					view: (parts) =>
+						h.div.children(
+							parts
+								.trigger({
+									element: h.button
+										.class(styles.refChip)
+										.attrs({ type: 'button', 'data-on': chosen ? 'true' : 'false' }),
+								})
+								.children(
+									h.span.class(styles.chipName).children(name),
+									chosen ? thumb(chosen.image.head) : null,
+									h.span.children(
+										chosen ? m.panelNumber({ number: chosen.number }) : m.noReference(),
+									),
+								),
+							parts.positioner(h.div.class(styles.menuPositioner)).children(
+								parts.popup(h.div.class(styles.menu)).children(
+									parts.radioGroup(h.div).children(
+										items.map(({ value, label }) => {
+											const crop = crops.find(({ image }) => image.id === value);
+											return parts
+												.radioItem({ element: h.div.class(styles.menuItem), value })
+												.children(crop ? thumb(crop.image.head) : null, label);
+										}),
+									),
+								),
+							),
+						),
+				});
+			}),
+		),
+	);
+};
 
 /**
  * "Attach a photo" in the Generate drawer: the photo goes with this request only and is never
@@ -585,6 +765,9 @@ export const PanelImageNoDeps = Html.component({
 		uploadError: null,
 	}),
 	update: {
+		// Close or Escape: on a phone the drawer is a sheet over the stage, so focus goes back to
+		// Generate, which opened it.
+		ClosedDrawer: ($) => $.evolve({ drawer: () => null }).run(focusGenerate),
 		ToggledDrawer: ($) => {
 			const panelId = $.props.panelId;
 			if (panelId === null) {
@@ -592,11 +775,30 @@ export const PanelImageNoDeps = Html.component({
 			}
 			return $.evolve({
 				drawer: (drawer) =>
-					drawer?.panelId === panelId ? null : { panelId, ...EMPTY_DRAFT, photoState: 'none' },
+					drawer?.panelId === panelId
+						? null
+						: { panelId, ...EMPTY_DRAFT, photoState: 'none', referenceMenu: null },
 			});
 		},
 		ChangedInstructions: ($, { text }) =>
 			$.evolve({ drawer: (drawer) => drawer && { ...drawer, instructions: text } }),
+		OpenedReferences: ($, { characterId }) =>
+			$.evolve({ drawer: (drawer) => drawer && { ...drawer, referenceMenu: characterId } }),
+		ClosedReferences: ($) =>
+			$.evolve({ drawer: (drawer) => drawer && { ...drawer, referenceMenu: null } }),
+		// One crop per character: picking another replaces it, and "No reference" clears it.
+		PickedReference: ($, { characterId, imageId }) =>
+			$.evolve({
+				drawer: (drawer) =>
+					drawer && {
+						...drawer,
+						referenceMenu: null,
+						references: [
+							...drawer.references.filter((chosen) => chosen.characterId !== characterId),
+							...(imageId === NO_REFERENCE ? [] : [{ characterId, imageId }]),
+						],
+					},
+			}),
 		ToggledCurrentImage: ($) =>
 			$.evolve({
 				drawer: (drawer) => drawer && { ...drawer, useCurrentImage: !drawer.useCurrentImage },
@@ -612,7 +814,7 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			const request = {
-				...Struct.omit(drawer, ['photoState']),
+				...Struct.omit(drawer, ['photoState', 'referenceMenu']),
 				variant: null,
 				replaces: hasImage($.props.comic, drawer.panelId),
 				failure: null,
@@ -691,7 +893,7 @@ export const PanelImageNoDeps = Html.component({
 			const draft = Struct.omit(request, ['variant', 'replaces', 'failure']);
 			return $.evolve({
 				request: () => null,
-				drawer: () => ({ ...draft, photoState: 'none' as const }),
+				drawer: () => ({ ...draft, photoState: 'none' as const, referenceMenu: null }),
 			}).run(focusGenerate);
 		},
 		// The photo is scaled down in the browser and kept only in the drawer (REQ-354-6, -8).

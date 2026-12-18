@@ -356,7 +356,7 @@ Ordered by the issue that brings it back, then by id.
 | REQ-283-1  | Viewer captions and dialogue are boxes over the panel image                                | `routes/(local)/comic/[id]/view/test/viewerContent.feature`          | carried  | #651  |                                                                                                                                                                                                                                                                      |
 | REQ-283-2  | Viewer panels without an image show boxes below the heading                                | `routes/(local)/comic/[id]/view/test/viewerContent.feature`          | carried  | #651  |                                                                                                                                                                                                                                                                      |
 | REQ-283-3  | Viewer speech boxes label the speaker in bold                                              | `routes/(local)/comic/[id]/view/test/viewerContent.feature`          | carried  | #651  |                                                                                                                                                                                                                                                                      |
-| REQ-283-4  | A panel with a landscape image fills the width of a landscape screen                       | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
+| REQ-283-4  | A panel with a landscape image fills the width of a landscape screen                       | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | reworded | #651  | The composer now makes a portrait-only comic (#636), so it is made "Portrait and landscape" first. [New words](#req-283-4)                                                                                                                                           |
 | REQ-283-5  | The viewer's cover is full width with the title as an inverted caption on it               | `routes/(local)/comic/[id]/view/test/viewerContent.feature`          | carried  | #651  |                                                                                                                                                                                                                                                                      |
 | REQ-417-1  | A portrait-only panel looks like a phone screen on a landscape screen                      | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
 | REQ-417-2  | A panel whose landscape image failed looks like a phone screen                             | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
@@ -364,10 +364,10 @@ Ordered by the issue that brings it back, then by id.
 | REQ-417-5  | A portrait-only panel fills the width of a phone screen                                    | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
 | REQ-419-5  | The reader follows my choice                                                               | `tests/e2e/theme.feature`                                            | reworded | #651  | Moved from #633: it needs the Reader. [New words](#req-419-5)                                                                                                                                                                                                        |
 | REQ-459-1  | A portrait-only cover looks like a phone screen on a landscape screen                      | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
-| REQ-459-2  | A cover with a landscape image fills the width of a landscape screen                       | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
+| REQ-459-2  | A cover with a landscape image fills the width of a landscape screen                       | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | reworded | #651  | The composer now makes a portrait-only comic (#636), so its cover gets a landscape version first. [New words](#req-459-2)                                                                                                                                            |
 | REQ-459-3  | A portrait-only cover fills the width of a phone screen                                    | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
 | REQ-459-4  | A portrait-only comic without a cover shows a phone-shaped frame on a landscape screen     | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
-| REQ-459-5  | A comic without a cover shows a frame as wide as a landscape screen                        | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  |                                                                                                                                                                                                                                                                      |
+| REQ-459-5  | A comic without a cover shows a frame as wide as a landscape screen                        | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | reworded | #651  | The composer now makes a portrait-only comic (#636), so it is made "Portrait and landscape" first. [New words](#req-459-5)                                                                                                                                           |
 | REQ-482-1  | A comic's style gives its captions and speech bubbles their look                           | `routes/(local)/comic/[id]/view/test/viewer.feature`                 | carried  | #651  | #651 brings it back without the "Custom" row; #660 adds it.                                                                                                                                                                                                          |
 | REQ-498-2  | I give the captions another style's look                                                   | `routes/(local)/comic/[id]/test/boxLooks.feature`                    | reworded | #651  | Moved from #649: it reads the comic. [New words](#req-498-2)                                                                                                                                                                                                         |
 | REQ-498-3  | I give the speech bubbles another style's look                                             | `routes/(local)/comic/[id]/test/boxLooks.feature`                    | reworded | #651  | Moved from #649: it reads the comic. [New words](#req-498-3)                                                                                                                                                                                                         |
@@ -2367,6 +2367,49 @@ Scenario: I go back to the look's own colour
   When I turn off my own colour for captions in Comic details and save it
   And I read the comic on a landscape screen
   Then its captions are yellow square boxes with a thick border
+```
+
+### REQ-459-5
+
+#651. The composer now makes a portrait-only comic (#636), so it is made "Portrait and landscape" first.
+
+```gherkin
+@REQ-459-5
+Scenario: A comic without a cover shows a frame as wide as a landscape screen
+  Given I made a comic from the article "https://example.com/article"
+  And I set its image format to "Portrait and landscape"
+  And I removed its cover
+  When I read the comic on a landscape screen
+  Then the cover's empty frame is as wide as the reader and nearly as tall as the screen
+```
+
+### REQ-459-2
+
+#651. The composer now makes a portrait-only comic (#636), so its cover gets a landscape version first.
+
+```gherkin
+@REQ-459-2
+Scenario: A cover with a landscape image fills the width of a landscape screen
+  Given I made a comic from the article "https://example.com/article"
+  And its cover has a portrait and a landscape variant
+  When I read the comic on a landscape screen
+  Then the cover is as wide as the reader and nearly as tall as the screen
+  And the top of the first panel is below it
+```
+
+### REQ-283-4
+
+#651. The composer now makes a portrait-only comic (#636), so it is made "Portrait and landscape" first.
+
+```gherkin
+@REQ-283-4
+Scenario: A panel with a landscape image fills the width of a landscape screen
+  Given I made a comic from the article "https://example.com/article"
+  And I set its image format to "Portrait and landscape"
+  And I created the first panel's image
+  When I read the comic on a landscape screen
+  Then the first panel is as wide as the reader and nearly as tall as the screen
+  And the top of the next panel shows below it
 ```
 
 ### REQ-87-1

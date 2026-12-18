@@ -144,7 +144,11 @@ export class WorkspacePage {
 	}
 
 	/** Opens Comic details from the top bar. */
+	/** Opens Comic details, unless an earlier step left it open. */
 	async openDetails() {
+		if (await this.details.isVisible()) {
+			return;
+		}
 		await activate(this.page, this.detailsButton);
 		await expect(this.details).toBeVisible();
 	}
@@ -163,7 +167,10 @@ export class WorkspacePage {
 			await this.page.keyboard.press('ArrowRight');
 		}
 		await expect(target).toHaveAttribute('aria-checked', 'true');
-		await expect(this.details.getByRole('status')).toHaveText(m.imageFormatSaved());
+		// The looks form has a status line of its own.
+		await expect(
+			this.details.getByRole('status').filter({ hasText: m.imageFormatSaved() }),
+		).toBeVisible();
 	}
 
 	/** Sets the comic's image format in Comic details, then closes the sheet. */

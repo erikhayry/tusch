@@ -17,6 +17,7 @@ export type CastTile =
 			readonly _tag: 'Stored';
 			readonly number: number;
 			readonly panelId: string;
+			readonly imageId: string;
 			readonly head: Character['images'][number]['head'];
 	  }
 	| {
@@ -28,20 +29,39 @@ export type CastTile =
 	  };
 
 /**
- * A character's tiles, one per panel and in panel order (REQ-472-1). A panel's crops are those
- * of its current image (`imageCropIds`), so a replaced image's don't count; a panel saved
- * before crops were listed matches them by panel. A panel image that places the character with
- * no stored crop gives a preview (REQ-472-3). The appearance count is the number of tiles.
+ * A character's crop from each panel, in panel order. A panel's crops are those of its
+ * current image (`imageCropIds`), so a replaced image's don't count; a panel saved before
+ * crops were listed matches them by panel.
  */
-export const castTiles = (comic: Comic, character: Character): ReadonlyArray<CastTile> =>
-	comic.panels.flatMap((panel, index): ReadonlyArray<CastTile> => {
-		const number = index + 1;
-		const current = panel.imageCropIds;
-		const stored = character.images.find((image) =>
-			current ? current.includes(image.id) : image.panelId === panel.id,
+export const currentCrops = (comic: Comic, character: Character) =>
+	comic.panels.flatMap((panel, index) => {
+		const listed = panel.imageCropIds;
+		const image = character.images.find((crop) =>
+			listed ? listed.includes(crop.id) : crop.panelId === panel.id,
 		);
-		if (stored) {
-			return [{ _tag: 'Stored', number, panelId: panel.id, head: stored.head }];
+		return image ? [{ number: index + 1, panelId: panel.id, image }] : [];
+	});
+
+/**
+ * A character's tiles, one per panel and in panel order (REQ-472-1): its stored crop, or a
+ * preview when the panel image places the character with no crop stored (REQ-472-3). The
+ * appearance count is the number of tiles.
+ */
+export const castTiles = (comic: Comic, character: Character): ReadonlyArray<CastTile> => {
+	const stored = currentCrops(comic, character);
+	return comic.panels.flatMap((panel, index): ReadonlyArray<CastTile> => {
+		const number = index + 1;
+		const crop = stored.find(({ panelId }) => panelId === panel.id);
+		if (crop) {
+			return [
+				{
+					_tag: 'Stored',
+					number,
+					panelId: panel.id,
+					imageId: crop.image.id,
+					head: crop.image.head,
+				},
+			];
 		}
 		const shown = shownVariant(panel.image);
 		const placed = shown?.characters?.find(({ id }) => id === character.id);
@@ -49,6 +69,29 @@ export const castTiles = (comic: Comic, character: Character): ReadonlyArray<Cas
 			? [{ _tag: 'Preview', number, panelId: panel.id, src: shown.src, box: placed.head }]
 			: [];
 	});
+};
+
+/**
+ * The characters a panel's image can be given a reference for, in the comic's order
+ * (REQ-439-3): those who speak in the panel, and those its image places though they are
+ * silent (REQ-439-1), each with its crops from the other panels (REQ-100-1). A character with
+ * none has no chip.
+ */
+export const referenceChoices = (comic: Comic, panelId: string) => {
+	const panel = comic.panels.find(({ id }) => id === panelId);
+	if (!panel) {
+		return [];
+	}
+	const speakers = new Set(panel.dialogue.map(({ characterId }) => characterId));
+	const placed = new Set(shownVariant(panel.image)?.characters?.map(({ id }) => id));
+	return comic.characters.flatMap((character) => {
+		if (!speakers.has(character.id) && !placed.has(character.id)) {
+			return [];
+		}
+		const crops = currentCrops(comic, character).filter((crop) => crop.panelId !== panelId);
+		return crops.length > 0 ? [{ characterId: character.id, name: character.name, crops }] : [];
+	});
+};
 
 /** An AI look as the few parts a reader checks: age, hair, eyes, build and outfit. */
 export const lookParts = (character: Character) => {

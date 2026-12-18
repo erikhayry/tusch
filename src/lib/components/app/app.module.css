@@ -7,6 +7,8 @@
 	.main {
 		max-inline-size: var(--size-wide);
 		margin-inline: auto;
-		padding: var(--space-5) var(--gutter) calc(var(--space-7) + var(--safe-bottom));
+		/* On its side, a phone's notch and rounded corners are at the sides (REQ-479-6). */
+		padding: var(--space-5) calc(var(--gutter) + var(--safe-right))
+			calc(var(--space-7) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
 	}
 }

@@ -8,7 +8,11 @@ export const IMAGE_SIZE = { portrait: '1024x1536', landscape: '1536x1024' } as c
 export type ImageSize = (typeof IMAGE_SIZE)[keyof typeof IMAGE_SIZE];
 
 /** The answers the server asks the model for; each has its response schema. */
-export const TEXT_SCHEMA = { initComic: 'initComic', createPanel: 'createPanel' } as const;
+export const TEXT_SCHEMA = {
+	initComic: 'initComic',
+	createPanel: 'createPanel',
+	fixCharacterCrop: 'fixCharacterCrop',
+} as const;
 export const IMAGE_SCHEMA = 'createImage';
 
 export type { AiCredentials } from '../../api/generation-access';

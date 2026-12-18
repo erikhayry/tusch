@@ -60,8 +60,25 @@
 		   heading above it, so a long comic scrolls in a box that fits beside the stage. */
 		--size-storyboard-list: max(20rem, calc(100dvb - 16rem));
 		--size-inspector: 20rem;
+		/* A sheet at the bottom of a phone leaves the top of the screen, and the image, in view. */
+		--size-sheet: 60dvb;
+		/* A list or a block of code in a sheet scrolls past this height. */
+		--size-menu: 20rem;
+		/* A picture in the Reader: nearly a screen tall, so the next one shows below (REQ-283-4). */
+		--size-reader-picture: 90dvb;
+		/* The widest a caption or the title box gets over a Reader picture: its left half. */
+		--size-reader-box: 50%;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
+		/* A crop on a reference chip, small enough to keep the chip one line. */
+		--size-chip-thumb: 1.75rem;
+		/* How far across the cover its title box may reach, leaving the rest to the picture. */
+		--size-cover-title: 60%;
+		/* The crop inspector: the panel image beside the full-body crop. */
+		--size-crop-inspector: 56rem;
+		--size-full-crop: 24rem;
+		/* A dialog taller than the screen scrolls inside it, with a margin all round. */
+		--size-dialog-max: calc(100dvb - 2rem);
 		/* A Library tile's narrowest width, 220 px (REQ-235-3). */
 		--size-tile: 13.75rem;
 		--size-screen: 100dvb;
@@ -102,6 +119,11 @@
 		--ease-out: cubic-bezier(0, 0, 0, 1);
 
 		--print-page-margin: 12mm;
+		/* Printed pages are white with dark text in either scheme (REQ-89-2). */
+		--print-paper: oklch(1 0 0);
+		--on-print-paper: oklch(0.2 0.03 265);
+		/* A printed picture: as tall as fits an A4 page inside its margins (REQ-89-1). */
+		--size-print-picture: 240mm;
 
 		/* The space beside the content, wider from the breakpoint up (base.css). */
 		--gutter: var(--space-4);

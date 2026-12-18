@@ -37,7 +37,8 @@ Feature: Attach a photo to a panel image
     Then the request has the photo once
     And the panel has a portrait and a landscape image
 
-  @REQ-354-6
+  # Decoding and scaling a 6000 by 4000 photo takes most of the default 10 s on a CI runner (#700).
+  @REQ-354-6 @slow
   Scenario: A large photo is scaled down before it is sent
     Given I made a comic from the article "https://example.com/article"
     When I open panel 1

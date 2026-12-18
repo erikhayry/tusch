@@ -7,7 +7,9 @@ import { activityCard, anyActivityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { activate, typeInto } from '../../keyboard';
-import { formatNamed, openPanel, stored, VARIANT_TABS } from '../../panelImages';
+import { comicOf, formatNamed, openPanel, stored, VARIANT_TABS } from '../../panelImages';
+import { openCover } from '../../covers';
+import { ReaderPage } from '../../reader/pages/readerPage';
 import { NOT_PICTURES, pngFile, sizeOf } from '../../pictures';
 import { control, type Plan } from '../../requests';
 import { storedFiles } from '../../storage';
@@ -305,3 +307,38 @@ When(
 		await expect(activityCard(page, 'panel', 'failed')).toBeVisible({ timeout: 30_000 });
 	},
 );
+
+// REQ-584-9
+
+Given("I uploaded a PNG image as the cover and as panel 1's image", async ({ page, ctx }) => {
+	const before = await stored(page, ctx);
+	const cover = await openCover(page, ctx);
+	await cover.chooseFile(cover.upload, await pngFile(page, 300, 400));
+	await expect.poll(async () => (await stored(page, ctx)).cover).not.toEqual(before.cover);
+	await upload(page, ctx, await pngFile(page, 300, 400));
+	await expect
+		.poll(async () => (await stored(page, ctx)).panels[0]?.image)
+		.not.toEqual(ctx.panelBefore?.image);
+});
+
+Then('the cover and panel 1 show my images', async ({ page, ctx }) => {
+	const comic = await stored(page, ctx);
+	const reader = new ReaderPage(page, comicOf(ctx));
+	const shown = [
+		[reader.coverImage, comic.cover?.portrait],
+		[reader.panelImage(1), comic.panels[0]?.image?.portrait],
+	] as const;
+	for (const [image, file] of shown) {
+		expect(file, 'the uploaded image is stored').toBeDefined();
+		await expect(image).toBeVisible();
+		// The file the Reader draws is the one stored for it, at the size it was stored.
+		await expect
+			.poll(() =>
+				image.evaluate((element) => {
+					const { naturalWidth, naturalHeight } = element as HTMLImageElement;
+					return [naturalWidth, naturalHeight];
+				}),
+			)
+			.toEqual([file!.width, file!.height]);
+	}
+});

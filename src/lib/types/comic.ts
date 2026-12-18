@@ -72,6 +72,7 @@ const CropSchema = Schema.Struct({
 
 /** Where a character's head and whole body are in an image, in its pixels. */
 export const CharacterBoxesSchema = Schema.Struct({ head: CropSchema, full: CropSchema });
+export type CharacterBoxes = typeof CharacterBoxesSchema.Type;
 
 export const CharacterPositionSchema = Schema.Struct({
 	id: Schema.String,
@@ -231,22 +232,29 @@ const ComicPageSchema = Schema.Struct({
 export type ComicPage = typeof ComicPageSchema.Type;
 
 /** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
-const HexColourSchema = Schema.String.check(Schema.isPattern(/^#[0-9A-Fa-f]{6}$/));
+export const HexColourSchema = Schema.String.check(Schema.isPattern(/^#[0-9A-Fa-f]{6}$/));
 
 /**
  * The preset style whose look a caption and a speech bubble take (REQ-498-1). A set colour
  * replaces the look's own colour (REQ-540-1, REQ-540-2).
  */
-const BoxLooksSchema = Schema.Struct({
+export const BoxLooksSchema = Schema.Struct({
 	caption: PresetStyleSchema,
 	speech: PresetStyleSchema,
 	captionColour: Schema.optionalKey(HexColourSchema),
 	speechColour: Schema.optionalKey(HexColourSchema),
 });
+export type BoxLooks = typeof BoxLooksSchema.Type;
 
 const SourceUrlSchema = Schema.String.check(
 	Schema.makeFilter((value) => URL.canParse(value), { message: 'A source is a full URL' }),
 );
+
+/**
+ * Stands for the cover where a panel's id would go, on the stage and in the storyboard.
+ * Panel ids are UUIDs, so it never names a panel.
+ */
+export const COVER_ID = 'cover';
 
 /** Every field of a comic but its pages, which changed shape between snapshot versions. */
 export const ComicFields = {

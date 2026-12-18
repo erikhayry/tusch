@@ -6,6 +6,7 @@ import type {
 	CharacterDescription,
 	CharacterImage,
 	Comic,
+	BoxLooks,
 	ImageFormat,
 	Panel,
 	ResponsivePanelImage,
@@ -30,6 +31,12 @@ export class NoPreviousImageError extends Schema.TaggedError<NoPreviousImageErro
 	{ comicId: Schema.String, panelId: Schema.String },
 ) {}
 
+/** The comic has no cover kept to restore. */
+export class NoPreviousCoverError extends Schema.TaggedError<NoPreviousCoverError>()(
+	'NoPreviousCoverError',
+	{ comicId: Schema.String },
+) {}
+
 /** A new panel's place is outside the comic: the comic changed since it was asked for. */
 export class PanelIndexError extends Schema.TaggedError<PanelIndexError>()('PanelIndexError', {
 	comicId: Schema.String,
@@ -41,6 +48,18 @@ export class PanelTextNotFoundError extends Schema.TaggedError<PanelTextNotFound
 	'PanelTextNotFoundError',
 	{ panelId: Schema.String, index: Schema.Number },
 ) {}
+
+/** The character, or its crop, that a change names isn't there any more. */
+export class CharacterImageNotFoundError extends Schema.TaggedError<CharacterImageNotFoundError>()(
+	'CharacterImageNotFoundError',
+	{ comicId: Schema.String, characterId: Schema.String, imageId: Schema.String },
+) {}
+
+/** The crop has no earlier version to go back to. */
+export class NoCropFixError extends Schema.TaggedError<NoCropFixError>()('NoCropFixError', {
+	comicId: Schema.String,
+	imageId: Schema.String,
+}) {}
 
 type Comics = ReadonlyArray<Comic>;
 
@@ -137,6 +156,14 @@ export const setImageFormat = Effect.fn('setImageFormat')(function* (
 	imageFormat: ImageFormat,
 ) {
 	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, imageFormat }));
+});
+
+/** Keeps the looks the user chose for captions and speech bubbles (REQ-498-4). */
+export const setBoxLooks = Effect.fn('setBoxLooks')(function* (
+	comicId: string,
+	boxLooks: BoxLooks,
+) {
+	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, boxLooks }));
 });
 
 /** Runs `change` on one panel of a comic: the base of every panel command. */
@@ -326,6 +353,53 @@ export const restorePanelImage = Effect.fn('restorePanelImage')(function* (
 	);
 });
 
+/**
+ * Gives the comic a new cover, in one write (REQ-413-1). The cover it replaces becomes the
+ * one step of undo; the one before goes (REQ-413-5).
+ */
+export const setCover = Effect.fn('setCover')(function* (
+	comicId: string,
+	cover: ResponsivePanelImage,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.succeed({
+			...Struct.omit(comic, ['previousCover']),
+			cover,
+			...(comic.cover && { previousCover: comic.cover }),
+		}),
+	);
+});
+
+/**
+ * Gives the cover a variant it lacked, or takes one of two away (REQ-280-1), in one write.
+ * Nothing becomes a step of undo: the other variant stays as it was.
+ */
+export const setCoverVariants = Effect.fn('setCoverVariants')(function* (
+	comicId: string,
+	cover: ResponsivePanelImage,
+) {
+	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, cover }));
+});
+
+/** Takes the cover away with the one kept to restore: nothing is left to undo (REQ-413-7). */
+export const removeCover = Effect.fn('removeCover')(function* (comicId: string) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.succeed(Struct.omit(comic, ['cover', 'previousCover'])),
+	);
+});
+
+/** Brings the previous cover back; the one it replaces goes, with no redo (REQ-413-3). */
+export const restoreCover = Effect.fn('restoreCover')(function* (comicId: string) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			if (!comic.previousCover) {
+				return yield* new NoPreviousCoverError({ comicId });
+			}
+			return { ...Struct.omit(comic, ['previousCover']), cover: comic.previousCover };
+		}),
+	);
+});
+
 /** `items` with the one at `index` replaced by `next`, removed (`null`), or moved `by`. */
 const changeAt = <A>(
 	items: ReadonlyArray<A>,
@@ -443,6 +517,139 @@ export const deletePanel = Effect.fn('deletePanel')(function* (comicId: string, 
 					...character,
 					images: character.images.filter((image) => image.panelId !== panelId),
 				})),
+			};
+		}),
+	);
+});
+
+/** The head and full-body crops of one version of a character image (REQ-228-1). */
+export type CharacterCrops = Pick<CharacterImage, 'head' | 'full' | 'boxes'>;
+
+/** Runs `change` on one character image, or fails when the comic doesn't have it. */
+const changeCharacterImage = (
+	comicId: string,
+	characterId: string,
+	imageId: string,
+	change: (image: CharacterImage) => Effect.Effect<CharacterImage, NoCropFixError>,
+) =>
+	changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const image = comic.characters
+				.find(({ id }) => id === characterId)
+				?.images.find(({ id }) => id === imageId);
+			if (!image) {
+				return yield* new CharacterImageNotFoundError({ comicId, characterId, imageId });
+			}
+			const next = yield* change(image);
+			return {
+				...comic,
+				characters: comic.characters.map((character) =>
+					character.id === characterId
+						? {
+								...character,
+								images: character.images.map((each) => (each.id === imageId ? next : each)),
+							}
+						: character,
+				),
+			};
+		}),
+	);
+
+/**
+ * Gives a crop its fixed version (REQ-219-1). The version it replaces becomes the one step of
+ * undo, and the one before that goes (REQ-219-2).
+ */
+export const setCharacterCrop = Effect.fn('setCharacterCrop')(function* (
+	comicId: string,
+	characterId: string,
+	imageId: string,
+	crops: CharacterCrops,
+) {
+	yield* changeCharacterImage(comicId, characterId, imageId, (image) =>
+		Effect.succeed({
+			id: image.id,
+			panelId: image.panelId,
+			...crops,
+			previous: Struct.pick(image, ['head', 'full', 'boxes']),
+		}),
+	);
+});
+
+/** Brings back the crop's version before its last fix; there is no redo (REQ-219-2). */
+export const undoCharacterCropFix = Effect.fn('undoCharacterCropFix')(function* (
+	comicId: string,
+	characterId: string,
+	imageId: string,
+) {
+	yield* changeCharacterImage(comicId, characterId, imageId, (image) =>
+		image.previous
+			? Effect.succeed({ id: image.id, panelId: image.panelId, ...image.previous })
+			: Effect.fail(new NoCropFixError({ comicId, imageId })),
+	);
+});
+
+/** A panel image without `characterId` among those it places. */
+const unplaced = (image: ResponsivePanelImage, characterId: string): ResponsivePanelImage => {
+	const without = (variant: NonNullable<ResponsivePanelImage['portrait']>) =>
+		variant.characters
+			? { ...variant, characters: variant.characters.filter(({ id }) => id !== characterId) }
+			: variant;
+	return {
+		...image,
+		...(image.portrait && { portrait: without(image.portrait) }),
+		...(image.landscape && { landscape: without(image.landscape) }),
+	};
+};
+
+/**
+ * Says a crop isn't the character (REQ-497): the character's crops from that panel go, and
+ * the panel's image no longer places them, so the panel leaves their card, their lines show
+ * no head, and it isn't offered as their reference.
+ */
+export const removeCharacterMark = Effect.fn('removeCharacterMark')(function* (
+	comicId: string,
+	characterId: string,
+	imageId: string,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const image = comic.characters
+				.find(({ id }) => id === characterId)
+				?.images.find(({ id }) => id === imageId);
+			if (!image) {
+				return yield* new CharacterImageNotFoundError({ comicId, characterId, imageId });
+			}
+			const panelId = image.panelId;
+			const gone = new Set(
+				comic.characters
+					.find(({ id }) => id === characterId)
+					?.images.filter((each) => each.panelId === panelId)
+					.map(({ id }) => id),
+			);
+			return {
+				...comic,
+				panels: comic.panels.map((panel) =>
+					panel.id === panelId
+						? {
+								...panel,
+								...(panel.image && { image: unplaced(panel.image, characterId) }),
+								...(panel.imageCropIds && {
+									imageCropIds: panel.imageCropIds.filter((id) => !gone.has(id)),
+								}),
+								...(panel.previousImage && {
+									previousImage: {
+										image: unplaced(panel.previousImage.image, characterId),
+										cropIds: panel.previousImage.cropIds.filter((id) => !gone.has(id)),
+									},
+								}),
+							}
+						: panel,
+				),
+				characters: comic.characters.map((character) =>
+					character.id === characterId
+						? { ...character, images: character.images.filter(({ id }) => !gone.has(id)) }
+						: character,
+				),
 			};
 		}),
 	);

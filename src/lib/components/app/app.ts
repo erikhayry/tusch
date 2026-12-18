@@ -89,8 +89,14 @@ export const AppNoDeps = Html.component({
 
 		// Keyed by the comic, not the address: moving between its panels, its cover and its
 		// cast keeps the one workspace and what is open in it.
-		const workspace = (selection: Selection) => (title: string, comic: Comic) =>
-			Workspace(h, { key: `workspace-${comic.id}`, props: { title, comic, selection }, fallback });
+		const workspace =
+			(selection: Selection, importedCopy = false) =>
+			(title: string, comic: Comic) =>
+				Workspace(h, {
+					key: `workspace-${comic.id}`,
+					props: { title, comic, selection, importedCopy },
+					fallback,
+				});
 
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),
@@ -100,19 +106,26 @@ export const AppNoDeps = Html.component({
 					props: { title: m.newComic(), focusSource: r.search.from === 'first-run' },
 				}),
 			Settings: () => Settings(h, { key }),
-			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' })),
+			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' }, r.search.imported === 'copy')),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 			Page: (r) => ofComic(r, (title) => PageMode(h, { key, props: { title }, fallback })),
-			Reader: (r) => ofComic(r, (title) => Reader(h, { key, props: { title }, fallback })),
+			Reader: (r) =>
+				ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
 		});
 
 		const current =
 			route._tag === 'Library' ? 'library' : route._tag === 'Settings' ? 'settings' : null;
 		const main = h.main.class(styles.main).children(screen);
+		// The Reader draws its own bar and main, so its bar is the page's banner; a comic it
+		// can't find still shows in the shell's main.
+		const readerFound =
+			route._tag === 'Reader' &&
+			AsyncResult.isSuccess(h.queries.comics) &&
+			resolveComicRoute(route, h.queries.comics.value)._tag === 'Found';
 		return route._tag === 'Reader'
-			? h.div.class(styles.shell).children(main)
+			? h.div.class(styles.shell).children(readerFound ? screen : main)
 			: h.div.class(styles.shell).children(
 					// Keyed by the language, so a switch draws it anew in that language; it holds
 					// nothing to lose. The current screen reads the language itself.

@@ -10,7 +10,8 @@ import { HeaderPage } from '../pages/headerPage';
 
 When('I open each view but the viewer', async ({ page, ctx }) => {
 	ctx.views = [];
-	for (const name of VIEW_NAMES) {
+	// The Reader has its own bar instead (docs/rules/architecture.md, "Routes").
+	for (const name of VIEW_NAMES.filter((view) => view !== 'reader')) {
 		await gotoHydrated(page, await viewPath(page, name));
 		ctx.views.push(name);
 	}
