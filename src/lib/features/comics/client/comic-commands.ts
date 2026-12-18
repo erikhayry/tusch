@@ -20,6 +20,7 @@ import { ComicPersistence, type ComicStorageError } from './comic-persistence';
 import {
 	addPageIn,
 	deletePageIn,
+	fillSlotIn,
 	insertPanelIn,
 	layoutPageIn,
 	movePanelIn,
@@ -512,6 +513,8 @@ export const insertPanel = Effect.fn('insertPanel')(function* (
 	comicId: string,
 	panel: Panel,
 	index: number,
+	/** The empty slot it was added in, which it fills (page mode's "Add panel here"). */
+	place?: PanelPlace,
 ) {
 	yield* changeComic(comicId, (comic) =>
 		Effect.gen(function* () {
@@ -522,9 +525,14 @@ export const insertPanel = Effect.fn('insertPanel')(function* (
 				...comic,
 				panels: [...comic.panels.slice(0, index), panel, ...comic.panels.slice(index)],
 			};
-			return comic.pages === undefined
-				? added
-				: withPages(added, insertPanelIn(comic.pages, panel.id, neighbourOf(comic, index)));
+			if (comic.pages === undefined) {
+				return added;
+			}
+			const filled = place === undefined ? undefined : fillSlotIn(comic.pages, panel.id, place);
+			return withPages(
+				added,
+				filled ?? insertPanelIn(comic.pages, panel.id, neighbourOf(comic, index)),
+			);
 		}),
 	);
 });

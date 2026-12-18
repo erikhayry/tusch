@@ -2,10 +2,7 @@ import { Layer, Schema } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Dialog, Tooltip } from 'effect/ui/kit';
-import {
-	type GenerationFailureReason,
-	GenerationFailureReasonSchema,
-} from '#lib/features/comics/client/generation-failure.ts';
+import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import { isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
@@ -16,10 +13,10 @@ import { AppRoute } from '#lib/routes.ts';
 import { COVER_ID, type Comic, type ComicPage, ComicSchema } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
-import { FAILURES } from '../activity-card/failures';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
+import { addPanelActivity } from './add-panel-activity';
 import { moveMenu, placeFrom } from './move-menu';
 import { panelsNeedingImage } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
@@ -139,8 +136,6 @@ const requestPanel = (
 		// The new panel is in the comic before the card goes, so focus can move to it.
 		Command.afterRefetch('10 seconds'),
 	);
-
-const failureText = (reason: GenerationFailureReason) => FAILURES[reason];
 
 /**
  * The storyboard (docs/v2/ux-proposal.md, "Storyboard (left)"): the cover, then every panel in
@@ -325,7 +320,6 @@ export const StoryboardNoDeps = Html.component({
 				: h.span.class(styles.emptyThumb).attr('aria-hidden', 'true').children(label);
 		};
 
-		const words = model.request?.failure ? failureText(model.request.failure.reason) : null;
 		const card = (index: number) =>
 			model.request?.index === index
 				? h.li
@@ -334,24 +328,7 @@ export const StoryboardNoDeps = Html.component({
 						.children(
 							ActivityCard(h, {
 								key: `add-panel-${model.runs}-${model.request.failure ? 'failed' : 'running'}`,
-								props: {
-									activity:
-										model.request.failure && words
-											? {
-													_tag: 'Failed',
-													title: m.generationFailedPanelTitle(),
-													message: words.message(),
-													nextStep: words.next(),
-													details: model.request.failure.details,
-												}
-											: {
-													_tag: 'Running',
-													description: m.addingPanel(),
-													announcement: m.addingPanelAnnouncement(),
-													note: m.stayInComic(),
-													notify: false,
-												},
-								},
+								props: { activity: addPanelActivity(model.request.failure) },
 								onEmit: {
 									Cancelled: () => StoryboardMessage.Cancelled(),
 									TriedAgain: () => StoryboardMessage.TriedAgain(),

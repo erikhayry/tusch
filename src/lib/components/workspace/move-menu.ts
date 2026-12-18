@@ -33,12 +33,64 @@ const placesOf = (pages: ReadonlyArray<ComicPage>): ReadonlyArray<PanelPlace> =>
 	]);
 
 /** The menu's parts, each styled by the module of whoever draws it. */
-type MoveMenuClasses = {
+export type MoveMenuClasses = {
 	readonly root: string;
 	readonly trigger: string;
 	readonly positioner: string;
 	readonly popup: string;
 	readonly item: string;
+};
+
+/**
+ * A Kit menu behind one button, whose items each send their value: "Move" on a panel, and
+ * "Move a panel here" on page mode's empty slot.
+ */
+export const pickMenu = <M>(
+	h: Html.H<M>,
+	options: {
+		readonly key: string;
+		/** The button's name; it holds its visible text (WCAG 2.5.3). */
+		readonly label: string;
+		readonly text: string;
+		readonly open: boolean;
+		readonly items: ReadonlyArray<{ readonly value: string; readonly label: string }>;
+		readonly classes: MoveMenuClasses;
+		readonly onOpen: () => M;
+		readonly onClose: () => M;
+		readonly onPick: (value: string) => M;
+	},
+) => {
+	const { items, classes } = options;
+	return Menu(h, {
+		key: options.key,
+		props: { open: options.open, items },
+		onEmit: {
+			RequestedOpen: options.onOpen,
+			RequestedClose: options.onClose,
+			Picked: ({ value }) => options.onPick(value),
+			Highlighted: () => undefined,
+			RequestedQuery: () => undefined,
+			Settled: () => undefined,
+		},
+		view: (parts) =>
+			h.div.class(classes.root).children(
+				parts
+					.trigger({ element: h.button.class(classes.trigger) })
+					.attr('aria-label', options.label)
+					.children(options.text),
+				parts
+					.positioner(h.div.class(classes.positioner))
+					.children(
+						parts
+							.popup(h.div.class(classes.popup))
+							.children(
+								items.map(({ value, label }) =>
+									parts.item({ element: h.div.class(classes.item), value }).children(label),
+								),
+							),
+					),
+			),
+	});
 };
 
 export const moveMenu = <M>(
@@ -54,7 +106,7 @@ export const moveMenu = <M>(
 		readonly onPick: (value: string) => M;
 	},
 ) => {
-	const { pages, panelId, number, open, classes } = options;
+	const { pages, panelId, number, open } = options;
 	// Only the open menu lists its places: every closed menu holding every slot and tray made
 	// the storyboard redraw panels × places items on each change.
 	const here = open ? placeOf(pages, panelId) : undefined;
@@ -63,34 +115,15 @@ export const moveMenu = <M>(
 				.filter((place) => here?.page !== place.page || here.slot !== place.slot)
 				.map((place) => ({ value: placeValue(place), label: placeLabel(place) }))
 		: [];
-	return Menu(h, {
+	return pickMenu(h, {
 		key: `move-${panelId}`,
-		props: { open, items },
-		onEmit: {
-			RequestedOpen: options.onOpen,
-			RequestedClose: options.onClose,
-			Picked: ({ value }) => options.onPick(value),
-			Highlighted: () => undefined,
-			RequestedQuery: () => undefined,
-			Settled: () => undefined,
-		},
-		view: (parts) =>
-			h.div.class(classes.root).children(
-				parts
-					.trigger({ element: h.button.class(classes.trigger) })
-					.attr('aria-label', m.movePanelTo({ number }))
-					.children(m.move()),
-				parts
-					.positioner(h.div.class(classes.positioner))
-					.children(
-						parts
-							.popup(h.div.class(classes.popup))
-							.children(
-								items.map(({ value, label }) =>
-									parts.item({ element: h.div.class(classes.item), value }).children(label),
-								),
-							),
-					),
-			),
+		label: m.movePanelTo({ number }),
+		text: m.move(),
+		open,
+		items,
+		classes: options.classes,
+		onOpen: options.onOpen,
+		onClose: options.onClose,
+		onPick: options.onPick,
 	});
 };
