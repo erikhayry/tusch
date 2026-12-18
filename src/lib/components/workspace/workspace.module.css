@@ -93,6 +93,35 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* A strip's panels that need an image, with a link to each (REQ-583-4). */
+	.needsImages {
+		display: grid;
+		gap: var(--space-2);
+		max-inline-size: var(--size-prose);
+		padding: var(--space-3) var(--space-4);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-md);
+	}
+
+	.needsImages p {
+		margin: 0;
+	}
+
+	.needsImagesList {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.needsImagesList a {
+		color: inherit;
+		font-weight: var(--weight-bold);
+	}
+
 	.regions {
 		display: grid;
 		gap: var(--space-5);

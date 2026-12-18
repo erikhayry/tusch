@@ -12,9 +12,12 @@ const PageNumber = Schema.FiniteFromString.check(Schema.isInt(), Schema.isGreate
 export const AppRoute = Route.union({
 	Library: Route.make('/'),
 	// The first run opens the composer with the cursor in its source field
-	// (docs/v2/ux-proposal.md, "First run and settings").
+	// (docs/v2/ux-proposal.md, "First run and settings"); `mode=strip` opens it on Quick strip.
 	Composer: Route.make('/new', {
-		search: { from: Schema.optional(Schema.Literals(['first-run'])) },
+		search: {
+			from: Schema.optional(Schema.Literals(['first-run'])),
+			mode: Schema.optional(Schema.Literals(['strip'])),
+		},
 	}),
 	Settings: Route.make('/settings'),
 	// `imported=copy` says the comic was just imported beside the one it copies (REQ-493-2).

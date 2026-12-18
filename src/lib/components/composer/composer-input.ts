@@ -21,10 +21,20 @@ export function splitSource(text: string): { url?: string; story?: string } {
 	return { ...(url !== undefined && { url }), ...(story !== '' && { story }) };
 }
 
+/**
+ * The composer's modes (docs/v2/ux-proposal.md, "Creating a comic: one composer"): a full
+ * comic, or a quick strip of 3 or 4 panels with their images (REQ-583).
+ */
+export const ComposerModeSchema = Schema.Literals(['full', 'strip']);
+export type ComposerMode = typeof ComposerModeSchema.Type;
+
 /** The fields as the composer holds them. */
 export type ComposerFields = {
+	readonly mode: ComposerMode;
 	readonly source: string;
 	readonly style: PresetStyle;
+	/** A quick strip's style, kept apart so each mode keeps its own choice. */
+	readonly stripStyle: PresetStyle;
 	readonly panelCount: number | null;
 	readonly imageFormat: ImageFormat;
 	readonly instructions: string;
@@ -57,13 +67,17 @@ export function toRequest(
 	const source = splitSource(fields.source);
 	const instructions = fields.instructions.trim();
 	const decoded = Schema.decodeUnknownResult(CreateComicInputSchema)(
-		{
-			...source,
-			style: fields.style,
-			...(fields.panelCount !== null && { panelCount: fields.panelCount }),
-			imageFormat: fields.imageFormat,
-			...(instructions !== '' && { comicInstructions: fields.instructions }),
-		},
+		// A quick strip asks only for the source and the style: its panels have portrait
+		// images, and the AI picks 3 or 4 of them (REQ-583-1, REQ-583-3).
+		fields.mode === 'strip'
+			? { ...source, style: fields.stripStyle, imageFormat: 'portrait', layout: 'strip' }
+			: {
+					...source,
+					style: fields.style,
+					...(fields.panelCount !== null && { panelCount: fields.panelCount }),
+					imageFormat: fields.imageFormat,
+					...(instructions !== '' && { comicInstructions: fields.instructions }),
+				},
 		{ errors: 'all' },
 	);
 	if (decoded._tag === 'Success') {

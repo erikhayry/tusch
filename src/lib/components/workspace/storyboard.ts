@@ -19,6 +19,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
 import { moveMenu, placeFrom } from './move-menu';
+import { panelsNeedingImage } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import { hrefOf, type Selection, SelectionSchema, shownVariant } from './selection';
 import styles from './workspace.module.css';
@@ -378,6 +379,7 @@ export const StoryboardNoDeps = Html.component({
 				const pages = pagesOf(comic);
 				const numbers = new Map(comic.panels.map((panel, index) => [panel.id, index + 1]));
 				const panelsById = new Map(comic.panels.map((panel) => [panel.id, panel]));
+				const needImage = new Set(panelsNeedingImage(comic).map(({ panel }) => panel.id));
 				const moveClasses = {
 					root: styles.moveMenu,
 					trigger: styles.smallButton,
@@ -403,6 +405,12 @@ export const StoryboardNoDeps = Html.component({
 							h.span.class(styles.slotLabel).children(m.panelNumber({ number })),
 							h.span.class(styles.slotTitle).children(panel.editorialTitle),
 							drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
+							// A strip's panel whose image couldn't be made (REQ-583-4).
+							drawing !== panelId && needImage.has(panelId)
+								? h.span
+										.class(styles.badge)
+										.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.needsImage())
+								: null,
 						),
 						moveMenu(h, {
 							pages,

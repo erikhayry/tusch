@@ -437,5 +437,11 @@
 	"discardLayout": "Släng layouten",
 	"layoutNotSaved": "Layouten sparades inte. Försök igen.",
 	"selectPanelHint": "Välj en ruta på sidan för att se dess text.",
-	"openPanel": "Öppna rutan"
+	"openPanel": "Öppna rutan",
+	"fullComic": "Hel serie",
+	"quickStrip": "Snabb stripp",
+	"composerMode": "Vad du vill göra",
+	"quickStripHint": "En kort stripp med 3 eller 4 rutor, med bilder, gjord i ett svep.",
+	"needsImage": "Behöver en bild",
+	"stripNeedsImages": "Några rutors bilder gick inte att göra. Öppna varje ruta för att göra dess bild:"
 }

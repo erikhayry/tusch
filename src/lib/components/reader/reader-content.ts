@@ -6,7 +6,7 @@ import { ComicSchema, type Panel, type ResponsivePanelImage } from '#lib/types/c
 import { boxLookOf } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { ReaderPicture } from './reader-picture';
-import { imageFormatOf, isPhoneShaped, isTallCell, readPages } from './reading-order';
+import { imageFormatOf, isPhoneShaped, isTallCell, readPages, readPanels } from './reading-order';
 import styles from './reader.module.css';
 
 /** Adds a box look's inline style (a user's own colour), when it has one. */
@@ -110,6 +110,28 @@ export const ReaderContent = Html.component({
 						),
 			);
 
+		const tone = (number: number) => TONES[(number - 1) % TONES.length] ?? styles.tone1;
+
+		// A quick strip has no cover: its title sits above its panels, which share one row on a
+		// wide screen and in print, and wrap on a phone (REQ-585-1 … REQ-585-4). Each shows its
+		// portrait image.
+		if (comic.layout === 'strip') {
+			return h.div.class(styles.content).children(
+				h.h1.class(styles.stripTitle).children(title),
+				h.div.class(styles.strip).children(
+					readPanels(comic).map(({ panel, number }) =>
+						h.section
+							.key(panel.id)
+							.class(styles.stripPanel)
+							.children(
+								h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),
+								frame(panel.image, tone(number), true, boxes(panel)),
+							),
+					),
+				),
+			);
+		}
+
 		return h.div.class(styles.content).children(
 			// The title is a box over the top of the cover, in the caption look's colours swapped
 			// (REQ-283-5); without a cover, it sits over a frame in the cover's colour.
@@ -142,12 +164,7 @@ export const ReaderContent = Html.component({
 								.attr('data-slot', String(slot))
 								.children(
 									h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),
-									frame(
-										panel.image,
-										TONES[(number - 1) % TONES.length] ?? styles.tone1,
-										isTallCell(layout, slot),
-										boxes(panel),
-									),
+									frame(panel.image, tone(number), isTallCell(layout, slot), boxes(panel)),
 								),
 						),
 					),

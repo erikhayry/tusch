@@ -9,8 +9,10 @@ import {
 
 const STORY = 'A small fox finds a lantern in the woods and lights the way home.';
 const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
+	mode: 'full',
 	source: STORY,
 	style: 'anime',
+	stripStyle: 'newspaper-strip',
 	panelCount: null,
 	imageFormat: 'portrait',
 	instructions: '',
@@ -70,5 +72,31 @@ describe('storyCountShown (REQ-307-1)', () => {
 	it('shows the count only near the limit', () => {
 		assert.isFalse(storyCountShown(STORY, 10_000));
 		assert.isTrue(storyCountShown('x'.repeat(9_990), 10_000));
+	});
+});
+
+describe('toRequest for a quick strip (REQ-583-1, REQ-583-3)', () => {
+	it('sends the source and the strip style, with portrait images and the strip layout', () => {
+		const request = toRequest(
+			fields({
+				mode: 'strip',
+				stripStyle: 'noir',
+				panelCount: 12,
+				imageFormat: 'both',
+				instructions: 'Keep it quiet.',
+			}),
+		);
+		assert.deepStrictEqual(request, {
+			_tag: 'Valid',
+			input: { story: STORY, style: 'noir', imageFormat: 'portrait', layout: 'strip' },
+		});
+	});
+
+	it('marks only the source, since a strip has no other field', () => {
+		const request = toRequest(fields({ mode: 'strip', source: '', panelCount: 0 }));
+		assert.deepStrictEqual(request, {
+			_tag: 'Invalid',
+			errors: { ...NO_ERRORS, source: 'missing' },
+		});
 	});
 });

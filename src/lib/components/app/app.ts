@@ -103,7 +103,11 @@ export const AppNoDeps = Html.component({
 			Composer: (r) =>
 				Composer(h, {
 					key,
-					props: { title: m.newComic(), focusSource: r.search.from === 'first-run' },
+					props: {
+						title: m.newComic(),
+						focusSource: r.search.from === 'first-run',
+						mode: r.search.mode ?? 'full',
+					},
 				}),
 			Settings: () => Settings(h, { key }),
 			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' }, r.search.imported === 'copy')),

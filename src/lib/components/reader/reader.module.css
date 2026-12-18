@@ -205,6 +205,36 @@
 		}
 	}
 
+	/* A quick strip: its title, then its panels in one row that wraps on a phone (REQ-585). */
+	.stripTitle {
+		margin-block: 0 var(--space-3);
+		font-family: var(--font-display);
+		font-size: var(--text-3xl);
+	}
+
+	.strip {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-strip-panel)), 1fr));
+		gap: var(--space-3);
+	}
+
+	/* A grid item may shrink below its picture's width, so the strip never scrolls sideways. */
+	.stripPanel {
+		min-inline-size: 0;
+	}
+
+	/* A strip's panel is narrow, so its captions take its whole width, not half of it. */
+	.strip .captions {
+		max-inline-size: none;
+	}
+
+	.strip .frame {
+		inline-size: 100%;
+		block-size: auto;
+		margin-inline: 0;
+		aspect-ratio: 3 / 4;
+	}
+
 	.visuallyHidden {
 		position: absolute;
 		inline-size: var(--border-thin);
@@ -243,6 +273,18 @@
 
 		.frame {
 			block-size: var(--size-print-picture);
+		}
+
+		/* Printed, a strip keeps its one row on the first page, however narrow the paper. */
+		.strip {
+			grid-auto-flow: column;
+			grid-template-columns: none;
+			grid-auto-columns: minmax(0, 1fr);
+			break-inside: avoid;
+		}
+
+		.strip .frame {
+			block-size: auto;
 		}
 
 		/* A picture with no image prints as an outline, with no fill (REQ-89-2). */

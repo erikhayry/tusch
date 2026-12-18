@@ -52,6 +52,10 @@ export type Ctx = {
 	field?: 'story' | 'key';
 	/** The API request a scenario holds or fails, and what the browser sent through it. */
 	requests?: Controlled;
+	/** How many comics the library held before a request that should make none. */
+	comicsBefore?: number;
+	/** The number of the panel a quick strip made without an image (REQ-583-4). */
+	missingPanel?: number;
 	/** Whose activity card a scenario watches: making a comic, or checking a key. */
 	card?: CardRequest;
 	/** What a scenario typed into the request it started: a source, a key or instructions. */
