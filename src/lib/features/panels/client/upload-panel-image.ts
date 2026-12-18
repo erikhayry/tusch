@@ -1,4 +1,4 @@
-// Using one's own picture as a panel's image (REQ-584): local only, no request.
+// Using one's own picture as a panel's image or the cover (REQ-584): local only, no request.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
@@ -6,7 +6,8 @@ import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
 import type { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
-import { ImageVariantSchema } from '#lib/types/comic.ts';
+import { COVER_ID, ImageVariantSchema } from '#lib/types/comic.ts';
+import { uploadCoverImage } from './workflows/save-cover-image';
 import { uploadPanelImage } from './workflows/upload-panel-image';
 
 /** Why an upload didn't become the panel's image. */
@@ -22,6 +23,7 @@ export class UploadPanelImageFailure extends Schema.TaggedError<UploadPanelImage
 export class UploadPanelImage extends Command.Service<UploadPanelImage>()(
 	'tusch/panels/UploadPanelImage',
 	{
+		/** `panelId` is the panel's id, or `COVER_ID` for the cover. */
 		args: { comicId: Schema.String, panelId: Schema.String, file: Schema.instanceOf(File) },
 		/** The shape the picture has, so the stage can show it (REQ-584-1). */
 		success: ImageVariantSchema,
@@ -34,7 +36,10 @@ export class UploadPanelImage extends Command.Service<UploadPanelImage>()(
 			// The library and its files come from the root, captured once.
 			const services = yield* Effect.context<AssetStore | ComicRepository | ImageCrop | Ids>();
 			return ({ comicId, panelId, file }) =>
-				uploadPanelImage(comicId, panelId, file).pipe(
+				(panelId === COVER_ID
+					? uploadCoverImage(comicId, file)
+					: uploadPanelImage(comicId, panelId, file)
+				).pipe(
 					Effect.mapError(
 						(error) =>
 							new UploadPanelImageFailure({

@@ -211,7 +211,7 @@ When('I choose "Try again"', async ({ page, ctx }) => {
 	);
 });
 
-When('I choose "Close" in the activity card', async ({ page, ctx }) => {
+When(/^I choose "Close"(?: in the activity card)?$/, async ({ page, ctx }) => {
 	const failed = card(page, ctx, 'failed');
 	// The card moves focus to "Try again" once it settles (REQ-375-2). Tabbing on before that
 	// lands lets the late focus take Enter, which then tries again instead of closing (#702).
@@ -359,20 +359,30 @@ Then(
 Then(
 	'focus is on "Cancel generation" in the card, and Tab can leave the card',
 	async ({ page, ctx }) => {
-		const running = card(page, ctx, 'running');
-		await expect(running.getByRole('button', { name: m.cancelGeneration() })).toBeFocused();
-		await page.keyboard.press('Tab');
-		expect(
-			await running.evaluate(
-				(el) => document.activeElement !== null && !el.contains(document.activeElement),
-			),
-		).toBe(true);
+		await expectFocusLeaves(page, ctx);
 	},
 );
 
-Then('a screen reader hears {string} once, and not the timer', async ({ page }, text: string) => {
+/** Focus is on the running card's Cancel, and Tab takes it out of the card (REQ-375-2). */
+export async function expectFocusLeaves(page: Page, ctx: Ctx) {
+	const running = card(page, ctx, 'running');
+	await expect(running.getByRole('button', { name: m.cancelGeneration() })).toBeFocused();
+	await page.keyboard.press('Tab');
+	expect(
+		await running.evaluate(
+			(el) => document.activeElement !== null && !el.contains(document.activeElement),
+		),
+	).toBe(true);
+}
+
+/** `text` reaches a screen reader once, and the ticking time never does. */
+export async function expectAnnouncedOnce(page: Page, text: string) {
 	await expect(announcements(page, text)).toHaveCount(1);
 	await expectTimerSilent(page);
+}
+
+Then('a screen reader hears {string} once, and not the timer', async ({ page }, text: string) => {
+	await expectAnnouncedOnce(page, text);
 });
 
 Then('when making it fails, focus is on the card\'s "Try again"', async ({ page, ctx }) => {

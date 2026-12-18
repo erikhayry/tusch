@@ -323,10 +323,26 @@
 	}
 
 	.frame {
+		position: relative;
 		max-inline-size: var(--size-prose);
 		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-md);
 		overflow: hidden;
+	}
+
+	/* The cover's title sits in the top-left corner the cover leaves free (REQ-423-3), as an
+	   inverted caption, like the Reader's (docs/v2/ux-proposal.md, "Cover"). */
+	.coverTitle {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-start: var(--space-3);
+		max-inline-size: var(--size-cover-title);
+		padding: var(--space-2) var(--space-3);
+		background: var(--ink);
+		color: var(--on-ink);
+		font-family: var(--font-display);
+		font-size: var(--text-xl);
+		overflow-wrap: anywhere;
 	}
 
 	.emptyFrame {

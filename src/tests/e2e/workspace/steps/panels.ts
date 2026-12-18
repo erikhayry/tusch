@@ -70,7 +70,13 @@ async function addName(page: Page, ctx: Ctx, where: string) {
 }
 
 /** Opens the popup from an add button, types any instruction and adds the panel. */
-async function addPanel(page: Page, ctx: Ctx, name: string, instruction: string, wait = true) {
+export async function addPanel(
+	page: Page,
+	ctx: Ctx,
+	name: string,
+	instruction: string,
+	wait = true,
+) {
 	ctx.before = await panelIds(page, ctx);
 	const panels = new Panels(page);
 	await activate(page, panels.add(name));

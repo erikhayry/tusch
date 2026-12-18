@@ -6,13 +6,13 @@ import { HttpApiClient } from 'effect/http-api';
 import type { KeyValueStore } from 'effect/persistence';
 import { Command } from 'effect/ui';
 import { TuschApi } from '#lib/api/tusch-api.ts';
+import { toCoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
 import { notifyIfHidden } from '#lib/client/notifications.ts';
 import {
-	ComicNotFoundError,
-	ComicRepository,
+	type ComicRepository,
 	PanelNotFoundError,
 } from '#lib/features/comics/client/comic-commands.ts';
 import {
@@ -24,16 +24,19 @@ import { readGlobalInstructions } from '#lib/features/settings/client/preference
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import {
+	COVER_ID,
 	type ImageVariant,
 	ImageVariantSchema,
 	type PanelImageAsset,
 	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
+import { findComic, saveCoverImage, saveCoverVariant } from './workflows/save-cover-image';
 import { savePanelImage, savePanelVariant } from './workflows/save-panel-image';
 
 /** What the user asks for in the Generate drawer. */
 const PanelImageRequestSchema = Schema.Struct({
 	comicId: Schema.String,
+	/** The panel's id, or `COVER_ID` for the cover. */
 	panelId: Schema.String,
 	instructions: Schema.String,
 	/** "Use current image as a starting point" (REQ-354-2). */
@@ -45,6 +48,8 @@ const PanelImageRequestSchema = Schema.Struct({
 	/** The crop chosen for each character's reference (REQ-100-2). */
 	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
 });
+
+type PanelImageRequest = typeof PanelImageRequestSchema.Type;
 
 /** What came back: everything asked for, or all but `failedVariant` (REQ-103-3). */
 const PanelImageMadeSchema = Schema.Struct({ failedVariant: Schema.NullOr(ImageVariantSchema) });
@@ -71,7 +76,7 @@ const other = (variant: ImageVariant): ImageVariant =>
 const currentImage = (image: ResponsivePanelImage | undefined) =>
 	asDataUrl(image?.portrait ?? image?.landscape);
 
-/** Makes a panel's image and keeps it; the comic's request runs until it answers. */
+/** Makes a panel's image or the cover and keeps it; the comic's request runs until it answers. */
 export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 	'tusch/panels/CreatePanelImage',
 	{
@@ -93,14 +98,58 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				httpClient,
 				baseUrl: location.origin,
 			});
-			return ({
-				request: { comicId, panelId, instructions, useCurrentImage, variant, photo, references },
-			}) =>
+			// The cover is made like a panel image, from what the comic is about (REQ-413-1).
+			const drawCover = ({ comicId, instructions, useCurrentImage, variant }: PanelImageRequest) =>
 				Effect.gen(function* () {
-					const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);
-					if (!comic) {
-						return yield* new ComicNotFoundError({ comicId });
+					const comic = yield* findComic(comicId);
+					const href = AppRoute.Comic.href({ params: { comicId } });
+					const globalInstructions = yield* readGlobalInstructions;
+					const image = useCurrentImage ? yield* currentImage(comic.cover) : undefined;
+					// The variant there is, so the new one shows the same picture (REQ-280-1). When its
+					// file is gone there is nothing to match: no request, and nothing changes.
+					const existingImage = variant
+						? yield* asDataUrl(comic.cover?.[other(variant)]).pipe(
+								Effect.catchTag('AssetNotFoundError', () => Effect.succeed(null)),
+							)
+						: undefined;
+					if (existingImage === null) {
+						return { failedVariant: null };
 					}
+					const made = yield* api
+						.coverImage({
+							payload: {
+								comic: toCoverPrompt(comic),
+								instructions,
+								...(comic.customStyle !== undefined && { customStyle: comic.customStyle }),
+								...(comic.instructions && { comicInstructions: comic.instructions }),
+								...(globalInstructions !== '' && { globalInstructions }),
+								...(image && { image, includeImage: true }),
+								imageFormat: variant ?? comic.imageFormat ?? 'both',
+								...(existingImage && { existingImage }),
+							},
+						})
+						.pipe(
+							Effect.tap((made) =>
+								variant
+									? saveCoverVariant(comicId, variant, made.image)
+									: saveCoverImage(comicId, made.image),
+							),
+							Effect.tapError(() => notifyIfHidden(m.notifyCoverFailed(), comic.title, href)),
+						);
+					yield* notifyIfHidden(m.notifyCoverReady(), comic.title, href);
+					return { failedVariant: made.failedVariant ?? null };
+				});
+			const drawPanel = ({
+				comicId,
+				panelId,
+				instructions,
+				useCurrentImage,
+				variant,
+				photo,
+				references,
+			}: PanelImageRequest) =>
+				Effect.gen(function* () {
+					const comic = yield* findComic(comicId);
 					const index = comic.panels.findIndex(({ id }) => id === panelId);
 					const panel = comic.panels[index];
 					if (!panel) {
@@ -171,7 +220,12 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 					// Saved first, so the notification never names an image the comic lacks.
 					yield* notifyIfHidden(m.notifyPanelImageReady(), body, href);
 					return { failedVariant: made.failedVariant ?? null };
-				}).pipe(Effect.mapError(toGenerationFailure), Effect.provideContext(services));
+				});
+			return ({ request }) =>
+				(request.panelId === COVER_ID ? drawCover(request) : drawPanel(request)).pipe(
+					Effect.mapError(toGenerationFailure),
+					Effect.provideContext(services),
+				);
 		}),
 	);
 }

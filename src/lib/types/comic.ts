@@ -249,6 +249,12 @@ const SourceUrlSchema = Schema.String.check(
 	Schema.makeFilter((value) => URL.canParse(value), { message: 'A source is a full URL' }),
 );
 
+/**
+ * Stands for the cover where a panel's id would go, on the stage and in the storyboard.
+ * Panel ids are UUIDs, so it never names a panel.
+ */
+export const COVER_ID = 'cover';
+
 /** Every field of a comic but its pages, which changed shape between snapshot versions. */
 export const ComicFields = {
 	id: Uuid,
