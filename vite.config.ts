@@ -138,6 +138,9 @@ export default defineConfig(() => {
 		// Only our own page: Effect's vendored examples under repos/ have index.html files too.
 		optimizeDeps: { entries: ['index.html'] },
 		preview: { host: '127.0.0.1' },
+		// Hidden maps, with no `sourceMappingURL`, only where Vercel has the Sentry token:
+		// scripts/vercel-output.mjs uploads them and deletes them from the output (#733).
+		build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? ('hidden' as const) : false },
 		plugins: [
 			api(),
 			theme(),

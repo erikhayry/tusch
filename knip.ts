@@ -6,6 +6,8 @@ const CSS_IMPORT = /@import\s+(?:url\()?\s*['"]([^'"]+)['"]/g;
 const config: KnipConfig = {
 	entry: [
 		'scripts/*.mjs',
+		// A script's types, which TypeScript reads beside its `.mjs` for the script's tests.
+		'scripts/*.d.mts',
 		'src/lib/server/vercel-function.ts',
 		// Built by the `serviceWorker` plugin in vite.config.ts, which names it by path.
 		'src/service-worker/sw.ts',
