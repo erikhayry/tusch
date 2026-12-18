@@ -40,7 +40,7 @@ Feature: Upload my own image
     When I open panel 1 and upload a PNG image
     Then panel 1 shows my image, and no request was sent to the server
 
-  @REQ-584-6
+  @REQ-584-6 @slow
   Scenario: A large image is scaled down before it is stored
     Given I made a comic from the article "https://example.com/article"
     When I open panel 1 and upload a 6000 by 4000 PNG image
