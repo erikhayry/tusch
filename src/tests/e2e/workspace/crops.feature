@@ -8,7 +8,7 @@ Feature: The crop inspector
     Then a dialog shows the panel image with the crop marked, the full-body crop, a link to panel 1 and a "Fix crop" button
     And Escape closes it and focus is back on the thumbnail
 
-  @REQ-101-1
+  @REQ-101-1 @slow
   Scenario: The comic page shows each character's stored images
     Given I made a comic from the article "https://example.com/article"
     When I open its comic page
