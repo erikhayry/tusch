@@ -1,3 +1,4 @@
+import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageFormat, Panel, ResponsivePanelImage } from '#lib/types/comic.ts';
 
 /** A panel the Reader shows, with its number in the comic. */
@@ -28,3 +29,7 @@ export const imageFormatOf = (comic: Pick<Comic, 'imageFormat'>): ImageFormat =>
  */
 export const isPhoneShaped = (image: ResponsivePanelImage | undefined, format: ImageFormat) =>
 	image === undefined ? format === 'portrait' : image.landscape === undefined;
+
+/** "1 panel" or "n panels": the end card's count of the comic's panels (REQ-299-2). */
+export const panelCount = ({ panels }: Comic) =>
+	panels.length === 1 ? m.panelCountOne() : m.panelCountMany({ count: panels.length });

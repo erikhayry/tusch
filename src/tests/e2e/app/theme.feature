@@ -15,3 +15,11 @@ Feature: Colour scheme across the app
     And I chose "Light" in the "Appearance" group in Settings
     When I read it
     Then the reader is light
+
+  @REQ-419-7
+  Scenario: The downloaded comic follows the system of whoever opens it
+    Given I made a comic from the article "https://example.com/article"
+    And I chose "Dark" in the "Appearance" group in Settings
+    When I download it and open the file with a light, then a dark colour scheme on my system
+    Then the file is light, then dark
+    And it has no theme control

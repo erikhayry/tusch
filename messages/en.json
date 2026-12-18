@@ -379,5 +379,9 @@
 	"backToEditing": "Back to editing",
 	"download": "Download",
 	"printOrSavePdf": "Print or save as PDF",
-	"theEnd": "The end"
+	"theEnd": "The end",
+	"downloadFile": "Download to read anywhere",
+	"downloadFileNote": "Works offline, no editing",
+	"printNote": "Portrait images, white pages",
+	"downloadPrivacy": "Your comic stays in this browser until you download or export it."
 }

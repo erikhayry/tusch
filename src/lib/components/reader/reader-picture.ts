@@ -49,7 +49,8 @@ const ReaderPictureNoDeps = Html.component({
 		}
 		return h.picture.class(styles.picture).children(
 			h.source.attrs({
-				media: '(orientation: landscape)',
+				// On screen only: printed pages are portrait, so print shows the portrait image (REQ-89-4).
+				media: 'screen and (orientation: landscape)',
 				srcset: landscapeUrl.value,
 				width: String(landscape.width),
 				height: String(landscape.height),
