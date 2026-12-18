@@ -31,15 +31,25 @@ const viewTab = (page: Page, name: string) =>
 /** The Generate drawer, a sheet at the bottom on a phone. */
 const sheet = (page: Page) => page.getByRole('form', { name: m.generate(), exact: true });
 
-/** Picks a narrow tab by keyboard: Tab reaches the chosen one, the arrows move, Enter picks. */
+/**
+ * Picks a narrow tab by keyboard: Tab reaches the chosen one, the arrows move, Enter picks.
+ * Focus moves once the tabs have drawn the key press, so each press waits for it to land:
+ * checking at once, under load, sent presses that overshot the tab (#743).
+ */
 async function pickTab(page: Page, name: string) {
 	const target = viewTab(page, name);
-	await tabTo(page, viewTabs(page).locator('[role="tab"][aria-selected="true"]'));
-	for (let step = 0; step < 3; step++) {
-		if (await target.evaluate((el) => el === document.activeElement)) {
-			break;
-		}
+	const tabs = viewTabs(page).getByRole('tab');
+	const chosen = viewTabs(page).locator('[role="tab"][aria-selected="true"]');
+	await tabTo(page, chosen);
+	const names = await tabs.allInnerTexts();
+	const from = names.indexOf(await chosen.innerText());
+	const to = names.indexOf(VIEW_TABS[name]!());
+	expect(from).toBeGreaterThanOrEqual(0);
+	expect(to).toBeGreaterThanOrEqual(0);
+	// The arrows wrap, so Right reaches every tab.
+	for (let step = 1; step <= (to - from + names.length) % names.length; step++) {
 		await page.keyboard.press('ArrowRight');
+		await expect(tabs.nth((from + step) % names.length)).toBeFocused();
 	}
 	await expect(target).toBeFocused();
 	await page.keyboard.press('Enter');
