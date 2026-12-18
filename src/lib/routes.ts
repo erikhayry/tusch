@@ -23,9 +23,14 @@ export const AppRoute = Route.union({
 	}),
 	Settings: Route.make('/settings'),
 	// `imported=copy` says the comic was just imported beside the one it copies (REQ-493-2).
+	// `deletePage=n` is page mode's Delete page: it leaves the page's address first, and the
+	// storyboard deletes the page once it shows, then drops the value (#721).
 	Comic: Route.make('/comic/:comicId', {
 		params: { comicId: Id },
-		search: { imported: Schema.optional(Schema.Literals(['copy'])) },
+		search: {
+			imported: Schema.optional(Schema.Literals(['copy'])),
+			deletePage: Schema.optional(PageNumber),
+		},
 	}),
 	Panel: Route.make('/comic/:comicId/panel/:panelId', { params: { comicId: Id, panelId: Id } }),
 	Page: Route.make('/comic/:comicId/page/:page', { params: { comicId: Id, page: PageNumber } }),

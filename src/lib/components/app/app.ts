@@ -90,11 +90,11 @@ export const AppNoDeps = Html.component({
 		// Keyed by the comic, not the address: moving between its panels, its cover and its
 		// cast keeps the one workspace and what is open in it.
 		const workspace =
-			(selection: Selection, importedCopy = false) =>
+			(selection: Selection, importedCopy = false, deletePage: number | null = null) =>
 			(title: string, comic: Comic) =>
 				Workspace(h, {
 					key: `workspace-${comic.id}`,
-					props: { title, comic, selection, importedCopy },
+					props: { title, comic, selection, importedCopy, deletePage },
 					fallback,
 				});
 
@@ -128,7 +128,11 @@ export const AppNoDeps = Html.component({
 				});
 			},
 			Settings: () => Settings(h, { key }),
-			Comic: (r) => ofComic(r, workspace({ _tag: 'Cover' }, r.search.imported === 'copy')),
+			Comic: (r) =>
+				ofComic(
+					r,
+					workspace({ _tag: 'Cover' }, r.search.imported === 'copy', r.search.deletePage ?? null),
+				),
 			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 			Page: (r) =>

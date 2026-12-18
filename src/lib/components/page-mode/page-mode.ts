@@ -3,7 +3,12 @@ import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { makeToggleGroup, ToggleGroup } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
-import { indexAt, layoutPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
+import {
+	indexAt,
+	isEmptyPage,
+	layoutPage,
+	pagesOf,
+} from '#lib/features/comics/client/comic-pages.ts';
 import { MovePanel, SetPageLayout } from '#lib/features/pages/client/page-commands.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
@@ -96,6 +101,8 @@ const PageModeModel = Schema.Struct({
 	moveHere: Schema.NullOr(Schema.Number),
 	/** The panel whose image is being drawn, marked on the canvas (REQ-301). */
 	drawing: Schema.NullOr(Schema.String),
+	/** "Delete page" is asking first (REQ-593-8). */
+	deletingPage: Schema.Boolean,
 });
 type PageModeModel = typeof PageModeModel.Type;
 
@@ -134,6 +141,10 @@ export const PageModeMessage = UiSchema.TaggedEnum({
 	PickedMoveHere: { slot: Schema.Number, panelId: Schema.String },
 	MovedHere: { panelId: Schema.String },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
+	AskedDeletePage: {},
+	CancelledDeletePage: {},
+	ConfirmedDeletePage: {},
+	ClosedInspector: {},
 });
 
 /** Changes to the pages are redrawn before the next one starts. */
@@ -163,6 +174,9 @@ const boxRef = (panelId: string, kind: PanelTextKind, index: number) =>
 	Html.ref(`PageMode.box-${panelId}-${kind}-${index}`, 'button');
 const addHereRef = (slot: number) => Html.ref(`PageMode.add-here-${slot}`, 'button');
 const BoxField = Html.ref('PageMode.box-field', 'input');
+const DeletePageButton = Html.ref('PageMode.delete-page', 'button');
+
+const Navigation = Router.navigable(AppRoute);
 const AddField = Html.ref('PageMode.add-field', 'textarea');
 
 /** The text of a caption or a line, if the panel has it. */
@@ -231,6 +245,7 @@ export const PageModeNoDeps = Html.component({
 		runs: 0,
 		moveHere: null,
 		drawing: null,
+		deletingPage: false,
 	}),
 	update: {
 		// Picking the saved layout again leaves nothing to save; pressing the pressed one keeps it.
@@ -450,6 +465,35 @@ export const PageModeNoDeps = Html.component({
 		MovedHere: ($, { panelId }) =>
 			$.evolve({ busy: false, selected: () => panelId }).run(focusOn(panelRef(panelId))),
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
+		// Only an empty page goes, and not while its layout is unsaved (REQ-593-8).
+		AskedDeletePage: ($) => {
+			const page = pagesOf($.props.comic)[$.props.page - 1];
+			return page === undefined || !isEmptyPage(page) || $.model.draft !== null || $.model.busy
+				? $.model
+				: $.evolve({ deletingPage: true });
+		},
+		CancelledDeletePage: ($) => $.evolve({ deletingPage: false }).run(focusOn(DeletePageButton)),
+		/**
+		 * The page's address goes first, to the storyboard, which deletes the page and moves focus
+		 * to Add page. Deleting here first would leave this address naming a page that is gone.
+		 */
+		ConfirmedDeletePage: ($) => {
+			if (!$.model.deletingPage) {
+				return $.model;
+			}
+			const { comic, page } = $.props;
+			return $.evolve({ deletingPage: false }).run(
+				Navigation.Comic.push({ params: { comicId: comic.id }, search: { deletePage: page } }).pipe(
+					Command.asNoop,
+				),
+			);
+		},
+		// The narrow screen's sheet closes by putting the panel down; focus goes back to it.
+		ClosedInspector: ($) => {
+			const panelId = $.model.selected;
+			const closed = $.evolve({ selected: () => null, boxEdit: () => null });
+			return panelId === null ? closed : closed.run(focusOn(panelRef(panelId)));
+		},
 	},
 	// While a layout is unsaved, leaving page mode asks first (docs/v2/ux-proposal.md).
 	subscriptions: ({ model }) => [
@@ -793,17 +837,51 @@ export const PageModeNoDeps = Html.component({
 
 		const inspector = h.aside
 			.class(styles.inspector)
-			.attr('aria-labelledby', 'page-mode-inspector')
+			.attrs({
+				'aria-labelledby': 'page-mode-inspector',
+				...(selected === undefined ? {} : { 'data-picked': '' }),
+			})
 			.children(
+				selected === undefined
+					? null
+					: h.button
+							.class(styles.sheetClose)
+							.attr('type', 'button')
+							.on('click', PageModeMessage.ClosedInspector())
+							.children(m.close()),
 				...(selected === undefined
 					? [heading(m.inspectorPanel()), h.p.children(m.selectPanelHint())]
 					: shownPanel(selected.panel, selected.index)),
+			);
+
+		/** On a narrow screen the strip is Previous and Next, with where this page is. */
+		const step = (to: number, label: string, glyph: string) =>
+			to < 1 || to > pages.length
+				? null
+				: h.a
+						.class(styles.stepLink)
+						.attrs({
+							href: AppRoute.Page.href({ params: { comicId: comic.id, page: to } }),
+							rel: to < number ? 'prev' : 'next',
+						})
+						.children(
+							glyph === '‹' ? h.span.attr('aria-hidden', 'true').children(glyph) : null,
+							label,
+							glyph === '›' ? h.span.attr('aria-hidden', 'true').children(glyph) : null,
+						);
+		const steps = h.div
+			.class(styles.steps)
+			.children(
+				step(number - 1, m.previousPage(), '‹'),
+				h.span.class(styles.stepAt).children(m.pageOfTotal({ number, count: pages.length })),
+				step(number + 1, m.nextPage(), '›'),
 			);
 
 		const strip = h.nav
 			.class(styles.strip)
 			.attr('aria-label', m.pageStrip())
 			.children(
+				steps,
 				h.ol.class(styles.stripList).children(
 					pages.map((_, at) =>
 						h.li.key(String(at)).children(
@@ -852,6 +930,14 @@ export const PageModeNoDeps = Html.component({
 					.attr('href', AppRoute.Comic.href({ params: { comicId: comic.id } }))
 					.children(m.backToStoryboard()),
 				h.h1.class(styles.title).children(m.pageNumber({ number })),
+				// Only an empty page can go, so no panel is lost with it (REQ-593-8).
+				h.button
+					.class(styles.button)
+					.ref(DeletePageButton)
+					.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
+					.disabled(!isEmptyPage(saved) || model.draft !== null)
+					.on('click', PageModeMessage.AskedDeletePage())
+					.children(m.deletePage()),
 			),
 			h.div
 				.class(styles.toolbar)
@@ -891,6 +977,14 @@ export const PageModeNoDeps = Html.component({
 				inspector,
 			),
 			saveBar,
+			confirmDialog(h, {
+				open: model.deletingPage,
+				title: m.deletePageTitle({ number }),
+				description: m.deletePageDescription(),
+				confirm: m.deletePage(),
+				onCancel: () => PageModeMessage.CancelledDeletePage(),
+				onConfirm: PageModeMessage.ConfirmedDeletePage(),
+			}),
 			confirmDialog(h, {
 				open: model.leaving !== null,
 				title: m.saveLayoutTitle(),

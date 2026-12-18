@@ -157,6 +157,49 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* A narrow screen's strip: Previous and Next, with where this page is. */
+	/* Previous, where this page is, and Next, in their own columns on one row: the count wraps
+	   inside the middle one, and stays there on the first and last page. */
+	.steps {
+		display: none;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.steps > [rel='next'] {
+		grid-column: 3;
+	}
+
+	.stepLink {
+		display: inline-flex;
+		gap: var(--space-1);
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.stepAt {
+		grid-column: 2;
+		text-align: center;
+		font-weight: var(--weight-bold);
+	}
+
+	/* Only the narrow screen's sheet closes; a wide inspector stays beside the page. */
+	.sheetClose {
+		display: none;
+		justify-self: end;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
 	/* The page as readers see it: as wide as a wide screen gives it, or a phone's width. */
 	.canvas {
 		display: grid;
@@ -475,5 +518,44 @@
 		inline-size: 100%;
 		color: var(--danger);
 		font-weight: var(--weight-bold);
+	}
+
+	/* Narrow (docs/v2/ux-proposal.md, "Page edit mode"): arrows for the strip, and the
+	   picked panel's inspector as a sheet along the bottom, clear of the home bar. The page
+	   keeps room below it, so its last row can scroll out from under the sheet. */
+	@container not (min-width: 48em) {
+		.stripList {
+			display: none;
+		}
+
+		.steps {
+			display: grid;
+		}
+
+		.root:has(.inspector[data-picked]) {
+			padding-block-end: var(--size-sheet);
+		}
+
+		.inspector[data-picked] {
+			position: fixed;
+			inset-inline: 0;
+			inset-block-end: 0;
+			z-index: 2;
+			max-block-size: var(--size-sheet);
+			overflow-y: auto;
+			padding-block: var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+			padding-inline: calc(var(--space-4) + var(--safe-left))
+				calc(var(--space-4) + var(--safe-right));
+			background: var(--surface);
+			color: var(--on-surface);
+			border-block-start: var(--border-thin) solid var(--border);
+			border-start-start-radius: var(--radius-md);
+			border-start-end-radius: var(--radius-md);
+		}
+
+		.inspector[data-picked] .sheetClose {
+			display: inline-flex;
+			align-items: center;
+		}
 	}
 }

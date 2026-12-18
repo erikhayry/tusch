@@ -1,5 +1,5 @@
-import { Layer, Schema } from 'effect';
-import { Command, Component, UiSchema } from 'effect/ui';
+import { Layer, Schema, Stream } from 'effect';
+import { Command, Component, Router, Subscription, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Dialog, Tooltip } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
@@ -82,6 +82,7 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 	ConfirmedDeletePage: {},
 	ChangedPages: {},
 	FailedPages: {},
+	ArrivedToDelete: { page: Schema.Number },
 });
 type StoryboardMessage = typeof StoryboardMessage.Type;
 
@@ -104,6 +105,8 @@ const pageEnds = (panelId: string | null) =>
 			panelId === null ? StoryboardMessage.ChangedPages() : StoryboardMessage.Moved({ panelId }),
 		onFailure: () => StoryboardMessage.FailedPages(),
 	});
+
+const Navigation = Router.navigable(AppRoute);
 
 /** After the refetch, so the pages are redrawn before focus moves. */
 const REDRAWN = '10 seconds';
@@ -150,6 +153,8 @@ export const StoryboardNoDeps = Html.component({
 		/** The panel whose image is being drawn, marked here (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
 		focus: Schema.NullOr(StoryboardFocusSchema),
+		/** A page page mode asked to delete, counted from 1 (#721). */
+		deletePage: Schema.NullOr(Schema.Number),
 	}),
 	model: StoryboardModel,
 	message: StoryboardMessage,
@@ -300,7 +305,34 @@ export const StoryboardNoDeps = Html.component({
 			return deleted ? next.run(focusOn(AddPageButton)) : next;
 		},
 		FailedPages: ($) => $.evolve({ pagesBusy: false, pagesFailed: true, deletingPage: () => null }),
+		// Page mode's Delete page, asked and confirmed there: the address loses its value at once,
+		// so a reload deletes nothing more, and only an empty page goes (REQ-593-8).
+		ArrivedToDelete: ($, { page }) => {
+			const { comic } = $.props;
+			const cleared = Navigation.Comic.replace({ params: { comicId: comic.id } }).pipe(
+				Command.asNoop,
+			);
+			const at = page - 1;
+			const target = pagesOf(comic)[at];
+			if (target === undefined || !isEmptyPage(target) || $.model.pagesBusy) {
+				return $.run(cleared);
+			}
+			return $.evolve({ pagesBusy: true, pagesFailed: false, deletingPage: () => at }).run(
+				cleared,
+				DeletePage.make({ comicId: comic.id, page: at }).pipe(
+					pageEnds(null),
+					Command.afterRefetch(REDRAWN),
+				),
+			);
+		},
 	},
+	subscriptions: ({ props }) => [
+		props.deletePage !== null &&
+			Subscription.make(
+				'delete-page',
+				Stream.make(StoryboardMessage.ArrivedToDelete({ page: props.deletePage })),
+			),
+	],
 	view: (h, model) => {
 		const { comic, selection, drawing } = h.props;
 		const link = (target: Selection, key: string, current: boolean) =>
