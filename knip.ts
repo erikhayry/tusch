@@ -6,7 +6,6 @@ const CSS_IMPORT = /@import\s+(?:url\()?\s*['"]([^'"]+)['"]/g;
 const config: KnipConfig = {
 	entry: [
 		'scripts/*.mjs',
-		'scripts/ci-compat/*.mjs',
 		'api/*.ts',
 		// Built by the `serviceWorker` plugin in vite.config.ts, which names it by path.
 		'src/service-worker/sw.ts',
