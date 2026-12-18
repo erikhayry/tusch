@@ -20,7 +20,7 @@ const UPSTREAM_FAILURE = 'mock-error:upstream';
 When('I open the "Create New Comic" page and choose "Quick strip"', async ({ page }) => {
 	const composer = new ComposerPage(page);
 	await composer.goto();
-	await composer.chooseQuickStrip();
+	await composer.chooseMode('strip');
 });
 
 Then(

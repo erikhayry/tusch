@@ -42,6 +42,7 @@ import {
 } from './selection';
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardFocusSchema } from './storyboard';
+import { AddCharacterForm } from './add-character';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 
@@ -536,25 +537,25 @@ export const WorkspaceNoDeps = Html.component({
 			props: { value: inspectorTabOf(model.tab), tabs: TABS.map(({ value }) => ({ value })) },
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
 			view: (parts) =>
-				parts
-					.root(h.section.class(styles.inspector).attr('aria-label', m.inspector()))
-					.children(
-						parts
-							.list(
-								h.div.class(styles.tabs, styles.inspectorTabs).attr('aria-label', m.inspector()),
-							)
-							.children(
-								TABS.map(({ value, label }) =>
-									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
-								),
+				parts.root(h.section.class(styles.inspector).attr('aria-label', m.inspector())).children(
+					parts
+						.list(h.div.class(styles.tabs, styles.inspectorTabs).attr('aria-label', m.inspector()))
+						.children(
+							TABS.map(({ value, label }) =>
+								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
 							),
-						parts
-							.panel({ element: h.div.class(styles.tabPanel), value: 'panel' })
-							?.children(panelTab),
-						parts
-							.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })
-							?.children(castTabView),
+						),
+					parts
+						.panel({ element: h.div.class(styles.tabPanel), value: 'panel' })
+						?.children(panelTab),
+					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
+						// A written comic's cast is the user's to add to; the AI casts the others (REQ-494-8).
+						comic.written
+							? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
+							: h.p.class(styles.hint).children(m.aiCastsNote()),
+						castTabView,
 					),
+				),
 		});
 
 		const viewTabs = ViewTabs(h, {

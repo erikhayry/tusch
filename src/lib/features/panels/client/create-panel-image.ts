@@ -190,7 +190,13 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 							Effect.tap((made) =>
 								variant
 									? savePanelVariant(comicId, panelId, variant, made.image)
-									: savePanelImage(comicId, panelId, made.image, made.characterLooks),
+									: // A written comic's looks are the user's words, which an image never rewrites (REQ-524-7).
+										savePanelImage(
+											comicId,
+											panelId,
+											made.image,
+											comic.written ? [] : made.characterLooks,
+										),
 							),
 							// A failure tells a hidden tab too; a cancel isn't one (REQ-92-2).
 							Effect.tapError(() => notifyIfHidden(m.notifyPanelImageFailed(), body, href)),

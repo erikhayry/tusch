@@ -4,6 +4,7 @@
 import { Context, Effect, Layer, Option, Ref, Schema, Semaphore, Struct } from 'effect';
 import type {
 	CharacterDescription,
+	Character,
 	CharacterImage,
 	Comic,
 	ComicPage,
@@ -147,6 +148,16 @@ export const addComic = Effect.fn('addComic')(function* (comic: Comic) {
 				? comics.map((existing) => (existing.id === comic.id ? comic : existing))
 				: [...comics, comic],
 		),
+	);
+});
+
+/** Adds a character the user wrote to their comic, in one write (REQ-494-4). */
+export const addCharacter = Effect.fn('addCharacter')(function* (
+	comicId: string,
+	character: Character,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.succeed({ ...comic, characters: [...comic.characters, character] }),
 	);
 });
 
@@ -441,6 +452,13 @@ export const applyPanelTextChange = (panel: Panel, change: PanelTextChange): Pan
 	if (change._tag === 'AddCaption') {
 		return { ...panel, captions: [...panel.captions, change.text] };
 	}
+	if (change._tag === 'AddLine') {
+		const line = { characterId: change.characterId, text: change.text };
+		return { ...panel, dialogue: [...panel.dialogue, line] };
+	}
+	if (change._tag === 'SetScene') {
+		return { ...panel, visualDescription: change.text };
+	}
 	const { kind, index } = change;
 	const text = change._tag === 'Edit' ? change.text : null;
 	if (kind === 'caption') {
@@ -478,7 +496,7 @@ export const changePanelText = Effect.fn('changePanelText')(function* (
 			if (!next) {
 				return yield* new PanelTextNotFoundError({
 					panelId,
-					index: change._tag === 'AddCaption' ? -1 : change.index,
+					index: 'index' in change ? change.index : -1,
 				});
 			}
 			return {

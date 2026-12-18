@@ -8,7 +8,9 @@ import {
 } from '#lib/features/comics/client/generation-failure.ts';
 import { isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
+import { PanelTextSchema } from '#lib/features/panels/contracts/panel-text.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { COVER_ID, type Comic, type ComicPage, ComicSchema } from '#lib/types/comic.ts';
@@ -37,8 +39,13 @@ const RequestSchema = Schema.Struct({
 });
 
 const StoryboardModel = Schema.Struct({
-	/** The add-panel popup, open for the place a panel goes, with what is typed. */
-	adding: Schema.NullOr(Schema.Struct({ index: Schema.Number, instruction: Schema.String })),
+	/**
+	 * The add-panel popup, open for the place a panel goes, with what is typed: an instruction
+	 * for the AI, or in a written comic the scene, which can't be empty (REQ-524-3).
+	 */
+	adding: Schema.NullOr(
+		Schema.Struct({ index: Schema.Number, instruction: Schema.String, empty: Schema.Boolean }),
+	),
 	/** The add button whose tooltip shows, by the place it adds at. */
 	tip: Schema.NullOr(Schema.Number),
 	request: Schema.NullOr(RequestSchema),
@@ -61,6 +68,7 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 	ChangedInstruction: { text: Schema.String },
 	SubmittedAdd: {},
 	Added: { panelId: Schema.String },
+	FailedWritten: {},
 	Failed: { reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) },
 	Cancelled: {},
 	TriedAgain: {},
@@ -172,23 +180,44 @@ export const StoryboardNoDeps = Html.component({
 		OpenedAdd: ($, { index }) =>
 			running($.model)
 				? $.model
-				: $.evolve({ adding: () => ({ index, instruction: '' }), tip: () => null }),
+				: $.evolve({ adding: () => ({ index, instruction: '', empty: false }), tip: () => null }),
 		ClosedAdd: ($) => $.evolve({ adding: () => null }),
 		ChangedInstruction: ($, { text }) =>
-			$.evolve({ adding: (adding) => adding && { ...adding, instruction: text } }),
+			$.evolve({ adding: (adding) => adding && { ...adding, instruction: text, empty: false } }),
 		SubmittedAdd: ($) => {
 			const { adding } = $.model;
-			if (adding === null || running($.model)) {
+			if (adding === null || running($.model) || $.model.pagesBusy) {
 				return $.model;
+			}
+			// A written comic's panel is the scene the user wrote, added at once (REQ-524-2).
+			if ($.props.comic.written) {
+				const scene = Schema.decodeUnknownOption(PanelTextSchema)(adding.instruction);
+				return scene._tag === 'None'
+					? $.evolve({ adding: () => ({ ...adding, empty: true }) })
+					: $.evolve({ adding: () => null, pagesBusy: true, pagesFailed: false }).run(
+							AddWrittenPanel.make({
+								comicId: $.props.comic.id,
+								index: adding.index,
+								scene: scene.value,
+							}).pipe(
+								Command.match({
+									onSuccess: (panelId) => StoryboardMessage.Added({ panelId }),
+									onFailure: () => StoryboardMessage.FailedWritten(),
+								}),
+								Command.afterRefetch(REDRAWN),
+							),
+						);
 			}
 			return $.evolve({
 				adding: () => null,
-				request: () => ({ ...adding, failure: null }),
+				request: () => ({ index: adding.index, instruction: adding.instruction, failure: null }),
 				runs: (n) => n + 1,
 			}).run(requestPanel($.props.comic.id, adding));
 		},
 		// After an AI request, focus goes to the result: the new panel's thumbnail.
-		Added: ($, { panelId }) => $.evolve({ request: () => null }).run(focusOn(thumbRef(panelId))),
+		Added: ($, { panelId }) =>
+			$.evolve({ request: () => null, pagesBusy: false }).run(focusOn(thumbRef(panelId))),
+		FailedWritten: ($) => $.evolve({ pagesBusy: false, pagesFailed: true }),
 		Failed: ($, { reason, details }) =>
 			$.evolve({ request: (request) => request && { ...request, failure: { reason, details } } }),
 		Cancelled: ($) => {
@@ -214,7 +243,11 @@ export const StoryboardNoDeps = Html.component({
 				? $.model
 				: $.evolve({
 						request: () => null,
-						adding: () => ({ index: request.index, instruction: request.instruction }),
+						adding: () => ({
+							index: request.index,
+							instruction: request.instruction,
+							empty: false,
+						}),
 					});
 		},
 		ShowedTip: ($, { index }) => $.evolve({ tip: () => index }),
@@ -517,17 +550,26 @@ export const StoryboardNoDeps = Html.component({
 									h.label
 										.class(styles.label)
 										.attr('for', 'add-panel-instruction')
-										.children(m.addPanelInstruction()),
+										.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
 									dialog.initialFocus(
 										h.textarea
 											.class(styles.textarea)
 											.ref(InstructionField)
-											.attrs({ id: 'add-panel-instruction', rows: '3' })
+											.attrs({
+												id: 'add-panel-instruction',
+												rows: '3',
+												...(adding?.empty
+													? { 'aria-invalid': 'true', 'aria-describedby': 'add-panel-error' }
+													: {}),
+											})
 											.value(adding?.instruction ?? '')
 											.on('input', ({ value }) =>
 												StoryboardMessage.ChangedInstruction({ text: value }),
 											),
 									),
+									adding?.empty
+										? h.p.class(styles.error).attr('id', 'add-panel-error').children(m.sceneEmpty())
+										: null,
 									h.div
 										.class(styles.dialogActions)
 										.children(
@@ -604,6 +646,12 @@ export const StoryboardNoDeps = Html.component({
 
 export const Storyboard = StoryboardNoDeps.pipe(
 	Component.provide(
-		Layer.mergeAll(CreatePanel.layer, MovePanel.layer, AddPage.layer, DeletePage.layer),
+		Layer.mergeAll(
+			CreatePanel.layer,
+			AddWrittenPanel.layer,
+			MovePanel.layer,
+			AddPage.layer,
+			DeletePage.layer,
+		),
 	),
 );

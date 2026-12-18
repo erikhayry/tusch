@@ -4,7 +4,7 @@ Feature: Adding characters to a comic I wrote
   Scenario: I add a character with a name and a look
     Given I wrote a comic myself titled "The Lost Map"
     When I press "Add character" and add "Mira" who looks "Tall woman in her 40s, red coat, grey bob"
-    Then the dialog closes and the Characters card shows "Mira" with "Tall woman in her 40s, red coat, grey bob" and "No images yet"
+    Then the dialog closes and the Cast tab shows "Mira" with "Tall woman in her 40s, red coat, grey bob" and "No images yet"
     And she is still there after I reload the page
 
   @REQ-494-5

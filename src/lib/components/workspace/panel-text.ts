@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Command, Component, UiSchema, type View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Collapsible } from 'effect/ui/kit';
+import { Collapsible, Select } from 'effect/ui/kit';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
 import {
 	type PanelTextChange,
@@ -26,6 +26,10 @@ const FocusSchema = Schema.TaggedUnion({
 	Heading: { kind: PanelTextKindSchema },
 	/** Focus stays in the new caption field, which empties. */
 	NewCaption: {},
+	/** Focus stays in the new line's text field, which empties (REQ-524-4). */
+	NewLine: {},
+	/** Back on Edit scene once the scene is kept (REQ-524-5). */
+	Scene: {},
 });
 type Focus = typeof FocusSchema.Type;
 
@@ -41,6 +45,15 @@ export const PanelTextMessage = UiSchema.TaggedEnum({
 	Kept: { focus: FocusSchema },
 	FailedChange: {},
 	ToggledScene: { open: Schema.Boolean },
+	OpenedSpeakers: {},
+	ClosedSpeakers: {},
+	PickedSpeaker: { characterId: Schema.String },
+	ChangedNewLine: { text: Schema.String },
+	SubmittedNewLine: {},
+	StartedScene: {},
+	ChangedScene: { text: Schema.String },
+	CancelledScene: {},
+	SubmittedScene: {},
 });
 type PanelTextMessage = typeof PanelTextMessage.Type;
 
@@ -61,6 +74,16 @@ const PanelTextModel = Schema.Struct({
 	/** The last edit wasn't kept; it says so until the next one. */
 	failed: Schema.Boolean,
 	sceneOpen: Schema.Boolean,
+	/** A written comic's new line: who says it, what, and which part was refused (REQ-524-4). */
+	newLine: Schema.Struct({
+		characterId: Schema.NullOr(Schema.String),
+		text: Schema.String,
+		noSpeaker: Schema.Boolean,
+		empty: Schema.Boolean,
+	}),
+	speakersOpen: Schema.Boolean,
+	/** A written comic's scene being edited, and whether it was refused (REQ-524-5). */
+	scene: Schema.NullOr(Schema.Struct({ text: Schema.String, empty: Schema.Boolean })),
 });
 type PanelTextModel = typeof PanelTextModel.Type;
 
@@ -72,13 +95,29 @@ const HEADINGS = {
 	line: Html.ref('PanelText.line-heading', 'h2'),
 };
 const EditField = Html.ref('PanelText.edit-field', 'input');
+const NewLineField = Html.ref('PanelText.new-line', 'input');
+const SceneField = Html.ref('PanelText.scene-field', 'textarea');
+const EditSceneButton = Html.ref('PanelText.edit-scene', 'button');
 
-const focus = (target: Focus) =>
-	target._tag === 'Button'
-		? HtmlCommand.focus(buttonRef(target.kind, target.button, target.index), () => Component.noop)
-		: target._tag === 'Heading'
-			? HtmlCommand.focus(HEADINGS[target.kind], () => Component.noop)
-			: null;
+const NO_LINE = { characterId: null, text: '', noSpeaker: false, empty: false };
+
+const focus = (target: Focus) => {
+	switch (target._tag) {
+		case 'Button':
+			return HtmlCommand.focus(
+				buttonRef(target.kind, target.button, target.index),
+				() => Component.noop,
+			);
+		case 'Heading':
+			return HtmlCommand.focus(HEADINGS[target.kind], () => Component.noop);
+		case 'NewLine':
+			return HtmlCommand.focus(NewLineField, () => Component.noop);
+		case 'Scene':
+			return HtmlCommand.focus(EditSceneButton, () => Component.noop);
+		default:
+			return null;
+	}
+};
 
 /** The words each kind of text uses, built per draw so they follow the language. */
 const WORDS = {
@@ -109,6 +148,12 @@ const countOf = (panel: Panel, kind: PanelTextKind) =>
 export const focusAfter = (count: number, change: PanelTextChange): Focus => {
 	if (change._tag === 'AddCaption') {
 		return { _tag: 'NewCaption' };
+	}
+	if (change._tag === 'AddLine') {
+		return { _tag: 'NewLine' };
+	}
+	if (change._tag === 'SetScene') {
+		return { _tag: 'Scene' };
 	}
 	const { kind, index } = change;
 	if (change._tag === 'Edit') {
@@ -145,6 +190,9 @@ export const PanelTextNoDeps = Html.component({
 		saving: false,
 		failed: false,
 		sceneOpen: false,
+		newLine: NO_LINE,
+		speakersOpen: false,
+		scene: null,
 	}),
 	update: (() => {
 		/** Keeps one edit, unless one is being kept; focus moves once it is. */
@@ -154,7 +202,7 @@ export const PanelTextNoDeps = Html.component({
 		) => {
 			const panel = $.props.comic.panels.find(({ id }) => id === $.props.panelId);
 			const target = focusAfter(
-				panel ? countOf(panel, change._tag === 'AddCaption' ? 'caption' : change.kind) : 0,
+				panel && 'kind' in change ? countOf(panel, change.kind) : 0,
 				change,
 			);
 			return ChangePanelText.make({
@@ -238,12 +286,68 @@ export const PanelTextNoDeps = Html.component({
 					saving: () => false,
 					editing: () => null,
 					...(target._tag === 'NewCaption' ? { newCaption: () => '' } : {}),
+					// The speaker stays picked, for the next line of the same conversation.
+					...(target._tag === 'NewLine'
+						? { newLine: (line) => ({ ...NO_LINE, characterId: line.characterId }) }
+						: {}),
+					...(target._tag === 'Scene' ? { scene: () => null } : {}),
 				});
 				const command = focus(target);
 				return command ? done.run(command) : done;
 			},
 			FailedChange: ($) => $.evolve({ saving: () => false, failed: () => true }),
 			ToggledScene: ($, { open }) => $.evolve({ sceneOpen: () => open }),
+			OpenedSpeakers: ($) => $.evolve({ speakersOpen: () => true }),
+			ClosedSpeakers: ($) => $.evolve({ speakersOpen: () => false }),
+			PickedSpeaker: ($, { characterId }) =>
+				$.evolve({
+					speakersOpen: () => false,
+					newLine: (line) => ({ ...line, characterId, noSpeaker: false }),
+				}),
+			ChangedNewLine: ($, { text }) =>
+				$.evolve({ newLine: (line) => ({ ...line, text, empty: false }) }),
+			SubmittedNewLine: ($) => {
+				const { characterId, text: typed } = $.model.newLine;
+				if ($.model.saving) {
+					return $.model;
+				}
+				const text = Schema.decodeUnknownOption(PanelTextSchema)(typed);
+				const speaker = $.props.comic.characters.some(({ id }) => id === characterId);
+				if (text._tag === 'None' || characterId === null || !speaker) {
+					return $.evolve({
+						newLine: (line) => ({ ...line, noSpeaker: !speaker, empty: text._tag === 'None' }),
+					});
+				}
+				return $.evolve({ saving: () => true, failed: () => false }).run(
+					keep($, { _tag: 'AddLine', characterId, text: text.value }),
+				);
+			},
+			StartedScene: ($) => {
+				const panel = $.props.comic.panels.find(({ id }) => id === $.props.panelId);
+				return panel === undefined || $.model.saving
+					? $.model
+					: $.evolve({ scene: () => ({ text: panel.visualDescription, empty: false }) }).run(
+							HtmlCommand.focus(SceneField, () => Component.noop),
+						);
+			},
+			ChangedScene: ($, { text }) =>
+				$.evolve({ scene: (scene) => scene && { text, empty: false } }),
+			CancelledScene: ($) =>
+				$.evolve({ scene: () => null }).run(
+					HtmlCommand.focus(EditSceneButton, () => Component.noop),
+				),
+			SubmittedScene: ($) => {
+				const { scene } = $.model;
+				if (scene === null || $.model.saving) {
+					return $.model;
+				}
+				const text = Schema.decodeUnknownOption(PanelTextSchema)(scene.text);
+				return text._tag === 'None'
+					? $.evolve({ scene: () => ({ ...scene, empty: true }) })
+					: $.evolve({ saving: () => true, failed: () => false }).run(
+							keep($, { _tag: 'SetScene', text: text.value }),
+						);
+			},
 		};
 	})(),
 	view: (h, model) => {
@@ -384,6 +488,179 @@ export const PanelTextNoDeps = Html.component({
 		const newCaptionError = 'panel-text-new-caption-error';
 		const setting = settingOf(panel);
 
+		// A written comic's new line: who says it, from its characters, and what (REQ-524-4).
+		const { newLine } = model;
+		const speakers = comic.characters.map(({ id, name }) => ({ value: id, label: name }));
+		const lineErrors = [
+			newLine.noSpeaker ? 'panel-text-speaker-error' : null,
+			newLine.empty ? 'panel-text-new-line-error' : null,
+		].filter((id) => id !== null);
+		const addLine = !comic.written
+			? null
+			: speakers.length === 0
+				? h.p.class(styles.hint).children(m.addCharacterFirst())
+				: h.form
+						.class(styles.textEdit)
+						.attr('novalidate', '')
+						.on('submit', PanelTextMessage.SubmittedNewLine())
+						.children(
+							Select(h, {
+								key: 'speaker',
+								props: {
+									open: model.speakersOpen,
+									items: speakers,
+									placeholder: m.chooseSpeaker(),
+									...(newLine.characterId !== null && { value: newLine.characterId }),
+								},
+								onEmit: {
+									RequestedOpen: () => PanelTextMessage.OpenedSpeakers(),
+									RequestedClose: () => PanelTextMessage.ClosedSpeakers(),
+									Picked: ({ value }) =>
+										PanelTextMessage.PickedSpeaker({ characterId: String(value) }),
+									Settled: () => undefined,
+								},
+								view: (select) =>
+									h.div.class(styles.field).children(
+										select.label(h.div.class(styles.label)).children(m.speaker()),
+										select
+											.trigger(
+												h.button.class(styles.picker).attrs({
+													type: 'button',
+													...(newLine.noSpeaker
+														? {
+																'aria-invalid': 'true',
+																'aria-describedby': 'panel-text-speaker-error',
+															}
+														: {}),
+												}),
+											)
+											.children(select.value(h.span)),
+										newLine.noSpeaker
+											? h.p
+													.class(styles.error)
+													.attr('id', 'panel-text-speaker-error')
+													.children(m.speakerMissing())
+											: null,
+										select
+											.positioner(h.div)
+											.children(
+												select
+													.popup(h.div.class(styles.options))
+													.children(
+														model.speakersOpen &&
+															speakers.map((item) =>
+																select
+																	.item({ element: h.div.class(styles.option), value: item.value })
+																	.children(select.itemText(h.div).children(item.label)),
+															),
+													),
+											),
+									),
+							}),
+							h.label.class(styles.label).attr('for', 'panel-text-new-line').children(m.newLine()),
+							h.input
+								.class(styles.input)
+								.ref(NewLineField)
+								.attrs({
+									id: 'panel-text-new-line',
+									type: 'text',
+									...(newLine.empty
+										? { 'aria-invalid': 'true', 'aria-describedby': 'panel-text-new-line-error' }
+										: {}),
+								})
+								.value(newLine.text)
+								.on('input', ({ value }) => PanelTextMessage.ChangedNewLine({ text: value })),
+							newLine.empty
+								? h.p
+										.class(styles.error)
+										.attr('id', 'panel-text-new-line-error')
+										.children(m.textEmpty())
+								: null,
+							h.button
+								.class(styles.small)
+								.attrs({
+									type: 'submit',
+									...(lineErrors.length > 0 && { 'aria-describedby': lineErrors.join(' ') }),
+								})
+								.children(m.addLine()),
+						);
+
+		// A written comic's scene is the user's to edit (REQ-524-5); a generated one's is the AI's.
+		const sceneView = !comic.written
+			? Collapsible(h, {
+					props: { open: model.sceneOpen },
+					onEmit: {
+						Toggled: ({ open }) => PanelTextMessage.ToggledScene({ open }),
+						Settled: () => undefined,
+					},
+					view: (parts) =>
+						parts
+							.root(h.div.class(styles.scene))
+							.children(
+								parts.trigger(h.button.class(styles.small)).children(m.sceneByAi()),
+								parts.panel(h.p.class(styles.sceneText))?.children(panel.visualDescription),
+							),
+				})
+			: h.section.attr('aria-labelledby', 'panel-text-scene').children(
+					h.h2.class(styles.heading).attr('id', 'panel-text-scene').children(m.scene()),
+					model.scene === null
+						? h.div
+								.class(styles.textRow)
+								.children(
+									h.p.class(styles.sceneText).children(panel.visualDescription),
+									h.button
+										.class(styles.small)
+										.ref(EditSceneButton)
+										.attr('type', 'button')
+										.on('click', PanelTextMessage.StartedScene())
+										.children(m.editScene()),
+								)
+						: h.form
+								.class(styles.textEdit)
+								.attr('novalidate', '')
+								.on('submit', PanelTextMessage.SubmittedScene())
+								.children(
+									h.label
+										.class(styles.label)
+										.attr('for', 'panel-text-scene-field')
+										.children(m.whatHappens()),
+									h.textarea
+										.class(styles.textarea)
+										.ref(SceneField)
+										.attrs({
+											id: 'panel-text-scene-field',
+											rows: '3',
+											...(model.scene.empty
+												? {
+														'aria-invalid': 'true',
+														'aria-describedby': 'panel-text-scene-error',
+													}
+												: {}),
+										})
+										.value(model.scene.text)
+										.on('input', ({ value }) => PanelTextMessage.ChangedScene({ text: value }))
+										.on('keydown', ({ key }) =>
+											key === 'Escape' ? PanelTextMessage.CancelledScene() : undefined,
+										),
+									model.scene.empty
+										? h.p
+												.class(styles.error)
+												.attr('id', 'panel-text-scene-error')
+												.children(m.sceneEmpty())
+										: null,
+									h.div
+										.class(styles.textActions)
+										.children(
+											h.button.class(styles.small).attr('type', 'submit').children(m.save()),
+											h.button
+												.class(styles.small)
+												.attr('type', 'button')
+												.on('click', PanelTextMessage.CancelledScene())
+												.children(m.cancel()),
+										),
+								),
+				);
+
 		return h.div.class(styles.panelText).children(
 			heading('caption'),
 			panel.captions.length === 0
@@ -449,26 +726,12 @@ export const PanelTextNoDeps = Html.component({
 									),
 							),
 						),
+			addLine,
 			model.failed
 				? h.p.class(styles.error).attr('role', 'alert').children(m.textNotSaved())
 				: null,
-			// Written comics edit their scene and have no setting (#658).
-			comic.written
-				? null
-				: Collapsible(h, {
-						props: { open: model.sceneOpen },
-						onEmit: {
-							Toggled: ({ open }) => PanelTextMessage.ToggledScene({ open }),
-							Settled: () => undefined,
-						},
-						view: (parts) =>
-							parts
-								.root(h.div.class(styles.scene))
-								.children(
-									parts.trigger(h.button.class(styles.small)).children(m.sceneByAi()),
-									parts.panel(h.p.class(styles.sceneText))?.children(panel.visualDescription),
-								),
-					}),
+			sceneView,
+			// A written comic has no setting: its panels have no time, place or season (REQ-524-2).
 			setting.length === 0 || comic.written
 				? null
 				: h.section

@@ -8,6 +8,7 @@ import { Story } from 'effect/ui/testing';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
 import { PagesFailure } from '#lib/features/pages/contracts/pages.ts';
+import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
@@ -21,9 +22,9 @@ const [comic] = JSON.parse(
 ).comics as Comic[];
 const english = { locale: 'en', theme: 'system' } as const;
 
-const make = () =>
+const make = (shown: Comic = comic as Comic) =>
 	Story.make(StoryboardNoDeps, {
-		comic: comic as Comic,
+		comic: shown,
 		selection: { _tag: 'Cover' },
 		drawing: null,
 		focus: null,
@@ -62,7 +63,7 @@ describe('Storyboard', () => {
 				.fail(CreatePanel, new GenerationFailure({ reason: 'provider', details: null }));
 			assert.strictEqual(s.model.request?.failure?.reason, 'provider');
 			s.send(StoryboardMessage.ClosedFailure()).expectExact();
-			assert.deepStrictEqual(s.model.adding, { index: 1, instruction: 'Again' });
+			assert.deepStrictEqual(s.model.adding, { index: 1, instruction: 'Again', empty: false });
 			assert.isNull(s.model.request);
 		}),
 	);
@@ -74,7 +75,7 @@ describe('Storyboard', () => {
 				.send(StoryboardMessage.ChangedInstruction({ text: 'Kept?' }))
 				.send(StoryboardMessage.ClosedAdd())
 				.send(StoryboardMessage.OpenedAdd({ index: 2 }));
-			assert.deepStrictEqual(s.model.adding, { index: 2, instruction: '' });
+			assert.deepStrictEqual(s.model.adding, { index: 2, instruction: '', empty: false });
 		}),
 	);
 
@@ -162,5 +163,29 @@ describe('Storyboard', () => {
 			assert.isNull(s.model.deletingPage);
 			assert.strictEqual(s.pending.length, 0);
 		}),
+	);
+
+	it.effect(
+		'REQ-524-2, REQ-524-3: a written comic adds the scene as typed, never an empty one',
+		() =>
+			Effect.gen(function* () {
+				const written: Comic = { ...(comic as Comic), written: true };
+				const s = yield* make(written);
+				s.send(StoryboardMessage.OpenedAdd({ index: 0 }))
+					.send(StoryboardMessage.ChangedInstruction({ text: '  ' }))
+					.send(StoryboardMessage.SubmittedAdd())
+					.expectExact();
+				assert.isTrue(s.model.adding?.empty);
+				s.send(StoryboardMessage.ChangedInstruction({ text: ' Mira unfolds a map ' }))
+					.send(StoryboardMessage.SubmittedAdd())
+					.expectExact(AddWrittenPanel);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					comicId: written.id,
+					index: 0,
+					scene: 'Mira unfolds a map',
+				});
+				assert.isNull(s.model.adding);
+				s.resolve(AddWrittenPanel, 'new').resolve(HtmlCommand.Focus, { found: true });
+			}),
 	);
 });

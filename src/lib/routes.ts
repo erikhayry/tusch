@@ -16,7 +16,7 @@ export const AppRoute = Route.union({
 	Composer: Route.make('/new', {
 		search: {
 			from: Schema.optional(Schema.Literals(['first-run'])),
-			mode: Schema.optional(Schema.Literals(['strip'])),
+			mode: Schema.optional(Schema.Literals(['strip', 'written'])),
 		},
 	}),
 	Settings: Route.make('/settings'),

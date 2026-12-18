@@ -1,8 +1,10 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
+import { Router } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ComposerMessage, ComposerNoDeps } from './composer';
@@ -10,7 +12,7 @@ import { ComposerMessage, ComposerNoDeps } from './composer';
 const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 
-const composer = (mode: 'full' | 'strip' = 'full') =>
+const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
 	Story.make(ComposerNoDeps, { title: 'New comic', focusSource: false, mode }).pipe(
 		Effect.map((s) => s.shared(PreferencesNoDeps, english)),
 	);
@@ -126,5 +128,30 @@ describe('Composer', () => {
 					['strip', ARTICLE, 'noir'],
 				);
 			}),
+	);
+
+	it.effect('REQ-494-3: Write my own needs a title, and asks for nothing else', () =>
+		Effect.gen(function* () {
+			const s = yield* composer('written');
+			s.send(ComposerMessage.ChangedTitle({ text: '   ' }))
+				.send(ComposerMessage.Submitted())
+				.expectExact(HtmlCommand.Focus);
+			s.resolve(HtmlCommand.Focus, { found: true });
+			assert.isTrue(s.model.titleMissing);
+			s.send(ComposerMessage.ChangedTitle({ text: ' The Lost Map ' }));
+			assert.isFalse(s.model.titleMissing);
+			s.send(ComposerMessage.PickedStyle({ value: 'noir' }))
+				.send(ComposerMessage.PickedImageFormat({ value: 'portrait' }))
+				.send(ComposerMessage.Submitted())
+				.expectExact(CreateWrittenComic);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				input: { title: 'The Lost Map', style: 'noir', imageFormat: 'portrait' },
+			});
+			// REQ-032: a repeat while it is kept makes no second comic.
+			s.keepPending(CreateWrittenComic).send(ComposerMessage.Submitted());
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(CreateWrittenComic, 'aaaaaaaa-0000-4000-8000-0000000000ff');
+			s.resolve(Router.Push, 'navigated');
+		}),
 	);
 });
