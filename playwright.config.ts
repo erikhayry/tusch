@@ -11,11 +11,12 @@ const SCENARIOS_DIR = defineBddConfig({
 	outputDir: '.features-gen/scenarios',
 });
 
-// CI calls these projects by name. Until the web-vitals audit and Bombadil come back
-// (#662), `audit` and `explore` run the empty-library scenario, since a project with no
-// tests fails, and `default` has none.
-const SMOKE = /@REQ-326-1(?!\d)/;
+// CI calls these projects by name. The web-vitals audit and the exploring robot each run
+// alone, after the other tests, so nothing else loads the CPU they measure or race
+// (docs/rules/testing.md, "Exploring (Bombadil)" and "Performance").
 const SENTRY = /@sentry/;
+const AUDIT = /@REQ-039(?!\d)/;
+const EXPLORE = /@REQ-383-1(?!\d)/;
 
 export default defineConfig({
 	fullyParallel: true,
@@ -52,7 +53,7 @@ export default defineConfig({
 	projects: [
 		// No scenario matches: CI still names it, from v1's plain tests.
 		{ name: 'default', testDir: SCENARIOS_DIR, grep: /(?!)/ },
-		{ name: 'scenarios', testDir: SCENARIOS_DIR, grepInvert: SENTRY },
+		{ name: 'scenarios', testDir: SCENARIOS_DIR, grepInvert: [SENTRY, AUDIT, EXPLORE] },
 		{
 			// One at a time: the stub's event list is shared by these scenarios.
 			name: 'sentry',
@@ -61,7 +62,19 @@ export default defineConfig({
 			fullyParallel: false,
 			use: { baseURL: `http://localhost:${SENTRY_APP_PORT}` },
 		},
-		{ name: 'audit', testDir: SCENARIOS_DIR, grep: SMOKE, dependencies: ['scenarios'] },
-		{ name: 'explore', testDir: SCENARIOS_DIR, grep: SMOKE, dependencies: ['scenarios', 'audit'] },
+		{
+			name: 'audit',
+			testDir: SCENARIOS_DIR,
+			grep: AUDIT,
+			fullyParallel: false,
+			dependencies: ['scenarios', 'sentry'],
+		},
+		// Last and alone: the robot's browser and the audit must not compete for the CPU.
+		{
+			name: 'explore',
+			testDir: SCENARIOS_DIR,
+			grep: EXPLORE,
+			dependencies: ['scenarios', 'sentry', 'audit'],
+		},
 	],
 });

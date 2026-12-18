@@ -150,6 +150,8 @@
 		border-radius: var(--radius-md);
 		font: inherit;
 		text-align: start;
+		/* A grid item won't shrink below its longest word on its own (REQ-040). */
+		min-inline-size: 0;
 	}
 
 	/* The chosen card: a thicker primary border and a filled ring, so not colour alone. */
@@ -164,6 +166,14 @@
 		aspect-ratio: 4 / 3;
 		object-fit: cover;
 		border-radius: var(--radius-sm);
+	}
+
+	/* A long name, such as Swedish "Dagstidningsserie", breaks rather than widen the page at
+	   320 px (REQ-040): hyphenated in the page's language, and anywhere as a last resort. */
+	.styleName,
+	.styleDescription {
+		overflow-wrap: anywhere;
+		hyphens: auto;
 	}
 
 	.styleName {
