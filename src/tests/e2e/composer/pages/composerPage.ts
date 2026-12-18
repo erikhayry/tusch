@@ -21,6 +21,8 @@ export type ComicFields = {
 	readonly panels?: string;
 	readonly format?: ImageFormat;
 	readonly instructions?: string;
+	/** A built-in style, by the name its card shows. */
+	readonly style?: string;
 };
 
 /** The composer, found by its controls' names in the language it is shown in. */
@@ -86,9 +88,27 @@ export class ComposerPage {
 		await expect(target).toHaveAttribute('aria-checked', 'true');
 	}
 
+	/** Picks a style: Tab reaches the chosen card, the arrows move and pick. */
+	async chooseStyle(name: string) {
+		const target = this.styleGroup.getByRole('radio', { name });
+		await tabTo(this.page, this.styleGroup.locator('[role="radio"][aria-checked="true"]'));
+		const count = await this.styleGroup.getByRole('radio').count();
+		for (
+			let step = 0;
+			step < count && (await target.getAttribute('aria-checked')) !== 'true';
+			step++
+		) {
+			await this.page.keyboard.press('ArrowRight');
+		}
+		await expect(target).toHaveAttribute('aria-checked', 'true');
+	}
+
 	async fill(fields: ComicFields) {
 		if (fields.source !== undefined) {
 			await this.enter(this.source, fields.source);
+		}
+		if (fields.style !== undefined) {
+			await this.chooseStyle(fields.style);
 		}
 		if (fields.panels !== undefined || fields.format || fields.instructions !== undefined) {
 			await this.openMoreOptions();

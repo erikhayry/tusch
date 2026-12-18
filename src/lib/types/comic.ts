@@ -232,18 +232,19 @@ const ComicPageSchema = Schema.Struct({
 export type ComicPage = typeof ComicPageSchema.Type;
 
 /** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
-const HexColourSchema = Schema.String.check(Schema.isPattern(/^#[0-9A-Fa-f]{6}$/));
+export const HexColourSchema = Schema.String.check(Schema.isPattern(/^#[0-9A-Fa-f]{6}$/));
 
 /**
  * The preset style whose look a caption and a speech bubble take (REQ-498-1). A set colour
  * replaces the look's own colour (REQ-540-1, REQ-540-2).
  */
-const BoxLooksSchema = Schema.Struct({
+export const BoxLooksSchema = Schema.Struct({
 	caption: PresetStyleSchema,
 	speech: PresetStyleSchema,
 	captionColour: Schema.optionalKey(HexColourSchema),
 	speechColour: Schema.optionalKey(HexColourSchema),
 });
+export type BoxLooks = typeof BoxLooksSchema.Type;
 
 const SourceUrlSchema = Schema.String.check(
 	Schema.makeFilter((value) => URL.canParse(value), { message: 'A source is a full URL' }),

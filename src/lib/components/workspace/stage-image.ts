@@ -1,6 +1,7 @@
 import type { Renderer } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
 import type { Comic, ImageVariant } from '#lib/types/comic.ts';
+import { lookBox } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { shownVariant } from './selection';
 import styles from './workspace.module.css';
@@ -17,14 +18,18 @@ export const stageImage = <M>(
 	options: {
 		readonly ref?: Renderer.Ref<HTMLDivElement>;
 		readonly variant?: ImageVariant;
-		/** Drawn over the image, as the cover carries the comic's title. */
-		readonly title?: string | null;
+		/** The comic whose title box is drawn over the image, as the cover carries it. */
+		readonly title?: Pick<Comic, 'title' | 'style' | 'boxLooks'> | null;
 	} = {},
 ) => {
 	const shown = options.variant ? image?.[options.variant] : shownVariant(image);
 	const frame = h.div.class(styles.frame).attr('tabindex', '-1');
 	return (options.ref ? frame.ref(options.ref) : frame).children(
-		options.title ? h.p.class(styles.coverTitle).children(options.title) : null,
+		options.title
+			? h.div
+					.class(styles.coverTitle)
+					.children(lookBox(h, options.title, 'title', options.title.title))
+			: null,
 		shown && image
 			? StoredImage(h, {
 					key: shown.src,

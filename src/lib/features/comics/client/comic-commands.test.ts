@@ -14,6 +14,7 @@ import {
 	deletePanel,
 	insertPanel,
 	renameComic,
+	setBoxLooks,
 	removeCover,
 	restoreCover,
 	setCover,
@@ -407,6 +408,21 @@ describe('the cover (REQ-413)', () => {
 				assert.strictEqual(result.success?.cover?.landscape?.src, 'c.webp');
 				assert.deepStrictEqual(result.success?.previousCover, cover('a.webp'));
 			}
+		}),
+	);
+});
+
+describe('setBoxLooks (REQ-498-4)', () => {
+	it.effect('keeps the chosen looks in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const boxLooks = { caption: 'noir', speech: 'manga', captionColour: '#FFB3C6' } as const;
+			const comics = yield* Effect.gen(function* () {
+				yield* setBoxLooks(firstId, boxLooks);
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(comics[0]?.boxLooks, boxLooks);
 		}),
 	);
 });

@@ -1,11 +1,5 @@
 Feature: The look of captions and speech bubbles
 
-  @REQ-498-1
-  Scenario: A new comic starts with its style's look
-    Given I made a comic with 1 panel in the "Noir" style from the article "https://example.com/article"
-    When I open the comic page
-    Then Comic settings shows "Noir" as the look of captions and of speech bubbles
-
   @REQ-498-2
   Scenario: I give the captions another style's look
     Given I made a comic with 1 panel in the "Manga" style from the article "https://example.com/article"
@@ -21,13 +15,6 @@ Feature: The look of captions and speech bubbles
     And I read the comic on a landscape screen
     Then its speech bubbles are white ovals, thick border, bold capitals
     And its captions are white square boxes with a thin border
-
-  @REQ-498-4
-  Scenario: The chosen look is kept after a reload
-    Given I made a comic with 1 panel in the "Manga" style from the article "https://example.com/article"
-    When I choose the "Noir" look for captions in Comic settings and save it
-    And I reload the page
-    Then Comic settings shows "Noir" as the look of captions and "Manga" as the look of speech bubbles
 
   @REQ-498-5
   Scenario: The title box follows the chosen caption look
@@ -80,9 +67,3 @@ Feature: The look of captions and speech bubbles
     And I download the comic and open the file on a landscape screen
     Then its captions are "#FFB3C6" square boxes with black text and a thick border
     And the title is a black box with "#FFB3C6" text
-
-  @REQ-540-6
-  Scenario: A colour code that isn't a colour is refused
-    Given I made a comic with 1 panel in the "Classic Marvel" style from the article "https://example.com/article"
-    When I give the captions my own colour "pink" in Comic settings and save it
-    Then I see "Enter a colour code like #FFB3C6." next to the caption colour

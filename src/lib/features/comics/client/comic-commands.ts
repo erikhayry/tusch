@@ -6,6 +6,7 @@ import type {
 	CharacterDescription,
 	CharacterImage,
 	Comic,
+	BoxLooks,
 	ImageFormat,
 	Panel,
 	ResponsivePanelImage,
@@ -155,6 +156,14 @@ export const setImageFormat = Effect.fn('setImageFormat')(function* (
 	imageFormat: ImageFormat,
 ) {
 	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, imageFormat }));
+});
+
+/** Keeps the looks the user chose for captions and speech bubbles (REQ-498-4). */
+export const setBoxLooks = Effect.fn('setBoxLooks')(function* (
+	comicId: string,
+	boxLooks: BoxLooks,
+) {
+	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, boxLooks }));
 });
 
 /** Runs `change` on one panel of a comic: the base of every panel command. */

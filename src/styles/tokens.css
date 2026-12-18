@@ -62,6 +62,8 @@
 		--size-inspector: 20rem;
 		/* A sheet at the bottom of a phone leaves the top of the screen, and the image, in view. */
 		--size-sheet: 60dvb;
+		/* A list or a block of code in a sheet scrolls past this height. */
+		--size-menu: 20rem;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
 		/* A crop on a reference chip, small enough to keep the chip one line. */
