@@ -104,6 +104,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - `Component.lazy` loads the workspace, page mode and Reader on demand, to keep
   the Library inside the web vitals budget (REQ-039). Only the App imports
   their modules, and only through it.
+- The App also holds a comic's panel image, lazily, as a bound child
+  (`Component.child`) while the comic is open in the workspace or page mode,
+  and places it in their `panelImage` slot. So an image request runs on between
+  the two, and leaving the comic ends it (REQ-301-4, #738).
 - The language isn't in the address: Paraglide keeps the choice in
   `localStorage` and a first visit follows the browser's language.
 - The language and theme are app-wide state in the `Preferences` provider

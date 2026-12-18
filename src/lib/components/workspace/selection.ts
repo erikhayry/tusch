@@ -2,7 +2,7 @@
 // (docs/v2/ux-proposal.md, "Comic workspace"). Pure, so each is tested on its own.
 import { Schema } from 'effect';
 import { AppRoute } from '#lib/routes.ts';
-import type { Comic, Panel } from '#lib/types/comic.ts';
+import { COVER_ID, type Comic, type Panel } from '#lib/types/comic.ts';
 
 export const SelectionSchema = Schema.TaggedUnion({
 	Cover: {},
@@ -94,3 +94,14 @@ export const hrefOf = (comicId: string, selection: Selection) => {
 			return AppRoute.Cast.href({ params: { comicId, characterId: selection.characterId } });
 	}
 };
+
+/**
+ * Whose image the workspace's stage makes: the selected panel, or the cover. A strip has no
+ * cover to make (REQ-583), and a character or a panel the comic lacks has none.
+ */
+export const panelImageTarget = (comic: Comic, selection: Selection): string | null =>
+	selection._tag === 'Panel'
+		? (comic.panels.find(({ id }) => id === selection.panelId)?.id ?? null)
+		: selection._tag === 'Cover' && comic.layout !== 'strip'
+			? COVER_ID
+			: null;

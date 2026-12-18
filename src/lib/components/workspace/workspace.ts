@@ -11,20 +11,13 @@ import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import {
-	COVER_ID,
-	ComicSchema,
-	type ImageFormat,
-	ImageFormatSchema,
-	type Panel,
-} from '#lib/types/comic.ts';
+import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { DownloadComic } from '../reader/download-comic';
 import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
-import { PanelImage } from './panel-image';
 import { PanelText } from './panel-text';
 import {
 	type ComicKind,
@@ -94,7 +87,6 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	RenamedComic: {},
 	FailedRename: {},
 	PickedTab: { tab: ViewTabSchema },
-	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	OpenedDetails: {},
 	ClosedDetails: {},
 	OpenedShare: {},
@@ -123,8 +115,6 @@ const WorkspaceModel = Schema.Struct({
 	titleError: Schema.NullOr(TitleErrorSchema),
 	/** The tab picked here; a new selection opens its own (see `tabFor`). */
 	tab: ViewTabSchema,
-	/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
-	drawing: Schema.NullOr(Schema.String),
 	/** The Comic details sheet is open (docs/v2/ux-proposal.md, "Comic details"). */
 	details: Schema.Boolean,
 	/** The Share and export menu is open. */
@@ -167,9 +157,14 @@ export const WorkspaceNoDeps = Html.component({
 		importedCopy: Schema.Boolean,
 		/** Page mode's Delete page, for the storyboard to finish (#721). */
 		deletePage: Schema.NullOr(Schema.Number),
+		/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
+		drawing: Schema.NullOr(Schema.String),
 	}),
 	model: WorkspaceModel,
 	message: WorkspaceMessage,
+	// The stage's panel image, which the App holds and places here, so a request runs on in
+	// page mode too (#738, REQ-301-4).
+	slots: ['panelImage'],
 	// Read only so a language switch redraws it in the new language (REQ-444-2).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
@@ -183,7 +178,6 @@ export const WorkspaceNoDeps = Html.component({
 		draftTitle: '',
 		titleError: null,
 		tab: tabFor($.props.selection),
-		drawing: null,
 		details: false,
 		shareOpen: false,
 		pickedFormat: null,
@@ -223,7 +217,6 @@ export const WorkspaceNoDeps = Html.component({
 			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
 		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
 		PickedTab: ($, { tab }) => $.evolve({ tab }),
-		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 		OpenedDetails: ($) =>
 			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
 		ClosedDetails: ($) => $.evolve({ details: false }),
@@ -436,7 +429,7 @@ export const WorkspaceNoDeps = Html.component({
 			props: {
 				comic,
 				selection,
-				drawing: model.drawing,
+				drawing: h.props.drawing,
 				focus: model.focus,
 				deletePage: h.props.deletePage,
 			},
@@ -492,13 +485,7 @@ export const WorkspaceNoDeps = Html.component({
 							? shown.panel.editorialTitle.trim() || m.panelNumber({ number: shown.number })
 							: (character?.name ?? m.cover()),
 					),
-				// Always here, in the same place, so a panel's image request runs on while the user
-				// moves around the comic (REQ-301-4).
-				PanelImage(h, {
-					key: 'panel-image',
-					props: { comic, panelId: panel?.id ?? (coverStage ? COVER_ID : null) },
-					onEmit: { Drawing: ({ panelId }) => WorkspaceMessage.Drawing({ panelId }) },
-				}),
+				h.slots.panelImage,
 				// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
 				panel
 					? panelStage(panel)

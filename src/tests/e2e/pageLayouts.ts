@@ -4,7 +4,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';
 import { activate, tabTo } from './keyboard';
-import { openComic, stored } from './panelImages';
+import { escapeRegExp, openComic, stored } from './panelImages';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 
 /** The storyboard's pages, each found by its heading. */
@@ -124,10 +124,12 @@ export async function openPageMode(page: Page, ctx: Ctx, number: number) {
 /** Page `number`'s canvas in page mode, and the button that picks panel `panel` on it. */
 export const pageCanvas = (page: Page, number = 1) =>
 	page.getByLabel(m.pagePanels({ number }), { exact: true });
+// While its image is being made, the panel's name starts with the drawing mark (REQ-738-1).
 export const canvasPanel = (page: Page, panel: number, number = 1) =>
 	pageCanvas(page, number).getByRole('button', {
-		name: m.panelNumber({ number: panel }),
-		exact: true,
+		name: new RegExp(
+			`^(?:${escapeRegExp(m.drawingNow())} )?${escapeRegExp(m.panelNumber({ number: panel }))}$`,
+		),
 	});
 
 /** Picks panel `panel` on page 1's canvas by keyboard, which opens its inspector. */

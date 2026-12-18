@@ -10,7 +10,7 @@ import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/lang
 import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import { openingSelection, type Selection } from '../workspace/selection';
+import { openingSelection, panelImageTarget, type Selection } from '../workspace/selection';
 import { titleOf } from '../library/tiles';
 import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
@@ -31,8 +31,32 @@ const PageMode = Component.lazy('PageMode', () =>
 const Reader = Component.lazy('Reader', () =>
 	import('../reader/reader').then((module) => module.Reader),
 );
+// A comic's panel image, which the workspace and page mode both show (#738).
+const PanelImage = Component.lazy('PanelImage', () =>
+	import('../workspace/panel-image').then((module) => module.PanelImage),
+);
 
-export const AppMessage = UiSchema.TaggedEnum({ ChangedRoute: { route: AppRoute } });
+export const AppMessage = UiSchema.TaggedEnum({
+	ChangedRoute: { route: AppRoute },
+	Drawing: { panelId: Schema.NullOr(Schema.String) },
+	PickedPagePanel: { panelId: Schema.NullOr(Schema.String) },
+});
+
+/** The comic a route opens in the workspace or page mode, which holds its panel image. */
+const editedComicId = (route: AppRoute): string | null =>
+	route._tag === 'Comic' || route._tag === 'Panel' || route._tag === 'Cast' || route._tag === 'Page'
+		? route.params.comicId
+		: null;
+
+/** What the workspace shows for a route of one comic (docs/v2/ux-proposal.md). */
+const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
+	route._tag === 'Comic'
+		? openingSelection(comic)
+		: route._tag === 'Panel'
+			? { _tag: 'Panel', panelId: route.params.panelId }
+			: route._tag === 'Cast'
+				? { _tag: 'Character', characterId: route.params.characterId }
+				: null;
 
 /**
  * The root: it follows the address, holds the comics for every screen (loaded once,
@@ -43,14 +67,53 @@ export const AppNoDeps = Html.component({
 	name: 'App',
 	// The language and theme the page started with, which the Preferences provider takes.
 	props: Schema.Struct({ route: AppRoute, locale: LocaleSchema, theme: ThemeChoiceSchema }),
-	model: Schema.Struct({ route: AppRoute }),
+	model: Schema.Struct({
+		route: AppRoute,
+		/** The panel whose image is being made, marked in the storyboard and page mode. */
+		drawing: Schema.NullOr(Schema.String),
+		/** The panel picked in page mode, whose image its dock shows. */
+		pagePanel: Schema.NullOr(Schema.String),
+	}),
 	message: AppMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
 	// Read here, so a new language redraws the shell at once (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
+	// A comic's panel image lives while the comic is open in the workspace or page mode, so an
+	// image request runs on between them; leaving the comic ends it (#738, REQ-301-4).
+	children: ({ model, queries }) => {
+		const comicId = editedComicId(model.route);
+		const comic =
+			comicId !== null && AsyncResult.isSuccess(queries.comics)
+				? queries.comics.value.find(({ id }) => id === comicId)
+				: undefined;
+		const selection = comic ? selectionOf(model.route, comic) : null;
+		return {
+			panelImage:
+				comic !== undefined &&
+				Component.child(PanelImage, {
+					key: comic.id,
+					props: {
+						comic,
+						panelId: selection ? panelImageTarget(comic, selection) : model.pagePanel,
+					},
+					onEmit: { Drawing: ({ panelId }) => AppMessage.Drawing({ panelId }) },
+				}),
+		};
+	},
 }).make({
-	init: ($) => ({ route: $.props.route }),
-	update: { ChangedRoute: (_, { route }) => ({ route }) },
+	init: ($) => ({ route: $.props.route, drawing: null, pagePanel: null }),
+	update: {
+		// Page mode starts with nothing picked. Another comic has no drawing of this one's.
+		ChangedRoute: ($, { route }) =>
+			$.evolve({
+				route: () => route,
+				pagePanel: () => null,
+				drawing: (drawing) =>
+					editedComicId(route) === editedComicId($.model.route) ? drawing : null,
+			}),
+		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
+		PickedPagePanel: ($, { panelId }) => $.evolve({ pagePanel: () => panelId }),
+	},
 	subscriptions: ({ model }) => [
 		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
 	],
@@ -60,8 +123,9 @@ export const AppNoDeps = Html.component({
 		Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
 		HtmlHead.lang(getLocale()),
 	],
-	view: (h, { route }) => {
+	view: (h, { route, drawing }) => {
 		const key = AppRoute.printPath(route);
+		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
 		// While a lazy screen's chunk loads there is nothing to show yet.
 		const fallback = (result: { readonly _tag: string }) =>
 			result._tag === 'Failure'
@@ -104,7 +168,9 @@ export const AppNoDeps = Html.component({
 						selection: typeof selection === 'function' ? selection(comic) : selection,
 						importedCopy,
 						deletePage,
+						drawing,
 					},
+					slots: { panelImage },
 					fallback,
 				});
 
@@ -147,7 +213,13 @@ export const AppNoDeps = Html.component({
 			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 			Page: (r) =>
 				ofComic(r, (title, comic) =>
-					PageMode(h, { key, props: { title, comic, page: r.params.page }, fallback }),
+					PageMode(h, {
+						key,
+						props: { title, comic, page: r.params.page, drawing },
+						slots: { panelImage },
+						onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
+						fallback,
+					}),
 				),
 			Reader: (r) =>
 				ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),

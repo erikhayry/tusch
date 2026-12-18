@@ -1,11 +1,12 @@
 import { assert, describe, it } from '@effect/vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import type { Comic } from '#lib/types/comic.ts';
+import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import {
 	inspectorTabOf,
 	kindOf,
 	openingSelection,
+	panelImageTarget,
 	panelPlace,
 	selectionKey,
 	tabFor,
@@ -30,6 +31,17 @@ describe('workspace selection', () => {
 			_tag: 'Cover',
 		});
 		assert.deepStrictEqual(openingSelection(comic), { _tag: 'Cover' });
+	});
+
+	it('makes the image of the selected panel or the cover, and of nothing else (#738)', () => {
+		const [first] = comic.panels;
+		const panelId = first?.id ?? '';
+		assert.strictEqual(panelImageTarget(comic, { _tag: 'Panel', panelId }), panelId);
+		assert.isNull(panelImageTarget(comic, { _tag: 'Panel', panelId: 'gone' }));
+		assert.strictEqual(panelImageTarget(comic, { _tag: 'Cover' }), COVER_ID);
+		// A strip has no cover to make (REQ-583).
+		assert.isNull(panelImageTarget({ ...comic, layout: 'strip' }, { _tag: 'Cover' }));
+		assert.isNull(panelImageTarget(comic, { _tag: 'Character', characterId: 'any' }));
 	});
 
 	it('places a panel in reading order with its neighbours (REQ-298-2)', () => {
