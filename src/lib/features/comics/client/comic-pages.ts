@@ -1,6 +1,7 @@
 // A comic's stored pages kept in step when a panel is added or deleted, as v1 did (REQ-593-9,
 // REQ-593-10, REQ-496-4). A comic without stored pages has every panel on a page of its own and
 // keeps no pages, which reads the same.
+import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import type { Comic, ComicPage } from '#lib/types/comic.ts';
 
 const isId = (id: string | null): id is string => id !== null;
@@ -85,4 +86,91 @@ export const insertPanelIn = (
 	}
 	const where = neighbour.before ? at : at + 1;
 	return [...pages.slice(0, where), pageOf(panelId), ...pages.slice(where)];
+};
+
+/** A comic's pages: the stored ones, or one panel per page before any were stored (REQ-496-1). */
+export const pagesOf = (comic: Comic): ReadonlyArray<ComicPage> =>
+	comic.pages ?? comic.panels.map(({ id }) => pageOf(id));
+
+/** Where the panel is on the pages, if it is on any. */
+export const placeOf = (
+	pages: ReadonlyArray<ComicPage>,
+	panelId: string,
+): PanelPlace | undefined => {
+	for (const [page, { slots, side }] of pages.entries()) {
+		const slot = slots.indexOf(panelId);
+		if (slot !== -1) {
+			return { page, slot };
+		}
+		if (side.includes(panelId)) {
+			return { page, slot: null };
+		}
+	}
+	return undefined;
+};
+
+/** Whether `place` names a slot or a tray the pages have. */
+const isPlaceIn = (pages: ReadonlyArray<ComicPage>, { page, slot }: PanelPlace) => {
+	const target = pages[page];
+	return target !== undefined && (slot === null || (slot >= 0 && slot < target.slots.length));
+};
+
+/**
+ * Moves a panel (REQ-593-3 … REQ-593-6). Into an empty slot, its old slot is left empty; into
+ * a full slot, the panel there takes its old place, so the two swap; into a tray, it leaves its
+ * page and waits on that page's side. None when the panel or the place isn't there.
+ */
+export const movePanelIn = (
+	pages: ReadonlyArray<ComicPage>,
+	panelId: string,
+	to: PanelPlace,
+): ReadonlyArray<ComicPage> | undefined => {
+	const from = placeOf(pages, panelId);
+	if (from === undefined || !isPlaceIn(pages, to)) {
+		return undefined;
+	}
+	if (from.page === to.page && from.slot === to.slot) {
+		return pages;
+	}
+	const next = pages.map((page) => ({ ...page, slots: [...page.slots], side: [...page.side] }));
+	const occupant = to.slot === null ? null : (next[to.page]?.slots[to.slot] ?? null);
+	const source = next[from.page];
+	const target = next[to.page];
+	if (!source || !target) {
+		return undefined;
+	}
+	// The panel leaves its place, and the one it swaps with takes it.
+	if (from.slot === null) {
+		const at = source.side.indexOf(panelId);
+		source.side.splice(at, 1, ...(occupant === null ? [] : [occupant]));
+	} else {
+		source.slots[from.slot] = occupant;
+	}
+	if (to.slot === null) {
+		target.side.push(panelId);
+	} else {
+		target.slots[to.slot] = panelId;
+	}
+	return next;
+};
+
+/** An empty page at the end, with one slot (REQ-593-7). */
+export const addPageIn = (pages: ReadonlyArray<ComicPage>): ReadonlyArray<ComicPage> => [
+	...pages,
+	{ layout: 'one', slots: [null], side: [] },
+];
+
+/** Whether a page holds nothing, in its slots or its tray: only such a page can be deleted. */
+export const isEmptyPage = ({ slots, side }: ComicPage) =>
+	side.length === 0 && slots.every((id) => id === null);
+
+/** The pages without page `index`; none when it isn't there or holds a panel (REQ-593-8). */
+export const deletePageIn = (
+	pages: ReadonlyArray<ComicPage>,
+	index: number,
+): ReadonlyArray<ComicPage> | undefined => {
+	const page = pages[index];
+	return page === undefined || !isEmptyPage(page)
+		? undefined
+		: pages.filter((_, at) => at !== index);
 };

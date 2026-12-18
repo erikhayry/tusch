@@ -420,7 +420,9 @@ Then('{string} is empty', async ({ page }, field: string) => {
 	await expect(page.getByLabel(field, { exact: true })).toHaveValue('');
 });
 
-Given('I deleted all its panels', async ({ page, ctx }) => {
+Given('I deleted all its panels', async ({ page, ctx, $testInfo }) => {
+	// Each deletion asks first and writes once: give each its own time.
+	$testInfo.setTimeout($testInfo.timeout + (await panelIds(page, ctx)).length * 3_000);
 	while ((await panelIds(page, ctx)).length > 0) {
 		await deletePanel(page, ctx, 1);
 	}

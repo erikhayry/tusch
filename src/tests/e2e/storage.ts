@@ -27,8 +27,8 @@ export async function storedComic(page: Page, address: string): Promise<Comic> {
  * writes at once; before the first page it writes as that page loads, once per tab, so a
  * reload keeps what the app has written since.
  */
-export async function storeComics(page: Page, comics: ReadonlyArray<unknown>) {
-	const snapshot = JSON.stringify({ version: 2, comics });
+export async function storeComics(page: Page, comics: ReadonlyArray<unknown>, version = 2) {
+	const snapshot = JSON.stringify({ version, comics });
 	if (page.url().startsWith('http')) {
 		await page.evaluate(([key, value]) => localStorage.setItem(key, value), [COMICS_KEY, snapshot]);
 		return;

@@ -49,7 +49,7 @@ Feature: The cover
       | create the landscape cover after the portrait cover's file is gone | no landscape cover is made, and the page shows no error                                                   |
       | open it again after the portrait cover's file is gone              | the cover opens without an error                                                                          |
 
-  @REQ-372-3
+  @REQ-372-3 @slow
   Scenario: A comic's instructions reach every generation for it
     Given I made a comic with the instructions "Make it funny"
     When I later make a panel image, insert a panel and add a cover

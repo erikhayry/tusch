@@ -6,14 +6,25 @@ import type {
 	CharacterDescription,
 	CharacterImage,
 	Comic,
+	ComicPage,
 	BoxLooks,
 	ImageFormat,
 	Panel,
 	ResponsivePanelImage,
 } from '#lib/types/comic.ts';
+import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
-import { insertPanelIn, neighbourOf, removePanelIn, withPages } from './comic-pages';
+import {
+	addPageIn,
+	deletePageIn,
+	insertPanelIn,
+	movePanelIn,
+	neighbourOf,
+	pagesOf,
+	removePanelIn,
+	withPages,
+} from './comic-pages';
 
 export class ComicNotFoundError extends Schema.TaggedError<ComicNotFoundError>()(
 	'ComicNotFoundError',
@@ -520,6 +531,42 @@ export const deletePanel = Effect.fn('deletePanel')(function* (comicId: string, 
 			};
 		}),
 	);
+});
+
+/** The pages can't change so: the place isn't there, or the page to delete holds a panel. */
+export class PagesChangeError extends Schema.TaggedError<PagesChangeError>()('PagesChangeError', {
+	comicId: Schema.String,
+}) {}
+
+/** Runs `change` on the comic's pages, storing them, in one write. */
+const changePages = (
+	comicId: string,
+	change: (pages: ReadonlyArray<ComicPage>) => ReadonlyArray<ComicPage> | undefined,
+) =>
+	changeComic(comicId, (comic) => {
+		const pages = change(pagesOf(comic));
+		return pages === undefined
+			? Effect.fail(new PagesChangeError({ comicId }))
+			: Effect.succeed(withPages(comic, pages));
+	});
+
+/** Moves a panel to a slot or a tray; the panels' numbers follow their pages (REQ-593). */
+export const movePanel = Effect.fn('movePanel')(function* (
+	comicId: string,
+	panelId: string,
+	to: PanelPlace,
+) {
+	yield* changePages(comicId, (pages) => movePanelIn(pages, panelId, to));
+});
+
+/** Adds an empty page at the end (REQ-593-7). */
+export const addPage = Effect.fn('addPage')(function* (comicId: string) {
+	yield* changePages(comicId, addPageIn);
+});
+
+/** Deletes an empty page (REQ-593-8). */
+export const deletePage = Effect.fn('deletePage')(function* (comicId: string, page: number) {
+	yield* changePages(comicId, (pages) => deletePageIn(pages, page));
 });
 
 /** The head and full-body crops of one version of a character image (REQ-228-1). */
