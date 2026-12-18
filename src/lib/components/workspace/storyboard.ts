@@ -597,20 +597,21 @@ export const StoryboardNoDeps = Html.component({
 					.attr('aria-labelledby', 'workspace-storyboard')
 					.children(
 						h.h2.class(styles.heading).attr('id', 'workspace-storyboard').children(m.storyboard()),
-						h.ol
-							.class(styles.slots)
-							.children(
-								h.li
-									.key(COVER_ID)
-									.children(
-										link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover').children(
-											thumbnail(comic.cover, m.cover()),
-											h.span.class(styles.slotLabel).children(m.cover()),
+						h.ol.class(styles.slots).children(
+							// A quick strip has no cover, so it offers none (#723).
+							comic.layout === 'strip'
+								? null
+								: h.li
+										.key(COVER_ID)
+										.children(
+											link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover').children(
+												thumbnail(comic.cover, m.cover()),
+												h.span.class(styles.slotLabel).children(m.cover()),
+											),
 										),
-									),
-								card(0),
-								addButton(0),
-							),
+							card(0),
+							addButton(0),
+						),
 						comic.panels.length === 0
 							? h.p.class(styles.emptyNote).children(m.noPanelsYet())
 							: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
