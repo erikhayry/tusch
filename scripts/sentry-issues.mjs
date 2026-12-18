@@ -14,6 +14,7 @@
 // breadcrumbs; the app's Sentry options keep AI input and keys out, but an issue
 // body is published to everyone.
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 
 const token = process.env.SENTRY_AUTH_TOKEN;
 const base = (process.env.SENTRY_URL || 'https://sentry.io').replace(/\/$/, '');
@@ -33,8 +34,16 @@ if (!token) {
 	process.exit(2);
 }
 
+// `gh` from a fixed system folder, never the first one on PATH: a writable folder there
+// could hold another `gh`, and this one runs with the GitHub token.
+const GH_DIRS = ['/usr/bin', '/usr/local/bin', '/opt/homebrew/bin'];
+const ghPath = GH_DIRS.map((dir) => `${dir}/gh`).find((file) => existsSync(file));
+
 function gh(...args) {
-	return execFileSync('gh', args, { encoding: 'utf8' });
+	if (!ghPath) {
+		throw new Error(`gh is not installed in ${GH_DIRS.join(', ')}.`);
+	}
+	return execFileSync(ghPath, args, { encoding: 'utf8' });
 }
 
 async function sentryIssues() {
