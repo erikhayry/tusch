@@ -466,7 +466,7 @@ export const StoryboardNoDeps = Html.component({
 					return h.li
 						.key(`page-${at}`)
 						.class(styles.page)
-						.attr('aria-labelledby', `storyboard-page-${number}`)
+						.attrs({ 'aria-labelledby': `storyboard-page-${number}`, 'data-page': String(number) })
 						.children(
 							h.h3
 								.class(styles.pageHeading)
