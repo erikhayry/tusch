@@ -3,6 +3,5 @@
 **/test/
 **/test-utils/
 
-# Not part of the deployment: Effect's vendored source and v1's parked files
+# Not part of the deployment: Effect's vendored source
 /repos/
-/parked/

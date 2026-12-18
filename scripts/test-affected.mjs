@@ -41,7 +41,6 @@ const EVERYTHING = [
 const NOTHING = [
 	/^docs\//,
 	/^changelog\//,
-	/^parked\//,
 	/^repos\//,
 	/^\.github\//,
 	/^\.claude\//,
