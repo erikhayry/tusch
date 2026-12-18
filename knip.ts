@@ -11,6 +11,8 @@ const config: KnipConfig = {
 		'src/service-worker/sw.ts',
 		'src/tests/e2e/bdd.ts',
 		'src/tests/e2e/**/steps/**/*.ts',
+		// Bombadil loads the exploring robot's properties itself (REQ-383-1).
+		'src/tests/e2e/explore/spec.ts',
 	],
 	ignore: ['repos/**'],
 	ignoreExportsUsedInFile: true,

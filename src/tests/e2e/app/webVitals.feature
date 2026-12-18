@@ -10,5 +10,5 @@ Feature: Web vitals
 
     Examples:
       | views                    | runs                      | budget                     | result                                      |
-      | landing, comic and panel | the median of 3 runs each | the budget                 | no view misses its budget                   |
-      | landing                  | once                      | an LCP budget of 1 ms      | the audit fails, naming "landing" and "lcp" |
+      | library, comic and panel | the median of 3 runs each | the budget                 | no view misses its budget                   |
+      | library                  | once                      | an LCP budget of 1 ms      | the audit fails, naming "library" and "lcp" |

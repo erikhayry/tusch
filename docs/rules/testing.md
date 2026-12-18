@@ -176,9 +176,9 @@ in parallel against one server.
 
 ## Exploring (Bombadil)
 
-`src/tests/e2e/app/explore.feature` (REQ-383-1, from #662) lets
+`src/tests/e2e/app/explore.feature` (REQ-383-1) lets
 [Bombadil](https://github.com/antithesishq/bombadil) click and type through the
-mocked app for 2 minutes at 320 px. In every state it checks `spec.ts`: no
+mocked app for 2 minutes at 320 px. In every state it checks `src/tests/e2e/explore/spec.ts`: no
 console errors, no error page, no uncaught exceptions or unhandled rejections,
 and no sideways scrolling.
 
@@ -191,10 +191,10 @@ and no sideways scrolling.
 
 ## Performance
 
-- The REQ-039 scenario (from #662) audits the Library, a comic and a panel from the
+- The REQ-039 scenario (`app/webVitals.feature`) audits the Library, a comic and a panel from the
   registry with Lighthouse CI (`@lhci/cli`, desktop preset, median of 3 runs) and
   fails on any metric over budget.
-- The budget (LCP 2500 ms, CLS 0.1, TBT 200 ms) lives in `webVitals/budget.ts`. A
+- The budget (LCP 2500 ms, CLS 0.1, TBT 200 ms) lives in `src/tests/e2e/webVitals/budget.ts`. A
   view that misses it gets a temporary override above its measured median, linking
   the ticket that fixes it. If CI variance causes flakes, widen headroom; don't
   retry.

@@ -60,6 +60,8 @@ export type Ctx = {
 	missingPanel?: number;
 	/** Whose activity card a scenario watches: making a comic, or checking a key. */
 	card?: CardRequest;
+	/** What the exploring robot ended with: its exit code, its output and its trace (REQ-383-1). */
+	exploration?: { code: number | null; output: string; trace: string };
 	/** What a scenario typed into the request it started: a source, a key or instructions. */
 	typed?: string;
 	/** Each description a scenario tried, and what the composer said to it (REQ-97-2, REQ-602-2). */
