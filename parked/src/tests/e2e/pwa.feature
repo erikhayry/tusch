@@ -7,30 +7,6 @@ Feature: Installed app
     Then the header, the page and the reader's controls stay clear of the notch and the rounded corners
     And the page background still fills the screen behind them
 
-  @REQ-479-7
-  Scenario: Nothing hides under the home bar
-    Given I installed Tusch on a phone with a home bar
-    When I open a panel and the create page
-    Then "Prev", "Next" and "Create comic" at the bottom stay clear of the home bar
-
-  @REQ-479-8
-  Scenario: Dialogs and the phone menu stay clear of the notch and the home bar
-    Given I installed Tusch on a phone with a notch and a home bar
-    When I open the phone menu and the add-panel dialog
-    Then all their content and buttons stay clear of both
-
-  @REQ-603-1
-  Scenario Outline: The bottom bar reaches the bottom of the screen
-    Given I installed Tusch on a phone with a home bar
-    When I open <page>, upright and on its side, and scroll so content passes under the bar at the bottom
-    Then the bar's background fills the screen down to its bottom edge, with no page content showing below it
-    And <buttons> stay clear of the home bar
-
-    Examples:
-      | page                                                                               | buttons                     |
-      | the second panel of a comic I made from the article "https://example.com/article" | "Prev" and "Next"           |
-      | the create page                                                                    | "Cancel" and "Create comic" |
-
   @REQ-93-1
   Scenario Outline: The app has a web app manifest and icons
     When I look at <page>

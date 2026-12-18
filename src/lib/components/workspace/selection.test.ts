@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
-import { kindOf, panelPlace, selectionKey, tabFor } from './selection';
+import { inspectorTabOf, kindOf, panelPlace, selectionKey, tabFor } from './selection';
 
 const [complete] = JSON.parse(
 	readFileSync(
@@ -30,10 +30,16 @@ describe('workspace selection', () => {
 		assert.isNull(panelPlace(comic, 'missing'));
 	});
 
-	it('opens the Cast tab for a character and the Panel tab otherwise', () => {
+	it('opens the Cast tab for a character, the Panel tab for a panel, Pages for the cover', () => {
 		assert.strictEqual(tabFor({ _tag: 'Character', characterId: 'a' }), 'cast');
 		assert.strictEqual(tabFor({ _tag: 'Panel', panelId: 'a' }), 'panel');
-		assert.strictEqual(tabFor({ _tag: 'Cover' }), 'panel');
+		assert.strictEqual(tabFor({ _tag: 'Cover' }), 'pages');
+	});
+
+	it('REQ-650-1: a wide inspector shows its Panel tab for Pages', () => {
+		assert.strictEqual(inspectorTabOf('pages'), 'panel');
+		assert.strictEqual(inspectorTabOf('panel'), 'panel');
+		assert.strictEqual(inspectorTabOf('cast'), 'cast');
 	});
 
 	it('tells selections apart', () => {

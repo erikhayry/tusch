@@ -60,6 +60,8 @@
 		   heading above it, so a long comic scrolls in a box that fits beside the stage. */
 		--size-storyboard-list: max(20rem, calc(100dvb - 16rem));
 		--size-inspector: 20rem;
+		/* A sheet at the bottom of a phone leaves the top of the screen, and the image, in view. */
+		--size-sheet: 60dvb;
 		/* A list or a block of code in a sheet scrolls past this height. */
 		--size-menu: 20rem;
 		/* A storyboard thumbnail's width. */

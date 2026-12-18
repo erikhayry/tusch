@@ -28,6 +28,26 @@ Feature: Installed app
     When I open my library with a light and then a dark colour scheme on my system
     Then the browser's bar is the header's white, then its navy, matching the header
 
+  @REQ-479-7
+  Scenario: Nothing hides under the home bar
+    Given I installed Tusch on a phone with a home bar
+    When I open a panel of a comic I made and the composer
+    Then every control at the bottom of the screen stays clear of the home bar
+
+  @REQ-479-8
+  Scenario: Sheets and dialogs stay clear of the notch and the home bar
+    Given I installed Tusch on a phone with a notch and a home bar
+    When I open the Generate sheet on a panel and the "Delete panel" confirmation
+    Then all their content and buttons stay clear of both
+
+  @REQ-603-1
+  Scenario: The Generate sheet reaches the bottom of the screen
+    Given I installed Tusch on a phone with a home bar
+    And I made a comic from the article "https://example.com/article"
+    When I open Generate on its second panel and scroll so content passes under the sheet
+    Then the sheet's background fills the screen down to its bottom edge, with no page content showing below it
+    And its buttons stay clear of the home bar
+
   @REQ-479-9
   Scenario: Without a notch nothing moves
     Given I open my library in a browser with no notch or home bar

@@ -35,6 +35,7 @@ import { referenceChoices } from './cast';
 import { panelPlace } from './selection';
 import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
+import { RevealStage } from './reveal-stage';
 import styles from './workspace.module.css';
 
 /** What the user asks for in the Generate drawer. */
@@ -69,6 +70,7 @@ type Request = typeof RequestSchema.Type;
 
 export const PanelImageMessage = UiSchema.TaggedEnum({
 	ToggledDrawer: {},
+	ClosedDrawer: {},
 	ChangedInstructions: { text: Schema.String },
 	ToggledCurrentImage: {},
 	Submitted: {},
@@ -536,8 +538,16 @@ const stage = (
 				drawer
 					? h.form
 							.class(styles.drawer)
-							.attrs({ id: 'panel-image-drawer', novalidate: '' })
+							.onMount(RevealStage())
+							.attrs({
+								id: 'panel-image-drawer',
+								novalidate: '',
+								'aria-label': m.generate(),
+							})
 							.on('submit', PanelImageMessage.Submitted())
+							.on('keydown', ({ key }) =>
+								key === 'Escape' ? PanelImageMessage.ClosedDrawer() : undefined,
+							)
 							.children(
 								h.label
 									.class(styles.label)
@@ -579,7 +589,16 @@ const stage = (
 										})
 									: null,
 								place ? photoField(h, drawer) : null,
-								h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+								h.div
+									.class(styles.drawerActions)
+									.children(
+										h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+										h.button
+											.class(styles.button)
+											.attr('type', 'button')
+											.on('click', PanelImageMessage.ClosedDrawer())
+											.children(m.close()),
+									),
 							)
 					: null,
 			);
@@ -746,6 +765,9 @@ export const PanelImageNoDeps = Html.component({
 		uploadError: null,
 	}),
 	update: {
+		// Close or Escape: on a phone the drawer is a sheet over the stage, so focus goes back to
+		// Generate, which opened it.
+		ClosedDrawer: ($) => $.evolve({ drawer: () => null }).run(focusGenerate),
 		ToggledDrawer: ($) => {
 			const panelId = $.props.panelId;
 			if (panelId === null) {
