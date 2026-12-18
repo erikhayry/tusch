@@ -137,5 +137,8 @@ Then("its image is the example's bundled image", async ({ page, ctx }) => {
 	expect(src.startsWith('/')).toBe(true);
 	const image = new WorkspacePage(page).image;
 	await expect(image).toHaveAttribute('src', src);
-	expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+	// The src is set before the file loads; under load that takes a moment.
+	await expect
+		.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
 });
