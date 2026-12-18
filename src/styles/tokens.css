@@ -60,6 +60,8 @@
 		   heading above it, so a long comic scrolls in a box that fits beside the stage. */
 		--size-storyboard-list: max(20rem, calc(100dvb - 16rem));
 		--size-inspector: 20rem;
+		/* A sheet at the bottom of a phone leaves the top of the screen, and the image, in view. */
+		--size-sheet: 60dvb;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
 		/* A crop on a reference chip, small enough to keep the chip one line. */

@@ -101,6 +101,17 @@ describe('PanelImage', () => {
 		}),
 	);
 
+	it.effect('REQ-650-3: Close shuts the drawer and gives focus back to Generate', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.ClosedDrawer())
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.drawer);
+		}),
+	);
+
 	it.effect('a failure keeps what was asked, and Try again sends it again (REQ-447-2)', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();

@@ -351,5 +351,7 @@
 	"generatingCover": "Generating cover, {variants}",
 	"useCurrentCover": "Use current cover as reference",
 	"createPortraitCover": "Create portrait cover",
-	"createLandscapeCover": "Create landscape cover"
+	"createLandscapeCover": "Create landscape cover",
+	"pagesTab": "Pages",
+	"workspaceTabs": "Workspace"
 }

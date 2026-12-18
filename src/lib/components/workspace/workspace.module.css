@@ -209,6 +209,17 @@
 		border-radius: var(--radius-md);
 	}
 
+	.drawerActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* The narrow workspace's Pages, Panel and Cast tabs; a wide one shows all three regions. */
+	.viewTabs {
+		display: none;
+	}
+
 	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
 	.photo {
 		display: grid;
@@ -883,6 +894,56 @@
 			flex-wrap: nowrap;
 			max-block-size: var(--size-storyboard-list);
 			overflow-y: auto;
+		}
+	}
+
+	/* Narrow (docs/v2/ux-proposal.md, "Narrow screens"): one region at a time, picked by the
+	   tabs, which stick just below the header (REQ-539-3). The regions stay drawn, so a
+	   request keeps running and its card stays pinned above whichever tab is open. */
+	@container not (min-width: 48em) {
+		.viewTabs {
+			position: sticky;
+			inset-block-start: var(--header-height, 0);
+			z-index: 1;
+			display: block;
+			padding-block: var(--space-2);
+			background: var(--paper);
+		}
+
+		/* What Tab reaches scrolls clear of the tabs as well as the header (REQ-539-4). */
+		.regions :focus {
+			scroll-margin-block-start: var(--size-target);
+		}
+
+		.inspectorTabs,
+		.regions[data-view='pages'] > .inspector,
+		.regions[data-view='panel'] > .storyboard,
+		.regions[data-view='cast'] > .storyboard {
+			display: none;
+		}
+
+		.regions:not([data-view='panel']) > .stage {
+			order: -1;
+		}
+
+		.regions:not([data-view='panel']) > .stage:not(:has([data-state='running'])),
+		.regions:not([data-view='panel']) > .stage > :not([data-state], :has([data-state])) {
+			display: none;
+		}
+
+		/* Generate is a sheet at the bottom, clear of the home bar, with the image above it. */
+		.drawer {
+			position: fixed;
+			inset-inline: 0;
+			inset-block-end: 0;
+			z-index: 2;
+			max-block-size: var(--size-sheet);
+			overflow-y: auto;
+			padding-block-end: calc(var(--space-4) + var(--safe-bottom));
+			padding-inline: calc(var(--space-4) + var(--safe-left))
+				calc(var(--space-4) + var(--safe-right));
+			border-end-start-radius: 0;
+			border-end-end-radius: 0;
 		}
 	}
 }

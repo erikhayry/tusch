@@ -26,11 +26,14 @@ import {
 	hrefOf,
 	type InspectorTab,
 	InspectorTabSchema,
+	inspectorTabOf,
 	kindOf,
 	panelPlace,
 	SelectionSchema,
 	selectionKey,
 	tabFor,
+	type ViewTab,
+	ViewTabSchema,
 } from './selection';
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardFocusSchema } from './storyboard';
@@ -55,6 +58,16 @@ const TABS: ReadonlyArray<{ value: InspectorTab; label: () => string }> = [
 	{ value: 'cast', label: m.inspectorCast },
 ];
 
+// On a narrow screen the regions become these three tabs (docs/v2/ux-proposal.md, "Narrow
+// screens"). Their panels are the regions themselves, which stay drawn at every width, so
+// the list sets `data-view` and the stylesheet shows the one picked.
+const ViewTabs = makeTabs({ value: ViewTabSchema });
+const VIEW_TABS: ReadonlyArray<{ value: ViewTab; label: () => string }> = [
+	{ value: 'pages', label: m.pagesTab },
+	{ value: 'panel', label: m.inspectorPanel },
+	{ value: 'cast', label: m.inspectorCast },
+];
+
 const Navigation = Router.navigable(AppRoute);
 
 const TitleField = Html.ref('Workspace.titleField', 'input');
@@ -70,7 +83,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	CancelledTitle: {},
 	RenamedComic: {},
 	FailedRename: {},
-	PickedTab: { tab: InspectorTabSchema },
+	PickedTab: { tab: ViewTabSchema },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	OpenedDetails: {},
 	ClosedDetails: {},
@@ -95,8 +108,8 @@ const WorkspaceModel = Schema.Struct({
 	editingTitle: Schema.Boolean,
 	draftTitle: Schema.String,
 	titleError: Schema.NullOr(TitleErrorSchema),
-	/** The inspector tab picked here; a new selection opens its own (see `tabFor`). */
-	tab: InspectorTabSchema,
+	/** The tab picked here; a new selection opens its own (see `tabFor`). */
+	tab: ViewTabSchema,
 	/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 	drawing: Schema.NullOr(Schema.String),
 	/** The Comic details sheet is open (docs/v2/ux-proposal.md, "Comic details"). */
@@ -471,14 +484,16 @@ export const WorkspaceNoDeps = Html.component({
 		});
 
 		const inspector = InspectorTabs(h, {
-			props: { value: model.tab, tabs: TABS.map(({ value }) => ({ value })) },
+			props: { value: inspectorTabOf(model.tab), tabs: TABS.map(({ value }) => ({ value })) },
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
 			view: (parts) =>
 				parts
 					.root(h.section.class(styles.inspector).attr('aria-label', m.inspector()))
 					.children(
 						parts
-							.list(h.div.class(styles.tabs).attr('aria-label', m.inspector()))
+							.list(
+								h.div.class(styles.tabs, styles.inspectorTabs).attr('aria-label', m.inspector()),
+							)
 							.children(
 								TABS.map(({ value, label }) =>
 									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
@@ -493,9 +508,33 @@ export const WorkspaceNoDeps = Html.component({
 					),
 		});
 
+		const viewTabs = ViewTabs(h, {
+			props: { value: model.tab, tabs: VIEW_TABS.map(({ value }) => ({ value })) },
+			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
+			view: (parts) =>
+				parts
+					.root(h.div.class(styles.viewTabs))
+					.children(
+						parts
+							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
+							.children(
+								VIEW_TABS.map(({ value, label }) =>
+									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+								),
+							),
+					),
+		});
+
 		return h.div
 			.class(styles.root)
-			.children(topBar, h.div.class(styles.regions).children(storyboard, stage, inspector));
+			.children(
+				topBar,
+				viewTabs,
+				h.div
+					.class(styles.regions)
+					.attr('data-view', model.tab)
+					.children(storyboard, stage, inspector),
+			);
 	},
 });
 

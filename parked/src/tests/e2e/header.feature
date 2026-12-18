@@ -1,17 +1,5 @@
 Feature: Header
 
-  @REQ-539-3
-  Scenario: The panel bar sticks below the header on a phone
-    Given I made a comic from the article "https://example.com/article"
-    When I open its first panel on a phone and scroll down
-    Then "Prev" and "Next" stay just below the header, not hidden behind it
-
-  @REQ-539-4
-  Scenario: The header never hides what I tab to
-    Given I made a comic from the article "https://example.com/article"
-    When I open the comic's page on a phone, scroll to the bottom and tab back up through it
-    Then every control I reach is fully visible below the header
-
   @REQ-294-6
   Scenario Outline: Text fields are at least 16 px on narrow screens
     When I open <page> on a 320 px wide screen

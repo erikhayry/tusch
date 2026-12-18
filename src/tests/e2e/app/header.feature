@@ -48,3 +48,15 @@ Feature: The header
     Given I made a comic from the article "https://example.com/article"
     When I open the comic's page on a phone and on a wide screen and scroll to the bottom
     Then the header with "Tusch" is still at the top of the screen
+
+  @REQ-539-3
+  Scenario: The workspace tabs stick below the header on a phone
+    Given I made a comic from the article "https://example.com/article"
+    When I open its first panel on a phone and scroll down
+    Then the "Pages", "Panel" and "Cast" tabs stay just below the header, not hidden behind it
+
+  @REQ-539-4
+  Scenario: The header never hides what I tab to
+    Given I made a comic from the article "https://example.com/article"
+    When I open the comic's page on a phone, scroll to the bottom and tab back up through it
+    Then every control I reach is fully visible below the header
