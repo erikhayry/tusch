@@ -49,6 +49,10 @@ const MOCK_FAILURES = {
 		kind: 'rate-limit',
 		message: 'AI provider rate limit reached, try again shortly',
 	},
+	permission: {
+		kind: 'permission',
+		message: 'This key may not use the chosen model',
+	},
 	upstream: { kind: 'upstream', message: 'AI provider request failed (HTTP 500)' },
 } as const;
 

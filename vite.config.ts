@@ -128,6 +128,9 @@ export default defineConfig(() => {
 
 	return {
 		publicDir: PUBLIC_DIR,
+		// The Sentry DSN reaches the client as `import.meta.env.PUBLIC_SENTRY_DSN`; it is set
+		// only in Vercel production, and is public by design.
+		envPrefix: ['VITE_', 'PUBLIC_SENTRY_'],
 		// Node's own clients (the style-swatch script, #316) try `localhost` as IPv4 only and
 		// don't fall back to ::1, which is where Vite binds `localhost` on some machines.
 		// 127.0.0.1 is reachable from every client, so both servers listen there.

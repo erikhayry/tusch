@@ -9,7 +9,9 @@ import { TuschApi } from '../../api/tusch-api';
 import type { ModelLists } from '../../features/settings/contracts/models';
 import { AiGateway } from '../ai/ai-gateway';
 import { toApiError } from '../generation/generation';
+import { ErrorReporter } from '../error-reporter';
 import { mapBodyErrors } from './invalid-input';
+import { reportFailures } from './report-failures';
 
 /** The cookie names, defined once; tests read them too. */
 export const SETTINGS_COOKIE = {
@@ -40,7 +42,13 @@ const splitModels = (ids: ReadonlyArray<string>): ModelLists => ({
 	image: ids.filter((id) => id.includes('image')),
 });
 
-export const DecodedInputLive = Layer.succeed(DecodedInput, DecodedInput.of(mapBodyErrors));
+export const DecodedInputLive = Layer.effect(
+	DecodedInput,
+	Effect.gen(function* () {
+		const reported = reportFailures(yield* ErrorReporter);
+		return DecodedInput.of((httpEffect) => httpEffect.pipe(mapBodyErrors, reported));
+	}),
+);
 
 export const SettingsApiLive = HttpApiBuilder.group(
 	TuschApi,

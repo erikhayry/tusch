@@ -18,31 +18,37 @@ import {
 	generateStyle,
 } from '../generation/generation';
 import type { ServerIds } from '../ids';
+import { ErrorReporter } from '../error-reporter';
 import { mapBodyErrors } from './invalid-input';
+import { reportFailures } from './report-failures';
 import { SETTINGS_COOKIE } from './settings';
 
 const NOT_SET_UP = 'Save an OpenAI key and choose your models in Settings first';
 
-export const SavedAccessLive = Layer.succeed(
+export const SavedAccessLive = Layer.effect(
 	SavedAccess,
-	SavedAccess.of((httpEffect) =>
-		Effect.gen(function* () {
-			const { cookies } = yield* HttpServerRequest.HttpServerRequest;
-			const apiKey = cookies[SETTINGS_COOKIE.key];
-			const textModel = cookies[SETTINGS_COOKIE.textModel];
-			const imageModel = cookies[SETTINGS_COOKIE.imageModel];
-			if (!apiKey || !textModel || !imageModel) {
-				return yield* new ProviderAuthError({
-					code: API_ERROR_CODE.providerAuth,
-					message: NOT_SET_UP,
-				});
-			}
-			return yield* httpEffect.pipe(
-				Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
-				mapBodyErrors,
-			);
-		}),
-	),
+	Effect.gen(function* () {
+		const reported = reportFailures(yield* ErrorReporter);
+		return SavedAccess.of((httpEffect) =>
+			Effect.gen(function* () {
+				const { cookies } = yield* HttpServerRequest.HttpServerRequest;
+				const apiKey = cookies[SETTINGS_COOKIE.key];
+				const textModel = cookies[SETTINGS_COOKIE.textModel];
+				const imageModel = cookies[SETTINGS_COOKIE.imageModel];
+				if (!apiKey || !textModel || !imageModel) {
+					return yield* new ProviderAuthError({
+						code: API_ERROR_CODE.providerAuth,
+						message: NOT_SET_UP,
+					});
+				}
+				return yield* httpEffect.pipe(
+					Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
+					mapBodyErrors,
+					reported,
+				);
+			}),
+		);
+	}),
 );
 
 export const ComicsApiLive = HttpApiBuilder.group(

@@ -3,11 +3,14 @@ import { Effect, Layer, Option, Schema } from 'effect';
 import { Router } from 'effect/ui';
 import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 import { BrowserLive } from '#lib/client/layers.ts';
+import { startMonitoring } from '#lib/client/monitoring.ts';
 import { App } from '#lib/components/app/app.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
 import { followThemeColor } from './styles/theme-color.ts';
+
+startMonitoring(import.meta.env.PUBLIC_SENTRY_DSN);
 
 // A browser may cache a failed chunk request; reloading fetches it again.
 window.addEventListener('vite:preloadError', () => location.reload());

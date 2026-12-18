@@ -8,6 +8,7 @@ import { ComicsApiLive, SavedAccessLive } from './api/comics';
 import { GenerateApiLive, GenerationAccessLive } from './api/generate';
 import { NotFoundLive } from './api/not-found';
 import { DecodedInputLive, SettingsApiLive } from './api/settings';
+import { ErrorReporter, ErrorReporterLive, SilentReporter } from './error-reporter';
 import { ServerIds } from './ids';
 
 /** `PLAYWRIGHT_TEST=true` swaps in the mock gateway and nothing else (architecture.md). */
@@ -17,8 +18,11 @@ const AiGatewayLive = Layer.unwrap(
 	),
 );
 
-/** The server with a given gateway; tests pass the mock one. */
-export const makeServer = <E>(gateway: Layer.Layer<AiGateway, E>) =>
+/** The server with a given gateway and reporter; tests pass the mock gateway. */
+export const makeServer = <E, F = never>(
+	gateway: Layer.Layer<AiGateway, E>,
+	reporter: Layer.Layer<ErrorReporter, F> = SilentReporter,
+) =>
 	Layer.mergeAll(
 		HttpApiBuilder.layer(TuschApi).pipe(
 			Layer.provide([
@@ -27,9 +31,13 @@ export const makeServer = <E>(gateway: Layer.Layer<AiGateway, E>) =>
 				ComicsApiLive.pipe(Layer.provide([gateway, ServerIds.layer])),
 			]),
 			// Merged, not only provided: building the routes resolves the middleware too.
-			Layer.provideMerge(Layer.mergeAll(GenerationAccessLive, SavedAccessLive, DecodedInputLive)),
+			Layer.provideMerge(
+				Layer.mergeAll(GenerationAccessLive, SavedAccessLive, DecodedInputLive).pipe(
+					Layer.provide(reporter),
+				),
+			),
 		),
 		NotFoundLive,
 	);
 
-export const ServerLive = makeServer(AiGatewayLive);
+export const ServerLive = makeServer(AiGatewayLive, ErrorReporterLive);
