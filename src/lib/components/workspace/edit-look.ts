@@ -282,7 +282,7 @@ export const EditLookFormNoDeps = Html.component({
 			}),
 			// Always drawn, so a screen reader hears the look was kept (forms.md, "Controls").
 			h.p
-				.class(styles.hint)
+				.class(styles.lookStatus)
 				.attr('role', 'status')
 				.children(model.saved ? m.lookSaved({ name: character.name }) : null),
 		);

@@ -411,6 +411,13 @@
 		justify-items: start;
 	}
 
+	/* Plain text, so the always-drawn line takes no room while it is empty. */
+	.lookStatus {
+		margin: 0;
+		color: var(--on-paper);
+		font-size: var(--text-sm);
+	}
+
 	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
 	.photo {
 		display: grid;
