@@ -104,8 +104,8 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Generated, gitignored i18n modules that svelte-check and the tests import.
-      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+      # Generated, gitignored i18n modules that the typecheck, lint and tests import.
+      - run: pnpm run compile:messages
 
       # Agents have a shell; this is what keeps them out of their own instructions.
       - name: Agent commits leave workflows and skills alone
@@ -115,6 +115,9 @@ jobs:
 
       - name: Typecheck
         run: pnpm run check
+
+      - name: Effect tests
+        run: pnpm run test:unit
 
       - name: Lint and format
         run: pnpm run lint
@@ -164,7 +167,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+      - run: pnpm run compile:messages
 
       - name: E2E tests
         # Missing baselines are written (not failed) so they can be collected below.
@@ -173,7 +176,7 @@ jobs:
         # not Playwright's --shard slices. `test` merges the blob reports.
         run: |
           projects=(--project default --project scenarios --project sentry)
-          pnpm exec svelte-kit sync && pnpm exec bddgen
+          pnpm exec bddgen
           pnpm exec playwright test "${projects[@]}" --list --reporter json > all-tests.json
           node scripts/ci-shard.mjs "$SHARD" all-tests.json > shard-tests.txt
           echo "Shard $SHARD: $(wc -l < shard-tests.txt) tests"
@@ -248,11 +251,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+      - run: pnpm run compile:messages
 
       - name: Web vitals or exploring
         run: >-
-          pnpm exec svelte-kit sync && pnpm exec bddgen &&
+          pnpm exec bddgen &&
           pnpm exec playwright test --project "$PROJECT" --no-deps --workers 1
           --reporter=list,blob
 
@@ -296,10 +299,10 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide
+      - run: pnpm run compile:messages
 
       - name: Regenerate all screenshot baselines
-        run: pnpm exec svelte-kit sync && pnpm exec playwright test screenshots --update-snapshots=all
+        run: pnpm exec bddgen && pnpm exec playwright test screenshots --update-snapshots=all
 
       # Downloaded by `pnpm screenshots:update`.
       - name: Upload screenshot baselines

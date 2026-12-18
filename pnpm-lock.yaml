@@ -93,9 +93,6 @@ importers:
       stylelint:
         specifier: ^18.2.0
         version: 18.2.0
-      tusch-ci-compat:
-        specifier: file:scripts/ci-compat
-        version: file:scripts/ci-compat
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
@@ -3119,10 +3116,6 @@ packages:
 
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
-
-  tusch-ci-compat@file:scripts/ci-compat:
-    resolution: {directory: scripts/ci-compat, type: directory}
-    hasBin: true
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -6264,8 +6257,6 @@ snapshots:
       strip-bom: 3.0.0
 
   tslib@2.8.1: {}
-
-  tusch-ci-compat@file:scripts/ci-compat: {}
 
   type-check@0.4.0:
     dependencies:

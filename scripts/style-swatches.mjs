@@ -185,7 +185,15 @@ async function main(argv) {
 
 	// The folder must already exist: this script never creates a directory from a
 	// command-line path. The owner makes `static/styles` once, or passes an existing one.
-	const out = path.resolve(values.out);
+	// It must also sit inside the repo the script runs from, so a mistyped or
+	// generated `--out` can't write swatches anywhere else on the machine.
+	const root = process.cwd();
+	const out = path.resolve(root, values.out);
+	if (out !== root && !out.startsWith(`${root}${path.sep}`)) {
+		console.error(`The output folder ${out} is outside ${root}. Pass a folder inside it.`);
+		process.exitCode = 1;
+		return;
+	}
 	const outStat = await stat(out).catch(() => undefined);
 	if (!outStat?.isDirectory()) {
 		console.error(`The output folder ${out} does not exist. Create it, or pass --out <dir>.`);
