@@ -586,5 +586,7 @@
 	"kidsCoverEmpty": "Ditt omslag visas här",
 	"kidsDrawCover": "Rita mitt omslag",
 	"kidsCoverHeading": "{title} · Omslag",
-	"kidsCoverHint": "Ditt omslag ritas utifrån din titel, dina figurer och allt du har skrivit."
+	"kidsCoverHint": "Ditt omslag ritas utifrån din titel, dina figurer och allt du har skrivit.",
+	"kidsWroteWordOne": "Du skrev 1 ord",
+	"kidsWroteWordsMany": "Du skrev {count} ord"
 }
