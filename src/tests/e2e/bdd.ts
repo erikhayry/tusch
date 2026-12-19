@@ -27,6 +27,8 @@ export type Ctx = {
 	comic?: Comic;
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
+	/** The characters a scenario started a kids comic with (#754). */
+	kidsCharacters?: ReadonlyArray<{ name: string; look: string }>;
 	/** The addresses of the comics "I made two comics …" made, in order. */
 	comicUrls?: string[];
 	/** Their titles as stored, kept before a step deletes one (REQ-533-4). */

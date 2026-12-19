@@ -29,11 +29,12 @@ const tileActions = () => [
 ];
 
 /** The header's New menu: the composer's other modes, and Import (docs/v2/ux-proposal.md). */
-const NewActionSchema = Schema.Literals(['strip', 'written', 'import']);
+const NewActionSchema = Schema.Literals(['strip', 'written', 'kids', 'import']);
 /** Built per draw, so the labels follow the language. */
 const newActions = () => [
 	{ value: 'strip' as const, label: m.quickStrip() },
 	{ value: 'written' as const, label: m.writeMyOwn() },
+	{ value: 'kids' as const, label: m.kidsComic() },
 	{ value: 'import' as const, label: m.importComic() },
 ];
 
@@ -320,7 +321,11 @@ export const LibraryNoDeps = Html.component({
 				.children(
 					cover(comic, index),
 					h.h2.class(styles.title).children(title),
-					h.p.class(styles.details).children(detailsOf(comic)),
+					h.p.class(styles.details).children(
+						// A kids comic's tile carries a badge (docs/v2/ux-proposal.md, "Decisions for kids mode").
+						comic.kids ? h.span.class(styles.badge).children(m.kidsBadge()) : null,
+						detailsOf(comic),
+					),
 					h.div.class(styles.actions).children(
 						h.a
 							.class(styles.action)

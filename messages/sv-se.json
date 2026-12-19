@@ -513,5 +513,20 @@
 	"deleteStyle": "Ta bort stil",
 	"deleteStyleTitle": "Ta bort \"{name}\"?",
 	"deleteStyleDescription": "Serier som redan gjorts i stilen ändras inte.",
-	"styleNotKept": "Dina stilar kunde inte sparas i webbläsaren. Kontrollera att den tillåter lagring och försök igen."
+	"styleNotKept": "Dina stilar kunde inte sparas i webbläsaren. Kontrollera att den tillåter lagring och försök igen.",
+	"kidsComic": "Barnserie",
+	"kidsComicHint": "Barnet skriver varje ord, och AI:n ritar bara bilderna. Lägg in OpenAI-nyckeln i Inställningar först, så att barnet inte behöver ange någon.",
+	"kidsTitleLabel": "Vad heter din serie?",
+	"kidsTitleMissing": "Ge din serie ett namn",
+	"kidsPickStyle": "Välj en stil",
+	"kidsCharacters": "Vilka är med i din berättelse?",
+	"kidsCharacterNumber": "Figur {number}",
+	"kidsCharacterLook": "Hur ser hen ut?",
+	"kidsNameMissing": "Skriv namnet",
+	"kidsLookMissing": "Skriv hur hen ser ut",
+	"kidsLookTooLong": "Använd högst {max} tecken",
+	"kidsAddCharacter": "Lägg till en figur till",
+	"kidsRemoveCharacter": "Ta bort figur {number}",
+	"kidsStartWriting": "Börja skriva",
+	"kidsBadge": "Barn"
 }

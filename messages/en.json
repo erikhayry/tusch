@@ -513,5 +513,20 @@
 	"deleteStyle": "Delete style",
 	"deleteStyleTitle": "Delete \"{name}\"?",
 	"deleteStyleDescription": "Comics already made in this style are not changed.",
-	"styleNotKept": "Your styles couldn't be saved in this browser. Check that it allows storage, and try again."
+	"styleNotKept": "Your styles couldn't be saved in this browser. Check that it allows storage, and try again.",
+	"kidsComic": "Kids comic",
+	"kidsComicHint": "The child writes every word, and the AI only draws the pictures. Set up the OpenAI key in Settings first, so the child isn't asked for one.",
+	"kidsTitleLabel": "What's your comic called?",
+	"kidsTitleMissing": "Give your comic a name",
+	"kidsPickStyle": "Pick a style",
+	"kidsCharacters": "Who is in your story?",
+	"kidsCharacterNumber": "Character {number}",
+	"kidsCharacterLook": "What do they look like?",
+	"kidsNameMissing": "Write their name",
+	"kidsLookMissing": "Write what they look like",
+	"kidsLookTooLong": "Use at most {max} characters",
+	"kidsAddCharacter": "Add another character",
+	"kidsRemoveCharacter": "Remove character {number}",
+	"kidsStartWriting": "Start writing",
+	"kidsBadge": "Kids"
 }

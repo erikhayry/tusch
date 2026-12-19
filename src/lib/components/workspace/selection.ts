@@ -63,11 +63,17 @@ export const tabFor = (selection: Selection): ViewTab =>
 export const inspectorTabOf = (tab: ViewTab): InspectorTab => (tab === 'pages' ? 'panel' : tab);
 
 /** What the workspace calls a comic: the badge that explains why some controls are missing. */
-export const ComicKindSchema = Schema.Literals(['generated', 'strip', 'written']);
+export const ComicKindSchema = Schema.Literals(['generated', 'strip', 'written', 'kids']);
 export type ComicKind = typeof ComicKindSchema.Type;
 
 export const kindOf = (comic: Comic): ComicKind =>
-	comic.written ? 'written' : comic.layout === 'strip' ? 'strip' : 'generated';
+	comic.kids
+		? 'kids'
+		: comic.written
+			? 'written'
+			: comic.layout === 'strip'
+				? 'strip'
+				: 'generated';
 
 /**
  * What the comic's own address opens on. A quick strip has no cover (REQ-583-2, REQ-585-1), so
