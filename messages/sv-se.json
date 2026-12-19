@@ -145,8 +145,6 @@
 	"failedInvalidAnswer": "AI:n gav ett svar som inte gick att använda.",
 	"failedInvalidAnswerNext": "Försök igen.",
 	"failedNoImage": "AI:n ritade inget omslag.",
-	"failedNoPanels": "AI:n kunde inte göra några rutor av den här källan.",
-	"failedNoPanelsNext": "Klistra in artikelns text i källfältet och försök igen.",
 	"failedInvalidInput": "Tusch godtog inte det som skickades.",
 	"failedInvalidInputNext": "Kontrollera fälten och försök igen.",
 	"failedConnection": "Kunde inte nå Tusch.",
@@ -413,6 +411,7 @@
 	"pageTray": "Sida {number}, inte med i serien",
 	"notInComic": "Inte med i serien",
 	"emptySlot": "Tom",
+	"dropHere": "Släpp här",
 	"move": "Flytta",
 	"movePanelTo": "Flytta ruta {number} till",
 	"placeSlot": "Sida {page}, plats {slot}",
@@ -590,5 +589,7 @@
 	"kidsCoverHeading": "{title} · Omslag",
 	"kidsCoverHint": "Ditt omslag ritas utifrån din titel, dina figurer och allt du har skrivit.",
 	"kidsWroteWordOne": "Du skrev 1 ord",
-	"kidsWroteWordsMany": "Du skrev {count} ord"
+	"kidsWroteWordsMany": "Du skrev {count} ord",
+	"failedNoPanels": "AI:n kunde inte göra några rutor av den här källan.",
+	"failedNoPanelsNext": "Klistra in artikelns text i källfältet och försök igen."
 }

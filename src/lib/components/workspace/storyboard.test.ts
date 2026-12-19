@@ -10,6 +10,7 @@ import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-
 import { PagesFailure } from '#lib/features/pages/contracts/pages.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
+import { pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoryboardMessage, StoryboardNoDeps } from './storyboard';
@@ -221,5 +222,88 @@ describe('Storyboard', () => {
 				assert.isNull(s.model.adding);
 				s.resolve(AddWrittenPanel, 'new').resolve(HtmlCommand.Focus, { found: true });
 			}),
+	);
+
+	it.effect('REQ-713-1: a drag that moves over a slot drops the panel there, once', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			const panelId = comic?.panels[0]?.id ?? '';
+			s.send(StoryboardMessage.ChangedWide({ wide: true }))
+				.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.MovedPointer({ x: 30, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: { page: 2, slot: 0 } }))
+				.send(StoryboardMessage.ReleasedPointer())
+				.expectExact(MovePanel);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId,
+				to: { page: 2, slot: 0 },
+			});
+			assert.isNull(s.model.drag);
+			// REQ-032: while it is written, a further drop sends nothing.
+			s.keepPending(MovePanel)
+				.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.MovedPointer({ x: 30, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: { page: 1, slot: null } }))
+				.send(StoryboardMessage.ReleasedPointer());
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(MovePanel, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			assert.isFalse(s.model.pagesBusy);
+		}),
+	);
+
+	it.effect('REQ-713-2: a press that never moves, or ends off every place, moves nothing', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			const panelId = comic?.panels[0]?.id ?? '';
+			s.send(StoryboardMessage.ChangedWide({ wide: true }))
+				.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: { page: 2, slot: 0 } }))
+				.send(StoryboardMessage.ReleasedPointer())
+				.expectExact();
+			assert.isNull(s.model.drag);
+			s.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.MovedPointer({ x: 30, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: { page: 2, slot: 0 } }))
+				.send(StoryboardMessage.LeftPlace({ place: { page: 2, slot: 0 } }))
+				.send(StoryboardMessage.ReleasedPointer())
+				.expectExact();
+			assert.isNull(s.model.drag);
+		}),
+	);
+
+	it.effect('REQ-713-3: a drop on the slot or tray the panel is in changes nothing', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			const panelId = comic?.panels[0]?.id ?? '';
+			const here = placeOf(pagesOf(comic as Comic), panelId);
+			s.send(StoryboardMessage.ChangedWide({ wide: true }))
+				.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.MovedPointer({ x: 30, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: here ?? { page: 0, slot: 0 } }));
+			assert.isNull(s.model.drag?.over);
+			s.send(StoryboardMessage.ReleasedPointer()).expectExact();
+		}),
+	);
+
+	it.effect('REQ-713-7: on a narrow screen a press moves nothing, and widening drags nothing', () =>
+		Effect.gen(function* () {
+			const s = yield* make();
+			const panelId = comic?.panels[0]?.id ?? '';
+			s.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.MovedPointer({ x: 30, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: { page: 2, slot: 0 } }))
+				.send(StoryboardMessage.ReleasedPointer())
+				.expectExact();
+			assert.isNull(s.model.drag);
+			// A drag under way ends when the window goes narrow.
+			s.send(StoryboardMessage.ChangedWide({ wide: true }))
+				.send(StoryboardMessage.PressedThumb({ panelId, x: 10, y: 10 }))
+				.send(StoryboardMessage.MovedPointer({ x: 30, y: 10 }))
+				.send(StoryboardMessage.EnteredPlace({ place: { page: 2, slot: 0 } }))
+				.send(StoryboardMessage.ChangedWide({ wide: false }));
+			assert.isNull(s.model.drag);
+			s.send(StoryboardMessage.ReleasedPointer()).expectExact();
+		}),
 	);
 });

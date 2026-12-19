@@ -62,14 +62,18 @@ export const was = (ctx: Ctx, number: number) => {
 	return id!;
 };
 
-/** "Page 1, slot 2" or "Page 1, not in comic", as the Move menu's item. */
-const placeItem = (place: string) => {
+/** "Page 1, slot 2" or "Page 1, not in comic": the page, and the slot unless it is the tray. */
+export const parsePlace = (place: string) => {
 	const match = /^Page (\d+), (?:slot (\d+)|not in comic)$/.exec(place);
 	expect(match, `a place: ${place}`).not.toBeNull();
 	const [, page, slot] = match!;
-	return slot === undefined
-		? m.placeTray({ page: Number(page) })
-		: m.placeSlot({ page: Number(page), slot: Number(slot) });
+	return { page: Number(page), slot: slot === undefined ? undefined : Number(slot) };
+};
+
+/** A place as the Move menu's item. */
+const placeItem = (place: string) => {
+	const { page, slot } = parsePlace(place);
+	return slot === undefined ? m.placeTray({ page }) : m.placeSlot({ page, slot });
 };
 
 /** Opens a Kit menu from `trigger` and picks the item named `name`, by keyboard. */

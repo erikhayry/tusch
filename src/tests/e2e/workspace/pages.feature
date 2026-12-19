@@ -175,3 +175,52 @@ Feature: Pages in the storyboard
     And I saved "Portrait only" as its image format
     When I set page 1's layout to "2 side by side" and save the pages
     Then page 1 has no note and its layout no longer offers "2 stacked"
+
+  @REQ-713-1
+  Scenario: Drag a panel into an empty slot
+    Given I made a comic from the article "https://example.com/article"
+    And I set page 1's layout to "2 side by side" and saved the pages
+    When I drag panel 3 onto "Page 1, slot 2"
+    Then page 1 holds the panels that were 1 and 3
+    And page 3 has no panels
+
+  @REQ-713-2
+  Scenario: Dragging a panel onto a full slot swaps the two
+    Given I made a comic from the article "https://example.com/article"
+    When I drag panel 1 onto "Page 3, slot 1"
+    Then page 1 holds the panel that was 3 and page 3 the panel that was 1
+
+  @REQ-713-3
+  Scenario: Drag a panel to a page's tray
+    Given I made a comic from the article "https://example.com/article"
+    When I drag panel 3 onto "Page 1, not in comic"
+    Then page 1 holds panel 1, with the panel that was 3 in its "Not in comic" tray
+    And page 3 has no panels
+
+  @REQ-713-4
+  Scenario: Drag a panel from the tray into an empty slot
+    Given I made a comic from the article "https://example.com/article"
+    And I moved panel 3 to "Page 1, not in comic"
+    When I drag the panel in page 1's tray onto "Page 3, slot 1"
+    Then page 3 holds it again and page 1's tray is empty
+
+  @REQ-713-5
+  Scenario: The slot under a dragged panel says "Drop here"
+    Given I made a comic from the article "https://example.com/article"
+    When I drag panel 1 over "Page 3, slot 1" without dropping it
+    Then that slot is outlined and says "Drop here"
+    And no other slot or tray says "Drop here"
+
+  @REQ-713-6
+  Scenario: Dropping a panel outside a slot or tray changes nothing
+    Given I made a comic from the article "https://example.com/article"
+    When I drag panel 1 onto the stage and drop it there
+    Then every page holds one panel, in the order they were made
+    And no slot or tray says "Drop here"
+
+  @REQ-713-7
+  Scenario: On a phone, panels move only with "Move to…"
+    Given I made a comic from the article "https://example.com/article"
+    When I drag panel 1 onto "Page 3, slot 1" on a phone
+    Then every page holds one panel, in the order they were made
+    And I can still move panel 1 to "Page 3, slot 1"
