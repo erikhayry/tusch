@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer, Ref, Schema } from 'effect';
+import { Effect, Layer, Ref, Schema, Struct } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Comic, ComicSchema } from '#lib/types/comic.ts';
@@ -16,6 +16,7 @@ import {
 	deleteComic,
 	deletePanel,
 	insertPanel,
+	keepCover,
 	keepPanelImage,
 	renameComic,
 	setBoxLooks,
@@ -538,6 +539,38 @@ describe('keepPanelImage (#757)', () => {
 				Effect.provide(layer),
 			);
 			assert.strictEqual(error._tag, 'NoPreviousImageError');
+			assert.lengthOf(yield* Ref.get(writes), 0);
+		}),
+	);
+});
+
+describe('keepCover (#758)', () => {
+	const cover = (src: string) => ({ alt: src, portrait: { src, width: 2, height: 3 } });
+
+	it.effect('keeps the new cover and lets the last one go, in one write', () =>
+		Effect.gen(function* () {
+			const redrawn = {
+				...first,
+				cover: cover('new.webp'),
+				previousCover: cover('old.webp'),
+			} as Comic;
+			const { writes, layer } = yield* storage({ comics: [redrawn] });
+			const comic = yield* Effect.gen(function* () {
+				yield* keepCover(firstId);
+				return (yield* allComics)[0];
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(comic?.cover, cover('new.webp'));
+			assert.isUndefined(comic?.previousCover);
+		}),
+	);
+
+	it.effect('a cover never redrawn is refused, and nothing is written', () =>
+		Effect.gen(function* () {
+			const plain = Struct.omit(first as Comic, ['previousCover']);
+			const { writes, layer } = yield* storage({ comics: [plain] });
+			const error = yield* keepCover(firstId).pipe(Effect.flip, Effect.provide(layer));
+			assert.strictEqual(error._tag, 'NoPreviousCoverError');
 			assert.lengthOf(yield* Ref.get(writes), 0);
 		}),
 	);

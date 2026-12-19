@@ -78,12 +78,12 @@ export const kindOf = (comic: Comic): ComicKind =>
 /**
  * What the comic's own address opens on. A quick strip has no cover (REQ-583-2, REQ-585-1), so
  * it opens on its first panel; with no panel left, on the cover, which still resolves (#723).
- * A kids comic opens on its first panel too, where the child writes (#755).
+ * A kids comic opens on its cover screen (#758).
  */
 export const openingSelection = (comic: Comic): Selection => {
 	const [first] = comic.panels;
 	const kind = kindOf(comic);
-	return (kind === 'strip' || kind === 'kids') && first !== undefined
+	return kind === 'strip' && first !== undefined
 		? { _tag: 'Panel', panelId: first.id }
 		: { _tag: 'Cover' };
 };

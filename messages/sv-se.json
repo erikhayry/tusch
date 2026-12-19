@@ -582,5 +582,9 @@
 	"kidsNewPicture": "Den nya",
 	"kidsKeepNew": "Behåll den nya",
 	"kidsGoBack": "Gå tillbaka till den förra",
-	"kidsKeepFailed": "Den nya bilden kunde inte sparas. Försök igen."
+	"kidsKeepFailed": "Den nya bilden kunde inte sparas. Försök igen.",
+	"kidsCoverEmpty": "Ditt omslag visas här",
+	"kidsDrawCover": "Rita mitt omslag",
+	"kidsCoverHeading": "{title} · Omslag",
+	"kidsCoverHint": "Ditt omslag ritas utifrån din titel, dina figurer och allt du har skrivit."
 }
