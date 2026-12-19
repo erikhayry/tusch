@@ -411,6 +411,7 @@
 	"pageTray": "Sida {number}, inte med i serien",
 	"notInComic": "Inte med i serien",
 	"emptySlot": "Tom",
+	"dropHere": "Släpp här",
 	"move": "Flytta",
 	"movePanelTo": "Flytta ruta {number} till",
 	"placeSlot": "Sida {page}, plats {slot}",

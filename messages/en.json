@@ -411,6 +411,7 @@
 	"pageTray": "Page {number}, not in comic",
 	"notInComic": "Not in comic",
 	"emptySlot": "Empty",
+	"dropHere": "Drop here",
 	"move": "Move",
 	"movePanelTo": "Move panel {number} to",
 	"placeSlot": "Page {page}, slot {slot}",

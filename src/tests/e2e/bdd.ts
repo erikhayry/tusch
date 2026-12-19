@@ -25,6 +25,8 @@ export type Ctx = {
 	group?: 'Language' | 'Appearance';
 	/** The comic "a script made a comic through the generation API" made. */
 	comic?: Comic;
+	/** The place a drag is held over, for "that slot is outlined" (REQ-713). */
+	hovered?: string;
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
 	/** The characters a scenario started a kids comic with (#754). */
