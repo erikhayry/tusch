@@ -4,6 +4,7 @@
 import { Effect, Option, Schema } from 'effect';
 import {
 	AiNoImageError,
+	AiRefusedError,
 	InvalidAiResponseError,
 	ProviderAuthError,
 	ProviderError,
@@ -86,6 +87,12 @@ export function toApiError({ kind, message }: AiGatewayError) {
 	}
 }
 
+/** A generation request may also be refused by the provider's safety system (#756). */
+const toGenerationError = (error: AiGatewayError) =>
+	error.kind === 'refused'
+		? new AiRefusedError({ code: 'content_refused', message: error.message })
+		: toApiError(error);
+
 const invalid = (message: string) =>
 	new InvalidAiResponseError({ code: 'invalid_ai_response', message });
 
@@ -112,7 +119,9 @@ const drawImage = Effect.fn('drawImage')(function* (
 ) {
 	const gateway = yield* AiGateway;
 	for (let attempt = 0; attempt < 2; attempt++) {
-		const output = yield* gateway.image(request, credentials).pipe(Effect.mapError(toApiError));
+		const output = yield* gateway
+			.image(request, credentials)
+			.pipe(Effect.mapError(toGenerationError));
 		const src = imageOf(output);
 		if (Option.isSome(src)) {
 			const data = yield* readAnswer(CreateImageSchema, output);
@@ -189,6 +198,7 @@ export const createCoverImage = Effect.fn('createCoverImage')(function* (
 			customStyle: input.customStyle,
 			globalInstructions: input.globalInstructions,
 			comicInstructions: input.comicInstructions,
+			kids: input.kids,
 		}),
 		`USER INSTRUCTION: ${input.instructions}`,
 	];
@@ -254,7 +264,7 @@ export const createComic = Effect.fn('createComic')(function* (
 			},
 			credentials,
 		)
-		.pipe(Effect.mapError(toApiError));
+		.pipe(Effect.mapError(toGenerationError));
 	const initial = yield* readAnswer(InitialComicSchema, output);
 	// Checked here, not in the schema: a stored comic may have no panels (REQ-373-1).
 	if (initial.panels.length === 0) {
@@ -323,7 +333,7 @@ export const createPanel = Effect.fn('createPanel')(function* (
 			},
 			credentials,
 		)
-		.pipe(Effect.mapError(toApiError));
+		.pipe(Effect.mapError(toGenerationError));
 	const panel = yield* readAnswer(AiPanelSchema, output);
 	return yield* asResult(CreatePanelResultSchema, {
 		comicId: input.comicId,
@@ -346,6 +356,7 @@ export const createPanelImage = Effect.fn('createPanelImage')(function* (
 		style: input.style,
 		customStyle: input.customStyle,
 		comicInstructions: input.comicInstructions,
+		kids: input.kids,
 	});
 	const { image, primary, failedVariant } = yield* drawVariants(
 		input.imageFormat ?? 'both',
@@ -416,7 +427,7 @@ export const fixCharacterCrop = Effect.fn('fixCharacterCrop')(function* (
 			},
 			credentials,
 		)
-		.pipe(Effect.mapError(toApiError));
+		.pipe(Effect.mapError(toGenerationError));
 	const boxes = yield* readAnswer(CharacterBoxesSchema, output);
 	if (
 		!isInsideImage(boxes.head, input.width, input.height) ||
@@ -446,7 +457,7 @@ export const generateStyle = Effect.fn('generateStyle')(function* (
 			},
 			credentials,
 		)
-		.pipe(Effect.mapError(toApiError));
+		.pipe(Effect.mapError(toGenerationError));
 	const answer = yield* readAnswer(StyleAnswerSchema, output);
 	const style = yield* asResult(GenerateStyleResultSchema, answer);
 	const picture = yield* drawImage(

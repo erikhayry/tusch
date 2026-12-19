@@ -44,4 +44,5 @@ export const panelImagePayload = (
 		: comic.characters
 	).map((character) => Struct.omit(character, ['images'])),
 	...(globalInstructions !== '' && !comic.kids && { globalInstructions }),
+	...(comic.kids && { kids: true }),
 });

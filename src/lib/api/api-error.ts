@@ -13,6 +13,7 @@ export const API_ERROR_CODE = {
 	invalidAiResponse: 'invalid_ai_response',
 	aiNoImage: 'ai_no_image',
 	providerError: 'provider_error',
+	contentRefused: 'content_refused',
 } as const;
 
 const fields = <const Code extends string>(code: Code) => ({
@@ -74,6 +75,13 @@ export class ProviderError extends Schema.TaggedError<ProviderError>()(
 	{ httpApiStatus: 502 },
 ) {}
 
+/** The provider's safety system refused the request: other words may get through (#756). */
+export class AiRefusedError extends Schema.TaggedError<AiRefusedError>()(
+	'AiRefusedError',
+	fields(API_ERROR_CODE.contentRefused),
+	{ httpApiStatus: 422 },
+) {}
+
 /** What a generation endpoint may fail with once its input is accepted. */
 export const GenerationErrors = [
 	ProviderAuthError,
@@ -81,6 +89,7 @@ export const GenerationErrors = [
 	RateLimitedError,
 	InvalidAiResponseError,
 	AiNoImageError,
+	AiRefusedError,
 	ProviderError,
 ] as const;
 

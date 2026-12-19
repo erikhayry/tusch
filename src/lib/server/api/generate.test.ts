@@ -216,3 +216,38 @@ describe('POST /api/generate/{cover-image,panel,panel-image} (REQ-71-1)', () => 
 		}),
 	);
 });
+
+describe('POST /api/generate/panel-image for a kids comic (#756)', () => {
+	const kidsPanel = (instructions: string, extra: Record<string, unknown> = {}) => ({
+		panel: {
+			id: '00000000-0000-4000-8000-000000000001',
+			visualDescription: 'The cat climbs the tall tree',
+			captions: [],
+			dialogue: [],
+		},
+		comicId: '00000000-0000-4000-8000-000000000002',
+		style: 'watercolour',
+		characters: [],
+		instructions,
+		imageFormat: 'portrait',
+		kids: true,
+		...extra,
+	});
+
+	it.effect('draws a kids picture, whose prompt has the kid-safe rule (REQ-756-1)', () =>
+		Effect.gen(function* () {
+			// The mock gives a panel image with neither the look rule nor the kid-safe rule no image.
+			const answer = yield* post('panel-image', kidsPanel(''));
+			assert.strictEqual(answer.status, 200);
+			assert.isObject((answer.body.image as { portrait?: unknown }).portrait);
+		}),
+	);
+
+	it.effect('answers 422 content_refused when the safety system refuses (REQ-756-2)', () =>
+		Effect.gen(function* () {
+			const answer = yield* post('panel-image', kidsPanel('mock-error:refused'));
+			assert.strictEqual(answer.status, 422);
+			assert.strictEqual(answer.body.code, 'content_refused');
+		}),
+	);
+});

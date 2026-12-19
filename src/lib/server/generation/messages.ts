@@ -28,7 +28,7 @@ const GLOBAL_HOWS = {
  * The model reports a look the USER INSTRUCTION changed, so it is kept for later panel images
  * (REQ-412-2). Without that, the descriptions made at creation would win again.
  */
-const LOOK_UPDATE_RULE =
+export const LOOK_UPDATE_RULE =
 	'LOOK UPDATE: If the USER INSTRUCTION changes a character\'s look (hair, facial hair, clothing, accessories), set that character\'s "description" to their complete updated description, keeping every trait the instruction does not change. For every other character set "description" to null.';
 
 const INIT = {
@@ -56,6 +56,13 @@ export const STRIP_PANEL_COUNT_RULE =
  */
 export const PANEL_CLEAR_AREAS_RULE =
 	'KEEP TEXT AREAS CLEAR: Keep the top-left quarter and the bottom band of the image free of faces, heads and key action; show only background there, so captions and speech bubbles can sit on top.';
+
+/**
+ * Every image of a kids comic gets this, on top of OpenAI's moderation (docs/v2/ux-proposal.md,
+ * "Decisions for kids mode"). The E2E mock gives no image to a kids request without it.
+ */
+export const KIDS_SAFE_RULE =
+	"KID SAFE: This picture is for a children's comic that a child wrote. Draw it so it suits young children: friendly and gentle, with no blood, gore, weapons used to hurt, frightening monsters, nudity or anything scary or cruel. If the words ask for something unsuitable, draw a gentle, harmless version of the scene instead.";
 
 /** The cover's title sits top-left (REQ-423-3). */
 export const COVER_CLEAR_AREA_RULE =
@@ -233,15 +240,18 @@ export function buildCoverImageMessages({
 	customStyle,
 	globalInstructions = '',
 	comicInstructions = '',
+	kids = false,
 }: {
 	comic: CoverPrompt;
 	customStyle?: string | undefined;
 	globalInstructions?: string | undefined;
 	comicInstructions?: string | undefined;
+	kids?: boolean | undefined;
 }): string[] {
 	return [
 		COVER_IMAGE.WHAT,
 		...COVER_IMAGE.HOWS,
+		...(kids ? [KIDS_SAFE_RULE] : []),
 		...buildStyleInstruction(comic.style, customStyle),
 		`CHARACTERS: ${JSON.stringify(comic.characters)}`,
 		`PANELS: ${JSON.stringify(comic.panels)}`,
@@ -259,6 +269,7 @@ export function buildPanelImageMessages({
 	customStyle,
 	globalInstructions = '',
 	comicInstructions = '',
+	kids = false,
 }: {
 	panel: Pick<
 		Panel,
@@ -271,6 +282,8 @@ export function buildPanelImageMessages({
 	customStyle?: string | undefined;
 	globalInstructions?: string | undefined;
 	comicInstructions?: string | undefined;
+	/** A kids comic: kid-safe, and the child's looks are never rewritten (#756). */
+	kids?: boolean | undefined;
 }): string[] {
 	const meta: string[] = [];
 
@@ -309,7 +322,7 @@ export function buildPanelImageMessages({
 		IMAGE.WHAT,
 		...meta,
 		...IMAGE.HOWS,
-		LOOK_UPDATE_RULE,
+		...(kids ? [KIDS_SAFE_RULE] : [LOOK_UPDATE_RULE]),
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),

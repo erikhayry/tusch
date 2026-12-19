@@ -29,6 +29,8 @@ export type Ctx = {
 	comicUrl?: string;
 	/** The characters a scenario started a kids comic with (#754). */
 	kidsCharacters?: ReadonlyArray<{ name: string; look: string }>;
+	/** Every POST the app sent to the comics API, by path (#756). */
+	comicRequests?: string[];
 	/** The addresses of the comics "I made two comics …" made, in order. */
 	comicUrls?: string[];
 	/** Their titles as stored, kept before a step deletes one (REQ-533-4). */
