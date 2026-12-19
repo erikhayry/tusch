@@ -44,6 +44,8 @@ export interface AiTextRequest {
 	readonly messages: ReadonlyArray<string>;
 	/** Images the request reads, as data URLs. */
 	readonly imageUrls?: ReadonlyArray<string>;
+	/** Lets the model search the web, so it can open a link the request names (REQ-762-1). */
+	readonly webSearch?: boolean;
 }
 
 export interface AiImageRequest {

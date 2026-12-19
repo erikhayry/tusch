@@ -12,6 +12,7 @@ export const FAILURES: Record<
 	provider: { message: m.failedProvider, next: m.failedProviderNext },
 	invalidAnswer: { message: m.failedInvalidAnswer, next: m.failedInvalidAnswerNext },
 	noImage: { message: m.failedNoImage, next: m.failedInvalidAnswerNext },
+	noPanels: { message: m.failedNoPanels, next: m.failedNoPanelsNext },
 	refused: { message: m.failedRefused, next: m.failedRefusedNext },
 	invalidInput: { message: m.failedInvalidInput, next: m.failedInvalidInputNext },
 	connection: { message: m.failedConnection, next: m.failedConnectionNext },

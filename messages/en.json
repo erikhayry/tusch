@@ -145,6 +145,8 @@
 	"failedInvalidAnswer": "The AI returned something we couldn't use.",
 	"failedInvalidAnswerNext": "Try again.",
 	"failedNoImage": "The AI didn't draw the cover.",
+	"failedNoPanels": "The AI couldn't make panels from this source.",
+	"failedNoPanelsNext": "Paste the article's text into the source field and try again.",
 	"failedInvalidInput": "Tusch didn't accept what was sent.",
 	"failedInvalidInputNext": "Check the fields, then try again.",
 	"failedConnection": "Couldn't reach Tusch.",
