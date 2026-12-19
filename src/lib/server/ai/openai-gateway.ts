@@ -1,6 +1,7 @@
-// The AI gateway for production: OpenAI's Responses API, with the caller's own key. The
-// only module that imports the OpenAI SDK (docs/rules/architecture.md, "Dependency rules").
-import { Effect, Layer, Schema } from 'effect';
+// The OpenAI gateway: OpenAI's Responses API, with the caller's own key. The only module
+// that imports the OpenAI SDK (docs/rules/architecture.md, "Dependency rules"). The provider
+// router (`provider-gateway.ts`) picks it for OpenAI keys.
+import { Effect, Schema } from 'effect';
 import OpenAI from 'openai';
 import type { ResponseCreateParamsNonStreaming } from 'openai/resources/responses/responses';
 import {
@@ -84,50 +85,47 @@ const create = (apiKey: string, params: () => ResponseCreateParamsNonStreaming) 
 		),
 	);
 
-export const OpenAiGatewayLive = Layer.succeed(
-	AiGateway,
-	AiGateway.of({
-		models: (apiKey) =>
-			Effect.tryPromise({
-				// The first page holds every model: OpenAI doesn't page this list.
-				try: async () => (await new OpenAI({ apiKey }).models.list()).data.map(({ id }) => id),
-				catch: toGatewayError,
-			}),
-		text: (
-			{ schemaName, responseSchema, messages, imageUrls, webSearch }: AiTextRequest,
-			credentials: AiCredentials,
-		) =>
-			create(credentials.apiKey, () => ({
-				model: credentials.textModel,
-				input: input(messages, imageUrls),
-				// The model reads the page a link names itself: the server never fetches it.
-				...(webSearch && { tools: [{ type: 'web_search' as const }] }),
-				text: { format: strictTextFormat(schemaName, responseSchema) },
-			})),
-		// The image tool is forced: without it the model sometimes answers in text alone
-		// (#185). Covered by review only; E2E never calls OpenAI.
-		image: (
-			{ schemaName, responseSchema, messages, imageUrls, size }: AiImageRequest,
-			credentials: AiCredentials,
-		) =>
-			create(credentials.apiKey, () => ({
-				model: credentials.textModel,
-				input: input(messages, imageUrls),
-				tools: [
-					{
-						type: 'image_generation',
-						model: credentials.imageModel,
-						quality: 'low',
-						output_format: 'webp',
-						background: 'opaque',
-						moderation: 'auto',
-						size,
-					},
-				],
-				tool_choice: { type: 'image_generation' },
-				store: true,
-				include: [],
-				text: { format: strictTextFormat(schemaName, responseSchema) },
-			})),
-	}),
-);
+export const openAiGateway = AiGateway.of({
+	models: (apiKey) =>
+		Effect.tryPromise({
+			// The first page holds every model: OpenAI doesn't page this list.
+			try: async () => (await new OpenAI({ apiKey }).models.list()).data.map(({ id }) => id),
+			catch: toGatewayError,
+		}),
+	text: (
+		{ schemaName, responseSchema, messages, imageUrls, webSearch }: AiTextRequest,
+		credentials: AiCredentials,
+	) =>
+		create(credentials.apiKey, () => ({
+			model: credentials.textModel,
+			input: input(messages, imageUrls),
+			// The model reads the page a link names itself: the server never fetches it.
+			...(webSearch && { tools: [{ type: 'web_search' as const }] }),
+			text: { format: strictTextFormat(schemaName, responseSchema) },
+		})),
+	// The image tool is forced: without it the model sometimes answers in text alone
+	// (#185). Covered by review only; E2E never calls OpenAI.
+	image: (
+		{ schemaName, responseSchema, messages, imageUrls, size }: AiImageRequest,
+		credentials: AiCredentials,
+	) =>
+		create(credentials.apiKey, () => ({
+			model: credentials.textModel,
+			input: input(messages, imageUrls),
+			tools: [
+				{
+					type: 'image_generation',
+					model: credentials.imageModel,
+					quality: 'low',
+					output_format: 'webp',
+					background: 'opaque',
+					moderation: 'auto',
+					size,
+				},
+			],
+			tool_choice: { type: 'image_generation' },
+			store: true,
+			include: [],
+			text: { format: strictTextFormat(schemaName, responseSchema) },
+		})),
+});
