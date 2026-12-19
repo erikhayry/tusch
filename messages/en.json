@@ -589,5 +589,7 @@
 	"kidsCoverHeading": "{title} · Cover",
 	"kidsCoverHint": "Your cover is drawn from your title, your characters and everything you wrote.",
 	"kidsWroteWordOne": "You wrote 1 word",
-	"kidsWroteWordsMany": "You wrote {count} words"
+	"kidsWroteWordsMany": "You wrote {count} words",
+	"failedNoPanels": "The AI couldn't make panels from this source.",
+	"failedNoPanelsNext": "Paste the article's text into the source field and try again."
 }

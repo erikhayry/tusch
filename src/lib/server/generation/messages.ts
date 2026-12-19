@@ -31,6 +31,9 @@ const GLOBAL_HOWS = {
 export const LOOK_UPDATE_RULE =
 	'LOOK UPDATE: If the USER INSTRUCTION changes a character\'s look (hair, facial hair, clothing, accessories), set that character\'s "description" to their complete updated description, keeping every trait the instruction does not change. For every other character set "description" to null.';
 
+/** Start of the source line; the E2E mock reads the link from it (REQ-762-1). */
+export const SOURCE_URL_PREFIX = 'Source URL: ';
+
 const INIT = {
 	WHAT: 'Create a structured comic script based on the attached URL and context.',
 	HOWS: [...GLOBAL_HOWS.PANEL, ...GLOBAL_HOWS.COMIC],
@@ -223,7 +226,7 @@ export function buildInitialMessages(
 ): string[] {
 	return [
 		INIT.WHAT,
-		...(url ? [`Source URL: ${url}`] : []),
+		...(url ? [`${SOURCE_URL_PREFIX}${url}`] : []),
 		...(story ? [`USER STORY: ${story}`] : []),
 		...buildEarlierCharacters(previousCharacters),
 		...buildEarlierPanels(previousPanels),

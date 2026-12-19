@@ -4,6 +4,7 @@
 import { Effect, Option, Schema } from 'effect';
 import {
 	AiNoImageError,
+	AiNoPanelsError,
 	AiRefusedError,
 	InvalidAiResponseError,
 	ProviderAuthError,
@@ -261,14 +262,16 @@ export const createComic = Effect.fn('createComic')(function* (
 					input.globalInstructions,
 					input.comicInstructions,
 				),
+				// A link is read by the model itself, so it can see the article (REQ-762-1).
+				webSearch: input.url !== undefined,
 			},
 			credentials,
 		)
 		.pipe(Effect.mapError(toGenerationError));
 	const initial = yield* readAnswer(InitialComicSchema, output);
-	// Checked here, not in the schema: a stored comic may have no panels (REQ-373-1).
+	// Checked here, not in the schema: a stored comic may have no panels (REQ-762-2).
 	if (initial.panels.length === 0) {
-		return yield* invalid('the comic has no panels');
+		return yield* new AiNoPanelsError({ code: 'ai_no_panels', message: 'the comic has no panels' });
 	}
 	// A quick strip keeps at most 4 panels, whatever the model returned (REQ-583).
 	const panels =

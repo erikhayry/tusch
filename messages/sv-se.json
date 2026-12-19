@@ -589,5 +589,7 @@
 	"kidsCoverHeading": "{title} · Omslag",
 	"kidsCoverHint": "Ditt omslag ritas utifrån din titel, dina figurer och allt du har skrivit.",
 	"kidsWroteWordOne": "Du skrev 1 ord",
-	"kidsWroteWordsMany": "Du skrev {count} ord"
+	"kidsWroteWordsMany": "Du skrev {count} ord",
+	"failedNoPanels": "AI:n kunde inte göra några rutor av den här källan.",
+	"failedNoPanelsNext": "Klistra in artikelns text i källfältet och försök igen."
 }

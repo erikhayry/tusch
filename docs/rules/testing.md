@@ -117,7 +117,11 @@ Drive failures from the UI with markers in submitted text:
 - `mock-error:invalid-crop` (from #647): a crop fix gets boxes outside the image, so the
   server rejects them (in the API key too, since the crop request has no user text)
 - `mock-error:no-panels`: a create-comic request gets `panels: []`, so the server
-  rejects it as `invalid_ai_response` (REQ-373-1)
+  rejects it as `ai_no_panels` (REQ-762-2)
+- A create-comic request with a `Source URL:` line but without web search gets
+  `panels: []` too, as the model can't open a page it isn't allowed to read (REQ-762-1).
+  Every link request asks for web search, so only a request the server builds without
+  it gets no panels
 - `mock-error:empty-title`: a create-comic request gets `title: ''`
 - `mock-error:no-portrait`, `mock-error:no-landscape`: that variant of a "Portrait
   and landscape" panel image gets no image; the other is still made (REQ-103-3)

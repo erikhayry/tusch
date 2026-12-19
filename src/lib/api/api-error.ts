@@ -12,6 +12,7 @@ export const API_ERROR_CODE = {
 	rateLimited: 'rate_limited',
 	invalidAiResponse: 'invalid_ai_response',
 	aiNoImage: 'ai_no_image',
+	aiNoPanels: 'ai_no_panels',
 	providerError: 'provider_error',
 	contentRefused: 'content_refused',
 } as const;
@@ -68,6 +69,13 @@ export class AiNoImageError extends Schema.TaggedError<AiNoImageError>()(
 	{ httpApiStatus: 502 },
 ) {}
 
+/** The AI answered with no panels, often for a page it couldn't open (REQ-762-2). */
+export class AiNoPanelsError extends Schema.TaggedError<AiNoPanelsError>()(
+	'AiNoPanelsError',
+	fields(API_ERROR_CODE.aiNoPanels),
+	{ httpApiStatus: 502 },
+) {}
+
 /** The provider failed in a way the user can only retry. */
 export class ProviderError extends Schema.TaggedError<ProviderError>()(
 	'ProviderError',
@@ -89,6 +97,7 @@ export const GenerationErrors = [
 	RateLimitedError,
 	InvalidAiResponseError,
 	AiNoImageError,
+	AiNoPanelsError,
 	AiRefusedError,
 	ProviderError,
 ] as const;

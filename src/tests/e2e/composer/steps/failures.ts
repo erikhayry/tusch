@@ -122,7 +122,7 @@ Then('the AI error is gone', async ({ page, ctx }) => {
 	await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
 });
 
-// REQ-373-1
+// REQ-762-2 (changes REQ-373-1)
 
 When(
 	'the AI answers making a comic from the article {string} with no panels',
@@ -131,10 +131,15 @@ When(
 	},
 );
 
-Then('I see {string} on the "Create New Comic" page', async ({ page }, message: string) => {
-	expect(await alertLine(page)).toContain(message);
-	await expectOnComposer(page);
-});
+Then(
+	'I see {string} and {string} on the "Create New Comic" page',
+	async ({ page }, reason: string, next: string) => {
+		const line = await alertLine(page);
+		expect(line).toContain(reason);
+		expect(line).toContain(next);
+		await expectOnComposer(page);
+	},
+);
 
 Then('no comic or cover is made', async ({ page }) => {
 	expect(await storedComics(page)).toHaveLength(0);
@@ -161,6 +166,6 @@ Then(
 			},
 		});
 		expect(answer.status()).toBe(502);
-		expect((await answer.json()).code).toBe('invalid_ai_response');
+		expect((await answer.json()).code).toBe('ai_no_panels');
 	},
 );
