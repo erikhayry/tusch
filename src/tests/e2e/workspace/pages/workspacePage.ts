@@ -12,6 +12,10 @@ export const FORMAT_LABELS: Record<ImageFormat, () => string> = {
 	landscape: m.imageFormatLandscape,
 };
 
+/** A name written for photo number 0, as a pattern for any number. */
+const numbered = (zero: string) =>
+	new RegExp(`^${zero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0', '\\d+')}$`);
+
 const CREATE_VARIANT: Record<ImageVariant, () => string> = {
 	portrait: m.createPortraitImage,
 	landscape: m.createLandscapeImage,
@@ -58,8 +62,13 @@ export class WorkspacePage {
 	/** Upload on the stage, and "Attach a photo" with its preview in the drawer (REQ-584, REQ-354). */
 	readonly upload: Locator;
 	readonly attachPhoto: Locator;
+	/** Every attached photo's preview and Remove button, and the first of each. */
+	readonly photoPreviews: Locator;
 	readonly photoPreview: Locator;
+	readonly removePhotos: Locator;
 	readonly removePhoto: Locator;
+	/** The line that says no more photos fit (REQ-551). */
+	readonly photoLimit: Locator;
 	/** What a refused upload or photo says. */
 	readonly chooseImage: Locator;
 	/** Remove image, and Restore previous on the stage, not in its toast (REQ-017, REQ-048). */
@@ -115,8 +124,16 @@ export class WorkspacePage {
 		this.formatGroup = this.details.getByRole('radiogroup', { name: t(m.imageFormat) });
 		this.upload = this.stage.getByRole('button', { name: t(m.uploadImage), exact: true });
 		this.attachPhoto = this.stage.getByRole('button', { name: t(m.attachPhoto), exact: true });
-		this.photoPreview = this.stage.getByRole('img', { name: t(m.attachedPhoto), exact: true });
-		this.removePhoto = this.stage.getByRole('button', { name: t(m.removePhoto), exact: true });
+		// Each photo is numbered: "Attached photo 2", "Remove photo 2" (REQ-551).
+		this.photoPreviews = this.stage.getByRole('img', {
+			name: numbered(t(m.attachedPhoto, { n: 0 })),
+		});
+		this.photoPreview = this.photoPreviews.first();
+		this.removePhotos = this.stage.getByRole('button', {
+			name: numbered(t(m.removePhoto, { n: 0 })),
+		});
+		this.removePhoto = this.removePhotos.first();
+		this.photoLimit = this.stage.getByText(t(m.photoLimit), { exact: true });
 		this.chooseImage = this.stage.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
 		this.removeImage = this.stage.getByRole('button', { name: t(m.removeImage), exact: true });
 		this.toasts = page.getByRole('region', { name: t(m.notifications), exact: true });
@@ -126,8 +143,16 @@ export class WorkspacePage {
 			.first();
 	}
 
+	/** The Remove button of photo `n`, whose name carries its number (REQ-551). */
+	removePhotoNumber(n: number) {
+		return this.stage.getByRole('button', {
+			name: m.removePhoto({ n }, { locale: this.locale }),
+			exact: true,
+		});
+	}
+
 	/** Activates `trigger` and gives the file chooser it opens `file` (testing.md: file inputs). */
-	async chooseFile(trigger: Locator, file: FilePayload) {
+	async chooseFile(trigger: Locator, file: FilePayload | FilePayload[]) {
 		const chooser = this.page.waitForEvent('filechooser');
 		await activate(this.page, trigger);
 		await (await chooser).setFiles(file);

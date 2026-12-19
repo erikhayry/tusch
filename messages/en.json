@@ -254,6 +254,7 @@
 	"removePhoto": "Remove photo",
 	"preparingPhoto": "Preparing the photo…",
 	"photoNote": "Optional. The photo is sent with this request only and isn't kept.",
+	"photoLimit": "You can attach up to 4 photos.",
 	"removeImage": "Remove image",
 	"removeImageTitle": "Remove this image?",
 	"removeImageDescription": "The image kept to restore goes too, and the panel's text stays. This can't be undone.",

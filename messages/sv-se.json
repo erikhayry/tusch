@@ -254,6 +254,7 @@
 	"removePhoto": "Ta bort fotot",
 	"preparingPhoto": "Förbereder fotot…",
 	"photoNote": "Valfritt. Fotot skickas bara med den här förfrågan och sparas inte.",
+	"photoLimit": "Du kan bifoga upp till 4 foton.",
 	"removeImage": "Ta bort bilden",
 	"removeImageTitle": "Ta bort den här bilden?",
 	"removeImageDescription": "Bilden som sparats för återställning försvinner också, men rutans text finns kvar. Det går inte att ångra.",
