@@ -63,6 +63,8 @@ export const CreatePanelImageInputSchema = Schema.Struct({
 	imageFormat: Schema.optionalKey(ImageFormatSchema),
 	/** The variant the image already has, when this request makes the other (REQ-279-1). */
 	existingImage: Schema.optionalKey(DataUrlSchema),
+	/** Set for a kids comic: the prompt gets the kid-safe rule (#756). */
+	kids: Schema.optionalKey(Schema.Literal(true)),
 });
 export type CreatePanelImageInput = typeof CreatePanelImageInputSchema.Type;
 

@@ -62,6 +62,8 @@ export const AiFailureKindSchema = Schema.Literals([
 	'rate-limit',
 	'connection',
 	'upstream',
+	/** The provider's safety system refused the request, such as an image it won't draw. */
+	'refused',
 ]);
 
 export class AiGatewayError extends Schema.TaggedError<AiGatewayError>()('AiGatewayError', {

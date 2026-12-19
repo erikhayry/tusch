@@ -35,6 +35,8 @@ import {
 	CURRENT_BOXES_PREFIX,
 	EARLIER_CHARACTERS_PREFIX,
 	PANEL_CLEAR_AREAS_RULE,
+	KIDS_SAFE_RULE,
+	LOOK_UPDATE_RULE,
 	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
 	STRIP_PANEL_COUNT_RULE,
@@ -54,6 +56,7 @@ const MOCK_FAILURES = {
 		message: 'This key may not use the chosen model',
 	},
 	upstream: { kind: 'upstream', message: 'AI provider request failed (HTTP 500)' },
+	refused: { kind: 'refused', message: "AI provider's safety system refused the request" },
 } as const;
 
 /** A key containing this is one OpenAI rejects (testing.md, "AI is always mocked"). */
@@ -254,6 +257,10 @@ function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
 		return IMAGE_WITHOUT_IMAGE_RESPONSE;
 	}
 	if (!hasSoundStyle(messages)) {
+		return IMAGE_WITHOUT_IMAGE_RESPONSE;
+	}
+	// A kids panel swaps the look rule for the kid-safe one, so a panel needs one of them (#756).
+	if (!isCover && !messages.includes(LOOK_UPDATE_RULE) && !messages.includes(KIDS_SAFE_RULE)) {
 		return IMAGE_WITHOUT_IMAGE_RESPONSE;
 	}
 	if (isCover) {

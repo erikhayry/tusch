@@ -9,6 +9,8 @@ export const GenerationFailureReasonSchema = Schema.Literals([
 	'provider',
 	'invalidAnswer',
 	'noImage',
+	/** The AI's safety system wouldn't make it (#756). */
+	'refused',
 	'invalidInput',
 	'connection',
 	'storage',
@@ -32,6 +34,7 @@ const REASONS: Record<string, GenerationFailureReason> = {
 	ProviderError: 'provider',
 	InvalidAiResponseError: 'invalidAnswer',
 	AiNoImageError: 'noImage',
+	AiRefusedError: 'refused',
 	UnreadableImageError: 'invalidAnswer',
 	CropError: 'invalidAnswer',
 	InvalidInputError: 'invalidInput',

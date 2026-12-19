@@ -558,5 +558,10 @@
 	"kidsPictureEmpty": "Your picture appears here",
 	"kidsDrawPicture": "Draw my picture",
 	"kidsDrawNeedsWordOne": "Write 1 more word about what happens to draw your picture.",
-	"kidsDrawNeedsWordsMany": "Write {count} more words about what happens to draw your picture."
+	"kidsDrawNeedsWordsMany": "Write {count} more words about what happens to draw your picture.",
+	"failedRefused": "OpenAI's safety rules stopped this.",
+	"failedRefusedNext": "Describe it in other words, then try again.",
+	"kidsDrawFailedTitle": "Your picture wasn't drawn",
+	"kidsDrawFailed": "The AI couldn't draw that.",
+	"kidsDrawFailedNext": "Try saying it a different way."
 }

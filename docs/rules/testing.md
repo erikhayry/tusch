@@ -106,6 +106,8 @@ Drive failures from the UI with markers in submitted text:
   no characters
 - `mock-error:one-character`: the same with only the first character, for the
   singular counts (REQ-297-1)
+- `mock-error:refused`: the gateway fails as when OpenAI's safety system refuses a request,
+  answered as 422 `content_refused` (#756)
 - `mock-error:no-image`: an image request gets a response without an image (every
   attempt, so the one retry fails too; in its messages or the API key)
 - `mock-error:no-image-once`: only the first image request of a request gets no
@@ -122,7 +124,9 @@ Drive failures from the UI with markers in submitted text:
 
 A request's prompt isn't visible in the UI, so the mock also checks rules in it:
 an image request without the built-in "keep the text areas clear" rule gets no
-image, so a scenario that sees the image proves the prompt has it (REQ-423).
+image, so a scenario that sees the image proves the prompt has it (REQ-423). A panel image
+request needs the rule that updates looks or, for a kids comic, the kid-safe rule that
+replaces it (#756).
 
 A panel image request whose user instruction is not empty gets a changed
 description for the comic's first character: the instruction goes into its hair

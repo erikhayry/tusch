@@ -558,5 +558,10 @@
 	"kidsPictureEmpty": "Din bild visas här",
 	"kidsDrawPicture": "Rita min bild",
 	"kidsDrawNeedsWordOne": "Skriv 1 ord till om vad som händer för att rita din bild.",
-	"kidsDrawNeedsWordsMany": "Skriv {count} ord till om vad som händer för att rita din bild."
+	"kidsDrawNeedsWordsMany": "Skriv {count} ord till om vad som händer för att rita din bild.",
+	"failedRefused": "OpenAI:s säkerhetsregler stoppade det här.",
+	"failedRefusedNext": "Beskriv det med andra ord och försök igen.",
+	"kidsDrawFailedTitle": "Din bild ritades inte",
+	"kidsDrawFailed": "AI:n kunde inte rita det.",
+	"kidsDrawFailedNext": "Försök säga det på ett annat sätt."
 }

@@ -303,6 +303,13 @@ const failureText = (reason: GenerationFailureReason, cover: boolean) =>
 		? { message: m.failedNoPanelImage, next: m.failedInvalidAnswerNext }
 		: FAILURES[reason];
 
+/** A child is told kindly that a picture was refused, and to say it another way (#756). */
+const KIDS_REFUSED = {
+	title: m.kidsDrawFailedTitle,
+	message: m.kidsDrawFailed,
+	next: m.kidsDrawFailedNext,
+};
+
 const running = (request: Request | null) => request !== null && request.failure === null;
 
 /** The request, with how it ends as this component's messages. */
@@ -333,9 +340,12 @@ const requestCard = (
 	{ panel: place, words: slotWords }: NonNullable<ReturnType<typeof slotOf>>,
 	request: Request,
 	format: ImageFormat,
+	kids = false,
 ) => {
 	const failure = request.failure;
-	const words = failure && failureText(failure.reason, place === null);
+	const refusedChild = kids && failure?.reason === 'refused';
+	const words =
+		failure && (refusedChild ? KIDS_REFUSED : failureText(failure.reason, place === null));
 	const variants = VARIANTS[request.variant ?? format]();
 	return ActivityCard(h, {
 		key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
@@ -357,7 +367,7 @@ const requestCard = (
 						}
 					: {
 							_tag: 'Failed',
-							title: slotWords.failedTitle(),
+							title: refusedChild ? KIDS_REFUSED.title() : slotWords.failedTitle(),
 							message: words.message(),
 							nextStep: words.next(),
 							details: failure.details,
@@ -396,7 +406,7 @@ const kidsStage = (
 	}
 	const request = model.request?.panelId === slot.id ? model.request : null;
 	if (request) {
-		return requestCard(h, model, slot, request, 'portrait');
+		return requestCard(h, model, slot, request, 'portrait', true);
 	}
 	const missing = Math.max(0, WORDS_TO_DRAW - countWords(slot.panel.panel.visualDescription));
 	const busy = running(model.request);

@@ -62,7 +62,8 @@ API from memory:
 - Commands and workflows declare their errors in their signature. A workflow
   that staged assets rolls them back on failure.
 - Provider failures are mapped to typed errors in one place on the server, then
-  to an HTTP status and `{ code, message }` (`toApiError` in
+  to an HTTP status and `{ code, message }` (`toApiError`, and for generation
+  `toGenerationError`, which adds a safety refusal, in
   `src/lib/server/generation/generation.ts`, `src/lib/api/api-error.ts`).
 - Users never see raw JSON, a stack trace or "Internal Error": every message is
   translated and says what to do next.

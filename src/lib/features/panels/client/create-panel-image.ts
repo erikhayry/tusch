@@ -119,6 +119,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								...(image && { image, includeImage: true }),
 								imageFormat: variant ?? comic.imageFormat ?? 'both',
 								...(existingImage && { existingImage }),
+								...(comic.kids && { kids: true }),
 							},
 						})
 						.pipe(

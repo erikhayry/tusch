@@ -29,6 +29,10 @@ function toGatewayError(error: unknown): AiGatewayError {
 	if (error instanceof OpenAI.APIConnectionError) {
 		return fail('connection', 'Could not connect to the AI provider');
 	}
+	// OpenAI's safety system refuses a request it won't make (#756).
+	if (error instanceof OpenAI.APIError && error.code === 'moderation_blocked') {
+		return fail('refused', "AI provider's safety system refused the request");
+	}
 	if (error instanceof OpenAI.APIError) {
 		return fail('upstream', `AI provider request failed (HTTP ${error.status})`);
 	}
