@@ -190,6 +190,8 @@ export const PanelSchema = Schema.Struct({
 	image: Schema.optionalKey(ResponsivePanelImageSchema),
 	/** Ids of the character crops taken from `image`, so a restore can drop them. */
 	imageCropIds: Schema.optionalKey(Schema.Array(Schema.String)),
+	/** Who is in a kids comic's panel, by id: the characters its image is drawn with (#755). */
+	characterIds: Schema.optionalKey(Schema.Array(Uuid)),
 	/** One step of undo: the image shown before the latest replacement. */
 	previousImage: Schema.optionalKey(
 		Schema.Struct({ image: ResponsivePanelImageSchema, cropIds: Schema.Array(Schema.String) }),

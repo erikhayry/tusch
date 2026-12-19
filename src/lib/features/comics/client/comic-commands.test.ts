@@ -5,6 +5,7 @@ import path from 'node:path';
 import { type Comic, ComicSchema } from '#lib/types/comic.ts';
 import {
 	ComicRepository,
+	addCastCharacter,
 	addCharacter,
 	addComic,
 	changePanelText,
@@ -17,6 +18,8 @@ import {
 	insertPanel,
 	renameComic,
 	setBoxLooks,
+	setPanelCast,
+	setPanelScene,
 	removeCover,
 	restoreCover,
 	setCover,
@@ -129,6 +132,41 @@ describe('domain commands', () => {
 				look: 'Red coat',
 				images: [],
 			});
+		}),
+	);
+
+	it.effect(
+		'REQ-755-1, REQ-755-4: a kids panel keeps its scene, even empty, and who is in it',
+		() =>
+			Effect.gen(function* () {
+				const { writes, layer } = yield* storage();
+				const panel = yield* Effect.gen(function* () {
+					yield* setPanelScene(firstId, firstPanelId, '');
+					yield* setPanelCast(firstId, firstPanelId, ['mira']);
+					return (yield* allComics)[0]?.panels[0];
+				}).pipe(Effect.provide(layer));
+				assert.lengthOf(yield* Ref.get(writes), 2);
+				assert.strictEqual(panel?.visualDescription, '');
+				assert.deepStrictEqual(panel?.characterIds, ['mira']);
+			}),
+	);
+
+	it.effect('REQ-755-4: a new character joins the comic and the panel, in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const rex = { id: 'rex', name: 'Rex', look: 'A green dragon', images: [] };
+			const comic = yield* Effect.gen(function* () {
+				yield* addCastCharacter(firstId, firstPanelId, rex);
+				return (yield* allComics)[0];
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(comic?.characters.at(-1), rex);
+			assert.deepStrictEqual(comic?.panels[0]?.characterIds, ['rex']);
+			const missing = yield* addCastCharacter(firstId, 'no-such-panel', rex).pipe(
+				Effect.provide(layer),
+				Effect.flip,
+			);
+			assert.strictEqual(missing._tag, 'PanelNotFoundError');
 		}),
 	);
 

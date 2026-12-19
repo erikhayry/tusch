@@ -42,6 +42,15 @@ export class KidsComposerPage {
 
 export type KidsCharacter = { readonly name: string; readonly look: string };
 
+/** A kids comic with two characters, for scenarios that need one to write in. */
+export const KIDS_COMIC = {
+	title: 'The Brave Cat',
+	characters: [
+		{ name: 'Mira', look: 'A girl with curly red hair and a yellow raincoat' },
+		{ name: 'Cat', look: 'A small black cat with a white tail' },
+	],
+} as const;
+
 /** Starts a kids comic and waits until its first panel's address opens; no key is needed. */
 export async function startKidsComic(
 	page: Page,

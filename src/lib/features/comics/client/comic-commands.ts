@@ -802,3 +802,47 @@ export const removeCharacterMark = Effect.fn('removeCharacterMark')(function* (
 		}),
 	);
 });
+
+/** A kids comic's scene as the child typed it, kept even when empty (#755). */
+export const setPanelScene = Effect.fn('setPanelScene')(function* (
+	comicId: string,
+	panelId: string,
+	scene: string,
+) {
+	yield* changePanel(comicId, panelId, (panel) =>
+		Effect.succeed({ ...panel, visualDescription: scene }),
+	);
+});
+
+/** Who is in a kids comic's panel: the characters its image is drawn with (#755). */
+export const setPanelCast = Effect.fn('setPanelCast')(function* (
+	comicId: string,
+	panelId: string,
+	characterIds: ReadonlyArray<string>,
+) {
+	yield* changePanel(comicId, panelId, (panel) => Effect.succeed({ ...panel, characterIds }));
+});
+
+/** A new character, added to the comic and to the panel it was made on, in one write (#755). */
+export const addCastCharacter = Effect.fn('addCastCharacter')(function* (
+	comicId: string,
+	panelId: string,
+	character: Character,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			if (!comic.panels.some(({ id }) => id === panelId)) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			return {
+				...comic,
+				characters: [...comic.characters, character],
+				panels: comic.panels.map((panel) =>
+					panel.id === panelId
+						? { ...panel, characterIds: [...(panel.characterIds ?? []), character.id] }
+						: panel,
+				),
+			};
+		}),
+	);
+});

@@ -1,0 +1,198 @@
+@layer components {
+	.root {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	/* Library, the comic and panel, and Read my comic, as in the wireframe. */
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-4);
+		padding-block-end: var(--space-3);
+		border-block-end: var(--border-thin) solid var(--border);
+	}
+
+	.heading {
+		margin: 0;
+		font-size: var(--text-2xl);
+		overflow-wrap: anywhere;
+	}
+
+	.barLink,
+	.navLink {
+		color: inherit;
+		font-weight: var(--weight-bold);
+	}
+
+	/* The picture beside the steps from the breakpoint; under each other on a phone. */
+	.columns {
+		display: grid;
+		gap: var(--space-5);
+		align-items: start;
+	}
+
+	@media (min-width: 48em) {
+		.columns {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+		}
+	}
+
+	.picture,
+	.steps {
+		display: grid;
+		gap: var(--space-4);
+		min-inline-size: 0;
+	}
+
+	.step {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.stepTitle {
+		margin: 0;
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+		font-weight: var(--weight-bold);
+	}
+
+	.field {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.label,
+	.rowLabel {
+		font-weight: var(--weight-bold);
+	}
+
+	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
+	.input,
+	.textarea {
+		min-block-size: var(--size-target);
+		inline-size: 100%;
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+		font-size: var(--text-base);
+	}
+
+	.textarea {
+		resize: vertical;
+	}
+
+	.input[aria-invalid='true'],
+	.textarea[aria-invalid='true'] {
+		border: var(--border-thick) solid var(--danger);
+	}
+
+	.hint {
+		margin: 0;
+		font-size: var(--text-sm);
+	}
+
+	.error {
+		margin: 0;
+		color: var(--danger);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.chips,
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.chip,
+	.newChip {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+	}
+
+	/* In the panel, or the speaker picked: a fill and bold text, so not colour alone. */
+	.chip[aria-pressed='true'],
+	.chip[aria-checked='true'] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+		font-weight: var(--weight-bold);
+	}
+
+	.newChip {
+		border-style: dashed;
+	}
+
+	.newForm {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-4);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	/* A kept line or box: who says it, the words, and Remove. */
+	.textRow {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--space-1) var(--space-2);
+		align-items: center;
+	}
+
+	.rowLabel {
+		grid-column: 1 / -1;
+	}
+
+	.primary,
+	.secondary {
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-4);
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+	}
+
+	.primary {
+		background: var(--primary);
+		color: var(--on-primary);
+		border: var(--border-thin) solid var(--border);
+	}
+
+	.secondary {
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thick) solid var(--border);
+	}
+
+	.words {
+		margin: 0;
+		padding: var(--space-3) var(--space-4);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-md);
+		font-weight: var(--weight-bold);
+	}
+
+	.nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-block-start: var(--space-3);
+		border-block-start: var(--border-thin) solid var(--border);
+	}
+}
