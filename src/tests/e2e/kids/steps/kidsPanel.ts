@@ -1,0 +1,248 @@
+// A kids comic's panel screen: write first, then draw (#755).
+import { expect } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
+import { Given, Then, When } from '../../bdd';
+import { activate, typeInto } from '../../keyboard';
+import { KIDS_COMIC, startKidsComic } from '../../kidsComic';
+import { setUpAi } from '../../createdComic';
+import { control } from '../../requests';
+import { storedComic } from '../../storage';
+import { KidsPanelPage } from '../pages/kidsPanelPage';
+
+Given(
+	'I started a kids comic titled {string} with {string} and {string}',
+	async ({ page, ctx }, title: string, first: string, second: string) => {
+		const [mira, cat] = KIDS_COMIC.characters;
+		ctx.comicUrl = await startKidsComic(page, {
+			title,
+			characters: [
+				{ name: first, look: mira.look },
+				{ name: second, look: cat.look },
+			],
+		});
+		await expect(new KidsPanelPage(page).scene).toBeVisible();
+	},
+);
+
+// The grown-up sets up the key beforehand, so the child is never asked (#754).
+Given('a grown-up set up the OpenAI key and models in Settings', async ({ page }) => {
+	await setUpAi(page);
+});
+
+Then(
+	'the screen is titled {string} and shows {string}, {string} and {string}',
+	async ({ page }, heading: string, scene: string, cast: string, speech: string) => {
+		const kids = new KidsPanelPage(page);
+		await expect(kids.heading).toHaveText(heading);
+		const main = page.getByRole('main');
+		for (const title of [scene, cast, speech]) {
+			await expect(main.getByRole('heading', { level: 2, name: title, exact: true })).toBeVisible();
+		}
+		await expect(kids.scene).toBeVisible();
+		await expect(kids.scene).toHaveAccessibleDescription(m.kidsSceneQuestions());
+	},
+);
+
+Then(
+	'it has {string} and {string} links, and no pages, upload, crop, details or export controls',
+	async ({ page }, library: string, read: string) => {
+		const main = page.getByRole('main');
+		await expect(main.getByRole('link', { name: library, exact: true })).toBeVisible();
+		await expect(main.getByRole('link', { name: read, exact: true })).toBeVisible();
+		for (const name of [m.uploadImage(), m.comicDetails(), m.addCaption()]) {
+			await expect(main.getByRole('button', { name, exact: true })).toHaveCount(0);
+		}
+		await expect(main.getByRole('tab')).toHaveCount(0);
+		await expect(main.getByText(m.pagesTab(), { exact: true })).toHaveCount(0);
+	},
+);
+
+/** Replaces what happens with `scene`, then waits until it is kept. */
+async function writeScene(page: import('@playwright/test').Page, url: string, scene: string) {
+	const kids = new KidsPanelPage(page);
+	await typeInto(page, kids.scene, scene);
+	await expect
+		.poll(async () => (await storedComic(page, url)).panels.map((p) => p.visualDescription))
+		.toContain(scene);
+}
+
+When('I write {string} as what happens', async ({ page, ctx }, scene: string) => {
+	await writeScene(page, ctx.comicUrl!, scene);
+});
+
+Then(
+	"{string} can't be pressed, and says {string}",
+	async ({ page }, button: string, hint: string) => {
+		const kids = new KidsPanelPage(page);
+		expect(button).toBe(m.kidsDrawPicture());
+		await expect(kids.draw).toBeDisabled();
+		await expect(kids.draw).toHaveAccessibleDescription(hint);
+	},
+);
+
+Then('{string} can be pressed', async ({ page }, button: string) => {
+	expect(button).toBe(m.kidsDrawPicture());
+	await expect(new KidsPanelPage(page).draw).toBeEnabled();
+});
+
+When(
+	'I write {string} as what happens, put {string} in the panel and press {string}',
+	async ({ page, ctx }, scene: string, name: string, button: string) => {
+		expect(button).toBe(m.kidsDrawPicture());
+		ctx.requests = await control(page, 'panelImage');
+		// Saving the key may have left the panel, so it opens again.
+		await new KidsPanelPage(page).goto(ctx.comicUrl!);
+		await writeScene(page, ctx.comicUrl!, scene);
+		const kids = new KidsPanelPage(page);
+		await activate(page, kids.castToggle(name));
+		await expect(kids.castToggle(name)).toHaveAttribute('aria-pressed', 'true');
+		await expect
+			.poll(async () => (await storedComic(page, ctx.comicUrl!)).panels[0]?.characterIds)
+			.toHaveLength(1);
+		await activate(page, kids.draw);
+	},
+);
+
+Then('the panel shows its picture', async ({ page, ctx }) => {
+	await expect
+		.poll(async () => (await storedComic(page, ctx.comicUrl!)).panels[0]?.image?.portrait)
+		.toBeDefined();
+	await expect(page.getByRole('main').getByRole('img')).toBeVisible();
+	await expect(new KidsPanelPage(page).draw).toHaveCount(0);
+});
+
+Then(
+	'the picture was asked for with my scene and only {string}, and no instructions',
+	async ({ ctx }, name: string) => {
+		const [body] = ctx.requests!.bodies;
+		const sent = JSON.parse(body!) as {
+			panel: { visualDescription: string };
+			characters: { name: string }[];
+			instructions: string;
+			globalInstructions?: string;
+			imageFormat: string;
+		};
+		expect(sent.panel.visualDescription).toBe('The cat climbs the tall tree to save the kite');
+		expect(sent.characters.map((character) => character.name)).toEqual([name]);
+		expect(sent.instructions).toBe('');
+		expect(sent.globalInstructions).toBeUndefined();
+		expect(sent.imageFormat).toBe('portrait');
+	},
+);
+
+When(
+	'I put {string} in the panel and add a new character {string} who looks like {string}',
+	async ({ page }, name: string, newName: string, look: string) => {
+		const kids = new KidsPanelPage(page);
+		await activate(page, kids.castToggle(name));
+		await expect(kids.castToggle(name)).toHaveAttribute('aria-pressed', 'true');
+		await activate(
+			page,
+			kids.cast.getByRole('button', { name: m.kidsNewCharacter(), exact: true }),
+		);
+		const main = page.getByRole('main');
+		await expect(main.getByLabel(m.characterName(), { exact: true })).toBeFocused();
+		await page.keyboard.type(newName);
+		await typeInto(page, main.getByLabel(m.kidsCharacterLook(), { exact: true }), look);
+		await activate(page, main.getByRole('button', { name: m.kidsAddCharacterHere(), exact: true }));
+		await expect(kids.castToggle(newName)).toBeFocused();
+	},
+);
+
+Then(
+	"{string} and {string} are in the panel, and {string} isn't",
+	async ({ page }, first: string, second: string, out: string) => {
+		const kids = new KidsPanelPage(page);
+		await expect(kids.castToggle(first)).toHaveAttribute('aria-pressed', 'true');
+		await expect(kids.castToggle(second)).toHaveAttribute('aria-pressed', 'true');
+		await expect(kids.castToggle(out)).toHaveAttribute('aria-pressed', 'false');
+	},
+);
+
+Then(
+	'the stored comic has {string} who looks like {string}',
+	async ({ page, ctx }, name: string, look: string) => {
+		const comic = await storedComic(page, ctx.comicUrl!);
+		const character = comic.characters.find((each) => each.name === name);
+		expect(character?.look).toBe(look);
+		expect(comic.panels[0]?.characterIds).toContain(character?.id);
+	},
+);
+
+When(
+	'I add speech {string} for {string} and a box of words {string}',
+	async ({ page }, speech: string, name: string, box: string) => {
+		const kids = new KidsPanelPage(page);
+		await activate(page, kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }));
+		const speaker = kids.speech
+			.getByRole('radiogroup', { name: m.kidsWhoSays() })
+			.getByRole('radio', { name, exact: true });
+		await expect(kids.speech.getByLabel(m.kidsWhatSay(), { exact: true })).toBeFocused();
+		if ((await speaker.getAttribute('aria-checked')) !== 'true') {
+			await page.keyboard.press('Shift+Tab');
+			for (
+				let step = 0;
+				step < 4 && (await speaker.getAttribute('aria-checked')) !== 'true';
+				step++
+			) {
+				await page.keyboard.press('ArrowRight');
+			}
+		}
+		await expect(speaker).toHaveAttribute('aria-checked', 'true');
+		await typeInto(page, kids.speech.getByLabel(m.kidsWhatSay(), { exact: true }), speech);
+		await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
+		const addBox = kids.speech.getByRole('button', { name: m.kidsAddBox(), exact: true });
+		await expect(
+			kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }),
+		).toBeFocused();
+		await activate(page, addBox);
+		await expect(kids.speech.getByLabel(m.kidsBoxText(), { exact: true })).toBeFocused();
+		await page.keyboard.type(box);
+		await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
+		await expect(addBox).toBeFocused();
+	},
+);
+
+Then('the panel keeps the speech and the box of words', async ({ page, ctx }) => {
+	const kids = new KidsPanelPage(page);
+	await expect(kids.speech.getByLabel(m.kidsSpeechOf({ name: 'Cat' }))).toHaveValue(
+		"Hold on, I'm coming!",
+	);
+	await expect(kids.speech.getByLabel(m.kidsBoxNumber({ number: 1 }))).toHaveValue(
+		'Meanwhile in the park',
+	);
+	const [panel] = (await storedComic(page, ctx.comicUrl!)).panels;
+	expect(panel?.captions).toEqual(['Meanwhile in the park']);
+	expect(panel?.dialogue.map(({ text }) => text)).toEqual(["Hold on, I'm coming!"]);
+});
+
+Then('it says {string}', async ({ page }, words: string) => {
+	await expect(new KidsPanelPage(page).words).toHaveText(words);
+});
+
+When('I add a new panel', async ({ page }) => {
+	await activate(page, new KidsPanelPage(page).newPanel);
+	await expect(page).toHaveURL(/\/panel\/[0-9a-f-]{36}$/);
+});
+
+Then(
+	'the screen is titled {string} with nothing written yet',
+	async ({ page }, heading: string) => {
+		const kids = new KidsPanelPage(page);
+		await expect(kids.heading).toHaveText(heading);
+		await expect(kids.scene).toHaveValue('');
+	},
+);
+
+When('I go to "Previous panel"', async ({ page }) => {
+	await activate(page, new KidsPanelPage(page).previousPanel);
+});
+
+Then(
+	'the screen is titled {string} and what happens is {string}',
+	async ({ page }, heading: string, scene: string) => {
+		const kids = new KidsPanelPage(page);
+		await expect(kids.heading).toHaveText(heading);
+		await expect(kids.scene).toHaveValue(scene);
+	},
+);

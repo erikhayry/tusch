@@ -15,6 +15,7 @@ import {
 	UploadPanelImage,
 	type UploadFailureReason,
 } from '#lib/features/panels/client/upload-panel-image.ts';
+import { countWords, WORDS_TO_DRAW } from '#lib/features/comics/story-words.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
 	COVER_ID,
@@ -22,6 +23,7 @@ import {
 	ComicSchema,
 	type ImageFormat,
 	type ImageVariant,
+	type Panel,
 	ImageVariantSchema,
 	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
@@ -74,6 +76,8 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	ChangedInstructions: { text: Schema.String },
 	ToggledCurrentImage: {},
 	Submitted: {},
+	/** Draw my picture, in a kids comic: drawn from the child's words alone (#755). */
+	RequestedDrawing: {},
 	PickedPhoto: { file: Schema.instanceOf(File) },
 	RejectedPhoto: {},
 	PreparedPhoto: { dataUrl: Schema.String },
@@ -322,6 +326,107 @@ const requestImage = (comicId: string, request: Request) =>
 		Command.afterRefetch('10 seconds'),
 	);
 
+/** The activity card while the image is made, or why it wasn't. */
+const requestCard = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	{ panel: place, words: slotWords }: NonNullable<ReturnType<typeof slotOf>>,
+	request: Request,
+	format: ImageFormat,
+) => {
+	const failure = request.failure;
+	const words = failure && failureText(failure.reason, place === null);
+	const variants = VARIANTS[request.variant ?? format]();
+	return ActivityCard(h, {
+		key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
+		props: {
+			activity:
+				failure === null || words === null
+					? {
+							_tag: 'Running',
+							description: place
+								? m.drawingPanelImage({
+										number: place.number,
+										title: place.panel.editorialTitle,
+										variants,
+									})
+								: m.generatingCover({ variants }),
+							announcement: slotWords.announcement(),
+							note: m.stayInComic(),
+							notify: true,
+						}
+					: {
+							_tag: 'Failed',
+							title: slotWords.failedTitle(),
+							message: words.message(),
+							nextStep: words.next(),
+							details: failure.details,
+						},
+		},
+		onEmit: {
+			Cancelled: () => PanelImageMessage.Cancelled(),
+			TriedAgain: () => PanelImageMessage.TriedAgain(),
+			Closed: () => PanelImageMessage.ClosedFailure(),
+		},
+	});
+};
+
+/**
+ * Each character in the panel's latest crop, sent with a kids comic's request so they keep
+ * looking the same: the child never picks references (docs/v2/ux-proposal.md, "Kids mode").
+ */
+const kidsReferences = (comic: Comic, panel: Panel) =>
+	(panel.characterIds ?? []).flatMap((characterId) => {
+		const latest = comic.characters.find(({ id }) => id === characterId)?.images.at(-1);
+		return latest ? [{ characterId, imageId: latest.id }] : [];
+	});
+
+/**
+ * A kids comic's picture (docs/v2/ux-proposal.md, "Writing a panel"): portrait, with Draw my
+ * picture while it has none, available once the scene has enough words.
+ */
+const kidsStage = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+) => {
+	const slot = slotOf(comic, panelId);
+	if (slot === null || slot.panel === null) {
+		return h.div.attr('hidden', '');
+	}
+	const request = model.request?.panelId === slot.id ? model.request : null;
+	if (request) {
+		return requestCard(h, model, slot, request, 'portrait');
+	}
+	const missing = Math.max(0, WORDS_TO_DRAW - countWords(slot.panel.panel.visualDescription));
+	const busy = running(model.request);
+	return h.div.class(styles.stageBody).children(
+		stageImage(h, slot.image, m.kidsPictureEmpty(), { ref: ImageFrame, variant: 'portrait' }),
+		slot.image
+			? null
+			: h.div.class(styles.imageActions).children(
+					h.button
+						.class(styles.action)
+						.ref(GenerateButton)
+						.attrs({
+							type: 'button',
+							...(missing > 0 && { 'aria-describedby': 'kids-draw-hint' }),
+						})
+						.disabled(missing > 0 || busy)
+						.on('click', PanelImageMessage.RequestedDrawing())
+						.children(m.kidsDrawPicture()),
+				),
+		missing > 0
+			? h.p
+					.attr('id', 'kids-draw-hint')
+					.children(
+						missing === 1 ? m.kidsDrawNeedsWordOne() : m.kidsDrawNeedsWordsMany({ count: missing }),
+					)
+			: null,
+		busy ? h.p.children(m.imageBusy()) : null,
+	);
+};
+
 /** The panel's image with its actions and drawer, or the activity card while one is made. */
 const stage = (
 	h: Html.H<PanelImageMessage>,
@@ -337,41 +442,7 @@ const stage = (
 	const request = model.request?.panelId === slot.id ? model.request : null;
 
 	if (request) {
-		const failure = request.failure;
-		const words = failure && failureText(failure.reason, place === null);
-		const variants = VARIANTS[request.variant ?? format]();
-		return ActivityCard(h, {
-			key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
-			props: {
-				activity:
-					failure === null || words === null
-						? {
-								_tag: 'Running',
-								description: place
-									? m.drawingPanelImage({
-											number: place.number,
-											title: place.panel.editorialTitle,
-											variants,
-										})
-									: m.generatingCover({ variants }),
-								announcement: slotWords.announcement(),
-								note: m.stayInComic(),
-								notify: true,
-							}
-						: {
-								_tag: 'Failed',
-								title: slotWords.failedTitle(),
-								message: words.message(),
-								nextStep: words.next(),
-								details: failure.details,
-							},
-			},
-			onEmit: {
-				Cancelled: () => PanelImageMessage.Cancelled(),
-				TriedAgain: () => PanelImageMessage.TriedAgain(),
-				Closed: () => PanelImageMessage.ClosedFailure(),
-			},
-		});
+		return requestCard(h, model, slot, request, format);
 	}
 
 	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
@@ -828,6 +899,35 @@ export const PanelImageNoDeps = Html.component({
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
+		// Draw my picture: the scene, speech and boxes of words, with the panel's characters
+		// and their latest crops, and no instruction (#755).
+		RequestedDrawing: ($) => {
+			const { comic, panelId } = $.props;
+			const place = panelId === null ? null : panelPlace(comic, panelId);
+			if (
+				place === null ||
+				running($.model.request) ||
+				countWords(place.panel.visualDescription) < WORDS_TO_DRAW
+			) {
+				return $.model;
+			}
+			const request = {
+				panelId: place.panel.id,
+				...EMPTY_DRAFT,
+				references: kidsReferences(comic, place.panel),
+				variant: null,
+				replaces: place.panel.image !== undefined,
+				failure: null,
+			};
+			return $.evolve({
+				request: () => request,
+				drawer: () => null,
+				partial: () => null,
+				runs: (n) => n + 1,
+			})
+				.run(requestImage(comic.id, request))
+				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+		},
 		PickedVariant: ($, { variant }) => $.evolve({ tab: variant }),
 		// Makes only the variant the image lacks; the other stays as it is (REQ-279-1).
 		CreatedVariant: ($, { variant }) => {
@@ -1068,7 +1168,7 @@ export const PanelImageNoDeps = Html.component({
 	},
 	view: (h, model) =>
 		withRestoreToast(h, {
-			body: stage(h, model, h.props),
+			body: h.props.comic.kids ? kidsStage(h, model, h.props) : stage(h, model, h.props),
 			onRestore: PanelImageMessage.PressedRestore({ panelId: model.offered ?? '' }),
 			onDismissed: () => PanelImageMessage.DismissedOffer(),
 		}),

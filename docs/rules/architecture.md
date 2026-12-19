@@ -101,7 +101,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - Local comic state is loaded once, in the shared parent (the App's
   `ListComics` query), never per page.
 - The browser uses `BrowserRouter.layer` and Effect tests use `Router.memory`.
-- `Component.lazy` loads the workspace, page mode and Reader on demand, to keep
+- `Component.lazy` loads the workspace, page mode, a kids comic's panel screen and the Reader on demand, to keep
   the Library inside the web vitals budget (REQ-039). Only the App imports
   their modules, and only through it.
 - The App also holds a comic's panel image, lazily, as a bound child

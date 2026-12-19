@@ -3,6 +3,9 @@ export type ComicIds = {
 	readonly comic: string;
 	readonly panel: string;
 	readonly character: string;
+	/** A kids comic and its first panel, made beside the other (#755). */
+	readonly kidsComic: string;
+	readonly kidsPanel: string;
 };
 
 /**
@@ -29,6 +32,8 @@ export const VIEWS = {
 	// The Library once it holds a comic, with its tiles and delete dialog (#638): a function,
 	// so it is opened after the comic is made.
 	libraryTiles: () => '/',
+	// A kids comic's panel screen (#755).
+	kidsPanel: (ids: ComicIds) => `/comic/${ids.kidsComic}/panel/${ids.kidsPanel}`,
 } as const;
 
 export type ViewName = keyof typeof VIEWS;

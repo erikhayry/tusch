@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import type { Ctx } from './bdd';
 import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
+import { KIDS_COMIC, startKidsComic } from './kidsComic';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 import { LibraryPage } from './library/pages/libraryPage';
 import { SettingsPage } from './settings/pages/settingsPage';
@@ -30,7 +31,16 @@ export function comicIds(page: Page): Promise<ComicIds> {
 			if (!panel || !character) {
 				throw new Error('The mocked comic has no panel or no character');
 			}
-			return { comic: comic.id, panel: panel.id, character: character.id };
+			// A kids comic too, for its own screens; it needs no AI.
+			const kids = await storedComic(page, await startKidsComic(page, KIDS_COMIC));
+			const kidsPanel = kids.panels[0]?.id ?? '';
+			return {
+				comic: comic.id,
+				panel: panel.id,
+				character: character.id,
+				kidsComic: kids.id,
+				kidsPanel,
+			};
 		})();
 		comics.set(page, ids);
 	}

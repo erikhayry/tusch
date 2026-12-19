@@ -20,7 +20,7 @@ import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
 import styles from './app.module.css';
 
-// The workspace, page mode and the Reader load on demand, so the Library stays inside its
+// The workspace, page mode, the kids panel screen and the Reader load on demand, so the Library stays inside its
 // web vitals budget (REQ-039). Nothing else may import their modules.
 const Workspace = Component.lazy('Workspace', () =>
 	import('../workspace/workspace').then((module) => module.Workspace),
@@ -30,6 +30,10 @@ const PageMode = Component.lazy('PageMode', () =>
 );
 const Reader = Component.lazy('Reader', () =>
 	import('../reader/reader').then((module) => module.Reader),
+);
+// A kids comic's panel screen, where the child writes and the AI draws (#755).
+const KidsPanel = Component.lazy('KidsPanel', () =>
+	import('../kids-panel/kids-panel').then((module) => module.KidsPanel),
 );
 // A comic's panel image, which the workspace and page mode both show (#738).
 const PanelImage = Component.lazy('PanelImage', () =>
@@ -159,13 +163,24 @@ export const AppNoDeps = Html.component({
 				importedCopy = false,
 				deletePage: number | null = null,
 			) =>
-			(title: string, comic: Comic) =>
-				Workspace(h, {
+			(title: string, comic: Comic) => {
+				const shown = typeof selection === 'function' ? selection(comic) : selection;
+				// A kids comic's panels open its own screen, keyed by the panel so each starts
+				// with its own words (docs/v2/ux-proposal.md, "Kids mode").
+				if (comic.kids && shown._tag === 'Panel') {
+					return KidsPanel(h, {
+						key: `kids-${shown.panelId}`,
+						props: { title, comic, panelId: shown.panelId },
+						slots: { panelImage },
+						fallback,
+					});
+				}
+				return Workspace(h, {
 					key: `workspace-${comic.id}`,
 					props: {
 						title,
 						comic,
-						selection: typeof selection === 'function' ? selection(comic) : selection,
+						selection: shown,
 						importedCopy,
 						deletePage,
 						drawing,
@@ -173,6 +188,7 @@ export const AppNoDeps = Html.component({
 					slots: { panelImage },
 					fallback,
 				});
+			};
 
 		const screen = AppRoute.match(route, {
 			Library: () => Library(h, { key }),

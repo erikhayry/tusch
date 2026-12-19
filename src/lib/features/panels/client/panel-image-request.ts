@@ -37,6 +37,11 @@ export const panelImagePayload = (
 	style: comic.style,
 	...(comic.customStyle !== undefined && { customStyle: comic.customStyle }),
 	...(comic.instructions && { comicInstructions: comic.instructions }),
-	characters: comic.characters.map((character) => Struct.omit(character, ['images'])),
-	...(globalInstructions !== '' && { globalInstructions }),
+	// A kids comic's picture is drawn from the child's words alone: only the characters in the
+	// panel, and no instructions from Settings (docs/v2/ux-proposal.md, "Kids mode").
+	characters: (comic.kids
+		? comic.characters.filter(({ id }) => panel.characterIds?.includes(id))
+		: comic.characters
+	).map((character) => Struct.omit(character, ['images'])),
+	...(globalInstructions !== '' && !comic.kids && { globalInstructions }),
 });
