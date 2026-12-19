@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import type { Ctx } from './bdd';
 import { createComic } from './createdComic';
 import { gotoHydrated } from './gotoHydrated';
-import { KIDS_COMIC, startKidsComic } from './kidsComic';
+import { drawKidsPanel, KIDS_COMIC, startKidsComic } from './kidsComic';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 import { LibraryPage } from './library/pages/libraryPage';
 import { SettingsPage } from './settings/pages/settingsPage';
@@ -10,8 +10,8 @@ import { pickOnCanvas } from './pageLayouts';
 import { storedComic } from './storage';
 import { type ComicIds, VIEW_NAMES, VIEWS, type ViewName } from './views';
 
-/** What making the comic the views of a comic share may take. */
-const MAKING_A_COMIC = 30_000;
+/** What making the comics the views of a comic share may take, three kids pictures included. */
+const MAKING_A_COMIC = 45_000;
 
 const comics = new WeakMap<Page, Promise<ComicIds>>();
 
@@ -31,15 +31,25 @@ export function comicIds(page: Page): Promise<ComicIds> {
 			if (!panel || !character) {
 				throw new Error('The mocked comic has no panel or no character');
 			}
-			// A kids comic too, for its own screens; it needs no AI.
-			const kids = await storedComic(page, await startKidsComic(page, KIDS_COMIC));
-			const kidsPanel = kids.panels[0]?.id ?? '';
+			// A kids comic too, for its own screens: panel 1 not drawn yet, panel 2 drawn, with
+			// Talk to the AI under it, and panel 3 redrawn, with both pictures to choose from.
+			const kidsAddress = await startKidsComic(page, KIDS_COMIC);
+			const kidsPicture = await drawKidsPanel(page, 'Mira and Cat fly a red kite', 'Cat');
+			const kidsChoice = await drawKidsPanel(
+				page,
+				'The kite gets stuck in a tall tree',
+				'Cat',
+				'Make the tree taller',
+			);
+			const kids = await storedComic(page, kidsAddress);
 			return {
 				comic: comic.id,
 				panel: panel.id,
 				character: character.id,
 				kidsComic: kids.id,
-				kidsPanel,
+				kidsPanel: kids.panels[0]?.id ?? '',
+				kidsPicture,
+				kidsChoice,
 			};
 		})();
 		comics.set(page, ids);
