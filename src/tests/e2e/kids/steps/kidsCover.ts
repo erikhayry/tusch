@@ -3,13 +3,11 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
+import { kidsComicAddress as coverAddress } from '../../kidsComic';
 import { activate } from '../../keyboard';
 import { control } from '../../requests';
 import { storedComic } from '../../storage';
 import { KidsPanelPage } from '../pages/kidsPanelPage';
-
-/** The comic's own address, from the panel address starting a kids comic ends on. */
-const coverAddress = (url: string) => new URL(url).pathname.replace(/\/panel\/[^/]+$/, '');
 
 const drawCover = (page: Page) =>
 	page.getByRole('main').getByRole('button', { name: m.kidsDrawCover(), exact: true });

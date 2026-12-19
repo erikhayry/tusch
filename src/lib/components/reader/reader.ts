@@ -9,7 +9,7 @@ import { ComicSchema } from '#lib/types/comic.ts';
 import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { DownloadComic } from './download-comic';
 import { ReaderContent } from './reader-content';
-import { panelCount } from './reading-order';
+import { endCount } from './reading-order';
 import styles from './reader.module.css';
 
 /** Where the three actions are: the bar, and again on the end card (REQ-299-2). */
@@ -132,14 +132,17 @@ export const ReaderNoDeps = Html.component({
 						.attr('aria-label', m.theEnd())
 						.children(
 							h.p.class(styles.theEnd).children(m.theEnd()),
-							h.p.class(styles.count).children(panelCount(comic)),
+							h.p.class(styles.count).children(endCount(comic)),
 							h.div.class(styles.actions).children(
 								...actions('end'),
 								// The way into the series: a new comic with these characters (REQ-499-1).
-								h.a
-									.class(styles.action)
-									.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
-									.children(m.makeNextEpisode()),
+								// A kids comic has none: the composer would make a grown-up comic (#759).
+								comic.kids
+									? null
+									: h.a
+											.class(styles.action)
+											.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
+											.children(m.makeNextEpisode()),
 							),
 						),
 				),

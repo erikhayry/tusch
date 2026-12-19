@@ -78,3 +78,7 @@ export async function startKidsComic(
 	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}\/panel\/[0-9a-f-]{36}$/);
 	return page.url();
 }
+
+/** A kids comic's own address, from the panel address starting one ends on (#758). */
+export const kidsComicAddress = (url: string) =>
+	new URL(url).pathname.replace(/\/panel\/[^/]+$/, '');
