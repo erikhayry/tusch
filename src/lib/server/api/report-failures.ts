@@ -1,5 +1,10 @@
 import { Effect, Schema } from 'effect';
-import { AiNoImageError, InvalidAiResponseError, ProviderError } from '../../api/api-error';
+import {
+	AiNoImageError,
+	AiNoPanelsError,
+	InvalidAiResponseError,
+	ProviderError,
+} from '../../api/api-error';
 import type { ErrorReporter } from '../error-reporter';
 
 /**
@@ -8,7 +13,7 @@ import type { ErrorReporter } from '../error-reporter';
  * and is not reported.
  */
 const isUnexpected = Schema.is(
-	Schema.Union([InvalidAiResponseError, AiNoImageError, ProviderError]),
+	Schema.Union([InvalidAiResponseError, AiNoImageError, AiNoPanelsError, ProviderError]),
 );
 
 /** A defect's message may hold anything, even AI output, so only its name is sent. */

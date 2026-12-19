@@ -145,6 +145,8 @@
 	"failedInvalidAnswer": "AI:n gav ett svar som inte gick att använda.",
 	"failedInvalidAnswerNext": "Försök igen.",
 	"failedNoImage": "AI:n ritade inget omslag.",
+	"failedNoPanels": "AI:n kunde inte göra några rutor av den här källan.",
+	"failedNoPanelsNext": "Klistra in artikelns text i källfältet och försök igen.",
 	"failedInvalidInput": "Tusch godtog inte det som skickades.",
 	"failedInvalidInputNext": "Kontrollera fälten och försök igen.",
 	"failedConnection": "Kunde inte nå Tusch.",
