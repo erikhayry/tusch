@@ -3,6 +3,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { ComposerPage } from './composer/pages/composerPage';
 import { activate, typeInto } from './keyboard';
+import { KidsPanelPage } from './kids/pages/kidsPanelPage';
 
 /** The kids composer's form, found by its questions. */
 export class KidsComposerPage {
@@ -82,3 +83,26 @@ export async function startKidsComic(
 /** A kids comic's own address, from the panel address starting one ends on (#758). */
 export const kidsComicAddress = (url: string) =>
 	new URL(url).pathname.replace(/\/panel\/[^/]+$/, '');
+
+/**
+ * From a kids panel: adds a panel, writes it, puts `name` in it and draws its picture, as a
+ * child would; with `redraw`, then asks the AI to change it, so both pictures show (#767).
+ */
+export async function drawKidsPanel(page: Page, scene: string, name: string, redraw?: string) {
+	const kids = new KidsPanelPage(page);
+	const before = page.url();
+	await activate(page, kids.newPanel);
+	await expect(page).not.toHaveURL(before);
+	await typeInto(page, kids.scene, scene);
+	await activate(page, kids.castToggle(name));
+	await expect(kids.castToggle(name)).toHaveAttribute('aria-pressed', 'true');
+	await expect(kids.draw).toBeEnabled();
+	await activate(page, kids.draw);
+	await expect(kids.talk).toBeVisible();
+	if (redraw !== undefined) {
+		await typeInto(page, kids.talk, redraw);
+		await activate(page, kids.redraw);
+		await expect(kids.keepNew).toBeVisible();
+	}
+	return new URL(page.url()).pathname.split('/').at(-1) ?? '';
+}
