@@ -1,7 +1,7 @@
 Feature: The Library's New menu
 
   Beside "New comic", the Library's header has a menu with the other ways to start: a quick
-  strip, a comic I write myself, and importing a comic file (docs/v2/ux-proposal.md, "Library
+  strip, a comic I write myself, a kids comic, and importing a comic file (docs/v2/ux-proposal.md, "Library
   and series").
 
   @REQ-726-1
@@ -14,6 +14,7 @@ Feature: The Library's New menu
       | item              |
       | Quick strip       |
       | Write it yourself |
+      | Kids comic        |
 
   @REQ-726-2
   Scenario: A comic file dropped on my library is imported

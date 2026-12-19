@@ -43,6 +43,7 @@ const KIND_LABELS: Record<ComicKind, () => string> = {
 	generated: m.comicKindGenerated,
 	strip: m.comicKindStrip,
 	written: m.comicKindWritten,
+	kids: m.kidsComic,
 };
 
 /** The image formats, by the names the composer gives them (REQ-103-1). */

@@ -292,6 +292,11 @@ export const ComicFields = {
 	boxLooks: Schema.optionalKey(BoxLooksSchema),
 	/** Set for a comic the user wrote without the AI (REQ-494). */
 	written: Schema.optionalKey(Schema.Literal(true)),
+	/**
+	 * Set for a kids comic, which is also written and portrait: the child writes every word
+	 * and the AI only draws (docs/v2/ux-proposal.md, "Kids mode").
+	 */
+	kids: Schema.optionalKey(Schema.Literal(true)),
 	/** Set for a quick strip: 3 or 4 panels in a row and no cover (REQ-583). */
 	layout: Schema.optionalKey(Schema.Literal('strip')),
 	panels: Schema.Array(PanelSchema),

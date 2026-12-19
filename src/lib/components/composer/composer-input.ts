@@ -28,7 +28,7 @@ export function splitSource(text: string): { url?: string; story?: string } {
  * comic, a quick strip of 3 or 4 panels with their images (REQ-583), a comic the user
  * writes themselves, with no AI (REQ-494), or the next episode of a comic (REQ-499).
  */
-export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written', 'episode']);
+export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written', 'kids', 'episode']);
 export type ComposerMode = typeof ComposerModeSchema.Type;
 
 /** The fields as the composer holds them. */

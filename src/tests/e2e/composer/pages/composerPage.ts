@@ -39,6 +39,7 @@ export class ComposerPage {
 	readonly modes: Locator;
 	readonly quickStrip: Locator;
 	readonly writeMyOwn: Locator;
+	readonly kidsComic: Locator;
 	readonly newEpisode: Locator;
 	readonly title: Locator;
 	readonly storyGroup: Locator;
@@ -64,6 +65,7 @@ export class ComposerPage {
 		this.modes = page.getByRole('tablist', { name: t(m.composerMode) });
 		this.quickStrip = this.modes.getByRole('tab', { name: t(m.quickStrip), exact: true });
 		this.writeMyOwn = this.modes.getByRole('tab', { name: t(m.writeMyOwn), exact: true });
+		this.kidsComic = this.modes.getByRole('tab', { name: t(m.kidsComic), exact: true });
 		this.newEpisode = this.modes.getByRole('tab', { name: t(m.newEpisode), exact: true });
 		this.storyGroup = page.getByRole('radiogroup', { name: t(m.storyKind) });
 		this.title = page.getByLabel(t(m.titleLabel), { exact: true });
@@ -133,10 +135,10 @@ export class ComposerPage {
 	}
 
 	/** Picks a style: Tab reaches the chosen card, the arrows move and pick. */
-	async chooseStyle(name: string) {
-		const target = this.styleGroup.getByRole('radio', { name });
-		await tabTo(this.page, this.styleGroup.locator('[role="radio"][aria-checked="true"]'));
-		const count = await this.styleGroup.getByRole('radio').count();
+	async chooseStyle(name: string, group: Locator = this.styleGroup) {
+		const target = group.getByRole('radio', { name });
+		await tabTo(this.page, group.locator('[role="radio"][aria-checked="true"]'));
+		const count = await group.getByRole('radio').count();
 		for (
 			let step = 0;
 			step < count && (await target.getAttribute('aria-checked')) !== 'true';
@@ -148,8 +150,8 @@ export class ComposerPage {
 	}
 
 	/** Picks a mode's tab: Tab reaches the chosen one, the arrows move, Enter picks. */
-	async chooseMode(mode: 'strip' | 'written') {
-		const target = mode === 'strip' ? this.quickStrip : this.writeMyOwn;
+	async chooseMode(mode: 'strip' | 'written' | 'kids') {
+		const target = { strip: this.quickStrip, written: this.writeMyOwn, kids: this.kidsComic }[mode];
 		await tabTo(this.page, this.modes.locator('[role="tab"][aria-selected="true"]'));
 		const count = await this.modes.getByRole('tab').count();
 		for (let step = 0; step < count; step++) {

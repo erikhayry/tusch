@@ -10,7 +10,7 @@ When("I pick {string} from my library's New menu", async ({ page }, item: string
 });
 
 Then('the create page opens with its {string} tab chosen', async ({ page }, item: string) => {
-	await expect(page).toHaveURL(/\/new\?mode=(strip|written)$/);
+	await expect(page).toHaveURL(/\/new\?mode=(strip|written|kids)$/);
 	const modes = page.getByRole('tablist', { name: m.composerMode() });
 	await expect(modes.getByRole('tab', { name: item, exact: true })).toHaveAttribute(
 		'aria-selected',

@@ -39,6 +39,7 @@ import {
 import { ActivityCard, type Activity } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
 import { FocusOnMount } from '../focus/focus-on-mount';
+import { KidsComposer } from '../kids-composer/kids-composer';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
 	ComposerModeSchema,
@@ -94,6 +95,7 @@ const MODES: ReadonlyArray<ModeTab> = [
 	{ value: 'full', label: m.fullComic },
 	{ value: 'strip', label: m.quickStrip },
 	{ value: 'written', label: m.writeMyOwn },
+	{ value: 'kids', label: m.kidsComic },
 ];
 /** From a comic, the composer makes its next episode, by the AI or by hand (REQ-499, REQ-581). */
 const EPISODE_MODES: ReadonlyArray<ModeTab> = [
@@ -1216,18 +1218,19 @@ export const ComposerNoDeps = Html.component({
 				props: { value: model.mode, tabs: modes.map(({ value }) => ({ value })) },
 				onEmit: { Selected: ({ value }) => ComposerMessage.PickedMode({ mode: value }) },
 				view: (parts) =>
-					parts
-						.root(h.div.class(styles.modes))
-						.children(
-							parts
-								.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode()))
-								.children(
-									modes.map(({ value, label }) =>
-										parts.tab({ element: h.button.class(styles.mode), value }).children(label()),
-									),
+					parts.root(h.div.class(styles.modes)).children(
+						parts
+							.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode()))
+							.children(
+								modes.map(({ value, label }) =>
+									parts.tab({ element: h.button.class(styles.mode), value }).children(label()),
 								),
-							parts.panel({ element: h.div, value: model.mode })?.children(form),
-						),
+							),
+						parts
+							.panel({ element: h.div, value: model.mode })
+							// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode").
+							?.children(model.mode === 'kids' ? KidsComposer(h, { key: 'kids' }) : form),
+					),
 			}),
 		);
 	},
