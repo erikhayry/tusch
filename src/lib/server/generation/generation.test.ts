@@ -3,12 +3,13 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 import type { CreatePanelImageInput } from '#lib/features/panels/contracts/create-panel-image.ts';
-import type { AiCredentials } from '../../api/generation-access';
+import { type AiCredentials, OPENAI_PROVIDER } from '../../api/generation-access';
 import { AiGateway, AiGatewayError } from '../ai/ai-gateway';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { createPanelImage, uploadPhoto } from './generation';
 
 const CREDENTIALS: AiCredentials = {
+	provider: OPENAI_PROVIDER,
 	apiKey: 'sk-test',
 	textModel: 'gpt-test',
 	imageModel: 'gpt-image-test',
