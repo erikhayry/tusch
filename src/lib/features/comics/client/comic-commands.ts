@@ -846,3 +846,35 @@ export const addCastCharacter = Effect.fn('addCastCharacter')(function* (
 		}),
 	);
 });
+
+/**
+ * Keeps a panel's new image and lets the previous one go, crops and all, in one write: a kids
+ * comic's "Keep the new one" after a redraw (#757).
+ */
+export const keepPanelImage = Effect.fn('keepPanelImage')(function* (
+	comicId: string,
+	panelId: string,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const previous = panel.previousImage;
+			if (!previous) {
+				return yield* new NoPreviousImageError({ comicId, panelId });
+			}
+			const dropped = new Set(previous.cropIds);
+			const next: Panel = Struct.omit(panel, ['previousImage']);
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+				characters: comic.characters.map((character) => ({
+					...character,
+					images: character.images.filter(({ id }) => !dropped.has(id)),
+				})),
+			};
+		}),
+	);
+});

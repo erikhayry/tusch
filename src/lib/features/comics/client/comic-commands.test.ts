@@ -16,6 +16,7 @@ import {
 	deleteComic,
 	deletePanel,
 	insertPanel,
+	keepPanelImage,
 	renameComic,
 	setBoxLooks,
 	setPanelCast,
@@ -500,6 +501,44 @@ describe('setBoxLooks (REQ-498-4)', () => {
 			}).pipe(Effect.provide(layer));
 			assert.lengthOf(yield* Ref.get(writes), 1);
 			assert.deepStrictEqual(comics[0]?.boxLooks, boxLooks);
+		}),
+	);
+});
+
+describe('keepPanelImage (#757)', () => {
+	const frame = (src: string) => ({ src, width: 2, height: 3 });
+	const image = { alt: 'new', portrait: frame('new.webp') };
+	const old = { alt: 'old', portrait: frame('old.webp') };
+	const redrawn = (comic: Comic | undefined): Comic =>
+		({
+			...comic,
+			panels: comic?.panels.map((panel, index) =>
+				index === 0 ? { ...panel, image, previousImage: { image: old, cropIds: [] } } : panel,
+			),
+		}) as Comic;
+
+	it.effect('keeps the new picture and lets the last one go, in one write', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({ comics: [redrawn(first)] });
+			const panel = yield* Effect.gen(function* () {
+				yield* keepPanelImage(firstId, firstPanelId);
+				return (yield* allComics)[0]?.panels[0];
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(panel?.image, image);
+			assert.isUndefined(panel?.previousImage);
+		}),
+	);
+
+	it.effect('a panel with no last picture is refused, and nothing is written', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const error = yield* keepPanelImage(firstId, firstPanelId).pipe(
+				Effect.flip,
+				Effect.provide(layer),
+			);
+			assert.strictEqual(error._tag, 'NoPreviousImageError');
+			assert.lengthOf(yield* Ref.get(writes), 0);
 		}),
 	);
 });
