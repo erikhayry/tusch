@@ -152,7 +152,7 @@ async function sent(ctx: Ctx) {
 		characters: { id: string }[];
 		image?: string;
 		includeImage?: boolean;
-		photoImage?: string;
+		photoIds?: string[];
 	};
 }
 
@@ -414,7 +414,8 @@ When('I generate a new image', async ({ page, ctx }) => {
 
 Then('the request has the photo, the current image and the character', async ({ ctx }) => {
 	const body = await sent(ctx);
-	expect(body.photoImage).toMatch(/^data:image\//);
+	// The photo went ahead in a request of its own (REQ-551); the image request points to it.
+	expect(body.photoIds).toHaveLength(1);
 	expect(body.includeImage).toBe(true);
 	expect(body.image).toMatch(/^data:image\//);
 	await expectOnlyReference(ctx);

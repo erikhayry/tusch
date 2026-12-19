@@ -1,4 +1,4 @@
-// A photo attached in the Generate drawer, made ready to send once (REQ-354): never stored.
+// Photos attached in the Generate drawer, made ready to send once (REQ-354): never stored.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { ImageCrop } from '#lib/client/crop.ts';
@@ -12,25 +12,30 @@ export class PreparePhotoFailure extends Schema.TaggedError<PreparePhotoFailure>
 	{},
 ) {}
 
-/** Scales the photo down and gives it back as a data URL, to show and to send (REQ-354-6). */
+/** Scales each photo down and gives it back as a data URL, to show and to send (REQ-354-6). */
 export class PreparePhoto extends Command.Service<PreparePhoto>()('tusch/panels/PreparePhoto', {
-	args: { file: Schema.instanceOf(File) },
-	success: Schema.Struct({ dataUrl: Schema.String }),
+	args: { files: Schema.Array(Schema.instanceOf(File)) },
+	success: Schema.Struct({ dataUrls: Schema.Array(Schema.String) }),
 	error: PreparePhotoFailure,
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const cropper = yield* ImageCrop;
-			return ({ file }) =>
-				Effect.gen(function* () {
-					const { blob } = yield* cropper.fit(file, () => ({
-						width: PHOTO_SIDE,
-						height: PHOTO_SIDE,
-					}));
-					const bytes = new Uint8Array(yield* Effect.promise(() => blob.arrayBuffer()));
-					const base64 = yield* Schema.encodeEffect(Schema.Uint8ArrayFromBase64)(bytes);
-					return { dataUrl: `data:image/webp;base64,${base64}` };
-				}).pipe(Effect.mapError(() => new PreparePhotoFailure()));
+			// A file the browser can't read fails the whole batch, so none is half-attached (REQ-551-1).
+			const scale = Effect.fn('scalePhoto')(function* (file: File) {
+				const { blob } = yield* cropper.fit(file, () => ({
+					width: PHOTO_SIDE,
+					height: PHOTO_SIDE,
+				}));
+				const bytes = new Uint8Array(yield* Effect.promise(() => blob.arrayBuffer()));
+				const base64 = yield* Schema.encodeEffect(Schema.Uint8ArrayFromBase64)(bytes);
+				return `data:image/webp;base64,${base64}`;
+			});
+			return ({ files }) =>
+				Effect.forEach(files, scale).pipe(
+					Effect.map((dataUrls) => ({ dataUrls })),
+					Effect.mapError(() => new PreparePhotoFailure()),
+				);
 		}),
 	);
 }

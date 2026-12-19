@@ -15,6 +15,9 @@ export const ProviderGatewayLive = Layer.effect(
 			provider === OPENAI_PROVIDER ? openAiGateway : gemini;
 		return AiGateway.of({
 			models: (apiKey, provider) => gatewayFor(provider).models(apiKey, provider),
+			upload: (photo, credentials) => gatewayFor(credentials.provider).upload(photo, credentials),
+			deleteFile: (fileId, credentials) =>
+				gatewayFor(credentials.provider).deleteFile(fileId, credentials),
 			text: (request, credentials) => gatewayFor(credentials.provider).text(request, credentials),
 			image: (request, credentials) => gatewayFor(credentials.provider).image(request, credentials),
 		});

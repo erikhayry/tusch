@@ -7,6 +7,7 @@ import {
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
+import { PANEL_PHOTO_MAX } from '#lib/features/panels/contracts/create-panel-image.ts';
 import { PreparePhoto } from '#lib/features/panels/client/prepare-photo.ts';
 import { RemovePanelImage } from '#lib/features/panels/client/remove-panel-image.ts';
 import { KeepPanelImage } from '#lib/features/panels/client/keep-panel-image.ts';
@@ -45,8 +46,8 @@ import styles from './workspace.module.css';
 const DraftFields = {
 	instructions: Schema.String,
 	useCurrentImage: Schema.Boolean,
-	/** A photo attached for this request only, as a data URL (REQ-354). */
-	photo: Schema.NullOr(Schema.String),
+	/** Photos attached for this request only, as data URLs, at most PANEL_PHOTO_MAX (REQ-354, REQ-551). */
+	photos: Schema.Array(Schema.String),
 	/** The crop chosen for each character's reference; a character left off has none (REQ-100-2). */
 	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
 };
@@ -87,11 +88,11 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	PressedKeep: { panelId: Schema.String },
 	Kept: {},
 	FailedKeep: {},
-	PickedPhoto: { file: Schema.instanceOf(File) },
+	PickedPhoto: { files: Schema.Array(Schema.instanceOf(File)) },
 	RejectedPhoto: {},
-	PreparedPhoto: { dataUrl: Schema.String },
+	PreparedPhotos: { dataUrls: Schema.Array(Schema.String) },
 	FailedPhoto: {},
-	RemovedPhoto: {},
+	RemovedPhoto: { index: Schema.Number },
 	OpenedReferences: { characterId: Schema.String },
 	ClosedReferences: {},
 	/** `imageId` is a crop's id, or `NO_REFERENCE` to turn the chip off. */
@@ -281,7 +282,7 @@ const slotOf = (comic: Comic, target: string | null) => {
 	);
 };
 
-const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photo: null, references: [] };
+const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photos: [], references: [] };
 
 /** The reference menu's item that turns a chip off. */
 const NO_REFERENCE = 'none';
@@ -350,7 +351,7 @@ const requestImage = (comicId: string, request: Request) =>
 			instructions: request.instructions,
 			useCurrentImage: request.useCurrentImage,
 			variant: request.variant,
-			photo: request.photo,
+			photos: request.photos,
 			references: request.references,
 		},
 	}).pipe(
@@ -953,21 +954,47 @@ const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, drawer: Dra
 	);
 };
 
+/** The line under the photos: what is happening, or the limit once there are as many as fit. */
+const photoNote = (drawer: Drawer) => {
+	if (drawer.photoState === 'preparing') {
+		return m.preparingPhoto();
+	}
+	return drawer.photos.length >= PANEL_PHOTO_MAX ? m.photoLimit() : m.photoNote();
+};
+
 /**
- * "Attach a photo" in the Generate drawer: the photo goes with this request only and is never
- * stored (REQ-354). A refused file says why next to the button (REQ-354-7).
+ * "Attach a photo" in the Generate drawer: up to PANEL_PHOTO_MAX photos go with this request
+ * only and are never stored (REQ-354, REQ-551). A refused file says why next to the button
+ * (REQ-354-7).
  */
 const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 	FileDrop(h, {
-		props: { accept: IMAGE_TYPES, disabled: drawer.photoState === 'preparing' },
+		props: { accept: IMAGE_TYPES, multiple: true, disabled: drawer.photoState === 'preparing' },
 		onEmit: {
-			Picked: ({ files: [file] }) =>
-				file === undefined ? undefined : PanelImageMessage.PickedPhoto({ file }),
+			Picked: ({ files }) =>
+				files.length === 0 ? undefined : PanelImageMessage.PickedPhoto({ files }),
 			Rejected: () => PanelImageMessage.RejectedPhoto(),
 		},
 		view: (drop) =>
 			drop.root(h.div.class(styles.photo)).children(
-				drawer.photo === null
+				drawer.photos.length === 0
+					? null
+					: h.div.class(styles.photoPreview).children(
+							...drawer.photos.map((src, index) =>
+								h.div.class(styles.photoItem).children(
+									h.img.class(styles.photoImage).attrs({
+										src,
+										alt: m.attachedPhoto({ n: index + 1 }),
+									}),
+									h.button
+										.class(styles.action)
+										.attr('type', 'button')
+										.on('click', PanelImageMessage.RemovedPhoto({ index }))
+										.children(m.removePhoto({ n: index + 1 })),
+								),
+							),
+						),
+				drawer.photos.length < PANEL_PHOTO_MAX
 					? drop
 							.trigger(h.button.class(styles.action))
 							.ref(AttachButton)
@@ -978,20 +1005,11 @@ const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 									: 'panel-image-photo-note',
 							)
 							.children(m.attachPhoto())
-					: h.div
-							.class(styles.photoPreview)
-							.children(
-								h.img.class(styles.photoImage).attrs({ src: drawer.photo, alt: m.attachedPhoto() }),
-								h.button
-									.class(styles.action)
-									.attr('type', 'button')
-									.on('click', PanelImageMessage.RemovedPhoto())
-									.children(m.removePhoto()),
-							),
+					: null,
 				h.p
 					.class(styles.hint)
 					.attrs({ id: 'panel-image-photo-note', role: 'status' })
-					.children(drawer.photoState === 'preparing' ? m.preparingPhoto() : m.photoNote()),
+					.children(photoNote(drawer)),
 				drawer.photoState === 'refused'
 					? h.p
 							.class(styles.error)
@@ -1283,35 +1301,53 @@ export const PanelImageNoDeps = Html.component({
 				drawer: () => ({ ...draft, photoState: 'none' as const, referenceMenu: null }),
 			}).run(focusGenerate);
 		},
-		// The photo is scaled down in the browser and kept only in the drawer (REQ-354-6, -8).
-		PickedPhoto: ($, { file }) =>
-			$.model.drawer === null
-				? $.model
-				: $.evolve({
-						drawer: (drawer) => drawer && { ...drawer, photo: null, photoState: 'preparing' },
-					}).run(
-						PreparePhoto.make({ file }).pipe(
-							Command.match({
-								onSuccess: ({ dataUrl }) => PanelImageMessage.PreparedPhoto({ dataUrl }),
-								onFailure: () => PanelImageMessage.FailedPhoto(),
-							}),
-						),
-					),
+		// The photos are scaled down in the browser and kept only in the drawer (REQ-354-6, -8). A
+		// bigger pick than the room left is cut short, so the drawer never holds more (REQ-551-1).
+		PickedPhoto: ($, { files }) => {
+			const { drawer } = $.model;
+			if (drawer === null) {
+				return $.model;
+			}
+			const chosen = files.slice(0, PANEL_PHOTO_MAX - drawer.photos.length);
+			if (chosen.length === 0) {
+				return $.model;
+			}
+			return $.evolve({
+				drawer: (current) => current && { ...current, photoState: 'preparing' },
+			}).run(
+				PreparePhoto.make({ files: chosen }).pipe(
+					Command.match({
+						onSuccess: ({ dataUrls }) => PanelImageMessage.PreparedPhotos({ dataUrls }),
+						onFailure: () => PanelImageMessage.FailedPhoto(),
+					}),
+				),
+			);
+		},
+		// A refused file keeps the photos already attached.
 		RejectedPhoto: ($) =>
 			$.evolve({
-				drawer: (drawer) => drawer && { ...drawer, photo: null, photoState: 'refused' },
+				drawer: (drawer) => drawer && { ...drawer, photoState: 'refused' },
 			}),
-		PreparedPhoto: ($, { dataUrl }) =>
+		PreparedPhotos: ($, { dataUrls }) =>
 			$.evolve({
-				drawer: (drawer) => drawer && { ...drawer, photo: dataUrl, photoState: 'none' },
+				drawer: (drawer) =>
+					drawer && {
+						...drawer,
+						photos: [...drawer.photos, ...dataUrls].slice(0, PANEL_PHOTO_MAX),
+						photoState: 'none',
+					},
 			}),
 		FailedPhoto: ($) =>
 			$.evolve({
-				drawer: (drawer) => drawer && { ...drawer, photo: null, photoState: 'refused' },
+				drawer: (drawer) => drawer && { ...drawer, photoState: 'refused' },
 			}),
-		// Focus goes back to "Attach a photo", never to the removed button.
-		RemovedPhoto: ($) =>
-			$.evolve({ drawer: (drawer) => drawer && { ...drawer, photo: null } }).run(focusAttach),
+		// Focus goes back to "Attach a photo", which is always there after a removal (one of
+		// fewer than the most) and never to the removed button.
+		RemovedPhoto: ($, { index }) =>
+			$.evolve({
+				drawer: (drawer) =>
+					drawer && { ...drawer, photos: drawer.photos.filter((_, i) => i !== index) },
+			}).run(focusAttach),
 		// One upload at a time, and none while an image is being made for this panel.
 		PickedUpload: ($, { file }) => {
 			const panelId = $.props.panelId;

@@ -62,6 +62,8 @@ export type Ctx = {
 	field?: 'story' | 'key';
 	/** The API request a scenario holds or fails, and what the browser sent through it. */
 	requests?: Controlled;
+	/** The photo requests sent ahead of the panel image request (REQ-551). */
+	photoRequests?: Controlled;
 	/** How many comics the library held before a request that should make none. */
 	comicsBefore?: number;
 	/** The number of the panel a quick strip made without an image (REQ-583-4). */

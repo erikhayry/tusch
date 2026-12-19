@@ -162,16 +162,26 @@ async function openDrawer(page: Page) {
 	return workspace;
 }
 
-/** Attaches a picture in the drawer, watching the image request from here on. */
-async function attach(page: Page, ctx: Ctx, size = '', plan: Plan = {}) {
+/** The drawer's file chooser given `count` pictures at once, watching the requests from here on. */
+async function choose(page: Page, ctx: Ctx, count: number, size = '', plan: Plan = {}) {
 	ctx.requests ??= await control(page, 'panelImage', plan);
+	ctx.photoRequests ??= await control(page, 'photo');
 	ctx.card = 'panel';
 	const workspace = await openDrawer(page);
 	const { width, height } = sizeOf(size);
 	const file = await pngFile(page, width, height);
 	ctx.pictureBytes = file.buffer.length;
-	await workspace.chooseFile(workspace.attachPhoto, file);
-	await expect(workspace.photoPreview).toBeVisible();
+	await workspace.chooseFile(
+		workspace.attachPhoto,
+		Array.from({ length: count }, () => file),
+	);
+	return workspace;
+}
+
+/** Attaches pictures in the drawer, and waits for each one's preview. */
+async function attach(page: Page, ctx: Ctx, size = '', plan: Plan = {}, count = 1) {
+	const workspace = await choose(page, ctx, count, size, plan);
+	await expect(workspace.photoPreviews).toHaveCount(count);
 	return workspace;
 }
 
@@ -179,22 +189,76 @@ When(/^I attach a ((?:\d+ by \d+ )?)PNG photo$/, async ({ page, ctx }, size: str
 	await attach(page, ctx, size);
 });
 
+const COUNTS: Record<string, number> = { two: 2 };
+const countOf = (word: string) => COUNTS[word] ?? Number(word);
+
+When(
+	/^I attach (\d+|two) ((?:\d+ by \d+ )?)PNG photos$/,
+	async ({ page, ctx }, count: string, size: string) => {
+		await attach(page, ctx, size, {}, countOf(count));
+	},
+);
+
+// The drawer takes four; the rest of what was chosen is left out (REQ-551-1).
+When(/^I choose (\d+) PNG photos at once$/, async ({ page, ctx }, count: string) => {
+	await choose(page, ctx, Number(count));
+});
+
 When(
 	/^I attach (a text file|a corrupt PNG file) as my photo$/,
 	async ({ page, ctx }, file: string) => {
 		ctx.requests ??= await control(page, 'panelImage');
+		ctx.photoRequests ??= await control(page, 'photo');
 		const workspace = await openDrawer(page);
 		await workspace.chooseFile(workspace.attachPhoto, NOT_PICTURES[file]!);
 	},
 );
 
-Then('I see a preview of the photo and a way to remove it', async ({ page }) => {
+/** Every attached photo shows, and the browser could draw it. */
+async function expectPreviews(page: Page, count: number) {
 	const workspace = new WorkspacePage(page);
-	await expect(workspace.photoPreview).toBeVisible();
-	expect(
-		await workspace.photoPreview.evaluate((img: HTMLImageElement) => img.naturalWidth),
-	).toBeGreaterThan(0);
+	await expect(workspace.photoPreviews).toHaveCount(count);
+	for (const preview of await workspace.photoPreviews.all()) {
+		await expect(preview).toBeVisible();
+		expect(await preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+	}
+	return workspace;
+}
+
+Then('I see a preview of the photo and a way to remove it', async ({ page }) => {
+	const workspace = await expectPreviews(page, 1);
 	await expect(workspace.removePhoto).toBeVisible();
+});
+
+Then('I see a preview of each photo and a way to remove it', async ({ page }) => {
+	const workspace = await expectPreviews(page, 3);
+	await expect(workspace.removePhotos).toHaveCount(3);
+	for (const n of [1, 2, 3]) {
+		await expect(workspace.removePhotoNumber(n)).toBeVisible();
+	}
+});
+
+When(/^I choose "Remove photo (\d+)"$/, async ({ page }, n: string) => {
+	await activate(page, new WorkspacePage(page).removePhotoNumber(Number(n)));
+});
+
+Then('I see the previews of the other {int} photos', async ({ page }, count: number) => {
+	const workspace = await expectPreviews(page, count);
+	await expect(workspace.removePhotos).toHaveCount(count);
+});
+
+Then('{int} photos are attached', async ({ page }, count: number) => {
+	await expectPreviews(page, count);
+});
+
+Then('{string} is no longer offered', async ({ page }, name: string) => {
+	await expect(
+		new WorkspacePage(page).stage.getByRole('button', { name, exact: true }),
+	).toHaveCount(0);
+});
+
+Then('I read {string}', async ({ page }, text: string) => {
+	await expect(new WorkspacePage(page).stage.getByText(text, { exact: true })).toBeVisible();
 });
 
 When('I remove the photo', async ({ page }) => {
@@ -224,21 +288,49 @@ When('I add the image', async ({ page, ctx }) => {
 /** The image request the browser sent, once it has. */
 async function sentRequest(ctx: Ctx) {
 	await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
-	return JSON.parse(ctx.requests?.bodies[0] ?? '{}') as Record<string, unknown>;
+	return JSON.parse(ctx.requests?.bodies[0] ?? '{}') as { photoIds?: string[] };
 }
 
-/** Every data URL in a request, wherever it sits. */
+/** Every data URL in a request body, wherever it sits. */
+const dataUrlsIn = (body: string) => body.match(/data:image\/[^"]*/g) ?? [];
+
+/** The one photo a request still holds inside it, which the image request no longer does. */
 const photosIn = (body: unknown) =>
 	JSON.stringify(body).match(/"photoImage":"data:image\/[^"]*"/g) ?? [];
 
-Then('the request has the photo and the instructions', async ({ ctx }) => {
-	const body = await sentRequest(ctx);
-	expect(photosIn(body)).toHaveLength(1);
-	expect(JSON.stringify(body)).toContain(ctx.typed);
+/** What each photo's own request sent, once the browser has sent `count` of them. */
+async function sentPhotos(ctx: Ctx, count: number) {
+	await expect.poll(() => ctx.photoRequests?.bodies.length ?? 0).toBeGreaterThanOrEqual(count);
+	return ctx.photoRequests?.bodies ?? [];
+}
+
+Then('each photo is sent ahead in a request of its own', async ({ ctx }) => {
+	const bodies = await sentPhotos(ctx, 3);
+	expect(bodies).toHaveLength(3);
+	// Each carries one photo, and none the instructions.
+	for (const body of bodies) {
+		expect(dataUrlsIn(body)).toHaveLength(1);
+		expect(body).not.toContain(ctx.typed);
+	}
 });
 
+Then(
+	'the image request uses those 3 photos and the instructions, with no photo inside it',
+	async ({ ctx }) => {
+		const body = await sentRequest(ctx);
+		expect(body.photoIds).toHaveLength(3);
+		expect(new Set(body.photoIds).size).toBe(3);
+		expect(photosIn(body)).toHaveLength(0);
+		expect(JSON.stringify(body)).not.toContain('data:image');
+		expect(JSON.stringify(body)).toContain(ctx.typed);
+	},
+);
+
 Then(/^the request has (no photo|the photo once)$/, async ({ ctx }, photo: string) => {
-	expect(photosIn(await sentRequest(ctx))).toHaveLength(photo === 'no photo' ? 0 : 1);
+	const body = await sentRequest(ctx);
+	const count = photo === 'no photo' ? 0 : 1;
+	expect(body.photoIds ?? []).toHaveLength(count);
+	expect(ctx.photoRequests?.bodies ?? []).toHaveLength(count);
 });
 
 /** The panel's new image came, and the card has gone. */
@@ -257,16 +349,21 @@ Then('the panel has a portrait and a landscape image', async ({ page, ctx }) => 
 	expect([Boolean(image?.portrait), Boolean(image?.landscape)]).toEqual([true, true]);
 });
 
-Then('the request is under 4 MB and the photo is smaller than the file', async ({ ctx }) => {
-	const body = ctx.requests?.bodies[0] ?? '';
-	expect(body.length).toBeLessThan(4 * 1024 * 1024);
-	const [photo = ''] = photosIn(JSON.parse(body));
-	const base64 = photo.slice(photo.indexOf(',') + 1, -1);
-	expect(Buffer.from(base64, 'base64').length).toBeLessThan(ctx.pictureBytes ?? 0);
+Then('each photo is sent in a request under 4 MB, smaller than its file', async ({ ctx }) => {
+	const bodies = await sentPhotos(ctx, 2);
+	expect(bodies).toHaveLength(2);
+	for (const body of bodies) {
+		expect(body.length).toBeLessThan(4 * 1024 * 1024);
+		const [photo = ''] = dataUrlsIn(body);
+		expect(Buffer.from(photo.slice(photo.indexOf(',') + 1), 'base64').length).toBeLessThan(
+			ctx.pictureBytes ?? 0,
+		);
+	}
 });
 
 Then('no request is sent', async ({ ctx }) => {
 	expect(ctx.requests?.bodies).toEqual([]);
+	expect(ctx.photoRequests?.bodies ?? []).toEqual([]);
 });
 
 Then('no photo is attached', async ({ page }) => {
@@ -289,10 +386,19 @@ Then('I see an error', async ({ page }) => {
 	await expect(activityCard(page, 'panel', 'failed')).toBeVisible({ timeout: 30_000 });
 });
 
-Then('the photo is still attached', async ({ page }) => {
+/** Closes the error card, and the drawer has `count` photos in it. */
+async function stillAttached(page: Page, count: number) {
 	const card = activityCard(page, 'panel', 'failed');
 	await activate(page, card.getByRole('button', { name: m.close(), exact: true }));
-	await expect(new WorkspacePage(page).photoPreview).toBeVisible();
+	await expectPreviews(page, count);
+}
+
+Then('the photo is still attached', async ({ page }) => {
+	await stillAttached(page, 1);
+});
+
+Then('both photos are still attached', async ({ page }) => {
+	await stillAttached(page, 2);
 });
 
 // REQ-447-2: Try again sends the photo again.

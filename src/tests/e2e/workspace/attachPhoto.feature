@@ -1,22 +1,32 @@
-Feature: Attach a photo to a panel image
+Feature: Attach photos to a panel image
 
   @REQ-354-1
-  Scenario: Attach a photo and remove it again
+  Scenario: Attach several photos and remove one
     Given I made a comic from the article "https://example.com/article"
     When I open panel 1
-    And I attach a PNG photo
-    Then I see a preview of the photo and a way to remove it
-    When I remove the photo
-    Then the preview is gone
+    And I attach 3 PNG photos
+    Then I see a preview of each photo and a way to remove it
+    When I choose "Remove photo 2"
+    Then I see the previews of the other 2 photos
+
+  @REQ-551-1
+  Scenario: No more than 4 photos
+    Given I made a comic from the article "https://example.com/article"
+    When I open panel 1
+    And I choose 6 PNG photos at once
+    Then 4 photos are attached
+    And "Attach a photo" is no longer offered
+    And I read "You can attach up to 4 photos."
 
   @REQ-354-2
-  Scenario: A photo is sent with the instructions
+  Scenario: Every photo is sent with the instructions
     Given I made a comic from the article "https://example.com/article"
     When I open panel 1
-    And I attach a PNG photo
-    And I type the instructions "Use the house in the photo as the background"
+    And I attach 3 PNG photos
+    And I type the instructions "Use the house in the photos as the background"
     And I add the image
-    Then the request has the photo and the instructions
+    Then each photo is sent ahead in a request of its own
+    And the image request uses those 3 photos and the instructions, with no photo inside it
     And the panel has the new image
 
   @REQ-354-3
@@ -39,13 +49,13 @@ Feature: Attach a photo to a panel image
 
   # Decoding and scaling a 6000 by 4000 photo takes most of the default 10 s on a CI runner (#700).
   @REQ-354-6 @slow
-  Scenario: A large photo is scaled down before it is sent
+  Scenario: Large photos are scaled down before they are sent
     Given I made a comic from the article "https://example.com/article"
     When I open panel 1
-    And I attach a 6000 by 4000 PNG photo
+    And I attach two 6000 by 4000 PNG photos
     And I add the image
     Then the panel has the new image
-    And the request is under 4 MB and the photo is smaller than the file
+    And each photo is sent in a request under 4 MB, smaller than its file
 
   @REQ-354-7
   Scenario Outline: A file that is not a usable image is refused
@@ -73,11 +83,11 @@ Feature: Attach a photo to a panel image
     Then my browser storage holds no copy of the photo
 
   @REQ-354-9
-  Scenario: The photo stays attached when generating fails
+  Scenario: The photos stay attached when generating fails
     Given I made a comic from the article "https://example.com/article"
     When I open panel 1
-    And I attach a PNG photo
+    And I attach 2 PNG photos
     And I type the instructions "mock-error:upstream"
     And I add the image
     Then I see an error
-    And the photo is still attached
+    And both photos are still attached

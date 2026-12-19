@@ -23,6 +23,10 @@ import {
 	CreatePanelInputSchema,
 	CreatePanelResultSchema,
 } from '../features/panels/contracts/create-panel';
+import {
+	UploadPhotoInputSchema,
+	UploadPhotoResultSchema,
+} from '../features/panels/contracts/upload-photo';
 import { ModelListsSchema, SaveModelsInputSchema } from '../features/settings/contracts/models';
 import { SaveKeyInputSchema, SaveKeyResultSchema } from '../features/settings/contracts/save-key';
 import { SettingsStatusSchema } from '../features/settings/contracts/settings-status';
@@ -114,6 +118,12 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('style', '/style', {
 			payload: GenerateStyleInputSchema,
 			success: GenerateStyleResultSchema,
+			error: GenerationErrors,
+		}),
+		// A photo for a panel image, stored at the provider before the image request uses it (REQ-551).
+		HttpApiEndpoint.post('photo', '/photo', {
+			payload: UploadPhotoInputSchema,
+			success: UploadPhotoResultSchema,
 			error: GenerationErrors,
 		}),
 	)
