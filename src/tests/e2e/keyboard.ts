@@ -4,6 +4,9 @@ import { expect } from '@playwright/test';
 /** Enough for the busiest view; a bound turns an unreachable control into a clear failure. */
 const MAX_TABS = 80;
 
+/** Focus events kept per page: a failure needs the last few, not the whole run. */
+const HISTORY_SIZE = 20;
+
 /** The focused element, for failure messages. */
 function describeFocused(page: Page): Promise<string> {
 	return page.evaluate(() => {
@@ -17,21 +20,114 @@ function describeFocused(page: Page): Promise<string> {
 }
 
 /**
+ * Records focus moves and key presses in the page, so a failed focus check can say how focus
+ * got where it is (#743). The capture listeners only append to an array, and a pass prints
+ * nothing. Installed on first use, once per page.
+ */
+async function recordFocus(page: Page): Promise<void> {
+	await page.evaluate((size) => {
+		const recorder = window as unknown as { __tuschFocusHistory?: string[] };
+		if (recorder.__tuschFocusHistory) {
+			return;
+		}
+		const history: string[] = [];
+		recorder.__tuschFocusHistory = history;
+		const describe = (node: EventTarget | null) => {
+			if (!(node instanceof Element)) {
+				return 'the document';
+			}
+			const label = node.getAttribute('aria-label') ?? node.textContent?.trim().slice(0, 40) ?? '';
+			return `<${node.tagName.toLowerCase()}> "${label}"`;
+		};
+		const add = (entry: string) => {
+			history.push(entry);
+			history.splice(0, Math.max(0, history.length - size));
+		};
+		// Capture, so a handler that stops propagation can't hide the event.
+		document.addEventListener(
+			'focusout',
+			(event) => {
+				const connected = event.target instanceof Element && event.target.isConnected;
+				const to = event.relatedTarget ? describe(event.relatedTarget) : 'nothing';
+				add(
+					`focusout from ${describe(event.target)} (${connected ? 'connected' : 'removed'}) to ${to}`,
+				);
+			},
+			true,
+		);
+		document.addEventListener(
+			'keydown',
+			(event) => add(`keydown ${event.key} on ${describe(event.target)}`),
+			true,
+		);
+	}, HISTORY_SIZE);
+}
+
+/** The focus history, where focus is now, and the target's state, for a failure message. */
+async function focusReport(page: Page, target: Locator): Promise<string> {
+	const history = await page.evaluate(() => {
+		const recorder = window as unknown as { __tuschFocusHistory?: string[] };
+		return recorder.__tuschFocusHistory?.slice() ?? [];
+	});
+	const connected = await target
+		.evaluate((el) => el.isConnected, undefined, { timeout: 1_000 })
+		.catch(() => 'not found');
+	const hasFocus = await page.evaluate(() => document.hasFocus());
+	return [
+		'Focus history, oldest first:',
+		...(history.length > 0 ? history : ['(none recorded)']).map((entry) => `  ${entry}`),
+		`Focused now: ${await describeFocused(page)}`,
+		`Target connected: ${connected}`,
+		`document.hasFocus(): ${hasFocus}`,
+	].join('\n');
+}
+
+async function withFocusReport(page: Page, target: Locator, error: unknown): Promise<Error> {
+	const message = error instanceof Error ? error.message : String(error);
+	return new Error(`${message}\n${await focusReport(page, target)}`, { cause: error });
+}
+
+const isFocused = (target: Locator) =>
+	target.evaluate((el) => el === document.activeElement).catch(() => false);
+
+/** Checks that `target` has focus. A failure throws the focus report instead of the bare check. */
+export async function expectFocus(page: Page, target: Locator): Promise<void> {
+	await expect(target)
+		.toBeFocused()
+		.catch(async (error: unknown) => {
+			throw await withFocusReport(page, target, error);
+		});
+}
+
+/**
+ * Presses `key` (an arrow, say) and checks that `target` has focus then. The keyboard path of
+ * a control that moves focus on a key, such as the narrow tabs (#743).
+ */
+export async function pressAndExpectFocus(page: Page, key: string, target: Locator): Promise<void> {
+	await recordFocus(page);
+	await page.keyboard.press(key);
+	await expectFocus(page, target);
+}
+
+/**
  * Moves focus to `target` the way a keyboard user does: Tab from wherever focus is until
  * the target has it (REQ-037). Fails, naming the focused element, if it never does.
  */
 export async function tabTo(page: Page, target: Locator): Promise<void> {
+	await recordFocus(page);
 	for (let presses = 0; presses <= MAX_TABS; presses++) {
-		if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) {
-			await expect(target).toBeFocused();
+		if (await isFocused(target)) {
+			await expectFocus(page, target);
 			return;
 		}
 		if (presses < MAX_TABS) {
 			await page.keyboard.press('Tab');
 		}
 	}
-	throw new Error(
-		`Could not reach ${target} with Tab in ${MAX_TABS} presses; focus ended on ${await describeFocused(page)}`,
+	throw await withFocusReport(
+		page,
+		target,
+		new Error(`Could not reach ${target} with Tab in ${MAX_TABS} presses`),
 	);
 }
 
