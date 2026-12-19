@@ -54,7 +54,7 @@ describe('PanelImage', () => {
 						instructions: 'A rainy night',
 						useCurrentImage: false,
 						variant: null,
-						photo: null,
+						photos: [],
 						references: [],
 					},
 				});
@@ -133,7 +133,7 @@ describe('PanelImage', () => {
 					instructions: 'Rain',
 					useCurrentImage: false,
 					variant: null,
-					photo: null,
+					photos: [],
 					references: [],
 				},
 			});
@@ -172,7 +172,7 @@ describe('PanelImage', () => {
 					instructions: '',
 					useCurrentImage: false,
 					variant: 'landscape',
-					photo: null,
+					photos: [],
 					references: [],
 				},
 			});
@@ -220,15 +220,15 @@ describe('PanelImage', () => {
 	);
 
 	const PHOTO = 'data:image/webp;base64,UklGRg==';
-	/** The request a drawer with nothing typed sends, with this photo. */
-	const sent = (photo: string | null) => ({
+	/** The request a drawer with nothing typed sends, with these photos. */
+	const sent = (photos: ReadonlyArray<string>) => ({
 		request: {
 			comicId: comic?.id,
 			panelId: first?.id,
 			instructions: '',
 			useCurrentImage: false,
 			variant: null,
-			photo,
+			photos,
 			references: [],
 		},
 	});
@@ -245,19 +245,33 @@ describe('PanelImage', () => {
 		Effect.gen(function* () {
 			const s = yield* stage();
 			s.send(PanelImageMessage.ToggledDrawer())
-				.send(PanelImageMessage.PickedPhoto({ file: file() }))
+				.send(PanelImageMessage.PickedPhoto({ files: [file()] }))
 				.expectExact(PreparePhoto);
 			assert.strictEqual(s.model.drawer?.photoState, 'preparing');
 			// A submit while the photo is being prepared waits for it.
 			s.keepPending(PreparePhoto).send(PanelImageMessage.Submitted());
 			assert.isNull(s.model.request);
-			s.resolve(PreparePhoto, { dataUrl: PHOTO });
-			assert.strictEqual(s.model.drawer?.photo, PHOTO);
+			s.resolve(PreparePhoto, { dataUrls: [PHOTO] });
+			assert.deepStrictEqual(s.model.drawer?.photos, [PHOTO]);
 			s.send(PanelImageMessage.Submitted())
 				.expectExact(CreatePanelImage)
 				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }));
-			assert.deepStrictEqual(s.pending[0]?.command.args, sent(PHOTO));
+			assert.deepStrictEqual(s.pending[0]?.command.args, sent([PHOTO]));
 			drawn(s);
+		}),
+	);
+
+	it.effect('REQ-551-1: a pick takes only the room left, so no more than 4 photos go', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.PickedPhoto({ files: [file(), file(), file()] }))
+				.resolve(PreparePhoto, { dataUrls: [PHOTO, PHOTO, PHOTO] })
+				.send(PanelImageMessage.PickedPhoto({ files: [file(), file(), file(), file()] }))
+				.expectExact(PreparePhoto);
+			assert.lengthOf((s.pending[0]?.command.args as { files: File[] }).files, 1);
+			s.resolve(PreparePhoto, { dataUrls: [PHOTO] });
+			assert.lengthOf(s.model.drawer?.photos ?? [], 4);
 		}),
 	);
 
@@ -265,8 +279,8 @@ describe('PanelImage', () => {
 		Effect.gen(function* () {
 			const s = yield* stage();
 			s.send(PanelImageMessage.ToggledDrawer())
-				.send(PanelImageMessage.PickedPhoto({ file: file() }))
-				.resolve(PreparePhoto, { dataUrl: PHOTO })
+				.send(PanelImageMessage.PickedPhoto({ files: [file()] }))
+				.resolve(PreparePhoto, { dataUrls: [PHOTO] })
 				.send(PanelImageMessage.Submitted())
 				.expectExact(CreatePanelImage)
 				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
@@ -274,7 +288,7 @@ describe('PanelImage', () => {
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
 				.send(PanelImageMessage.ClosedFailure())
 				.resolve(HtmlCommand.Focus, { found: true });
-			assert.strictEqual(s.model.drawer?.photo, PHOTO);
+			assert.deepStrictEqual(s.model.drawer?.photos, [PHOTO]);
 		}),
 	);
 
@@ -282,14 +296,14 @@ describe('PanelImage', () => {
 		Effect.gen(function* () {
 			const s = yield* stage();
 			s.send(PanelImageMessage.ToggledDrawer())
-				.send(PanelImageMessage.PickedPhoto({ file: file() }))
-				.resolve(PreparePhoto, { dataUrl: PHOTO })
-				.send(PanelImageMessage.RemovedPhoto())
+				.send(PanelImageMessage.PickedPhoto({ files: [file()] }))
+				.resolve(PreparePhoto, { dataUrls: [PHOTO] })
+				.send(PanelImageMessage.RemovedPhoto({ index: 0 }))
 				.resolve(HtmlCommand.Focus, { found: true })
 				.send(PanelImageMessage.Submitted())
 				.expectExact(CreatePanelImage)
 				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }));
-			assert.deepStrictEqual(s.pending[0]?.command.args, sent(null));
+			assert.deepStrictEqual(s.pending[0]?.command.args, sent([]));
 			drawn(s);
 		}),
 	);
@@ -301,14 +315,11 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.RejectedPhoto())
 				.expectExact();
 			assert.strictEqual(s.model.drawer?.photoState, 'refused');
-			s.send(PanelImageMessage.PickedPhoto({ file: file() })).fail(
+			s.send(PanelImageMessage.PickedPhoto({ files: [file()] })).fail(
 				PreparePhoto,
 				new PreparePhotoFailure(),
 			);
-			assert.deepStrictEqual(
-				[s.model.drawer?.photo, s.model.drawer?.photoState],
-				[null, 'refused'],
-			);
+			assert.deepStrictEqual([s.model.drawer?.photos, s.model.drawer?.photoState], [[], 'refused']);
 		}),
 	);
 

@@ -5,6 +5,8 @@ export const API_PATHS = {
 	comic: '/api/comics',
 	panel: '/api/comics/panel',
 	panelImage: '/api/comics/panel-image',
+	/** One attached photo, sent ahead of the panel image request (REQ-551). */
+	photo: '/api/comics/photo',
 	coverImage: '/api/comics/cover-image',
 	style: '/api/comics/style',
 	key: '/api/settings/key',

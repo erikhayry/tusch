@@ -41,8 +41,8 @@ const PanelImageRequestSchema = Schema.Struct({
 	useCurrentImage: Schema.Boolean,
 	/** Set to make only the variant the image lacks, drawn to match the other (REQ-279-1). */
 	variant: Schema.NullOr(ImageVariantSchema),
-	/** A photo attached for this request only, as a data URL; never stored (REQ-354). */
-	photo: Schema.NullOr(Schema.String),
+	/** Photos attached for this request only, as data URLs; never stored (REQ-354, REQ-551). */
+	photos: Schema.Array(Schema.String),
 	/** The crop chosen for each character's reference (REQ-100-2). */
 	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
 });
@@ -140,7 +140,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				instructions,
 				useCurrentImage,
 				variant,
-				photo,
+				photos,
 				references,
 			}: PanelImageRequest) =>
 				Effect.gen(function* () {
@@ -176,6 +176,11 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 									: [];
 							}),
 					).pipe(Effect.map((all) => all.flat()));
+					// Each photo goes ahead in a request of its own, so each stays under Vercel's cap; the image
+					// request only points to them. A photo that fails to go sends no image request (REQ-551).
+					const photoIds = yield* Effect.forEach(photos, (photo) =>
+						api.photo({ payload: { photo } }).pipe(Effect.map(({ fileId }) => fileId)),
+					);
 					const made = yield* api
 						.panelImage({
 							payload: {
@@ -184,7 +189,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								...(image && { image, includeImage: true }),
 								imageFormat: variant ?? comic.imageFormat ?? 'both',
 								...(existingImage && { existingImage }),
-								...(photo !== null && { photoImage: photo }),
+								...(photoIds.length > 0 && { photoIds }),
 								...(characterReferences.length > 0 && { characterReferences }),
 							},
 						})

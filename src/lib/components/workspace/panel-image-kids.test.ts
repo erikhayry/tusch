@@ -86,7 +86,7 @@ describe('PanelImage in a kids comic', () => {
 						instructions: '',
 						useCurrentImage: false,
 						variant: null,
-						photo: null,
+						photos: [],
 						references: [{ characterId: MIRA, imageId: 'aaaaaaaa-0000-4000-8000-0000000000c2' }],
 					},
 				});
