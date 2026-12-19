@@ -237,10 +237,6 @@ export function makeGeminiGateway(http: HttpClient.HttpClient) {
 		// Google key, which no request can send until #60 shows Google to users.
 		image: () =>
 			Effect.fail(gatewayError('upstream', 'Gemini image generation is not available yet')),
-		// Photos for a panel image come with the same change (REQ-551, #776 part 2).
-		upload: () => Effect.fail(gatewayError('upstream', 'Gemini photo upload is not available yet')),
-		deleteFile: () =>
-			Effect.fail(gatewayError('upstream', 'Gemini photo upload is not available yet')),
 	});
 }
 
