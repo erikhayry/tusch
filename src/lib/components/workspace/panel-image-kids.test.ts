@@ -6,7 +6,7 @@ import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { KeepPanelImage } from '#lib/features/panels/client/keep-panel-image.ts';
 import { RestorePanelImage } from '#lib/features/panels/client/restore-panel-image.ts';
-import type { Comic } from '#lib/types/comic.ts';
+import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { Component } from 'effect/ui';
 import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps, withStarter } from './panel-image';
@@ -192,6 +192,54 @@ describe('Talk to the AI (#757)', () => {
 			s.send(PanelImageMessage.PressedRestore({ panelId: PANEL })).expectExact(RestorePanelImage);
 			s.resolve(RestorePanelImage, Component.noop).expectExact(HtmlCommand.Focus);
 			s.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+});
+
+describe('the kids cover (#758)', () => {
+	const coverStage = (comic: Comic) =>
+		Story.make(PanelImageNoDeps, { comic, panelId: COVER_ID }).pipe(
+			Effect.map((s) => s.shared(PreferencesNoDeps, english)),
+		);
+
+	it.effect('REQ-758-2, REQ-032: Draw my cover asks once, with no instruction', () =>
+		Effect.gen(function* () {
+			const s = yield* coverStage(kidsComic(''));
+			s.send(PanelImageMessage.RequestedDrawing())
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: COVER_ID }));
+			const { request } = s.pending[0]?.command.args as {
+				request: { panelId: string; instructions: string; useCurrentImage: boolean };
+			};
+			assert.strictEqual(request.panelId, COVER_ID);
+			assert.strictEqual(request.instructions, '');
+			assert.isFalse(request.useCurrentImage);
+			s.keepPending(CreatePanelImage).send(PanelImageMessage.RequestedDrawing());
+			assert.strictEqual(s.pending.length, 1);
+			s.fail(
+				CreatePanelImage,
+				new GenerationFailure({ reason: 'provider', details: null }),
+			).emitted(PanelImageEvents.Drawing({ panelId: null }));
+		}),
+	);
+
+	it.effect('REQ-758-3: a drawn cover is redrawn from itself with what the child said', () =>
+		Effect.gen(function* () {
+			const s = yield* coverStage({ ...kidsComic(''), cover: picture('cover.webp') });
+			s.send(PanelImageMessage.ChangedTalk({ text: 'Make the sky pink' }))
+				.send(PanelImageMessage.RequestedRedraw())
+				.expectExact(CreatePanelImage)
+				.emitted(PanelImageEvents.Drawing({ panelId: COVER_ID }));
+			const { request } = s.pending[0]?.command.args as {
+				request: { instructions: string; useCurrentImage: boolean; references: unknown[] };
+			};
+			assert.strictEqual(request.instructions, 'Make the sky pink');
+			assert.isTrue(request.useCurrentImage);
+			assert.deepStrictEqual(request.references, []);
+			s.fail(
+				CreatePanelImage,
+				new GenerationFailure({ reason: 'provider', details: null }),
+			).emitted(PanelImageEvents.Drawing({ panelId: null }));
 		}),
 	);
 });

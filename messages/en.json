@@ -584,5 +584,11 @@
 	"kidsNewPicture": "The new one",
 	"kidsKeepNew": "Keep the new one",
 	"kidsGoBack": "Go back to the last one",
-	"kidsKeepFailed": "The new picture couldn't be kept. Try again."
+	"kidsKeepFailed": "The new picture couldn't be kept. Try again.",
+	"kidsCoverEmpty": "Your cover appears here",
+	"kidsDrawCover": "Draw my cover",
+	"kidsCoverHeading": "{title} · Cover",
+	"kidsCoverHint": "Your cover is drawn from your title, your characters and everything you wrote.",
+	"kidsWroteWordOne": "You wrote 1 word",
+	"kidsWroteWordsMany": "You wrote {count} words"
 }

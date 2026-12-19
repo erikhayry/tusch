@@ -115,7 +115,8 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								instructions,
 								...(comic.customStyle !== undefined && { customStyle: comic.customStyle }),
 								...(comic.instructions && { comicInstructions: comic.instructions }),
-								...(globalInstructions !== '' && { globalInstructions }),
+								// A kids cover is drawn from the child's words alone (#758).
+								...(globalInstructions !== '' && !comic.kids && { globalInstructions }),
 								...(image && { image, includeImage: true }),
 								imageFormat: variant ?? comic.imageFormat ?? 'both',
 								...(existingImage && { existingImage }),

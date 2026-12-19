@@ -5,13 +5,13 @@ import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { UPRIGHT } from '../../safeArea';
 import { viewPath } from '../../everyView';
-import { VIEW_NAMES, VIEWS, type ViewName } from '../../views';
+import { VIEW_NAMES, VIEWERS, VIEWS, type ViewName } from '../../views';
 import { HeaderPage } from '../pages/headerPage';
 
 When('I open each view but the viewer', async ({ page, ctx }) => {
 	ctx.views = [];
 	// The Reader has its own bar instead (docs/rules/architecture.md, "Routes").
-	for (const name of VIEW_NAMES.filter((view) => view !== 'reader')) {
+	for (const name of VIEW_NAMES.filter((view) => !VIEWERS.includes(view))) {
 		await gotoHydrated(page, await viewPath(page, name));
 		ctx.views.push(name);
 	}
