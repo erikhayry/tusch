@@ -239,11 +239,13 @@ Then(
 	/^the same (story|key|panel|instructions and photo) is sent again, and when it finishes (the new comic opens|panel 1 shows the new image|I see "[^"]*")$/,
 	async ({ page, ctx }, input: string, result: string) => {
 		const message = quoted(result);
+		// The retry goes out after the photos are sent again, so wait for it rather than read
+		// the count at once.
+		await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBe(2);
 		const bodies = ctx.requests?.bodies ?? [];
-		expect(bodies).toHaveLength(2);
 		if (input.endsWith('photo')) {
 			// The photo goes ahead again with each try, so each image request names a new file (REQ-551).
-			expect(ctx.photoRequests?.bodies ?? []).toHaveLength(2);
+			await expect.poll(() => ctx.photoRequests?.bodies.length ?? 0).toBe(2);
 			expect(bodies[1]).toMatch(/"photoIds":\[/);
 		} else {
 			expect(bodies[1]).toBe(bodies[0]);
