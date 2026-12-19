@@ -7,6 +7,7 @@ import { API_ERROR_CODE, ProviderAuthError } from '../../api/api-error';
 import {
 	GenerationAccess,
 	IMAGE_MODEL_HEADER,
+	OPENAI_PROVIDER,
 	RequestCredentials,
 	TEXT_MODEL_HEADER,
 } from '../../api/generation-access';
@@ -49,7 +50,12 @@ export const GenerationAccessLive = Layer.effect(
 					return yield* invalidInput(MISSING_MODELS);
 				}
 				return yield* httpEffect.pipe(
-					Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
+					Effect.provideService(RequestCredentials, {
+						apiKey,
+						provider: OPENAI_PROVIDER,
+						textModel,
+						imageModel,
+					}),
 					mapBodyErrors,
 					reported,
 				);

@@ -60,6 +60,14 @@ module.exports = {
 			to: { path: '(^|/)node_modules/openai/' },
 		},
 		{
+			name: 'gemini-only-in-gateway',
+			comment:
+				"Only the AI gateway talks to Gemini: its Gemini modules (src/lib/server/ai/gemini-*) are imported from inside src/lib/server/ai/ alone. Code that doesn't know the provider reaches it through AiGateway.",
+			severity: 'error',
+			from: { pathNot: '^src/lib/server/ai/' },
+			to: { path: '^src/lib/server/ai/gemini-' },
+		},
+		{
 			name: 'no-repos',
 			comment: "repos/ holds Effect's source for reading only; import from effect.",
 			severity: 'error',

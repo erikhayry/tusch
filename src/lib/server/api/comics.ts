@@ -5,7 +5,7 @@ import { Effect, Layer } from 'effect';
 import { HttpServerRequest } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
 import { API_ERROR_CODE, ProviderAuthError } from '../../api/api-error';
-import { RequestCredentials } from '../../api/generation-access';
+import { OPENAI_PROVIDER, RequestCredentials } from '../../api/generation-access';
 import { SavedAccess } from '../../api/saved-access';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
@@ -43,7 +43,12 @@ export const SavedAccessLive = Layer.effect(
 					});
 				}
 				return yield* httpEffect.pipe(
-					Effect.provideService(RequestCredentials, { apiKey, textModel, imageModel }),
+					Effect.provideService(RequestCredentials, {
+						apiKey,
+						provider: OPENAI_PROVIDER,
+						textModel,
+						imageModel,
+					}),
 					mapBodyErrors,
 					reported,
 				);
