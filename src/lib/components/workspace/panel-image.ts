@@ -420,6 +420,21 @@ const kidsReferences = (comic: Comic, panel: Panel) =>
 		return latest ? [{ characterId, imageId: latest.id }] : [];
 	});
 
+/** What a kids redraw is for: the cover or a panel, whether it is drawn, and its references. */
+const kidsTarget = (comic: Comic, panelId: string | null) => {
+	if (panelId === COVER_ID) {
+		return { id: COVER_ID, drawn: comic.cover !== undefined, references: [] };
+	}
+	const place = panelId === null ? null : panelPlace(comic, panelId);
+	return (
+		place && {
+			id: place.panel.id,
+			drawn: place.panel.image !== undefined,
+			references: kidsReferences(comic, place.panel),
+		}
+	);
+};
+
 /**
  * A kids comic's picture (docs/v2/ux-proposal.md, "Writing a panel"): portrait, with Draw my
  * picture while it has none, available once the scene has enough words.
@@ -430,7 +445,7 @@ const kidsStage = (
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
 ) => {
 	const slot = slotOf(comic, panelId);
-	if (slot === null || slot.panel === null) {
+	if (slot === null) {
 		return h.div.attr('hidden', '');
 	}
 	const request = model.request?.panelId === slot.id ? model.request : null;
@@ -438,12 +453,15 @@ const kidsStage = (
 		return requestCard(h, model, slot, request, 'portrait', true);
 	}
 	const busy = running(model.request);
-	const previous = slot.panel.panel.previousImage;
+	const previous = slot.panel ? slot.panel.panel.previousImage?.image : comic.previousCover;
 	if (slot.image && previous) {
-		return kidsChoice(h, model, slot.id, slot.image, previous.image, busy);
+		return kidsChoice(h, model, slot.id, slot.image, previous, busy);
 	}
 	if (slot.image) {
 		return kidsTalk(h, model, slot.id, slot.image, busy);
+	}
+	if (slot.panel === null) {
+		return kidsCoverDraw(h, busy);
 	}
 	const missing = Math.max(0, WORDS_TO_DRAW - countWords(slot.panel.panel.visualDescription));
 	return h.div.class(styles.stageBody).children(
@@ -472,6 +490,22 @@ const kidsStage = (
 		busy ? h.p.children(m.imageBusy()) : null,
 	);
 };
+
+/** A kids cover with none drawn yet: Draw my cover, from everything the child wrote (#758). */
+const kidsCoverDraw = (h: Html.H<PanelImageMessage>, busy: boolean) =>
+	h.div.class(styles.stageBody).children(
+		stageImage(h, undefined, m.kidsCoverEmpty(), { ref: ImageFrame, variant: 'portrait' }),
+		h.div.class(styles.imageActions).children(
+			h.button
+				.class(styles.action)
+				.ref(GenerateButton)
+				.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
+				.disabled(busy)
+				.on('click', PanelImageMessage.RequestedDrawing())
+				.children(m.kidsDrawCover()),
+		),
+		busy ? h.p.attr('id', 'kids-busy').children(m.imageBusy()) : null,
+	);
 
 /** The change that failed on this panel, said until the next one. */
 const changeError = (
@@ -1060,6 +1094,22 @@ export const PanelImageNoDeps = Html.component({
 		// and their latest crops, and no instruction (#755).
 		RequestedDrawing: ($) => {
 			const { comic, panelId } = $.props;
+			// A kids cover: from the title, the characters and every scene, with no word gate (#758).
+			if (panelId === COVER_ID) {
+				if (running($.model.request)) {
+					return $.model;
+				}
+				const cover = {
+					panelId,
+					...EMPTY_DRAFT,
+					variant: null,
+					replaces: comic.cover !== undefined,
+					failure: null,
+				};
+				return $.evolve({ request: () => cover, partial: () => null, runs: (n) => n + 1 })
+					.run(requestImage(comic.id, cover))
+					.emit(PanelImageEvents.Drawing({ panelId }));
+			}
 			const place = panelId === null ? null : panelPlace(comic, panelId);
 			if (
 				place === null ||
@@ -1104,17 +1154,17 @@ export const PanelImageNoDeps = Html.component({
 		// Redraw my picture: from the current picture, with what the child said (#757).
 		RequestedRedraw: ($) => {
 			const { comic, panelId } = $.props;
-			const place = panelId === null ? null : panelPlace(comic, panelId);
-			const text = place === null ? '' : ($.model.talk[place.panel.id] ?? '').trim();
-			if (place === null || text === '' || running($.model.request) || !place.panel.image) {
+			const target = kidsTarget(comic, panelId);
+			const text = target === null ? '' : ($.model.talk[target.id] ?? '').trim();
+			if (target === null || text === '' || running($.model.request) || !target.drawn) {
 				return $.model;
 			}
 			const request = {
-				panelId: place.panel.id,
+				panelId: target.id,
 				...EMPTY_DRAFT,
 				instructions: text,
 				useCurrentImage: true,
-				references: kidsReferences(comic, place.panel),
+				references: target.references,
 				variant: null,
 				replaces: true,
 				failure: null,

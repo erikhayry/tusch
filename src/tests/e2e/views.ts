@@ -6,6 +6,9 @@ export type ComicIds = {
 	/** A kids comic and its first panel, made beside the other (#755). */
 	readonly kidsComic: string;
 	readonly kidsPanel: string;
+	/** Its panel with a picture and Talk to the AI, and its redrawn one (#767). */
+	readonly kidsPicture: string;
+	readonly kidsChoice: string;
 };
 
 /**
@@ -34,11 +37,21 @@ export const VIEWS = {
 	libraryTiles: () => '/',
 	// A kids comic's panel screen (#755).
 	kidsPanel: (ids: ComicIds) => `/comic/${ids.kidsComic}/panel/${ids.kidsPanel}`,
+	// A kids panel with its picture and Talk to the AI, and one just redrawn (#767).
+	kidsPicture: (ids: ComicIds) => `/comic/${ids.kidsComic}/panel/${ids.kidsPicture}`,
+	kidsChoice: (ids: ComicIds) => `/comic/${ids.kidsComic}/panel/${ids.kidsChoice}`,
+	// A kids comic's cover screen (#758).
+	kidsCover: (ids: ComicIds) => `/comic/${ids.kidsComic}`,
+	// A kids comic in the viewer (#759).
+	kidsReader: (ids: ComicIds) => `/comic/${ids.kidsComic}/read`,
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
 
 export const VIEW_NAMES = Object.keys(VIEWS) as ViewName[];
+
+/** The views in the viewer, which has its own bar instead of the header. */
+export const VIEWERS: ReadonlyArray<ViewName> = ['reader', 'kidsReader'];
 
 /** Whether a view needs a comic to open. */
 export const ofComic = (name: ViewName) => typeof VIEWS[name] === 'function';

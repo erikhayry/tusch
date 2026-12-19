@@ -489,6 +489,18 @@ export const restoreCover = Effect.fn('restoreCover')(function* (comicId: string
 	);
 });
 
+/** Keeps a kids comic's new cover and lets the previous one go, in one write (#758). */
+export const keepCover = Effect.fn('keepCover')(function* (comicId: string) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			if (!comic.previousCover) {
+				return yield* new NoPreviousCoverError({ comicId });
+			}
+			return Struct.omit(comic, ['previousCover']);
+		}),
+	);
+});
+
 /** `items` with the one at `index` replaced by `next`, removed (`null`), or moved `by`. */
 const changeAt = <A>(
 	items: ReadonlyArray<A>,

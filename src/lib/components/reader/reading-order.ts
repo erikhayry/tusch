@@ -1,3 +1,4 @@
+import { storyWords } from '#lib/features/comics/story-words.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type {
 	Comic,
@@ -74,7 +75,19 @@ export const isPhoneShaped = (image: ResponsivePanelImage | undefined, format: I
  * "1 panel" or "n panels": the end card's count of the panels read (REQ-299-2), so a panel
  * kept off the pages isn't counted (REQ-593-12).
  */
-export const panelCount = (comic: Comic) => {
+const panelCount = (comic: Comic) => {
 	const count = readPanels(comic).length;
 	return count === 1 ? m.panelCountOne() : m.panelCountMany({ count });
+};
+
+/**
+ * What the end card counts: a kids comic's words, as the panel screen counts them (#759), and
+ * any other comic's panels.
+ */
+export const endCount = (comic: Comic) => {
+	if (comic.kids) {
+		const words = storyWords(comic);
+		return words === 1 ? m.kidsWroteWordOne() : m.kidsWroteWordsMany({ count: words });
+	}
+	return panelCount(comic);
 };
