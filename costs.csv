@@ -1329,3 +1329,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-19,743,test,743,claude-sonnet-5-5,10,20,5125,508523,47775,0.2932,274,success,https://github.com/erikhayry/tusch/actions/runs/50469826751
 2026-12-19,743,develop,743,claude-haiku-5-5,41,74,31072,3110646,105105,0.1065,1631,success,https://github.com/erikhayry/tusch/actions/runs/50470409835
 2026-12-19,743,reviewer,743,claude-sonnet-5-5,22,44,4944,1240028,51170,0.3782,963,success,https://github.com/erikhayry/tusch/actions/runs/50473008053
+2026-12-19,713,plan,713,claude-opus-5-5,28,32,6676,927751,56390,0.7703,69,success,https://github.com/erikhayry/tusch/actions/runs/50486094538
