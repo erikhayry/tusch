@@ -181,6 +181,9 @@ export function makeGeminiGateway(http: HttpClient.HttpClient) {
 
 	return AiGateway.of({
 		models: (apiKey) => listModels(apiKey),
+		// Not yet: Gemini photos come with its images (#776 part 2).
+		upload: () => Effect.fail(gatewayError('upstream', 'Gemini photos are not available yet')),
+		deleteFile: () => Effect.void,
 		text: (
 			{ schemaName, responseSchema, messages, imageUrls = [], webSearch },
 			credentials: AiCredentials,
