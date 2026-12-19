@@ -20,7 +20,7 @@ import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
 import styles from './app.module.css';
 
-// The workspace, page mode, the kids panel screen and the Reader load on demand, so the Library stays inside its
+// The workspace, page mode, the kids cover and panel screens and the Reader load on demand, so the Library stays inside its
 // web vitals budget (REQ-039). Nothing else may import their modules.
 const Workspace = Component.lazy('Workspace', () =>
 	import('../workspace/workspace').then((module) => module.Workspace),
@@ -30,6 +30,10 @@ const PageMode = Component.lazy('PageMode', () =>
 );
 const Reader = Component.lazy('Reader', () =>
 	import('../reader/reader').then((module) => module.Reader),
+);
+// A kids comic's cover screen (#758).
+const KidsCover = Component.lazy('KidsCover', () =>
+	import('../kids-cover/kids-cover').then((module) => module.KidsCover),
 );
 // A kids comic's panel screen, where the child writes and the AI draws (#755).
 const KidsPanel = Component.lazy('KidsPanel', () =>
@@ -167,6 +171,14 @@ export const AppNoDeps = Html.component({
 				const shown = typeof selection === 'function' ? selection(comic) : selection;
 				// A kids comic's panels open its own screen, keyed by the panel so each starts
 				// with its own words (docs/v2/ux-proposal.md, "Kids mode").
+				if (comic.kids && shown._tag === 'Cover') {
+					return KidsCover(h, {
+						key: `kids-cover-${comic.id}`,
+						props: { title, comic },
+						slots: { panelImage },
+						fallback,
+					});
+				}
 				if (comic.kids && shown._tag === 'Panel') {
 					return KidsPanel(h, {
 						key: `kids-${shown.panelId}`,

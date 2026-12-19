@@ -682,12 +682,16 @@ export const KidsPanelNoDeps = Html.component({
 			.class(styles.nav)
 			.attr('aria-label', m.kidsPanels())
 			.children(
-				previous
-					? h.a
-							.class(styles.navLink)
-							.attr('href', panelHref(previous.id))
-							.children(m.kidsPreviousPanel())
-					: h.span,
+				// Panel 1's previous is the cover screen (#758).
+				h.a
+					.class(styles.navLink)
+					.attr(
+						'href',
+						previous
+							? panelHref(previous.id)
+							: AppRoute.Comic.href({ params: { comicId: comic.id } }),
+					)
+					.children(m.kidsPreviousPanel()),
 				h.button
 					.class(styles.secondary)
 					.attr('type', 'button')

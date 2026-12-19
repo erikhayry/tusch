@@ -34,6 +34,8 @@ export const VIEWS = {
 	libraryTiles: () => '/',
 	// A kids comic's panel screen (#755).
 	kidsPanel: (ids: ComicIds) => `/comic/${ids.kidsComic}/panel/${ids.kidsPanel}`,
+	// A kids comic's cover screen (#758).
+	kidsCover: (ids: ComicIds) => `/comic/${ids.kidsComic}`,
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
