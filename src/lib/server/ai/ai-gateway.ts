@@ -1,7 +1,8 @@
 // The one boundary every AI call crosses. Callers depend on this service, never on a
-// provider SDK: the OpenAI Layer serves production, the mock Layer E2E (testing.md).
+// provider SDK: the provider router sends each call to the OpenAI or Gemini Layer, and the
+// mock Layer serves E2E (testing.md).
 import { Context, type Effect, Schema } from 'effect';
-import type { AiCredentials } from '../../api/generation-access';
+import type { AiCredentials, AiProvider } from '../../api/generation-access';
 
 /** The sizes an image is drawn at, one per variant (REQ-103-2). */
 export const IMAGE_SIZE = { portrait: '1024x1536', landscape: '1536x1024' } as const;
@@ -88,6 +89,9 @@ export class AiGateway extends Context.Service<
 		 * The models the key may use. Listing them is also how a key is checked: a key the
 		 * provider rejects fails with `auth` (REQ-028).
 		 */
-		readonly models: (apiKey: string) => Effect.Effect<ReadonlyArray<string>, AiGatewayError>;
+		readonly models: (
+			apiKey: string,
+			provider: AiProvider,
+		) => Effect.Effect<ReadonlyArray<string>, AiGatewayError>;
 	}
 >()('tusch/AiGateway') {}

@@ -4,6 +4,7 @@ import { Effect, Layer } from 'effect';
 import { HttpEffect, HttpServerResponse } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
 import { API_ERROR_CODE, ProviderAuthError } from '../../api/api-error';
+import { OPENAI_PROVIDER } from '../../api/generation-access';
 import { DecodedInput } from '../../api/decoded-input';
 import { TuschApi } from '../../api/tusch-api';
 import type { ModelLists } from '../../features/settings/contracts/models';
@@ -55,7 +56,9 @@ export const SettingsApiLive = HttpApiBuilder.group(
 	'settings',
 	Effect.fn(function* (handlers) {
 		const gateway = yield* AiGateway;
-		const models = (apiKey: string) => gateway.models(apiKey).pipe(Effect.mapError(toApiError));
+		// Settings holds OpenAI keys only; a Google key is checked once Google is a choice (#60).
+		const models = (apiKey: string) =>
+			gateway.models(apiKey, OPENAI_PROVIDER).pipe(Effect.mapError(toApiError));
 		return handlers
 			.handle('status', ({ request: { cookies } }) =>
 				Effect.succeed({
