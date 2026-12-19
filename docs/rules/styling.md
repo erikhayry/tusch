@@ -154,7 +154,14 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   only), because `update` would still apply the Model change. `update` issues
   nothing while the Model says a run is going (REQ-032).
   `command-cancel.test.ts` checks this as a `Story.check` property.
-- Nothing else so far: no Kit module fell short.
+- Dragging a panel between a page's slots and trays (REQ-713): `SortableGroup`
+  has no fixed-slot target or swap, so the storyboard runs a small pointer layer
+  (`storyboard.ts`). A press on a thumbnail becomes a drag after 6 px; each slot and
+  tray takes `pointerenter` and `pointerleave`, and a document `pointerup` drops. The
+  drop runs `MovePanel`, as "Move to…" does. The thumbnail cancels the browser's own
+  `dragstart`, which would otherwise take the pointer. Touch and screens under 48em
+  don't drag. The target is marked with `data-drop-target`.
+- Nothing else so far: no other Kit module fell short.
 
 **Testing the Kit** (also `testing.md`, "Effect tests"):
 

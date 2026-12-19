@@ -1,10 +1,11 @@
 import { Layer, Schema, Stream } from 'effect';
 import { Command, Component, Router, Subscription, UiSchema } from 'effect/ui';
-import { Html, HtmlCommand } from 'effect/ui/html';
+import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Dialog, Tooltip } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
-import { isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
+import { isEmptyPage, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import { PanelTextSchema } from '#lib/features/panels/contracts/panel-text.ts';
@@ -56,6 +57,19 @@ const StoryboardModel = Schema.Struct({
 	pagesBusy: Schema.Boolean,
 	/** The last page change wasn't saved. */
 	pagesFailed: Schema.Boolean,
+	/** The window is wide enough to drag in: the 48em breakpoint (REQ-713-7). */
+	wide: Schema.Boolean,
+	/** A press on a thumbnail, which is a drag once the pointer has moved (REQ-713). */
+	drag: Schema.NullOr(
+		Schema.Struct({
+			panelId: Schema.String,
+			x: Schema.Number,
+			y: Schema.Number,
+			moved: Schema.Boolean,
+			/** The slot or tray the pointer is over, where a drop would put the panel. */
+			over: Schema.NullOr(PanelPlaceSchema),
+		}),
+	),
 });
 type StoryboardModel = typeof StoryboardModel.Type;
 
@@ -83,6 +97,13 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 	ChangedPages: {},
 	FailedPages: {},
 	ArrivedToDelete: { page: Schema.Number },
+	ChangedWide: { wide: Schema.Boolean },
+	PressedThumb: { panelId: Schema.String, x: Schema.Number, y: Schema.Number },
+	MovedPointer: { x: Schema.Number, y: Schema.Number },
+	EnteredPlace: { place: PanelPlaceSchema },
+	LeftPlace: { place: PanelPlaceSchema },
+	ReleasedPointer: {},
+	CancelledPointer: {},
 });
 type StoryboardMessage = typeof StoryboardMessage.Type;
 
@@ -107,6 +128,13 @@ const pageEnds = (panelId: string | null) =>
 	});
 
 const Navigation = Router.navigable(AppRoute);
+
+/** The breakpoint a drag needs, the same as the workspace's (styling.md, "Layout"). */
+const WIDE = '(min-width: 48em)';
+/** How far a press travels before it is a drag, in CSS pixels; short of it, a click (REQ-713). */
+const DRAG_THRESHOLD = 6;
+
+const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
 /** After the refetch, so the pages are redrawn before focus moves. */
 const REDRAWN = '10 seconds';
@@ -174,6 +202,8 @@ export const StoryboardNoDeps = Html.component({
 		deletingPage: null,
 		pagesBusy: false,
 		pagesFailed: false,
+		wide: false,
+		drag: null,
 	}),
 	update: {
 		// One new panel at a time: while one is written, the buttons open nothing (REQ-032).
@@ -305,6 +335,55 @@ export const StoryboardNoDeps = Html.component({
 			return deleted ? next.run(focusOn(AddPageButton)) : next;
 		},
 		FailedPages: ($) => $.evolve({ pagesBusy: false, pagesFailed: true, deletingPage: () => null }),
+		// A drag is for wide screens only (REQ-713-7): leaving that size ends one under way.
+		ChangedWide: ($, { wide }) =>
+			$.evolve({ wide: () => wide, drag: () => (wide ? $.model.drag : null) }),
+		// The press waits for the pointer to move: a click on the thumbnail stays a click.
+		PressedThumb: ($, { panelId, x, y }) =>
+			$.model.wide && !$.model.pagesBusy
+				? $.evolve({ drag: () => ({ panelId, x, y, moved: false, over: null }) })
+				: $.model,
+		MovedPointer: ($, { x, y }) => {
+			const { drag } = $.model;
+			if (drag === null || Math.hypot(x - drag.x, y - drag.y) < DRAG_THRESHOLD) {
+				return $.model;
+			}
+			return $.evolve({ drag: (current) => current && { ...current, moved: true } });
+		},
+		// A slot or tray the panel is already in is no drop target: moving it there changes nothing.
+		EnteredPlace: ($, { place }) => {
+			const { drag } = $.model;
+			if (drag === null || !drag.moved) {
+				return $.model;
+			}
+			const here = placeOf(pagesOf($.props.comic), drag.panelId);
+			const over = here !== undefined && samePlace(here, place) ? null : place;
+			return $.evolve({ drag: (current) => current && { ...current, over } });
+		},
+		LeftPlace: ($, { place }) => {
+			const { drag } = $.model;
+			if (drag === null || drag.over === null || !samePlace(drag.over, place)) {
+				return $.model;
+			}
+			return $.evolve({ drag: (current) => current && { ...current, over: null } });
+		},
+		// A drop outside every slot and tray (or a press that never moved) changes nothing. A drop
+		// runs the same MovePanel as "Move to…", with the same guard (REQ-593-3).
+		ReleasedPointer: ($) => {
+			const { drag } = $.model;
+			const ended = $.evolve({ drag: () => null });
+			if (drag === null || drag.over === null || $.model.pagesBusy) {
+				return ended;
+			}
+			return ended.evolve({ pagesBusy: true, pagesFailed: false }).run(
+				MovePanel.make({
+					comicId: $.props.comic.id,
+					panelId: drag.panelId,
+					to: drag.over,
+				}).pipe(pageEnds(drag.panelId), Command.afterRefetch(REDRAWN)),
+			);
+		},
+		CancelledPointer: ($) => $.evolve({ drag: () => null }),
 		// Page mode's Delete page, asked and confirmed there: the address loses its value at once,
 		// so a reload deletes nothing more, and only an empty page goes (REQ-593-8).
 		ArrivedToDelete: ($, { page }) => {
@@ -326,12 +405,18 @@ export const StoryboardNoDeps = Html.component({
 			);
 		},
 	},
-	subscriptions: ({ props }) => [
+	subscriptions: ({ props, model }) => [
 		props.deletePage !== null &&
 			Subscription.make(
 				'delete-page',
 				Stream.make(StoryboardMessage.ArrivedToDelete({ page: props.deletePage })),
 			),
+		HtmlSubscription.onMediaQuery(WIDE, (wide) => StoryboardMessage.ChangedWide({ wide })),
+		// A drag ends wherever the pointer is released, so the listeners run only while one is held.
+		model.drag !== null &&
+			HtmlSubscription.onDocument('pointerup', () => StoryboardMessage.ReleasedPointer()),
+		model.drag !== null &&
+			HtmlSubscription.onDocument('pointercancel', () => StoryboardMessage.CancelledPointer()),
 	],
 	view: (h, model) => {
 		const { comic, selection, drawing } = h.props;
@@ -430,6 +515,21 @@ export const StoryboardNoDeps = Html.component({
 					item: styles.moveItem,
 				};
 
+				// A drag over a slot or tray outlines it and says "Drop here" (REQ-713). The
+				// handlers send only while a drag has moved, so hovering stays out of the log.
+				const overPlace = (place: PanelPlace) => {
+					const over = model.drag?.over;
+					return over !== null && over !== undefined && samePlace(over, place);
+				};
+				const dropAttrs = (place: PanelPlace) =>
+					overPlace(place) ? { 'data-drop-target': '' } : {};
+				const dropLabel = (place: PanelPlace) =>
+					overPlace(place) ? h.span.class(styles.dropHere).children(m.dropHere()) : null;
+				const enteredPlace = (place: PanelPlace) =>
+					model.drag?.moved ? StoryboardMessage.EnteredPlace({ place }) : undefined;
+				const leftPlace = (place: PanelPlace) =>
+					model.drag?.moved ? StoryboardMessage.LeftPlace({ place }) : undefined;
+
 				/** A panel's thumbnail with its Move menu, and the add button after it. */
 				const panelView = (panelId: string) => {
 					const panel = panelsById.get(panelId);
@@ -442,18 +542,28 @@ export const StoryboardNoDeps = Html.component({
 							{ _tag: 'Panel', panelId },
 							panelId,
 							selection._tag === 'Panel' && selection.panelId === panelId,
-						).children(
-							thumbnail(panel.image, String(number)),
-							h.span.class(styles.slotLabel).children(m.panelNumber({ number })),
-							h.span.class(styles.slotTitle).children(panel.editorialTitle),
-							drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
-							// A strip's panel whose image couldn't be made (REQ-583-4).
-							drawing !== panelId && needImage.has(panelId)
-								? h.span
-										.class(styles.badge)
-										.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.needsImage())
-								: null,
-						),
+						)
+							// Pointer drags are mouse and pen only (touch scrolls), and the browser's own
+							// drag of a link or image would cancel the pointer's (REQ-713).
+							.on('pointerdown', ({ button, pointerType, x, y }) =>
+								button === 0 && pointerType !== 'touch'
+									? StoryboardMessage.PressedThumb({ panelId, x, y })
+									: undefined,
+							)
+							.on('dragstart', () => undefined, { preventDefault: 'always' })
+							.attr('draggable', 'false')
+							.children(
+								thumbnail(panel.image, String(number)),
+								h.span.class(styles.slotLabel).children(m.panelNumber({ number })),
+								h.span.class(styles.slotTitle).children(panel.editorialTitle),
+								drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
+								// A strip's panel whose image couldn't be made (REQ-583-4).
+								drawing !== panelId && needImage.has(panelId)
+									? h.span
+											.class(styles.badge)
+											.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.needsImage())
+									: null,
+							),
 						moveMenu(h, {
 							pages,
 							panelId,
@@ -471,6 +581,7 @@ export const StoryboardNoDeps = Html.component({
 				const pageView = (page: ComicPage, at: number) => {
 					const number = at + 1;
 					const empty = isEmptyPage(page);
+					const trayPlace: PanelPlace = { page: at, slot: null };
 					return h.li
 						.key(`page-${at}`)
 						.class(styles.page)
@@ -496,20 +607,31 @@ export const StoryboardNoDeps = Html.component({
 								.class(styles.pageGrid)
 								.attrs({ 'data-layout': page.layout, 'aria-label': m.pageSlots({ number }) })
 								.children(
-									page.slots.map((panelId, slot) =>
-										h.li
+									page.slots.map((panelId, slot) => {
+										const place = { page: at, slot };
+										return h.li
 											.key(panelId ?? `empty-${slot}`)
 											.class(styles.cell)
+											.attrs(dropAttrs(place))
+											.on('pointerenter', () => enteredPlace(place))
+											.on('pointerleave', () => leftPlace(place))
 											.children(
 												panelId === null
 													? h.span.class(styles.emptyCell).children(m.emptySlot())
 													: panelView(panelId),
-											),
-									),
+												dropLabel(place),
+											);
+									}),
 								),
 							h.div
 								.class(styles.tray)
-								.attrs({ role: 'group', 'aria-label': m.pageTray({ number }) })
+								.attrs({
+									role: 'group',
+									'aria-label': m.pageTray({ number }),
+									...dropAttrs(trayPlace),
+								})
+								.on('pointerenter', () => enteredPlace(trayPlace))
+								.on('pointerleave', () => leftPlace(trayPlace))
 								.children(
 									h.h4
 										.class(styles.trayHeading)
@@ -522,6 +644,7 @@ export const StoryboardNoDeps = Html.component({
 												h.li.key(panelId).class(styles.cell).children(panelView(panelId)),
 											),
 										),
+									dropLabel(trayPlace),
 								),
 							// Only an empty page can go, so no panel is lost with it (REQ-593-8).
 							h.button
@@ -592,63 +715,77 @@ export const StoryboardNoDeps = Html.component({
 					),
 				);
 
-				return h.nav
-					.class(styles.storyboard)
-					.attr('aria-labelledby', 'workspace-storyboard')
-					.children(
-						h.h2.class(styles.heading).attr('id', 'workspace-storyboard').children(m.storyboard()),
-						h.ol.class(styles.slots).children(
-							// A quick strip has no cover, so it offers none (#723).
-							comic.layout === 'strip'
-								? null
-								: h.li
-										.key(COVER_ID)
-										.children(
-											link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover').children(
-												thumbnail(comic.cover, m.cover()),
-												h.span.class(styles.slotLabel).children(m.cover()),
+				return (
+					h.nav
+						.class(styles.storyboard)
+						.attr('aria-labelledby', 'workspace-storyboard')
+						// Only a press that hasn't become a drag yet hears its moves (REQ-713).
+						.on('pointermove', ({ x, y }) =>
+							model.drag !== null && !model.drag.moved
+								? StoryboardMessage.MovedPointer({ x, y })
+								: undefined,
+						)
+						.children(
+							h.h2
+								.class(styles.heading)
+								.attr('id', 'workspace-storyboard')
+								.children(m.storyboard()),
+							h.ol.class(styles.slots).children(
+								// A quick strip has no cover, so it offers none (#723).
+								comic.layout === 'strip'
+									? null
+									: h.li
+											.key(COVER_ID)
+											.children(
+												link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover').children(
+													thumbnail(comic.cover, m.cover()),
+													h.span.class(styles.slotLabel).children(m.cover()),
+												),
 											),
+								card(0),
+								addButton(0),
+							),
+							comic.panels.length === 0
+								? h.p.class(styles.emptyNote).children(m.noPanelsYet())
+								: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
+							comic.panels.length === 0
+								? null
+								: h.button
+										.class(styles.button)
+										.ref(AddPageButton)
+										.attr('type', 'button')
+										.on('click', StoryboardMessage.PressedAddPage())
+										.children(m.addPage()),
+							model.pagesFailed
+								? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
+								: null,
+							deletePageDialog,
+							popup,
+							// The cast as a strip under the panels; each opens its character.
+							h.h3
+								.class(styles.subheading)
+								.attr('id', 'workspace-cast')
+								.children(m.inspectorCast()),
+							h.ul
+								.class(styles.cast)
+								.attr('aria-labelledby', 'workspace-cast')
+								.children(
+									comic.characters.map((each) =>
+										h.li.key(each.id).children(
+											h.a
+												.class(styles.castLink)
+												.attr('href', hrefOf(comic.id, { _tag: 'Character', characterId: each.id }))
+												.attrs(
+													selection._tag === 'Character' && selection.characterId === each.id
+														? { 'aria-current': 'page' }
+														: {},
+												)
+												.children(each.name),
 										),
-							card(0),
-							addButton(0),
-						),
-						comic.panels.length === 0
-							? h.p.class(styles.emptyNote).children(m.noPanelsYet())
-							: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
-						comic.panels.length === 0
-							? null
-							: h.button
-									.class(styles.button)
-									.ref(AddPageButton)
-									.attr('type', 'button')
-									.on('click', StoryboardMessage.PressedAddPage())
-									.children(m.addPage()),
-						model.pagesFailed
-							? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
-							: null,
-						deletePageDialog,
-						popup,
-						// The cast as a strip under the panels; each opens its character.
-						h.h3.class(styles.subheading).attr('id', 'workspace-cast').children(m.inspectorCast()),
-						h.ul
-							.class(styles.cast)
-							.attr('aria-labelledby', 'workspace-cast')
-							.children(
-								comic.characters.map((each) =>
-									h.li.key(each.id).children(
-										h.a
-											.class(styles.castLink)
-											.attr('href', hrefOf(comic.id, { _tag: 'Character', characterId: each.id }))
-											.attrs(
-												selection._tag === 'Character' && selection.characterId === each.id
-													? { 'aria-current': 'page' }
-													: {},
-											)
-											.children(each.name),
 									),
 								),
-							),
-					);
+						)
+				);
 			},
 		});
 	},
