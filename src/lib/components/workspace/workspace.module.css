@@ -173,6 +173,8 @@
 		border-radius: var(--radius-md);
 		text-decoration: none;
 		cursor: pointer;
+		/* A press that drags the thumbnail mustn't select its text (REQ-713). */
+		user-select: none;
 	}
 
 	/*
@@ -262,6 +264,22 @@
 		gap: var(--space-1);
 		justify-items: start;
 		align-content: start;
+	}
+
+	/* A panel dragged over this slot or tray is outlined and says "Drop here" (REQ-713). */
+	.cell[data-drop-target],
+	.tray[data-drop-target] {
+		box-shadow: 0 0 0 var(--border-thick) var(--focus);
+	}
+
+	.dropHere {
+		justify-self: start;
+		padding-inline: var(--space-2);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
 	}
 
 	.emptyCell {
