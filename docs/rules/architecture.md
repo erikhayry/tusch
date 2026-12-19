@@ -38,7 +38,7 @@ server rendering or form actions.
 | Routes, with their Schema params                                       | `src/lib/routes.ts`                                                         |      |
 | Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)             | #621 |
 | The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                         |      |
-| AI gateway service (OpenAI and mock Layers)                            | `src/lib/server/ai/`                                                        |      |
+| AI gateway service (OpenAI, Gemini and mock Layers)                    | `src/lib/server/ai/`                                                        |      |
 | Generation use cases and prompt builders                               | `src/lib/server/generation/`                                                |      |
 | HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                        |      |
 | HTTP API handlers                                                      | `src/lib/server/api/`                                                       | #621 |
@@ -65,8 +65,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   (`crop` and `ids` under `src/lib/client/` or a feature's `client/`), and never
   write the comic store directly.
 - Only the AI gateway's OpenAI Layer (`src/lib/server/ai/openai-*`) imports the
-  OpenAI SDK. Server use cases (`src/lib/server/generation/`) call the generation
-  service directly, never their own API.
+  OpenAI SDK. The Gemini Layer (`src/lib/server/ai/gemini-*`) is the only code that
+  calls Gemini's REST API, and nothing outside `src/lib/server/ai/` imports it (the
+  dependency rule checks imports, not URLs). The provider router picks one per call
+  by the credentials' provider. Server use cases (`src/lib/server/generation/`) call
+  the generation service directly, never their own API.
 - Nothing imports from `repos/`, and there are no circular imports.
 
 ## Data flow (one user action)
