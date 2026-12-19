@@ -2,6 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer, Schema, Struct } from 'effect';
 import { CreateComicResultSchema } from '#lib/features/comics/contracts/create-comic.ts';
 import { HttpRouter, HttpServer } from 'effect/http';
+import { AiGateway } from '../ai/ai-gateway';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { makeServer } from '../layers';
 
@@ -126,7 +127,7 @@ describe('POST /api/generate/comic (REQ-71-1)', () => {
 		['mock-error:rate-limit', 429, 'rate_limited'],
 		['mock-error:upstream', 502, 'provider_error'],
 		['mock-error:invalid-text', 502, 'invalid_ai_response'],
-		['mock-error:no-panels', 502, 'invalid_ai_response'],
+		['mock-error:no-panels', 502, 'ai_no_panels'],
 	] as const)('%s answers %i %s', ([marker, status, code]) =>
 		Effect.gen(function* () {
 			const answer = yield* post('comic', comicRequest({ story: `${STORY} ${marker}` }));
@@ -248,6 +249,47 @@ describe('POST /api/generate/panel-image for a kids comic (#756)', () => {
 			const answer = yield* post('panel-image', kidsPanel('mock-error:refused'));
 			assert.strictEqual(answer.status, 422);
 			assert.strictEqual(answer.body.code, 'content_refused');
+		}),
+	);
+});
+
+describe('POST /api/generate/comic web search (REQ-762-1)', () => {
+	// Wraps the mock, so each text request is seen as the use case sent it.
+	const asked: Array<unknown> = [];
+	const recording = Layer.effect(
+		AiGateway,
+		Effect.gen(function* () {
+			const mock = yield* AiGateway;
+			return AiGateway.of({
+				...mock,
+				text: (request, credentials) => {
+					asked.push(Reflect.get(request, 'webSearch'));
+					return mock.text(request, credentials);
+				},
+			});
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+	const recorded = HttpRouter.toWebHandler(
+		makeServer(recording).pipe(Layer.provide(HttpServer.layerServices)),
+	).handler;
+	const send = (body: Record<string, unknown>) =>
+		Effect.promise(() =>
+			recorded(
+				new Request('http://localhost/api/generate/comic', {
+					method: 'POST',
+					headers: { 'content-type': 'application/json', ...AUTH },
+					body: JSON.stringify(body),
+				}),
+			),
+		);
+
+	it.effect('asks for web search only when the input has a link', () =>
+		Effect.gen(function* () {
+			asked.length = 0;
+			yield* send(comicRequest({ story: undefined, url: 'https://example.com/article' }));
+			yield* send(comicRequest());
+			assert.strictEqual(asked[0], true);
+			assert.notStrictEqual(asked[1], true);
 		}),
 	);
 });

@@ -39,6 +39,7 @@ import {
 	LOOK_UPDATE_RULE,
 	PANEL_COUNT_AUTO_RULE,
 	PANEL_COUNT_PREFIX,
+	SOURCE_URL_PREFIX,
 	STRIP_PANEL_COUNT_RULE,
 	STYLE_IMAGE_WHAT,
 	STYLE_WORDS_PREFIX,
@@ -75,7 +76,7 @@ const EMPTY_TITLE = 'mock-error:empty-title';
 /** A create-comic request answered with no characters, or only one (REQ-297-1). */
 const NO_CHARACTERS = 'mock-error:no-characters';
 const ONE_CHARACTER = 'mock-error:one-character';
-/** A create-comic request answered with no panels (REQ-373-1). */
+/** A create-comic request answered with no panels (REQ-762-2). */
 const NO_PANELS = 'mock-error:no-panels';
 /** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
 const NO_VARIANT_IMAGE = [
@@ -224,7 +225,15 @@ function fixCropAnswer(messages: ReadonlyArray<string>, apiKey: string): OpenAiO
 	return answer({ head: shrink(boxes.head), full: shrink(boxes.full) });
 }
 
-function textAnswer({ schemaName, messages }: AiTextRequest): OpenAiOutput {
+/**
+ * A link the model can't open makes no panels (REQ-762-1): a create-comic request with a
+ * source line but without web search gets none, so the link scenarios prove the flag.
+ */
+const cannotReadSource = ({ messages, webSearch }: AiTextRequest) =>
+	webSearch !== true && messages.some((message) => message.startsWith(SOURCE_URL_PREFIX));
+
+function textAnswer(request: AiTextRequest): OpenAiOutput {
+	const { schemaName, messages } = request;
 	const text = messages.join('\n');
 	if (text.includes(INVALID_TEXT)) {
 		return INVALID_TEXT_RESPONSE;
@@ -236,7 +245,7 @@ function textAnswer({ schemaName, messages }: AiTextRequest): OpenAiOutput {
 	if (schemaName === TEXT_SCHEMA.initComic) {
 		return createComicResponse(
 			text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE,
-			text.includes(NO_PANELS) ? 0 : requestedPanelCount(messages),
+			text.includes(NO_PANELS) || cannotReadSource(request) ? 0 : requestedPanelCount(messages),
 			requestedCharacterCount(text),
 			charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX) ?? [],
 		);

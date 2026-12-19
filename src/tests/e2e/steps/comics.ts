@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../bdd';
 import { createComic, submitComic } from '../createdComic';
@@ -59,12 +59,24 @@ When('I make a comic in Swedish from the article {string}', async ({ page, ctx }
 	ctx.comicUrl = await createComic(page, { source: url }, 'sv-se');
 });
 
-Then('its comic page opens with a title, characters and panels', async ({ page }) => {
+async function expectMadeComic(page: Page) {
 	const workspace = new WorkspacePage(page);
 	await expect(workspace.title).not.toHaveText('');
 	expect(await workspace.characters.count()).toBeGreaterThan(0);
 	expect(await workspace.panels.count()).toBeGreaterThan(0);
+}
+
+Then('its comic page opens with a title, characters and panels', async ({ page }) => {
+	await expectMadeComic(page);
 });
+
+// REQ-762-1: the mock answers a link request with no panels unless web search was asked for.
+Then(
+	'its comic page opens with a title, characters and panels made from the article',
+	async ({ page }) => {
+		await expectMadeComic(page);
+	},
+);
 
 Then('its workspace lists {int} panels', async ({ page }, panels: number) => {
 	await expect(new WorkspacePage(page).panels).toHaveCount(panels);

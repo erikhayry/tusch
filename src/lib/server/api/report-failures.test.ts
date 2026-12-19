@@ -68,6 +68,18 @@ describe('Reporting failures (REQ-185-3)', () => {
 		}),
 	);
 
+	it.effect('reports a comic the AI made no panels for (REQ-762-2)', () =>
+		Effect.gen(function* () {
+			const { reports, create } = serverWithReports();
+			const status = yield* create({ story: `${STORY} mock-error:no-panels`, style: 'anime' });
+			assert.strictEqual(status, 502);
+			assert.deepStrictEqual(
+				reports.map(({ kind }) => kind),
+				['ai_no_panels'],
+			);
+		}),
+	);
+
 	it.effect.each([
 		['a rejected key', 'mock-error:auth'],
 		['a missing permission', 'mock-error:permission'],

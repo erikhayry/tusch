@@ -94,12 +94,14 @@ export const OpenAiGatewayLive = Layer.succeed(
 				catch: toGatewayError,
 			}),
 		text: (
-			{ schemaName, responseSchema, messages, imageUrls }: AiTextRequest,
+			{ schemaName, responseSchema, messages, imageUrls, webSearch }: AiTextRequest,
 			credentials: AiCredentials,
 		) =>
 			create(credentials.apiKey, () => ({
 				model: credentials.textModel,
 				input: input(messages, imageUrls),
+				// The model reads the page a link names itself: the server never fetches it.
+				...(webSearch && { tools: [{ type: 'web_search' as const }] }),
 				text: { format: strictTextFormat(schemaName, responseSchema) },
 			})),
 		// The image tool is forced: without it the model sometimes answers in text alone

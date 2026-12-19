@@ -9,6 +9,8 @@ export const GenerationFailureReasonSchema = Schema.Literals([
 	'provider',
 	'invalidAnswer',
 	'noImage',
+	/** The AI made no panels, most often from a page it couldn't open (REQ-762-2). */
+	'noPanels',
 	/** The AI's safety system wouldn't make it (#756). */
 	'refused',
 	'invalidInput',
@@ -34,6 +36,7 @@ const REASONS: Record<string, GenerationFailureReason> = {
 	ProviderError: 'provider',
 	InvalidAiResponseError: 'invalidAnswer',
 	AiNoImageError: 'noImage',
+	AiNoPanelsError: 'noPanels',
 	AiRefusedError: 'refused',
 	UnreadableImageError: 'invalidAnswer',
 	CropError: 'invalidAnswer',

@@ -26,9 +26,9 @@ Feature: When the AI fails
       | making a comic | The AI returned something we couldn't use. Try again. |
       | a panel image  | The AI didn't return an image. Try again.             |
 
-  @REQ-373-1
-  Scenario: A comic with no panels is rejected
+  @REQ-762-2
+  Scenario: A comic with no panels asks for the article's text
     When the AI answers making a comic from the article "https://example.com/article" with no panels
-    Then I see "The AI returned something we couldn't use. Try again." on the "Create New Comic" page
+    Then I see "The AI couldn't make panels from this source." and "Paste the article's text into the source field and try again." on the "Create New Comic" page
     And no comic or cover is made
     And the generation API answers the same request with the same failure

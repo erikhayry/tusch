@@ -24,6 +24,11 @@ Feature: Creating a comic
       | a story                                               |
       | the article "https://example.com/article" and a story |
 
+  @REQ-762-1
+  Scenario: The AI reads the article behind a link
+    When I make a comic from the article "https://example.com/article"
+    Then its comic page opens with a title, characters and panels made from the article
+
   @REQ-375-1
   Scenario: Making a comic shows the activity card
     When I start making a comic from the article "https://example.com/article"
