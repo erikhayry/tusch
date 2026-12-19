@@ -8,6 +8,7 @@ import {
 	ComicNotFoundError,
 	ComicRepository,
 	PanelNotFoundError,
+	keepPanelImage,
 	removePanelImage,
 	restorePanelImage,
 	setPanelImage,
@@ -170,3 +171,7 @@ export const removePanelImageFiles = (comicId: string, panelId: string) =>
 /** Brings the previous image back and deletes the replaced one's files (REQ-048, REQ-049). */
 export const restorePreviousImage = (comicId: string, panelId: string) =>
 	runAssetWorkflow(() => restorePanelImage(comicId, panelId));
+
+/** Keeps the new image and deletes the previous one's files (#757). */
+export const keepNewImage = (comicId: string, panelId: string) =>
+	runAssetWorkflow(() => keepPanelImage(comicId, panelId));
