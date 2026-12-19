@@ -9,6 +9,7 @@ import {
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import { PreparePhoto } from '#lib/features/panels/client/prepare-photo.ts';
 import { RemovePanelImage } from '#lib/features/panels/client/remove-panel-image.ts';
+import { KeepPanelImage } from '#lib/features/panels/client/keep-panel-image.ts';
 import { RestorePanelImage } from '#lib/features/panels/client/restore-panel-image.ts';
 import {
 	UploadFailureReasonSchema,
@@ -78,6 +79,14 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	Submitted: {},
 	/** Draw my picture, in a kids comic: drawn from the child's words alone (#755). */
 	RequestedDrawing: {},
+	/** Talk to the AI, in a kids comic (#757): what the child types, a tip, Redraw my picture. */
+	ChangedTalk: { text: Schema.String },
+	PickedTip: { starter: Schema.String },
+	RequestedRedraw: {},
+	/** Keep the new one, after a kids redraw; Go back to the last one is PressedRestore. */
+	PressedKeep: { panelId: Schema.String },
+	Kept: {},
+	FailedKeep: {},
 	PickedPhoto: { file: Schema.instanceOf(File) },
 	RejectedPhoto: {},
 	PreparedPhoto: { dataUrl: Schema.String },
@@ -155,9 +164,14 @@ const PanelImageModel = Schema.Struct({
 	changeFailed: Schema.NullOr(
 		Schema.Struct({
 			panelId: Schema.String,
-			change: Schema.Literals(['version', 'image', 'restore']),
+			change: Schema.Literals(['version', 'image', 'restore', 'keep']),
 		}),
 	),
+	/** What a child is typing to the AI, and last asked, by panel (#757); never stored. */
+	talk: Schema.Record(Schema.String, Schema.String),
+	asked: Schema.Record(Schema.String, Schema.String),
+	/** The kids panel whose new picture is being kept. */
+	keeping: Schema.NullOr(Schema.String),
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
@@ -168,6 +182,20 @@ const ImageFrame = Html.ref('PanelImage.image', 'div');
 const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
 const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
 const focusImage = HtmlCommand.focus(ImageFrame, () => Component.noop);
+const TalkField = Html.ref('PanelImage.talk', 'textarea');
+const focusTalk = HtmlCommand.focus(TalkField, () => Component.noop);
+
+/** The tip chips, each with the start of a sentence the child finishes (#757). */
+const TIPS = [
+	{ label: m.kidsTipColours, starter: m.kidsStarterColours },
+	{ label: m.kidsTipSize, starter: m.kidsStarterSize },
+	{ label: m.kidsTipWhere, starter: m.kidsStarterWhere },
+	{ label: m.kidsTipFeelings, starter: m.kidsStarterFeelings },
+];
+
+/** The field with a sentence starter added after what is already typed. */
+export const withStarter = (text: string, starter: string) =>
+	`${text}${text === '' || /\s$/.test(text) ? '' : ' '}${starter} `;
 
 const VariantTabs = makeTabs({ value: ImageVariantSchema });
 
@@ -182,6 +210,7 @@ const CHANGE_ERRORS = {
 	version: m.versionNotRemoved,
 	image: m.imageNotRemoved,
 	restore: m.imageNotRestored,
+	keep: m.kidsKeepFailed,
 };
 
 /** The toast that offers to restore goes: the offer was taken, or no longer holds. */
@@ -391,6 +420,21 @@ const kidsReferences = (comic: Comic, panel: Panel) =>
 		return latest ? [{ characterId, imageId: latest.id }] : [];
 	});
 
+/** What a kids redraw is for: the cover or a panel, whether it is drawn, and its references. */
+const kidsTarget = (comic: Comic, panelId: string | null) => {
+	if (panelId === COVER_ID) {
+		return { id: COVER_ID, drawn: comic.cover !== undefined, references: [] };
+	}
+	const place = panelId === null ? null : panelPlace(comic, panelId);
+	return (
+		place && {
+			id: place.panel.id,
+			drawn: place.panel.image !== undefined,
+			references: kidsReferences(comic, place.panel),
+		}
+	);
+};
+
 /**
  * A kids comic's picture (docs/v2/ux-proposal.md, "Writing a panel"): portrait, with Draw my
  * picture while it has none, available once the scene has enough words.
@@ -401,15 +445,25 @@ const kidsStage = (
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
 ) => {
 	const slot = slotOf(comic, panelId);
-	if (slot === null || slot.panel === null) {
+	if (slot === null) {
 		return h.div.attr('hidden', '');
 	}
 	const request = model.request?.panelId === slot.id ? model.request : null;
 	if (request) {
 		return requestCard(h, model, slot, request, 'portrait', true);
 	}
-	const missing = Math.max(0, WORDS_TO_DRAW - countWords(slot.panel.panel.visualDescription));
 	const busy = running(model.request);
+	const previous = slot.panel ? slot.panel.panel.previousImage?.image : comic.previousCover;
+	if (slot.image && previous) {
+		return kidsChoice(h, model, slot.id, slot.image, previous, busy);
+	}
+	if (slot.image) {
+		return kidsTalk(h, model, slot.id, slot.image, busy);
+	}
+	if (slot.panel === null) {
+		return kidsCoverDraw(h, busy);
+	}
+	const missing = Math.max(0, WORDS_TO_DRAW - countWords(slot.panel.panel.visualDescription));
 	return h.div.class(styles.stageBody).children(
 		stageImage(h, slot.image, m.kidsPictureEmpty(), { ref: ImageFrame, variant: 'portrait' }),
 		slot.image
@@ -435,6 +489,135 @@ const kidsStage = (
 			: null,
 		busy ? h.p.children(m.imageBusy()) : null,
 	);
+};
+
+/** A kids cover with none drawn yet: Draw my cover, from everything the child wrote (#758). */
+const kidsCoverDraw = (h: Html.H<PanelImageMessage>, busy: boolean) =>
+	h.div.class(styles.stageBody).children(
+		stageImage(h, undefined, m.kidsCoverEmpty(), { ref: ImageFrame, variant: 'portrait' }),
+		h.div.class(styles.imageActions).children(
+			h.button
+				.class(styles.action)
+				.ref(GenerateButton)
+				.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
+				.disabled(busy)
+				.on('click', PanelImageMessage.RequestedDrawing())
+				.children(m.kidsDrawCover()),
+		),
+		busy ? h.p.attr('id', 'kids-busy').children(m.imageBusy()) : null,
+	);
+
+/** The change that failed on this panel, said until the next one. */
+const changeError = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	id: string,
+) =>
+	model.changeFailed?.panelId === id
+		? h.p
+				.class(styles.error)
+				.attr('role', 'alert')
+				.children(CHANGE_ERRORS[model.changeFailed.change]())
+		: null;
+
+/** A drawn kids picture, with Talk to the AI under it (docs/v2/ux-proposal.md, "Talking to the AI"). */
+const kidsTalk = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	panelId: string,
+	image: NonNullable<Comic['cover']>,
+	busy: boolean,
+) => {
+	const text = model.talk[panelId] ?? '';
+	const asked = model.asked[panelId];
+	const empty = text.trim() === '';
+	return h.div.class(styles.stageBody).children(
+		stageImage(h, image, null, { ref: ImageFrame, variant: 'portrait' }),
+		h.div.class(styles.talk).children(
+			h.label.attr('for', 'kids-talk').class(styles.talkLabel).children(m.kidsTalkLabel()),
+			h.div
+				.class(styles.imageActions)
+				.attrs({ role: 'group', 'aria-label': m.kidsTips() })
+				.children(
+					...TIPS.map(({ label, starter }) =>
+						h.button
+							.class(styles.action)
+							.attr('type', 'button')
+							.on('click', PanelImageMessage.PickedTip({ starter: starter() }))
+							.children(label()),
+					),
+				),
+			h.textarea
+				.ref(TalkField)
+				.class(styles.talkField)
+				.attrs({ id: 'kids-talk', rows: '3', 'aria-describedby': 'kids-talk-help' })
+				.value(text)
+				.on('input', ({ value }) => PanelImageMessage.ChangedTalk({ text: value })),
+			h.p.attr('id', 'kids-talk-help').children(m.kidsTalkHelp()),
+			asked ? h.p.class(styles.asked).children(m.kidsLastAsked({ text: asked })) : null,
+			h.div.class(styles.imageActions).children(
+				h.button
+					.class(styles.action)
+					.ref(GenerateButton)
+					.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
+					.disabled(empty || busy)
+					.on('click', PanelImageMessage.RequestedRedraw())
+					.children(m.kidsRedraw()),
+			),
+			busy ? h.p.attr('id', 'kids-busy').children(m.imageBusy()) : null,
+			changeError(h, model, panelId),
+		),
+	);
+};
+
+/** After a redraw, the last picture and the new one side by side, to keep one (#757). */
+const kidsChoice = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	panelId: string,
+	image: NonNullable<Comic['cover']>,
+	previous: NonNullable<Comic['cover']>,
+	busy: boolean,
+) => {
+	const deciding = busy || model.keeping !== null || model.restoring !== null;
+	const figure = (shown: NonNullable<Comic['cover']>, caption: string, fresh: boolean) =>
+		h.figure
+			.class(styles.choice)
+			.children(
+				stageImage(h, shown, null, { ...(fresh && { ref: ImageFrame }), variant: 'portrait' }),
+				h.figcaption.children(caption),
+			);
+	return h.div
+		.class(styles.stageBody)
+		.children(
+			h.h2.class(styles.talkLabel).children(m.kidsWhichPicture()),
+			h.div
+				.class(styles.compare)
+				.children(
+					figure(previous, m.kidsLastPicture(), false),
+					figure(image, m.kidsNewPicture(), true),
+				),
+			model.asked[panelId]
+				? h.p.class(styles.asked).children(m.kidsLastAsked({ text: model.asked[panelId] ?? '' }))
+				: null,
+			h.div
+				.class(styles.imageActions)
+				.children(
+					h.button
+						.class(styles.action)
+						.attr('type', 'button')
+						.disabled(deciding)
+						.on('click', PanelImageMessage.PressedKeep({ panelId }))
+						.children(m.kidsKeepNew()),
+					h.button
+						.class(styles.action)
+						.attr('type', 'button')
+						.disabled(deciding)
+						.on('click', PanelImageMessage.PressedRestore({ panelId }))
+						.children(m.kidsGoBack()),
+				),
+			changeError(h, model, panelId),
+		);
 };
 
 /** The panel's image with its actions and drawer, or the activity card while one is made. */
@@ -598,12 +781,7 @@ const stage = (
 							.attrs({ id: 'panel-image-upload-error', role: 'alert' })
 							.children(UPLOAD_ERRORS[uploadError]())
 					: null,
-				model.changeFailed?.panelId === slot.id
-					? h.p
-							.class(styles.error)
-							.attr('role', 'alert')
-							.children(CHANGE_ERRORS[model.changeFailed.change]())
-					: null,
+				changeError(h, model, slot.id),
 				confirmDialog(h, {
 					open: removing !== null && !removing.confirmed,
 					title: removing?.variant
@@ -844,6 +1022,9 @@ export const PanelImageNoDeps = Html.component({
 		changeFailed: null,
 		uploading: null,
 		uploadError: null,
+		talk: {},
+		asked: {},
+		keeping: null,
 	}),
 	update: {
 		// Close or Escape: on a phone the drawer is a sheet over the stage, so focus goes back to
@@ -913,6 +1094,22 @@ export const PanelImageNoDeps = Html.component({
 		// and their latest crops, and no instruction (#755).
 		RequestedDrawing: ($) => {
 			const { comic, panelId } = $.props;
+			// A kids cover: from the title, the characters and every scene, with no word gate (#758).
+			if (panelId === COVER_ID) {
+				if (running($.model.request)) {
+					return $.model;
+				}
+				const cover = {
+					panelId,
+					...EMPTY_DRAFT,
+					variant: null,
+					replaces: comic.cover !== undefined,
+					failure: null,
+				};
+				return $.evolve({ request: () => cover, partial: () => null, runs: (n) => n + 1 })
+					.run(requestImage(comic.id, cover))
+					.emit(PanelImageEvents.Drawing({ panelId }));
+			}
 			const place = panelId === null ? null : panelPlace(comic, panelId);
 			if (
 				place === null ||
@@ -938,6 +1135,77 @@ export const PanelImageNoDeps = Html.component({
 				.run(requestImage(comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
+		ChangedTalk: ($, { text }) => {
+			const panelId = $.props.panelId;
+			return panelId === null
+				? $.model
+				: $.evolve({ talk: (talk) => ({ ...talk, [panelId]: text }) });
+		},
+		// The chip starts a sentence and the child finishes it, so focus goes back to the field.
+		PickedTip: ($, { starter }) => {
+			const panelId = $.props.panelId;
+			if (panelId === null) {
+				return $.model;
+			}
+			return $.evolve({
+				talk: (talk) => ({ ...talk, [panelId]: withStarter(talk[panelId] ?? '', starter) }),
+			}).run(focusTalk);
+		},
+		// Redraw my picture: from the current picture, with what the child said (#757).
+		RequestedRedraw: ($) => {
+			const { comic, panelId } = $.props;
+			const target = kidsTarget(comic, panelId);
+			const text = target === null ? '' : ($.model.talk[target.id] ?? '').trim();
+			if (target === null || text === '' || running($.model.request) || !target.drawn) {
+				return $.model;
+			}
+			const request = {
+				panelId: target.id,
+				...EMPTY_DRAFT,
+				instructions: text,
+				useCurrentImage: true,
+				references: target.references,
+				variant: null,
+				replaces: true,
+				failure: null,
+			};
+			return $.evolve({
+				request: () => request,
+				talk: (talk) => ({ ...talk, [request.panelId]: '' }),
+				asked: (asked) => ({ ...asked, [request.panelId]: text }),
+				changeFailed: () => null,
+				runs: (n) => n + 1,
+			})
+				.run(requestImage(comic.id, request))
+				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+		},
+		PressedKeep: ($, { panelId }) => {
+			if ($.model.keeping !== null || $.model.restoring !== null) {
+				return $.model;
+			}
+			return $.evolve({ keeping: () => panelId, changeFailed: () => null }).run(
+				KeepPanelImage.make({ comicId: $.props.comic.id, panelId }).pipe(
+					Command.match({
+						onSuccess: () => PanelImageMessage.Kept(),
+						onFailure: () => PanelImageMessage.FailedKeep(),
+					}),
+					// The choice is gone before focus moves to the field under the picture.
+					Command.afterRefetch('10 seconds'),
+				),
+			);
+		},
+		Kept: ($) => {
+			const shown = $.model.keeping === $.props.panelId;
+			const done = $.evolve({ keeping: () => null });
+			return shown ? done.run(focusTalk) : done;
+		},
+		FailedKeep: ($) => {
+			const panelId = $.model.keeping;
+			return $.evolve({
+				keeping: () => null,
+				changeFailed: () => (panelId === null ? null : { panelId, change: 'keep' as const }),
+			});
+		},
 		PickedVariant: ($, { variant }) => $.evolve({ tab: variant }),
 		// Makes only the variant the image lacks; the other stays as it is (REQ-279-1).
 		CreatedVariant: ($, { variant }) => {
@@ -961,7 +1229,8 @@ export const PanelImageNoDeps = Html.component({
 			const request = $.model.request;
 			const drawn = request?.panelId === $.props.panelId;
 			const made = failedVariant === 'portrait' ? 'landscape' : 'portrait';
-			const replaced = request?.replaces ? request.panelId : null;
+			// A kids redraw shows both pictures to choose from instead of the toast (#757).
+			const replaced = request?.replaces && !$.props.comic.kids ? request.panelId : null;
 			const done = $.evolve({
 				request: () => null,
 				...(replaced === null ? {} : { offered: () => replaced }),
@@ -997,6 +1266,14 @@ export const PanelImageNoDeps = Html.component({
 		// The drawer opens again with everything asked, the photo too (REQ-354-9).
 		ClosedFailure: ($) => {
 			const request = $.model.request;
+			// A child's words go back into Talk to the AI, ready to say differently (#757).
+			if (request !== null && $.props.comic.kids && request.instructions !== '') {
+				const { panelId, instructions } = request;
+				return $.evolve({
+					request: () => null,
+					talk: (talk) => ({ ...talk, [panelId]: instructions }),
+				}).run(focusTalk);
+			}
 			if (request === null || request.variant !== null) {
 				return $.evolve({ request: () => null }).run(focusGenerate);
 			}
@@ -1165,7 +1442,8 @@ export const PanelImageNoDeps = Html.component({
 		Restored: ($) => {
 			const shown = $.model.restoring === $.props.panelId;
 			const done = $.evolve({ restoring: () => null });
-			return shown ? done.run(focusGenerate) : done;
+			// A kids panel's last picture is back, with Talk to the AI under it (#757).
+			return shown ? done.run($.props.comic.kids ? focusTalk : focusGenerate) : done;
 		},
 		FailedRestore: ($) => {
 			const panelId = $.model.restoring;
@@ -1190,6 +1468,7 @@ export const PanelImage = PanelImageNoDeps.pipe(
 			CreatePanelImage.layer,
 			RemovePanelImage.layer,
 			RestorePanelImage.layer,
+			KeepPanelImage.layer,
 			OfferRestore.layer.pipe(Layer.provideMerge(Toaster.layer)),
 			UploadPanelImage.layer,
 			PreparePhoto.layer,

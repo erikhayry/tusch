@@ -489,6 +489,18 @@ export const restoreCover = Effect.fn('restoreCover')(function* (comicId: string
 	);
 });
 
+/** Keeps a kids comic's new cover and lets the previous one go, in one write (#758). */
+export const keepCover = Effect.fn('keepCover')(function* (comicId: string) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			if (!comic.previousCover) {
+				return yield* new NoPreviousCoverError({ comicId });
+			}
+			return Struct.omit(comic, ['previousCover']);
+		}),
+	);
+});
+
 /** `items` with the one at `index` replaced by `next`, removed (`null`), or moved `by`. */
 const changeAt = <A>(
 	items: ReadonlyArray<A>,
@@ -842,6 +854,38 @@ export const addCastCharacter = Effect.fn('addCastCharacter')(function* (
 						? { ...panel, characterIds: [...(panel.characterIds ?? []), character.id] }
 						: panel,
 				),
+			};
+		}),
+	);
+});
+
+/**
+ * Keeps a panel's new image and lets the previous one go, crops and all, in one write: a kids
+ * comic's "Keep the new one" after a redraw (#757).
+ */
+export const keepPanelImage = Effect.fn('keepPanelImage')(function* (
+	comicId: string,
+	panelId: string,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const previous = panel.previousImage;
+			if (!previous) {
+				return yield* new NoPreviousImageError({ comicId, panelId });
+			}
+			const dropped = new Set(previous.cropIds);
+			const next: Panel = Struct.omit(panel, ['previousImage']);
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+				characters: comic.characters.map((character) => ({
+					...character,
+					images: character.images.filter(({ id }) => !dropped.has(id)),
+				})),
 			};
 		}),
 	);

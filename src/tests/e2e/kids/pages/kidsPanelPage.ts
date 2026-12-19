@@ -14,6 +14,11 @@ export class KidsPanelPage {
 	readonly newPanel: Locator;
 	readonly previousPanel: Locator;
 	readonly nextPanel: Locator;
+	readonly talk: Locator;
+	readonly redraw: Locator;
+	readonly keepNew: Locator;
+	readonly goBack: Locator;
+	readonly pictures: Locator;
 
 	constructor(readonly page: Page) {
 		const main = page.getByRole('main');
@@ -27,11 +32,24 @@ export class KidsPanelPage {
 		this.newPanel = main.getByRole('button', { name: m.kidsNewPanel(), exact: true });
 		this.previousPanel = main.getByRole('link', { name: m.kidsPreviousPanel(), exact: true });
 		this.nextPanel = main.getByRole('link', { name: m.kidsNextPanel(), exact: true });
+		this.talk = main.getByRole('textbox', { name: m.kidsTalkLabel(), exact: true });
+		this.redraw = main.getByRole('button', { name: m.kidsRedraw(), exact: true });
+		this.keepNew = main.getByRole('button', { name: m.kidsKeepNew(), exact: true });
+		this.goBack = main.getByRole('button', { name: m.kidsGoBack(), exact: true });
+		this.pictures = main.getByRole('figure');
 	}
 
 	async goto(address: string) {
 		await gotoHydrated(this.page, address);
 		await expect(this.scene).toBeVisible();
+	}
+
+	/** A tip chip under Talk to the AI. */
+	tip(name: string) {
+		return this.page
+			.getByRole('main')
+			.getByRole('group', { name: m.kidsTips() })
+			.getByRole('button', { name, exact: true });
 	}
 
 	/** A character's toggle under "Who is in it". */

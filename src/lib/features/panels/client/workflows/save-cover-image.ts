@@ -5,6 +5,7 @@ import {
 	ComicNotFoundError,
 	ComicRepository,
 	removeCover,
+	keepCover,
 	restoreCover,
 	setCover,
 	setCoverVariants,
@@ -83,3 +84,6 @@ export const uploadCoverImage = (comicId: string, file: Blob) =>
 			return variant;
 		}),
 	);
+
+/** Keeps the new cover and deletes the previous one's files (#758). */
+export const keepNewCover = (comicId: string) => runAssetWorkflow(() => keepCover(comicId));

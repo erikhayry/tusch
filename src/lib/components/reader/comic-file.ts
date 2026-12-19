@@ -3,7 +3,7 @@ import { Html } from 'effect/ui/html';
 import { m } from '#lib/paraglide/messages.js';
 import { ComicSchema } from '#lib/types/comic.ts';
 import { ReaderContent } from './reader-content';
-import { panelCount } from './reading-order';
+import { endCount } from './reading-order';
 import styles from './reader.module.css';
 
 /**
@@ -28,7 +28,7 @@ export const ComicFile = Html.component({
 					.attr('aria-label', m.theEnd())
 					.children(
 						h.p.class(styles.theEnd).children(m.theEnd()),
-						h.p.class(styles.count).children(panelCount(comic)),
+						h.p.class(styles.count).children(endCount(comic)),
 					),
 			),
 		);

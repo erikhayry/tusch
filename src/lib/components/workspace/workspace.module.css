@@ -400,6 +400,44 @@
 		gap: var(--space-2);
 	}
 
+	/* Talk to the AI, under a kids picture (#757). */
+	.talk {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.talkLabel {
+		font-size: var(--text-lg);
+		font-weight: var(--weight-bold);
+	}
+
+	.talkField {
+		inline-size: 100%;
+		padding: var(--space-2);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+	}
+
+	.asked {
+		font-style: italic;
+	}
+
+	/* After a redraw, the last picture and the new one side by side. */
+	.compare {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+	}
+
+	.choice {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+	}
+
 	/* The Generate drawer opens under the stage, so the image stays in sight. */
 	.drawer {
 		display: grid;

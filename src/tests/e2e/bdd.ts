@@ -33,6 +33,8 @@ export type Ctx = {
 	kidsCharacters?: ReadonlyArray<{ name: string; look: string }>;
 	/** Every POST the app sent to the comics API, by path (#756). */
 	comicRequests?: string[];
+	/** The kids picture a scenario drew first, by its stored file (#757). */
+	firstPicture?: string | undefined;
 	/** The addresses of the comics "I made two comics …" made, in order. */
 	comicUrls?: string[];
 	/** Their titles as stored, kept before a step deletes one (REQ-533-4). */

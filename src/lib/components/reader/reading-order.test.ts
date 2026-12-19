@@ -1,6 +1,14 @@
 import { assert, describe, it } from '@effect/vitest';
 import type { Comic, Panel } from '#lib/types/comic.ts';
-import { imageFormatOf, isPhoneShaped, isTallCell, readPages, readPanels } from './reading-order';
+import { m } from '#lib/paraglide/messages.js';
+import {
+	endCount,
+	imageFormatOf,
+	isPhoneShaped,
+	isTallCell,
+	readPages,
+	readPanels,
+} from './reading-order';
 
 const panel = (id: string) => ({ id }) as Panel;
 const comic = (pages?: Comic['pages']) =>
@@ -86,5 +94,24 @@ describe('readPages', () => {
 		assert.isFalse(isTallCell('big-and-two-small', 0));
 		assert.isTrue(isTallCell('big-and-two-small', 2));
 		assert.isTrue(isTallCell('four-grid', 3));
+	});
+});
+
+describe('endCount (#759)', () => {
+	const words = (kids: boolean) =>
+		({
+			...(kids && { kids: true }),
+			panels: [
+				{ id: 'a', visualDescription: 'The cat climbs up', captions: ['Meanwhile'], dialogue: [] },
+				{ id: 'b', visualDescription: '', captions: [], dialogue: [{ text: 'Hold on!' }] },
+			],
+		}) as unknown as Comic;
+
+	it('REQ-759-2: a kids comic counts the words the child wrote', () => {
+		assert.strictEqual(endCount(words(true)), m.kidsWroteWordsMany({ count: 7 }));
+	});
+
+	it('any other comic counts its panels', () => {
+		assert.strictEqual(endCount(words(false)), m.panelCountMany({ count: 2 }));
 	});
 });
