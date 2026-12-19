@@ -81,9 +81,23 @@ export async function pickMenuItem(page: Page, trigger: Locator, name: string) {
 	await activate(page, trigger);
 	const item = page.getByRole('menuitem', { name, exact: true });
 	await expect(item).toBeVisible();
-	for (let step = 0; step < 40 && (await item.getAttribute('data-highlighted')) === null; step++) {
+	// Each key waits for the highlight to move, so a lagging attribute can't make the loop overshoot.
+	const items = page.getByRole('menuitem');
+	const highlighted = page.locator('[role="menuitem"][data-highlighted]');
+	const total = await items.count();
+	for (
+		let step = 0;
+		step < total && (await item.getAttribute('data-highlighted')) === null;
+		step++
+	) {
+		const current = (await highlighted.count()) === 0 ? null : await highlighted.innerText();
 		await page.keyboard.press('ArrowDown');
+		await expect(highlighted).toHaveCount(1);
+		if (current !== null) {
+			await expect(highlighted).not.toHaveText(current);
+		}
 	}
+	await expect(item).toHaveAttribute('data-highlighted', /.*/);
 	await page.keyboard.press('Enter');
 }
 
