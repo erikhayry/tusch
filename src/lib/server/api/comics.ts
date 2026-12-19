@@ -16,6 +16,7 @@ import {
 	createPanelImage,
 	fixCharacterCrop,
 	generateStyle,
+	uploadPhoto,
 } from '../generation/generation';
 import type { ServerIds } from '../ids';
 import { ErrorReporter } from '../error-reporter';
@@ -80,6 +81,11 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('cropFix', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					fixCharacterCrop(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('photo', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					uploadPhoto(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('style', ({ payload }) =>

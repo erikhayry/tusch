@@ -31,6 +31,9 @@ export const PanelImagePromptSchema = PanelSchema.mapFields((fields) => ({
 /** One per character; bounds the request body, which Vercel caps at about 4.5 MB. */
 const MAX_CHARACTER_REFERENCES = 10;
 
+/** Most photos one panel image takes; each is uploaded ahead of the request (REQ-551-1). */
+export const PANEL_PHOTO_MAX = 4;
+
 /**
  * The full-body crop the user chose for a character. The name travels with it, so the
  * prompt can say whose look the image shows (REQ-412-1).
@@ -57,8 +60,12 @@ export const CreatePanelImageInputSchema = Schema.Struct({
 	characterReferences: Schema.optionalKey(
 		Schema.Array(CharacterReferenceSchema).check(Schema.isMaxLength(MAX_CHARACTER_REFERENCES)),
 	),
-	/** A photo or drawing attached for this request only, never stored (REQ-354). */
+	/** A photo or drawing attached for this request only, never stored (REQ-354). Scripts send it. */
 	photoImage: Schema.optionalKey(DataUrlSchema),
+	/** Photos the app uploaded ahead of this request, by file id, never stored (REQ-551). */
+	photoIds: Schema.optionalKey(
+		Schema.Array(Schema.String).check(Schema.isMaxLength(PANEL_PHOTO_MAX)),
+	),
 	/** Both when left out, as API callers always got (REQ-103-2). */
 	imageFormat: Schema.optionalKey(ImageFormatSchema),
 	/** The variant the image already has, when this request makes the other (REQ-279-1). */

@@ -241,11 +241,14 @@ Then(
 		const message = quoted(result);
 		const bodies = ctx.requests?.bodies ?? [];
 		expect(bodies).toHaveLength(2);
-		expect(bodies[1]).toBe(bodies[0]);
-		expect(bodies[1]).toContain(ctx.typed);
 		if (input.endsWith('photo')) {
-			expect(bodies[1]).toMatch(/"photoImage":"data:image\//);
+			// The photo goes ahead again with each try, so each image request names a new file (REQ-551).
+			expect(ctx.photoRequests?.bodies ?? []).toHaveLength(2);
+			expect(bodies[1]).toMatch(/"photoIds":\[/);
+		} else {
+			expect(bodies[1]).toBe(bodies[0]);
 		}
+		expect(bodies[1]).toContain(ctx.typed);
 		ctx.requests?.finish();
 		if (result === 'panel 1 shows the new image') {
 			await expect(anyActivityCard(page, 'panel')).toHaveCount(0, { timeout: 30_000 });

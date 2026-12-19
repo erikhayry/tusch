@@ -1,7 +1,7 @@
 // The AI gateway for production: OpenAI's Responses API, with the caller's own key. The
 // only module that imports the OpenAI SDK (docs/rules/architecture.md, "Dependency rules").
 import { Effect, Layer, Schema } from 'effect';
-import OpenAI from 'openai';
+import OpenAI, { toFile } from 'openai';
 import type { ResponseCreateParamsNonStreaming } from 'openai/resources/responses/responses';
 import {
 	type AiCredentials,
@@ -39,10 +39,29 @@ function toGatewayError(error: unknown): AiGatewayError {
 	return fail('upstream', 'AI provider request failed');
 }
 
-/** Each instruction is its own system message; reference images follow as one user message. */
-function input(messages: ReadonlyArray<string>, imageUrls: ReadonlyArray<string> = []) {
+/**
+ * Each instruction is its own system message; reference images, as data URLs or stored
+ * photos by file id, follow as one user message.
+ */
+function input(
+	messages: ReadonlyArray<string>,
+	imageUrls: ReadonlyArray<string> = [],
+	fileIds: ReadonlyArray<string> = [],
+) {
 	const system = messages.map((content) => ({ role: 'system' as const, content }));
-	if (imageUrls.length === 0) {
+	const images = [
+		...imageUrls.map((image_url) => ({
+			type: 'input_image' as const,
+			image_url,
+			detail: 'auto' as const,
+		})),
+		...fileIds.map((file_id) => ({
+			type: 'input_image' as const,
+			file_id,
+			detail: 'auto' as const,
+		})),
+	];
+	if (images.length === 0) {
 		return system;
 	}
 	return [
@@ -54,15 +73,14 @@ function input(messages: ReadonlyArray<string>, imageUrls: ReadonlyArray<string>
 					type: 'input_text' as const,
 					text: 'Use attached images as reference to user instruction',
 				},
-				...imageUrls.map((image_url) => ({
-					type: 'input_image' as const,
-					image_url,
-					detail: 'auto' as const,
-				})),
+				...images,
 			],
 		},
 	];
 }
+
+/** The provider keeps a stored photo for at least an hour; the server deletes it sooner. */
+const PHOTO_EXPIRES_AFTER_SECONDS = 3600;
 
 // Suspended: building the format throws for a schema strict mode rejects, a defect.
 const create = (apiKey: string, params: () => ResponseCreateParamsNonStreaming) =>
@@ -93,6 +111,33 @@ export const OpenAiGatewayLive = Layer.succeed(
 				try: async () => (await new OpenAI({ apiKey }).models.list()).data.map(({ id }) => id),
 				catch: toGatewayError,
 			}),
+		upload: (photo, credentials) =>
+			Effect.gen(function* () {
+				const [header = '', base64 = ''] = photo.split(',', 2);
+				const type = header.slice('data:'.length).split(';')[0];
+				const bytes = yield* Schema.decodeUnknownEffect(Schema.Uint8ArrayFromBase64)(base64).pipe(
+					Effect.mapError(
+						() => new AiGatewayError({ kind: 'upstream', message: 'photo is not base64' }),
+					),
+				);
+				return yield* Effect.tryPromise({
+					try: async () => {
+						const file = await toFile(bytes, 'photo', { type });
+						const stored = await new OpenAI({ apiKey: credentials.apiKey }).files.create({
+							file,
+							purpose: 'vision',
+							expires_after: { anchor: 'created_at', seconds: PHOTO_EXPIRES_AFTER_SECONDS },
+						});
+						return stored.id;
+					},
+					catch: toGatewayError,
+				});
+			}),
+		deleteFile: (fileId, credentials) =>
+			Effect.tryPromise({
+				try: () => new OpenAI({ apiKey: credentials.apiKey }).files.delete(fileId),
+				catch: toGatewayError,
+			}).pipe(Effect.asVoid),
 		text: (
 			{ schemaName, responseSchema, messages, imageUrls, webSearch }: AiTextRequest,
 			credentials: AiCredentials,
@@ -107,12 +152,12 @@ export const OpenAiGatewayLive = Layer.succeed(
 		// The image tool is forced: without it the model sometimes answers in text alone
 		// (#185). Covered by review only; E2E never calls OpenAI.
 		image: (
-			{ schemaName, responseSchema, messages, imageUrls, size }: AiImageRequest,
+			{ schemaName, responseSchema, messages, imageUrls, fileIds, size }: AiImageRequest,
 			credentials: AiCredentials,
 		) =>
 			create(credentials.apiKey, () => ({
 				model: credentials.textModel,
-				input: input(messages, imageUrls),
+				input: input(messages, imageUrls, fileIds),
 				tools: [
 					{
 						type: 'image_generation',

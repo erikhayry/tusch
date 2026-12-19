@@ -1,7 +1,7 @@
 // The AI gateway E2E runs against (`PLAYWRIGHT_TEST=true`): canned answers, and failures
 // driven by markers in what a request sends (docs/rules/testing.md, "AI is always mocked").
 // Markers are read per request, never from shared state: scenarios run in parallel.
-import { Effect, Layer, Schema } from 'effect';
+import { Effect, Layer, Ref, Schema } from 'effect';
 import { CharacterPromptSchema } from '#lib/features/comics/contracts/prompts.ts';
 import { type CharacterBoxes, CharacterBoxesSchema } from '#lib/types/comic.ts';
 import {
@@ -290,43 +290,68 @@ function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
  */
 const imageCalls = new WeakMap<AiCredentials, number>();
 
-export const MockGatewayLive = Layer.succeed(
+/**
+ * Each mock Layer keeps its own stored photos (REQ-551): an image request that names a photo
+ * the server has deleted fails, as the provider's would.
+ */
+export const MockGatewayLive = Layer.effect(
 	AiGateway,
-	AiGateway.of({
-		models: (apiKey) =>
-			Effect.gen(function* () {
-				yield* fail([apiKey]);
-				if (apiKey.includes(INVALID_KEY)) {
-					return yield* new AiGatewayError(MOCK_FAILURES.auth);
-				}
-				return MOCK_MODELS;
-			}),
-		text: (request, credentials) =>
-			Effect.gen(function* () {
-				// Built as the real gateway builds it: a schema strict mode rejects fails here too.
-				strictTextFormat(request.schemaName, request.responseSchema);
-				// The key and the text model count too (testing.md).
-				yield* fail([credentials.apiKey, credentials.textModel, ...request.messages]);
-				return request.schemaName === TEXT_SCHEMA.fixCharacterCrop
-					? fixCropAnswer(request.messages, credentials.apiKey)
-					: textAnswer(request);
-			}),
-		image: (request, credentials) =>
-			Effect.gen(function* () {
-				strictTextFormat(request.schemaName, request.responseSchema);
-				// An image request is made by the text model, with the image model as its tool.
-				yield* fail([credentials.textModel, credentials.imageModel, ...request.messages]);
-				// The key counts for the no-image markers: a script has no user text (#316).
-				const text = [credentials.apiKey, ...request.messages].join('\n');
-				const calls = imageCalls.get(credentials) ?? 0;
-				imageCalls.set(credentials, calls + 1);
-				const withoutVariant = NO_VARIANT_IMAGE.some(
-					({ marker, size }) => request.size === size && text.includes(marker),
-				);
-				const withoutImage = text.includes(NO_IMAGE_ONCE)
-					? calls === 0
-					: text.includes(NO_IMAGE) || withoutVariant;
-				return withoutImage ? IMAGE_WITHOUT_IMAGE_RESPONSE : imageAnswer(request);
-			}),
+	Effect.gen(function* () {
+		const uploads = yield* Ref.make(0);
+		const stored = yield* Ref.make<ReadonlySet<string>>(new Set());
+		return AiGateway.of({
+			upload: (_photo, credentials) =>
+				Effect.gen(function* () {
+					yield* fail([credentials.apiKey]);
+					const count = yield* Ref.updateAndGet(uploads, (n) => n + 1);
+					const fileId = `file-mock-${count}`;
+					yield* Ref.update(stored, (ids) => new Set([...ids, fileId]));
+					return fileId;
+				}),
+			deleteFile: (fileId) =>
+				Ref.update(stored, (ids) => new Set([...ids].filter((id) => id !== fileId))),
+			models: (apiKey) =>
+				Effect.gen(function* () {
+					yield* fail([apiKey]);
+					if (apiKey.includes(INVALID_KEY)) {
+						return yield* new AiGatewayError(MOCK_FAILURES.auth);
+					}
+					return MOCK_MODELS;
+				}),
+			text: (request, credentials) =>
+				Effect.gen(function* () {
+					// Built as the real gateway builds it: a schema strict mode rejects fails here too.
+					strictTextFormat(request.schemaName, request.responseSchema);
+					// The key and the text model count too (testing.md).
+					yield* fail([credentials.apiKey, credentials.textModel, ...request.messages]);
+					return request.schemaName === TEXT_SCHEMA.fixCharacterCrop
+						? fixCropAnswer(request.messages, credentials.apiKey)
+						: textAnswer(request);
+				}),
+			image: (request, credentials) =>
+				Effect.gen(function* () {
+					strictTextFormat(request.schemaName, request.responseSchema);
+					// An image request is made by the text model, with the image model as its tool.
+					yield* fail([credentials.textModel, credentials.imageModel, ...request.messages]);
+					const live = yield* Ref.get(stored);
+					if ((request.fileIds ?? []).some((fileId) => !live.has(fileId))) {
+						return yield* new AiGatewayError({
+							kind: 'upstream',
+							message: 'AI provider request failed (HTTP 404)',
+						});
+					}
+					// The key counts for the no-image markers: a script has no user text (#316).
+					const text = [credentials.apiKey, ...request.messages].join('\n');
+					const calls = imageCalls.get(credentials) ?? 0;
+					imageCalls.set(credentials, calls + 1);
+					const withoutVariant = NO_VARIANT_IMAGE.some(
+						({ marker, size }) => request.size === size && text.includes(marker),
+					);
+					const withoutImage = text.includes(NO_IMAGE_ONCE)
+						? calls === 0
+						: text.includes(NO_IMAGE) || withoutVariant;
+					return withoutImage ? IMAGE_WITHOUT_IMAGE_RESPONSE : imageAnswer(request);
+				}),
+		});
 	}),
 );

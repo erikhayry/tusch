@@ -55,6 +55,8 @@ export interface AiImageRequest {
 	readonly size: ImageSize;
 	/** Reference images, as data URLs; empty for a request from text alone. */
 	readonly imageUrls: ReadonlyArray<string>;
+	/** Photos stored with `upload` ahead of this request, by file id (REQ-551). */
+	readonly fileIds?: ReadonlyArray<string>;
 }
 
 /** How the provider failed, whatever its SDK calls it. */
@@ -84,6 +86,16 @@ export class AiGateway extends Context.Service<
 			request: AiImageRequest,
 			credentials: AiCredentials,
 		) => Effect.Effect<OpenAiOutput, AiGatewayError>;
+		/** Stores a photo, as a data URL, for the requests that name its file id (REQ-551). */
+		readonly upload: (
+			photo: string,
+			credentials: AiCredentials,
+		) => Effect.Effect<string, AiGatewayError>;
+		/** Deletes a stored photo once the requests that use it are done (REQ-354-8). */
+		readonly deleteFile: (
+			fileId: string,
+			credentials: AiCredentials,
+		) => Effect.Effect<void, AiGatewayError>;
 		/**
 		 * The models the key may use. Listing them is also how a key is checked: a key the
 		 * provider rejects fails with `auth` (REQ-028).

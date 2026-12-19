@@ -40,6 +40,10 @@ import {
 	CreatePanelResultSchema,
 } from '#lib/features/panels/contracts/create-panel.ts';
 import {
+	type UploadPhotoInput,
+	UploadPhotoResultSchema,
+} from '#lib/features/panels/contracts/upload-photo.ts';
+import {
 	type Comic,
 	CharacterBoxesSchema,
 	type ImageFormat,
@@ -345,11 +349,25 @@ export const createPanel = Effect.fn('createPanel')(function* (
 	});
 });
 
+/** A photo is stored at the provider for these requests only, so it goes once they are done (REQ-354-8). */
+export const uploadPhoto = Effect.fn('uploadPhoto')(function* (
+	input: UploadPhotoInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const fileId = yield* gateway
+		.upload(input.photo, credentials)
+		.pipe(Effect.mapError(toGenerationError));
+	return yield* asResult(UploadPhotoResultSchema, { fileId });
+});
+
 export const createPanelImage = Effect.fn('createPanelImage')(function* (
 	input: CreatePanelImageInput,
 	credentials: AiCredentials,
 ) {
+	const gateway = yield* AiGateway;
 	const references = input.characterReferences ?? [];
+	const photoIds = input.photoIds ?? [];
 	const messages = buildPanelImageMessages({
 		panel: input.panel,
 		characters: input.characters,
@@ -375,8 +393,19 @@ export const createPanelImage = Effect.fn('createPanelImage')(function* (
 				...(input.photoImage ? [input.photoImage] : []),
 				...(reference ? [reference] : []),
 			],
+			fileIds: photoIds,
 		}),
 		credentials,
+	).pipe(
+		// Both variants are done, or failed, before the photos go (REQ-354-8). A photo the delete
+		// misses expires at the provider anyway, so its failure is not an error here.
+		Effect.ensuring(
+			Effect.forEach(
+				photoIds,
+				(fileId) => gateway.deleteFile(fileId, credentials).pipe(Effect.ignore),
+				{ discard: true },
+			),
+		),
 	);
 	// Without an instruction nothing can change a look, so the looks are left alone (REQ-412-4).
 	const characterLooks =

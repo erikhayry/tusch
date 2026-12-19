@@ -126,11 +126,11 @@ export class WorkspacePage {
 		this.attachPhoto = this.stage.getByRole('button', { name: t(m.attachPhoto), exact: true });
 		// Each photo is numbered: "Attached photo 2", "Remove photo 2" (REQ-551).
 		this.photoPreviews = this.stage.getByRole('img', {
-			name: numbered(t(m.attachedPhoto, { n: 0 })),
+			name: numbered(m.attachedPhoto({ n: 0 }, { locale })),
 		});
 		this.photoPreview = this.photoPreviews.first();
 		this.removePhotos = this.stage.getByRole('button', {
-			name: numbered(t(m.removePhoto, { n: 0 })),
+			name: numbered(m.removePhoto({ n: 0 }, { locale })),
 		});
 		this.removePhoto = this.removePhotos.first();
 		this.photoLimit = this.stage.getByText(t(m.photoLimit), { exact: true });
