@@ -4,7 +4,7 @@
 // `document.hasFocus()` are what is under test.
 import { chromium, expect as pwExpect, type Browser, type Page } from '@playwright/test';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { tabTo } from './keyboard';
+import { pressAndExpectFocus, tabTo } from './keyboard';
 
 let browser: Browser;
 let page: Page;
@@ -50,4 +50,31 @@ describe('tabTo failure report (#743)', () => {
 		await pwExpect(target).toBeFocused();
 		await page.close();
 	});
+
+	it('names the element focus went to when an arrow press lands elsewhere', async () => {
+		await open(`
+			<button>First</button>
+			<button>Third</button>
+			<button id="other">Other</button>
+			<script>
+				document.addEventListener('keydown', (e) => {
+					if (e.key === 'ArrowRight') document.getElementById('other').focus();
+				});
+			</script>`);
+		await page.getByRole('button', { name: 'First' }).focus();
+		const error = await pressAndExpectFocus(
+			page,
+			'ArrowRight',
+			page.getByRole('button', { name: 'Third' }),
+		).then(
+			() => undefined,
+			(e: Error) => e,
+		);
+		expect(error).toBeDefined();
+		const message = error?.message ?? '';
+		expect(message).toMatch(/keydown ArrowRight/);
+		expect(message).toMatch(/Focused now: <button> "Other"/);
+		expect(message).toMatch(/Target connected: true/);
+		await page.close();
+	}, 60_000);
 });

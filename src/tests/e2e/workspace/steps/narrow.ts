@@ -7,7 +7,7 @@ import { Given, Then, When, type Ctx } from '../../bdd';
 import { activityCard } from '../../activityCard';
 import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
-import { activate, tabTo } from '../../keyboard';
+import { activate, expectFocus, pressAndExpectFocus, tabTo } from '../../keyboard';
 import { openComic, startImage } from '../../panelImages';
 import { ON_ITS_SIDE, setSafeArea, UPRIGHT } from '../../safeArea';
 import { VIEWS } from '../../views';
@@ -33,8 +33,8 @@ const sheet = (page: Page) => page.getByRole('form', { name: m.generate(), exact
 
 /**
  * Picks a narrow tab by keyboard: Tab reaches the chosen one, the arrows move, Enter picks.
- * Focus moves once the tabs have drawn the key press, so each press waits for it to land:
- * checking at once, under load, sent presses that overshot the tab (#743).
+ * Each arrow press waits until focus has moved (#743): the check runs after the tabs draw the
+ * press, so under load a press no longer overshoots the tab.
  */
 async function pickTab(page: Page, name: string) {
 	const target = viewTab(page, name);
@@ -48,10 +48,9 @@ async function pickTab(page: Page, name: string) {
 	expect(to).toBeGreaterThanOrEqual(0);
 	// The arrows wrap, so Right reaches every tab.
 	for (let step = 1; step <= (to - from + names.length) % names.length; step++) {
-		await page.keyboard.press('ArrowRight');
-		await expect(tabs.nth((from + step) % names.length)).toBeFocused();
+		await pressAndExpectFocus(page, 'ArrowRight', tabs.nth((from + step) % names.length));
 	}
-	await expect(target).toBeFocused();
+	await expectFocus(page, target);
 	await page.keyboard.press('Enter');
 	await expect(target).toHaveAttribute('aria-selected', 'true');
 }
