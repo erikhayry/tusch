@@ -39,6 +39,49 @@
 		--frame-4: light-dark(oklch(0.91 0.04 290), oklch(0.34 0.07 290));
 		--frame-5: light-dark(oklch(0.92 0.05 150), oklch(0.34 0.06 150));
 
+		/*
+		 * The comic's own values: what a comic draws on the stage, the canvas, the Reader, the
+		 * downloaded file and print (docs/rules/styling.md, "Box looks"). They never follow the
+		 * app's look, so restyling the app leaves comics people made, and their files, as they were.
+		 */
+		--comic-paper: light-dark(oklch(0.985 0.014 90), oklch(0.21 0.04 265));
+		--on-comic-paper: light-dark(oklch(0.2 0.03 265), oklch(0.97 0.012 90));
+		--comic-white: light-dark(oklch(1 0 0), oklch(0.27 0.05 265));
+		--on-comic-white: light-dark(oklch(0.2 0.03 265), oklch(0.97 0.012 90));
+		--comic-cream: light-dark(oklch(0.95 0.02 90), oklch(0.3 0.05 265));
+		--on-comic-cream: light-dark(oklch(0.43 0.03 265), oklch(0.82 0.02 265));
+		--comic-yellow: light-dark(oklch(0.88 0.16 92), oklch(0.87 0.16 92));
+		--on-comic-yellow: light-dark(oklch(0.2 0.03 265), oklch(0.18 0.03 265));
+		--comic-cyan: light-dark(oklch(0.86 0.11 210), oklch(0.8 0.12 210));
+		--on-comic-cyan: light-dark(oklch(0.2 0.03 265), oklch(0.18 0.03 265));
+		--comic-dark: light-dark(oklch(0.2 0.03 265), oklch(0.97 0.012 90));
+		--on-comic-dark: light-dark(oklch(0.985 0.014 90), oklch(0.21 0.04 265));
+		--comic-border: light-dark(oklch(0.3 0.03 265), oklch(0.62 0.04 265));
+		/* A comic's empty frames, where a picture isn't made yet; text on them is on-comic-paper. */
+		--comic-frame-1: light-dark(oklch(0.92 0.05 28), oklch(0.34 0.07 28));
+		--comic-frame-3: light-dark(oklch(0.92 0.05 210), oklch(0.34 0.06 210));
+		--comic-frame-4: light-dark(oklch(0.91 0.04 290), oklch(0.34 0.07 290));
+		--comic-frame-5: light-dark(oklch(0.92 0.05 150), oklch(0.34 0.06 150));
+		--comic-font-body: 'Inter Variable', system-ui, sans-serif;
+		--comic-font-display: 'Bangers', 'Inter Variable', system-ui, sans-serif;
+		--comic-text-box: 0.875rem;
+		--comic-text-base: 1rem;
+		--comic-text-title: 1.5rem;
+		--comic-text-end: 2rem;
+		--comic-text-strip-title: 2.75rem;
+		--comic-leading-base: 1.5;
+		--comic-leading-tight: 1.2;
+		--comic-tracking-display: 0.04em;
+		--comic-weight-regular: 400;
+		--comic-weight-bold: 650;
+		--comic-space-1: 0.25rem;
+		--comic-space-2: 0.5rem;
+		--comic-space-3: 0.75rem;
+		--comic-radius-rounded: 0.75rem;
+		--comic-radius-oval: 999rem;
+		--comic-border-thin: 1px;
+		--comic-border-thick: 2px;
+
 		--space-1: 0.25rem;
 		--space-2: 0.5rem;
 		--space-3: 0.75rem;
