@@ -1394,8 +1394,16 @@ export const ComposerNoDeps = Html.component({
 						),
 						parts
 							.panel({ element: h.div.class(styles.modePanel), value: model.mode })
-							// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode").
-							?.children(model.mode === 'kids' ? KidsComposer(h, { key: 'kids' }) : form(initial)),
+							// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode"). It
+							// stays mounted, hidden, under the other kinds, so what the child typed is kept
+							// when switching kind (#792).
+							?.children(
+								model.mode === 'kids' ? null : form(initial),
+								h.div
+									.class(styles.kidsForm)
+									.attrs(model.mode === 'kids' ? {} : { hidden: '' })
+									.children(KidsComposer(h, { key: 'kids' })),
+							),
 					),
 			}),
 		]);

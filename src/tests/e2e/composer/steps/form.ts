@@ -5,6 +5,7 @@ import { ARTICLE, setUpAi, submitComic } from '../../createdComic';
 import { activate, chooseOption, typeInto } from '../../keyboard';
 import { toRgb } from '../../app/pages/installedApp';
 import { SettingsPage } from '../../settings/pages/settingsPage';
+import { KidsComposerPage } from '../../kidsComic';
 import { STORY } from '../../steps/comics';
 import { storedComics } from '../../storage';
 import { LibraryPage } from '../../library/pages/libraryPage';
@@ -308,16 +309,26 @@ Then(
 	},
 );
 
-// REQ-789-3: Create comic says what is missing, and can still be pressed.
+// REQ-789-3, REQ-792-1: Create comic and Start writing say what is missing, and can still be
+// pressed.
 
-Then('"Create comic" looks dimmed, with {string} above it', async ({ page, ctx }, line: string) => {
-	const { submit, form } = composerOf(page, ctx);
-	await expect(submit).toHaveCSS('border-style', 'dashed');
-	await expect(submit).toHaveAccessibleDescription(line);
-	const above = await form.getByText(line, { exact: true }).boundingBox();
-	const button = await submit.boundingBox();
-	expect(above!.y + above!.height).toBeLessThanOrEqual(button!.y);
-});
+/** The footer's button, and the line it shows while something is missing. */
+const footer = (page: Page, ctx: Ctx, name: string) =>
+	name === m.kidsStartWriting()
+		? { button: new KidsComposerPage(page).startWriting, line: m.missingKidsFields() }
+		: { button: composerOf(page, ctx).submit, line: m.missingSource() };
+
+Then(
+	/^"(Create comic|Start writing)" looks dimmed, with "([^"]*)" above it$/,
+	async ({ page, ctx }, name: string, line: string) => {
+		const { button } = footer(page, ctx, name);
+		await expect(button).toHaveCSS('border-style', 'dashed');
+		await expect(button).toHaveAccessibleDescription(line);
+		const above = await page.getByRole('dialog').getByText(line, { exact: true }).boundingBox();
+		const box = await button.boundingBox();
+		expect(above!.y + above!.height).toBeLessThanOrEqual(box!.y);
+	},
+);
 
 Then('"Source" is marked invalid and says why, and no comic is made', async ({ page, ctx }) => {
 	const { source } = composerOf(page, ctx);
@@ -331,11 +342,15 @@ When('I type a story of {int} characters', async ({ page, ctx }, length: number)
 	await composer.enter(composer.source, 'x'.repeat(length));
 });
 
-Then('"Create comic" no longer looks dimmed and the line is gone', async ({ page, ctx }) => {
-	const { submit, form } = composerOf(page, ctx);
-	await expect(submit).toHaveCSS('border-style', 'solid');
-	await expect(form.getByText(m.missingSource(), { exact: true })).toHaveCount(0);
-});
+Then(
+	/^"(Create comic|Start writing)" no longer looks dimmed and the line is gone$/,
+	async ({ page, ctx }, name: string) => {
+		const { button, line } = footer(page, ctx, name);
+		await expect(button).toHaveCSS('border-style', 'solid');
+		await expect(button).toHaveAccessibleDescription('');
+		await expect(page.getByRole('dialog').getByText(line, { exact: true })).toHaveCount(0);
+	},
+);
 
 // REQ-790-1, REQ-790-2: typed text stays when the kind changes.
 

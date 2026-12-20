@@ -13,6 +13,7 @@ import { CHARACTER_LOOK_MAX_LENGTH } from '#lib/types/comic.ts';
 import { STYLES } from '../comic-styles/comic-styles';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './kids-composer.module.css';
+import layout from '../composer/composer.module.css';
 import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
@@ -73,6 +74,10 @@ export const kidsErrors = (model: Pick<KidsComposerModel, 'title' | 'characters'
 		look: lookError(row.look),
 	})),
 });
+
+/** Something is still missing, so Start writing looks dimmed and says what (#792). */
+const incomplete = (errors: ReturnType<typeof kidsErrors>) =>
+	errors.title || errors.characters.some(({ name, look }) => name || look !== null);
 
 /** The first field that is missing something, which takes focus (forms.md). */
 const firstInvalid = (errors: ReturnType<typeof kidsErrors>) => {
@@ -207,7 +212,7 @@ export const KidsComposerNoDeps = Html.component({
 			.class(styles.field)
 			.attr('aria-labelledby', 'kids-style-title')
 			.children(
-				h.h2.class(styles.question).attr('id', 'kids-style-title').children(m.kidsPickStyle()),
+				h.h3.class(styles.question).attr('id', 'kids-style-title').children(m.kidsPickStyle()),
 				RadioGroup(h, {
 					key: 'kids-style',
 					props: {
@@ -319,7 +324,7 @@ export const KidsComposerNoDeps = Html.component({
 			.class(styles.field)
 			.attr('aria-labelledby', 'kids-characters-title')
 			.children(
-				h.h2
+				h.h3
 					.class(styles.question)
 					.attr('id', 'kids-characters-title')
 					.children(m.kidsCharacters()),
@@ -332,23 +337,39 @@ export const KidsComposerNoDeps = Html.component({
 					.children(m.kidsAddCharacter()),
 			);
 
+		const missing = incomplete(errors);
+
+		// The New comic dialog's layout (#792): the styles in their column, the title and the
+		// characters beside them, and Start writing in the footer under those.
 		return h.form
-			.class(styles.form)
+			.class(layout.form)
 			.attr('novalidate', '')
 			.on('submit', KidsComposerMessage.Submitted())
 			.children(
-				h.p.class(styles.hint).children(m.kidsComicHint()),
-				model.failed
-					? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
-					: null,
-				titleField,
-				styleField,
-				charactersField,
+				h.div.class(layout.styleColumn).children(styleField),
 				h.div
-					.class(styles.submitBar)
+					.class(layout.rest)
 					.children(
-						h.button.class(kit.primary).attr('type', 'submit').children(m.kidsStartWriting()),
+						h.p.class(styles.hint).children(m.kidsComicHint()),
+						titleField,
+						charactersField,
 					),
+				h.div.class(layout.submitBar).children(
+					model.failed
+						? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
+						: null,
+					// Dimmed, yet it can be focused and pressed, to mark what is missing (REQ-754-3).
+					missing
+						? h.p.class(styles.hint).attr('id', 'kids-missing').children(m.missingKidsFields())
+						: null,
+					h.button
+						.class(kit.primary)
+						.attrs({
+							type: 'submit',
+							...(missing ? { 'data-incomplete': 'true', 'aria-describedby': 'kids-missing' } : {}),
+						})
+						.children(m.kidsStartWriting()),
+				),
 			);
 	},
 });

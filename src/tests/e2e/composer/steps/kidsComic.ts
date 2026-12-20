@@ -2,8 +2,8 @@
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
-import { activate } from '../../keyboard';
-import { KidsComposerPage, type KidsCharacter, startKidsComic } from '../../kidsComic';
+import { activate, typeInto } from '../../keyboard';
+import { KIDS_COMIC, KidsComposerPage, type KidsCharacter, startKidsComic } from '../../kidsComic';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { storedComic, storedComics } from '../../storage';
 
@@ -141,5 +141,17 @@ Then(
 	async ({ page }, title: string, badge: string) => {
 		const tile = new LibraryPage(page).tile(title);
 		await expect(tile.getByText(badge, { exact: true })).toBeVisible();
+	},
+);
+
+// REQ-792-1
+When(
+	`I fill in "What's your comic called?" and one character's "Name" and "What do they look like?"`,
+	async ({ page }) => {
+		const kids = new KidsComposerPage(page);
+		const [character] = KIDS_COMIC.characters;
+		await typeInto(page, kids.title, KIDS_COMIC.title);
+		await typeInto(page, kids.character(1).name, character.name);
+		await typeInto(page, kids.character(1).look, character.look);
 	},
 );

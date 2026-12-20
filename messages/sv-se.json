@@ -610,5 +610,6 @@
 	"allComics": "Alla serier",
 	"quickStrips": "Snabba strippar",
 	"seriesFilter": "Serie: {title}",
-	"libraryFilters": "Visa"
+	"libraryFilters": "Visa",
+	"missingKidsFields": "Fyll i titeln och en figur för att börja."
 }
