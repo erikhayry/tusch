@@ -7,29 +7,21 @@ import { icon } from '../icon/icon';
 import { HeaderHeight } from './header-height';
 import styles from './header.module.css';
 
-/** The places global navigation names; every other view is reached from a comic. */
-export const NavPlace = Schema.Literals(['library', 'settings']);
-
-/** The header every view but the Reader shows (REQ-294-1): the wordmark and global navigation. */
+/**
+ * The header every view but the Reader and the Library shows (REQ-294-1): the wordmark and
+ * global navigation. Neither link is ever the current page: the Library has its own side
+ * panel (#787), and Settings is a dialog over the screen (#793).
+ */
 export const Header = Html.component({
 	name: 'Header',
-	props: Schema.Struct({ current: Schema.NullOr(NavPlace) }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) => {
-		const link = (place: typeof NavPlace.Type, href: string, label: string, glyph: IconNode) =>
-			h.li(
-				h.a
-					.class(styles.link)
-					.attrs({
-						href,
-						'aria-current': h.props.current === place ? 'page' : undefined,
-					})
-					.children(icon(h, glyph), label),
-			);
+		const link = (href: string, label: string, glyph: IconNode) =>
+			h.li(h.a.class(styles.link).attr('href', href).children(icon(h, glyph), label));
 		return h.header
 			.class(styles.root)
 			.onMount(HeaderHeight())
@@ -44,8 +36,8 @@ export const Header = Html.component({
 								h.ul
 									.class(styles.links)
 									.children(
-										link('library', AppRoute.Library.href(), m.library(), LibraryBig),
-										link('settings', AppRoute.Settings.href(), m.settings(), Settings),
+										link(AppRoute.Library.href(), m.library(), LibraryBig),
+										link(AppRoute.Settings.href(), m.settings(), Settings),
 									),
 							),
 					),

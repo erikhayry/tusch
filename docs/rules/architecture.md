@@ -104,6 +104,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   its own key, and keeps its panel image, so an image being made goes on (#791).
   `/new?mode=episode` opens New episode with a picker of comics, and the chosen one is its
   `episodeOf`.
+- Settings is a dialog too, over the screen it was opened from (#793): the App keeps that
+  route (`under`) for both overlays, draws its screen with its own key, and Close replaces
+  the address with it. A reload of `/settings` opens it over the Library. The App's head
+  gives the page the dialog's title, since the screen under it sets one too.
 - Params are decoded with Schema. A route either has complete data or shows
   not found (REQ-024). An address whose params don't decode matches the
   catch-all `NotFound` route; one that names a comic, panel, page or character

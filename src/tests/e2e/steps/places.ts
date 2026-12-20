@@ -11,11 +11,11 @@ const PLACES: Record<string, string> = {
 };
 
 When(
-	/^I open (my library|the composer|Settings|the comic page) on a (\d+) px wide screen$/,
+	/^I open (my library|the composer|Settings|the comic page|its comic page) on a (\d+) px wide screen$/,
 	async ({ page, ctx }, place: string, width: string) => {
 		ctx.widths = [Number(width)];
 		await page.setViewportSize({ width: Number(width), height: 1200 });
-		await gotoHydrated(page, place === 'the comic page' ? ctx.comicUrl! : (PLACES[place] ?? '/'));
+		await gotoHydrated(page, place.endsWith('comic page') ? ctx.comicUrl! : (PLACES[place] ?? '/'));
 	},
 );
 

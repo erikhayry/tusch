@@ -1,8 +1,52 @@
 @layer components {
+	/* The whole window on a phone; from the breakpoint a form-wide box that scrolls on its own
+	   (#793). */
+	.dialog {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		align-content: start;
+		gap: var(--space-4);
+		padding: var(--space-4);
+		overflow-y: auto;
+		pointer-events: auto;
+		background: var(--paper);
+		color: var(--on-paper);
+	}
+
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+
+	.title {
+		font-size: var(--text-2xl);
+	}
+
+	/* Neither the host nor the models dialog's own wrapper takes a row of the grid. */
+	.dialogHost,
+	.dialogHost > div {
+		display: contents;
+	}
+
 	.root {
 		display: grid;
 		gap: var(--space-5);
-		max-inline-size: var(--size-form);
+	}
+
+	@media (min-width: 48em) {
+		.dialog {
+			inline-size: min(var(--size-form), calc(100% - 2 * var(--gutter)));
+			max-block-size: var(--size-dialog-max);
+			margin: auto;
+			padding: var(--space-5);
+			border: var(--border-thin) solid var(--divider);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-popover);
+		}
 	}
 
 	/* Each group saves on its own (docs/v2/ux-proposal.md, "Settings"). */

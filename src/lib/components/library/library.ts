@@ -20,6 +20,7 @@ import { StoredImage } from '../stored-image/stored-image';
 import { FirstRun } from '../first-run/first-run';
 import { HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
+import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './library.module.css';
 import { activeFilterOf, ALL_COMICS, filtersOf, shelfUnder } from './filters';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
@@ -148,6 +149,9 @@ export const LibraryNoDeps = Html.component({
 	model: LibraryModel,
 	message: LibraryMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
+	// Read only so a language switch in Settings, over the library, redraws it in the new
+	// language (REQ-294-3, #793).
+	reads: { preferences: PreferencesNoDeps },
 }).make({
 	init: () => ({
 		menuFor: null,

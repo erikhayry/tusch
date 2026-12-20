@@ -8,6 +8,9 @@ import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { LibraryMessage, LibraryNoDeps } from './library';
 import { HeaderHeight } from '../header/header-height';
+import { PreferencesNoDeps } from '../preferences/preferences';
+
+const english = { locale: 'en', theme: 'system' } as const;
 
 const library = () => Story.make(LibraryNoDeps, {}).pipe(Effect.map((s) => s.loaded('comics', [])));
 const file = new File(['{}'], 'My comic.json', { type: 'application/json' });
@@ -15,7 +18,7 @@ const file = new File(['{}'], 'My comic.json', { type: 'application/json' });
 describe("The Library's side panel and ways to start (#787)", () => {
 	it.effect('REQ-726-1: each way to start links to the composer on its tab', () =>
 		Effect.gen(function* () {
-			const scene = yield* HtmlScene.make(LibraryNoDeps, {});
+			const scene = (yield* HtmlScene.make(LibraryNoDeps, {})).shared(PreferencesNoDeps, english);
 			scene
 				.loaded('comics', [])
 				// The side panel keeps the page's --header-height, as the header does (#787).
@@ -33,7 +36,7 @@ describe("The Library's side panel and ways to start (#787)", () => {
 
 	it.effect('REQ-294-1: the side panel links to Settings', () =>
 		Effect.gen(function* () {
-			const scene = yield* HtmlScene.make(LibraryNoDeps, {});
+			const scene = (yield* HtmlScene.make(LibraryNoDeps, {})).shared(PreferencesNoDeps, english);
 			scene
 				.loaded('comics', [])
 				// The side panel keeps the page's --header-height, as the header does (#787).

@@ -1,4 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
 import { Then } from '../../bdd';
 import { LibraryPage } from '../../library/pages/libraryPage';
 
@@ -31,10 +32,10 @@ Then('the comics fill the window beside the side panel', async ({ page }) => {
 	expect(main.x + main.width).toBe(page.viewportSize()?.width);
 });
 
-/** The Settings form's cap: 45rem (REQ-330-2). */
+/** The Settings dialog's width: 45rem (REQ-330-2, #793). */
 const FORM = 720;
 
-Then('the settings form is 45rem wide', async ({ page }) => {
-	const form = page.getByRole('main').locator(':scope > *').first();
-	expect((await boxOf(form)).width).toBe(FORM);
+Then('the Settings dialog is 45rem wide', async ({ page }) => {
+	const dialog = page.getByRole('dialog', { name: m.settings() });
+	expect((await boxOf(dialog)).width).toBe(FORM);
 });
