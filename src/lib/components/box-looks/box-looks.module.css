@@ -1,39 +1,46 @@
 @layer components {
-	/* Each colour class names a token pair; a user's own colour sets the two inline instead. */
+	/*
+	 * Each colour class names a comic token pair; a user's own colour sets the two inline instead.
+	 * Only `--comic-*` tokens: a box looks the same whatever the app's look (tokens.css).
+	 */
 	.box {
 		margin: 0;
-		padding-block: var(--space-1);
-		padding-inline: var(--space-2);
+		padding-block: var(--comic-space-1);
+		padding-inline: var(--comic-space-2);
 		background: var(--box-colour);
 		color: var(--box-text);
-		border: 0 solid var(--border);
-		font-size: var(--text-sm);
+		border: 0 solid var(--comic-border);
+		font-family: var(--comic-font-body);
+		font-size: var(--comic-text-box);
+		font-weight: var(--comic-weight-regular);
+		letter-spacing: normal;
+		line-height: var(--comic-leading-base);
 		overflow-wrap: anywhere;
 	}
 
 	.secondary {
-		--box-colour: var(--secondary);
-		--box-text: var(--on-secondary);
+		--box-colour: var(--comic-yellow);
+		--box-text: var(--on-comic-yellow);
 	}
 
 	.surface {
-		--box-colour: var(--surface);
-		--box-text: var(--on-surface);
+		--box-colour: var(--comic-white);
+		--box-text: var(--on-comic-white);
 	}
 
 	.muted {
-		--box-colour: var(--muted);
-		--box-text: var(--on-muted);
+		--box-colour: var(--comic-cream);
+		--box-text: var(--on-comic-cream);
 	}
 
 	.accent {
-		--box-colour: var(--accent);
-		--box-text: var(--on-accent);
+		--box-colour: var(--comic-cyan);
+		--box-text: var(--on-comic-cyan);
 	}
 
 	.ink {
-		--box-colour: var(--ink);
-		--box-text: var(--on-ink);
+		--box-colour: var(--comic-dark);
+		--box-text: var(--on-comic-dark);
 	}
 
 	.square {
@@ -41,20 +48,20 @@
 	}
 
 	.rounded {
-		border-radius: var(--radius-md);
+		border-radius: var(--comic-radius-rounded);
 	}
 
 	.oval {
-		border-radius: var(--radius-full);
-		padding-inline: var(--space-3);
+		border-radius: var(--comic-radius-oval);
+		padding-inline: var(--comic-space-3);
 	}
 
 	.thin {
-		border-width: var(--border-thin);
+		border-width: var(--comic-border-thin);
 	}
 
 	.thick {
-		border-width: var(--border-thick);
+		border-width: var(--comic-border-thick);
 	}
 
 	.italic {
@@ -66,14 +73,17 @@
 	}
 
 	.bold {
-		font-weight: var(--weight-bold);
+		font-weight: var(--comic-weight-bold);
 	}
 
 	/* The title box: the caption look with its colours swapped (REQ-498-5). */
 	.title {
 		background: var(--box-text);
 		color: var(--box-colour);
-		font-family: var(--font-display);
-		font-size: var(--text-xl);
+		font-family: var(--comic-font-display);
+		font-size: var(--comic-text-title);
+		font-weight: var(--comic-weight-regular);
+		letter-spacing: var(--comic-tracking-display);
+		line-height: var(--comic-leading-tight);
 	}
 }

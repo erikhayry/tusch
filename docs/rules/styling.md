@@ -35,6 +35,11 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   yellow), accent (pop cyan), danger, focus and border, each with an `-on-` text
   pair, plus `frame-1` … `frame-5` for placeholder frames.
 - There are also space, size, type, radius, border, duration and easing tokens.
+- A comic has tokens of its own, `--comic-*`: the colours, type, radii, borders and
+  spacing its boxes, title box, page and empty frames are drawn with, on the stage, in the
+  Reader, the downloaded file and print. Nothing a comic draws uses an app token, and
+  nothing in the app's UI uses a `--comic-*` token, so restyling the app never changes a
+  comic someone made or a file they download.
 - Fonts: Inter for text and controls, Bangers for headings and the wordmark.
   Both are bundled and served from the app's origin (REQ-294-5).
 - Every text pair passes 4.5:1 and the focus ring and borders 3:1 against their
@@ -62,7 +67,8 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 Captions and speech bubbles take their look from the comic's style: colour,
 corners, border, italic, capitals and weight, in one table of token references
 (`boxLooks.ts`, from #649). The stage, the page canvas, the Reader and the
-downloaded file all draw from that table, so they match. A user's own colour
+downloaded file all draw from that table, so they match. The table refers only to
+`--comic-*` tokens ("Tokens"). A user's own colour
 (REQ-540) is an inline background that stays the same in dark mode, with black
 or white text by WCAG contrast.
 
