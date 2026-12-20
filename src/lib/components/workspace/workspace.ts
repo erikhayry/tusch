@@ -721,9 +721,13 @@ export const WorkspaceNoDeps = Html.component({
 								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
 							),
 						),
-					parts
-						.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })
-						?.children(detailsInRight ? null : details, needsImages, storyboard),
+					parts.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })?.children(
+						// What moves with the width sits in a wrapper that is always drawn, so the
+						// storyboard keeps its place, and its focus, when the breakpoint answers (#796).
+						h.div.class(styles.slot).children(detailsInRight ? null : details),
+						needsImages,
+						storyboard,
+					),
 					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
 						newEpisode,
 						// A written comic's cast is the user's to add to; the AI casts the others
@@ -747,9 +751,11 @@ export const WorkspaceNoDeps = Html.component({
 			.attr('aria-label', m.inspector())
 			.children(
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
-				...(model.wide ? [...selectedHead, panel ? panelStage(panel) : null] : []),
-				// The cover, or nothing picked, shows the comic's own settings (#796).
-				detailsInRight ? details : null,
+				h.div.class(styles.slot).children(
+					...(model.wide ? [...selectedHead, panel ? panelStage(panel) : null] : []),
+					// The cover, or nothing picked, shows the comic's own settings (#796).
+					detailsInRight ? details : null,
+				),
 				detailsInRight ? null : panelTab,
 			);
 
