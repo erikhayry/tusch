@@ -2844,9 +2844,8 @@ Scenario: My panel is added without the AI
 @REQ-499-1
 Scenario: The workspace offers a new episode with these characters
   Given I made a comic from the article "https://example.com/article"
-  When I open its comic page
-  Then its top bar has "New episode"
-  And it opens the composer on the "New episode" tab, with "Characters from" and the comic's title at the top
+  When I open its comic page and choose "New episode"
+  Then the "New comic" dialog opens over the comic on "New episode", with "Characters from" and the comic's title at the top, and its characters
 ```
 
 ### REQ-533-1
