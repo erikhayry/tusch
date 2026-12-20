@@ -38,6 +38,11 @@
 		gap: var(--space-2);
 	}
 
+	/* The Reader's buttons keep a finger's target, with a mouse too (REQ-299-1). */
+	.actions :is(a, button) {
+		min-block-size: var(--size-target);
+	}
+
 	.main {
 		max-inline-size: var(--size-wide);
 		margin-inline: auto;
