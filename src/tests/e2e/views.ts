@@ -30,7 +30,7 @@ export const VIEWS = {
 	panel: (ids: ComicIds) => `/comic/${ids.comic}/panel/${ids.panel}`,
 	cast: (ids: ComicIds) => `/comic/${ids.comic}/cast/${ids.character}`,
 	// Page edit mode on the comic's first page (#656).
-	page: (ids: ComicIds) => `/comic/${ids.comic}/page/1`,
+	page: (ids: ComicIds) => `/comic/${ids.comic}/page/1?mode=edit`,
 	reader: (ids: ComicIds) => `/comic/${ids.comic}/read`,
 	// The Library once it holds a comic, with its tiles and delete dialog (#638): a function,
 	// so it is opened after the comic is made.

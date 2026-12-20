@@ -878,7 +878,10 @@ export const PageModeNoDeps = Html.component({
 				: h.a
 						.class(styles.stepLink)
 						.attrs({
-							href: AppRoute.Page.href({ params: { comicId: comic.id, page: to } }),
+							href: AppRoute.Page.href({
+								params: { comicId: comic.id, page: to },
+								search: { mode: 'edit' },
+							}),
 							rel: to < number ? 'prev' : 'next',
 						})
 						.children(
@@ -904,7 +907,13 @@ export const PageModeNoDeps = Html.component({
 						h.li.key(String(at)).children(
 							h.a
 								.class(styles.stripLink)
-								.attr('href', AppRoute.Page.href({ params: { comicId: comic.id, page: at + 1 } }))
+								.attr(
+									'href',
+									AppRoute.Page.href({
+										params: { comicId: comic.id, page: at + 1 },
+										search: { mode: 'edit' },
+									}),
+								)
 								.attrs(at + 1 === number ? { 'aria-current': 'page' } : {})
 								.children(m.pageNumber({ number: at + 1 })),
 						),

@@ -112,7 +112,10 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 			? { _tag: 'Panel', panelId: route.params.panelId }
 			: route._tag === 'Cast'
 				? { _tag: 'Character', characterId: route.params.characterId }
-				: null;
+				: // A page's address opens the canvas there, with what the comic's own opens on (#796).
+					route._tag === 'Page' && route.search.mode !== 'edit'
+					? openingSelection(comic)
+					: null;
 
 /**
  * The root: it follows the address, holds the comics for every screen (loaded once,
@@ -237,6 +240,7 @@ export const AppNoDeps = Html.component({
 				selection: Selection | ((comic: Comic) => Selection),
 				importedCopy = false,
 				deletePage: number | null = null,
+				revealPage: number | null = null,
 			) =>
 			(title: string, comic: Comic) => {
 				const shown = typeof selection === 'function' ? selection(comic) : selection;
@@ -266,6 +270,7 @@ export const AppNoDeps = Html.component({
 						selection: shown,
 						importedCopy,
 						deletePage,
+						revealPage,
 						drawing,
 					},
 					slots: { panelImage },
@@ -325,15 +330,17 @@ export const AppNoDeps = Html.component({
 				Cast: (r) =>
 					ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 				Page: (r) =>
-					ofComic(r, (title, comic) =>
-						PageMode(h, {
-							key,
-							props: { title, comic, page: r.params.page, drawing },
-							slots: { panelImage },
-							onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
-							fallback,
-						}),
-					),
+					r.search.mode !== 'edit'
+						? ofComic(r, workspace(openingSelection, false, null, r.params.page))
+						: ofComic(r, (title, comic) =>
+								PageMode(h, {
+									key,
+									props: { title, comic, page: r.params.page, drawing },
+									slots: { panelImage },
+									onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
+									fallback,
+								}),
+							),
 				Reader: (r) =>
 					ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 				NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),

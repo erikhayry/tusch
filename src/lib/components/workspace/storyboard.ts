@@ -606,7 +606,10 @@ export const StoryboardNoDeps = Html.component({
 							h.a
 								.class(kit.button)
 								.attrs({
-									href: AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
+									href: AppRoute.Page.href({
+										params: { comicId: comic.id, page: number },
+										search: { mode: 'edit' },
+									}),
 									'aria-label': m.editPageNumber({ number }),
 								})
 								.children(m.editPage()),

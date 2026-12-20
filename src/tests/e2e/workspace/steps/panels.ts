@@ -1,7 +1,7 @@
 // Adding and deleting panels (REQ-013, REQ-021, REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2,
 // REQ-298-1, REQ-323-2, REQ-323-5, REQ-445-1 … REQ-445-7, REQ-449-3).
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
@@ -224,7 +224,7 @@ Given('I added an untitled panel before panel 1', async ({ page, ctx }) => {
 });
 
 Then(
-	/^it shows "Panel (\d+) of" the panel count above a heading that reads ("Panel 1"|its title)$/,
+	/^the right panel shows "Panel (\d+) of" the panel count above a heading that reads ("Panel 1"|its title)$/,
 	async ({ page, ctx }, number: string, heading: string) => {
 		const index = Number(number) - 1;
 		const { panels } = await stored(page, ctx);
@@ -233,7 +233,8 @@ Then(
 			m.panelOfTotal({ number: index + 1, total: panels.length }),
 			{ exact: true },
 		);
-		const title = workspace.stage.getByRole('heading', { level: 2 });
+		// The selection's heading is the first in its region; the right panel has more below.
+		const title = workspace.stage.getByRole('heading', { level: 2 }).first();
 		await expect(title).toHaveText(
 			heading === 'its title' ? panels[index]!.editorialTitle : 'Panel 1',
 		);
@@ -245,6 +246,8 @@ Then(
 // REQ-238-2
 
 Given('I added panels until it has {int}', async ({ page, ctx }, total: number) => {
+	// Each panel is one AI request, through the UI.
+	test.info().setTimeout(test.info().timeout + total * 1_500);
 	await openComic(page, ctx);
 	while ((await panelIds(page, ctx)).length < total) {
 		const count = (await panelIds(page, ctx)).length;
