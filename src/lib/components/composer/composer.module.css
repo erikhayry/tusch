@@ -213,7 +213,10 @@
 		border: var(--border-thick) dashed var(--border);
 	}
 
-	.pictureFrame > * {
+	/* An element selector, so this wins over the picture's own module whatever order the
+	   bundle puts them in. */
+	.pictureFrame > img,
+	.pictureFrame > div {
 		inline-size: 100%;
 		block-size: 100%;
 		object-fit: cover;
@@ -349,10 +352,13 @@
 			font-weight: var(--weight-regular);
 		}
 
-		/* The kids form has no columns of its own: the panel scrolls it. */
+		/* Each kind's form scrolls its own columns, so the panel only holds them. */
 		.modePanel {
 			min-block-size: 0;
-			overflow-y: auto;
+		}
+
+		.kidsForm {
+			block-size: 100%;
 		}
 
 		/* The footer sits under the rest, beside the styles. */

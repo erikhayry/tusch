@@ -610,5 +610,6 @@
 	"allComics": "All comics",
 	"quickStrips": "Quick strips",
 	"seriesFilter": "Series: {title}",
-	"libraryFilters": "Show"
+	"libraryFilters": "Show",
+	"missingKidsFields": "Fill in the title and one character to start."
 }

@@ -71,7 +71,8 @@ export class ComposerPage {
 		this.storyGroup = page.getByRole('radiogroup', { name: t(m.storyKind) });
 		this.title = page.getByLabel(t(m.titleLabel), { exact: true });
 		this.dialog = page.getByRole('dialog', { name: t(m.newComic) });
-		this.form = this.dialog.locator('form');
+		// The kids form stays mounted, hidden, under the other kinds (#792).
+		this.form = this.dialog.locator('form').filter({ visible: true });
 		this.source = page.getByLabel(t(m.source), { exact: true });
 		this.styleGroup = page.getByRole('radiogroup', { name: t(m.comicStyles) });
 		this.custom = this.styleGroup.getByRole('radio', { name: t(m.styleCustomName), exact: true });

@@ -30,6 +30,9 @@
 	/* The picture beside the steps from the breakpoint; under each other on a phone. */
 	.columns {
 		display: grid;
+		/* One track no wider than the window: a name with no spaces, which a child may type,
+		   wraps instead of widening the page at 320 px (REQ-040). */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-5);
 		align-items: start;
 	}
@@ -97,6 +100,8 @@
 		border: var(--border-thick) solid var(--border);
 		border-radius: var(--radius-full);
 		font: inherit;
+		max-inline-size: 100%;
+		overflow-wrap: anywhere;
 	}
 
 	/* In the panel, or the speaker picked: a fill and bold text, so not colour alone. */
