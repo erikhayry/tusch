@@ -618,5 +618,8 @@
 	"libraryFilters": "Visa",
 	"missingKidsFields": "Fyll i titeln och en figur för att börja.",
 	"canvasLabel": "Seriens sidor",
-	"pageLabel": "Sida {number}, {layout}"
+	"pageLabel": "Sida {number}, {layout}",
+	"zoomIn": "Zooma in",
+	"zoomOut": "Zooma ut",
+	"zoomFit": "Anpassa serien till fönstret, nu {percent}"
 }

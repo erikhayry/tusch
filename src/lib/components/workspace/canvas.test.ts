@@ -1,5 +1,6 @@
 import { describe, it } from '@effect/vitest';
 import { Effect, Schema } from 'effect';
+import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Locator } from 'effect/ui/testing';
@@ -7,7 +8,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { m } from '#lib/paraglide/messages.js';
 import { ComicSchema, type Comic } from '#lib/types/comic.ts';
-import { canvasView, RevealOnCanvas } from './canvas';
+import { canvasView } from './canvas';
+import { DragCanvas, RevealOnCanvas } from './canvas-mounts';
 import { SelectionSchema } from './selection';
 
 const [example] = JSON.parse(
@@ -19,17 +21,32 @@ const [example] = JSON.parse(
 const comic = example as Comic;
 const [first, second] = comic.panels;
 
+const HostMessage = UiSchema.TaggedEnum({
+	Fitted: { zoom: Schema.Number },
+	Near: { page: Schema.Number },
+});
+
 /** A host that draws the canvas alone, as the workspace does from 48em. */
 const Host = Html.component({
 	name: 'CanvasHost',
 	props: Schema.Struct({ comic: ComicSchema, selection: SelectionSchema }),
 	model: Schema.Struct({}),
-	message: Schema.Never,
+	message: HostMessage,
 }).make({
 	init: () => ({}),
 	update: ($) => $.model,
 	view: (h) =>
-		canvasView(h, { comic: h.props.comic, selection: h.props.selection, revealPage: null }),
+		canvasView(h, {
+			comic: h.props.comic,
+			selection: h.props.selection,
+			revealPage: null,
+			zoom: 100,
+			fit: 0,
+			onFitted: (zoom) => HostMessage.Fitted({ zoom }),
+			// Every page near, as in a window that shows them all.
+			near: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+			onNear: (page) => HostMessage.Near({ page }),
+		}),
 });
 
 const link = (name: string) => HtmlLocator.role('link', { name });
@@ -39,6 +56,8 @@ describe('canvas (#796)', () => {
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(Host, { comic, selection: { _tag: 'Cover' } });
 			scene
+				// The canvas moves by dragging its empty space (#797).
+				.expectMount(DragCanvas())
 				.expect(HtmlLocator.role('group', { name: m.canvasLabel() }))
 				.toHaveCount(1)
 				.expect(link(m.cover()))
@@ -59,6 +78,8 @@ describe('canvas (#796)', () => {
 				selection: { _tag: 'Panel', panelId: second?.id ?? '' },
 			});
 			scene
+				// The canvas moves by dragging its empty space (#797).
+				.expectMount(DragCanvas())
 				.expect(link(m.panelNumber({ number: 2 })))
 				.toHaveAttribute('aria-current', 'true')
 				.expect(link(m.panelNumber({ number: 1 })))
@@ -77,6 +98,8 @@ describe('canvas (#796)', () => {
 			} as Comic;
 			const scene = yield* HtmlScene.make(Host, { comic: strip, selection: { _tag: 'Cover' } });
 			scene
+				// The canvas moves by dragging its empty space (#797).
+				.expectMount(DragCanvas())
 				.expect(Locator.text(m.emptySlot()))
 				.toHaveText(m.emptySlot())
 				.expect(link(m.cover()))

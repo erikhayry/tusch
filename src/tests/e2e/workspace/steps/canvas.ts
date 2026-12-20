@@ -47,12 +47,17 @@ Then(
 			await expect(frames.nth(at)).toHaveAccessibleName(label);
 			await expect(frames.nth(at).getByRole('link', { name: label, exact: true })).toBeAttached();
 		}
-		// The cover comes before the first page.
-		const [cover, first] = await Promise.all([
-			canvasCover(page).boundingBox(),
-			frames.first().boundingBox(),
-		]);
-		expect(cover!.y).toBeLessThan(first!.y);
+		// The cover comes before the first page, in the order the canvas reads in (#797 sets the
+		// pages in rows).
+		const after = await frames
+			.first()
+			.evaluate(
+				(first, cover) =>
+					cover !== null &&
+					first.compareDocumentPosition(cover) === Node.DOCUMENT_POSITION_PRECEDING,
+				await canvasCover(page).elementHandle(),
+			);
+		expect(after).toBe(true);
 	},
 );
 
@@ -185,21 +190,25 @@ When(
 				) {
 					return null;
 				}
-				// In view: inside the window and inside the box that scrolls it, or, for one
-				// taller than that, filling it.
+				// In view: inside the window and inside the box that scrolls it, along both axes
+				// (#797 sets the pages in rows), or, for one bigger than that, filling it.
 				const box = el.getBoundingClientRect();
-				let top = 0;
-				let bottom = window.innerHeight;
+				const shown = { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth };
 				for (let up = el.parentElement; up !== null; up = up.parentElement) {
-					const { overflowY } = getComputedStyle(up);
-					if (overflowY === 'auto' || overflowY === 'scroll') {
+					const { overflowX, overflowY } = getComputedStyle(up);
+					if ([overflowX, overflowY].some((value) => value === 'auto' || value === 'scroll')) {
 						const area = up.getBoundingClientRect();
-						top = Math.max(top, area.top);
-						bottom = Math.min(bottom, area.bottom);
+						shown.top = Math.max(shown.top, area.top);
+						shown.left = Math.max(shown.left, area.left);
+						shown.bottom = Math.min(shown.bottom, area.bottom);
+						shown.right = Math.min(shown.right, area.right);
 					}
 				}
-				const seen = Math.min(box.bottom, bottom) - Math.max(box.top, top);
-				const inView = seen >= Math.min(box.height, bottom - top) - 1;
+				const seen = (from: number, to: number, start: number, end: number) =>
+					Math.min(to, end) - Math.max(from, start) >= Math.min(to - from, end - start) - 1;
+				const inView =
+					seen(box.top, box.bottom, shown.top, shown.bottom) &&
+					seen(box.left, box.right, shown.left, shown.right);
 				const ring = getComputedStyle(el).outlineStyle !== 'none';
 				// A panel's name is its first child, unseen; a page's label is the link's text.
 				const name = (el.firstElementChild ?? el).textContent ?? '';
@@ -207,7 +216,7 @@ When(
 					name,
 					inView: inView
 						? true
-						: `${Math.round(box.top)}-${Math.round(box.bottom)} in ${Math.round(top)}-${Math.round(bottom)}`,
+						: `${Math.round(box.left)},${Math.round(box.top)} outside ${Math.round(shown.left)},${Math.round(shown.top)} to ${Math.round(shown.right)},${Math.round(shown.bottom)}`,
 					ring,
 				};
 			});
@@ -260,6 +269,19 @@ When('I choose panel {int} in the Pages list', async ({ page, ctx }, number: num
 	// Each panel in the Pages list has its link, Move and Add after it.
 	const workspace = new WorkspacePage(page);
 	await tabTo(page, workspace.panels.nth(number - 1), 40 + number * 4);
+	// Records the canvas's offset every frame from here, so a glide shows as a run of frames
+	// that each moved (REQ-797-5).
+	await canvas(page).evaluate((box) => {
+		const offsets: string[] = [];
+		Object.assign(window, { canvasOffsets: offsets });
+		const tick = () => {
+			offsets.push(`${box.scrollLeft},${box.scrollTop}`);
+			if (offsets.length < 120) {
+				requestAnimationFrame(tick);
+			}
+		};
+		requestAnimationFrame(tick);
+	});
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/panel\//);
 	await expect(workspace.position(number)).toBeVisible();
@@ -317,8 +339,10 @@ const loadedPages = (page: Page) =>
 Then('only the images of the pages in view and next to it have loaded', async ({ page }) => {
 	await expect.poll(() => loadedPages(page)).toContain(1);
 	const loaded = await loadedPages(page);
-	// The first pages, and none far below them.
-	expect(Math.max(...loaded)).toBeLessThan(10);
+	// The pages in view and a quarter of the view around it: a few of the hundred, and none of
+	// the rows far from it (#797 sets them in rows of 11).
+	expect(loaded.length).toBeLessThan(25);
+	expect(loaded.filter((number) => number > 50)).toEqual([]);
 });
 
 Then("its page's images load", async ({ page }) => {

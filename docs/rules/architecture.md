@@ -140,6 +140,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `features/settings/client/side-panels.ts`) (#795). From 48em the stage is a canvas of the
   whole comic, the cover and then every page, with what is selected, its image and its
   Previous and Next in the right panel; a phone keeps the stage (#796, `workspace/canvas.ts`).
+  The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
+  zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
+  page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).
   `/comic/{id}/page/{n}` opens the canvas at that page, and `?mode=edit` opens page edit mode
   there. The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.

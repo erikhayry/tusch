@@ -618,5 +618,8 @@
 	"libraryFilters": "Show",
 	"missingKidsFields": "Fill in the title and one character to start.",
 	"canvasLabel": "Comic pages",
-	"pageLabel": "Page {number}, {layout}"
+	"pageLabel": "Page {number}, {layout}",
+	"zoomIn": "Zoom in",
+	"zoomOut": "Zoom out",
+	"zoomFit": "Fit the comic to the window, now {percent}"
 }
