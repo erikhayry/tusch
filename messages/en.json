@@ -601,5 +601,9 @@
 	"quickStripCardHint": "3 or 4 panels, no cover",
 	"writeMyOwnCardHint": "No AI needed",
 	"kidsComicCardHint": "The child writes, the AI draws",
-	"waysToStart": "Start a comic"
+	"waysToStart": "Start a comic",
+	"allComics": "All comics",
+	"quickStrips": "Quick strips",
+	"seriesFilter": "Series: {title}",
+	"libraryFilters": "Show"
 }

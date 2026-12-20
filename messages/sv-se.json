@@ -601,5 +601,9 @@
 	"quickStripCardHint": "3 eller 4 rutor, inget omslag",
 	"writeMyOwnCardHint": "Ingen AI behövs",
 	"kidsComicCardHint": "Barnet skriver, AI:n ritar",
-	"waysToStart": "Börja en serie"
+	"waysToStart": "Börja en serie",
+	"allComics": "Alla serier",
+	"quickStrips": "Snabba strippar",
+	"seriesFilter": "Serie: {title}",
+	"libraryFilters": "Visa"
 }

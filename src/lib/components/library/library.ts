@@ -2,7 +2,7 @@ import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Collapsible, FileDrop, Menu } from 'effect/ui/kit';
+import { Collapsible, FileDrop, Menu, RadioGroup } from 'effect/ui/kit';
 import { FileUp, Settings as SettingsIcon } from 'lucide';
 import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
 import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
@@ -11,7 +11,7 @@ import {
 	ImportFailureReasonSchema,
 } from '#lib/features/comics/contracts/comic-file.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
-import { seriesOf, shelfOf, type ShelfEntry } from '#lib/features/comics/client/series.ts';
+import { seriesOf, type ShelfEntry } from '#lib/features/comics/client/series.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
@@ -21,6 +21,7 @@ import { FirstRun } from '../first-run/first-run';
 import { HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
 import styles from './library.module.css';
+import { activeFilterOf, ALL_COMICS, filtersOf, shelfUnder } from './filters';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
 import kit from '../kit/controls.module.css';
 
@@ -82,6 +83,7 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	FailedImport: { reason: ImportFailureReasonSchema },
 	ToggledSeries: { key: Schema.String, open: Schema.Boolean },
 	ChoseImport: {},
+	PickedFilter: { value: Schema.String },
 });
 
 const LibraryModel = Schema.Struct({
@@ -108,6 +110,11 @@ const LibraryModel = Schema.Struct({
 	importError: Schema.NullOr(ImportFailureReasonSchema),
 	/** The series whose episodes are listed, by its group. */
 	openSeries: Schema.NullOr(Schema.String),
+	/**
+	 * The side panel's filter (#788): "all", "strips" or "series:" and a series' key. Not
+	 * remembered: the Library opens on all comics.
+	 */
+	filter: Schema.String,
 });
 
 /** Each refusal in its own words, with what to do next. */
@@ -145,6 +152,7 @@ export const LibraryNoDeps = Html.component({
 		importing: false,
 		importError: null,
 		openSeries: null,
+		filter: ALL_COMICS,
 	}),
 	update: {
 		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
@@ -168,6 +176,8 @@ export const LibraryNoDeps = Html.component({
 			$.model.importing
 				? $.model
 				: $.run(HtmlCommand.showPicker(ImportInput, () => Component.noop)),
+		// Choosing a filter moves no focus (#788).
+		PickedFilter: ($, { value }) => $.evolve({ filter: () => value, openSeries: () => null }),
 		ToggledSeries: ($, { key, open }) => $.evolve({ openSeries: () => (open ? key : null) }),
 		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
 		CancelledDelete: ($) => {
@@ -194,14 +204,20 @@ export const LibraryNoDeps = Html.component({
 		// Focus moves to the next comic's menu button, or to the heading when none is left
 		// (REQ-225-5); the dialog's own button is gone.
 		DeletedComic: ($, { comicId }) => {
-			const ids = AsyncResult.isSuccess($.queries.comics)
-				? $.queries.comics.value.map(({ id }) => id)
-				: [];
-			const next = focusAfterDelete(ids, comicId);
-			// A comic in a closed series has no menu button on screen: its series' button has focus.
 			const comics = AsyncResult.isSuccess($.queries.comics) ? $.queries.comics.value : [];
+			// The next comic the filter shows: a hidden one has no menu button (#788).
+			const shown = shelfUnder(comics, $.model.filter).flatMap((entry) =>
+				entry._tag === 'Single' ? [entry.comic] : entry.comics,
+			);
+			const next = focusAfterDelete(
+				shown.map(({ id }) => id),
+				comicId,
+			);
+			// A comic in a closed series has no menu button on screen: its series' button has focus.
+			// Only all comics stacks a series; the other filters show single tiles.
 			const rest = comics.filter(({ id }) => id !== comicId);
-			const series = next === null ? undefined : seriesOf(rest, next);
+			const stacked = activeFilterOf(comics, $.model.filter) === ALL_COMICS;
+			const series = next === null || !stacked ? undefined : seriesOf(rest, next);
 			const refocus =
 				next === null
 					? { target: 'heading' as const, id: '' }
@@ -413,7 +429,7 @@ export const LibraryNoDeps = Html.component({
 			h.ul
 				.class(styles.grid)
 				.children(
-					shelfOf(value).map((entry, index) =>
+					shelfUnder(value, model.filter).map((entry, index) =>
 						entry._tag === 'Single' ? tile(entry.comic, index) : seriesTile(entry, index),
 					),
 				);
@@ -436,6 +452,32 @@ export const LibraryNoDeps = Html.component({
 
 		// The side panel stands in for the header on this screen (#787): the wordmark, Import and
 		// Settings. On a phone it is a bar at the top, kept in view.
+		// The filters, a Kit radio group named "Show": the arrow keys move and pick, and picking
+		// moves no focus (#788). Only what holds a comic is offered.
+		const offered = filtersOf(comics);
+		const active = activeFilterOf(comics, model.filter);
+		const filters = AsyncResult.isSuccess(h.queries.comics)
+			? RadioGroup(h, {
+					key: 'filters',
+					props: { value: active, items: offered.map(({ value }) => ({ value })) },
+					onEmit: { Picked: ({ value }) => LibraryMessage.PickedFilter({ value }) },
+					view: (group) =>
+						group
+							.root(h.div.class(styles.filters).attr('aria-label', m.libraryFilters()))
+							.children(
+								offered.map(({ value, label, count }) =>
+									group
+										.radio({ element: h.button.class(styles.filter).key(value), value })
+										.children(
+											h.span.class(styles.filterLabel).children(label),
+											' ',
+											h.span.class(styles.filterCount).children(String(count)),
+										),
+								),
+							),
+				})
+			: null;
+
 		// The page's banner, as the header is on every other view, so the landmarks match.
 		const sidePanel = h.header
 			.class(styles.side)
@@ -462,6 +504,7 @@ export const LibraryNoDeps = Html.component({
 								),
 						),
 				),
+				filters,
 				// Chosen through Import; a dropped file needs no input.
 				h.input
 					.class(styles.visuallyHidden)
