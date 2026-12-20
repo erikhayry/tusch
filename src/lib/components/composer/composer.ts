@@ -731,12 +731,10 @@ export const ComposerNoDeps = Html.component({
 									.positioner(h.div.class(styles.positioner))
 									.children(
 										parts
-											.popup(h.div.class(styles.popup))
+											.popup(h.div.class(kit.popup))
 											.children(
 												STYLE_ACTIONS.map(({ value, label }) =>
-													parts
-														.item({ element: h.div.class(styles.item), value })
-														.children(label()),
+													parts.item({ element: h.div.class(kit.item), value }).children(label()),
 												),
 											),
 									),

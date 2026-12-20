@@ -126,9 +126,9 @@ export const AddCharacterFormNoDeps = Html.component({
 						.trigger(h.button.class(kit.button).attrs({ id: TRIGGER_ID, type: 'button' }))
 						.children(m.addCharacter()),
 					dialog.portal(h.div)?.children(
-						dialog.backdrop(h.div.class(styles.sheetBackdrop)),
+						dialog.backdrop(h.div.class(kit.backdrop)),
 						dialog.viewport(h.div.class(styles.dialogViewport)).children(
-							dialog.popup(h.div.class(styles.dialog)).children(
+							dialog.popup(h.div.class(kit.dialog)).children(
 								dialog.title(h.h2.class(styles.heading)).children(m.addCharacter()),
 								h.form
 									.class(styles.dialogForm)

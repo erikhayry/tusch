@@ -937,12 +937,12 @@ const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, drawer: Dra
 									),
 								),
 							parts.positioner(h.div.class(styles.menuPositioner)).children(
-								parts.popup(h.div.class(styles.menu)).children(
+								parts.popup(h.div.class(kit.popup)).children(
 									parts.radioGroup(h.div).children(
 										items.map(({ value, label }) => {
 											const crop = crops.find(({ image }) => image.id === value);
 											return parts
-												.radioItem({ element: h.div.class(styles.menuItem), value })
+												.radioItem({ element: h.div.class(kit.item), value })
 												.children(crop ? thumb(crop.image.head) : null, label);
 										}),
 									),

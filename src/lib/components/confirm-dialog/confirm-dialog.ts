@@ -41,9 +41,9 @@ export const confirmDialog = <M>(
 				parts
 					.portal(h.div)
 					?.children(
-						parts.backdrop(h.div.class(styles.backdrop)),
+						parts.backdrop(h.div.class(kit.backdrop)),
 						parts
-							.popup(h.div.class(styles.dialog))
+							.popup(h.div.class(kit.dialog))
 							.children(
 								parts.title(h.h2.class(styles.title)).children(options.title),
 								parts.description(h.p).children(options.description),

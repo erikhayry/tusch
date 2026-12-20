@@ -42,7 +42,7 @@ export const withRestoreToast = <M, R>(
 				options.body,
 				parts.viewport(h.div.class(styles.viewport).attr('aria-label', m.notifications())).children(
 					parts.toasts.map((toast) =>
-						parts.root({ element: h.div.class(styles.toast), toast }).children(
+						parts.root({ element: h.div.class(kit.toast), toast }).children(
 							parts.title({ element: h.p, toast }).children(toast.title),
 							parts
 								.action({ element: h.button.class(kit.button), toast })

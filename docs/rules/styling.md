@@ -24,7 +24,10 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   `kit.button` (outline, most buttons), `kit.primary` (the main action, one per region),
   `kit.danger` (Delete, and an AlertDialog's confirm), `kit.iconButton` (with its name in a
   Tooltip whose popup is `kit.tip`), `kit.field` (inputs and selects), `kit.textarea`,
-  `kit.switch` with `kit.thumb`, and `kit.radio` with `kit.dot`.
+  `kit.switch` with `kit.thumb`, and `kit.radio` with `kit.dot`. Overlays come from the
+  same module: `kit.popup` and `kit.item` for menus and popovers, `kit.backdrop` and
+  `kit.dialog` for dialogs and alert dialogs, and `kit.toast`. A bottom sheet keeps its
+  own layout class, for the safe areas, with the same look.
 - A screen's own module holds only layout: where a control sits, never how it looks.
 - Selected, checked and pressed use the accent, through the Kit's attributes
   (`aria-checked`, `aria-pressed`).
