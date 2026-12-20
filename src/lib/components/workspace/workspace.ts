@@ -1,7 +1,7 @@
 import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
-import { Html, HtmlCommand } from 'effect/ui/html';
+import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Button, Drawer, makeTabs, Toolbar, Tooltip } from 'effect/ui/kit';
 import { LibraryBig, PanelLeftClose, PanelLeftOpen, Settings as SettingsIcon } from 'lucide';
 import {
@@ -46,6 +46,7 @@ import {
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
+import { canvasView } from './canvas';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
@@ -119,7 +120,11 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	PressedAddPanel: {},
 	ToggledSidePanels: {},
 	SavedSidePanels: {},
+	ChangedWide: { wide: Schema.Boolean },
 });
+
+/** From the breakpoint the comic is drawn whole on a canvas; a phone keeps the stage (#796). */
+const WIDE = '(min-width: 48em)';
 
 /** What the workspace tells the App: Draw or Redraw, for the panel image it holds (#795). */
 export const WorkspaceEvents = UiSchema.TaggedEnum({ AskedDraw: {} });
@@ -154,6 +159,8 @@ const WorkspaceModel = Schema.Struct({
 	sidePanels: Schema.NullOr(SidePanelsSchema),
 	/** The bottom bar's "Add panel", for the storyboard to open its popup (#795). */
 	add: Schema.NullOr(StoryboardAddSchema),
+	/** Wide enough for the canvas, with the stage's head in the right panel (#796). */
+	wide: Schema.Boolean,
 });
 
 /** The side panels shown: as toggled here, else as stored, else shown. */
@@ -198,6 +205,8 @@ export const WorkspaceNoDeps = Html.component({
 		deletePage: Schema.NullOr(Schema.Number),
 		/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
+		/** A page's address names this page: the canvas opens there (#796). */
+		revealPage: Schema.optional(Schema.NullOr(Schema.Number)),
 	}),
 	model: WorkspaceModel,
 	message: WorkspaceMessage,
@@ -229,7 +238,11 @@ export const WorkspaceNoDeps = Html.component({
 		libraryTip: false,
 		sidePanels: null,
 		add: null,
+		wide: false,
 	}),
+	subscriptions: () => [
+		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
+	],
 	update: {
 		StartedEditingTitle: ($) =>
 			$.evolve({
@@ -369,6 +382,7 @@ export const WorkspaceNoDeps = Html.component({
 			);
 		},
 		SavedSidePanels: ($) => $.model,
+		ChangedWide: ($, { wide }) => $.evolve({ wide }),
 	},
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
@@ -548,33 +562,48 @@ export const WorkspaceNoDeps = Html.component({
 				: undefined;
 
 		const shown = panel ? panelPlace(comic, panel.id) : null;
+		// On a wide screen the cover's right panel holds Comic details; else the Pages tab does.
+		const detailsInRight = model.wide && selection._tag === 'Cover';
 		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
-		const stage = h.section
-			.class(styles.stage)
-			.attr('aria-labelledby', 'workspace-stage')
-			.children(
-				// The panel's place above its title; an untitled panel is named by its number (REQ-298-1).
-				shown
-					? h.p
-							.class(styles.position)
-							.children(m.panelOfTotal({ number: shown.number, total: shown.total }))
-					: null,
-				h.h2
-					.class(styles.heading)
-					.attr('id', 'workspace-stage')
+		// What is selected, above its image's controls: on a phone at the top of the stage, on a
+		// wide screen at the top of the right panel, beside the canvas (#796).
+		const selectedHead = [
+			// The panel's place above its title; an untitled panel is named by its number (REQ-298-1).
+			shown
+				? h.p
+						.class(styles.position)
+						.children(m.panelOfTotal({ number: shown.number, total: shown.total }))
+				: null,
+			h.h2
+				.class(styles.heading)
+				.attr('id', 'workspace-stage')
+				.children(
+					shown
+						? shown.panel.editorialTitle.trim() || m.panelNumber({ number: shown.number })
+						: (character?.name ?? m.cover()),
+				),
+			h.slots.panelImage,
+		];
+		const stage = model.wide
+			? h.div.class(styles.stage).children(
+					canvasView(h, {
+						comic,
+						selection,
+						revealPage: h.props.revealPage ?? null,
+					}),
+				)
+			: h.section
+					.class(styles.stage)
+					.attr('aria-labelledby', 'workspace-stage')
 					.children(
-						shown
-							? shown.panel.editorialTitle.trim() || m.panelNumber({ number: shown.number })
-							: (character?.name ?? m.cover()),
-					),
-				h.slots.panelImage,
-				// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
-				panel
-					? panelStage(panel)
-					: character || coverStage
-						? null
-						: stageImage(h, comic.cover, m.noCoverImage()),
-			);
+						...selectedHead,
+						// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
+						panel
+							? panelStage(panel)
+							: character || coverStage
+								? null
+								: stageImage(h, comic.cover, m.noCoverImage()),
+					);
 
 		// Delete panel sits at the bottom, and asks first (docs/v2/ux-proposal.md, "Inspector").
 		const deletePanel = (number: number) =>
@@ -692,9 +721,13 @@ export const WorkspaceNoDeps = Html.component({
 								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
 							),
 						),
-					parts
-						.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })
-						?.children(details, needsImages, storyboard),
+					parts.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })?.children(
+						// What moves with the width sits in a wrapper that is always drawn, so the
+						// storyboard keeps its place, and its focus, when the breakpoint answers (#796).
+						h.div.class(styles.widthSlot).children(detailsInRight ? null : details),
+						needsImages,
+						storyboard,
+					),
 					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
 						newEpisode,
 						// A written comic's cast is the user's to add to; the AI casts the others
@@ -718,7 +751,12 @@ export const WorkspaceNoDeps = Html.component({
 			.attr('aria-label', m.inspector())
 			.children(
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
-				panelTab,
+				h.div.class(styles.widthSlot).children(
+					...(model.wide ? [...selectedHead, panel ? panelStage(panel) : null] : []),
+					// The cover, or nothing picked, shows the comic's own settings (#796).
+					detailsInRight ? details : null,
+				),
+				detailsInRight ? null : panelTab,
 			);
 
 		// The bottom bar (#795): the selected panel's Draw or Redraw and Add panel, then the side

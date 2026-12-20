@@ -62,13 +62,6 @@ Feature: Pages in the storyboard
     When I open its comic page
     Then page 1 holds panels 1 and 2 and page 2 holds panel 3
 
-  @REQ-594-1
-  Scenario: Each page shows its grid with its panels' thumbnails
-    Given I made a comic with 3 panels from the article "https://example.com/article"
-    When I open its comic page
-    Then the storyboard shows pages 1, 2 and 3, each a grid of one slot holding its panel's thumbnail
-    And selecting a thumbnail shows that panel on the stage
-
   @REQ-374-1
   Scenario: A comic with no panels can get its first panel from the storyboard
     Given I made a comic from the article "https://example.com/article"
@@ -122,14 +115,6 @@ Feature: Pages in the storyboard
     And I set page 1's layout to "2 side by side" and saved the pages
     When I add a panel after panel 1 and leave the instruction empty
     Then page 1 holds panel 1 and the new panel
-
-  @REQ-594-2
-  Scenario: A page's grid has the shape of its layout, as on a wide screen
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
-    When I set page 1's layout to "2 side by side" and save the pages
-    Then page 1's grid shows panel 1's thumbnail and "Empty" side by side
-    When I set page 1's layout to "2 stacked" and save the pages
-    Then page 1's grid shows panel 1's thumbnail above "Empty"
 
   @REQ-594-3
   Scenario: The grid changes only when I save the page

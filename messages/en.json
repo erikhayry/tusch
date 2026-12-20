@@ -416,7 +416,7 @@
 	"pageSlots": "Page {number}, slots",
 	"pageTray": "Page {number}, not in comic",
 	"notInComic": "Not in comic",
-	"emptySlot": "Empty",
+	"emptySlot": "Empty slot",
 	"dropHere": "Drop here",
 	"move": "Move",
 	"movePanelTo": "Move panel {number} to",
@@ -616,5 +616,7 @@
 	"quickStrips": "Quick strips",
 	"seriesFilter": "Series: {title}",
 	"libraryFilters": "Show",
-	"missingKidsFields": "Fill in the title and one character to start."
+	"missingKidsFields": "Fill in the title and one character to start.",
+	"canvasLabel": "Comic pages",
+	"pageLabel": "Page {number}, {layout}"
 }

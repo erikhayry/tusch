@@ -19,15 +19,3 @@ Feature: The comic's workspace
     When I open its comic page
     Then its level-1 heading is "Untitled comic" and the document title "Untitled comic · Tusch"
     And the page has no empty heading
-
-  @REQ-298-2
-  Scenario Outline: The stage moves to the previous and next panel
-    Given I made a comic from the article "https://example.com/article"
-    When I open its <which> panel on a <width> px wide screen
-    Then <check>
-
-    Examples:
-      | which  | width | check                                                                |
-      | second | 1280  | "Next" opens panel 3, then "Previous" opens panel 2 and then panel 1 |
-      | first  | 1280  | "Previous" is shown and marked disabled, and "Next" works            |
-      | last   | 1280  | "Next" is shown and marked disabled, and "Previous" works            |

@@ -34,7 +34,12 @@ export const AppRoute = Route.union({
 		},
 	}),
 	Panel: Route.make('/comic/:comicId/panel/:panelId', { params: { comicId: Id, panelId: Id } }),
-	Page: Route.make('/comic/:comicId/page/:page', { params: { comicId: Id, page: PageNumber } }),
+	// A page's address opens the canvas at that page; `mode=edit` opens page mode, which keeps
+	// what the canvas can't do yet until #800 (#796, Decision 5).
+	Page: Route.make('/comic/:comicId/page/:page', {
+		params: { comicId: Id, page: PageNumber },
+		search: { mode: Schema.optional(Schema.Literals(['edit'])) },
+	}),
 	Cast: Route.make('/comic/:comicId/cast/:characterId', {
 		params: { comicId: Id, characterId: Id },
 	}),

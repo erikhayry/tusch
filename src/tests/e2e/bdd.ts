@@ -15,6 +15,8 @@ export type Ctx = {
 	findings?: Record<string, string[]>;
 	/** What each Tab walk found, by view (REQ-037, REQ-038). */
 	walk?: { unreached: Record<string, string[]>; unmarked: Record<string, string[]> };
+	/** What a Tab walk through the canvas reached, in order, and what it found amiss (#796). */
+	canvasWalk?: { reached: string[]; issues: string[] };
 	/** The answers a scenario got from the API, by path. */
 	answers?: { path: string; method: string; status: number; json: boolean; listed: boolean }[];
 	/** The key a scenario typed on Settings. */

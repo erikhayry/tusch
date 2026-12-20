@@ -416,7 +416,7 @@
 	"pageSlots": "Sida {number}, platser",
 	"pageTray": "Sida {number}, inte med i serien",
 	"notInComic": "Inte med i serien",
-	"emptySlot": "Tom",
+	"emptySlot": "Tom plats",
 	"dropHere": "Släpp här",
 	"move": "Flytta",
 	"movePanelTo": "Flytta ruta {number} till",
@@ -616,5 +616,7 @@
 	"quickStrips": "Snabba strippar",
 	"seriesFilter": "Serie: {title}",
 	"libraryFilters": "Visa",
-	"missingKidsFields": "Fyll i titeln och en figur för att börja."
+	"missingKidsFields": "Fyll i titeln och en figur för att börja.",
+	"canvasLabel": "Seriens sidor",
+	"pageLabel": "Sida {number}, {layout}"
 }

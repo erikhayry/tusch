@@ -137,7 +137,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   selected; from 60rem only the panels' insides scroll (#794). A bottom bar under the stage
   has the selected panel's Draw or Redraw and Add panel, and from 48em a toggle that hides
   the side panels; the choice is kept in `localStorage` (`side_panels`,
-  `features/settings/client/side-panels.ts`) (#795). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+  `features/settings/client/side-panels.ts`) (#795). From 48em the stage is a canvas of the
+  whole comic, the cover and then every page, with what is selected, its image and its
+  Previous and Next in the right panel; a phone keeps the stage (#796, `workspace/canvas.ts`).
+  `/comic/{id}/page/{n}` opens the canvas at that page, and `?mode=edit` opens page edit mode
+  there. The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline

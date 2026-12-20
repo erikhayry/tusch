@@ -6,6 +6,7 @@ import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { escapeRegExp, makeImage } from '../../panelImages';
 import { storedComic } from '../../storage';
+import { canvas, canvasPanel } from '../canvas';
 import { WorkspacePage } from '../pages/workspacePage';
 
 /** The comics a step can make, and what the composer is asked for to make each. */
@@ -131,7 +132,7 @@ Then('the page has no empty heading', async ({ page }) => {
 const WHICH = { first: 0, second: 1 } as const;
 
 When(
-	/^I open its (first|second|last) panel on a (\d+) px wide screen$/,
+	/^I (?:open|select) its (first|second|last) panel on a (\d+) px wide screen$/,
 	async ({ page, ctx }, which: string, width: string) => {
 		await page.setViewportSize({ width: Number(width), height: 900 });
 		const { panels } = await storedComic(page, ctx.comicUrl!);
@@ -140,12 +141,20 @@ When(
 	},
 );
 
-/** Follows a stage link by keyboard and waits for the stage to show that panel. */
+/**
+ * Follows Previous or Next by keyboard and waits for that panel to be selected; on a wide screen
+ * the canvas brings it into view (#796).
+ */
 async function follow(page: Page, link: 'previous' | 'next', number: number) {
 	await activate(page, new WorkspacePage(page)[link]);
 	await expect(
 		page.getByText(m.panelOfTotal({ number, total: await panelCount(page) })),
 	).toBeVisible();
+	const onCanvas = canvasPanel(page, number);
+	if (await canvas(page).isVisible()) {
+		await expect(onCanvas).toHaveAttribute('aria-current', 'true');
+		await expect(onCanvas).toBeInViewport();
+	}
 }
 
 /** How many panels the storyboard lists, once it has drawn them: `count()` doesn't wait. */
@@ -162,22 +171,31 @@ async function expectDisabled(page: Page, link: 'previous' | 'next') {
 	await expect(target).not.toHaveAttribute('href');
 }
 
-Then('"Next" opens panel 3, then "Previous" opens panel 2 and then panel 1', async ({ page }) => {
-	await follow(page, 'next', 3);
-	await follow(page, 'previous', 2);
-	await follow(page, 'previous', 1);
-});
+Then(
+	'"Next" selects panel 3, then "Previous" selects panel 2 and then panel 1, and the canvas brings each into view',
+	async ({ page }) => {
+		await follow(page, 'next', 3);
+		await follow(page, 'previous', 2);
+		await follow(page, 'previous', 1);
+	},
+);
 
-Then('"Previous" is shown and marked disabled, and "Next" works', async ({ page }) => {
-	await expectDisabled(page, 'previous');
-	await follow(page, 'next', 2);
-});
+Then(
+	/^"Previous" is shown and marked disabled, and "Next" works(?:, and the canvas brings each into view)?$/,
+	async ({ page }) => {
+		await expectDisabled(page, 'previous');
+		await follow(page, 'next', 2);
+	},
+);
 
-Then('"Next" is shown and marked disabled, and "Previous" works', async ({ page }) => {
-	const total = await panelCount(page);
-	await expectDisabled(page, 'next');
-	await follow(page, 'previous', total - 1);
-});
+Then(
+	/^"Next" is shown and marked disabled, and "Previous" works(?:, and the canvas brings each into view)?$/,
+	async ({ page }) => {
+		const total = await panelCount(page);
+		await expectDisabled(page, 'next');
+		await follow(page, 'previous', total - 1);
+	},
+);
 
 When('I follow "Read" at the top of the right panel', async ({ page }) => {
 	const workspace = new WorkspacePage(page);

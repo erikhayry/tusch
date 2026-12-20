@@ -113,6 +113,17 @@ describe('Workspace', () => {
 		}),
 	);
 
+	it.effect('follows the breakpoint, where the canvas replaces the stage (#796)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			assert.isFalse(s.model.wide);
+			s.send(WorkspaceMessage.ChangedWide({ wide: true }));
+			assert.isTrue(s.model.wide);
+			s.send(WorkspaceMessage.ChangedWide({ wide: false }));
+			assert.isFalse(s.model.wide);
+		}),
+	);
+
 	it.effect('Draw asks the App to focus the panel image (#795)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace({ _tag: 'Panel', panelId: comic.panels[0]?.id ?? '' });

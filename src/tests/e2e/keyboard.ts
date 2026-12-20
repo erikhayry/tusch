@@ -111,23 +111,24 @@ export async function pressAndExpectFocus(page: Page, key: string, target: Locat
 
 /**
  * Moves focus to `target` the way a keyboard user does: Tab from wherever focus is until
- * the target has it (REQ-037). Fails, naming the focused element, if it never does.
+ * the target has it (REQ-037). Fails, naming the focused element, if it never does. A long
+ * comic's lists take more than `MAX_TABS` presses: such a step passes its own `max`.
  */
-export async function tabTo(page: Page, target: Locator): Promise<void> {
+export async function tabTo(page: Page, target: Locator, max = MAX_TABS): Promise<void> {
 	await recordFocus(page);
-	for (let presses = 0; presses <= MAX_TABS; presses++) {
+	for (let presses = 0; presses <= max; presses++) {
 		if (await isFocused(target)) {
 			await expectFocus(page, target);
 			return;
 		}
-		if (presses < MAX_TABS) {
+		if (presses < max) {
 			await page.keyboard.press('Tab');
 		}
 	}
 	throw await withFocusReport(
 		page,
 		target,
-		new Error(`Could not reach ${target} with Tab in ${MAX_TABS} presses`),
+		new Error(`Could not reach ${target} with Tab in ${max} presses`),
 	);
 }
 

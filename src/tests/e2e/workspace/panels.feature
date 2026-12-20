@@ -86,18 +86,6 @@ Feature: Adding and deleting panels
     When I open panel 1 and add a panel before panel 1
     Then the new panel's link in the panel list is named "Panel 1", and the page has no accessibility violations
 
-  @REQ-298-1
-  Scenario Outline: The panel page shows the panel's position above its heading
-    Given I made a comic from the article "https://example.com/article"
-    And I added an untitled panel before panel 1
-    When I open panel <number>
-    Then it shows "Panel <number> of" the panel count above a heading that reads <heading>
-
-    Examples:
-      | number | heading   |
-      | 1      | "Panel 1" |
-      | 2      | its title |
-
   @REQ-323-2
   Scenario: Add-panel buttons are icon buttons in the storyboard
     Given I made a comic from the article "https://example.com/article"

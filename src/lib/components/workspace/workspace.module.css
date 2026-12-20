@@ -181,6 +181,11 @@
 		min-inline-size: 0;
 	}
 
+	/* A wrapper for what moves with the width: always drawn, never laid out itself. */
+	.widthSlot {
+		display: contents;
+	}
+
 	.subheading {
 		font-family: var(--font-body);
 		font-size: var(--text-lg);

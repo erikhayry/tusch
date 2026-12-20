@@ -92,6 +92,8 @@ export class WorkspacePage {
 		this.characters = this.storyboard
 			.getByRole('list', { name: t(m.inspectorCast) })
 			.getByRole('link');
+		// What is selected, with its image's controls: the stage on a phone, and beside the
+		// canvas (a group, not a region), the right panel (#796).
 		this.stage = page.getByRole('main').getByRole('region').first();
 		this.inspector = page.getByRole('region', { name: t(m.inspector) });
 		this.editTitle = page.getByRole('button', { name: t(m.editTitle), exact: true });
