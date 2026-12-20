@@ -724,7 +724,7 @@ export const WorkspaceNoDeps = Html.component({
 					parts.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })?.children(
 						// What moves with the width sits in a wrapper that is always drawn, so the
 						// storyboard keeps its place, and its focus, when the breakpoint answers (#796).
-						h.div.class(styles.slot).children(detailsInRight ? null : details),
+						h.div.class(styles.widthSlot).children(detailsInRight ? null : details),
 						needsImages,
 						storyboard,
 					),
@@ -751,7 +751,7 @@ export const WorkspaceNoDeps = Html.component({
 			.attr('aria-label', m.inspector())
 			.children(
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
-				h.div.class(styles.slot).children(
+				h.div.class(styles.widthSlot).children(
 					...(model.wide ? [...selectedHead, panel ? panelStage(panel) : null] : []),
 					// The cover, or nothing picked, shows the comic's own settings (#796).
 					detailsInRight ? details : null,

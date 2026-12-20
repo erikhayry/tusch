@@ -182,7 +182,7 @@
 	}
 
 	/* A wrapper for what moves with the width: always drawn, never laid out itself. */
-	.slot {
+	.widthSlot {
 		display: contents;
 	}
 
