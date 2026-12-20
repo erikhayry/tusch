@@ -95,8 +95,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `docs/v2/ux-proposal.md`, "Information architecture": `/`, `/new`,
   `/comic/{id}`, `/comic/{id}/panel/{panel}`, `/comic/{id}/page/{n}`,
   `/comic/{id}/cast/{character}`, `/comic/{id}/read` and `/settings`. `/new?mode=strip`
-  opens the composer on its Quick strip tab, `/new?mode=written` on Write it yourself, and
-  `/new?episodeOf={id}` on New episode, with that comic's characters (one it lacks is not found).
+  opens the composer on its Quick strip tab, `/new?mode=written` on Write it yourself,
+  `/new?mode=kids` on Kids comic, and `/new?episodeOf={id}` on New episode, with that comic's
+  characters (one it lacks is not found). The composer is the "New comic" dialog over the
+  Library, which keeps its key so closing finds it as it was (#789); picking a kind replaces
+  the address, and Close replaces it with `/`.
 - Params are decoded with Schema. A route either has complete data or shows
   not found (REQ-024). An address whose params don't decode matches the
   catch-all `NotFound` route; one that names a comic, panel, page or character

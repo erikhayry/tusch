@@ -47,6 +47,23 @@ export type ComposerFields = {
 	readonly storyKind: StoryKind;
 };
 
+/**
+ * The source can't start a comic yet: it has no link and less story than the contract's
+ * minimum. "Create comic" says so before it is pressed (#789). A written comic and a
+ * continued episode need no source.
+ */
+export const sourceMissing = ({
+	mode,
+	source,
+	storyKind,
+}: Pick<ComposerFields, 'mode' | 'source' | 'storyKind'>) => {
+	if (mode === 'written' || mode === 'kids' || (mode === 'episode' && storyKind === 'continue')) {
+		return false;
+	}
+	const { url, story } = splitSource(source);
+	return url === undefined && (story?.length ?? 0) < STORY_MIN_LENGTH;
+};
+
 /** Why the source field is invalid. */
 export const SourceErrorSchema = Schema.Literals(['missing', 'tooShort', 'tooLong']);
 export type SourceError = typeof SourceErrorSchema.Type;

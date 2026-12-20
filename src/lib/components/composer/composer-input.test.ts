@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import {
 	NO_ERRORS,
+	sourceMissing,
 	splitSource,
 	storyCountShown,
 	toRequest,
@@ -19,6 +20,22 @@ const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
 	instructions: '',
 	storyKind: 'continue',
 	...changes,
+});
+
+describe('sourceMissing (#789)', () => {
+	it('says what is missing until there is a link or a story of 20 characters', () => {
+		assert.isTrue(sourceMissing(fields({ source: '' })));
+		assert.isTrue(sourceMissing(fields({ source: 'x'.repeat(19) })));
+		assert.isFalse(sourceMissing(fields({ source: 'x'.repeat(20) })));
+		assert.isFalse(sourceMissing(fields({ source: 'https://example.com/a' })));
+		assert.isTrue(sourceMissing(fields({ mode: 'strip', source: '' })));
+	});
+
+	it('asks nothing of a written comic or a continued episode', () => {
+		assert.isFalse(sourceMissing(fields({ mode: 'written', source: '' })));
+		assert.isFalse(sourceMissing(fields({ mode: 'episode', storyKind: 'continue', source: '' })));
+		assert.isTrue(sourceMissing(fields({ mode: 'episode', storyKind: 'new', source: '' })));
+	});
 });
 
 describe('splitSource', () => {

@@ -32,7 +32,7 @@ const FORMATS = {
 
 /** "Characters from" and the earlier comic's title, above the composer's tabs. */
 const charactersFrom = (page: Page) =>
-	page.getByRole('main').getByText(m.charactersFrom(), { exact: true }).locator('xpath=..');
+	page.getByRole('dialog').getByText(m.charactersFrom(), { exact: true }).locator('xpath=..');
 
 // REQ-499-1
 
@@ -76,7 +76,6 @@ Then(
 			'aria-checked',
 			'true',
 		);
-		await composer.openMoreOptions();
 		await expect(composer.formatGroup.getByRole('radio', { name: format })).toHaveAttribute(
 			'aria-checked',
 			'true',
@@ -226,7 +225,6 @@ Then(
 		const composer = new ComposerPage(page);
 		await expect(composer.storyGroup).toHaveCount(0);
 		await expect(composer.source).toHaveCount(0);
-		await expect(composer.moreOptions).toHaveCount(0);
 		await expect(composer.panelCount).toHaveCount(0);
 		await expect(composer.instructions).toHaveCount(0);
 		await expect(composer.form.getByText(/needs an OpenAI key/i)).toHaveCount(0);

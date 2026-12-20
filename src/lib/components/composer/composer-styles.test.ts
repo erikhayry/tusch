@@ -28,7 +28,6 @@ const NEON: SavedStyle = {
 const composer = (saved: ReadonlyArray<SavedStyle> = []) =>
 	Story.make(ComposerNoDeps, {
 		title: 'New comic',
-		focusSource: false,
 		mode: 'full',
 		episodeOf: null,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', saved)));

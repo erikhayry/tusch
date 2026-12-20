@@ -1,9 +1,9 @@
 Feature: Creating a comic
 
   @REQ-372-1
-  Scenario: More options has an optional "Instructions for this comic" field with a counter
-    When I open the "Create New Comic" page and open "More options"
-    Then it has an optional "Instructions for this comic" field, described by "Sent with every generation for this comic. Can't be changed later."
+  Scenario: New comic has an optional "Instructions for this comic" field with a counter
+    When I open the "Create New Comic" page
+    Then it shows an optional "Instructions for this comic" field, described by "Sent with every generation for this comic. Can't be changed later."
     And it shows "0 of 500", which follows what I type
 
   @REQ-372-2

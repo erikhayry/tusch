@@ -5,7 +5,7 @@ import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { UPRIGHT } from '../../safeArea';
 import { viewPath } from '../../everyView';
-import { LIBRARIES, VIEW_NAMES, VIEWERS, VIEWS, type ViewName } from '../../views';
+import { LIBRARIES, OVER_LIBRARY, VIEW_NAMES, VIEWERS, VIEWS, type ViewName } from '../../views';
 import { HeaderPage } from '../pages/headerPage';
 import { LibraryPage } from '../../library/pages/libraryPage';
 
@@ -41,7 +41,9 @@ Then(
 	'every other view has one header, outside its main content, whose {string} link takes me to my library',
 	async ({ page, ctx }, wordmark: string) => {
 		expect(wordmark).toBe(m.tusch());
-		const others = (ctx.views ?? []).filter((name) => !LIBRARIES.includes(name as ViewName));
+		const others = (ctx.views ?? []).filter(
+			(name) => ![...LIBRARIES, ...OVER_LIBRARY].includes(name as ViewName),
+		);
 		expect(others.length).toBeGreaterThan(0);
 		const header = new HeaderPage(page);
 		for (const name of others) {

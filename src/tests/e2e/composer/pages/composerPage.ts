@@ -43,6 +43,8 @@ export class ComposerPage {
 	readonly newEpisode: Locator;
 	readonly title: Locator;
 	readonly storyGroup: Locator;
+	/** New comic, a dialog over the library (#789). */
+	readonly dialog: Locator;
 	readonly form: Locator;
 	readonly source: Locator;
 	readonly styleGroup: Locator;
@@ -51,7 +53,6 @@ export class ComposerPage {
 	readonly customStyleCount: Locator;
 	readonly generateStyle: Locator;
 	readonly saveStyle: Locator;
-	readonly moreOptions: Locator;
 	readonly panelCount: Locator;
 	readonly formatGroup: Locator;
 	readonly instructions: Locator;
@@ -63,13 +64,14 @@ export class ComposerPage {
 	) {
 		const t = this.t.bind(this);
 		this.modes = page.getByRole('tablist', { name: t(m.composerMode) });
-		this.quickStrip = this.modes.getByRole('tab', { name: t(m.quickStrip), exact: true });
-		this.writeMyOwn = this.modes.getByRole('tab', { name: t(m.writeMyOwn), exact: true });
-		this.kidsComic = this.modes.getByRole('tab', { name: t(m.kidsComic), exact: true });
-		this.newEpisode = this.modes.getByRole('tab', { name: t(m.newEpisode), exact: true });
+		this.quickStrip = this.kind(t(m.quickStrip));
+		this.writeMyOwn = this.kind(t(m.writeMyOwn));
+		this.kidsComic = this.kind(t(m.kidsComic));
+		this.newEpisode = this.kind(t(m.newEpisode));
 		this.storyGroup = page.getByRole('radiogroup', { name: t(m.storyKind) });
 		this.title = page.getByLabel(t(m.titleLabel), { exact: true });
-		this.form = page.getByRole('main').locator('form');
+		this.dialog = page.getByRole('dialog', { name: t(m.newComic) });
+		this.form = this.dialog.locator('form');
 		this.source = page.getByLabel(t(m.source), { exact: true });
 		this.styleGroup = page.getByRole('radiogroup', { name: t(m.comicStyles) });
 		this.custom = this.styleGroup.getByRole('radio', { name: t(m.styleCustomName), exact: true });
@@ -79,11 +81,16 @@ export class ComposerPage {
 			name: new RegExp(`^(${t(m.generateStyle)}|${t(m.generateStyleAgain)})$`),
 		});
 		this.saveStyle = page.getByRole('button', { name: t(m.saveStyle), exact: true });
-		this.moreOptions = page.getByRole('button', { name: t(m.moreOptions), exact: true });
 		this.panelCount = page.getByLabel(t(m.createComicPanelCount), { exact: true });
 		this.formatGroup = page.getByRole('radiogroup', { name: t(m.imageFormat) });
 		this.instructions = page.getByLabel(t(m.comicInstructionsLabel), { exact: true });
 		this.submit = page.getByRole('button', { name: t(m.createComicSubmit), exact: true });
+	}
+
+	/** A kind's tab: named by the kind, then, from the breakpoint, its hint (#789). */
+	kind(name: string) {
+		const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		return this.modes.getByRole('tab', { name: new RegExp(`^${escaped}( |$)`) });
 	}
 
 	/** A message in the language the composer is shown in. */
@@ -94,13 +101,6 @@ export class ComposerPage {
 	async goto() {
 		await gotoHydrated(this.page, VIEWS.composer);
 		await expect(this.submit).toBeVisible();
-	}
-
-	async openMoreOptions() {
-		if ((await this.moreOptions.getAttribute('aria-expanded')) !== 'true') {
-			await activate(this.page, this.moreOptions);
-		}
-		await expect(this.moreOptions).toHaveAttribute('aria-expanded', 'true');
 	}
 
 	/** Types into a field; a long text is pasted, as a user would. */
@@ -185,13 +185,6 @@ export class ComposerPage {
 		}
 		if (fields.customStyle !== undefined) {
 			await this.enter(this.customStyle, fields.customStyle);
-		}
-		// Write my own shows the image format on its own, with no More options.
-		if (
-			fields.mode !== 'written' &&
-			(fields.panels !== undefined || fields.format || fields.instructions !== undefined)
-		) {
-			await this.openMoreOptions();
 		}
 		if (fields.panels !== undefined) {
 			await typeInto(this.page, this.panelCount, fields.panels);

@@ -413,10 +413,14 @@ Then(
 );
 
 When('I press {string}', async ({ page }, name: string) => {
-	// In page mode the button is on its page; in the workspace, in the storyboard.
-	const target = new URL(page.url()).pathname.includes('/page/')
+	// In page mode and New comic the button is on its page or dialog; in the workspace, in the
+	// storyboard.
+	const { pathname } = new URL(page.url());
+	const target = pathname.includes('/page/')
 		? page.getByRole('main').getByRole('button', { name, exact: true })
-		: new Panels(page).add(name);
+		: pathname === '/new'
+			? page.getByRole('dialog').getByRole('button', { name, exact: true })
+			: new Panels(page).add(name);
 	await activate(page, target);
 });
 

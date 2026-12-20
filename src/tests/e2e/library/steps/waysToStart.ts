@@ -1,9 +1,9 @@
 // The Library's ways to start (#787), and a comic file dropped on the Library (#726).
 import { expect } from '@playwright/test';
-import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../../bdd';
 import { activePage, jsonFile } from '../../comicFile';
 import { activate } from '../../keyboard';
+import { ComposerPage } from '../../composer/pages/composerPage';
 import { LibraryPage } from '../pages/libraryPage';
 
 When('I choose {string} from the ways to start', async ({ page }, item: string) => {
@@ -13,11 +13,7 @@ When('I choose {string} from the ways to start', async ({ page }, item: string) 
 Then('the create page opens with its {string} tab chosen', async ({ page }, item: string) => {
 	// A full comic is the composer's first tab, with no mode in the address.
 	await expect(page).toHaveURL(/\/new(\?mode=(strip|written|kids))?$/);
-	const modes = page.getByRole('tablist', { name: m.composerMode() });
-	await expect(modes.getByRole('tab', { name: item, exact: true })).toHaveAttribute(
-		'aria-selected',
-		'true',
-	);
+	await expect(new ComposerPage(page).kind(item)).toHaveAttribute('aria-selected', 'true');
 });
 
 // A drag has no keyboard path: the file is dropped as a browser hands it over.

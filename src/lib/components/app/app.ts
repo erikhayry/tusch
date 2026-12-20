@@ -56,6 +56,17 @@ const editedComicId = (route: AppRoute): string | null =>
 		? route.params.comicId
 		: null;
 
+/**
+ * New comic shows as a dialog over the library, unless it is a new episode of a comic the
+ * library hasn't loaded or doesn't have: that shows in the shell's main (REQ-024).
+ */
+const composerShown = (
+	route: Extract<AppRoute, { readonly _tag: 'Composer' }>,
+	comics: AsyncResult.AsyncResult<ReadonlyArray<Comic>, unknown>,
+) =>
+	route.search.episodeOf === undefined ||
+	(AsyncResult.isSuccess(comics) && comics.value.some(({ id }) => id === route.search.episodeOf));
+
 /** What the workspace shows for a route of one comic (docs/v2/ux-proposal.md). */
 const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 	route._tag === 'Comic'
@@ -210,7 +221,6 @@ export const AppNoDeps = Html.component({
 						key,
 						props: {
 							title: m.newComic(),
-							focusSource: r.search.from === 'first-run',
 							mode: episodeOf ? 'episode' : (r.search.mode ?? 'full'),
 							episodeOf,
 						},
@@ -262,9 +272,19 @@ export const AppNoDeps = Html.component({
 			route._tag === 'Reader' &&
 			AsyncResult.isSuccess(h.queries.comics) &&
 			resolveComicRoute(route, h.queries.comics.value)._tag === 'Found';
-		// The Library draws its own side panel and main instead of the header (#787).
+		// The Library draws its own side panel and main instead of the header (#787). New comic
+		// is a dialog over it (#789): the Library keeps the key it has on its own address, so
+		// closing the dialog finds it as it was, with focus back on what opened it.
 		if (route._tag === 'Library') {
 			return h.div.class(styles.shell).children(screen);
+		}
+		if (route._tag === 'Composer' && composerShown(route, h.queries.comics)) {
+			return h.div
+				.class(styles.shell)
+				.children(
+					Library(h, { key: AppRoute.printPath({ _tag: 'Library', params: {}, search: {} }) }),
+					screen,
+				);
 		}
 		return route._tag === 'Reader'
 			? h.div.class(styles.shell).children(readerFound ? screen : main)

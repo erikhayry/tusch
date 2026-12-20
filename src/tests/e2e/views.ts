@@ -56,5 +56,13 @@ export const VIEWERS: ReadonlyArray<ViewName> = ['reader', 'kidsReader'];
 /** The Library's views, which have a side panel instead of the header (#787). */
 export const LIBRARIES: ReadonlyArray<ViewName> = ['library', 'libraryTiles'];
 
+/** New comic's views, a dialog over the Library and its side panel (#789). */
+export const OVER_LIBRARY: ReadonlyArray<ViewName> = [
+	'composer',
+	'composerStrip',
+	'composerWritten',
+	'composerKids',
+];
+
 /** Whether a view needs a comic to open. */
 export const ofComic = (name: ViewName) => typeof VIEWS[name] === 'function';
