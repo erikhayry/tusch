@@ -1,17 +1,17 @@
-Feature: The Library's New menu
+Feature: Ways to start a comic
 
-  Beside "New comic", the Library's header has a menu with the other ways to start: a quick
-  strip, a comic I write myself, a kids comic, and importing a comic file (docs/v2/ux-proposal.md, "Library
-  and series").
+  Above the comics, the Library offers each way to start as a card: a full comic, a quick
+  strip, a comic I write myself and a kids comic. Its side panel imports a comic file (#787).
 
   @REQ-726-1
-  Scenario Outline: The New menu opens the create page on <item>
+  Scenario Outline: A way to start opens the create page on <item>
     Given I go to my library
-    When I pick "<item>" from my library's New menu
+    When I choose "<item>" from the ways to start
     Then the create page opens with its "<item>" tab chosen
 
     Examples:
       | item              |
+      | Full comic        |
       | Quick strip       |
       | Write it yourself |
       | Kids comic        |

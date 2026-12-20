@@ -3,6 +3,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Collapsible, FileDrop, Menu } from 'effect/ui/kit';
+import { FileUp, Settings as SettingsIcon } from 'lucide';
 import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
 import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
 import {
@@ -17,6 +18,8 @@ import type { Comic } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { StoredImage } from '../stored-image/stored-image';
 import { FirstRun } from '../first-run/first-run';
+import { HeaderHeight } from '../header/header-height';
+import { icon } from '../icon/icon';
 import styles from './library.module.css';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
 import kit from '../kit/controls.module.css';
@@ -29,18 +32,34 @@ const tileActions = () => [
 	{ value: 'delete' as const, label: m.deleteAction() },
 ];
 
-/** The header's New menu: the composer's other modes, and Import (docs/v2/ux-proposal.md). */
-const NewActionSchema = Schema.Literals(['strip', 'written', 'kids', 'import']);
-/** Built per draw, so the labels follow the language. */
-const newActions = () => [
-	{ value: 'strip' as const, label: m.quickStrip() },
-	{ value: 'written' as const, label: m.writeMyOwn() },
-	{ value: 'kids' as const, label: m.kidsComic() },
-	{ value: 'import' as const, label: m.importComic() },
+/**
+ * The ways to start a comic, as cards above the comics (#787): each opens the composer on
+ * its tab. Built per draw, so the words follow the language.
+ */
+const waysToStart = () => [
+	{ key: 'full', title: m.fullComic(), hint: m.fullComicHint(), href: AppRoute.Composer.href() },
+	{
+		key: 'strip',
+		title: m.quickStrip(),
+		hint: m.quickStripCardHint(),
+		href: AppRoute.Composer.href({ search: { mode: 'strip' } }),
+	},
+	{
+		key: 'written',
+		title: m.writeMyOwn(),
+		hint: m.writeMyOwnCardHint(),
+		href: AppRoute.Composer.href({ search: { mode: 'written' } }),
+	},
+	{
+		key: 'kids',
+		title: m.kidsComic(),
+		hint: m.kidsComicCardHint(),
+		href: AppRoute.Composer.href({ search: { mode: 'kids' } }),
+	},
 ];
 
 const Heading = Html.ref('Library.heading', 'h1');
-/** The file input the New menu's Import opens; dropping a file on the Library also works. */
+/** The file input the side panel's Import opens; dropping a file on the Library also works. */
 const ImportInput = Html.ref('Library.importInput', 'input');
 /** Each tile's menu button, by comic id: focus comes back to it, or moves to the next one. */
 const MenuButton = Html.ref('Library.menuButton', 'button');
@@ -62,9 +81,7 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	Imported: { comicId: Schema.String, copy: Schema.Boolean },
 	FailedImport: { reason: ImportFailureReasonSchema },
 	ToggledSeries: { key: Schema.String, open: Schema.Boolean },
-	OpenedNewMenu: {},
-	ClosedNewMenu: {},
-	PickedNew: { value: Schema.String },
+	ChoseImport: {},
 });
 
 const LibraryModel = Schema.Struct({
@@ -91,7 +108,6 @@ const LibraryModel = Schema.Struct({
 	importError: Schema.NullOr(ImportFailureReasonSchema),
 	/** The series whose episodes are listed, by its group. */
 	openSeries: Schema.NullOr(Schema.String),
-	newMenuOpen: Schema.Boolean,
 });
 
 /** Each refusal in its own words, with what to do next. */
@@ -129,7 +145,6 @@ export const LibraryNoDeps = Html.component({
 		importing: false,
 		importError: null,
 		openSeries: null,
-		newMenuOpen: false,
 	}),
 	update: {
 		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
@@ -147,25 +162,12 @@ export const LibraryNoDeps = Html.component({
 					)
 				: closed.evolve({ confirming: () => comicId, failed: false });
 		},
-		OpenedNewMenu: ($) => $.evolve({ newMenuOpen: true }),
-		ClosedNewMenu: ($) => $.evolve({ newMenuOpen: false }),
-		// The composer opens on the picked mode; Import opens the file picker, within the key
-		// press or click that picked it, as the browser requires.
-		PickedNew: ($, { value }) => {
-			const picked = Schema.decodeUnknownOption(NewActionSchema)(value);
-			const closed = $.evolve({ newMenuOpen: false });
-			if (picked._tag === 'None') {
-				return closed;
-			}
-			if (picked.value === 'import') {
-				return $.model.importing
-					? closed
-					: closed.run(HtmlCommand.showPicker(ImportInput, () => Component.noop));
-			}
-			return closed.run(
-				Navigation.Composer.push({ search: { mode: picked.value } }).pipe(Command.asNoop),
-			);
-		},
+		// The file picker opens within the key press or click that asked for it, as the browser
+		// requires.
+		ChoseImport: ($) =>
+			$.model.importing
+				? $.model
+				: $.run(HtmlCommand.showPicker(ImportInput, () => Component.noop)),
 		ToggledSeries: ($, { key, open }) => $.evolve({ openSeries: () => (open ? key : null) }),
 		// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
 		CancelledDelete: ($) => {
@@ -432,112 +434,133 @@ export const LibraryNoDeps = Html.component({
 			onSettled: LibraryMessage.SettledDeleteDialog(),
 		});
 
-		const newMenu = Menu(h, {
-			key: 'new-menu',
-			props: { open: model.newMenuOpen, items: newActions() },
-			onEmit: {
-				RequestedOpen: () => LibraryMessage.OpenedNewMenu(),
-				RequestedClose: () => LibraryMessage.ClosedNewMenu(),
-				Picked: ({ value }) => LibraryMessage.PickedNew({ value }),
-				Highlighted: () => undefined,
-				RequestedQuery: () => undefined,
-				Settled: () => undefined,
-			},
-			view: (parts) =>
-				h.div
-					.class(styles.menu)
-					.children(
-						parts.trigger({ element: h.button.class(kit.button) }).children(m.moreWaysToStart()),
-						parts
-							.positioner(h.div.class(styles.positioner))
+		// The side panel stands in for the header on this screen (#787): the wordmark, Import and
+		// Settings. On a phone it is a bar at the top, kept in view.
+		// The page's banner, as the header is on every other view, so the landmarks match.
+		const sidePanel = h.header
+			.class(styles.side)
+			.onMount(HeaderHeight())
+			.children(
+				h.div.class(styles.wordmark).children(m.tusch()),
+				h.div.class(styles.sideNav).children(
+					// Not disabled while a file imports: focus would drop to the page. Choosing it again
+					// then does nothing (ChoseImport).
+					h.button
+						.class(styles.sideItem)
+						.attrs({ type: 'button', 'aria-disabled': model.importing ? 'true' : undefined })
+						.on('click', LibraryMessage.ChoseImport())
+						.children(icon(h, FileUp), h.span.class(styles.sideLabel).children(m.importComic())),
+					h.nav
+						.attr('aria-label', m.mainNavigation())
+						.children(
+							h.a
+								.class(styles.sideItem)
+								.attr('href', AppRoute.Settings.href())
+								.children(
+									icon(h, SettingsIcon),
+									h.span.class(styles.sideLabel).children(m.settings()),
+								),
+						),
+				),
+				// Chosen through Import; a dropped file needs no input.
+				h.input
+					.class(styles.visuallyHidden)
+					.ref(ImportInput)
+					.attrs({
+						type: 'file',
+						accept: COMIC_FILE_TYPES.join(','),
+						tabindex: '-1',
+						'aria-hidden': 'true',
+					})
+					.disabled(model.importing)
+					.on('change', ({ files: [file] }) =>
+						file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
+					),
+			);
+
+		const cards = h.ul
+			.class(styles.cards)
+			.attr('aria-label', m.waysToStart())
+			.children(
+				waysToStart().map(({ key, title, hint, href }) =>
+					h.li.key(key).children(
+						h.a
+							.class(styles.card)
+							.attr('href', href)
+							// Named by what it shows, both lines; the space keeps them apart in the name
+							// (WCAG 2.5.3, label in name). The grid doesn't draw it.
 							.children(
-								parts
-									.popup(h.div.class(kit.popup))
-									.children(
-										newActions().map(({ value, label }) =>
-											parts.item({ element: h.div.class(kit.item), value }).children(label),
-										),
-									),
+								h.span.class(styles.cardTitle).children(title),
+								' ',
+								h.span.class(styles.cardHint).children(hint),
 							),
 					),
-		});
+				),
+			);
 
 		const count = comics.length;
-		// The whole Library takes a dropped comic file; the button chooses one (docs/v2/ux-proposal.md,
+		// The whole Library takes a dropped comic file; Import chooses one (docs/v2/ux-proposal.md,
 		// "Import").
-		return FileDrop(h, {
-			props: { accept: COMIC_FILE_TYPES, disabled: model.importing },
-			onEmit: {
-				Picked: ({ files: [file] }) =>
-					file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
-				Rejected: () => LibraryMessage.RejectedImport(),
-			},
-			view: (drop) =>
-				drop.root(h.section.class(styles.root)).children(
-					// Above the main heading, while there is no comic yet (REQ-234-2, REQ-532-2).
-					// Keyed, so the heading below stays the same element as it appears, and keeps focus
-					// after the last comic is deleted (REQ-225-5).
-					AsyncResult.isSuccess(h.queries.comics) && count === 0
-						? FirstRun(h, { key: 'first-run' })
-						: null,
-					h.div
-						.class(styles.header)
-						.key('header')
-						.children(
-							h.div.class(styles.heading).children(
-								h.h1.class(styles.h1).attr('tabindex', '-1').ref(Heading).children(m.yourComics()),
-								// The number for the eye; the words for a screen reader (REQ-295-2).
-								h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
-								h.span
-									.class(styles.visuallyHidden)
-									.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+		return h.div.class(styles.layout).children(
+			sidePanel,
+			FileDrop(h, {
+				props: { accept: COMIC_FILE_TYPES, disabled: model.importing },
+				onEmit: {
+					Picked: ({ files: [file] }) =>
+						file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
+					Rejected: () => LibraryMessage.RejectedImport(),
+				},
+				view: (drop) =>
+					drop.root(h.main.class(styles.root)).children(
+						// Above the main heading, while there is no comic yet (REQ-234-2, REQ-532-2).
+						// Keyed, so the heading below stays the same element as it appears, and keeps
+						// focus after the last comic is deleted (REQ-225-5).
+						AsyncResult.isSuccess(h.queries.comics) && count === 0
+							? FirstRun(h, { key: 'first-run' })
+							: null,
+						cards,
+						h.div
+							.class(styles.header)
+							.key('header')
+							.children(
+								h.div.class(styles.heading).children(
+									h.h1
+										.class(styles.h1)
+										.attr('tabindex', '-1')
+										.ref(Heading)
+										.children(m.yourComics()),
+									// The number for the eye; the words for a screen reader (REQ-295-2).
+									h.span.class(styles.count).attr('aria-hidden', 'true').children(String(count)),
+									h.span
+										.class(styles.visuallyHidden)
+										.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
+								),
 							),
-							h.div.class(styles.headerActions).children(
-								h.a
-									.class(kit.primary)
-									.attr('href', AppRoute.Composer.href())
-									.children(m.newComic()),
-								newMenu,
-								// Chosen through the New menu's Import; a dropped file needs no input.
-								h.input
-									.class(styles.visuallyHidden)
-									.ref(ImportInput)
-									.attrs({
-										type: 'file',
-										accept: COMIC_FILE_TYPES.join(','),
-										tabindex: '-1',
-										'aria-hidden': 'true',
-									})
-									.disabled(model.importing)
-									.on('change', ({ files: [file] }) =>
-										file === undefined ? undefined : LibraryMessage.PickedImport({ file }),
-									),
-							),
-						),
-					model.importError === null
-						? null
-						: h.p
-								.class(styles.alert)
-								.attr('role', 'alert')
-								.children(IMPORT_FAILURES[model.importError]()),
-					h.p
-						.class(styles.visuallyHidden)
-						.attr('role', 'status')
-						.children(model.importing ? m.importing() : ''),
-					model.failed
-						? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
-						: null,
-					AsyncResult.match(h.queries.comics, {
-						onInitial: () => null,
-						onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
-						onSuccess: ({ value }) =>
-							value.length === 0
-								? h.p.class(styles.empty).children(m.emptyLibrary())
-								: shelf(value),
-					}),
-					dialog,
-				),
-		});
+						model.importError === null
+							? null
+							: h.p
+									.class(styles.alert)
+									.attr('role', 'alert')
+									.children(IMPORT_FAILURES[model.importError]()),
+						h.p
+							.class(styles.visuallyHidden)
+							.attr('role', 'status')
+							.children(model.importing ? m.importing() : ''),
+						model.failed
+							? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
+							: null,
+						AsyncResult.match(h.queries.comics, {
+							onInitial: () => null,
+							onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
+							onSuccess: ({ value }) =>
+								value.length === 0
+									? h.p.class(styles.empty).children(m.emptyLibrary())
+									: shelf(value),
+						}),
+						dialog,
+					),
+			}),
+		);
 	},
 });
 

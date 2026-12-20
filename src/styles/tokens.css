@@ -153,6 +153,8 @@
 		--size-dialog-max: calc(100dvb - 2rem);
 		/* A Library tile's narrowest width, 220 px (REQ-235-3). */
 		--size-tile: 13.75rem;
+		/* The Library's side panel on a wide screen (#787). */
+		--size-side-panel: 15rem;
 		--size-screen: 100dvb;
 		/* The widest the header bar and the main content grow (REQ-330-1). */
 		--size-wide: 118.75rem;

@@ -120,6 +120,11 @@ Then(
 
 // REQ-034
 
+When("I follow {string} in my library's side panel", async ({ page }, label: string) => {
+	expect(label).toBe(m.settings());
+	await activate(page, new LibraryPage(page).side.getByRole('link', { name: label, exact: true }));
+});
+
 When('I follow {string} in the header', async ({ page }, label: string) => {
 	await activate(page, new HeaderPage(page).navLink(label));
 });

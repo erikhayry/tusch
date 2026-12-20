@@ -398,7 +398,6 @@
 	"backUpComicNote": "Can be imported into Tusch again",
 	"shareAndExport": "Share and export",
 	"importComic": "Import a comic file",
-	"moreWaysToStart": "More ways to start",
 	"importedCopy": "Imported as a copy",
 	"importing": "Importing the comic…",
 	"importNotComicFile": "This isn't a Tusch comic file.",
@@ -597,5 +596,10 @@
 	"speechRadius": "Speech bubble corner radius",
 	"radiusValue": "{px} px",
 	"useLookRadius": "Use the look's corners",
-	"radiusFromLook": "From the look"
+	"radiusFromLook": "From the look",
+	"fullComicHint": "From a link or a story",
+	"quickStripCardHint": "3 or 4 panels, no cover",
+	"writeMyOwnCardHint": "No AI needed",
+	"kidsComicCardHint": "The child writes, the AI draws",
+	"waysToStart": "Start a comic"
 }

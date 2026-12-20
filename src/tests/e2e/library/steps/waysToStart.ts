@@ -1,16 +1,18 @@
-// The Library's New menu, and a comic file dropped on the Library (#726).
+// The Library's ways to start (#787), and a comic file dropped on the Library (#726).
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../../bdd';
-import { activePage, jsonFile, pickFromNewMenu } from '../../comicFile';
+import { activePage, jsonFile } from '../../comicFile';
+import { activate } from '../../keyboard';
 import { LibraryPage } from '../pages/libraryPage';
 
-When("I pick {string} from my library's New menu", async ({ page }, item: string) => {
-	await pickFromNewMenu(page, item);
+When('I choose {string} from the ways to start', async ({ page }, item: string) => {
+	await activate(page, new LibraryPage(page).wayToStart(item));
 });
 
 Then('the create page opens with its {string} tab chosen', async ({ page }, item: string) => {
-	await expect(page).toHaveURL(/\/new\?mode=(strip|written|kids)$/);
+	// A full comic is the composer's first tab, with no mode in the address.
+	await expect(page).toHaveURL(/\/new(\?mode=(strip|written|kids))?$/);
 	const modes = page.getByRole('tablist', { name: m.composerMode() });
 	await expect(modes.getByRole('tab', { name: item, exact: true })).toHaveAttribute(
 		'aria-selected',
@@ -34,7 +36,7 @@ When('I drop that file on my library', async ({ page, ctx }) => {
 		},
 		{ name, mimeType, text: buffer.toString() },
 	);
-	const shelf = library.heading.locator('xpath=ancestor::section[1]');
+	const shelf = library.heading.locator('xpath=ancestor::main[1]');
 	await shelf.dispatchEvent('dragenter', { dataTransfer: files });
 	await shelf.dispatchEvent('dragover', { dataTransfer: files });
 	await shelf.dispatchEvent('drop', { dataTransfer: files });
