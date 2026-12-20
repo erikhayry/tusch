@@ -150,8 +150,13 @@ export class ComposerPage {
 	}
 
 	/** Picks a mode's tab: Tab reaches the chosen one, the arrows move, Enter picks. */
-	async chooseMode(mode: 'strip' | 'written' | 'kids') {
-		const target = { strip: this.quickStrip, written: this.writeMyOwn, kids: this.kidsComic }[mode];
+	async chooseMode(mode: 'full' | 'strip' | 'written' | 'kids') {
+		const target = {
+			full: this.kind(this.t(m.fullComic)),
+			strip: this.quickStrip,
+			written: this.writeMyOwn,
+			kids: this.kidsComic,
+		}[mode];
 		await tabTo(this.page, this.modes.locator('[role="tab"][aria-selected="true"]'));
 		const count = await this.modes.getByRole('tab').count();
 		for (let step = 0; step < count; step++) {

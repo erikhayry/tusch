@@ -1,7 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import {
 	NO_ERRORS,
-	sourceMissing,
+	missingOf,
 	splitSource,
 	storyCountShown,
 	toRequest,
@@ -22,19 +22,23 @@ const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
 	...changes,
 });
 
-describe('sourceMissing (#789)', () => {
-	it('says what is missing until there is a link or a story of 20 characters', () => {
-		assert.isTrue(sourceMissing(fields({ source: '' })));
-		assert.isTrue(sourceMissing(fields({ source: 'x'.repeat(19) })));
-		assert.isFalse(sourceMissing(fields({ source: 'x'.repeat(20) })));
-		assert.isFalse(sourceMissing(fields({ source: 'https://example.com/a' })));
-		assert.isTrue(sourceMissing(fields({ mode: 'strip', source: '' })));
+describe('missingOf (#789, #790)', () => {
+	const missing = (changes: Partial<ComposerFields> & { title?: string } = {}) =>
+		missingOf({ ...fields(changes), title: changes.title ?? '' });
+
+	it('asks for a link or a story of 20 characters', () => {
+		assert.strictEqual(missing({ source: '' }), 'source');
+		assert.strictEqual(missing({ source: 'x'.repeat(19) }), 'source');
+		assert.isNull(missing({ source: 'x'.repeat(20) }));
+		assert.isNull(missing({ source: 'https://example.com/a' }));
+		assert.strictEqual(missing({ mode: 'strip', source: '' }), 'source');
+		assert.strictEqual(missing({ mode: 'episode', storyKind: 'new', source: '' }), 'source');
 	});
 
-	it('asks nothing of a written comic or a continued episode', () => {
-		assert.isFalse(sourceMissing(fields({ mode: 'written', source: '' })));
-		assert.isFalse(sourceMissing(fields({ mode: 'episode', storyKind: 'continue', source: '' })));
-		assert.isTrue(sourceMissing(fields({ mode: 'episode', storyKind: 'new', source: '' })));
+	it('asks a written comic for its title, and a continued episode for nothing', () => {
+		assert.strictEqual(missing({ mode: 'written', source: '', title: '  ' }), 'title');
+		assert.isNull(missing({ mode: 'written', source: '', title: 'The Lost Map' }));
+		assert.isNull(missing({ mode: 'episode', storyKind: 'continue', source: '' }));
 	});
 });
 

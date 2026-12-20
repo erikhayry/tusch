@@ -336,3 +336,50 @@ Then('"Create comic" no longer looks dimmed and the line is gone', async ({ page
 	await expect(submit).toHaveCSS('border-style', 'solid');
 	await expect(form.getByText(m.missingSource(), { exact: true })).toHaveCount(0);
 });
+
+// REQ-790-1, REQ-790-2: typed text stays when the kind changes.
+
+const KINDS = {
+	'Full comic': 'full',
+	'Quick strip': 'strip',
+	'Write it yourself': 'written',
+	'Kids comic': 'kids',
+} as const;
+
+const kindOf = (name: string) => KINDS[name as keyof typeof KINDS];
+
+Given(
+	'I opened the "Create New Comic" page and typed a story of {int} characters in "Source"',
+	async ({ page, ctx }, length: number) => {
+		const composer = composerOf(page, ctx);
+		await composer.goto();
+		ctx.typed = STORY.slice(0, length);
+		await composer.enter(composer.source, ctx.typed);
+	},
+);
+
+When(
+	/^I choose "Write it yourself", type the title "([^"]*)", then choose "Quick strip" and then "Full comic"$/,
+	async ({ page, ctx }, title: string) => {
+		const composer = composerOf(page, ctx);
+		await composer.chooseMode('written');
+		await typeInto(page, composer.title, title);
+		await composer.chooseMode('strip');
+		await composer.chooseMode('full');
+	},
+);
+
+When(
+	/^I choose "(Full comic|Quick strip|Write it yourself|Kids comic)"$/,
+	async ({ page, ctx }, kind: string) => {
+		await composerOf(page, ctx).chooseMode(kindOf(kind));
+	},
+);
+
+Then('"Source" still holds my story', async ({ page, ctx }) => {
+	await expect(composerOf(page, ctx).source).toHaveValue(ctx.typed ?? '');
+});
+
+Then('"Title" still holds {string}', async ({ page, ctx }, title: string) => {
+	await expect(composerOf(page, ctx).title).toHaveValue(title);
+});

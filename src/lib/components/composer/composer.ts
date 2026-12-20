@@ -47,9 +47,10 @@ import {
 	customStyleError,
 	FieldErrorsSchema,
 	NO_ERRORS,
-	sourceMissing,
+	missingOf,
 	storyCountShown,
 	toRequest,
+	type Missing,
 	type SourceError,
 } from './composer-input';
 import { STYLES } from '../comic-styles/comic-styles';
@@ -126,6 +127,12 @@ const startingLook = (earlier: Comic | null) => {
 		// A comic stored without a format has both variants (REQ-103-1).
 		imageFormat: earlier ? (earlier.imageFormat ?? ('both' as const)) : ('portrait' as const),
 	};
+};
+
+/** What "Create comic" says is missing before it is pressed (#789, #790). */
+const MISSING: Record<Missing, () => string> = {
+	source: () => m.missingSource(),
+	title: () => m.missingTitle(),
 };
 
 const SOURCE_ERRORS: Record<SourceError, () => string> = {
@@ -657,23 +664,11 @@ export const ComposerNoDeps = Html.component({
 					),
 			});
 
-		if (model.running) {
-			return shell(() => [
-				card({
-					_tag: 'Running',
-					description: m.creatingComicProgress(),
-					announcement: m.creatingComicAnnouncement(),
-					note: m.stayOnPage(),
-					notify: true,
-				}),
-			]);
-		}
-
 		const { episodeOf } = h.props;
 		const modes = episodeOf === null ? MODES : EPISODE_MODES;
 		const sourceError = model.errors.source === null ? null : SOURCE_ERRORS[model.errors.source]();
 		const showCount = storyCountShown(model.source, STORY_MAX_LENGTH);
-		const missing = sourceMissing(model);
+		const missing = missingOf(model);
 		const storyLength = model.source.trim().length;
 		const number = new Intl.NumberFormat(getLocale());
 		const instructionsLength = model.instructions.length;
@@ -1025,203 +1020,234 @@ export const ComposerNoDeps = Html.component({
 				.attr('novalidate', '')
 				.on('submit', ComposerMessage.Submitted())
 				.children(
-					h.div.class(styles.styleColumn).children(
-						// The style: a grid of pictures, one stop for Tab, the arrows pick (REQ-306-1).
-						h.section
-							.class(styles.styles)
-							.attr('aria-labelledby', 'composer-style-title')
-							.children(
-								h.h3
-									.class(styles.sectionTitle)
-									.attr('id', 'composer-style-title')
-									.children(m.comicStyles()),
-								model.styleStorageFailed
-									? h.p.class(styles.error).attr('role', 'alert').children(m.styleNotKept())
-									: null,
-								RadioGroup(h, {
-									key: 'style',
-									props: {
-										value: chosenCard(model),
-										required: true,
-										items: styleValues.map((value) => ({ value })),
-									},
-									onEmit: { Picked: ({ value }) => ComposerMessage.PickedStyle({ value }) },
-									view: (group) =>
-										group
-											.root(
-												h.div.class(styles.styleGrid).attrs({
-													'aria-labelledby': 'composer-style-title',
-													'aria-required': 'true',
-												}),
-											)
-											.children(
-												PresetStyleSchema.literals.map((value) =>
-													styleCard(group, {
-														value,
-														name: STYLES[value].name(),
-														description: STYLES[value].description(),
-														picture: { bundled: `/styles/${value}.webp` },
-													}),
-												),
-												ownStyles && saved.length > 0
-													? h.h4
-															.class(styles.ownStyles)
-															.attr('id', 'composer-own-styles')
-															.children(m.yourStyles())
-													: null,
-												ownStyles ? saved.map((style) => savedCard(group, style)) : [],
-												ownStyles
-													? styleCard(group, {
-															value: CUSTOM,
-															name: m.styleCustomName(),
-															description: m.styleCustomDescription(),
-															picture: {
-																key: `custom-${model.styleRuns}`,
-																src: model.generated?.picture
-																	? `data:image/webp;base64,${model.generated.picture}`
-																	: null,
-															},
-														})
-													: null,
-											),
-								}),
-							),
-						describing ? customField : null,
-					),
-					h.div.class(styles.rest).children(
-						model.mode === 'strip' ? h.p.class(styles.hint).children(m.quickStripHint()) : null,
-						model.mode === 'written' ? h.p.class(styles.hint).children(m.writeMyOwnHint()) : null,
-						model.mode === 'episode' ? storyKindField : null,
-						// A written comic starts from its title (REQ-494-1); a continued episode from the
-						// earlier panels (REQ-499-4); the others from a source.
-						model.mode === 'written'
-							? titleField(initial)
-							: model.mode === 'episode' && model.storyKind === 'continue'
-								? null
-								: sourceField(initial),
-						// The panel count, image format and instructions, always shown (#789). A quick strip
-						// has none: no title, instructions, panel count or image format (REQ-583-1).
-						model.mode === 'strip'
-							? null
-							: model.mode === 'written'
-								? formatField
-								: [
-										h.div.class(styles.field).children(
-											h.span
-												.class(styles.label)
-												.attr('id', 'composer-panels-label')
-												.children(m.createComicPanelCount()),
-											NumberField(h, {
-												key: 'panel-count',
-												props: {
-													value: model.panelCount,
-													min: 1,
-													max: 100,
-													// Out of range or a fraction still reaches the contract, to say why (REQ-289-2).
-													allowOutOfRange: true,
-													step: 'any',
-													locale: getLocale(),
-												},
-												onEmit: {
-													Updated: ({ value }) => ComposerMessage.UpdatedPanelCount({ value }),
-													Committed: ({ value }) => ComposerMessage.UpdatedPanelCount({ value }),
-												},
-												view: (field) =>
-													field.root(h.div).children(
-														field.input(
-															h.input.class(kit.field).attrs({
-																'aria-labelledby': 'composer-panels-label',
-																'aria-describedby': model.errors.panelCount
-																	? 'composer-panels-hint composer-panels-error'
-																	: 'composer-panels-hint',
-																'aria-invalid': model.errors.panelCount ? 'true' : 'false',
-																placeholder: '',
+					// What was typed stays in view while the AI works, and can't be changed (#790).
+					h.fieldset
+						.class(styles.fields)
+						.attrs(model.running ? { disabled: '' } : {})
+						.children(
+							h.div.class(styles.styleColumn).children(
+								// The style: a grid of pictures, one stop for Tab, the arrows pick (REQ-306-1).
+								h.section
+									.class(styles.styles)
+									.attr('aria-labelledby', 'composer-style-title')
+									.children(
+										h.h3
+											.class(styles.sectionTitle)
+											.attr('id', 'composer-style-title')
+											.children(m.comicStyles()),
+										model.styleStorageFailed
+											? h.p.class(styles.error).attr('role', 'alert').children(m.styleNotKept())
+											: null,
+										RadioGroup(h, {
+											key: 'style',
+											props: {
+												value: chosenCard(model),
+												required: true,
+												items: styleValues.map((value) => ({ value })),
+											},
+											onEmit: { Picked: ({ value }) => ComposerMessage.PickedStyle({ value }) },
+											view: (group) =>
+												group
+													.root(
+														h.div.class(styles.styleGrid).attrs({
+															'aria-labelledby': 'composer-style-title',
+															'aria-required': 'true',
+														}),
+													)
+													.children(
+														PresetStyleSchema.literals.map((value) =>
+															styleCard(group, {
+																value,
+																name: STYLES[value].name(),
+																description: STYLES[value].description(),
+																picture: { bundled: `/styles/${value}.webp` },
 															}),
 														),
+														ownStyles && saved.length > 0
+															? h.h4
+																	.class(styles.ownStyles)
+																	.attr('id', 'composer-own-styles')
+																	.children(m.yourStyles())
+															: null,
+														ownStyles ? saved.map((style) => savedCard(group, style)) : [],
+														ownStyles
+															? styleCard(group, {
+																	value: CUSTOM,
+																	name: m.styleCustomName(),
+																	description: m.styleCustomDescription(),
+																	picture: {
+																		key: `custom-${model.styleRuns}`,
+																		src: model.generated?.picture
+																			? `data:image/webp;base64,${model.generated.picture}`
+																			: null,
+																	},
+																})
+															: null,
 													),
-											}),
-											h.p
-												.class(styles.hint)
-												.attr('id', 'composer-panels-hint')
-												.children(m.composerPanelCountHint()),
-											model.errors.panelCount
-												? h.p
-														.class(styles.error)
-														.attr('id', 'composer-panels-error')
-														.children(m.createComicPanelCountError())
-												: null,
-										),
-										formatField,
-										h.div.class(styles.field).children(
-											h.label
-												.class(styles.label)
-												.attr('for', 'composer-instructions')
-												.children(m.comicInstructionsLabel()),
-											h.textarea
-												.ref(FIELD_REFS.instructions)
-												.on('focus', ComposerMessage.FocusedField({ field: 'instructions' }))
-												.class(kit.textarea)
-												.attrs({
-													id: 'composer-instructions',
-													rows: '3',
-													'aria-describedby': model.errors.instructions
-														? 'composer-instructions-hint composer-instructions-count composer-instructions-error'
-														: 'composer-instructions-hint composer-instructions-count',
-													'aria-invalid': model.errors.instructions ? 'true' : 'false',
-												})
-												.value(model.instructions)
-												.on('input', ({ value }) =>
-													ComposerMessage.ChangedInstructions({ text: value }),
-												),
-											h.p
-												.class(styles.hint)
-												.attr('id', 'composer-instructions-hint')
-												.children(
-													h.span.class(styles.lock).attr('aria-hidden', 'true'),
-													m.comicInstructionsHint(),
-												),
-											h.p
-												.class(
-													instructionsLength > COMIC_INSTRUCTIONS_MAX_LENGTH
-														? styles.countOver
-														: styles.hint,
-												)
-												.attr('id', 'composer-instructions-count')
-												.children(
-													m.createComicStoryCount({
-														count: number.format(instructionsLength),
-														max: number.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
+										}),
+									),
+								describing ? customField : null,
+							),
+							h.div.class(styles.rest).children(
+								model.mode === 'strip' ? h.p.class(styles.hint).children(m.quickStripHint()) : null,
+								model.mode === 'written'
+									? h.p.class(styles.hint).children(m.writeMyOwnHint())
+									: null,
+								model.mode === 'episode' ? storyKindField : null,
+								// A written comic starts from its title (REQ-494-1); a continued episode from the
+								// earlier panels (REQ-499-4); the others from a source.
+								model.mode === 'written'
+									? titleField(initial)
+									: model.mode === 'episode' && model.storyKind === 'continue'
+										? null
+										: sourceField(initial),
+								// The panel count, image format and instructions, always shown (#789). A quick strip
+								// has none: no title, instructions, panel count or image format (REQ-583-1).
+								model.mode === 'strip'
+									? null
+									: model.mode === 'written'
+										? formatField
+										: [
+												h.div.class(styles.field).children(
+													h.span
+														.class(styles.label)
+														.attr('id', 'composer-panels-label')
+														.children(m.createComicPanelCount()),
+													NumberField(h, {
+														key: 'panel-count',
+														props: {
+															value: model.panelCount,
+															min: 1,
+															max: 100,
+															// Out of range or a fraction still reaches the contract, to say why (REQ-289-2).
+															allowOutOfRange: true,
+															step: 'any',
+															locale: getLocale(),
+														},
+														onEmit: {
+															Updated: ({ value }) => ComposerMessage.UpdatedPanelCount({ value }),
+															Committed: ({ value }) =>
+																ComposerMessage.UpdatedPanelCount({ value }),
+														},
+														view: (field) =>
+															field.root(h.div).children(
+																field.input(
+																	h.input.class(kit.field).attrs({
+																		'aria-labelledby': 'composer-panels-label',
+																		'aria-describedby': model.errors.panelCount
+																			? 'composer-panels-hint composer-panels-error'
+																			: 'composer-panels-hint',
+																		'aria-invalid': model.errors.panelCount ? 'true' : 'false',
+																		placeholder: '',
+																	}),
+																),
+															),
 													}),
+													h.p
+														.class(styles.hint)
+														.attr('id', 'composer-panels-hint')
+														.children(m.composerPanelCountHint()),
+													model.errors.panelCount
+														? h.p
+																.class(styles.error)
+																.attr('id', 'composer-panels-error')
+																.children(m.createComicPanelCountError())
+														: null,
 												),
-											model.errors.instructions
-												? h.p
-														.class(styles.error)
-														.attr('id', 'composer-instructions-error')
+												formatField,
+												h.div.class(styles.field).children(
+													h.label
+														.class(styles.label)
+														.attr('for', 'composer-instructions')
+														.children(m.comicInstructionsLabel()),
+													h.textarea
+														.ref(FIELD_REFS.instructions)
+														.on('focus', ComposerMessage.FocusedField({ field: 'instructions' }))
+														.class(kit.textarea)
+														.attrs({
+															id: 'composer-instructions',
+															rows: '3',
+															'aria-describedby': model.errors.instructions
+																? 'composer-instructions-hint composer-instructions-count composer-instructions-error'
+																: 'composer-instructions-hint composer-instructions-count',
+															'aria-invalid': model.errors.instructions ? 'true' : 'false',
+														})
+														.value(model.instructions)
+														.on('input', ({ value }) =>
+															ComposerMessage.ChangedInstructions({ text: value }),
+														),
+													h.p
+														.class(styles.hint)
+														.attr('id', 'composer-instructions-hint')
 														.children(
-															m.createComicInstructionsTooLong({
-																max: COMIC_INSTRUCTIONS_MAX_LENGTH,
-															}),
+															h.span.class(styles.lock).attr('aria-hidden', 'true'),
+															m.comicInstructionsHint(),
+														),
+													h.p
+														.class(
+															instructionsLength > COMIC_INSTRUCTIONS_MAX_LENGTH
+																? styles.countOver
+																: styles.hint,
 														)
-												: null,
-										),
-									],
-						// Pinned to the bottom, so a phone sees it without scrolling past the styles (REQ-296-2).
-						h.div.class(styles.submitBar).children(
-							// Dimmed, yet it can be focused and pressed, to say why (#789).
-							missing
-								? h.p.class(styles.hint).attr('id', 'composer-missing').children(m.missingSource())
-								: null,
-							h.button
-								.class(kit.primary)
-								.attrs({
-									type: 'submit',
-									...(missing
-										? { 'data-incomplete': 'true', 'aria-describedby': 'composer-missing' }
-										: {}),
-								})
-								.ref(SubmitButton)
-								.children(m.createComicSubmit()),
+														.attr('id', 'composer-instructions-count')
+														.children(
+															m.createComicStoryCount({
+																count: number.format(instructionsLength),
+																max: number.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
+															}),
+														),
+													model.errors.instructions
+														? h.p
+																.class(styles.error)
+																.attr('id', 'composer-instructions-error')
+																.children(
+																	m.createComicInstructionsTooLong({
+																		max: COMIC_INSTRUCTIONS_MAX_LENGTH,
+																	}),
+																)
+														: null,
+												),
+											],
+							),
 						),
+					// The footer, pinned so a phone sees it without scrolling past the styles
+					// (REQ-296-2): Create comic, or the AI's progress or failure in its place (#790).
+					h.div.class(styles.submitBar).children(
+						model.running
+							? card({
+									_tag: 'Running',
+									description: m.creatingComicProgress(),
+									announcement: m.creatingComicAnnouncement(),
+									note: m.stayOnPage(),
+									notify: true,
+								})
+							: model.failure !== null
+								? card({
+										_tag: 'Failed',
+										title: m.generationFailedComicTitle(),
+										message: FAILURES[model.failure.reason].message(),
+										nextStep: FAILURES[model.failure.reason].next(),
+										details: model.failure.details,
+									})
+								: [
+										// Dimmed, yet it can be focused and pressed, to say why (#789).
+										missing === null
+											? null
+											: h.p
+													.class(styles.hint)
+													.attr('id', 'composer-missing')
+													.children(MISSING[missing]()),
+										h.button
+											.class(kit.primary)
+											.attrs({
+												type: 'submit',
+												...(missing === null
+													? {}
+													: { 'data-incomplete': 'true', 'aria-describedby': 'composer-missing' }),
+											})
+											.ref(SubmitButton)
+											.children(m.createComicSubmit()),
+									],
 					),
 				);
 
@@ -1241,15 +1267,6 @@ export const ComposerNoDeps = Html.component({
 			model.writeFailed
 				? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
 				: null,
-			model.failure === null
-				? null
-				: card({
-						_tag: 'Failed',
-						title: m.generationFailedComicTitle(),
-						message: FAILURES[model.failure.reason].message(),
-						nextStep: FAILURES[model.failure.reason].next(),
-						details: model.failure.details,
-					}),
 			// The earlier comic, whose characters the new one keeps (REQ-499-1).
 			episodeOf === null
 				? null

@@ -269,6 +269,11 @@
 		margin-inline-end: var(--space-1);
 	}
 
+	/* Only disables the fields while the AI works (#790); it draws no box of its own. */
+	.fields {
+		display: contents;
+	}
+
 	.styleColumn,
 	.rest {
 		display: grid;
@@ -340,10 +345,16 @@
 			overflow-y: auto;
 		}
 
+		/* The footer sits under the rest, beside the styles. */
 		.form {
+			grid-template-rows: minmax(0, 1fr) auto;
 			grid-template-columns: minmax(0, 1fr) var(--size-composer-rest);
 			align-items: stretch;
 			block-size: 100%;
+		}
+
+		.styleColumn {
+			grid-row: 1 / span 2;
 		}
 
 		.styleColumn,

@@ -47,21 +47,31 @@ export type ComposerFields = {
 	readonly storyKind: StoryKind;
 };
 
+/** What a form still lacks before "Create comic" can send it (#789, #790). */
+export const MissingSchema = Schema.Literals(['source', 'title']);
+export type Missing = typeof MissingSchema.Type;
+
 /**
- * The source can't start a comic yet: it has no link and less story than the contract's
- * minimum. "Create comic" says so before it is pressed (#789). A written comic and a
- * continued episode need no source.
+ * What "Create comic" says is missing before it is pressed: a written comic's title, or the
+ * source, when it has no link and less story than the contract's minimum. A continued
+ * episode needs neither.
  */
-export const sourceMissing = ({
+export const missingOf = ({
 	mode,
 	source,
 	storyKind,
-}: Pick<ComposerFields, 'mode' | 'source' | 'storyKind'>) => {
-	if (mode === 'written' || mode === 'kids' || (mode === 'episode' && storyKind === 'continue')) {
-		return false;
+	title,
+}: Pick<ComposerFields, 'mode' | 'source' | 'storyKind'> & {
+	readonly title: string;
+}): Missing | null => {
+	if (mode === 'written') {
+		return title.trim() === '' ? 'title' : null;
+	}
+	if (mode === 'kids' || (mode === 'episode' && storyKind === 'continue')) {
+		return null;
 	}
 	const { url, story } = splitSource(source);
-	return url === undefined && (story?.length ?? 0) < STORY_MIN_LENGTH;
+	return url === undefined && (story?.length ?? 0) < STORY_MIN_LENGTH ? 'source' : null;
 };
 
 /** Why the source field is invalid. */
