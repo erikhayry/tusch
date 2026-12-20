@@ -31,6 +31,17 @@ export class LibraryPage {
 		return this.side.getByRole('button', { name: m.importComic({}, { locale }), exact: true });
 	}
 
+	/** The side panel's filters, a radio group named "Show" (#788). */
+	get filters() {
+		return this.side.getByRole('radiogroup', { name: m.libraryFilters() });
+	}
+
+	/** A filter by its label; its name ends in its count. */
+	filter(label: string) {
+		const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		return this.filters.getByRole('radio', { name: new RegExp(`^${escaped} \\d+$`) });
+	}
+
 	/** A way to start a comic, a card above the comics, by its title. */
 	wayToStart(title: string) {
 		return this.page
