@@ -30,9 +30,15 @@ const scrollBoxOf = (node: HTMLElement): HTMLElement => {
 const behaviour = (): ScrollBehavior =>
 	matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
 
+/**
+ * Room left around what is brought into view, so a panel's page label and frame show with it
+ * rather than its edge sitting on the canvas's.
+ */
+const MARGIN = 40;
+
 /** Where along one axis the box must scroll to show `[start, end]`, or null if it shows it. */
 const offsetFor = (start: number, end: number, from: number, to: number, scrolled: number) =>
-	start >= from && end <= to ? null : scrolled + start - from;
+	start >= from && end <= to ? null : Math.max(0, scrolled + start - from - MARGIN);
 
 /**
  * Brings the selected panel, or the page an address names, into view as it is drawn. It moves
