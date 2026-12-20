@@ -23,10 +23,10 @@ const exported = (ctx: Ctx) => {
 
 // REQ-90-1: the menu and the file's name.
 
-When('I open "Share and export" in its workspace', async ({ page, ctx }) => {
+When('I open "Export" in its workspace', async ({ page, ctx }) => {
 	await expect(new WorkspacePage(page).title).toBeVisible();
 	expect(new URL(page.url()).pathname).toBe(new URL(ctx.comicUrl!, page.url()).pathname);
-	await activate(page, page.getByRole('button', { name: m.shareAndExport(), exact: true }));
+	await activate(page, page.getByRole('button', { name: m.export(), exact: true }));
 });
 
 Then(

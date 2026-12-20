@@ -86,6 +86,17 @@ describe('PanelImage', () => {
 		}),
 	);
 
+	it.effect("the editor's Draw focuses Generate, once per press (#795)", () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.props({ comic: comic as Comic, panelId: first?.id ?? '', focusControls: 1 })
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			s.props({ comic: comic as Comic, panelId: second?.id ?? '', focusControls: 1 });
+			assert.strictEqual(s.pending.length, 0);
+		}),
+	);
+
 	it.effect('Cancel stops the request and gives focus back to Generate (REQ-301-3)', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();

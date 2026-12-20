@@ -216,7 +216,14 @@ Then('the panel keeps the speech and the box of words', async ({ page, ctx }) =>
 	expect(panel?.dialogue.map(({ text }) => text)).toEqual(["Hold on, I'm coming!"]);
 });
 
+// Also the editor's Export menu, which says where the comic lives while it is open (REQ-795-1).
 Then('it says {string}', async ({ page }, words: string) => {
+	const menu = page.getByRole('menu');
+	if (await menu.isVisible()) {
+		await expect(menu.getByText(words, { exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		return;
+	}
 	await expect(new KidsPanelPage(page).words).toHaveText(words);
 });
 

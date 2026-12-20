@@ -1,9 +1,9 @@
 Feature: Backing up a comic, or moving it to another browser
 
   @REQ-90-1
-  Scenario Outline: The Share and export menu saves the comic data as one .json file
+  Scenario Outline: The Export menu saves the comic data as one .json file
     Given I made a comic titled "<title>"
-    When I open "Share and export" in its workspace
+    When I open "Export" in its workspace
     Then it has "Back up or move to another browser", which downloads a file
     And it saves one file, "<file>"
 

@@ -102,7 +102,7 @@ Feature: Adding and deleting panels
   Scenario: Add-panel buttons are icon buttons in the storyboard
     Given I made a comic from the article "https://example.com/article"
     When I open its first panel on a 1280 px wide screen
-    Then the page's only add-panel buttons are icons in the storyboard, one before panel 1 and one after each panel, each named by a tooltip
+    Then the storyboard's add-panel buttons are icons, one before panel 1 and one after each panel, each named by a tooltip, and the bottom bar's "Add panel" is the only other one
 
   @REQ-013
   Scenario: A panel can be deleted

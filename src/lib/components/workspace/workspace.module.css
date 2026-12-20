@@ -138,6 +138,34 @@
 		min-inline-size: 0;
 	}
 
+	/* The bottom bar (#795): the selected panel's actions, then the side panels' toggle. */
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.separator {
+		align-self: stretch;
+		inline-size: var(--border-thin);
+		background: var(--divider);
+	}
+
+	.panelsToggle {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	/* Hidden side panels leave the bar's two ends around the stage (#795). */
+	@container (min-width: 48em) {
+		.regions[data-panels='hidden'] > .left,
+		.regions[data-panels='hidden'] > .right {
+			display: none;
+		}
+	}
+
 	.heading {
 		font-family: var(--font-body);
 		font-size: var(--text-xl);
@@ -1015,7 +1043,7 @@
 	   the window, each scrolling inside, so the title and the way back stay in view. */
 	@container (min-width: 60rem) {
 		.regions {
-			grid-template-rows: auto minmax(0, 1fr);
+			grid-template-rows: auto minmax(0, 1fr) auto;
 			grid-template-columns: var(--size-left-panel) minmax(0, 1fr) var(--size-right-panel);
 			gap: 0 var(--space-4);
 			block-size: var(--size-editor);
@@ -1053,7 +1081,7 @@
 
 		.left,
 		.right {
-			grid-row: 2;
+			grid-row: 2 / span 2;
 			overflow-y: auto;
 			border-block-start: 0;
 			border-end-start-radius: var(--radius-lg);
@@ -1081,6 +1109,24 @@
 		.stage {
 			grid-area: 1 / 2 / span 2;
 			overflow-y: auto;
+		}
+
+		.toolbar {
+			grid-area: 3 / 2;
+			justify-content: center;
+			padding-block-start: var(--space-3);
+		}
+
+		.regions[data-panels='hidden'] {
+			grid-template-columns:
+				fit-content(var(--size-left-panel)) minmax(0, 1fr)
+				fit-content(var(--size-right-panel));
+		}
+
+		.regions[data-panels='hidden'] .barStart,
+		.regions[data-panels='hidden'] .barEnd {
+			border-block-end: var(--border-thin) solid var(--border);
+			border-radius: var(--radius-lg);
 		}
 
 		.title {
@@ -1129,6 +1175,14 @@
 		.viewTabs {
 			display: block;
 			inline-size: 100%;
+		}
+
+		/* A phone keeps its panels (#795): no toggle, and the bar only with a panel to act on. */
+		.panelsToggle,
+		.separator,
+		.toolbar:not([data-panel]),
+		.regions:not([data-view='panel']) > .toolbar {
+			display: none;
 		}
 
 		.regions[data-view='pages'] > .right,

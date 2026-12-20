@@ -29,6 +29,7 @@ const make = (shown: Comic = comic as Comic) =>
 		selection: { _tag: 'Cover' },
 		drawing: null,
 		focus: null,
+		add: null,
 		deletePage: null,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
 

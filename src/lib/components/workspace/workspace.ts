@@ -1,8 +1,15 @@
 import { Layer, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Drawer, makeTabs, Tooltip } from 'effect/ui/kit';
-import { LibraryBig, Settings as SettingsIcon } from 'lucide';
+import { Button, Drawer, makeTabs, Toolbar, Tooltip } from 'effect/ui/kit';
+import { LibraryBig, PanelLeftClose, PanelLeftOpen, Settings as SettingsIcon } from 'lucide';
+import {
+	GetSidePanels,
+	SidePanelsLive,
+	SaveSidePanels,
+} from '#lib/features/settings/client/side-panels.ts';
+import { type SidePanels, SidePanelsSchema } from '#lib/features/settings/contracts/side-panels.ts';
 import { BoxLooksForm } from '../comic-details/box-looks-form';
 import { ComicFacts } from '../comic-details/comic-facts';
 import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
@@ -37,7 +44,7 @@ import {
 	ViewTabSchema,
 } from './selection';
 import { stageImage } from './stage-image';
-import { Storyboard, StoryboardFocusSchema } from './storyboard';
+import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
@@ -82,7 +89,7 @@ const EditTitleButton = Html.ref('Workspace.editTitle', 'button');
 const focusTitleField = HtmlCommand.focus(TitleField, () => Component.noop);
 const focusEditTitle = HtmlCommand.focus(EditTitleButton, () => Component.noop);
 
-/** The workspace's Share and export menu: the file to read and the backup. */
+/** The workspace's Export menu: the file to read and the backup. */
 const SHARE_ACTIONS = ['file', 'backup'] as const;
 
 export const WorkspaceMessage = UiSchema.TaggedEnum({
@@ -108,7 +115,14 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	MovedAway: { panelId: Schema.String, focus: Schema.String },
 	DeletedPanel: { focus: Schema.String },
 	FailedDeletePanel: {},
+	PressedDraw: {},
+	PressedAddPanel: {},
+	ToggledSidePanels: {},
+	SavedSidePanels: {},
 });
+
+/** What the workspace tells the App: Draw or Redraw, for the panel image it holds (#795). */
+export const WorkspaceEvents = UiSchema.TaggedEnum({ AskedDraw: {} });
 
 /** What the image format's status line says after a pick. */
 const FormatStatusSchema = Schema.Literals(['saved', 'notSaved']);
@@ -136,7 +150,23 @@ const WorkspaceModel = Schema.Struct({
 	focus: Schema.NullOr(StoryboardFocusSchema),
 	/** The Library button's name shows in a tooltip (#794). */
 	libraryTip: Schema.Boolean,
+	/** The side panels as last toggled here, before the stored choice is read back (#795). */
+	sidePanels: Schema.NullOr(SidePanelsSchema),
+	/** The bottom bar's "Add panel", for the storyboard to open its popup (#795). */
+	add: Schema.NullOr(StoryboardAddSchema),
 });
+
+/** The side panels shown: as toggled here, else as stored, else shown. */
+const sidePanelsOf = (
+	toggled: SidePanels | null,
+	stored: AsyncResult.AsyncResult<SidePanels, unknown>,
+): SidePanels => toggled ?? (AsyncResult.isSuccess(stored) ? stored.value : 'shown');
+
+/** The bottom bar's items: the panel's two actions, then the side panels' toggle (#795). */
+const toolbarItems = (panel: boolean) => [
+	...(panel ? [{ value: 'draw' }, { value: 'add' }] : []),
+	{ value: 'panels' },
+];
 
 /** The image format's status line, always here so a screen reader hears each change. */
 const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | null) => {
@@ -171,6 +201,8 @@ export const WorkspaceNoDeps = Html.component({
 	}),
 	model: WorkspaceModel,
 	message: WorkspaceMessage,
+	events: WorkspaceEvents,
+	queries: { sidePanels: { query: GetSidePanels, args: () => ({}) } },
 	// The stage's panel image, which the App holds and places here, so a request runs on in
 	// page mode too (#738, REQ-301-4).
 	slots: ['panelImage'],
@@ -195,6 +227,8 @@ export const WorkspaceNoDeps = Html.component({
 		deleteFailed: false,
 		focus: null,
 		libraryTip: false,
+		sidePanels: null,
+		add: null,
 	}),
 	update: {
 		StartedEditingTitle: ($) =>
@@ -312,6 +346,29 @@ export const WorkspaceNoDeps = Html.component({
 				focus: (previous) => ({ target: focus, seq: (previous?.seq ?? 0) + 1 }),
 			}),
 		FailedDeletePanel: ($) => $.evolve({ deleteFailed: () => true }),
+		// The panel image's controls take focus; the App holds it, so it is asked (#795).
+		PressedDraw: ($) => $.emit(WorkspaceEvents.AskedDraw()),
+		// The storyboard's popup for a panel after the selected one (REQ-021).
+		PressedAddPanel: ($) => {
+			const { comic, selection } = $.props;
+			const place = selection._tag === 'Panel' ? panelPlace(comic, selection.panelId) : null;
+			return place === null
+				? $.model
+				: $.evolve({
+						tab: 'pages' as const,
+						add: (previous) => ({ index: place.number, seq: (previous?.seq ?? 0) + 1 }),
+					});
+		},
+		// Shown at once; the stored choice follows for the next visit, and a failed write only
+		// leaves it unstored.
+		ToggledSidePanels: ($) => {
+			const sidePanels =
+				sidePanelsOf($.model.sidePanels, $.queries.sidePanels) === 'hidden' ? 'shown' : 'hidden';
+			return $.evolve({ sidePanels: () => sidePanels }).run(
+				SaveSidePanels.make({ sidePanels }).pipe(Command.as(WorkspaceMessage.SavedSidePanels())),
+			);
+		},
+		SavedSidePanels: ($) => $.model,
 	},
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
@@ -443,7 +500,7 @@ export const WorkspaceNoDeps = Html.component({
 				key: 'share',
 				open: model.shareOpen,
 				actions: SHARE_ACTIONS,
-				trigger: m.shareAndExport(),
+				trigger: m.export(),
 				triggerClass: kit.button,
 				onOpen: () => WorkspaceMessage.OpenedShare(),
 				onClose: () => WorkspaceMessage.ClosedShare(),
@@ -458,6 +515,7 @@ export const WorkspaceNoDeps = Html.component({
 				selection,
 				drawing: h.props.drawing,
 				focus: model.focus,
+				add: model.add,
 				deletePage: h.props.deletePage,
 			},
 		});
@@ -663,10 +721,53 @@ export const WorkspaceNoDeps = Html.component({
 				panelTab,
 			);
 
+		// The bottom bar (#795): the selected panel's Draw or Redraw and Add panel, then the side
+		// panels' toggle, which a phone doesn't have. One Tab stop, the arrows move along.
+		const sidePanels = sidePanelsOf(model.sidePanels, h.queries.sidePanels);
+		const toolbar = Toolbar(h, {
+			key: 'toolbar',
+			props: { items: toolbarItems(panel !== undefined) },
+			view: (parts) =>
+				parts
+					.root(
+						h.div
+							.class(styles.toolbar)
+							.attrs({ 'aria-label': m.editorToolbar(), 'data-panel': panel ? '' : undefined }),
+					)
+					.children(
+						panel
+							? [
+									Button(h, {
+										element: parts.button({ element: h.button.class(kit.primary), value: 'draw' }),
+										onPress: WorkspaceMessage.PressedDraw(),
+									}).children(panel.image === undefined ? m.draw() : m.redraw()),
+									Button(h, {
+										element: parts.button({ element: h.button.class(kit.button), value: 'add' }),
+										onPress: WorkspaceMessage.PressedAddPanel(),
+									}).children(m.addPanel()),
+									parts.separator(h.div.class(styles.separator)),
+								]
+							: [],
+						Button(h, {
+							element: parts.button({
+								element: h.button.class(kit.button, styles.panelsToggle),
+								value: 'panels',
+							}),
+							onPress: WorkspaceMessage.ToggledSidePanels(),
+						}).children(
+							icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose),
+							sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels(),
+						),
+					),
+		});
+
 		return h.div
 			.class(styles.root)
 			.children(
-				h.div.class(styles.regions).attr('data-view', model.tab).children(bar, left, stage, right),
+				h.div
+					.class(styles.regions)
+					.attrs({ 'data-view': model.tab, 'data-panels': sidePanels })
+					.children(bar, left, stage, toolbar, right),
 			);
 	},
 });
@@ -679,6 +780,7 @@ export const Workspace = WorkspaceNoDeps.pipe(
 			DeletePanel.layer,
 			DownloadComic.layer,
 			ExportComic.layer,
+			SidePanelsLive,
 		),
 	),
 );

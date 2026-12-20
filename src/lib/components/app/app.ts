@@ -48,6 +48,7 @@ export const AppMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: AppRoute },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	PickedPagePanel: { panelId: Schema.NullOr(Schema.String) },
+	AskedDraw: {},
 });
 
 /** The comic a route opens in the workspace or page mode, which holds its panel image. */
@@ -130,6 +131,8 @@ export const AppNoDeps = Html.component({
 		drawing: Schema.NullOr(Schema.String),
 		/** The panel picked in page mode, whose image its dock shows. */
 		pagePanel: Schema.NullOr(Schema.String),
+		/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
+		draws: Schema.Number,
 	}),
 	message: AppMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
@@ -152,13 +155,14 @@ export const AppNoDeps = Html.component({
 					props: {
 						comic,
 						panelId: selection ? panelImageTarget(comic, selection) : model.pagePanel,
+						focusControls: model.draws,
 					},
 					onEmit: { Drawing: ({ panelId }) => AppMessage.Drawing({ panelId }) },
 				}),
 		};
 	},
 }).make({
-	init: ($) => ({ route: $.props.route, under: null, drawing: null, pagePanel: null }),
+	init: ($) => ({ route: $.props.route, under: null, drawing: null, pagePanel: null, draws: 0 }),
 	update: {
 		// Page mode starts with nothing picked. Another comic has no drawing of this one's.
 		ChangedRoute: ($, { route }) => {
@@ -175,6 +179,7 @@ export const AppNoDeps = Html.component({
 		},
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 		PickedPagePanel: ($, { panelId }) => $.evolve({ pagePanel: () => panelId }),
+		AskedDraw: ($) => $.evolve({ draws: (draws) => draws + 1 }),
 	},
 	subscriptions: ({ model }) => [
 		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
@@ -264,6 +269,7 @@ export const AppNoDeps = Html.component({
 						drawing,
 					},
 					slots: { panelImage },
+					onEmit: { AskedDraw: () => AppMessage.AskedDraw() },
 					fallback,
 				});
 			};

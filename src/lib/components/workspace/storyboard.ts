@@ -28,6 +28,9 @@ import kit from '../kit/controls.module.css';
 /** Asks the storyboard to focus a thumbnail; `seq` makes each ask new (REQ-225-4). */
 export const StoryboardFocusSchema = Schema.Struct({ target: Schema.String, seq: Schema.Number });
 
+/** The bottom bar's "Add panel": open the add popup at `index`, once per `seq` (#795). */
+export const StoryboardAddSchema = Schema.Struct({ index: Schema.Number, seq: Schema.Number });
+
 /** A new panel being written at `index`: running, or failed with why. */
 const RequestSchema = Schema.Struct({
 	index: Schema.Number,
@@ -182,6 +185,7 @@ export const StoryboardNoDeps = Html.component({
 		/** The panel whose image is being drawn, marked here (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
 		focus: Schema.NullOr(StoryboardFocusSchema),
+		add: Schema.NullOr(StoryboardAddSchema),
 		/** A page page mode asked to delete, counted from 1 (#721). */
 		deletePage: Schema.NullOr(Schema.Number),
 	}),
@@ -191,9 +195,11 @@ export const StoryboardNoDeps = Html.component({
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	onPropsChange: (props, previous) =>
-		props.focus !== null && props.focus.seq !== previous.focus?.seq
-			? StoryboardMessage.AskedFocus({ target: props.focus.target })
-			: undefined,
+		props.add !== null && props.add.seq !== previous.add?.seq
+			? StoryboardMessage.OpenedAdd({ index: props.add.index })
+			: props.focus !== null && props.focus.seq !== previous.focus?.seq
+				? StoryboardMessage.AskedFocus({ target: props.focus.target })
+				: undefined,
 	init: (): StoryboardModel => ({
 		adding: null,
 		tip: null,

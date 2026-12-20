@@ -10,7 +10,9 @@ import { RenameComic, RenameComicFailure } from '#lib/features/comics/client/ren
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { DownloadComic } from '../reader/download-comic';
-import { WorkspaceMessage, WorkspaceNoDeps } from './workspace';
+import { SaveSidePanels } from '#lib/features/settings/client/side-panels.ts';
+import type { Selection } from './selection';
+import { WorkspaceEvents, WorkspaceMessage, WorkspaceNoDeps } from './workspace';
 
 const [example] = JSON.parse(
 	readFileSync(
@@ -20,15 +22,19 @@ const [example] = JSON.parse(
 ).comics as Comic[];
 const comic = example as Comic;
 
-const workspace = () =>
+const workspace = (selection: Selection = { _tag: 'Cover' }) =>
 	Story.make(WorkspaceNoDeps, {
 		title: comic.title,
 		comic,
-		selection: { _tag: 'Cover' },
+		selection,
 		importedCopy: false,
 		drawing: null,
 		deletePage: null,
-	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' })));
+	}).pipe(
+		Effect.map((s) =>
+			s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' }).loaded('sidePanels', 'shown'),
+		),
+	);
 
 describe('Workspace', () => {
 	it.effect('saves a trimmed title (REQ-398-5)', () =>
@@ -92,7 +98,7 @@ describe('Workspace', () => {
 		}),
 	);
 
-	it.effect('REQ-90-1: Share and export saves the backup and the file to read', () =>
+	it.effect('REQ-90-1: Export saves the backup and the file to read', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
 			s.send(WorkspaceMessage.OpenedShare())
@@ -104,6 +110,44 @@ describe('Workspace', () => {
 				.send(WorkspaceMessage.PickedShare({ value: 'file' }))
 				.expectExact(DownloadComic)
 				.resolve(DownloadComic, Component.noop);
+		}),
+	);
+
+	it.effect('Draw asks the App to focus the panel image (#795)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace({ _tag: 'Panel', panelId: comic.panels[0]?.id ?? '' });
+			s.send(WorkspaceMessage.PressedDraw()).emitted(WorkspaceEvents.AskedDraw());
+		}),
+	);
+
+	it.effect('Add panel opens the storyboard popup after the selected panel (#795)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace({ _tag: 'Panel', panelId: comic.panels[0]?.id ?? '' });
+			s.send(WorkspaceMessage.PressedAddPanel()).send(WorkspaceMessage.PressedAddPanel());
+			assert.deepStrictEqual(s.model.add, { index: 1, seq: 2 });
+			assert.strictEqual(s.model.tab, 'pages');
+		}),
+	);
+
+	it.effect('Add panel does nothing without a selected panel (#795)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.PressedAddPanel());
+			assert.isNull(s.model.add);
+		}),
+	);
+
+	it.effect('hiding the side panels shows at once and is stored, and shows them again (#795)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.ToggledSidePanels()).expectExact(SaveSidePanels);
+			assert.strictEqual(s.model.sidePanels, 'hidden');
+			assert.deepStrictEqual(s.pending[0]?.command.args, { sidePanels: 'hidden' });
+			s.resolve(SaveSidePanels, undefined)
+				.send(WorkspaceMessage.ToggledSidePanels())
+				.expectExact(SaveSidePanels);
+			assert.strictEqual(s.model.sidePanels, 'shown');
+			s.resolve(SaveSidePanels, undefined);
 		}),
 	);
 });
