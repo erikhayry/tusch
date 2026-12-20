@@ -64,7 +64,7 @@ describe('canvas (#796)', () => {
 				.expect(link(m.panelNumber({ number: 1 })))
 				.toHaveAttribute('aria-current', false)
 				// The selected panel is brought into view as it is drawn.
-				.expectMount(RevealOnCanvas);
+				.expectMount(RevealOnCanvas());
 		}),
 	);
 
