@@ -114,6 +114,9 @@
 		/* A switch's track and its thumb. */
 		--size-switch: 2.25rem;
 		--size-switch-thumb: 1rem;
+		/* Centring a slider's thumb on its place along the track. */
+		--size-half: 50%;
+		--shift-centre: -50%;
 		--size-content: 72rem;
 		--size-prose: 40rem;
 		/* Settings and the composer: a form, wider than prose (REQ-330-2). */

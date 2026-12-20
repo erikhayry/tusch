@@ -121,8 +121,21 @@ export const boxLookStylesOf = (comic: Pick<Comic, 'style' | 'boxLooks'>): BoxLo
 		...(comic.boxLooks?.speechColour !== undefined && {
 			speechColour: comic.boxLooks.speechColour,
 		}),
+		...(comic.boxLooks?.captionRadius !== undefined && {
+			captionRadius: comic.boxLooks.captionRadius,
+		}),
+		...(comic.boxLooks?.speechRadius !== undefined && {
+			speechRadius: comic.boxLooks.speechRadius,
+		}),
 	};
 };
+
+/** Each shape's corners in px, as the radius slider shows them (#786): an oval stays a pill. */
+const SHAPE_RADIUS: Record<BoxShape, number> = { square: 0, rounded: 12, oval: 24 };
+
+/** The corners a box of `kind` has by its look, before any radius of the user's own. */
+export const lookRadiusOf = (looks: BoxLooks, kind: 'caption' | 'speech') =>
+	SHAPE_RADIUS[BOX_LOOKS[looks[kind]][kind].shape];
 
 /**
  * Black or white, whichever has the higher WCAG contrast on `hex` (REQ-540-1), so the text
@@ -160,13 +173,20 @@ const BORDERS: Record<BoxBorder, string | null> = {
  * The classes and the inline style of a box in the comic's look for `kind`, for a box drawn
  * as another element (the Reader's title is its `h1`). The title box is the caption look with
  * its colours swapped (REQ-498-5). A user's own colour is an inline background that stays the
- * same in dark mode, with black or white text (REQ-540).
+ * same in dark mode, with black or white text (REQ-540), and their own radius an inline
+ * `--box-radius` the shape classes read (#786).
  */
 export const boxLookOf = (comic: Pick<Comic, 'style' | 'boxLooks'>, kind: BoxKind) => {
 	const chosen = boxLookStylesOf(comic);
 	const speech = kind === 'speech';
 	const look = BOX_LOOKS[speech ? chosen.speech : chosen.caption][speech ? 'speech' : 'caption'];
 	const own = speech ? chosen.speechColour : chosen.captionColour;
+	// The title box takes the caption's radius, as it takes its colour (REQ-498-5).
+	const radius = speech ? chosen.speechRadius : chosen.captionRadius;
+	const declarations = [
+		own === undefined ? null : `--box-colour: ${own}; --box-text: ${ownTextColour(own)}`,
+		radius === undefined ? null : `--box-radius: ${radius}px`,
+	].filter((declaration) => declaration !== null);
 	return {
 		classes: [
 			styles.box,
@@ -178,7 +198,7 @@ export const boxLookOf = (comic: Pick<Comic, 'style' | 'boxLooks'>, kind: BoxKin
 			look.bold === true && styles.bold,
 			kind === 'title' && styles.title,
 		],
-		style: own === undefined ? null : `--box-colour: ${own}; --box-text: ${ownTextColour(own)}`,
+		style: declarations.length === 0 ? null : declarations.join('; '),
 	};
 };
 

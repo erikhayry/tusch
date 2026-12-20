@@ -592,5 +592,10 @@
 	"kidsWroteWordOne": "Du skrev 1 ord",
 	"kidsWroteWordsMany": "Du skrev {count} ord",
 	"failedNoPanels": "AI:n kunde inte göra några rutor av den här källan.",
-	"failedNoPanelsNext": "Klistra in artikelns text i källfältet och försök igen."
+	"failedNoPanelsNext": "Klistra in artikelns text i källfältet och försök igen.",
+	"captionRadius": "Hörnradie för bildtexter",
+	"speechRadius": "Hörnradie för pratbubblor",
+	"radiusValue": "{px} px",
+	"useLookRadius": "Använd utseendets hörn",
+	"radiusFromLook": "Från utseendet"
 }

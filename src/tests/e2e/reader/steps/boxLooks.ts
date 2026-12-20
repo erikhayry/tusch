@@ -3,6 +3,7 @@
 // (docs/rules/styling.md, "Box looks").
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Then, type Ctx } from '../../bdd';
+import { activePage } from '../../comicFile';
 import { comicOf } from '../../panelImages';
 import { ReaderPage } from '../pages/readerPage';
 import { tokenColour } from './reader';
@@ -22,7 +23,8 @@ const BORDERS = {
 	'thin border': '--comic-border-thin',
 } as const;
 
-type Shape = 'square' | 'rounded' | 'oval';
+/** A look's shape, or the corners a user set in px (#786). */
+type Shape = 'square' | 'rounded' | 'oval' | number;
 
 /** A look as a scenario words it, e.g. "white ovals, thick border, bold capitals". */
 type Look = {
@@ -38,8 +40,15 @@ function lookIn(words: string): Look {
 		words.includes(phrase),
 	);
 	expect(border, `a border in "${words}"`).toBeDefined();
+	const corners = /(\d+) px corners/.exec(words);
 	return {
-		shape: words.includes('oval') ? 'oval' : words.includes('rounded') ? 'rounded' : 'square',
+		shape: corners
+			? Number(corners[1])
+			: words.includes('oval')
+				? 'oval'
+				: words.includes('rounded')
+					? 'rounded'
+					: 'square',
 		border: border!,
 		italic: words.includes('italic'),
 		capitals: words.includes('capital'),
@@ -91,7 +100,9 @@ async function expectShape(page: Page, box: Locator, look: Look) {
 	const actual = await drawn(box);
 	const border = look.border === 'no border' ? 0 : await tokenWidth(page, BORDERS[look.border]);
 	expect(actual.border, 'border width').toBe(border);
-	if (look.shape === 'square') {
+	if (typeof look.shape === 'number') {
+		expect(actual.radius, 'corners set by the user').toBe(look.shape);
+	} else if (look.shape === 'square') {
 		expect(actual.radius, 'square corners').toBe(0);
 	} else if (look.shape === 'rounded') {
 		expect(actual.radius, 'rounded corners').toBeGreaterThan(0);
@@ -147,4 +158,29 @@ Then('the title is a black box with {string} text', async ({ page, ctx }, colour
 	const actual = await drawn(readerOf(page, ctx).title);
 	expect(actual.background, 'background').toBe(await cssColour(page, 'black'));
 	expect(actual.color, 'text colour').toBe(await cssColour(page, colour));
+});
+
+// Corner radius (#786)
+
+/** A box's top-left radius as drawn, in px. */
+const radiusOf = async (box: Locator) => {
+	await expect(box).toBeVisible();
+	return box.evaluate((element) => parseFloat(getComputedStyle(element).borderTopLeftRadius));
+};
+
+/** The Reader of the comic, in the other browser after an import, else in this one. */
+const shownReader = (page: Page, ctx: Ctx) => new ReaderPage(activePage(page, ctx), comicOf(ctx));
+
+Then(
+	/^its (?:printed )?(captions|speech bubbles) have (\d+) px corners$/,
+	async ({ page, ctx }, which: string, px: string) => {
+		const box = boxesNamed(shownReader(page, ctx), which);
+		await expect.poll(() => radiusOf(box), 'corners set by the user').toBe(Number(px));
+	},
+);
+
+Then('its captions and its title box have {int} px corners', async ({ page, ctx }, px: number) => {
+	const reader = readerOf(page, ctx);
+	expect(await radiusOf(reader.captions().first()), 'caption corners').toBe(px);
+	expect(await radiusOf(reader.title), 'title box corners').toBe(px);
 });

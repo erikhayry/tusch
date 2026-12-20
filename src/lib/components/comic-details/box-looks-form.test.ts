@@ -79,4 +79,45 @@ describe('BoxLooksForm', () => {
 			s.resolve(SetBoxLooks, Component.noop);
 		}),
 	);
+
+	it.effect('#786: saves a radius moved by the slider, and keeps it when the look changes', () =>
+		Effect.gen(function* () {
+			const s = yield* form();
+			s.send(BoxLooksFormMessage.MovedRadius({ kind: 'caption', value: 8 }))
+				.send(BoxLooksFormMessage.PickedLook({ kind: 'caption', value: 'noir' }))
+				.send(BoxLooksFormMessage.Submitted())
+				.expectExact(SetBoxLooks);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic.id,
+				boxLooks: { caption: 'noir', speech: 'manga', captionRadius: 8 },
+			});
+			s.resolve(SetBoxLooks, Component.noop);
+			assert.isNull(s.model.radii.caption);
+		}),
+	);
+
+	it.effect('#786: ignores a radius outside 0 to 24', () =>
+		Effect.gen(function* () {
+			const s = yield* form();
+			s.send(BoxLooksFormMessage.MovedRadius({ kind: 'speech', value: 30 }));
+			assert.isNull(s.model.radii.speech);
+		}),
+	);
+
+	it.effect('#786: "Use the look\u2019s corners" saves the looks with no radius', () =>
+		Effect.gen(function* () {
+			const s = yield* form({
+				...comic,
+				boxLooks: { caption: 'manga', speech: 'anime', speechRadius: 4 },
+			});
+			s.send(BoxLooksFormMessage.UsedLookRadius({ kind: 'speech' }))
+				.send(BoxLooksFormMessage.Submitted())
+				.expectExact(SetBoxLooks);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic.id,
+				boxLooks: { caption: 'manga', speech: 'anime' },
+			});
+			s.resolve(SetBoxLooks, Component.noop);
+		}),
+	);
 });
