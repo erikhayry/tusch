@@ -38,6 +38,7 @@ import { moveMenu, pickMenu, placeFrom } from '../workspace/move-menu';
 import { LAYOUT_NAMES, layoutsFor, misfitNote } from '../workspace/page-layouts';
 import { PanelText } from '../workspace/panel-text';
 import styles from './page-mode.module.css';
+import kit from '../kit/controls.module.css';
 
 /** How the canvas draws the page: as a wide screen or a phone shows it (REQ-496-6). */
 const PreviewSchema = Schema.Literals(['wide', 'phone']);
@@ -650,7 +651,7 @@ export const PageModeNoDeps = Html.component({
 							.attr('for', fieldId)
 							.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
 						h.textarea
-							.class(styles.textarea)
+							.class(kit.textarea)
 							.ref(AddField)
 							.attrs({
 								id: fieldId,
@@ -670,9 +671,9 @@ export const PageModeNoDeps = Html.component({
 						h.span
 							.class(styles.actions)
 							.children(
-								h.button.class(styles.primary).attr('type', 'submit').children(m.addPanel()),
+								h.button.class(kit.primary).attr('type', 'submit').children(m.addPanel()),
 								h.button
-									.class(styles.button)
+									.class(kit.button)
 									.attr('type', 'button')
 									.on('click', PageModeMessage.CancelledAddHere())
 									.children(m.cancel()),
@@ -688,7 +689,7 @@ export const PageModeNoDeps = Html.component({
 				h.span.children(m.emptySlot()),
 				// No new panel while one is written, nor a change while the layout is unsaved.
 				h.button
-					.class(styles.button)
+					.class(kit.button)
 					.ref(addHereRef(slot))
 					.attrs({ type: 'button', 'aria-label': m.addPanelHereSlot({ slot: slot + 1 }) })
 					.disabled(running(model) || model.draft !== null)
@@ -705,7 +706,7 @@ export const PageModeNoDeps = Html.component({
 							items: model.moveHere === slot ? others : [],
 							classes: {
 								root: styles.moveMenu,
-								trigger: styles.button,
+								trigger: kit.button,
 								positioner: styles.movePositioner,
 								popup: styles.movePopup,
 								item: styles.moveItem,
@@ -788,7 +789,7 @@ export const PageModeNoDeps = Html.component({
 			view: (group) =>
 				group.root(h.div.class(styles.choices).attr('aria-label', m.layout())).children(
 					layoutsFor(comic).map((layout) =>
-						group.item({ element: h.button.class(styles.choice), value: layout }).children(
+						group.item({ element: h.button.class(kit.button), value: layout }).children(
 							h.span
 								.class(styles.icon)
 								.attrs({ 'data-layout': layout, 'aria-hidden': 'true' })
@@ -811,7 +812,7 @@ export const PageModeNoDeps = Html.component({
 					.root(h.div.class(styles.choices).attr('aria-label', m.previewAs()))
 					.children(
 						PREVIEWS.map(({ value, label }) =>
-							group.item({ element: h.button.class(styles.choice), value }).children(label()),
+							group.item({ element: h.button.class(kit.button), value }).children(label()),
 						),
 					),
 		});
@@ -829,7 +830,7 @@ export const PageModeNoDeps = Html.component({
 			PanelText(h, { key: `panel-text-${panel.id}`, props: { comic, panelId: panel.id } }),
 			h.div.class(styles.actions).children(
 				h.a
-					.class(styles.button)
+					.class(kit.button)
 					.attr('href', AppRoute.Panel.href({ params: { comicId: comic.id, panelId: panel.id } }))
 					.children(m.openPanel()),
 				moveMenu(h, {
@@ -839,7 +840,7 @@ export const PageModeNoDeps = Html.component({
 					open: model.moveOpen,
 					classes: {
 						root: styles.moveMenu,
-						trigger: styles.button,
+						trigger: kit.button,
 						positioner: styles.movePositioner,
 						popup: styles.movePopup,
 						item: styles.moveItem,
@@ -923,14 +924,14 @@ export const PageModeNoDeps = Html.component({
 				model.draft === null
 					? null
 					: h.button
-							.class(styles.button)
+							.class(kit.button)
 							.attr('type', 'button')
 							.on('click', PageModeMessage.PressedDiscard())
 							.children(m.discard()),
 				model.draft === null
 					? null
 					: h.button
-							.class(styles.primary)
+							.class(kit.primary)
 							.attr('type', 'button')
 							.on('click', PageModeMessage.PressedSave())
 							.children(m.save()),
@@ -942,13 +943,13 @@ export const PageModeNoDeps = Html.component({
 		return h.div.class(styles.root).children(
 			h.div.class(styles.topBar).children(
 				h.a
-					.class(styles.button)
+					.class(kit.button)
 					.attr('href', AppRoute.Comic.href({ params: { comicId: comic.id } }))
 					.children(m.backToStoryboard()),
 				h.h1.class(styles.title).children(m.pageNumber({ number })),
 				// Only an empty page can go, so no panel is lost with it (REQ-593-8).
 				h.button
-					.class(styles.button)
+					.class(kit.button)
 					.ref(DeletePageButton)
 					.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
 					.disabled(!isEmptyPage(saved) || model.draft !== null)

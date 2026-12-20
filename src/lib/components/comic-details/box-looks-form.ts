@@ -13,6 +13,7 @@ import { type BoxLooks, type Comic, ComicSchema, PresetStyleSchema } from '#lib/
 import { boxLookStylesOf, lookBox } from '../box-looks/box-looks';
 import { STYLES } from '../comic-styles/comic-styles';
 import styles from './comic-details.module.css';
+import kit from '../kit/controls.module.css';
 
 /** The two boxes whose looks can change. */
 const LookKindSchema = Schema.Literals(['caption', 'speech']);
@@ -202,7 +203,7 @@ export const BoxLooksFormNoDeps = Html.component({
 							select
 								.trigger(
 									h.button
-										.class(styles.picker)
+										.class(kit.field)
 										.attrs({ type: 'button', 'aria-describedby': 'box-looks-hint' }),
 								)
 								.children(select.value(h.span)),
@@ -234,7 +235,7 @@ export const BoxLooksFormNoDeps = Html.component({
 						field.label(h.label.class(styles.label)).children(WORDS[kind].code()),
 						field.control(
 							h.input
-								.class(styles.input)
+								.class(kit.field)
 								.attrs({ type: 'text', autocomplete: 'off', spellcheck: 'false' })
 								.attr('placeholder', '#RRGGBB')
 								.value(code)
@@ -265,8 +266,8 @@ export const BoxLooksFormNoDeps = Html.component({
 							.class(styles.switchRow)
 							.children(
 								parts
-									.root(h.button.class(styles.switch))
-									.children(parts.thumb(h.span.class(styles.thumb))),
+									.root(h.button.class(kit.switch))
+									.children(parts.thumb(h.span.class(kit.thumb))),
 								WORDS[kind].own(),
 							),
 				}),
@@ -288,7 +289,7 @@ export const BoxLooksFormNoDeps = Html.component({
 						row('speech'),
 					),
 				h.button
-					.class(styles.button)
+					.class(kit.primary)
 					.attr('type', 'submit')
 					.disabled(model.saving)
 					.children(m.saveBoxLooks()),

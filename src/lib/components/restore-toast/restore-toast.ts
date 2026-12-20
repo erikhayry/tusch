@@ -6,6 +6,7 @@ import type { Html } from 'effect/ui/html';
 import { Toaster, ToasterRelay, ToastProvider } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './restore-toast.module.css';
+import kit from '../kit/controls.module.css';
 
 /** One offer at a time: a newer one takes its place. */
 const OFFER = 'restore-previous';
@@ -44,10 +45,10 @@ export const withRestoreToast = <M, R>(
 						parts.root({ element: h.div.class(styles.toast), toast }).children(
 							parts.title({ element: h.p, toast }).children(toast.title),
 							parts
-								.action({ element: h.button.class(styles.button), toast })
+								.action({ element: h.button.class(kit.button), toast })
 								.on('click', options.onRestore)
 								.children(m.restorePrevious()),
-							parts.close({ element: h.button.class(styles.button), toast }).children(m.close()),
+							parts.close({ element: h.button.class(kit.button), toast }).children(m.close()),
 						),
 					),
 				),

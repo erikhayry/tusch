@@ -87,29 +87,6 @@
 		font-size: var(--text-base);
 	}
 
-	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
-	.input,
-	.textarea {
-		min-block-size: var(--size-target);
-		inline-size: 100%;
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-field);
-	}
-
-	.textarea {
-		resize: vertical;
-	}
-
-	.input[aria-invalid='true'],
-	.textarea[aria-invalid='true'] {
-		border: var(--border-thick) solid var(--danger);
-	}
-
 	.hint {
 		font-size: var(--text-sm);
 	}
@@ -228,16 +205,6 @@
 		inset-inline-end: var(--space-3);
 	}
 
-	.styleMenuButton {
-		padding: var(--space-1) var(--space-2);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-size: var(--text-sm);
-	}
-
 	.positioner {
 		z-index: 1;
 	}
@@ -295,8 +262,7 @@
 		border-radius: var(--radius-full);
 	}
 
-	.styleCard[aria-checked='true'] .indicator,
-	.choice[aria-checked='true'] .indicator {
+	.styleCard[aria-checked='true'] .indicator {
 		background: currentcolor;
 	}
 
@@ -343,25 +309,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	.choice {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3) var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-	}
-
-	.choice[aria-checked='true'] {
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-weight: var(--weight-bold);
 	}
 
 	.lock::before {

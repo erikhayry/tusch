@@ -16,6 +16,21 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 - Kit state is styled through the ARIA and data attributes the Kit sets ("Kit
   notes"), not through extra classes.
 
+## Shared controls
+
+- Buttons, fields, switches, radios and toggles are styled once, in
+  `src/lib/components/kit/controls.module.css`, which a screen imports as `kit`
+  (`import kit from '../kit/controls.module.css'`) and names one class from:
+  `kit.button` (outline, most buttons), `kit.primary` (the main action, one per region),
+  `kit.danger` (Delete, and an AlertDialog's confirm), `kit.iconButton` (with its name in a
+  Tooltip whose popup is `kit.tip`), `kit.field` (inputs and selects), `kit.textarea`,
+  `kit.switch` with `kit.thumb`, and `kit.radio` with `kit.dot`.
+- A screen's own module holds only layout: where a control sits, never how it looks.
+- Selected, checked and pressed use the accent, through the Kit's attributes
+  (`aria-checked`, `aria-pressed`).
+- A control kind no screen uses yet comes with the first ticket that uses it (knip and
+  the CSS Modules check fail on unused classes).
+
 ## Files and layers
 
 - **CSS Modules** sit next to each component (`<name>.module.css`) and are applied

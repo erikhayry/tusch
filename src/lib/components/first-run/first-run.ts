@@ -9,6 +9,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { KeyForm } from '../settings/key-form';
 import { ModelsDialog } from '../settings/models-form';
 import styles from './first-run.module.css';
+import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
 
@@ -61,7 +62,7 @@ export const FirstRunNoDeps = Html.component({
 				h.div.class(styles.paths).children(
 					h.div.class(styles.path).children(
 						h.button
-							.class(styles.pathAction)
+							.class(kit.primary, styles.pathAction)
 							.attrs({
 								type: 'button',
 								'aria-expanded': model.keyStep ? 'true' : 'false',
@@ -74,7 +75,7 @@ export const FirstRunNoDeps = Html.component({
 					),
 					h.div.class(styles.path).children(
 						h.a
-							.class(styles.pathAction)
+							.class(kit.primary, styles.pathAction)
 							.attrs({
 								href: AppRoute.Composer.href(),
 								'aria-describedby': 'first-run-write-hint',

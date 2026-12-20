@@ -14,6 +14,7 @@ import {
 import { m } from '#lib/paraglide/messages.js';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './settings.module.css';
+import kit from '../kit/controls.module.css';
 
 export const GlobalInstructionsMessage = UiSchema.TaggedEnum({
 	ChangedInstructions: { text: Schema.String },
@@ -98,7 +99,7 @@ export const GlobalInstructionsNoDeps = Html.component({
 							// No maxlength: an over-long text must reach the contract and say why.
 							field.control(
 								h.textarea
-									.class(styles.textarea)
+									.class(kit.textarea)
 									.attrs({ rows: '5', placeholder: m.globalInstructionsPlaceholder() })
 									.value(text)
 									.disabled(model.saving)
@@ -121,7 +122,7 @@ export const GlobalInstructionsNoDeps = Html.component({
 						),
 				}),
 				h.button
-					.class(styles.button)
+					.class(kit.primary)
 					.attr('type', 'submit')
 					.disabled(model.saving)
 					.children(m.saveGlobalInstructions()),

@@ -13,6 +13,7 @@ import { ActivityCard } from '../activity-card/activity-card';
 import { FocusOnMount } from '../focus/focus-on-mount';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './settings.module.css';
+import kit from '../kit/controls.module.css';
 
 const Secret = Schema.Redacted(Schema.String);
 const EMPTY_KEY = Redacted.make('');
@@ -173,7 +174,7 @@ export const KeyFormNoDeps = Html.component({
 								field.label(h.label.class(styles.label)).children(m.byok()),
 								field.control(
 									(h.props.autofocus ? h.input.onMount(FocusOnMount()) : h.input)
-										.class(styles.input)
+										.class(kit.field)
 										.attrs({
 											type: 'password',
 											autocomplete: 'off',
@@ -191,7 +192,7 @@ export const KeyFormNoDeps = Html.component({
 							),
 					}),
 					h.button
-						.class(styles.button)
+						.class(kit.primary)
 						.attr('type', 'submit')
 						.ref(SaveKeyButton)
 						.disabled(model.checking)

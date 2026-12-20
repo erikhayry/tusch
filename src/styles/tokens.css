@@ -109,6 +109,11 @@
 
 		/* The smallest target a pointer or a finger can hit, and the widest a page grows. */
 		--size-target: 2.75rem;
+		/* A control's height with a mouse; on touch it is size-target (design.md, "Look"). */
+		--size-control: 2rem;
+		/* A switch's track and its thumb. */
+		--size-switch: 2.25rem;
+		--size-switch-thumb: 1rem;
 		--size-content: 72rem;
 		--size-prose: 40rem;
 		/* Settings and the composer: a form, wider than prose (REQ-330-2). */
@@ -181,6 +186,10 @@
 		--radius-card: 0.4375rem;
 		--radius-lg: 0.5rem;
 		--radius-full: 999rem;
+
+		/* Popovers and menus, and the backdrop behind a dialog. */
+		--shadow-popover: 0 6px 16px -8px rgb(0 0 0 / 0.5);
+		--backdrop: rgb(0 0 0 / 0.3);
 
 		--border-thin: 1px;
 		--border-thick: 2px;

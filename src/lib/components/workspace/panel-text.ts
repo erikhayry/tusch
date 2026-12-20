@@ -15,6 +15,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { settingOf } from './setting';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 /** The button a text's row has: each is named for its text, as "Delete caption 2". */
 const ButtonSchema = Schema.Literals(['edit', 'delete', 'up', 'down']);
@@ -405,7 +406,7 @@ export const PanelTextNoDeps = Html.component({
 					.children(
 						h.label.class(styles.label).attr('for', fieldId).children(words.label({ number })),
 						h.input
-							.class(styles.input)
+							.class(kit.field)
 							.ref(EditField)
 							.attrs({
 								id: fieldId,
@@ -524,7 +525,7 @@ export const PanelTextNoDeps = Html.component({
 										select.label(h.div.class(styles.label)).children(m.speaker()),
 										select
 											.trigger(
-												h.button.class(styles.picker).attrs({
+												h.button.class(kit.field).attrs({
 													type: 'button',
 													...(newLine.noSpeaker
 														? {
@@ -559,7 +560,7 @@ export const PanelTextNoDeps = Html.component({
 							}),
 							h.label.class(styles.label).attr('for', 'panel-text-new-line').children(m.newLine()),
 							h.input
-								.class(styles.input)
+								.class(kit.field)
 								.ref(NewLineField)
 								.attrs({
 									id: 'panel-text-new-line',
@@ -625,7 +626,7 @@ export const PanelTextNoDeps = Html.component({
 										.attr('for', 'panel-text-scene-field')
 										.children(m.whatHappens()),
 									h.textarea
-										.class(styles.textarea)
+										.class(kit.textarea)
 										.ref(SceneField)
 										.attrs({
 											id: 'panel-text-scene-field',
@@ -685,7 +686,7 @@ export const PanelTextNoDeps = Html.component({
 						.attr('for', 'panel-text-new-caption')
 						.children(m.newCaption()),
 					h.input
-						.class(styles.input)
+						.class(kit.field)
 						.attrs({
 							id: 'panel-text-new-caption',
 							type: 'text',
