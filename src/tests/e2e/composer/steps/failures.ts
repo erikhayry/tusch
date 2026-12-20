@@ -61,7 +61,8 @@ Then(
 	/^the activity card says "([^"]*)", never raw JSON or "Internal Error"$/,
 	async ({ page }, message: string) => {
 		expect(await alertLine(page)).toContain(message);
-		const shown = await page.getByRole('main').innerText();
+		// The screen and New comic over it (#789).
+		const shown = await page.locator('body').innerText();
 		expect(shown).not.toMatch(/[{}]|"code"|Internal Error/);
 	},
 );
@@ -119,7 +120,9 @@ When('I submit again', async ({ page, ctx }) => {
 Then('the AI error is gone', async ({ page, ctx }) => {
 	await expect(activityCard(page, ctx.card ?? 'comic', 'running')).toBeVisible();
 	await expect(failedCard(page, ctx)).toHaveCount(0);
-	await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
+	await expect(page.getByRole('main').or(page.getByRole('dialog')).getByRole('alert')).toHaveCount(
+		0,
+	);
 });
 
 // REQ-762-2 (changes REQ-373-1)

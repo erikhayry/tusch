@@ -268,7 +268,7 @@ Then(
 	`while it works an activity card says {string}, and the button can't be pressed again`,
 	async ({ page, ctx }, progress: string) => {
 		const composer = new ComposerPage(page);
-		await expect(page.getByRole('main').getByText(progress, { exact: true })).toBeVisible();
+		await expect(page.getByRole('dialog').getByText(progress, { exact: true })).toBeVisible();
 		await expect(composer.generateStyle).toHaveCount(0);
 		expect(ctx.requests!.bodies).toHaveLength(1);
 		ctx.requests!.finish();
@@ -395,11 +395,11 @@ Then(
 	`I see an error, never raw JSON or "Internal Error", "Describe your style" still reads {string} and the frame stays empty`,
 	async ({ page }, words: string) => {
 		const composer = new ComposerPage(page);
-		const failed = page.getByRole('main').getByText(m.generationFailedStyleTitle(), {
+		const failed = page.getByRole('dialog').getByText(m.generationFailedStyleTitle(), {
 			exact: true,
 		});
 		await expect(failed).toBeVisible();
-		const text = (await page.getByRole('main').textContent()) ?? '';
+		const text = (await page.getByRole('dialog').textContent()) ?? '';
 		expect(text).not.toContain('Internal Error');
 		expect(text).not.toMatch(/[{}]/);
 		await expect(composer.customStyle).toHaveValue(words);

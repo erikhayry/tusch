@@ -59,8 +59,13 @@
 		padding-inline: 0;
 	}
 
-	/* Disabled says why beside it; it keeps the default cursor (REQ-468-4). */
-	:is(.button, .primary, .danger, .iconButton):is(:disabled, [aria-disabled='true']) {
+	/* Disabled says why beside it; it keeps the default cursor (REQ-468-4). An incomplete form's
+	   button looks the same, yet can be focused and pressed, to say what is missing (#789). */
+	:is(.button, .primary, .danger, .iconButton):is(
+		:disabled,
+		[aria-disabled='true'],
+		[data-incomplete='true']
+	) {
 		background: var(--muted);
 		color: var(--on-muted);
 		border-color: var(--border);

@@ -133,7 +133,12 @@ const describe = (control: Locator) => control.evaluate((el) => el.outerHTML.sli
 /** Tabs from the top of the view through each visible control, in order. */
 async function tabWalk(page: Page) {
 	await settled(page);
-	const controls = await page.locator(FOCUSABLE).locator('visible=true').all();
+	// Under a modal dialog the page is inert: Tab reaches only the dialog (#789).
+	const controls = await page
+		.locator(FOCUSABLE)
+		.locator('visible=true')
+		.filter({ hasNot: page.locator('xpath=self::*[ancestor-or-self::*[@inert]]') })
+		.all();
 	await page.evaluate(() => {
 		if (document.activeElement instanceof HTMLElement) {
 			document.activeElement.blur();

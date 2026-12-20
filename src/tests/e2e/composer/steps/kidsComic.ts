@@ -54,7 +54,6 @@ Then(
 	async ({ page }) => {
 		const { composer } = new KidsComposerPage(page);
 		await expect(composer.source).toHaveCount(0);
-		await expect(composer.moreOptions).toHaveCount(0);
 		await expect(composer.panelCount).toHaveCount(0);
 		await expect(composer.instructions).toHaveCount(0);
 		await expect(composer.formatGroup).toHaveCount(0);

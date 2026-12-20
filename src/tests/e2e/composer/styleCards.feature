@@ -7,9 +7,9 @@ Feature: Choosing a comic style
     And the page doesn't scroll sideways
 
   @REQ-306-2
-  Scenario: The style cards sit at least three per row on a wide screen
-    When I open the "Create New Comic" page on a 768 px wide screen, then on a 1280 px wide screen
-    Then the comic styles are shown in rows of at least three, each row filling the form's width
+  Scenario: The style cards sit three per row on a wide screen
+    When I open the "Create New Comic" page on a 1280 px wide screen
+    Then the comic styles are shown three per row, filling the style column
 
   @REQ-306-1
   Scenario: The comic style is a choice of cards, with Anime chosen
@@ -25,9 +25,8 @@ Feature: Choosing a comic style
     And the pictures load lazily and a screen reader skips them, so each card's name is only its style's name
 
   @REQ-485-1
-  Scenario: Tabbing through the composer on a phone keeps each control in view
+  Scenario: Tabbing through New comic on a phone keeps each control in view
     When I open the "Create New Comic" page on a 320 px wide screen, then on a 390 px wide screen
-    And I open "More options"
     And I Tab from the first control to "Create comic"
     Then each control I reach is fully in view
 

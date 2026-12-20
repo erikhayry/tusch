@@ -27,7 +27,6 @@ Then(
 	async ({ page }) => {
 		const composer = new ComposerPage(page);
 		await expect(composer.source).toHaveCount(0);
-		await expect(composer.moreOptions).toHaveCount(0);
 		await expect(composer.panelCount).toHaveCount(0);
 		await expect(composer.instructions).toHaveCount(0);
 		await expect(composer.form.getByText(/needs an OpenAI key/i)).toHaveCount(0);
