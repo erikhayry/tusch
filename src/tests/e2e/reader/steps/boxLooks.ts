@@ -9,15 +9,18 @@ import { tokenColour } from './reader';
 
 /** The colour role each colour word in a scenario stands for, with its text pair. */
 const COLOURS = {
-	yellow: ['--secondary', '--on-secondary'],
-	white: ['--surface', '--on-surface'],
-	cream: ['--muted', '--on-muted'],
-	cyan: ['--accent', '--on-accent'],
-	dark: ['--ink', '--on-ink'],
+	yellow: ['--comic-yellow', '--on-comic-yellow'],
+	white: ['--comic-white', '--on-comic-white'],
+	cream: ['--comic-cream', '--on-comic-cream'],
+	cyan: ['--comic-cyan', '--on-comic-cyan'],
+	dark: ['--comic-dark', '--on-comic-dark'],
 } as const;
 type ColourWord = keyof typeof COLOURS;
 
-const BORDERS = { 'thick border': '--border-thick', 'thin border': '--border-thin' } as const;
+const BORDERS = {
+	'thick border': '--comic-border-thick',
+	'thin border': '--comic-border-thin',
+} as const;
 
 type Shape = 'square' | 'rounded' | 'oval';
 
@@ -135,8 +138,8 @@ Then(
 Then('the title is a light box with dark text', async ({ page, ctx }) => {
 	// The Noir caption's colours swapped (REQ-498-5): its light text becomes the background.
 	const actual = await drawn(readerOf(page, ctx).title);
-	expect(actual.background, 'background').toBe(await tokenColour(page, '--on-ink'));
-	expect(actual.color, 'text colour').toBe(await cssColour(page, 'var(--ink)'));
+	expect(actual.background, 'background').toBe(await tokenColour(page, '--on-comic-dark'));
+	expect(actual.color, 'text colour').toBe(await cssColour(page, 'var(--comic-dark)'));
 });
 
 // The title in the caption look's colours swapped, with the user's own colour (REQ-540-5).
