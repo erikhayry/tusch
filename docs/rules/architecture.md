@@ -134,7 +134,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   Settings instead, and draws its own `<main>` (#787). The editor (a comic, its panels, cast
   and pages) is a frame of side panels: the left one has the way back to the Library, the
   title, the Pages and Cast tabs and Settings, and the right one Read and Share above what is
-  selected; from 60rem only the panels' insides scroll (#794). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+  selected; from 60rem only the panels' insides scroll (#794). A bottom bar under the stage
+  has the selected panel's Draw or Redraw and Add panel, and from 48em a toggle that hides
+  the side panels; the choice is kept in `localStorage` (`side_panels`,
+  `features/settings/client/side-panels.ts`) (#795). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline

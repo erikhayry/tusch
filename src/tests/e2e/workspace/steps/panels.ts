@@ -11,6 +11,7 @@ import { filesOf, openComic, openPanel, stored } from '../../panelImages';
 import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
+import { bottomBar, inBar, pressInBar } from '../toolbar';
 
 /** The storyboard's add buttons and the popup they open. */
 class Panels {
@@ -163,7 +164,9 @@ Then(
 			m.addPanelBefore({ number: 1 }),
 			...Array.from({ length: count }, (_, index) => m.addPanelAfter({ number: index + 1 })),
 		];
-		await expect(new Panels(page).addButtons).toHaveCount(names.length);
+		// In the panel list; the bottom bar's "Add panel" adds after the selected one (#795).
+		const panels = new Panels(page);
+		await expect(panels.workspace.storyboard.locator(panels.addButtons)).toHaveCount(names.length);
 		for (const name of names) {
 			await expect(new Panels(page).add(name)).toHaveCount(1);
 		}
@@ -263,14 +266,15 @@ Then(
 // REQ-323-2
 
 Then(
-	"the page's only add-panel buttons are icons in the storyboard, one before panel 1 and one after each panel, each named by a tooltip",
+	'the storyboard\'s add-panel buttons are icons, one before panel 1 and one after each panel, each named by a tooltip, and the bottom bar\'s "Add panel" is the only other one',
 	async ({ page, ctx }) => {
 		const panels = new Panels(page);
 		const count = (await panelIds(page, ctx)).length;
-		await expect(panels.addButtons).toHaveCount(count + 1);
-		// Every one of them is in the storyboard.
-		await expect(panels.workspace.storyboard.locator(panels.addButtons)).toHaveCount(count + 1);
-		for (const [index, button] of (await panels.addButtons.all()).entries()) {
+		const inStoryboard = panels.workspace.storyboard.locator(panels.addButtons);
+		await expect(inStoryboard).toHaveCount(count + 1);
+		await expect(panels.addButtons).toHaveCount(count + 2);
+		await expect(bottomBar(page).locator(panels.addButtons)).toHaveAccessibleName(m.addPanel());
+		for (const [index, button] of (await inStoryboard.all()).entries()) {
 			const name =
 				index === 0 ? m.addPanelBefore({ number: 1 }) : m.addPanelAfter({ number: index });
 			await expect(button).toHaveAccessibleName(name);
@@ -416,6 +420,12 @@ When('I press {string}', async ({ page }, name: string) => {
 	// In page mode and New comic the button is on its page or dialog; in the workspace, in the
 	// storyboard.
 	const { pathname } = new URL(page.url());
+	// The workspace's bottom bar comes first: Draw, Redraw and the side panels' toggle (#795).
+	const button = inBar(page, name);
+	if (await button.isVisible()) {
+		await pressInBar(page, button);
+		return;
+	}
 	const target = pathname.includes('/page/')
 		? page.getByRole('main').getByRole('button', { name, exact: true })
 		: pathname === '/new'

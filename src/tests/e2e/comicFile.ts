@@ -31,7 +31,7 @@ export async function exportComicData(page: Page, comicUrl: string): Promise<Com
 		await gotoHydrated(page, comicUrl);
 	}
 	await expect(workspace.title).toBeVisible();
-	await activate(page, page.getByRole('button', { name: m.shareAndExport(), exact: true }));
+	await activate(page, page.getByRole('button', { name: m.export(), exact: true }));
 	const item = page.getByRole('menuitem', { name: m.backUpComic() });
 	await expect(item).toBeVisible();
 	for (let step = 0; step < 3 && (await item.getAttribute('data-highlighted')) === null; step++) {

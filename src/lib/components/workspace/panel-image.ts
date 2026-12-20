@@ -74,6 +74,7 @@ const RequestSchema = Schema.Struct({
 type Request = typeof RequestSchema.Type;
 
 export const PanelImageMessage = UiSchema.TaggedEnum({
+	AskedFocusControls: {},
 	ToggledDrawer: {},
 	ClosedDrawer: {},
 	ChangedInstructions: { text: Schema.String },
@@ -1022,13 +1023,22 @@ const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 
 export const PanelImageNoDeps = Html.component({
 	name: 'PanelImage',
-	props: Schema.Struct({ comic: ComicSchema, panelId: Schema.NullOr(Schema.String) }),
+	props: Schema.Struct({
+		comic: ComicSchema,
+		panelId: Schema.NullOr(Schema.String),
+		/** Counts the editor's Draw and Redraw presses: each one focuses Generate (#795). */
+		focusControls: Schema.optional(Schema.Number),
+	}),
 	model: PanelImageModel,
 	message: PanelImageMessage,
 	events: PanelImageEvents,
 	// Read only so a language switch redraws it in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
+	onPropsChange: (props, previous) =>
+		(props.focusControls ?? 0) > (previous.focusControls ?? 0)
+			? PanelImageMessage.AskedFocusControls()
+			: undefined,
 	init: () => ({
 		drawer: null,
 		request: null,
@@ -1046,6 +1056,7 @@ export const PanelImageNoDeps = Html.component({
 		keeping: null,
 	}),
 	update: {
+		AskedFocusControls: ($) => $.run(focusGenerate),
 		// Close or Escape: on a phone the drawer is a sheet over the stage, so focus goes back to
 		// Generate, which opened it.
 		ClosedDrawer: ($) => $.evolve({ drawer: () => null }).run(focusGenerate),
