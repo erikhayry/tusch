@@ -133,4 +133,19 @@
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
+
+	/* The corner radius slider with its value beside it (#786). */
+	.radiusRow {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--space-3);
+		align-items: center;
+	}
+
+	.radiusValue {
+		min-inline-size: var(--space-7);
+		font-family: var(--font-mono);
+		font-size: var(--text-mono);
+		text-align: end;
+	}
 }

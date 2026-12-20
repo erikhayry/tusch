@@ -251,6 +251,53 @@
 		box-shadow: var(--shadow-popover);
 	}
 
+	/*
+	 * A Slider: a thin track, its filled range in the accent, and a round thumb at the Kit's
+	 * `--slider-thumb-position`. The Kit hides the range input inside the thumb.
+	 */
+	.slider {
+		position: relative;
+		display: flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+		touch-action: none;
+		cursor: pointer;
+	}
+
+	.track {
+		position: relative;
+		flex: 1;
+		block-size: var(--space-1);
+		background: var(--border);
+		border-radius: var(--radius-full);
+	}
+
+	.range {
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: var(--slider-indicator-start);
+		inline-size: var(--slider-indicator-size);
+		background: var(--accent);
+		border-radius: var(--radius-full);
+	}
+
+	.sliderThumb {
+		position: absolute;
+		inset-block-start: var(--size-half);
+		inset-inline-start: var(--slider-thumb-position);
+		inline-size: var(--size-switch-thumb);
+		block-size: var(--size-switch-thumb);
+		background: var(--paper);
+		border: var(--border-thick) solid var(--accent);
+		border-radius: var(--radius-full);
+		translate: var(--shift-centre) var(--shift-centre);
+	}
+
+	.slider:has(:focus-visible) .sliderThumb {
+		outline: var(--focus-ring-width) solid var(--focus);
+		outline-offset: var(--focus-ring-offset);
+	}
+
 	@media (min-width: 48em) {
 		.field,
 		.textarea {

@@ -43,16 +43,17 @@
 		--box-text: var(--on-comic-dark);
 	}
 
+	/* Each shape's corners, unless the user set a radius of their own (#786). */
 	.square {
-		border-radius: 0;
+		border-radius: var(--box-radius, 0);
 	}
 
 	.rounded {
-		border-radius: var(--comic-radius-rounded);
+		border-radius: var(--box-radius, var(--comic-radius-rounded));
 	}
 
 	.oval {
-		border-radius: var(--comic-radius-oval);
+		border-radius: var(--box-radius, var(--comic-radius-oval));
 		padding-inline: var(--comic-space-3);
 	}
 

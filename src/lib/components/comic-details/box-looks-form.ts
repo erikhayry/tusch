@@ -1,7 +1,7 @@
 import { Option, Schema } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { Field, Select, Switch } from 'effect/ui/kit';
+import { Field, Select, Slider, Switch } from 'effect/ui/kit';
 import { SetBoxLooks } from '#lib/features/comics/client/set-box-looks.ts';
 import {
 	isColourCode,
@@ -9,8 +9,14 @@ import {
 	SetBoxLooksInputSchema,
 } from '#lib/features/comics/contracts/set-box-looks.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { type BoxLooks, type Comic, ComicSchema, PresetStyleSchema } from '#lib/types/comic.ts';
-import { boxLookStylesOf, lookBox } from '../box-looks/box-looks';
+import {
+	type BoxLooks,
+	BoxRadiusSchema,
+	type Comic,
+	ComicSchema,
+	PresetStyleSchema,
+} from '#lib/types/comic.ts';
+import { boxLookStylesOf, lookBox, lookRadiusOf } from '../box-looks/box-looks';
 import { STYLES } from '../comic-styles/comic-styles';
 import styles from './comic-details.module.css';
 import kit from '../kit/controls.module.css';
@@ -28,6 +34,8 @@ export const BoxLooksFormMessage = UiSchema.TaggedEnum({
 	PickedLook: { kind: LookKindSchema, value: Schema.String },
 	ToggledOwn: { kind: LookKindSchema },
 	ChangedCode: { kind: LookKindSchema, code: Schema.String },
+	MovedRadius: { kind: LookKindSchema, value: Schema.Number },
+	UsedLookRadius: { kind: LookKindSchema },
 	Submitted: {},
 	Saved: {},
 	Failed: {},
@@ -38,6 +46,9 @@ const BoxLooksFormModel = Schema.Struct({
 	picked: PerKind(Schema.NullOr(PresetStyleSchema)),
 	own: PerKind(Schema.NullOr(Schema.Boolean)),
 	codes: PerKind(Schema.NullOr(Schema.String)),
+	/** A radius moved here, or the look's own corners chosen again (#786). */
+	radii: PerKind(Schema.NullOr(BoxRadiusSchema)),
+	lookRadius: PerKind(Schema.Boolean),
 	/** Save was pressed with a code that isn't a colour (REQ-540-6). */
 	refused: PerKind(Schema.Boolean),
 	openPicker: Schema.NullOr(LookKindSchema),
@@ -47,22 +58,31 @@ const BoxLooksFormModel = Schema.Struct({
 type BoxLooksFormModel = typeof BoxLooksFormModel.Type;
 
 const COLOUR_KEY = { caption: 'captionColour', speech: 'speechColour' } as const;
+const RADIUS_KEY = { caption: 'captionRadius', speech: 'speechRadius' } as const;
 
 const WORDS: Record<
 	LookKind,
-	{ look: () => string; own: () => string; code: () => string; sample: () => string }
+	{
+		look: () => string;
+		own: () => string;
+		code: () => string;
+		sample: () => string;
+		radius: () => string;
+	}
 > = {
 	caption: {
 		look: m.captionLook,
 		own: m.ownCaptionColour,
 		code: m.captionColourCode,
 		sample: m.captionSample,
+		radius: m.captionRadius,
 	},
 	speech: {
 		look: m.speechBubbleLook,
 		own: m.ownBubbleColour,
 		code: m.speechColourCode,
 		sample: m.speechSample,
+		radius: m.speechRadius,
 	},
 };
 
@@ -76,7 +96,12 @@ const draftOf = (model: BoxLooksFormModel, saved: BoxLooks, kind: LookKind) => {
 	const savedColour = saved[COLOUR_KEY[kind]];
 	const own = model.own[kind] ?? savedColour !== undefined;
 	const code = model.codes[kind] ?? savedColour ?? '';
-	return { look: model.picked[kind] ?? saved[kind], own, code };
+	const look = model.picked[kind] ?? saved[kind];
+	// The user's own radius, unless they chose the look's corners again (#786).
+	const radius = model.lookRadius[kind]
+		? undefined
+		: (model.radii[kind] ?? saved[RADIUS_KEY[kind]]);
+	return { look, own, code, radius };
 };
 
 /** The looks as they would be saved, with each own colour only while it is on and valid. */
@@ -93,6 +118,8 @@ const draftLooks = (model: BoxLooksFormModel, comic: Comic): BoxLooks => {
 		speech: speech.look,
 		...(captionColour !== undefined && { captionColour }),
 		...(speechColour !== undefined && { speechColour }),
+		...(caption.radius !== undefined && { captionRadius: caption.radius }),
+		...(speech.radius !== undefined && { speechRadius: speech.radius }),
 	};
 };
 
@@ -100,6 +127,8 @@ const cleared = {
 	picked: () => ({ caption: null, speech: null }),
 	own: () => ({ caption: null, speech: null }),
 	codes: () => ({ caption: null, speech: null }),
+	radii: () => ({ caption: null, speech: null }),
+	lookRadius: () => ({ caption: false, speech: false }),
 	refused: () => ({ caption: false, speech: false }),
 };
 
@@ -118,6 +147,8 @@ export const BoxLooksFormNoDeps = Html.component({
 		picked: { caption: null, speech: null },
 		own: { caption: null, speech: null },
 		codes: { caption: null, speech: null },
+		radii: { caption: null, speech: null },
+		lookRadius: { caption: false, speech: false },
 		refused: { caption: false, speech: false },
 		openPicker: null,
 		saving: false,
@@ -141,6 +172,23 @@ export const BoxLooksFormNoDeps = Html.component({
 		},
 		ChangedCode: ($, { kind, code }) =>
 			$.evolve({ notice: () => null, codes: (codes) => ({ ...codes, [kind]: code }) }),
+		MovedRadius: ($, { kind, value }) => {
+			const radius = Schema.decodeUnknownOption(BoxRadiusSchema)(Math.round(value));
+			if (radius._tag === 'None') {
+				return $.model;
+			}
+			return $.evolve({
+				notice: () => null,
+				radii: (radii) => ({ ...radii, [kind]: radius.value }),
+				lookRadius: (look) => ({ ...look, [kind]: false }),
+			});
+		},
+		UsedLookRadius: ($, { kind }) =>
+			$.evolve({
+				notice: () => null,
+				radii: (radii) => ({ ...radii, [kind]: null }),
+				lookRadius: (look) => ({ ...look, [kind]: true }),
+			}),
 		Submitted: ($) => {
 			if ($.model.saving) {
 				return $.model;
@@ -247,6 +295,58 @@ export const BoxLooksFormNoDeps = Html.component({
 			});
 		};
 
+		// The corner radius, 0 to 24 px, with the look's own shown until the user sets one (#786).
+		const corners = (kind: LookKind, draft: ReturnType<typeof draftOf>) => {
+			const own = draft.radius !== undefined;
+			const value = draft.radius ?? lookRadiusOf({ ...saved, [kind]: draft.look }, kind);
+			const hintId = `radius-hint-${kind}`;
+			const labelId = `radius-label-${kind}`;
+			// A group named for its box, so each "Use the look's corners" says which box it resets.
+			return h.div
+				.class(styles.field)
+				.attrs({ role: 'group', 'aria-labelledby': labelId })
+				.children(
+					h.div.class(styles.label).attr('id', labelId).children(WORDS[kind].radius()),
+					Slider(h, {
+						key: `radius-${kind}`,
+						props: { value, min: 0, max: 24, step: 1 },
+						onEmit: {
+							Moved: ({ value: moved }) =>
+								typeof moved === 'number'
+									? BoxLooksFormMessage.MovedRadius({ kind, value: moved })
+									: undefined,
+							Committed: () => undefined,
+						},
+						view: (slider) =>
+							slider.root(h.div.class(styles.radiusRow)).children(
+								slider.control(h.div.class(kit.slider)).children(
+									slider.track(h.div.class(kit.track)).children(
+										slider.indicator(h.div.class(kit.range)),
+										slider.thumb({
+											element: h.div.class(kit.sliderThumb),
+											input: h.input.attrs({
+												'aria-label': WORDS[kind].radius(),
+												'aria-valuetext': m.radiusValue({ px: String(value) }),
+												'aria-describedby': own ? undefined : hintId,
+											}),
+										}),
+									),
+								),
+								slider
+									.value(h.output.class(styles.radiusValue))
+									.children(m.radiusValue({ px: String(value) })),
+							),
+					}),
+					own
+						? h.button
+								.class(kit.button)
+								.attr('type', 'button')
+								.on('click', BoxLooksFormMessage.UsedLookRadius({ kind }))
+								.children(m.useLookRadius())
+						: h.p.class(styles.hint).attr('id', hintId).children(m.radiusFromLook()),
+				);
+		};
+
 		const row = (kind: LookKind) => {
 			const draft = draftOf(model, saved, kind);
 			return h.div.class(styles.lookRow).children(
@@ -272,6 +372,7 @@ export const BoxLooksFormNoDeps = Html.component({
 							),
 				}),
 				draft.own ? colour(kind, draft.code) : null,
+				corners(kind, draft),
 			);
 		};
 

@@ -7,8 +7,10 @@ import type { Comic, ImageFormat } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { ARTICLE, createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
-import { activate, chooseOption, typeInto } from '../../keyboard';
-import { formatNamed, openComic, stored } from '../../panelImages';
+import { exportComicData, importFile } from '../../comicFile';
+import { activate, chooseOption, tabTo, typeInto } from '../../keyboard';
+import { comicOf, formatNamed, openComic, stored } from '../../panelImages';
+import { LANDSCAPE, ReaderPage } from '../../reader/pages/readerPage';
 import { STORY } from '../../steps/comics';
 import { WorkspacePage } from '../pages/workspacePage';
 
@@ -287,3 +289,105 @@ Then('I see {string} next to the caption colour', async ({ page, ctx }, text: st
 	await expect(field).toHaveAttribute('aria-invalid', 'true');
 	expect((await stored(page, ctx)).boxLooks).toBeUndefined();
 });
+
+// Corner radius (#786)
+
+/** "caption" or "speech bubbles", singular or plural, as a scenario names them. */
+const radiusKind = (which: string): BoxKind => (which.startsWith('caption') ? 'caption' : 'speech');
+
+const radiusSlider = (details: Locator, kind: BoxKind) =>
+	details.getByRole('slider', {
+		name: kind === 'caption' ? m.captionRadius() : m.speechRadius(),
+	});
+
+/** Moves a box's radius slider to `px` by the arrow keys, 1 px a press, and saves the looks. */
+async function setRadius(page: Page, ctx: Ctx, kind: BoxKind, px: number) {
+	const { details } = await openDetails(page, ctx);
+	const slider = radiusSlider(details, kind);
+	await tabTo(page, slider);
+	const from = Number(await slider.getAttribute('aria-valuenow'));
+	const key = px > from ? 'ArrowRight' : 'ArrowLeft';
+	for (let step = 0; step < Math.abs(px - from); step++) {
+		await page.keyboard.press(key);
+	}
+	await expect(slider).toHaveAttribute('aria-valuetext', m.radiusValue({ px: String(px) }));
+	await saveLooks(page, details);
+	return details;
+}
+
+async function saveLooks(page: Page, details: Locator) {
+	await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+	await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+}
+
+Then(
+	/^the (caption|speech bubble) corner radius shows (\d+) px, from the look$/,
+	async ({ page, ctx }, which: string, px: string) => {
+		const { details } = await openDetails(page, ctx);
+		const slider = radiusSlider(details, radiusKind(which));
+		await expect(slider).toHaveAttribute('aria-valuetext', m.radiusValue({ px }));
+		await expect(slider).toHaveAccessibleDescription(m.radiusFromLook());
+	},
+);
+
+When(
+	/^I set the (captions?|speech bubbles?) corner radius to (\d+) px in Comic details and save it$/,
+	async ({ page, ctx }, which: string, px: string) => {
+		await setRadius(page, ctx, radiusKind(which), Number(px));
+	},
+);
+
+Given(
+	/^I set the (caption|speech bubble) corner radius to (\d+) px$/,
+	async ({ page, ctx }, which: string, px: string) => {
+		await setRadius(page, ctx, radiusKind(which), Number(px));
+	},
+);
+
+Given(
+	'I set the caption corner radius to {int} px and exported its data',
+	async ({ page, ctx }, px: number) => {
+		await setRadius(page, ctx, 'caption', px);
+		// Comic details is a dialog over the comic; the export is in the comic's own header.
+		await gotoHydrated(page, comicOf(ctx));
+		ctx.exported = await exportComicData(page, comicOf(ctx));
+	},
+);
+
+When(
+	/^I choose "Use the look's corners" for (captions|speech bubbles) in Comic details and save it$/,
+	async ({ page, ctx }, which: string) => {
+		const { details } = await openDetails(page, ctx);
+		const corners = details.getByRole('group', {
+			name: radiusKind(which) === 'caption' ? m.captionRadius() : m.speechRadius(),
+		});
+		await activate(page, corners.getByRole('button', { name: m.useLookRadius() }));
+		await saveLooks(page, details);
+	},
+);
+
+Then(
+	'Comic details show the caption corner radius as {int} px, set by me',
+	async ({ page, ctx }, px: number) => {
+		const { details } = await openDetails(page, ctx);
+		const slider = radiusSlider(details, 'caption');
+		await expect(slider).toHaveAttribute('aria-valuetext', m.radiusValue({ px: String(px) }));
+		// Set by the user: the way back to the look's corners is offered, not "From the look".
+		await expect(details.getByRole('button', { name: m.useLookRadius() })).toBeVisible();
+	},
+);
+
+When(
+	'I import that file in another browser and read the comic',
+	async ({ browser, baseURL, ctx }) => {
+		const context = await browser.newContext(baseURL === undefined ? {} : { baseURL });
+		const another = await context.newPage();
+		ctx.another = another;
+		await gotoHydrated(another, '/');
+		await importFile(another, ctx);
+		await expect(another).toHaveURL(/\/comic\/[0-9a-f-]{36}(\?.*)?$/);
+		ctx.comicUrl = new URL(another.url()).pathname;
+		await another.setViewportSize(LANDSCAPE);
+		await new ReaderPage(another, ctx.comicUrl).goto();
+	},
+);

@@ -592,5 +592,10 @@
 	"kidsWroteWordOne": "You wrote 1 word",
 	"kidsWroteWordsMany": "You wrote {count} words",
 	"failedNoPanels": "The AI couldn't make panels from this source.",
-	"failedNoPanelsNext": "Paste the article's text into the source field and try again."
+	"failedNoPanelsNext": "Paste the article's text into the source field and try again.",
+	"captionRadius": "Caption corner radius",
+	"speechRadius": "Speech bubble corner radius",
+	"radiusValue": "{px} px",
+	"useLookRadius": "Use the look's corners",
+	"radiusFromLook": "From the look"
 }

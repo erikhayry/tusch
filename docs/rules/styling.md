@@ -26,7 +26,8 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   Tooltip whose popup is `kit.tip`), `kit.field` (inputs and selects), `kit.textarea`,
   `kit.switch` with `kit.thumb`, and `kit.radio` with `kit.dot`. Overlays come from the
   same module: `kit.popup` and `kit.item` for menus and popovers, `kit.backdrop` and
-  `kit.dialog` for dialogs and alert dialogs, and `kit.toast`. A bottom sheet keeps its
+  `kit.dialog` for dialogs and alert dialogs, and `kit.toast`. A Slider is `kit.slider` (its control) with
+  `kit.track`, `kit.range` and `kit.sliderThumb`. A bottom sheet keeps its
   own layout class, for the safe areas, with the same look.
 - A screen's own module holds only layout: where a control sits, never how it looks.
 - Selected, checked and pressed use the accent, through the Kit's attributes
@@ -98,7 +99,9 @@ corners, border, italic, capitals and weight, in one table of token references
 downloaded file all draw from that table, so they match. The table refers only to
 `--comic-*` tokens ("Tokens"). A user's own colour
 (REQ-540) is an inline background that stays the same in dark mode, with black
-or white text by WCAG contrast.
+or white text by WCAG contrast. A user's own corner radius (#786) is an
+inline `--box-radius`, 0 to 24 px, that each shape class reads before the
+look's own corners; the title box takes the caption's.
 
 ## Layout
 
