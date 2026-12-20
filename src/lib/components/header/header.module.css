@@ -54,13 +54,6 @@
 		color: var(--on-muted);
 	}
 
-	/* The current place looks different, not only by its state (REQ-468-1). */
-	.link[aria-current='page'] {
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-weight: var(--weight-bold);
-	}
-
 	@media print {
 		.root {
 			display: none;

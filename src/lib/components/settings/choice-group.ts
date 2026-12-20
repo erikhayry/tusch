@@ -23,7 +23,7 @@ export const ChoiceGroup = <M>(
 		.class(styles.group)
 		.attr('aria-labelledby', titleId)
 		.children(
-			h.h2.class(styles.groupTitle).attr('id', titleId).children(options.title),
+			h.h3.class(styles.groupTitle).attr('id', titleId).children(options.title),
 			RadioGroup(h, {
 				key: options.id,
 				props: { value: options.value, items: options.choices.map(({ value }) => ({ value })) },

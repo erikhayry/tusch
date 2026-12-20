@@ -11,11 +11,6 @@ Feature: The width of each page
       | 1280  | the comics fill the window beside the side panel                                     |
 
   @REQ-330-2
-  Scenario Outline: The viewer and settings keep their own width caps
-    Given I made a comic from the article "https://example.com/article"
-    When I open <view> on a 2400 px wide screen
-    Then <check>
-
-    Examples:
-      | view     | check                           |
-      | Settings | the settings form is 45rem wide |
+  Scenario: Settings keeps its own width
+    When I open Settings on a 2400 px wide screen
+    Then the Settings dialog is 45rem wide

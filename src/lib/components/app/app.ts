@@ -56,22 +56,39 @@ const editedComicId = (route: AppRoute): string | null =>
 		? route.params.comicId
 		: null;
 
+const LIBRARY: AppRoute = { _tag: 'Library', params: {}, search: {} };
+
+/** The routes drawn as a dialog over another screen: New comic (#789) and Settings (#793). */
+const isOverlay = (route: AppRoute) => route._tag === 'Composer' || route._tag === 'Settings';
+
 /**
- * The screen New comic is drawn over (#791): the comic it was opened from, for a new episode
- * of that comic; its kind and its picker keep it. Anything else is drawn over the library.
+ * The screen an overlay is drawn over. Settings keeps the screen it was opened from (#793);
+ * New comic keeps the comic it was opened from for a new episode of it (#791). Moving within
+ * an overlay keeps what it is over. With nothing to keep, as after a reload, the library is.
  */
 const underOf = (route: AppRoute, before: AppRoute, under: AppRoute | null): AppRoute | null => {
-	if (route._tag !== 'Composer') {
+	if (!isOverlay(route)) {
 		return null;
 	}
-	if (before._tag === 'Composer') {
+	if (isOverlay(before)) {
 		return under;
 	}
+	if (route._tag === 'Settings') {
+		return before;
+	}
 	const comicId = editedComicId(before);
-	return comicId !== null && route.search.episodeOf === comicId ? before : null;
+	return comicId !== null && route._tag === 'Composer' && route.search.episodeOf === comicId
+		? before
+		: null;
 };
 
-/** The route whose comic is open: under New comic, the one it was opened from. */
+/** The title of each overlay, which names the page while it is open. */
+const OVERLAY_TITLES: Partial<Record<AppRoute['_tag'], () => string>> = {
+	Composer: () => m.newComic(),
+	Settings: () => m.settings(),
+};
+
+/** The route whose comic is open: under an overlay, the one it was opened over. */
 const openRoute = (model: { readonly route: AppRoute; readonly under: AppRoute | null }) =>
 	model.under ?? model.route;
 
@@ -107,7 +124,7 @@ export const AppNoDeps = Html.component({
 	props: Schema.Struct({ route: AppRoute, locale: LocaleSchema, theme: ThemeChoiceSchema }),
 	model: Schema.Struct({
 		route: AppRoute,
-		/** The comic's route New comic was opened over, which stays open under it (#791). */
+		/** The route an overlay was opened over, which stays open under it (#791, #793). */
 		under: Schema.NullOr(AppRoute),
 		/** The panel whose image is being made, marked in the storyboard and page mode. */
 		drawing: Schema.NullOr(Schema.String),
@@ -150,7 +167,7 @@ export const AppNoDeps = Html.component({
 			return $.evolve({
 				route: () => route,
 				under: () => under,
-				// Page mode keeps its pick while New comic opens over it and closes again.
+				// Page mode keeps its pick while an overlay opens over it and closes again.
 				pagePanel: (picked) => (under !== null || $.model.under !== null ? picked : null),
 				drawing: (drawing) =>
 					editedComicId(open) === editedComicId(openRoute($.model)) ? drawing : null,
@@ -164,10 +181,22 @@ export const AppNoDeps = Html.component({
 	],
 	// The view reads Preferences, so this runs again after a language switch, and by then
 	// Paraglide has the new locale (ChooseLanguage).
-	head: () => [
-		Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
-		HtmlHead.lang(getLocale()),
-	],
+	head: ($) => {
+		const overlay = OVERLAY_TITLES[$.model.route._tag];
+		return [
+			Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
+			HtmlHead.lang(getLocale()),
+			// The screen under a dialog sets its title too, and two titles leave it unset, so the
+			// dialog's title is the page's (#793).
+			...(overlay === undefined
+				? []
+				: [
+						Head.reduce((below) =>
+							below.title === undefined ? { title: `${overlay()} · ${m.tusch()}` } : below,
+						),
+					]),
+		];
+	},
 	view: (h, { route, under, drawing }) => {
 		const key = AppRoute.printPath(route);
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
@@ -239,7 +268,7 @@ export const AppNoDeps = Html.component({
 				});
 			};
 
-		// Each screen is keyed by its own address, so the one under New comic keeps its key.
+		// Each screen is keyed by its own address, so the one under an overlay keeps its key.
 		const screenOf = (route: AppRoute, key: string) =>
 			AppRoute.match(route, {
 				Library: () => Library(h, { key }),
@@ -260,7 +289,7 @@ export const AppNoDeps = Html.component({
 								picking: r.search.mode === 'episode',
 								choices,
 								// Close goes back to what New comic was opened over.
-								returnTo: under ?? { _tag: 'Library', params: {}, search: {} },
+								returnTo: under ?? LIBRARY,
 							},
 						});
 					const { episodeOf } = r.search;
@@ -279,7 +308,8 @@ export const AppNoDeps = Html.component({
 						},
 					});
 				},
-				Settings: () => Settings(h, { key }),
+				// Close goes back to what Settings was opened over (#793).
+				Settings: () => Settings(h, { key, props: { returnTo: under ?? LIBRARY } }),
 				Comic: (r) =>
 					ofComic(
 						r,
@@ -302,49 +332,41 @@ export const AppNoDeps = Html.component({
 					ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 				NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
 			});
-		const screen = screenOf(route, key);
+		const header = () =>
+			// Keyed by the language, so a switch draws it anew in that language; it holds
+			// nothing to lose. The current screen reads the language itself.
+			Header(h, { key: h.reads.preferences.locale });
 
-		const current = route._tag === 'Settings' ? 'settings' : null;
-		const main = h.main.class(styles.main).children(screen);
-		// The Reader draws its own bar and main, so its bar is the page's banner; a comic it
-		// can't find still shows in the shell's main.
-		const readerFound =
-			route._tag === 'Reader' &&
-			AsyncResult.isSuccess(h.queries.comics) &&
-			resolveComicRoute(route, h.queries.comics.value)._tag === 'Found';
-		// The Library draws its own side panel and main instead of the header (#787). New comic
-		// is a dialog over it (#789): the Library keeps the key it has on its own address, so
-		// closing the dialog finds it as it was, with focus back on what opened it.
-		if (route._tag === 'Library') {
-			return h.div.class(styles.shell).children(screen);
-		}
-		// A new episode opened from a comic is drawn over it, with the comic's own header and
-		// main, so its screen and running image stay as they were (#791, REQ-301-4).
-		if (route._tag === 'Composer' && under !== null && composerShown(route, h.queries.comics)) {
-			return h.div
-				.class(styles.shell)
-				.children(
-					Header(h, { key: h.reads.preferences.locale, props: { current: null } }),
-					h.main.class(styles.main).children(screenOf(under, AppRoute.printPath(under))),
-					screen,
-				);
-		}
-		if (route._tag === 'Composer' && composerShown(route, h.queries.comics)) {
-			return h.div
-				.class(styles.shell)
-				.children(
-					Library(h, { key: AppRoute.printPath({ _tag: 'Library', params: {}, search: {} }) }),
-					screen,
-				);
-		}
-		return route._tag === 'Reader'
-			? h.div.class(styles.shell).children(readerFound ? screen : main)
-			: h.div.class(styles.shell).children(
-					// Keyed by the language, so a switch draws it anew in that language; it holds
-					// nothing to lose. The current screen reads the language itself.
-					Header(h, { key: h.reads.preferences.locale, props: { current } }),
-					main,
-				);
+		/**
+		 * A screen as it fills the window. The Library draws its own side panel and main instead
+		 * of the header (#787). The Reader draws its own bar and main, so its bar is the page's
+		 * banner; a comic it can't find still shows in the shell's main.
+		 */
+		const pageOf = (page: AppRoute) => {
+			const screen = screenOf(page, AppRoute.printPath(page));
+			const main = h.main.class(styles.main).children(screen);
+			if (page._tag === 'Library') {
+				return [screen];
+			}
+			if (page._tag === 'Reader') {
+				const found =
+					AsyncResult.isSuccess(h.queries.comics) &&
+					resolveComicRoute(page, h.queries.comics.value)._tag === 'Found';
+				return [found ? screen : main];
+			}
+			return [header(), main];
+		};
+
+		// New comic and Settings are dialogs over the screen they were opened from, or the library
+		// (#789, #791, #793). That screen keeps the key it has on its own address, so it and an
+		// image it is making carry on, and closing the dialog finds it as it was, with focus back
+		// on what opened it (REQ-301-4). A new episode of a comic the library hasn't loaded or
+		// doesn't have shows in the shell's main instead (REQ-024).
+		const overlaid =
+			isOverlay(route) && (route._tag !== 'Composer' || composerShown(route, h.queries.comics));
+		return overlaid
+			? h.div.class(styles.shell).children(...pageOf(under ?? LIBRARY), screenOf(route, key))
+			: h.div.class(styles.shell).children(...pageOf(route));
 	},
 });
 

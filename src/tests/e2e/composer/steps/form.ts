@@ -285,15 +285,21 @@ Then(
 	},
 );
 
-When('I close it', async ({ page, ctx }) => {
-	const { dialog } = composerOf(page, ctx);
+// New comic's or Settings' Close (#789, #793).
+When('I close it', async ({ page }) => {
+	const dialog = page.getByRole('dialog');
 	await activate(page, dialog.getByRole('button', { name: m.close(), exact: true }));
+	await expect(dialog).toHaveCount(0);
 });
 
-Then('I see my library, with focus on {string}', async ({ page, ctx }, kind: string) => {
+Then('I see my library, with focus on {string}', async ({ page }, name: string) => {
 	await expect(page).toHaveURL(/\/$/);
-	await expect(composerOf(page, ctx).dialog).toHaveCount(0);
-	await expect(new LibraryPage(page).wayToStart(kind)).toBeFocused();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	const library = new LibraryPage(page);
+	// A way to start opened New comic; the side panel's link opened Settings.
+	await expect(
+		library.wayToStart(name).or(library.side.getByRole('link', { name, exact: true })),
+	).toBeFocused();
 });
 
 Given('I opened New comic on {string} from my library', async ({ page, ctx }, kind: string) => {

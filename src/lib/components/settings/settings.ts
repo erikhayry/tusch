@@ -1,23 +1,27 @@
 import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Component, Head, UiSchema } from 'effect/ui';
+import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
+import { Dialog } from 'effect/ui/kit';
 import { GetSettingsStatus } from '#lib/features/settings/client/settings-api.ts';
 import { LocaleSchema } from '#lib/features/settings/contracts/language.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { AppRoute } from '#lib/routes.ts';
 import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from './choice-group';
 import { GlobalInstructions } from './global-instructions';
 import { KeyForm } from './key-form';
 import { ModelsDialog, ModelsOnPage } from './models-form';
 import styles from './settings.module.css';
+import kit from '../kit/controls.module.css';
 
 export const SettingsMessage = UiSchema.TaggedEnum({
 	SavedKey: { modelsSaved: Schema.Boolean },
 	ClosedModelsDialog: {},
 	PickedLanguage: { value: Schema.String },
 	PickedTheme: { value: Schema.String },
+	Closed: {},
 });
 
 const LANGUAGES = [
@@ -32,7 +36,7 @@ const THEMES = [
 ] as const;
 
 /**
- * Settings (`/settings`), four groups that each save on their own (docs/v2/ux-proposal.md,
+ * Settings (`/settings`), a dialog over the screen it was opened from (#793), with four groups that each save on their own (docs/v2/ux-proposal.md,
  * "Settings"). The key goes to the server, which checks it with OpenAI and keeps it where the
  * page can't read it (REQ-028, REQ-029). The instructions stay in this browser (REQ-050).
  * The language and theme apply at once, through the Preferences provider (REQ-294-3,
@@ -40,6 +44,8 @@ const THEMES = [
  */
 export const SettingsNoDeps = Html.component({
 	name: 'Settings',
+	/** Where Close and Escape go: the screen Settings was opened over, or the library. */
+	props: Schema.Struct({ returnTo: AppRoute }),
 	model: Schema.Struct({ modelsDialog: Schema.Boolean }),
 	message: SettingsMessage,
 	queries: { status: { query: GetSettingsStatus, args: () => ({}) } },
@@ -60,6 +66,7 @@ export const SettingsNoDeps = Html.component({
 				onNone: () => $.model,
 				onSome: (theme) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseTheme({ theme })),
 			}),
+		Closed: ($) => $.run(Router.replace(AppRoute, $.props.returnTo).pipe(Command.asNoop)),
 	},
 	head: () => [Head.title(m.settings())],
 	view: (h, model) => {
@@ -72,7 +79,7 @@ export const SettingsNoDeps = Html.component({
 				h.div
 					.class(styles.groupHeader)
 					.children(
-						h.h2
+						h.h3
 							.class(styles.groupTitle)
 							.attr('id', 'settings-key-title')
 							.children(m.keyCardTitle()),
@@ -93,7 +100,7 @@ export const SettingsNoDeps = Html.component({
 			.class(styles.group)
 			.attr('aria-labelledby', 'settings-models-title')
 			.children(
-				h.h2.class(styles.groupTitle).attr('id', 'settings-models-title').children(m.config()),
+				h.h3.class(styles.groupTitle).attr('id', 'settings-models-title').children(m.config()),
 				status === null
 					? null
 					: status.hasKey
@@ -103,11 +110,10 @@ export const SettingsNoDeps = Html.component({
 
 		// Busy until the key status answers: every group waits for it.
 		const busy = AsyncResult.isInitial(h.queries.status);
-		return h.section
+		const groups = h.div
 			.class(styles.root)
 			.attr('aria-busy', busy ? 'true' : 'false')
 			.children(
-				h.h1(m.settings()),
 				AsyncResult.isFailure(h.queries.status)
 					? h.p.class(styles.error).attr('role', 'alert').children(m.settingsUnavailable())
 					: null,
@@ -117,7 +123,7 @@ export const SettingsNoDeps = Html.component({
 					.class(styles.group)
 					.attr('aria-labelledby', 'settings-instructions-title')
 					.children(
-						h.h2
+						h.h3
 							.class(styles.groupTitle)
 							.attr('id', 'settings-instructions-title')
 							.children(m.globalInstructions()),
@@ -137,11 +143,43 @@ export const SettingsNoDeps = Html.component({
 					choices: THEMES.map(({ value, label }) => ({ value, label: label() })),
 					onPick: (value) => SettingsMessage.PickedTheme({ value }),
 				}),
-				ModelsDialog(h, {
-					open: model.modelsDialog,
-					onClose: () => SettingsMessage.ClosedModelsDialog(),
-				}),
+				// Opens over Settings, and focus comes back to it (REQ-480-1).
+				h.div.class(styles.dialogHost).children(
+					ModelsDialog(h, {
+						open: model.modelsDialog,
+						onClose: () => SettingsMessage.ClosedModelsDialog(),
+					}),
+				),
 			);
+
+		// Close and Escape go back to the screen underneath; a press outside asks nothing.
+		return Dialog(h, {
+			props: { open: true, disablePointerDismissal: true },
+			onEmit: {
+				RequestedOpen: () => undefined,
+				RequestedClose: () => SettingsMessage.Closed(),
+				Settled: () => undefined,
+			},
+			view: (dialog) =>
+				h.div(
+					dialog
+						.portal(h.div)
+						?.children(
+							dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
+							dialog
+								.popup(h.div.class(styles.dialog))
+								.children(
+									h.div
+										.class(styles.top)
+										.children(
+											dialog.title(h.h2.class(styles.title)).children(m.settings()),
+											dialog.close(h.button.class(kit.button)).children(m.close()),
+										),
+									groups,
+								),
+						),
+				),
+		});
 	},
 });
 

@@ -33,9 +33,9 @@ Feature: The OpenAI key
   Scenario: Settings is reachable from the start page
     When I open my library
     And I follow "Settings" in my library's side panel
-    Then I see a page titled "Settings"
-    When I follow "Library" in the header
-    Then I see my library
+    Then a dialog titled "Settings" opens over my library
+    When I close it
+    Then I see my library, with focus on "Settings"
 
   @REQ-234-4
   Scenario Outline: Settings shows whether a key is saved

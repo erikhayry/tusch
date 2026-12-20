@@ -59,8 +59,8 @@ Then(
 );
 
 Then(
-	"the header's navigation links {string} and {string}, marking {string} as the current page",
-	async ({ page }, first: string, second: string, current: string) => {
+	"the header's navigation links {string} and {string}, marking neither as the current page",
+	async ({ page }, first: string, second: string) => {
 		const header = new HeaderPage(page);
 		for (const [label, href] of [
 			[first, VIEWS.library],
@@ -68,11 +68,7 @@ Then(
 		] as const) {
 			const link = header.navLink(label);
 			await expect(link).toHaveAttribute('href', href);
-			if (label === current) {
-				await expect(link).toHaveAttribute('aria-current', 'page');
-			} else {
-				await expect(link).not.toHaveAttribute('aria-current');
-			}
+			await expect(link).not.toHaveAttribute('aria-current');
 		}
 	},
 );
@@ -140,8 +136,11 @@ Then('no page text shows above it', async ({ page }) => {
 // REQ-294-6: a phone zooms into a text field smaller than 16 px.
 
 Then('every text field on it is at least 16 px', async ({ page }) => {
-	// A key field is a password input, which has no textbox role: every field, by its tag.
-	const fields = page.getByRole('main').locator('input:not([type="hidden"]), textarea');
+	// A key field is a password input, which has no textbox role: every field, by its tag. A
+	// view drawn as a dialog over another has its fields in the dialog (#793).
+	const dialog = page.getByRole('dialog');
+	const root = (await dialog.count()) > 0 ? dialog : page.getByRole('main');
+	const fields = root.locator('input:not([type="hidden"]), textarea');
 	const sizes = await fields.evaluateAll((elements) =>
 		elements.map((element) => parseFloat(getComputedStyle(element).fontSize)),
 	);
