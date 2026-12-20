@@ -80,7 +80,7 @@
 		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-md);
 		font: inherit;
-		font-size: var(--text-base);
+		font-size: var(--text-field);
 	}
 
 	.textarea {

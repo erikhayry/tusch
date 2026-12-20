@@ -57,6 +57,7 @@ const ROLES = [
 	'paper',
 	'ink',
 	'surface',
+	'card',
 	'muted',
 	'primary',
 	'secondary',
@@ -115,6 +116,16 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 		it.each(['paper', 'surface'])('borders are at least 3:1 on --%s', (background) => {
 			const value = ratio('border', background, scheme);
 			assert.isAtLeast(value, 3, `--border on --${background}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(['paper', 'card', 'muted'])('accent text is at least 4.5:1 on --%s', (background) => {
+			const value = ratio('accent-text', background, scheme);
+			assert.isAtLeast(value, 4.5, `--accent-text on --${background}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(['danger', 'positive'])('--%s is at least 3:1 on --paper', (role) => {
+			const value = ratio(role, 'paper', scheme);
+			assert.isAtLeast(value, 3, `--${role} on --paper: ${value.toFixed(2)}:1`);
 		});
 
 		it.each(COMIC_ROLES)('--on-%s is at least 4.5:1 on --%s', (role) => {

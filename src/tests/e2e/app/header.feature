@@ -5,6 +5,11 @@ Feature: The header
     When I open each view but the viewer
     Then each has one header, outside its main content, whose "Tusch" link takes me to my library
 
+  @REQ-783-1
+  Scenario: The Tusch wordmark has the text colour
+    When I open my library with a light and then a dark colour scheme on my system
+    Then the "Tusch" wordmark is black, then white, the same colour as the text
+
   @REQ-294-2
   Scenario Outline: The header has main navigation
     When I open <page> on a 1024 px wide screen

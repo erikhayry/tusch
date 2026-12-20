@@ -31,17 +31,27 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 
 - Tokens live only in `src/styles/tokens.css`, in OKLCH. A missing value becomes
   a new token; a raw value anywhere else fails stylelint.
-- Colour roles: paper, ink, surface, muted, primary (comic red), secondary (sunny
-  yellow), accent (pop cyan), danger, focus and border, each with an `-on-` text
-  pair, plus `frame-1` … `frame-5` for placeholder frames.
+- The app takes the Effect UI Kit's look (`docs/canvas-editor/design.md`, "Look"):
+  neutral controls, black (white in dark) for the main action and blue for what is
+  selected, so the comic is the most colourful thing on screen.
+- Colour roles: paper and surface (the background), ink and primary (the text colour,
+  which fills the main button), card (popovers and menus), muted (selected rows),
+  secondary (the current place), accent (blue: selection, checked states, the active
+  tab), danger, focus and border (the control border, darker than Effect's greys so it
+  passes 3:1), each with an `-on-` text pair. Accent text, positive and divider (lines
+  that carry no meaning) have none. `frame-1` … `frame-5` are placeholder frames.
 - There are also space, size, type, radius, border, duration and easing tokens.
 - A comic has tokens of its own, `--comic-*`: the colours, type, radii, borders and
   spacing its boxes, title box, page and empty frames are drawn with, on the stage, in the
   Reader, the downloaded file and print. Nothing a comic draws uses an app token, and
   nothing in the app's UI uses a `--comic-*` token, so restyling the app never changes a
   comic someone made or a file they download.
-- Fonts: Inter for text and controls, Bangers for headings and the wordmark.
-  Both are bundled and served from the app's origin (REQ-294-5).
+- Fonts: Inter for text, controls and headings, JetBrains Mono for numbers and small
+  labels, and Bangers only for the wordmark and comic titles. All three are bundled and
+  served from the app's origin (REQ-294-5). Text is 14 px; text fields stay 16 px
+  (`--text-field`, REQ-294-6).
+- Icons are Lucide's (`lucide`), drawn by `icon()` (`src/lib/components/icon/`): 16 px, a
+  2 px stroke, in the text's colour and hidden from screen readers.
 - Every text pair passes 4.5:1 and the focus ring and borders 3:1 against their
   background, in both schemes (REQ-035, REQ-038). `src/styles/tokens.test.ts`
   computes each ratio from the tokens, so a new role or frame gets a row there.

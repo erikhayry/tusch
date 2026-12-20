@@ -42,4 +42,4 @@ Feature: Appearance
     Given my system asks for a light colour scheme
     And I open Settings
     When I choose "Dark" in the "Appearance" group
-    Then the browser's bar turns the header's navy right away
+    Then the browser's bar turns the header's near-black right away

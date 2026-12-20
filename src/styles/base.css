@@ -14,12 +14,12 @@
 		line-height: var(--leading-base);
 	}
 
+	/* Headings are Inter; Bangers is only for the wordmark and comic titles. */
 	h1,
 	h2,
 	h3 {
-		font-family: var(--font-display);
-		font-weight: var(--weight-regular);
-		letter-spacing: var(--tracking-display);
+		font-family: var(--font-body);
+		font-weight: var(--weight-semibold);
 		line-height: var(--leading-tight);
 	}
 
@@ -37,6 +37,14 @@
 
 	a {
 		color: inherit;
+	}
+
+	/* Numbers and small labels: timers, sizes and code. */
+	code,
+	kbd,
+	samp,
+	time {
+		font-family: var(--font-mono);
 	}
 
 	/* Every focusable control shows a ring in the focus colour (REQ-038). */
