@@ -2,7 +2,6 @@
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
-import { HeaderPage } from '../../app/pages/headerPage';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { LibraryPage } from '../../library/pages/libraryPage';
@@ -21,9 +20,9 @@ async function expectOverLibrary(page: Page) {
 	await new SettingsPage(page).loaded();
 }
 
-/** Opens Settings from the header's link, over the screen the user is on. */
+/** Opens Settings from the comic's left panel (#794), over the comic. */
 async function openFromHeader(page: Page) {
-	await activate(page, new HeaderPage(page).navLink(m.settings()));
+	await activate(page, page.getByRole('link', { name: m.settings(), exact: true }));
 	await expect(settingsDialog(page)).toBeVisible();
 }
 

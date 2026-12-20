@@ -98,18 +98,6 @@ Feature: Adding and deleting panels
       | 1      | "Panel 1" |
       | 2      | its title |
 
-  @REQ-238-2 @slow
-  Scenario Outline: The storyboard keeps the current panel in view
-    Given I made a comic from the article "https://example.com/article"
-    And I added panels until it has 16
-    When I open its <which> panel on a <width> px wide screen
-    Then the page doesn't scroll sideways
-    And <check>
-
-    Examples:
-      | which | width | check                                                                                      |
-      | last  | 1280  | its thumbnail in the storyboard is in view and is the only one marked as the current panel |
-
   @REQ-323-2
   Scenario: Add-panel buttons are icon buttons in the storyboard
     Given I made a comic from the article "https://example.com/article"

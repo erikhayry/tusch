@@ -52,22 +52,5 @@ export type ViewName = keyof typeof VIEWS;
 
 export const VIEW_NAMES = Object.keys(VIEWS) as ViewName[];
 
-/** The views in the viewer, which has its own bar instead of the header. */
-export const VIEWERS: ReadonlyArray<ViewName> = ['reader', 'kidsReader'];
-
-/** The Library's views, which have a side panel instead of the header (#787). */
-export const LIBRARIES: ReadonlyArray<ViewName> = ['library', 'libraryTiles'];
-
-/** The views drawn as a dialog over the Library and its side panel: New comic and Settings. */
-export const OVER_LIBRARY: ReadonlyArray<ViewName> = [
-	'composer',
-	'composerStrip',
-	'composerWritten',
-	'composerKids',
-	'composerEpisode',
-	// Settings, a dialog over the library when opened from its address (#793).
-	'settings',
-];
-
 /** Whether a view needs a comic to open. */
 export const ofComic = (name: ViewName) => typeof VIEWS[name] === 'function';

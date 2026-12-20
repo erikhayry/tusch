@@ -365,8 +365,9 @@ export const CastTabNoDeps = Html.component({
 						.class(styles.castCard)
 						.attrs(currentId === character.id ? { 'aria-current': 'true' } : {})
 						.children(
-							// Focusable in code only: focus lands here when its last thumbnail goes.
-							h.h3
+							// Focusable in code only: focus lands here when its last thumbnail goes. An h2: the
+							// Cast tab comes right after the comic's h1, in the left panel (#794).
+							h.h2
 								.class(styles.castName)
 								.ref(NameRef.at(character.id))
 								.attrs({ id: headingId, tabindex: '-1' })

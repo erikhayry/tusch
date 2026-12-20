@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import {
-	inspectorTabOf,
+	leftTabOf,
 	kindOf,
 	openingSelection,
 	panelImageTarget,
@@ -67,10 +67,10 @@ describe('workspace selection', () => {
 		assert.strictEqual(tabFor({ _tag: 'Cover' }), 'pages');
 	});
 
-	it('REQ-650-1: a wide inspector shows its Panel tab for Pages', () => {
-		assert.strictEqual(inspectorTabOf('pages'), 'panel');
-		assert.strictEqual(inspectorTabOf('panel'), 'panel');
-		assert.strictEqual(inspectorTabOf('cast'), 'cast');
+	it('REQ-650-1: a wide left panel shows Pages for the Panel tab (#794)', () => {
+		assert.strictEqual(leftTabOf('pages'), 'pages');
+		assert.strictEqual(leftTabOf('panel'), 'pages');
+		assert.strictEqual(leftTabOf('cast'), 'cast');
 	});
 
 	it('tells selections apart', () => {

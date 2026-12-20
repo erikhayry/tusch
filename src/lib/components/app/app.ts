@@ -339,7 +339,7 @@ export const AppNoDeps = Html.component({
 
 		/**
 		 * A screen as it fills the window. The Library draws its own side panel and main instead
-		 * of the header (#787). The Reader draws its own bar and main, so its bar is the page's
+		 * of the header (#787), and a comic's editor its own frame (#794). The Reader draws its own bar and main, so its bar is the page's
 		 * banner; a comic it can't find still shows in the shell's main.
 		 */
 		const pageOf = (page: AppRoute) => {
@@ -348,11 +348,21 @@ export const AppNoDeps = Html.component({
 			if (page._tag === 'Library') {
 				return [screen];
 			}
+			const found = (comicPage: Parameters<typeof resolveComicRoute>[0]) =>
+				AsyncResult.isSuccess(h.queries.comics) &&
+				resolveComicRoute(comicPage, h.queries.comics.value)._tag === 'Found';
 			if (page._tag === 'Reader') {
-				const found =
-					AsyncResult.isSuccess(h.queries.comics) &&
-					resolveComicRoute(page, h.queries.comics.value)._tag === 'Found';
-				return [found ? screen : main];
+				return [found(page) ? screen : main];
+			}
+			// A comic's editor is a frame of its own, with its own way back and no header (#794).
+			if (
+				(page._tag === 'Comic' ||
+					page._tag === 'Panel' ||
+					page._tag === 'Cast' ||
+					page._tag === 'Page') &&
+				found(page)
+			) {
+				return [h.main.class(styles.frame).children(screen)];
 			}
 			return [header(), main];
 		};

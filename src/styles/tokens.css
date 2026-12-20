@@ -121,12 +121,13 @@
 		--size-prose: 40rem;
 		/* Settings and the composer: a form, wider than prose (REQ-330-2). */
 		--size-form: 45rem;
-		/* The workspace's side regions on a wide screen (docs/v2/ux-proposal.md, "Comic workspace"). */
-		--size-storyboard: 13rem;
-		/* The storyboard's panel list on wide screens: one screen less the header, title and
-		   heading above it, so a long comic scrolls in a box that fits beside the stage. */
-		--size-storyboard-list: max(20rem, calc(100dvb - 16rem));
+		/* Page mode's inspector, and the restore toast. */
 		--size-inspector: 20rem;
+		/* The editor's side panels (docs/canvas-editor/design.md, "Editor") and its frame, the
+		   window less the main's edges (#794). */
+		--size-left-panel: 15.25rem;
+		--size-right-panel: 16.75rem;
+		--size-editor: calc(100dvb - 2 * var(--space-3) - var(--safe-top) - var(--safe-bottom));
 		/* A sheet at the bottom of a phone leaves the top of the screen, and the image, in view. */
 		--size-sheet: 60dvb;
 		/* A list or a block of code in a sheet scrolls past this height. */

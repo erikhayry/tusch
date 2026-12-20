@@ -250,7 +250,7 @@ Given('I added panels until it has {int}', async ({ page, ctx }, total: number) 
 });
 
 Then(
-	'its thumbnail in the storyboard is in view and is the only one marked as the current panel',
+	'its row in the Pages list is in view and is the only one marked as the current panel',
 	async ({ page }) => {
 		const { storyboard, panels } = new WorkspacePage(page);
 		const current = storyboard.locator('[aria-current="page"]');

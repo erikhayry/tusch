@@ -8,12 +8,15 @@ import { activate } from './keyboard';
 import { openComic, stored } from './panelImages';
 import { control } from './requests';
 import { WorkspacePage } from './workspace/pages/workspacePage';
+import { castTab } from './workspace/steps/cast';
 
 const COMIC_ADDRESS = /\/comic\/[0-9a-f-]{36}$/;
 
-/** The workspace top bar's New episode link. */
-export const newEpisodeLink = (page: Page) =>
-	page.getByRole('main').getByRole('link', { name: m.newEpisode(), exact: true });
+/** The New episode link, at the top of the left panel's Cast tab (#794), which it opens. */
+export async function newEpisodeLink(page: Page) {
+	const tab = await castTab(page);
+	return tab.getByRole('link', { name: m.newEpisode(), exact: true });
+}
 
 /**
  * Opens the composer from the comic's New episode link, as a user does, keeping the comic as
@@ -22,7 +25,7 @@ export const newEpisodeLink = (page: Page) =>
 export async function startEpisode(page: Page, ctx: Ctx) {
 	await openComic(page, ctx);
 	ctx.before = await stored(page, ctx);
-	await activate(page, newEpisodeLink(page));
+	await activate(page, await newEpisodeLink(page));
 	await expect(page).toHaveURL(/\/new\?episodeOf=/);
 	const composer = new ComposerPage(page);
 	await expect(composer.submit).toBeVisible();

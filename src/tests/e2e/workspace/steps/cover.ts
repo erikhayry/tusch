@@ -548,7 +548,7 @@ Then(
 When('I add a cover and go back to my library', async ({ page, ctx }) => {
 	await startCover(page, ctx, { plan: { hold: true } });
 	await expect(activityCard(page, 'cover', 'running')).toBeVisible();
-	await tabTo(page, page.getByRole('banner').getByRole('link', { name: m.library(), exact: true }));
+	await tabTo(page, page.getByRole('link', { name: m.library(), exact: true }));
 	await page.keyboard.press('Enter');
 });
 

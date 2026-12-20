@@ -61,7 +61,7 @@ Feature: What the Reader shows
   Scenario: The workspace links to the Reader and the Reader links back
     Given I made a comic with a cover and an image for its first panel
     When I open its comic page
-    Then its top bar has a "Read" link, and the global navigation a "Library" link
+    Then it has a "Read" link above the right panel, and a "Library" link in the left panel
     When I follow "Read"
     Then the Reader opens, with a "Back to editing" link in its bar and another on its end card
     When I follow "Back to editing" in the Reader's bar

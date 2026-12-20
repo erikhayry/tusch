@@ -1,7 +1,8 @@
 import { Layer, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Drawer, makeTabs } from 'effect/ui/kit';
+import { Drawer, makeTabs, Tooltip } from 'effect/ui/kit';
+import { LibraryBig, Settings as SettingsIcon } from 'lucide';
 import { BoxLooksForm } from '../comic-details/box-looks-form';
 import { ComicFacts } from '../comic-details/comic-facts';
 import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
@@ -13,6 +14,8 @@ import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { HeaderHeight } from '../header/header-height';
+import { icon } from '../icon/icon';
 import { DownloadComic } from '../reader/download-comic';
 import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
@@ -22,9 +25,9 @@ import { PanelText } from './panel-text';
 import {
 	type ComicKind,
 	hrefOf,
-	type InspectorTab,
-	InspectorTabSchema,
-	inspectorTabOf,
+	type LeftTab,
+	LeftTabSchema,
+	leftTabOf,
 	kindOf,
 	panelPlace,
 	SelectionSchema,
@@ -54,9 +57,10 @@ const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> 
 	{ value: 'landscape', label: m.imageFormatLandscape },
 ];
 
-const InspectorTabs = makeTabs({ value: InspectorTabSchema });
-const TABS: ReadonlyArray<{ value: InspectorTab; label: () => string }> = [
-	{ value: 'panel', label: m.inspectorPanel },
+// The left panel's tabs on a wide screen (#794): the pages and panels, or the cast.
+const LeftTabs = makeTabs({ value: LeftTabSchema });
+const LEFT_TABS: ReadonlyArray<{ value: LeftTab; label: () => string }> = [
+	{ value: 'pages', label: m.pagesTab },
 	{ value: 'cast', label: m.inspectorCast },
 ];
 
@@ -89,6 +93,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	RenamedComic: {},
 	FailedRename: {},
 	PickedTab: { tab: ViewTabSchema },
+	ShowedLibraryTip: { open: Schema.Boolean },
 	OpenedDetails: {},
 	ClosedDetails: {},
 	OpenedShare: {},
@@ -129,6 +134,8 @@ const WorkspaceModel = Schema.Struct({
 	deleteFailed: Schema.Boolean,
 	/** The storyboard thumbnail to focus once a panel is gone (REQ-225-4). */
 	focus: Schema.NullOr(StoryboardFocusSchema),
+	/** The Library button's name shows in a tooltip (#794). */
+	libraryTip: Schema.Boolean,
 });
 
 /** The image format's status line, always here so a screen reader hears each change. */
@@ -187,6 +194,7 @@ export const WorkspaceNoDeps = Html.component({
 		deleting: null,
 		deleteFailed: false,
 		focus: null,
+		libraryTip: false,
 	}),
 	update: {
 		StartedEditingTitle: ($) =>
@@ -219,6 +227,7 @@ export const WorkspaceNoDeps = Html.component({
 			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
 		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
 		PickedTab: ($, { tab }) => $.evolve({ tab }),
+		ShowedLibraryTip: ($, { open }) => $.evolve({ libraryTip: open }),
 		OpenedDetails: ($) =>
 			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
 		ClosedDetails: ($) => $.evolve({ details: false }),
@@ -399,11 +408,37 @@ export const WorkspaceNoDeps = Html.component({
 				),
 		});
 
-		const topBar = h.div.class(styles.topBar).children(
-			titleArea,
-			h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
-			details,
-			// Printing belongs to the Reader, which prints the comic, not the editor (REQ-89).
+		// The Library button: an icon, named in a tooltip (docs/canvas-editor/design.md, "Editor").
+		const libraryLink = Tooltip(h, {
+			props: { open: model.libraryTip, delay: 300 },
+			onEmit: {
+				RequestedOpen: () => WorkspaceMessage.ShowedLibraryTip({ open: true }),
+				RequestedClose: () => WorkspaceMessage.ShowedLibraryTip({ open: false }),
+			},
+			view: (tip) =>
+				h.span
+					.class(styles.tipHost)
+					.children(
+						tip
+							.trigger(
+								h.a
+									.class(kit.iconButton)
+									.attrs({ href: AppRoute.Library.href(), 'aria-label': m.library() }),
+							)
+							.children(icon(h, LibraryBig)),
+						tip
+							.positioner(h.div.class(styles.tipPositioner))
+							.children(tip.popup(h.div.class(kit.tip)).children(m.library())),
+					),
+		});
+
+		// Read and Export, at the top of the right panel. Printing belongs to the Reader, which
+		// prints the comic, not the editor (REQ-89).
+		const actions = h.div.class(styles.barEnd).children(
+			h.a
+				.class(kit.button)
+				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
+				.children(m.read()),
 			shareMenu(h, {
 				key: 'share',
 				open: model.shareOpen,
@@ -414,16 +449,6 @@ export const WorkspaceNoDeps = Html.component({
 				onClose: () => WorkspaceMessage.ClosedShare(),
 				onPick: (value) => WorkspaceMessage.PickedShare({ value }),
 			}),
-			h.a
-				.class(kit.button)
-				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
-				.children(m.read()),
-			// A new comic with these characters, in the composer (REQ-499-1).
-			h.a
-				.class(kit.button)
-				.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
-				.children(m.newEpisode()),
-			h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 		);
 
 		const storyboard = Storyboard(h, {
@@ -532,48 +557,6 @@ export const WorkspaceNoDeps = Html.component({
 			},
 		});
 
-		const inspector = InspectorTabs(h, {
-			props: { value: inspectorTabOf(model.tab), tabs: TABS.map(({ value }) => ({ value })) },
-			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
-			view: (parts) =>
-				parts.root(h.section.class(styles.inspector).attr('aria-label', m.inspector())).children(
-					parts
-						.list(h.div.class(styles.tabs, styles.inspectorTabs).attr('aria-label', m.inspector()))
-						.children(
-							TABS.map(({ value, label }) =>
-								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
-							),
-						),
-					parts
-						.panel({ element: h.div.class(styles.tabPanel), value: 'panel' })
-						?.children(panelTab),
-					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
-						// A written comic's cast is the user's to add to; the AI casts the others (REQ-494-8).
-						comic.written
-							? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
-							: h.p.class(styles.hint).children(m.aiCastsNote()),
-						castTabView,
-					),
-				),
-		});
-
-		const viewTabs = ViewTabs(h, {
-			props: { value: model.tab, tabs: VIEW_TABS.map(({ value }) => ({ value })) },
-			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
-			view: (parts) =>
-				parts
-					.root(h.div.class(styles.viewTabs))
-					.children(
-						parts
-							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
-							.children(
-								VIEW_TABS.map(({ value, label }) =>
-									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
-								),
-							),
-					),
-		});
-
 		// A strip whose panel images couldn't all be made says which, with a link to each (REQ-583-4).
 		const missing = panelsNeedingImage(comic);
 		const needsImages =
@@ -597,16 +580,93 @@ export const WorkspaceNoDeps = Html.component({
 						),
 					);
 
+		const viewTabs = ViewTabs(h, {
+			props: { value: model.tab, tabs: VIEW_TABS.map(({ value }) => ({ value })) },
+			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
+			view: (parts) =>
+				parts
+					.root(h.div.class(styles.viewTabs))
+					.children(
+						parts
+							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
+							.children(
+								VIEW_TABS.map(({ value, label }) =>
+									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+								),
+							),
+					),
+		});
+
+		// The bar (#794): the way back, the title and the comic's kind, and Read and Export. On a
+		// phone it sticks to the top with the Pages, Panel and Cast tabs under it; from the
+		// breakpoint its two ends head the left and the right panel.
+		const bar = h.div
+			.class(styles.bar)
+			.onMount(HeaderHeight())
+			.children(
+				h.div
+					.class(styles.barStart)
+					.children(
+						libraryLink,
+						titleArea,
+						h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
+					),
+				actions,
+				viewTabs,
+			);
+
+		// A new comic with these characters, in the composer, at the top of the Cast tab (REQ-499-1).
+		const newEpisode = h.a
+			.class(kit.button)
+			.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
+			.children(m.newEpisode());
+
+		// The left panel (#794): Pages, with Comic details first, or Cast; Settings at the bottom.
+		const left = LeftTabs(h, {
+			props: { value: leftTabOf(model.tab), tabs: LEFT_TABS.map(({ value }) => ({ value })) },
+			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
+			view: (parts) =>
+				parts.root(h.div.class(styles.left)).children(
+					parts
+						.list(h.div.class(styles.tabs, styles.leftTabs).attr('aria-label', m.workspaceTabs()))
+						.children(
+							LEFT_TABS.map(({ value, label }) =>
+								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+							),
+						),
+					parts
+						.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })
+						?.children(details, needsImages, storyboard),
+					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
+						newEpisode,
+						// A written comic's cast is the user's to add to; the AI casts the others
+						// (REQ-494-8).
+						comic.written
+							? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
+							: h.p.class(styles.hint).children(m.aiCastsNote()),
+						castTabView,
+					),
+					// Settings opens over the comic, which stays open under it (#793).
+					h.a
+						.class(styles.settingsLink)
+						.attr('href', AppRoute.Settings.href())
+						.children(icon(h, SettingsIcon), m.settings()),
+				),
+		});
+
+		// The right panel: whatever is selected.
+		const right = h.section
+			.class(styles.right)
+			.attr('aria-label', m.inspector())
+			.children(
+				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
+				panelTab,
+			);
+
 		return h.div
 			.class(styles.root)
 			.children(
-				topBar,
-				needsImages,
-				viewTabs,
-				h.div
-					.class(styles.regions)
-					.attr('data-view', model.tab)
-					.children(storyboard, stage, inspector),
+				h.div.class(styles.regions).attr('data-view', model.tab).children(bar, left, stage, right),
 			);
 	},
 });

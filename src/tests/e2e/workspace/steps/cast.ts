@@ -6,27 +6,15 @@ import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { storedExamples } from '../../examples';
 import { gotoHydrated } from '../../gotoHydrated';
-import { tabTo } from '../../keyboard';
+import { pickTab } from '../tabs';
 import { filesOf, makeImage, stored } from '../../panelImages';
 import { storeComics, storedFiles } from '../../storage';
-import { WorkspacePage } from '../pages/workspacePage';
 
-/**
- * Opens the inspector's Cast tab, where the character cards are: Tab reaches the selected tab
- * (the tabs keep one Tab stop), the arrows move to Cast, and Enter picks it.
- */
-export async function castTab(page: Page) {
-	const workspace = new WorkspacePage(page);
-	const tab = workspace.inspector.getByRole('tab', { name: m.inspectorCast(), exact: true });
-	if ((await tab.getAttribute('aria-selected')) !== 'true') {
-		await tabTo(page, workspace.inspector.locator('[role="tab"][aria-selected="true"]'));
-		await page.keyboard.press('ArrowRight');
-		await expect(tab).toBeFocused();
-		await page.keyboard.press('Enter');
-	}
-	await expect(tab).toHaveAttribute('aria-selected', 'true');
-	return workspace.inspector.getByRole('tabpanel');
-}
+/** Opens the Cast tab, where the character cards are. */
+export const castTab = (page: Page) => pickTab(page, m.inspectorCast);
+
+/** Opens the Pages tab, where the cover and the panels are. */
+export const pagesTab = (page: Page) => pickTab(page, m.pagesTab);
 
 /** A character's card, found by its name. */
 const card = (panel: ReturnType<Page['locator']>, name: string) =>

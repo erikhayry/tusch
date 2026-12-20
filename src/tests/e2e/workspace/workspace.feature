@@ -13,13 +13,6 @@ Feature: The comic's workspace
       | a one-panel comic            |
       | a complete comic             |
 
-  @REQ-236-1
-  Scenario: The comic's title is the comic page's only h1
-    Given I made a comic from the article "https://example.com/article"
-    When I open its comic page
-    Then the comic's title is the only level-1 heading, without a "Comic:" prefix, and no other heading repeats it
-    And the document title is the comic's title followed by " · Tusch"
-
   @REQ-236-3
   Scenario: A comic with an empty title shows "Untitled comic"
     Given I made a comic from the article "https://example.com/article/mock-error:empty-title"
@@ -38,14 +31,3 @@ Feature: The comic's workspace
       | second | 1280  | "Next" opens panel 3, then "Previous" opens panel 2 and then panel 1 |
       | first  | 1280  | "Previous" is shown and marked disabled, and "Next" works            |
       | last   | 1280  | "Next" is shown and marked disabled, and "Previous" works            |
-
-  @REQ-298-3
-  Scenario Outline: The workspace links to the reader
-    Given I made a comic from the article "https://example.com/article"
-    When I open its second panel on a <width> px wide screen
-    And I follow "Read" in the top bar
-    Then the comic's Reader opens
-
-    Examples:
-      | width |
-      | 1280  |

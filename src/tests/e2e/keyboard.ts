@@ -131,6 +131,32 @@ export async function tabTo(page: Page, target: Locator): Promise<void> {
 	);
 }
 
+/**
+ * Moves focus to `target` by Tab, or by Shift+Tab when it comes before the focused control, as
+ * a keyboard user goes back up to what they passed (#794's tabs, above a long Pages list).
+ */
+export async function tabToward(page: Page, target: Locator): Promise<void> {
+	const before = await target
+		.evaluate((el) => {
+			const focused = document.activeElement;
+			return (
+				focused !== null &&
+				focused !== document.body &&
+				(el.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+			);
+		})
+		.catch(() => false);
+	if (!before) {
+		await tabTo(page, target);
+		return;
+	}
+	await recordFocus(page);
+	for (let presses = 0; presses < MAX_TABS && !(await isFocused(target)); presses++) {
+		await page.keyboard.press('Shift+Tab');
+	}
+	await expectFocus(page, target);
+}
+
 /** Tabs to a control and presses Enter (links, buttons) or Space. */
 export async function activate(page: Page, target: Locator, key: 'Enter' | 'Space' = 'Enter') {
 	await tabTo(page, target);

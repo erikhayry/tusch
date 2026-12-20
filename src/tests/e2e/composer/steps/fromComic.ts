@@ -63,7 +63,7 @@ Then(
 );
 
 When('I open New episode from its comic page and close it', async ({ page }) => {
-	await activate(page, newEpisodeLink(page));
+	await activate(page, await newEpisodeLink(page));
 	const composer = new ComposerPage(page);
 	await expect(composer.dialog).toBeVisible();
 	await activate(page, composer.dialog.getByRole('button', { name: m.close(), exact: true }));

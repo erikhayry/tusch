@@ -3,6 +3,7 @@ import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { ImageFormat, ImageVariant } from '#lib/types/comic.ts';
 import { activate, tabTo, typeInto } from '../../keyboard';
+import { showPages } from '../tabs';
 import type { FilePayload } from '../../pictures';
 
 /** The image formats by the names Comic details and the composer give them. */
@@ -168,12 +169,12 @@ export class WorkspacePage {
 		return this.formatGroup.getByRole('radio', { name: FORMAT_LABELS[format](), exact: true });
 	}
 
-	/** Opens Comic details from the top bar. */
 	/** Opens Comic details, unless an earlier step left it open. */
 	async openDetails() {
 		if (await this.details.isVisible()) {
 			return;
 		}
+		await showPages(this.page);
 		await activate(this.page, this.detailsButton);
 		await expect(this.details).toBeVisible();
 	}
@@ -292,8 +293,9 @@ export class WorkspacePage {
 		await this.page.keyboard.press('Enter');
 	}
 
-	/** Opens a slot of the storyboard by keyboard. */
+	/** Opens a slot of the storyboard by keyboard, in the Pages tab (#794). */
 	async open(slot: Locator) {
+		await showPages(this.page);
 		await activate(this.page, slot);
 	}
 }

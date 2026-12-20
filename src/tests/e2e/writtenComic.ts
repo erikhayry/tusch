@@ -5,7 +5,7 @@ import type { Ctx } from './bdd';
 import { ComposerPage, type ComicFields } from './composer/pages/composerPage';
 import { activate, chooseOption, typeInto } from './keyboard';
 import { openComic, stored } from './panelImages';
-import { castTab } from './workspace/steps/cast';
+import { castTab, pagesTab } from './workspace/steps/cast';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 
 export const MIRA_LOOK = 'Tall woman in her 40s, red coat, grey bob';
@@ -66,6 +66,7 @@ export const panelDialog = (page: Page, name: string = m.addPanel()) =>
 /** Opens the add-panel popup and types the scene; it doesn't press Add panel. */
 export async function fillPanel(page: Page, ctx: Ctx, scene: string, name?: string) {
 	await openComic(page, ctx);
+	await pagesTab(page);
 	await activate(page, addPanelButton(page, name));
 	const dialog = panelDialog(page, name);
 	const field = dialog.getByLabel(m.whatHappens(), { exact: true });

@@ -44,8 +44,9 @@ export function panelPlace(comic: Comic, panelId: string): PanelPlace | null {
 }
 
 /** The inspector's tabs, and which one a selection opens. */
-export const InspectorTabSchema = Schema.Literals(['panel', 'cast']);
-export type InspectorTab = typeof InspectorTabSchema.Type;
+/** The left panel's tabs (#794): the pages and panels, or the cast. */
+export const LeftTabSchema = Schema.Literals(['pages', 'cast']);
+export type LeftTab = typeof LeftTabSchema.Type;
 
 /**
  * What a narrow workspace shows (docs/v2/ux-proposal.md, "Narrow screens"): the Pages, Panel
@@ -59,8 +60,8 @@ export type ViewTab = typeof ViewTabSchema.Type;
 export const tabFor = (selection: Selection): ViewTab =>
 	selection._tag === 'Character' ? 'cast' : selection._tag === 'Panel' ? 'panel' : 'pages';
 
-/** The inspector's tab for a view tab: Pages shows no inspector, so it keeps Panel. */
-export const inspectorTabOf = (tab: ViewTab): InspectorTab => (tab === 'pages' ? 'panel' : tab);
+/** The left panel's tab for a view tab: the Panel tab is the right panel, so it keeps Pages. */
+export const leftTabOf = (tab: ViewTab): LeftTab => (tab === 'cast' ? 'cast' : 'pages');
 
 /** What the workspace calls a comic: the badge that explains why some controls are missing. */
 export const ComicKindSchema = Schema.Literals(['generated', 'strip', 'written', 'kids']);
