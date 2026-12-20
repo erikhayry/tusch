@@ -1,12 +1,13 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { UPRIGHT } from '../../safeArea';
 import { viewPath } from '../../everyView';
-import { VIEW_NAMES, VIEWERS, VIEWS, type ViewName } from '../../views';
+import { LIBRARIES, VIEW_NAMES, VIEWERS, VIEWS, type ViewName } from '../../views';
 import { HeaderPage } from '../pages/headerPage';
+import { LibraryPage } from '../../library/pages/libraryPage';
 
 When('I open each view but the viewer', async ({ page, ctx }) => {
 	ctx.views = [];
@@ -18,12 +19,32 @@ When('I open each view but the viewer', async ({ page, ctx }) => {
 });
 
 Then(
-	'each has one header, outside its main content, whose {string} link takes me to my library',
+	'my library has a side panel with the {string} wordmark, {string} and {string}, and no header',
+	async ({ page }, wordmark: string, importLabel: string, settings: string) => {
+		expect([wordmark, importLabel, settings]).toEqual([m.tusch(), m.importComic(), m.settings()]);
+		await gotoHydrated(page, VIEWS.library);
+		const side = new LibraryPage(page).side;
+		await expect(side.getByText(wordmark, { exact: true })).toBeVisible();
+		await expect(side.getByRole('button', { name: importLabel, exact: true })).toBeVisible();
+		await expect(side.getByRole('link', { name: settings, exact: true })).toHaveAttribute(
+			'href',
+			VIEWS.settings,
+		);
+		// The banner is the side panel, not the shared header: it has no link to the Library.
+		await expect(page.getByRole('banner')).toHaveCount(1);
+		await expect(side.getByRole('link', { name: m.library(), exact: true })).toHaveCount(0);
+		await expect(page.getByRole('main').getByRole('banner')).toHaveCount(0);
+	},
+);
+
+Then(
+	'every other view has one header, outside its main content, whose {string} link takes me to my library',
 	async ({ page, ctx }, wordmark: string) => {
 		expect(wordmark).toBe(m.tusch());
-		expect(ctx.views?.length).toBeGreaterThan(0);
+		const others = (ctx.views ?? []).filter((name) => !LIBRARIES.includes(name as ViewName));
+		expect(others.length).toBeGreaterThan(0);
 		const header = new HeaderPage(page);
-		for (const name of ctx.views ?? []) {
+		for (const name of others) {
 			await gotoHydrated(page, await viewPath(page, name as ViewName));
 			await expect(header.banner, name).toHaveCount(1);
 			await expect(page.getByRole('main').getByRole('banner'), name).toHaveCount(0);
@@ -55,28 +76,17 @@ Then(
 );
 
 Then(
-	'the header shows {string} and {string} as links, each with an icon a screen reader skips',
+	'the side panel shows {string} and {string}, each with an icon a screen reader skips',
 	async ({ page }, first: string, second: string) => {
-		const header = new HeaderPage(page);
-		for (const label of [first, second]) {
-			const link = header.navLink(label);
-			await expect(link).toBeVisible();
-			await expect(link.locator('svg[aria-hidden="true"]')).toHaveCount(1);
+		expect([first, second]).toEqual([m.importComic(), m.settings()]);
+		const side = new LibraryPage(page).side;
+		for (const item of [
+			side.getByRole('button', { name: first, exact: true }),
+			side.getByRole('link', { name: second, exact: true }),
+		]) {
+			await expect(item).toBeVisible();
+			await expect(item.locator('svg[aria-hidden="true"]')).toHaveCount(1);
 		}
-	},
-);
-
-Then(
-	'{string} is marked as the current page and looks different from {string}',
-	async ({ page }, current: string, other: string) => {
-		const header = new HeaderPage(page);
-		const currentLink = header.navLink(current);
-		const otherLink = header.navLink(other);
-		await expect(currentLink).toHaveAttribute('aria-current', 'page');
-		await expect(otherLink).not.toHaveAttribute('aria-current');
-		const background = (link: Locator) =>
-			link.evaluate((el) => getComputedStyle(el).backgroundColor);
-		expect(await background(currentLink)).not.toBe(await background(otherLink));
 	},
 );
 
@@ -92,23 +102,24 @@ When('I open my library and scroll down', async ({ page }) => {
 	await scrollToBottom(page);
 });
 
-Then("the header's colour fills the screen above it, behind the notch", async ({ page }) => {
-	const header = await page.evaluate(() => {
-		const el = document.querySelector('header');
-		const box = el?.getBoundingClientRect();
-		return {
-			top: box?.top ?? NaN,
-			height: box?.height ?? 0,
-			background: el ? getComputedStyle(el).backgroundColor : '',
-		};
-	});
-	expect(header.top).toBeCloseTo(0, 0);
-	expect(header.height).toBeGreaterThan(UPRIGHT.insets.top);
-	expect(header.background).not.toBe('rgba(0, 0, 0, 0)');
-});
+// The Library's side panel is a bar at the top on a phone (#787).
+Then(
+	'the bar with {string} stays at the top, its colour fills the screen behind the notch',
+	async ({ page }, wordmark: string) => {
+		const side = new LibraryPage(page).side;
+		await expect(side.getByText(wordmark, { exact: true })).toBeInViewport();
+		const header = await side.evaluate((el) => {
+			const box = el.getBoundingClientRect();
+			return { top: box.top, height: box.height, background: getComputedStyle(el).backgroundColor };
+		});
+		expect(header.top).toBeCloseTo(0, 0);
+		expect(header.height).toBeGreaterThan(UPRIGHT.insets.top);
+		expect(header.background).not.toBe('rgba(0, 0, 0, 0)');
+	},
+);
 
-Then('no page text shows above the header', async ({ page }) => {
-	// Every point of the notch area, scanned across the width, belongs to the header.
+Then('no page text shows above it', async ({ page }) => {
+	// Every point of the notch area, scanned across the width, belongs to the bar.
 	const strangers = await page.evaluate((notch) => {
 		const found: string[] = [];
 		for (let y = 1; y < notch; y += 6) {

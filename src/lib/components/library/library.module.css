@@ -1,7 +1,153 @@
 @layer components {
+	/* The side panel, then the comics; side by side from 48em (#787). */
+	.layout {
+		display: grid;
+		min-block-size: var(--size-screen);
+		align-content: start;
+	}
+
+	/*
+	 * On a phone, a bar kept at the top and painted behind the notch: the top inset is inside
+	 * its own padding (REQ-539-2).
+	 */
+	.side {
+		position: sticky;
+		inset-block-start: 0;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+		padding: calc(var(--space-2) + var(--safe-top)) calc(var(--gutter) + var(--safe-right))
+			var(--space-2) calc(var(--gutter) + var(--safe-left));
+		background: var(--surface);
+		color: var(--on-surface);
+		border-block-end: var(--border-thin) solid var(--divider);
+	}
+
+	.wordmark {
+		font-family: var(--font-display);
+		font-size: var(--text-wordmark);
+		letter-spacing: var(--tracking-display);
+		line-height: 1;
+	}
+
+	.sideNav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	.sideItem {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: none;
+		color: inherit;
+		border: 0;
+		border-radius: var(--radius-md);
+		font: inherit;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.sideItem:hover {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.sideItem[aria-disabled='true'] {
+		cursor: default;
+	}
+
+	.sideLabel {
+		white-space: nowrap;
+	}
+
 	.root {
 		display: grid;
 		gap: var(--space-5);
+		align-content: start;
+		min-inline-size: 0;
+		max-inline-size: var(--size-wide);
+		padding: var(--space-5) calc(var(--gutter) + var(--safe-right))
+			calc(var(--space-7) + var(--safe-bottom)) calc(var(--gutter) + var(--safe-left));
+	}
+
+	/* Two cards a row on a phone; as many as fit beside each other on a wide screen. */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.card {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+		block-size: 100%;
+		padding: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-card);
+		text-decoration: none;
+	}
+
+	.card:hover {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.cardTitle {
+		font-weight: var(--weight-semibold);
+	}
+
+	.cardHint {
+		font-size: var(--text-sm);
+	}
+
+	@media (min-width: 48em) {
+		.layout {
+			grid-template-columns: var(--size-side-panel) minmax(0, 1fr);
+		}
+
+		/* A column down the left edge, kept in view while the comics scroll. */
+		.side {
+			flex-direction: column;
+			flex-wrap: nowrap;
+			align-items: stretch;
+			justify-content: flex-start;
+			block-size: var(--size-screen);
+			padding: calc(var(--space-4) + var(--safe-top)) var(--space-3) var(--space-4)
+				calc(var(--space-3) + var(--safe-left));
+			border-block-end: 0;
+			border-inline-end: var(--border-thin) solid var(--divider);
+		}
+
+		.wordmark {
+			padding-inline: var(--space-3);
+			padding-block-end: var(--space-3);
+		}
+
+		.sideNav {
+			flex-direction: column;
+		}
+
+		.cards {
+			grid-template-columns: repeat(auto-fill, minmax(min(var(--size-tile), 100%), 1fr));
+		}
+	}
+
+	@media print {
+		.side {
+			display: none;
+		}
 	}
 
 	.header {
@@ -10,13 +156,6 @@
 		gap: var(--space-3);
 		align-items: center;
 		justify-content: space-between;
-	}
-
-	.headerActions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
 	}
 
 	.heading {

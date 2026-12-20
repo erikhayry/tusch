@@ -32,7 +32,7 @@ Feature: The OpenAI key
   @REQ-034
   Scenario: Settings is reachable from the start page
     When I open my library
-    And I follow "Settings" in the header
+    And I follow "Settings" in my library's side panel
     Then I see a page titled "Settings"
     When I follow "Library" in the header
     Then I see my library

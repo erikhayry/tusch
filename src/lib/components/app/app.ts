@@ -69,7 +69,7 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 /**
  * The root: it follows the address, holds the comics for every screen (loaded once,
  * here), and draws the shell: the header, then each screen in `<main>`. The Reader has
- * its own bar instead of the header.
+ * its own bar instead of the header, and the Library its own side panel (#787).
  */
 export const AppNoDeps = Html.component({
 	name: 'App',
@@ -254,8 +254,7 @@ export const AppNoDeps = Html.component({
 			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
 		});
 
-		const current =
-			route._tag === 'Library' ? 'library' : route._tag === 'Settings' ? 'settings' : null;
+		const current = route._tag === 'Settings' ? 'settings' : null;
 		const main = h.main.class(styles.main).children(screen);
 		// The Reader draws its own bar and main, so its bar is the page's banner; a comic it
 		// can't find still shows in the shell's main.
@@ -263,6 +262,10 @@ export const AppNoDeps = Html.component({
 			route._tag === 'Reader' &&
 			AsyncResult.isSuccess(h.queries.comics) &&
 			resolveComicRoute(route, h.queries.comics.value)._tag === 'Found';
+		// The Library draws its own side panel and main instead of the header (#787).
+		if (route._tag === 'Library') {
+			return h.div.class(styles.shell).children(screen);
+		}
 		return route._tag === 'Reader'
 			? h.div.class(styles.shell).children(readerFound ? screen : main)
 			: h.div.class(styles.shell).children(

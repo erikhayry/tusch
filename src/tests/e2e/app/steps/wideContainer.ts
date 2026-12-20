@@ -1,8 +1,8 @@
 import { expect, type Locator } from '@playwright/test';
 import { Then } from '../../bdd';
-import { HeaderPage } from '../pages/headerPage';
+import { LibraryPage } from '../../library/pages/libraryPage';
 
-/** The cap on the main content and the header bar: 118.75rem (REQ-330-1). */
+/** The cap on the Library's comics: 118.75rem (REQ-330-1). */
 const WIDE = 1900;
 
 async function boxOf(locator: Locator) {
@@ -14,20 +14,21 @@ async function boxOf(locator: Locator) {
 }
 
 Then(
-	'the main content is 1900 px wide and centred, and the header bar has the same edges',
+	"the side panel is at the window's left edge, and the comics are at most 1900 px wide",
 	async ({ page }) => {
-		const width = page.viewportSize()?.width ?? 0;
+		const side = await boxOf(new LibraryPage(page).side);
 		const main = await boxOf(page.getByRole('main'));
-		const bar = await boxOf(new HeaderPage(page).bar);
+		expect(side.x).toBe(0);
+		expect(main.x).toBe(side.x + side.width);
 		expect(main.width).toBe(WIDE);
-		expect(main.x).toBe((width - WIDE) / 2);
-		expect(bar.x).toBe(main.x);
-		expect(bar.width).toBe(main.width);
 	},
 );
 
-Then('the main content fills the window', async ({ page }) => {
-	expect((await boxOf(page.getByRole('main'))).width).toBe(page.viewportSize()?.width);
+Then('the comics fill the window beside the side panel', async ({ page }) => {
+	const side = await boxOf(new LibraryPage(page).side);
+	const main = await boxOf(page.getByRole('main'));
+	expect(main.x).toBe(side.x + side.width);
+	expect(main.x + main.width).toBe(page.viewportSize()?.width);
 });
 
 /** The Settings form's cap: 45rem (REQ-330-2). */

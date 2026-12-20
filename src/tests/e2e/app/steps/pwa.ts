@@ -76,7 +76,7 @@ When(
 			bars.push({ bar: await toRgb(page, themeColor ?? ''), header: await headerColour(page) });
 			const header = new HeaderPage(page);
 			wordmarks.push({
-				wordmark: await toRgb(page, await colour(header.bannerLink(m.tusch()))),
+				wordmark: await toRgb(page, await colour(header.wordmark)),
 				text: await toRgb(page, await colour(page.locator('body'))),
 			});
 		}
@@ -198,7 +198,7 @@ Then(
 
 Then('every page looks exactly as it did before', async ({ page }) => {
 	// The inset padding is zero without insets: nothing is offset from the screen's edges.
-	const edges = await new HeaderPage(page).banner.evaluate((banner) => {
+	const edges = await new HeaderPage(page).topBar.evaluate((banner) => {
 		const box = banner.getBoundingClientRect();
 		return {
 			top: box.top,

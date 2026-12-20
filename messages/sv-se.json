@@ -398,7 +398,6 @@
 	"backUpComicNote": "Kan importeras till Tusch igen",
 	"shareAndExport": "Dela och exportera",
 	"importComic": "Importera en seriefil",
-	"moreWaysToStart": "Fler sätt att börja",
 	"importedCopy": "Importerad som en kopia",
 	"importing": "Importerar serien…",
 	"importNotComicFile": "Det här är inte en seriefil från Tusch.",
@@ -597,5 +596,10 @@
 	"speechRadius": "Hörnradie för pratbubblor",
 	"radiusValue": "{px} px",
 	"useLookRadius": "Använd utseendets hörn",
-	"radiusFromLook": "Från utseendet"
+	"radiusFromLook": "Från utseendet",
+	"fullComicHint": "Från en länk eller en berättelse",
+	"quickStripCardHint": "3 eller 4 rutor, inget omslag",
+	"writeMyOwnCardHint": "Ingen AI behövs",
+	"kidsComicCardHint": "Barnet skriver, AI:n ritar",
+	"waysToStart": "Börja en serie"
 }

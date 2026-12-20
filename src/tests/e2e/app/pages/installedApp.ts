@@ -170,9 +170,9 @@ export async function readIcons(page: Page): Promise<IconReading[]> {
 	return readings;
 }
 
-/** The header's own background: the colour the browser's bar must match (REQ-479-4). */
+/** The top bar's own background: the colour the browser's bar must match (REQ-479-4). */
 export async function headerColour(page: Page): Promise<Rgb> {
-	const background = await new HeaderPage(page).banner.evaluate(
+	const background = await new HeaderPage(page).topBar.evaluate(
 		(element) => getComputedStyle(element).backgroundColor,
 	);
 	return toRgb(page, background);

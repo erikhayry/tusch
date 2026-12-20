@@ -5,6 +5,7 @@ import { Locator } from 'effect/ui/testing';
 import { ComicStorageError } from '#lib/features/comics/client/comic-persistence.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { Library } from './library';
+import { HeaderHeight } from '../header/header-height';
 
 const heading = HtmlLocator.role('heading', { level: 1 });
 
@@ -14,6 +15,8 @@ describe('Library', () => {
 			const scene = yield* HtmlScene.make(Library, {});
 			scene
 				.loaded('comics', [])
+				// The side panel keeps the page's --header-height, as the header does (#787).
+				.expectMount(HeaderHeight())
 				.expect(heading)
 				.toHaveText(m.yourComics())
 				.expect(HtmlLocator.role('paragraph'))
@@ -26,6 +29,8 @@ describe('Library', () => {
 			const scene = yield* HtmlScene.make(Library, {});
 			scene
 				.keepPending('comics')
+				// The side panel keeps the page's --header-height, as the header does (#787).
+				.expectMount(HeaderHeight())
 				.expect(heading)
 				.toHaveText(m.yourComics())
 				.expect(Locator.text(m.emptyLibrary()))
@@ -38,6 +43,8 @@ describe('Library', () => {
 			const scene = yield* HtmlScene.make(Library, {});
 			scene
 				.loadFailed('comics', new ComicStorageError({ operation: 'read' }))
+				// The side panel keeps the page's --header-height, as the header does (#787).
+				.expectMount(HeaderHeight())
 				.expect(HtmlLocator.role('alert'))
 				.toHaveText(m.comicsUnreadable())
 				.expect(Locator.text(m.emptyLibrary()))
