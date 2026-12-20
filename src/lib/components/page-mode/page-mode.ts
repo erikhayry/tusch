@@ -569,9 +569,9 @@ export const PageModeNoDeps = Html.component({
 					h.span
 						.class(styles.boxActions)
 						.children(
-							h.button.class(styles.small).attr('type', 'submit').children(m.save()),
+							h.button.class(kit.button).attr('type', 'submit').children(m.save()),
 							h.button
-								.class(styles.small)
+								.class(kit.button)
 								.attr('type', 'button')
 								.on('click', PageModeMessage.CancelledBoxEdit())
 								.children(m.cancel()),

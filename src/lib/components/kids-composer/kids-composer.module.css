@@ -115,17 +115,6 @@
 		font-weight: var(--weight-bold);
 	}
 
-	.secondary {
-		min-block-size: var(--size-target);
-		padding: var(--space-2) var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-	}
-
 	/* Pinned to the bottom of the window while the form runs past it (REQ-296-2). */
 	.submitBar {
 		position: sticky;
@@ -134,16 +123,5 @@
 		padding-block: var(--space-3);
 		background: var(--paper);
 		border-block-start: var(--border-thin) solid var(--border);
-	}
-
-	.submit {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-5);
-		background: var(--primary);
-		color: var(--on-primary);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
 	}
 }

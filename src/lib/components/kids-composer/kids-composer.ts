@@ -307,7 +307,7 @@ export const KidsComposerNoDeps = Html.component({
 					// A comic needs at least one character, so the only one can't be removed.
 					model.characters.length > 1
 						? h.button
-								.class(styles.secondary)
+								.class(kit.button)
 								.attr('type', 'button')
 								.on('click', KidsComposerMessage.RemovedCharacter({ key: row.key }))
 								.children(m.kidsRemoveCharacter({ number }))
@@ -325,7 +325,7 @@ export const KidsComposerNoDeps = Html.component({
 					.children(m.kidsCharacters()),
 				model.characters.map(characterRow),
 				h.button
-					.class(styles.secondary)
+					.class(kit.button)
 					.ref(AddButton)
 					.attr('type', 'button')
 					.on('click', KidsComposerMessage.AddedCharacter())
@@ -347,7 +347,7 @@ export const KidsComposerNoDeps = Html.component({
 				h.div
 					.class(styles.submitBar)
 					.children(
-						h.button.class(styles.submit).attr('type', 'submit').children(m.kidsStartWriting()),
+						h.button.class(kit.primary).attr('type', 'submit').children(m.kidsStartWriting()),
 					),
 			);
 	},

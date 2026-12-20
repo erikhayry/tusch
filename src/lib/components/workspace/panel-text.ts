@@ -424,9 +424,9 @@ export const PanelTextNoDeps = Html.component({
 						h.div
 							.class(styles.textActions)
 							.children(
-								h.button.class(styles.small).attr('type', 'submit').children(m.save()),
+								h.button.class(kit.button).attr('type', 'submit').children(m.save()),
 								h.button
-									.class(styles.small)
+									.class(kit.button)
 									.attr('type', 'button')
 									.on('click', PanelTextMessage.CancelledEdit())
 									.children(m.cancel()),
@@ -435,7 +435,7 @@ export const PanelTextNoDeps = Html.component({
 			}
 			const button = (name: Button, label: string, visible: string, message: PanelTextMessage) =>
 				h.button
-					.class(styles.small)
+					.class(kit.button)
 					.ref(buttonRef(kind, name, index))
 					.attrs({ type: 'button', 'aria-label': label })
 					.on('click', message)
@@ -578,7 +578,7 @@ export const PanelTextNoDeps = Html.component({
 										.children(m.textEmpty())
 								: null,
 							h.button
-								.class(styles.small)
+								.class(kit.button)
 								.attrs({
 									type: 'submit',
 									...(lineErrors.length > 0 && { 'aria-describedby': lineErrors.join(' ') }),
@@ -598,7 +598,7 @@ export const PanelTextNoDeps = Html.component({
 						parts
 							.root(h.div.class(styles.scene))
 							.children(
-								parts.trigger(h.button.class(styles.small)).children(m.sceneByAi()),
+								parts.trigger(h.button.class(kit.button)).children(m.sceneByAi()),
 								parts.panel(h.p.class(styles.sceneText))?.children(panel.visualDescription),
 							),
 				})
@@ -610,7 +610,7 @@ export const PanelTextNoDeps = Html.component({
 								.children(
 									h.p.class(styles.sceneText).children(panel.visualDescription),
 									h.button
-										.class(styles.small)
+										.class(kit.button)
 										.ref(EditSceneButton)
 										.attr('type', 'button')
 										.on('click', PanelTextMessage.StartedScene())
@@ -652,9 +652,9 @@ export const PanelTextNoDeps = Html.component({
 									h.div
 										.class(styles.textActions)
 										.children(
-											h.button.class(styles.small).attr('type', 'submit').children(m.save()),
+											h.button.class(kit.button).attr('type', 'submit').children(m.save()),
 											h.button
-												.class(styles.small)
+												.class(kit.button)
 												.attr('type', 'button')
 												.on('click', PanelTextMessage.CancelledScene())
 												.children(m.cancel()),
@@ -699,7 +699,7 @@ export const PanelTextNoDeps = Html.component({
 					model.newCaptionEmpty
 						? h.p.class(styles.error).attr('id', newCaptionError).children(m.captionEmpty())
 						: null,
-					h.button.class(styles.small).attr('type', 'submit').children(m.addCaption()),
+					h.button.class(kit.button).attr('type', 'submit').children(m.addCaption()),
 				),
 			heading('line'),
 			panel.dialogue.length === 0

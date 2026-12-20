@@ -322,19 +322,6 @@
 		font-weight: var(--weight-bold);
 	}
 
-	.small {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-size: var(--text-sm);
-		font-weight: var(--weight-bold);
-		cursor: pointer;
-	}
-
 	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
 	.badge {
 		position: absolute;

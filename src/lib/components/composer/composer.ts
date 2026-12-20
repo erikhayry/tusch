@@ -821,7 +821,7 @@ export const ComposerNoDeps = Html.component({
 				? null
 				: h.div.class(styles.styleActions).children(
 						h.button
-							.class(styles.secondary)
+							.class(kit.button)
 							.attr('type', 'button')
 							.ref(GenerateButton)
 							.on('click', ComposerMessage.RequestedStyle())
@@ -830,7 +830,7 @@ export const ComposerNoDeps = Html.component({
 						model.generated === null
 							? null
 							: h.button
-									.class(styles.secondary)
+									.class(kit.button)
 									.attr('type', 'button')
 									.attr('aria-disabled', model.savingStyle ? 'true' : 'false')
 									.on('click', ComposerMessage.RequestedSaveStyle())
@@ -1169,7 +1169,7 @@ export const ComposerNoDeps = Html.component({
 					.class(styles.submitBar)
 					.children(
 						h.button
-							.class(styles.submit)
+							.class(kit.primary)
 							.attr('type', 'submit')
 							.ref(SubmitButton)
 							.children(m.createComicSubmit()),
