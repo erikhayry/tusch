@@ -209,27 +209,6 @@
 		z-index: 1;
 	}
 
-	.popup {
-		display: grid;
-		min-inline-size: var(--size-thumb);
-		padding: var(--space-1);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.item {
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-	}
-
-	.item[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
-	}
-
 	.styleActions {
 		display: flex;
 		flex-wrap: wrap;

@@ -249,9 +249,9 @@ export const EditLookFormNoDeps = Html.component({
 							)
 							.children(m.editLook()),
 						dialog.portal(h.div)?.children(
-							dialog.backdrop(h.div.class(styles.sheetBackdrop)),
+							dialog.backdrop(h.div.class(kit.backdrop)),
 							dialog.viewport(h.div.class(styles.dialogViewport)).children(
-								dialog.popup(h.div.class(styles.dialog)).children(
+								dialog.popup(h.div.class(kit.dialog)).children(
 									dialog
 										.title(h.h2.class(styles.heading))
 										.children(m.editLookOf({ name: character.name })),

@@ -512,8 +512,8 @@ export const StoryboardNoDeps = Html.component({
 					root: styles.moveMenu,
 					trigger: kit.button,
 					positioner: styles.movePositioner,
-					popup: styles.movePopup,
-					item: styles.moveItem,
+					popup: kit.popup,
+					item: kit.item,
 				};
 
 				// A drag over a slot or tray outlines it and says "Drop here" (REQ-713). The
@@ -669,9 +669,9 @@ export const StoryboardNoDeps = Html.component({
 
 				const adding = model.adding;
 				const popup = dialog.portal(h.div)?.children(
-					dialog.backdrop(h.div.class(styles.sheetBackdrop)),
+					dialog.backdrop(h.div.class(kit.backdrop)),
 					dialog.viewport(h.div.class(styles.dialogViewport)).children(
-						dialog.popup(h.div.class(styles.dialog)).children(
+						dialog.popup(h.div.class(kit.dialog)).children(
 							dialog
 								.title(h.h2.class(styles.heading))
 								.children(adding ? addLabel(comic, adding.index) : ''),

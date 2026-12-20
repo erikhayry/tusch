@@ -6,6 +6,7 @@ import type { Html } from 'effect/ui/html';
 import { Menu } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './share-menu.module.css';
+import kit from '../kit/controls.module.css';
 
 /** What the menu can do: the .html file, the print dialog, and the .json backup. */
 const ShareActionSchema = Schema.Literals(['file', 'print', 'backup']);
@@ -51,10 +52,10 @@ export const shareMenu = <M>(
 			h.div.class(styles.menu).children(
 				parts.trigger({ element: h.button.class(options.triggerClass) }).children(options.trigger),
 				parts.positioner(h.div.class(styles.positioner)).children(
-					parts.popup(h.div.class(styles.popup)).children(
+					parts.popup(h.div.class(kit.popup)).children(
 						...items.map(({ value, label, note }) =>
 							parts
-								.item({ element: h.div.class(styles.item), value })
+								.item({ element: h.div.class(kit.item), value })
 								.children(
 									h.span.class(styles.itemLabel).children(label),
 									h.span.class(styles.itemNote).children(note),

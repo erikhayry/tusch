@@ -309,28 +309,6 @@
 		z-index: 2;
 	}
 
-	.movePopup {
-		display: grid;
-		max-block-size: var(--size-menu);
-		padding: var(--space-1);
-		overflow-y: auto;
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.moveItem {
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-	}
-
-	.moveItem[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
-	}
-
 	.emptyNote {
 		color: var(--on-surface);
 	}
@@ -405,8 +383,9 @@
 		padding: var(--space-4);
 		background: var(--surface);
 		color: var(--on-surface);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
 	}
 
 	.drawerActions {
@@ -794,13 +773,6 @@
 		outline-offset: var(--space-1);
 	}
 
-	/* The item the arrows are on: a filled row and a border, so it shows in either scheme. */
-	.menuItem[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
-		box-shadow: inset 0 0 0 var(--border-thick) var(--focus);
-	}
-
 	.chipName {
 		font-weight: var(--weight-bold);
 	}
@@ -815,29 +787,6 @@
 
 	.menuPositioner {
 		z-index: 1;
-	}
-
-	.menu {
-		display: grid;
-		gap: var(--space-1);
-		padding: var(--space-2);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.menuItem {
-		display: flex;
-		gap: var(--space-2);
-		align-items: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-2);
-		border-radius: var(--radius-sm);
-	}
-
-	.menuItem[aria-checked='true'] {
-		font-weight: var(--weight-bold);
 	}
 
 	/* The Cast tab: a card per character (docs/v2/ux-proposal.md, "Cast"). */
@@ -972,18 +921,6 @@
 		pointer-events: none;
 	}
 
-	.dialog {
-		display: grid;
-		gap: var(--space-4);
-		inline-size: min(var(--size-prose), 100%);
-		pointer-events: auto;
-		padding: var(--space-5);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-lg);
-	}
-
 	.dialogForm {
 		display: grid;
 		gap: var(--space-3);
@@ -1008,13 +945,6 @@
 		margin-block-start: var(--space-5);
 	}
 
-	.sheetBackdrop {
-		position: fixed;
-		inset: 0;
-		background: var(--ink);
-		opacity: 0.4;
-	}
-
 	/* Comic details: a sheet along the bottom edge (docs/v2/ux-proposal.md, "Comic details"). */
 	.sheetViewport {
 		position: fixed;
@@ -1036,10 +966,11 @@
 		padding: var(--space-5);
 		background: var(--surface);
 		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
+		border: var(--border-thin) solid var(--divider);
 		border-block-end: 0;
 		border-start-start-radius: var(--radius-lg);
 		border-start-end-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
 	}
 
 	.sheetContent {

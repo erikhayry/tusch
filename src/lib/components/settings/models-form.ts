@@ -267,9 +267,9 @@ export const ModelsDialog = <M>(
 				dialog
 					.portal(h.div)
 					?.children(
-						dialog.backdrop(h.div.class(styles.backdrop)) ?? null,
+						dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
 						dialog
-							.popup(h.div.class(styles.dialog))
+							.popup(h.div.class(kit.dialog))
 							.children(
 								dialog.title(h.h2.class(styles.groupTitle)).children(m.modelsDialogTitle()),
 								dialog.description(h.p.class(styles.hint)).children(m.modelsDialogText()),

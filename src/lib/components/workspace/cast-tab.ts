@@ -573,7 +573,7 @@ export const CastTabNoDeps = Html.component({
 					dialog
 						.portal(h.div)
 						?.children(
-							dialog.backdrop(h.div.class(styles.sheetBackdrop)),
+							dialog.backdrop(h.div.class(kit.backdrop)),
 							dialog.viewport(h.div.class(styles.dialogViewport)).children(inspector),
 						),
 				);

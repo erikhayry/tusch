@@ -171,6 +171,86 @@
 		box-shadow: var(--shadow-popover);
 	}
 
+	/*
+	 * Menus and popovers (Menu, Popover, Select): the card colour, an 8 px radius and the
+	 * popover shadow. A long list scrolls inside it.
+	 */
+	.popup {
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: var(--size-thumb);
+		max-block-size: var(--size-menu);
+		padding: var(--space-1);
+		overflow-y: auto;
+		background: var(--card);
+		color: var(--on-card);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
+	/* A menu item; the highlighted one is muted, a checked one is in the accent. */
+	.item {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-block-size: var(--size-control);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+	}
+
+	.item[data-highlighted] {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.item[aria-checked='true'] {
+		color: var(--accent-text);
+		font-weight: var(--weight-medium);
+	}
+
+	/* Behind a dialog, an alert dialog and a bottom sheet. */
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		background: var(--backdrop);
+	}
+
+	/* Dialog and AlertDialog: centred, sized to their content, scrolling inside when tall. */
+	.dialog {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(var(--size-prose), calc(100% - 2 * var(--gutter)));
+		block-size: fit-content;
+		max-block-size: var(--size-dialog-max);
+		margin: auto;
+		padding: var(--space-5);
+		overflow-y: auto;
+		pointer-events: auto;
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
+	/* A Toast: never for errors, which stay Alerts (docs/rules/forms.md). */
+	.toast {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		background: var(--card);
+		color: var(--on-card);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
 	@media (min-width: 48em) {
 		.field,
 		.textarea {
@@ -184,7 +264,8 @@
 		.danger,
 		.iconButton,
 		.field,
-		.radio {
+		.radio,
+		.item {
 			min-block-size: var(--size-target);
 		}
 

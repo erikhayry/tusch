@@ -105,29 +105,4 @@
 		background: var(--secondary);
 		color: var(--on-secondary);
 	}
-
-	.backdrop {
-		position: fixed;
-		inset: 0;
-		background: var(--ink);
-		opacity: 0.4;
-	}
-
-	.dialog {
-		/* Centred: fixed to every edge, sized to its content, with auto margins. */
-		position: fixed;
-		inset: 0;
-		block-size: fit-content;
-		max-block-size: 100%;
-		margin: auto;
-		overflow-y: auto;
-		display: grid;
-		gap: var(--space-3);
-		inline-size: min(var(--size-prose), calc(100% - 2 * var(--gutter)));
-		padding: var(--space-5);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-lg);
-	}
 }

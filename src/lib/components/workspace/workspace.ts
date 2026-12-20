@@ -373,7 +373,7 @@ export const WorkspaceNoDeps = Html.component({
 				h.div.class(styles.detailsHost).children(
 					drawer.trigger(h.button.class(kit.button)).children(m.comicDetails()),
 					drawer.portal(h.div)?.children(
-						drawer.backdrop(h.div.class(styles.sheetBackdrop)),
+						drawer.backdrop(h.div.class(kit.backdrop)),
 						drawer.viewport(h.div.class(styles.sheetViewport)).children(
 							drawer.popup(h.div.class(styles.sheet)).children(
 								drawer.title(h.h2.class(styles.heading)).children(m.comicDetails()),
