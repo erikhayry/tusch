@@ -8,6 +8,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { CHARACTER_LOOK_MAX_LENGTH } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 const TRIGGER_ID = 'add-character';
 
@@ -122,7 +123,7 @@ export const AddCharacterFormNoDeps = Html.component({
 			view: (dialog) =>
 				h.div.class(styles.addCharacter).children(
 					dialog
-						.trigger(h.button.class(styles.button).attrs({ id: TRIGGER_ID, type: 'button' }))
+						.trigger(h.button.class(kit.button).attrs({ id: TRIGGER_ID, type: 'button' }))
 						.children(m.addCharacter()),
 					dialog.portal(h.div)?.children(
 						dialog.backdrop(h.div.class(styles.sheetBackdrop)),
@@ -140,7 +141,7 @@ export const AddCharacterFormNoDeps = Html.component({
 											.children(m.characterName()),
 										dialog.initialFocus(
 											h.input
-												.class(styles.input)
+												.class(kit.field)
 												.attrs({
 													id: 'add-character-name',
 													type: 'text',
@@ -167,7 +168,7 @@ export const AddCharacterFormNoDeps = Html.component({
 											.attr('for', 'add-character-look')
 											.children(m.characterLook()),
 										h.textarea
-											.class(styles.textarea)
+											.class(kit.textarea)
 											.attrs({
 												id: 'add-character-look',
 												rows: '4',
@@ -201,11 +202,11 @@ export const AddCharacterFormNoDeps = Html.component({
 											.class(styles.dialogActions)
 											.children(
 												h.button
-													.class(styles.button)
+													.class(kit.button)
 													.attr('type', 'submit')
 													.children(m.addCharacter()),
 												dialog
-													.close(h.button.class(styles.button).attr('type', 'button'))
+													.close(h.button.class(kit.button).attr('type', 'button'))
 													.children(m.cancel()),
 											),
 									),

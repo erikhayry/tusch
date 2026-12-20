@@ -41,6 +41,7 @@ import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
 import { RevealStage } from './reveal-stage';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 /** What the user asks for in the Generate drawer. */
 const DraftFields = {
@@ -471,7 +472,7 @@ const kidsStage = (
 			? null
 			: h.div.class(styles.imageActions).children(
 					h.button
-						.class(styles.action)
+						.class(kit.button)
 						.ref(GenerateButton)
 						.attrs({
 							type: 'button',
@@ -498,7 +499,7 @@ const kidsCoverDraw = (h: Html.H<PanelImageMessage>, busy: boolean) =>
 		stageImage(h, undefined, m.kidsCoverEmpty(), { ref: ImageFrame, variant: 'portrait' }),
 		h.div.class(styles.imageActions).children(
 			h.button
-				.class(styles.action)
+				.class(kit.button)
 				.ref(GenerateButton)
 				.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
 				.disabled(busy)
@@ -542,7 +543,7 @@ const kidsTalk = (
 				.children(
 					...TIPS.map(({ label, starter }) =>
 						h.button
-							.class(styles.action)
+							.class(kit.button)
 							.attr('type', 'button')
 							.on('click', PanelImageMessage.PickedTip({ starter: starter() }))
 							.children(label()),
@@ -558,7 +559,7 @@ const kidsTalk = (
 			asked ? h.p.class(styles.asked).children(m.kidsLastAsked({ text: asked })) : null,
 			h.div.class(styles.imageActions).children(
 				h.button
-					.class(styles.action)
+					.class(kit.button)
 					.ref(GenerateButton)
 					.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
 					.disabled(empty || busy)
@@ -605,13 +606,13 @@ const kidsChoice = (
 				.class(styles.imageActions)
 				.children(
 					h.button
-						.class(styles.action)
+						.class(kit.button)
 						.attr('type', 'button')
 						.disabled(deciding)
 						.on('click', PanelImageMessage.PressedKeep({ panelId }))
 						.children(m.kidsKeepNew()),
 					h.button
-						.class(styles.action)
+						.class(kit.button)
 						.attr('type', 'button')
 						.disabled(deciding)
 						.on('click', PanelImageMessage.PressedRestore({ panelId }))
@@ -645,7 +646,7 @@ const stage = (
 	const both = image?.portrait !== undefined && image.landscape !== undefined;
 	const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
 	const generate = h.button
-		.class(styles.action)
+		.class(kit.button)
 		.ref(GenerateButton)
 		.attrs({
 			type: 'button',
@@ -672,7 +673,7 @@ const stage = (
 		},
 		view: (drop) => {
 			const upload = drop
-				.trigger(h.button.class(styles.action))
+				.trigger(h.button.class(kit.button))
 				.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
 				.children(m.uploadImage());
 			// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
@@ -686,7 +687,7 @@ const stage = (
 						}),
 						h.div.class(styles.imageActions).children(
 							h.button
-								.class(styles.action)
+								.class(kit.button)
 								.attrs({ type: 'button', ...busyNote })
 								.disabled(busy)
 								.on('click', PanelImageMessage.CreatedVariant({ variant }))
@@ -701,7 +702,7 @@ const stage = (
 						upload,
 						slot.hasPrevious
 							? h.button
-									.class(styles.action)
+									.class(kit.button)
 									.attrs({ type: 'button', ...busyNote })
 									.disabled(busy)
 									.on('click', PanelImageMessage.PressedRestore({ panelId: slot.id }))
@@ -709,7 +710,7 @@ const stage = (
 							: null,
 						image
 							? h.button
-									.class(styles.action)
+									.class(kit.button)
 									.ref(RemoveButton)
 									.attrs({ type: 'button', ...busyNote })
 									.disabled(busy)
@@ -814,7 +815,7 @@ const stage = (
 									.attr('for', 'panel-image-instructions')
 									.children(m.imageInstructions()),
 								h.textarea
-									.class(styles.textarea)
+									.class(kit.textarea)
 									.attrs({
 										id: 'panel-image-instructions',
 										rows: '3',
@@ -842,8 +843,8 @@ const stage = (
 													.class(cardStyles.notify)
 													.children(
 														parts
-															.root(h.button.class(cardStyles.switch))
-															.children(parts.thumb(h.span.class(cardStyles.thumb))),
+															.root(h.button.class(kit.switch))
+															.children(parts.thumb(h.span.class(kit.thumb))),
 														slotWords.useCurrent(),
 													),
 										})
@@ -852,9 +853,9 @@ const stage = (
 								h.div
 									.class(styles.drawerActions)
 									.children(
-										h.button.class(styles.button).attr('type', 'submit').children(m.generate()),
+										h.button.class(kit.button).attr('type', 'submit').children(m.generate()),
 										h.button
-											.class(styles.button)
+											.class(kit.button)
 											.attr('type', 'button')
 											.on('click', PanelImageMessage.ClosedDrawer())
 											.children(m.close()),
@@ -987,7 +988,7 @@ const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 										alt: m.attachedPhoto({ n: index + 1 }),
 									}),
 									h.button
-										.class(styles.action)
+										.class(kit.button)
 										.attr('type', 'button')
 										.on('click', PanelImageMessage.RemovedPhoto({ index }))
 										.children(m.removePhoto({ n: index + 1 })),
@@ -996,7 +997,7 @@ const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 						),
 				drawer.photos.length < PANEL_PHOTO_MAX
 					? drop
-							.trigger(h.button.class(styles.action))
+							.trigger(h.button.class(kit.button))
 							.ref(AttachButton)
 							.attr(
 								'aria-describedby',

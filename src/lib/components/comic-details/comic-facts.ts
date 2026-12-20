@@ -9,6 +9,7 @@ import { styleName } from '../comic-styles/comic-styles';
 import { icon } from '../icon/icon';
 import { SEASONS, TIMES } from '../workspace/setting';
 import styles from './comic-details.module.css';
+import kit from '../kit/controls.module.css';
 
 /** "3 panels · 3 characters", leaving out the characters when there are none (REQ-297-1). */
 export const countsOf = (comic: Pick<Comic, 'panels' | 'characters'>) => {
@@ -120,7 +121,7 @@ export const ComicFacts = Html.component({
 					parts
 						.root(h.div)
 						.children(
-							parts.trigger(h.button.class(styles.small)).children(m.viewRawData()),
+							parts.trigger(h.button.class(kit.button)).children(m.viewRawData()),
 							parts.panel(h.pre.class(styles.raw))?.children(JSON.stringify(comic, null, 2)),
 						),
 			}),

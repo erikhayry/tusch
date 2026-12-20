@@ -5,6 +5,7 @@ import { Collapsible, Switch } from 'effect/ui/kit';
 import { NotifyStateSchema, ReadNotifyState, RequestNotify } from '#lib/client/notifications.ts';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './activity-card.module.css';
+import kit from '../kit/controls.module.css';
 
 /**
  * What an AI request is doing, as the card shows it (docs/v2/ux-proposal.md, "AI operations,
@@ -89,9 +90,7 @@ const notifySwitch = (
 					h.label
 						.class(styles.notify)
 						.children(
-							parts
-								.root(h.button.class(styles.switch))
-								.children(parts.thumb(h.span.class(styles.thumb))),
+							parts.root(h.button.class(kit.switch)).children(parts.thumb(h.span.class(kit.thumb))),
 							m.notifyWhenDone(),
 						),
 			});
@@ -198,7 +197,7 @@ const ActivityCardNoDeps = Html.component({
 								.class(styles.actions)
 								.children(
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.attr('type', 'button')
 										.ref(CancelButton)
 										.on('click', ActivityCardMessage.PressedCancel())
@@ -245,14 +244,13 @@ const ActivityCardNoDeps = Html.component({
 								.class(styles.actions)
 								.children(
 									h.button
-										.class(styles.button)
+										.class(kit.primary)
 										.attr('type', 'button')
-										.attr('data-primary', '')
 										.ref(TryAgainButton)
 										.on('click', ActivityCardMessage.PressedTryAgain())
 										.children(m.tryAgain()),
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.attr('type', 'button')
 										.on('click', ActivityCardMessage.PressedClose())
 										.children(m.close()),
@@ -272,7 +270,7 @@ const ActivityCardNoDeps = Html.component({
 								.class(styles.actions)
 								.children(
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.attr('type', 'button')
 										.on('click', ActivityCardMessage.PressedTryAgain())
 										.children(activity.retryLabel),

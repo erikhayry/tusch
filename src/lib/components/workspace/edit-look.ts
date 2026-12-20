@@ -17,6 +17,7 @@ import { CHARACTER_LOOK_MAX_LENGTH, CharacterSchema, type Character } from '#lib
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { characterErrors } from './add-character';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 const PartsSchema = Schema.Struct({
 	age: Schema.String,
@@ -188,7 +189,7 @@ export const EditLookFormNoDeps = Html.component({
 		const writtenField = [
 			h.label.class(styles.label).attr('for', `${id}-look`).children(m.characterLook()),
 			h.textarea
-				.class(styles.textarea)
+				.class(kit.textarea)
 				.attrs({
 					id: `${id}-look`,
 					rows: '4',
@@ -214,7 +215,7 @@ export const EditLookFormNoDeps = Html.component({
 			return h.div.key(part).children(
 				h.label.class(styles.label).attr('for', fieldId).children(PART_LABELS[part]()),
 				h.input
-					.class(styles.input)
+					.class(kit.field)
 					.attrs({
 						id: fieldId,
 						type: 'text',
@@ -240,7 +241,7 @@ export const EditLookFormNoDeps = Html.component({
 					h.div.children(
 						dialog
 							.trigger(
-								h.button.class(styles.button).attrs({
+								h.button.class(kit.button).attrs({
 									id,
 									type: 'button',
 									'aria-label': m.editLookOf({ name: character.name }),
@@ -266,12 +267,9 @@ export const EditLookFormNoDeps = Html.component({
 											h.div
 												.class(styles.dialogActions)
 												.children(
-													h.button
-														.class(styles.button)
-														.attr('type', 'submit')
-														.children(m.saveLook()),
+													h.button.class(kit.button).attr('type', 'submit').children(m.saveLook()),
 													dialog
-														.close(h.button.class(styles.button).attr('type', 'button'))
+														.close(h.button.class(kit.button).attr('type', 'button'))
 														.children(m.cancel()),
 												),
 										),

@@ -19,6 +19,7 @@ import { StoredImage } from '../stored-image/stored-image';
 import { FirstRun } from '../first-run/first-run';
 import styles from './library.module.css';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
+import kit from '../kit/controls.module.css';
 
 /** The tile menu's items (docs/v2/ux-proposal.md, "Library and series"). */
 const TileActionSchema = Schema.Literals(['episode', 'delete']);
@@ -296,7 +297,7 @@ export const LibraryNoDeps = Html.component({
 				view: (parts) =>
 					h.div.class(styles.menu).children(
 						parts
-							.trigger({ element: h.button.class(styles.action).ref(MenuButton.at(comic.id)) })
+							.trigger({ element: h.button.class(kit.button).ref(MenuButton.at(comic.id)) })
 							.attr('aria-label', m.moreForComic({ title: titleOf(comic) }))
 							.children(m.more()),
 						parts
@@ -328,14 +329,14 @@ export const LibraryNoDeps = Html.component({
 					),
 					h.div.class(styles.actions).children(
 						h.a
-							.class(styles.action)
+							.class(kit.button)
 							.attrs({
 								href: AppRoute.Reader.href({ params: { comicId: comic.id } }),
 								'aria-label': m.readComic({ title }),
 							})
 							.children(m.read()),
 						h.a
-							.class(styles.action)
+							.class(kit.button)
 							.attrs({
 								href: AppRoute.Comic.href({ params: { comicId: comic.id } }),
 								'aria-label': m.editComic({ title }),
@@ -381,7 +382,7 @@ export const LibraryNoDeps = Html.component({
 										parts
 											.trigger(
 												h.button
-													.class(styles.action)
+													.class(kit.button)
 													.ref(SeriesButton.at(entry.key))
 													.attr('aria-label', m.openSeriesOf({ title })),
 											)
@@ -446,7 +447,7 @@ export const LibraryNoDeps = Html.component({
 				h.div
 					.class(styles.menu)
 					.children(
-						parts.trigger({ element: h.button.class(styles.action) }).children(m.moreWaysToStart()),
+						parts.trigger({ element: h.button.class(kit.button) }).children(m.moreWaysToStart()),
 						parts
 							.positioner(h.div.class(styles.positioner))
 							.children(
@@ -493,7 +494,7 @@ export const LibraryNoDeps = Html.component({
 							),
 							h.div.class(styles.headerActions).children(
 								h.a
-									.class(styles.primary)
+									.class(kit.primary)
 									.attr('href', AppRoute.Composer.href())
 									.children(m.newComic()),
 								newMenu,

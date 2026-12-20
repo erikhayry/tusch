@@ -23,6 +23,7 @@ import { panelsNeedingImage } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import { hrefOf, type Selection, SelectionSchema, shownVariant } from './selection';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 /** Asks the storyboard to focus a thumbnail; `seq` makes each ask new (REQ-225-4). */
 export const StoryboardFocusSchema = Schema.Struct({ target: Schema.String, seq: Schema.Number });
@@ -488,7 +489,7 @@ export const StoryboardNoDeps = Html.component({
 											.trigger(
 												dialog.trigger(
 													h.button
-														.class(styles.add)
+														.class(kit.iconButton)
 														.ref(addRef(index))
 														.attrs({ id: addId(index), type: 'button', 'aria-label': label }),
 												),
@@ -496,7 +497,7 @@ export const StoryboardNoDeps = Html.component({
 											.children(h.span.attr('aria-hidden', 'true').children('+')),
 										tip
 											.positioner(h.div.class(styles.tipPositioner))
-											.children(tip.popup(h.div.class(styles.tip)).children(label)),
+											.children(tip.popup(h.div.class(kit.tip)).children(label)),
 									),
 							}),
 						);
@@ -509,7 +510,7 @@ export const StoryboardNoDeps = Html.component({
 				const needImage = new Set(panelsNeedingImage(comic).map(({ panel }) => panel.id));
 				const moveClasses = {
 					root: styles.moveMenu,
-					trigger: styles.smallButton,
+					trigger: kit.button,
 					positioner: styles.movePositioner,
 					popup: styles.movePopup,
 					item: styles.moveItem,
@@ -597,7 +598,7 @@ export const StoryboardNoDeps = Html.component({
 							misfitNote(h, comic, page.layout, styles.misfit),
 							// Page mode is the one place a layout changes (docs/v2/ux-proposal.md).
 							h.a
-								.class(styles.smallButton)
+								.class(kit.button)
 								.attrs({
 									href: AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
 									'aria-label': m.editPageNumber({ number }),
@@ -648,7 +649,7 @@ export const StoryboardNoDeps = Html.component({
 								),
 							// Only an empty page can go, so no panel is lost with it (REQ-593-8).
 							h.button
-								.class(styles.smallButton)
+								.class(kit.button)
 								.ref(deletePageRef(at))
 								.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
 								.disabled(!empty)
@@ -685,7 +686,7 @@ export const StoryboardNoDeps = Html.component({
 										.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
 									dialog.initialFocus(
 										h.textarea
-											.class(styles.textarea)
+											.class(kit.textarea)
 											.ref(InstructionField)
 											.attrs({
 												id: 'add-panel-instruction',
@@ -705,9 +706,9 @@ export const StoryboardNoDeps = Html.component({
 									h.div
 										.class(styles.dialogActions)
 										.children(
-											h.button.class(styles.button).attr('type', 'submit').children(m.addPanel()),
+											h.button.class(kit.button).attr('type', 'submit').children(m.addPanel()),
 											dialog
-												.close(h.button.class(styles.button).attr('type', 'button'))
+												.close(h.button.class(kit.button).attr('type', 'button'))
 												.children(m.cancel()),
 										),
 								),
@@ -751,7 +752,7 @@ export const StoryboardNoDeps = Html.component({
 							comic.panels.length === 0
 								? null
 								: h.button
-										.class(styles.button)
+										.class(kit.button)
 										.ref(AddPageButton)
 										.attr('type', 'button')
 										.on('click', StoryboardMessage.PressedAddPage())

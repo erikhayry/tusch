@@ -38,6 +38,7 @@ import { Storyboard, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 const KIND_LABELS: Record<ComicKind, () => string> = {
 	generated: m.comicKindGenerated,
@@ -336,9 +337,9 @@ export const WorkspaceNoDeps = Html.component({
 							.on('keydown', ({ key }) =>
 								key === 'Escape' ? WorkspaceMessage.CancelledTitle() : undefined,
 							),
-						h.button.class(styles.button).attr('type', 'submit').children(m.saveTitle()),
+						h.button.class(kit.button).attr('type', 'submit').children(m.saveTitle()),
 						h.button
-							.class(styles.button)
+							.class(kit.button)
 							.attr('type', 'button')
 							.on('click', WorkspaceMessage.CancelledTitle())
 							.children(m.cancel()),
@@ -351,7 +352,7 @@ export const WorkspaceNoDeps = Html.component({
 					.children(
 						h.h1.class(styles.title).children(title),
 						h.button
-							.class(styles.button)
+							.class(kit.button)
 							.attr('type', 'button')
 							.ref(EditTitleButton)
 							.on('click', WorkspaceMessage.StartedEditingTitle())
@@ -370,7 +371,7 @@ export const WorkspaceNoDeps = Html.component({
 			},
 			view: (drawer) =>
 				h.div.class(styles.detailsHost).children(
-					drawer.trigger(h.button.class(styles.button)).children(m.comicDetails()),
+					drawer.trigger(h.button.class(kit.button)).children(m.comicDetails()),
 					drawer.portal(h.div)?.children(
 						drawer.backdrop(h.div.class(styles.sheetBackdrop)),
 						drawer.viewport(h.div.class(styles.sheetViewport)).children(
@@ -391,7 +392,7 @@ export const WorkspaceNoDeps = Html.component({
 									formatStatus(h, model.formatStatus),
 									BoxLooksForm(h, { key: 'looks', props: { comic } }),
 								),
-								drawer.close(h.button.class(styles.button)).children(m.close()),
+								drawer.close(h.button.class(kit.button)).children(m.close()),
 							),
 						),
 					),
@@ -408,18 +409,18 @@ export const WorkspaceNoDeps = Html.component({
 				open: model.shareOpen,
 				actions: SHARE_ACTIONS,
 				trigger: m.shareAndExport(),
-				triggerClass: styles.button,
+				triggerClass: kit.button,
 				onOpen: () => WorkspaceMessage.OpenedShare(),
 				onClose: () => WorkspaceMessage.ClosedShare(),
 				onPick: (value) => WorkspaceMessage.PickedShare({ value }),
 			}),
 			h.a
-				.class(styles.action)
+				.class(kit.button)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.read()),
 			// A new comic with these characters, in the composer (REQ-499-1).
 			h.a
-				.class(styles.action)
+				.class(kit.button)
 				.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
 				.children(m.newEpisode()),
 			h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
@@ -444,12 +445,9 @@ export const WorkspaceNoDeps = Html.component({
 			// At the ends, the move is shown and marked disabled, so the bar keeps its shape.
 			const move = (target: Panel | null, label: string) =>
 				target === null
-					? h.a
-							.class(styles.action)
-							.attrs({ role: 'link', 'aria-disabled': 'true' })
-							.children(label)
+					? h.a.class(kit.button).attrs({ role: 'link', 'aria-disabled': 'true' }).children(label)
 					: h.a
-							.class(styles.action)
+							.class(kit.button)
 							.attr('href', hrefOf(comic.id, { _tag: 'Panel', panelId: target.id }))
 							.children(label);
 			return h.div
@@ -499,7 +497,7 @@ export const WorkspaceNoDeps = Html.component({
 		const deletePanel = (number: number) =>
 			h.div.class(styles.deleteArea).children(
 				h.button
-					.class(styles.danger)
+					.class(kit.danger)
 					.ref(DeletePanelButton)
 					.attr('type', 'button')
 					.on('click', WorkspaceMessage.AskedDeletePanel())

@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html';
 import { AlertDialog } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './confirm-dialog.module.css';
+import kit from '../kit/controls.module.css';
 
 /**
  * Asks before a removal (docs/rules/forms.md, "Loading and errors"): a Kit AlertDialog whose
@@ -50,17 +51,17 @@ export const confirmDialog = <M>(
 									.class(styles.actions)
 									.children(
 										parts
-											.initialFocus(parts.close(h.button.class(styles.button)))
+											.initialFocus(parts.close(h.button.class(kit.button)))
 											.children(m.cancel()),
 										options.other
 											? h.button
-													.class(styles.button)
+													.class(kit.button)
 													.attr('type', 'button')
 													.on('click', options.other.onPick)
 													.children(options.other.label)
 											: null,
 										h.button
-											.class(styles.danger)
+											.class(kit.danger)
 											.attr('type', 'button')
 											.on('click', options.onConfirm)
 											.children(options.confirm),

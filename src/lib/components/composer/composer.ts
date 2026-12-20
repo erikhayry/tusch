@@ -57,6 +57,7 @@ import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { StoredImage } from '../stored-image/stored-image';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
+import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
 
@@ -722,9 +723,7 @@ export const ComposerNoDeps = Html.component({
 							h.div.class(styles.styleMenu).children(
 								parts
 									.trigger({
-										element: h.button
-											.class(styles.styleMenuButton)
-											.ref(StyleMenuButton.at(style.id)),
+										element: h.button.class(kit.button).ref(StyleMenuButton.at(style.id)),
 									})
 									.attr('aria-label', m.moreForStyle({ name: style.name }))
 									.children(m.more()),
@@ -764,7 +763,7 @@ export const ComposerNoDeps = Html.component({
 				.children(m.describeYourStyle()),
 			h.textarea
 				.ref(CustomStyleField)
-				.class(styles.textarea)
+				.class(kit.textarea)
 				.attrs({
 					id: 'composer-custom-style',
 					rows: '4',
@@ -822,7 +821,7 @@ export const ComposerNoDeps = Html.component({
 				? null
 				: h.div.class(styles.styleActions).children(
 						h.button
-							.class(styles.secondary)
+							.class(kit.button)
 							.attr('type', 'button')
 							.ref(GenerateButton)
 							.on('click', ComposerMessage.RequestedStyle())
@@ -831,7 +830,7 @@ export const ComposerNoDeps = Html.component({
 						model.generated === null
 							? null
 							: h.button
-									.class(styles.secondary)
+									.class(kit.button)
 									.attr('type', 'button')
 									.attr('aria-disabled', model.savingStyle ? 'true' : 'false')
 									.on('click', ComposerMessage.RequestedSaveStyle())
@@ -851,9 +850,9 @@ export const ComposerNoDeps = Html.component({
 						.root(h.div.class(styles.choices).attr('aria-labelledby', 'composer-story-label'))
 						.children(
 							STORY_KINDS.map(({ value, label }) =>
-								group.radio({ element: h.button.class(styles.choice).key(value), value }).children(
+								group.radio({ element: h.button.class(kit.radio).key(value), value }).children(
 									group.indicator({
-										element: h.span.class(styles.indicator),
+										element: h.span.class(kit.dot),
 										value,
 										keepMounted: true,
 									}),
@@ -884,7 +883,7 @@ export const ComposerNoDeps = Html.component({
 								group
 									.radio({
 										element: h.button
-											.class(styles.choice)
+											.class(kit.radio)
 											.key(value)
 											.attrs(
 												value === 'both' ? { 'aria-describedby': 'composer-format-both' } : {},
@@ -893,7 +892,7 @@ export const ComposerNoDeps = Html.component({
 									})
 									.children(
 										group.indicator({
-											element: h.span.class(styles.indicator),
+											element: h.span.class(kit.dot),
 											value,
 											keepMounted: true,
 										}),
@@ -913,7 +912,7 @@ export const ComposerNoDeps = Html.component({
 				: h.textarea.ref(FIELD_REFS.source)
 			)
 				.on('focus', ComposerMessage.FocusedField({ field: 'source' }))
-				.class(styles.textarea)
+				.class(kit.textarea)
 				.attrs({
 					id: 'composer-source',
 					rows: '6',
@@ -950,7 +949,7 @@ export const ComposerNoDeps = Html.component({
 		const titleField = h.div.class(styles.field).children(
 			h.label.class(styles.label).attr('for', 'composer-title').children(m.titleLabel()),
 			h.input
-				.class(styles.input)
+				.class(kit.field)
 				.ref(TitleField)
 				.attrs({
 					id: 'composer-title',
@@ -1087,7 +1086,7 @@ export const ComposerNoDeps = Html.component({
 													view: (field) =>
 														field.root(h.div).children(
 															field.input(
-																h.input.class(styles.input).attrs({
+																h.input.class(kit.field).attrs({
 																	'aria-labelledby': 'composer-panels-label',
 																	'aria-describedby': model.errors.panelCount
 																		? 'composer-panels-hint composer-panels-error'
@@ -1118,7 +1117,7 @@ export const ComposerNoDeps = Html.component({
 												h.textarea
 													.ref(FIELD_REFS.instructions)
 													.on('focus', ComposerMessage.FocusedField({ field: 'instructions' }))
-													.class(styles.textarea)
+													.class(kit.textarea)
 													.attrs({
 														id: 'composer-instructions',
 														rows: '3',
@@ -1170,7 +1169,7 @@ export const ComposerNoDeps = Html.component({
 					.class(styles.submitBar)
 					.children(
 						h.button
-							.class(styles.submit)
+							.class(kit.primary)
 							.attr('type', 'submit')
 							.ref(SubmitButton)
 							.children(m.createComicSubmit()),

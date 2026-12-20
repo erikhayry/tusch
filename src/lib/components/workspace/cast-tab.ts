@@ -24,6 +24,7 @@ import { CropPreview } from './crop-preview';
 import { EditLookForm } from './edit-look';
 import { hrefOf, shownVariant } from './selection';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 type Character = Comic['characters'][number];
 type Box = CharacterBoxes['head'];
@@ -516,37 +517,37 @@ export const CastTabNoDeps = Html.component({
 											),
 								h.p.class(styles.hint).attr('id', 'crop-box-help').children(m.cropBoxHelp()),
 								h.a
-									.class(styles.button)
+									.class(kit.button)
 									.attr('href', hrefOf(comic.id, { _tag: 'Panel', panelId: crop.panelId }))
 									.children(m.goToPanel({ number })),
 								h.div.class(styles.inspectorActions).children(
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.ref(FixButton)
 										.attrs({ type: 'button', 'aria-disabled': fixing(model) ? 'true' : 'false' })
 										.on('click', CastMessage.PressedFix())
 										.children(m.fixCrop()),
 									crop.previous
 										? h.button
-												.class(styles.button)
+												.class(kit.button)
 												.attr('type', 'button')
 												.on('click', CastMessage.PressedUndo())
 												.children(m.undoCropFix())
 										: null,
 									model.box
 										? h.button
-												.class(styles.button)
+												.class(kit.button)
 												.attr('type', 'button')
 												.on('click', CastMessage.PressedSaveBox())
 												.children(m.saveCrop())
 										: null,
 									h.button
-										.class(styles.danger)
+										.class(kit.danger)
 										.attr('type', 'button')
 										.on('click', CastMessage.PressedNotThis())
 										.children(m.notThisCharacter()),
 									dialog
-										.close(h.button.class(styles.button).attr('type', 'button'))
+										.close(h.button.class(kit.button).attr('type', 'button'))
 										.children(m.close()),
 								),
 								model.changeFailed

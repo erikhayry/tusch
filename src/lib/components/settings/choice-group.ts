@@ -1,6 +1,7 @@
 import type { Html } from 'effect/ui/html';
 import { RadioGroup } from 'effect/ui/kit';
 import styles from './settings.module.css';
+import kit from '../kit/controls.module.css';
 
 /**
  * A Settings group of a few choices that apply at once, such as the language or the theme:
@@ -30,9 +31,9 @@ export const ChoiceGroup = <M>(
 				view: (group) =>
 					group.root(h.div.class(styles.choices).attr('aria-labelledby', titleId)).children(
 						options.choices.map(({ value, label }) =>
-							group.radio({ element: h.button.class(styles.choice).key(value), value }).children(
+							group.radio({ element: h.button.class(kit.radio).key(value), value }).children(
 								group.indicator({
-									element: h.span.class(styles.indicator),
+									element: h.span.class(kit.dot),
 									value,
 									keepMounted: true,
 								}),

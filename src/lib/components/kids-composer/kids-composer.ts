@@ -13,6 +13,7 @@ import { CHARACTER_LOOK_MAX_LENGTH } from '#lib/types/comic.ts';
 import { STYLES } from '../comic-styles/comic-styles';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './kids-composer.module.css';
+import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
 
@@ -185,7 +186,7 @@ export const KidsComposerNoDeps = Html.component({
 		const titleField = h.div.class(styles.field).children(
 			h.label.class(styles.question).attr('for', 'kids-title').children(m.kidsTitleLabel()),
 			h.input
-				.class(styles.input)
+				.class(kit.field)
 				.ref(TitleField)
 				.attrs({
 					id: 'kids-title',
@@ -263,7 +264,7 @@ export const KidsComposerNoDeps = Html.component({
 					h.div.class(styles.field).children(
 						h.label.class(styles.label).attr('for', id('name')).children(m.characterName()),
 						h.input
-							.class(styles.input)
+							.class(kit.field)
 							.ref(NameField.at(row.key))
 							.attrs({
 								id: id('name'),
@@ -283,7 +284,7 @@ export const KidsComposerNoDeps = Html.component({
 					h.div.class(styles.field).children(
 						h.label.class(styles.label).attr('for', id('look')).children(m.kidsCharacterLook()),
 						h.textarea
-							.class(styles.textarea)
+							.class(kit.textarea)
 							.ref(LookField.at(row.key))
 							.attrs({
 								id: id('look'),
@@ -306,7 +307,7 @@ export const KidsComposerNoDeps = Html.component({
 					// A comic needs at least one character, so the only one can't be removed.
 					model.characters.length > 1
 						? h.button
-								.class(styles.secondary)
+								.class(kit.button)
 								.attr('type', 'button')
 								.on('click', KidsComposerMessage.RemovedCharacter({ key: row.key }))
 								.children(m.kidsRemoveCharacter({ number }))
@@ -324,7 +325,7 @@ export const KidsComposerNoDeps = Html.component({
 					.children(m.kidsCharacters()),
 				model.characters.map(characterRow),
 				h.button
-					.class(styles.secondary)
+					.class(kit.button)
 					.ref(AddButton)
 					.attr('type', 'button')
 					.on('click', KidsComposerMessage.AddedCharacter())
@@ -346,7 +347,7 @@ export const KidsComposerNoDeps = Html.component({
 				h.div
 					.class(styles.submitBar)
 					.children(
-						h.button.class(styles.submit).attr('type', 'submit').children(m.kidsStartWriting()),
+						h.button.class(kit.primary).attr('type', 'submit').children(m.kidsStartWriting()),
 					),
 			);
 	},

@@ -63,31 +63,6 @@
 		font-weight: var(--weight-bold);
 	}
 
-	.button,
-	.action {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		text-decoration: none;
-		cursor: pointer;
-	}
-
-	/* Disabled while another panel's image is drawn; the line under it says why (REQ-468-4). */
-	.action:disabled,
-	.action[aria-disabled='true'] {
-		background: var(--muted);
-		color: var(--on-muted);
-		border-style: dashed;
-		cursor: default;
-	}
-
 	.badge {
 		padding: var(--space-1) var(--space-3);
 		background: var(--secondary);
@@ -326,26 +301,6 @@
 		list-style: none;
 	}
 
-	.smallButton {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-size: var(--text-sm);
-		cursor: pointer;
-	}
-
-	.smallButton:disabled {
-		color: var(--on-muted);
-		background: var(--muted);
-		cursor: not-allowed;
-	}
-
 	.moveMenu {
 		display: contents;
 	}
@@ -529,28 +484,6 @@
 		gap: var(--space-1);
 	}
 
-	.small {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.input {
-		min-block-size: var(--size-target);
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-field);
-	}
-
 	.scene {
 		display: grid;
 		gap: var(--space-2);
@@ -591,24 +524,6 @@
 		gap: var(--space-1);
 	}
 
-	.picker {
-		min-block-size: var(--size-target);
-		inline-size: 100%;
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-field);
-		text-align: start;
-	}
-
-	.picker:focus-visible {
-		outline: var(--border-thick) solid var(--focus);
-		outline-offset: var(--space-1);
-	}
-
 	.options {
 		display: grid;
 		padding: var(--space-1);
@@ -626,16 +541,6 @@
 	.option[data-highlighted] {
 		background: var(--secondary);
 		color: var(--on-secondary);
-	}
-
-	.textarea {
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-field);
 	}
 
 	.emptyThumb {
@@ -1045,33 +950,11 @@
 		display: contents;
 	}
 
-	.add {
-		display: inline-grid;
-		place-items: center;
-		inline-size: var(--size-target);
-		block-size: var(--size-target);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) dashed var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		cursor: pointer;
-	}
-
 	.tipPositioner {
 		overflow: visible;
 		padding: 0;
 		background: transparent;
 		border: 0;
-	}
-
-	.tip {
-		padding: var(--space-1) var(--space-2);
-		background: var(--ink);
-		color: var(--on-ink);
-		border-radius: var(--radius-md);
-		white-space: nowrap;
 	}
 
 	/* The activity card where the new panel goes, as wide as the storyboard. */
@@ -1123,18 +1006,6 @@
 		gap: var(--space-2);
 		justify-items: start;
 		margin-block-start: var(--space-5);
-	}
-
-	.danger {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--danger);
-		color: var(--on-danger);
-		border: 0;
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		cursor: pointer;
 	}
 
 	.sheetBackdrop {
