@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { type Ctx, Given, Then, When } from '../../bdd';
 import { ARTICLE, setUpAi, submitComic } from '../../createdComic';
-import { activate, typeInto } from '../../keyboard';
+import { activate, chooseOption, typeInto } from '../../keyboard';
 import { toRgb } from '../../app/pages/installedApp';
 import { SettingsPage } from '../../settings/pages/settingsPage';
 import { STORY } from '../../steps/comics';
@@ -375,6 +375,13 @@ When(
 		await composerOf(page, ctx).chooseMode(kindOf(kind));
 	},
 );
+
+// New episode's comic, in its picker (#791).
+When('I choose {string} in "Characters from"', async ({ page, ctx }, title: string) => {
+	const picker = composerOf(page, ctx).dialog.getByRole('combobox', { name: m.charactersFrom() });
+	await chooseOption(page, picker, title);
+	await expect(picker).toHaveText(title);
+});
 
 Then('"Source" still holds my story', async ({ page, ctx }) => {
 	await expect(composerOf(page, ctx).source).toHaveValue(ctx.typed ?? '');

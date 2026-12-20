@@ -48,7 +48,7 @@ export type ComposerFields = {
 };
 
 /** What a form still lacks before "Create comic" can send it (#789, #790). */
-export const MissingSchema = Schema.Literals(['source', 'title']);
+export const MissingSchema = Schema.Literals(['source', 'title', 'comic', 'anyComic']);
 export type Missing = typeof MissingSchema.Type;
 
 /**

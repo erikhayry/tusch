@@ -2,7 +2,7 @@ import { Layer, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema, View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { AsyncResult } from 'effect/reactivity';
-import { Dialog, makeTabs, Menu, NumberField, RadioGroup } from 'effect/ui/kit';
+import { Dialog, makeTabs, Menu, NumberField, RadioGroup, Select } from 'effect/ui/kit';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerateStyle } from '#lib/features/comics/client/generate-style.ts';
@@ -103,6 +103,7 @@ const MODES: ReadonlyArray<ModeTab> = [
 	{ value: 'strip', label: m.quickStrip, hint: m.quickStripCardHint },
 	{ value: 'written', label: m.writeMyOwn, hint: m.writeMyOwnCardHint },
 	{ value: 'kids', label: m.kidsComic, hint: m.kidsComicCardHint },
+	{ value: 'episode', label: m.newEpisode, hint: m.newEpisodeCardHint },
 ];
 /** From a comic, the composer makes its next episode, by the AI or by hand (REQ-499, REQ-581). */
 const EPISODE_MODES: ReadonlyArray<ModeTab> = [
@@ -133,6 +134,8 @@ const startingLook = (earlier: Comic | null) => {
 const MISSING: Record<Missing, () => string> = {
 	source: () => m.missingSource(),
 	title: () => m.missingTitle(),
+	comic: () => m.pickEpisodeComic(),
+	anyComic: () => m.episodeNeedsComic(),
 };
 
 const SOURCE_ERRORS: Record<SourceError, () => string> = {
@@ -173,6 +176,8 @@ const ComposerModel = Schema.Struct({
 	styleStorageFailed: Schema.Boolean,
 	styleMenuFor: Schema.NullOr(Schema.String),
 	confirmingStyle: Schema.NullOr(Schema.String),
+	/** New episode's comic picker is open (#791). */
+	episodePickerOpen: Schema.Boolean,
 	deletingStyle: Schema.Boolean,
 	/**
 	 * Where focus goes once the delete dialog has closed: back to a saved card's menu button
@@ -236,6 +241,9 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	Submitted: {},
 	CancelledCreate: {},
 	ClosedFailure: {},
+	OpenedEpisodePicker: {},
+	ClosedEpisodePicker: {},
+	PickedEpisodeComic: { id: Schema.String },
 	/** Close or Escape: back to the library underneath (#789). */
 	Closed: {},
 	SucceededCreate: { comicId: Schema.String },
@@ -297,6 +305,12 @@ export const ComposerNoDeps = Html.component({
 		mode: ComposerModeSchema,
 		/** The comic whose next episode this is, with its characters (REQ-499). */
 		episodeOf: Schema.NullOr(ComicSchema),
+		/** Opened from the library on New episode: a picker chooses the comic (#791). */
+		picking: Schema.Boolean,
+		/** The comics the picker offers, the newest first. */
+		choices: Schema.Array(Schema.Struct({ id: Schema.String, title: Schema.String })),
+		/** Where Close goes: the comic or the library New comic was opened over (#791). */
+		returnTo: AppRoute,
 	}),
 	model: ComposerModel,
 	message: ComposerMessage,
@@ -318,6 +332,7 @@ export const ComposerNoDeps = Html.component({
 		styleStorageFailed: false,
 		styleMenuFor: null,
 		confirmingStyle: null,
+		episodePickerOpen: false,
 		refocus: null,
 		deletingStyle: false,
 		stripStyle: 'newspaper-strip' as const,
@@ -337,15 +352,30 @@ export const ComposerNoDeps = Html.component({
 	update: {
 		// The address follows the kind, so a reload opens New comic on it again (#789). A new
 		// episode's address names its comic, and keeps it.
-		PickedMode: ($, { mode }) =>
-			$.props.episodeOf !== null || mode === 'episode'
-				? $.evolve({ mode })
-				: $.evolve({ mode }).run(
-						Navigation.Composer.replace({
-							search: mode === 'full' ? {} : { mode },
-						}).pipe(Command.asNoop),
-					),
-		Closed: ($) => $.run(Navigation.Library.replace({}).pipe(Command.asNoop)),
+		PickedMode: ($, { mode }) => {
+			const { episodeOf, picking } = $.props;
+			// Opened from a comic, the address names that comic and keeps it.
+			if (episodeOf !== null && !picking) {
+				return $.evolve({ mode });
+			}
+			const search =
+				mode === 'full'
+					? {}
+					: mode === 'episode'
+						? { mode, ...(episodeOf === null ? {} : { episodeOf: episodeOf.id }) }
+						: { mode };
+			return $.evolve({ mode }).run(Navigation.Composer.replace({ search }).pipe(Command.asNoop));
+		},
+		Closed: ($) => $.run(Router.replace(AppRoute, $.props.returnTo).pipe(Command.asNoop)),
+		OpenedEpisodePicker: ($) => $.evolve({ episodePickerOpen: true }),
+		ClosedEpisodePicker: ($) => $.evolve({ episodePickerOpen: false }),
+		// The chosen comic is the address's, so a reload keeps it (#791).
+		PickedEpisodeComic: ($, { id }) =>
+			$.evolve({ episodePickerOpen: false }).run(
+				Navigation.Composer.replace({ search: { mode: 'episode', episodeOf: id } }).pipe(
+					Command.asNoop,
+				),
+			),
 		ChangedTitle: ($, { text }) => $.evolve({ title: text, titleMissing: false }),
 		FailedWrite: ($) => $.evolve({ writing: false, writeFailed: true }),
 		ChangedSource: ($, { text }) =>
@@ -532,7 +562,12 @@ export const ComposerNoDeps = Html.component({
 			$.evolve({ instructions: text, errors: clearError($.model, 'instructions') }),
 		Submitted: ($) => {
 			// One request at a time: a repeat while one runs starts nothing (REQ-032).
-			if ($.model.running || $.model.writing) {
+			// A new episode with no comic chosen sends nothing; its footer says why (#791).
+			if (
+				$.model.running ||
+				$.model.writing ||
+				($.model.mode === 'episode' && $.props.episodeOf === null)
+			) {
 				return $.model;
 			}
 			const look = lookOf($.model, savedStylesOf($.queries.savedStyles));
@@ -665,10 +700,17 @@ export const ComposerNoDeps = Html.component({
 			});
 
 		const { episodeOf } = h.props;
-		const modes = episodeOf === null ? MODES : EPISODE_MODES;
+		// Opened from a comic it offers that comic's episode; else every kind, New episode last.
+		const modes = episodeOf !== null && !h.props.picking ? EPISODE_MODES : MODES;
 		const sourceError = model.errors.source === null ? null : SOURCE_ERRORS[model.errors.source]();
 		const showCount = storyCountShown(model.source, STORY_MAX_LENGTH);
-		const missing = missingOf(model);
+		// A new episode from the library needs its comic first, or a comic to exist (#791).
+		const missing: Missing | null =
+			model.mode === 'episode' && h.props.episodeOf === null
+				? h.props.choices.length === 0
+					? 'anyComic'
+					: 'comic'
+				: missingOf(model);
 		const storyLength = model.source.trim().length;
 		const number = new Intl.NumberFormat(getLocale());
 		const instructionsLength = model.instructions.length;
@@ -1261,22 +1303,78 @@ export const ComposerNoDeps = Html.component({
 			onSettled: ComposerMessage.SettledStyleDialog(),
 		});
 
+		const choices = h.props.choices;
+		const episodePicker =
+			// With no comic to pick, the footer says to make one first.
+			choices.length === 0
+				? null
+				: Select(h, {
+						key: 'episode-comic',
+						props: {
+							open: model.episodePickerOpen,
+							items: choices.map(({ id, title }) => ({ value: id, label: title })),
+							value: episodeOf?.id ?? null,
+						},
+						onEmit: {
+							RequestedOpen: () => ComposerMessage.OpenedEpisodePicker(),
+							RequestedClose: () => ComposerMessage.ClosedEpisodePicker(),
+							Picked: ({ value }) => ComposerMessage.PickedEpisodeComic({ id: String(value) }),
+							Settled: () => undefined,
+						},
+						view: (select) =>
+							h.div
+								.class(styles.field)
+								.children(
+									select.label(h.div.class(styles.label)).children(m.charactersFrom()),
+									select
+										.trigger(h.button.class(kit.field).attr('type', 'button'))
+										.children(
+											episodeOf === null
+												? h.span.children(m.pickEpisodeComic())
+												: select.value(h.span),
+										),
+									select
+										.positioner(h.div)
+										.children(
+											select
+												.popup(h.div.class(kit.popup))
+												.children(
+													model.episodePickerOpen &&
+														choices.map(({ id, title }) =>
+															select
+																.item({ element: h.div.class(kit.item), value: id })
+																.children(select.itemText(h.div).children(title)),
+														),
+												),
+										),
+								),
+					});
+
 		return shell((initial) => [
 			// The closed dialog still draws its wrapper; this keeps it out of the grid's gaps.
 			h.div.class(styles.dialogHost).children(styleDialog),
 			model.writeFailed
 				? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
 				: null,
-			// The earlier comic, whose characters the new one keeps (REQ-499-1).
-			episodeOf === null
+			// The earlier comic, whose characters the new one keeps (REQ-499-1): chosen in a picker
+			// when New episode was opened from the library (#791).
+			model.mode !== 'episode' && !(episodeOf !== null && !h.props.picking)
 				? null
-				: h.p
-						.class(styles.from)
-						.children(
-							h.span.class(styles.fromLabel).children(m.charactersFrom()),
-							' ',
-							h.strong.children(titleOf(episodeOf)),
-						),
+				: h.props.picking
+					? episodePicker
+					: h.p
+							.class(styles.from)
+							.children(
+								h.span.class(styles.fromLabel).children(m.charactersFrom()),
+								' ',
+								h.strong.children(episodeOf === null ? '' : titleOf(episodeOf)),
+							),
+			model.mode === 'episode' && episodeOf !== null
+				? h.ul
+						.class(styles.cast)
+						.attr('aria-label', m.charactersFromTitle({ title: titleOf(episodeOf) }))
+						.children(episodeOf.characters.map(({ id, name }) => h.li.key(id).children(name)))
+				: null,
 			ModeTabs(h, {
 				key: 'mode',
 				props: { value: model.mode, tabs: modes.map(({ value }) => ({ value })) },
