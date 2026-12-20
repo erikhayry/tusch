@@ -131,6 +131,7 @@
 	"composerSourceHint": "A link to an article, your own story, or both. A story is 20–10,000 characters.",
 	"composerSourcePlaceholder": "https://example.com/article, or your own story",
 	"missingSource": "Add a link or a story to start.",
+	"missingTitle": "Add a title to start.",
 	"composerPanelCountHint": "Let the AI decide (up to 30)",
 	"imageFormatBothHint": "Makes two images per panel, so it takes twice as long and costs twice as much.",
 	"comicInstructionsLabel": "Instructions for this comic",

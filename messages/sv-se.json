@@ -131,6 +131,7 @@
 	"composerSourceHint": "En länk till en artikel, din egen berättelse, eller båda. En berättelse är 20–10 000 tecken.",
 	"composerSourcePlaceholder": "https://example.com/artikel, eller din egen berättelse",
 	"missingSource": "Lägg till en länk eller en berättelse för att börja.",
+	"missingTitle": "Lägg till en titel för att börja.",
 	"composerPanelCountHint": "Låt AI:n bestämma (upp till 30)",
 	"imageFormatBothHint": "Gör två bilder per ruta, så det tar dubbelt så lång tid och kostar dubbelt så mycket.",
 	"comicInstructionsLabel": "Instruktioner för den här serien",

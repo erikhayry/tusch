@@ -29,3 +29,21 @@ Feature: The New comic dialog
     Then "Source" is marked invalid and says why, and no comic is made
     When I type a story of 20 characters
     Then "Create comic" no longer looks dimmed and the line is gone
+
+  @REQ-790-1
+  Scenario: What I typed is kept when I switch kind
+    Given I opened the "Create New Comic" page and typed a story of 30 characters in "Source"
+    When I choose "Write it yourself", type the title "The Lost Map", then choose "Quick strip" and then "Full comic"
+    Then "Source" still holds my story
+    When I choose "Write it yourself"
+    Then "Title" still holds "The Lost Map"
+
+  @REQ-790-2
+  Scenario Outline: Create comic says what <kind> is missing
+    When I open the "Create New Comic" page and choose "<kind>"
+    Then "Create comic" looks dimmed, with "<line>" above it
+
+    Examples:
+      | kind              | line                            |
+      | Quick strip       | Add a link or a story to start. |
+      | Write it yourself | Add a title to start.           |
