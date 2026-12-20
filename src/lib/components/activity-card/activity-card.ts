@@ -48,16 +48,39 @@ export const ActivityCardMessage = UiSchema.TaggedEnum({
 	ToggledDetails: { open: Schema.Boolean },
 	ReadNotify: { state: NotifyStateSchema },
 	ToggledNotify: {},
-	Settled: {},
+	/** The beat is over; `free` says focus is still where the card found it (#840). */
+	Settled: { free: Schema.Boolean },
 	Focused: {},
 });
 
+/** What has focus now, or nothing outside a browser. */
+const focusedNow = () => (typeof document === 'undefined' ? null : document.activeElement);
+
+/** What Tab stops on: a control the user can have moved to. */
+const TABBABLE =
+	'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Focus is still free to take: where it was as the card appeared, gone with the button the
+ * card replaced, or on something Tab doesn't stop on, such as the page or a dialog that took
+ * focus back when that button went.
+ */
+const stillFree = (before: Element | null) => {
+	const now = focusedNow();
+	return now === null || now === before || !now.isConnected || !now.matches(TABBABLE);
+};
+
 /**
  * Focus moves into a new card after a beat, not at once: a quick second press of the key that
- * started the request would otherwise land on "Cancel generation" and stop it (REQ-032).
+ * started the request would otherwise land on "Cancel generation" and stop it (REQ-032). If
+ * the user has moved focus on in that beat, the card leaves it there (#840).
  */
 export const Settle = Command.make('ActivityCard.settle', {}, () =>
-	Effect.sleep('400 millis').pipe(Effect.as(ActivityCardMessage.Settled())),
+	Effect.gen(function* () {
+		const before = focusedNow();
+		yield* Effect.sleep('400 millis');
+		return ActivityCardMessage.Settled({ free: stillFree(before) });
+	}),
 );
 
 /** The first action of each state, which takes focus as the card appears (REQ-375-2). */
@@ -151,12 +174,15 @@ const ActivityCardNoDeps = Html.component({
 						),
 					)
 				: $.model,
-		Settled: ($) =>
-			$.run(
-				HtmlCommand.focus($.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton, () =>
-					ActivityCardMessage.Focused(),
-				),
-			),
+		Settled: ($, { free }) =>
+			!free
+				? $.model
+				: $.run(
+						HtmlCommand.focus(
+							$.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton,
+							() => ActivityCardMessage.Focused(),
+						),
+					),
 		Focused: ($) => $.model,
 	},
 	// The clock runs only while the request does: cancelled or done, it stops. Time comes
