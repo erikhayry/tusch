@@ -57,6 +57,12 @@ const waysToStart = () => [
 		hint: m.kidsComicCardHint(),
 		href: AppRoute.Composer.href({ search: { mode: 'kids' } }),
 	},
+	{
+		key: 'episode',
+		title: m.newEpisode(),
+		hint: m.newEpisodeCardHint(),
+		href: AppRoute.Composer.href({ search: { mode: 'episode' } }),
+	},
 ];
 
 const Heading = Html.ref('Library.heading', 'h1');

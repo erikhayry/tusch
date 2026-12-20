@@ -99,7 +99,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `/new?mode=kids` on Kids comic, and `/new?episodeOf={id}` on New episode, with that comic's
   characters (one it lacks is not found). The composer is the "New comic" dialog over the
   Library, which keeps its key so closing finds it as it was (#789); picking a kind replaces
-  the address, and Close replaces it with `/`.
+  the address, and Close replaces it with `/`. A new episode opened from a comic is drawn
+  over that comic instead: the App keeps the comic's route (`under`), draws its screen with
+  its own key, and keeps its panel image, so an image being made goes on (#791).
+  `/new?mode=episode` opens New episode with a picker of comics, and the chosen one is its
+  `episodeOf`.
 - Params are decoded with Schema. A route either has complete data or shows
   not found (REQ-024). An address whose params don't decode matches the
   catch-all `NotFound` route; one that names a comic, panel, page or character

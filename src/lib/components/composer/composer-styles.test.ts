@@ -14,6 +14,8 @@ import type { SavedStyle } from '#lib/features/comics/contracts/saved-style.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ComposerMessage, ComposerNoDeps } from './composer';
 
+const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
+
 const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 const WORDS = 'moody 90s neon cyberpunk';
@@ -30,6 +32,9 @@ const composer = (saved: ReadonlyArray<SavedStyle> = []) =>
 		title: 'New comic',
 		mode: 'full',
 		episodeOf: null,
+		picking: false,
+		choices: [],
+		returnTo: LIBRARY,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', saved)));
 
 describe('Composer styles', () => {

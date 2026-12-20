@@ -44,6 +44,8 @@ export const VIEWS = {
 	kidsCover: (ids: ComicIds) => `/comic/${ids.kidsComic}`,
 	// A kids comic in the viewer (#759).
 	kidsReader: (ids: ComicIds) => `/comic/${ids.kidsComic}/read`,
+	// New comic on a comic's New episode, from its address (#791).
+	composerEpisode: (ids: ComicIds) => `/new?episodeOf=${ids.comic}`,
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
@@ -62,6 +64,7 @@ export const OVER_LIBRARY: ReadonlyArray<ViewName> = [
 	'composerStrip',
 	'composerWritten',
 	'composerKids',
+	'composerEpisode',
 ];
 
 /** Whether a view needs a comic to open. */

@@ -9,6 +9,8 @@ import { GenerationFailure } from '#lib/features/comics/client/generation-failur
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ComposerMessage, ComposerNoDeps } from './composer';
 
+const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
+
 const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 
@@ -17,9 +19,56 @@ const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
 		title: 'New comic',
 		mode,
 		episodeOf: null,
+		picking: false,
+		choices: [],
+		returnTo: LIBRARY,
+	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
+
+const CAPTAIN = '00000000-0000-4000-8000-000000000002';
+
+const COMIC = {
+	_tag: 'Comic',
+	params: { comicId: '00000000-0000-4000-8000-000000000001' },
+	search: {},
+} as const;
+
+const picker = (returnTo: typeof LIBRARY | typeof COMIC = LIBRARY) =>
+	Story.make(ComposerNoDeps, {
+		title: 'New comic',
+		mode: 'episode',
+		episodeOf: null,
+		picking: true,
+		choices: [{ id: CAPTAIN, title: 'The Captain' }],
+		returnTo,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
 
 describe('Composer', () => {
+	it.effect(
+		'New episode picks its comic into the address, and sends nothing without one (#791)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* picker();
+				s.send(ComposerMessage.Submitted()).expectNone();
+				s.send(ComposerMessage.OpenedEpisodePicker());
+				assert.isTrue(s.model.episodePickerOpen);
+				s.send(ComposerMessage.PickedEpisodeComic({ id: CAPTAIN })).expectExact(Router.Replace);
+				assert.isFalse(s.model.episodePickerOpen);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					route: { _tag: 'Composer', params: {}, search: { mode: 'episode', episodeOf: CAPTAIN } },
+				});
+				s.resolve(Router.Replace, 'navigated');
+			}),
+	);
+
+	it.effect('Close goes back to the comic it was opened over (#791)', () =>
+		Effect.gen(function* () {
+			const s = yield* picker(COMIC);
+			s.send(ComposerMessage.Closed()).expectExact(Router.Replace);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { route: COMIC });
+			s.resolve(Router.Replace, 'navigated');
+		}),
+	);
+
 	it.effect('keeps the kind in the address, and Close goes back to the library (#789)', () =>
 		Effect.gen(function* () {
 			const s = yield* composer();
@@ -198,6 +247,9 @@ describe('Composer', () => {
 					title: 'New comic',
 					mode: 'episode',
 					episodeOf: earlier,
+					picking: false,
+					choices: [],
+					returnTo: LIBRARY,
 				}).pipe(
 					Effect.map((story) => story.shared(PreferencesNoDeps, english).loaded('savedStyles', [])),
 				);

@@ -57,6 +57,25 @@ const editedComicId = (route: AppRoute): string | null =>
 		: null;
 
 /**
+ * The screen New comic is drawn over (#791): the comic it was opened from, for a new episode
+ * of that comic; its kind and its picker keep it. Anything else is drawn over the library.
+ */
+const underOf = (route: AppRoute, before: AppRoute, under: AppRoute | null): AppRoute | null => {
+	if (route._tag !== 'Composer') {
+		return null;
+	}
+	if (before._tag === 'Composer') {
+		return under;
+	}
+	const comicId = editedComicId(before);
+	return comicId !== null && route.search.episodeOf === comicId ? before : null;
+};
+
+/** The route whose comic is open: under New comic, the one it was opened from. */
+const openRoute = (model: { readonly route: AppRoute; readonly under: AppRoute | null }) =>
+	model.under ?? model.route;
+
+/**
  * New comic shows as a dialog over the library, unless it is a new episode of a comic the
  * library hasn't loaded or doesn't have: that shows in the shell's main (REQ-024).
  */
@@ -88,6 +107,8 @@ export const AppNoDeps = Html.component({
 	props: Schema.Struct({ route: AppRoute, locale: LocaleSchema, theme: ThemeChoiceSchema }),
 	model: Schema.Struct({
 		route: AppRoute,
+		/** The comic's route New comic was opened over, which stays open under it (#791). */
+		under: Schema.NullOr(AppRoute),
 		/** The panel whose image is being made, marked in the storyboard and page mode. */
 		drawing: Schema.NullOr(Schema.String),
 		/** The panel picked in page mode, whose image its dock shows. */
@@ -100,12 +121,12 @@ export const AppNoDeps = Html.component({
 	// A comic's panel image lives while the comic is open in the workspace or page mode, so an
 	// image request runs on between them; leaving the comic ends it (#738, REQ-301-4).
 	children: ({ model, queries }) => {
-		const comicId = editedComicId(model.route);
+		const comicId = editedComicId(openRoute(model));
 		const comic =
 			comicId !== null && AsyncResult.isSuccess(queries.comics)
 				? queries.comics.value.find(({ id }) => id === comicId)
 				: undefined;
-		const selection = comic ? selectionOf(model.route, comic) : null;
+		const selection = comic ? selectionOf(openRoute(model), comic) : null;
 		return {
 			panelImage:
 				comic !== undefined &&
@@ -120,16 +141,21 @@ export const AppNoDeps = Html.component({
 		};
 	},
 }).make({
-	init: ($) => ({ route: $.props.route, drawing: null, pagePanel: null }),
+	init: ($) => ({ route: $.props.route, under: null, drawing: null, pagePanel: null }),
 	update: {
 		// Page mode starts with nothing picked. Another comic has no drawing of this one's.
-		ChangedRoute: ($, { route }) =>
-			$.evolve({
+		ChangedRoute: ($, { route }) => {
+			const under = underOf(route, $.model.route, $.model.under);
+			const open = under ?? route;
+			return $.evolve({
 				route: () => route,
-				pagePanel: () => null,
+				under: () => under,
+				// Page mode keeps its pick while New comic opens over it and closes again.
+				pagePanel: (picked) => (under !== null || $.model.under !== null ? picked : null),
 				drawing: (drawing) =>
-					editedComicId(route) === editedComicId($.model.route) ? drawing : null,
-			}),
+					editedComicId(open) === editedComicId(openRoute($.model)) ? drawing : null,
+			});
+		},
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 		PickedPagePanel: ($, { panelId }) => $.evolve({ pagePanel: () => panelId }),
 	},
@@ -142,7 +168,7 @@ export const AppNoDeps = Html.component({
 		Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
 		HtmlHead.lang(getLocale()),
 	],
-	view: (h, { route, drawing }) => {
+	view: (h, { route, under, drawing }) => {
 		const key = AppRoute.printPath(route);
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
 		// While a lazy screen's chunk loads there is nothing to show yet.
@@ -213,56 +239,70 @@ export const AppNoDeps = Html.component({
 				});
 			};
 
-		const screen = AppRoute.match(route, {
-			Library: () => Library(h, { key }),
-			Composer: (r) => {
-				const composer = (episodeOf: Comic | null) =>
-					Composer(h, {
-						key,
-						props: {
-							title: m.newComic(),
-							mode: episodeOf ? 'episode' : (r.search.mode ?? 'full'),
-							episodeOf,
+		// Each screen is keyed by its own address, so the one under New comic keeps its key.
+		const screenOf = (route: AppRoute, key: string) =>
+			AppRoute.match(route, {
+				Library: () => Library(h, { key }),
+				Composer: (r) => {
+					// Its picker offers every comic, the newest first (#791).
+					const choices = AsyncResult.isSuccess(h.queries.comics)
+						? h.queries.comics.value
+								.map((comic) => ({ id: comic.id, title: titleOf(comic) }))
+								.toReversed()
+						: [];
+					const composer = (episodeOf: Comic | null) =>
+						Composer(h, {
+							key,
+							props: {
+								title: m.newComic(),
+								mode: episodeOf ? 'episode' : (r.search.mode ?? 'full'),
+								episodeOf,
+								picking: r.search.mode === 'episode',
+								choices,
+								// Close goes back to what New comic was opened over.
+								returnTo: under ?? { _tag: 'Library', params: {}, search: {} },
+							},
+						});
+					const { episodeOf } = r.search;
+					if (episodeOf === undefined) {
+						return composer(null);
+					}
+					// A new episode needs its comic loaded; one the library lacks is not found (REQ-024).
+					return AsyncResult.match(h.queries.comics, {
+						onInitial: () => null,
+						onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
+						onSuccess: ({ value }) => {
+							const comic = value.find(({ id }) => id === episodeOf);
+							return comic
+								? composer(comic)
+								: NotFound(h, { key, props: { missing: 'comic', comicId: null } });
 						},
 					});
-				const { episodeOf } = r.search;
-				if (episodeOf === undefined) {
-					return composer(null);
-				}
-				// A new episode needs its comic loaded; one the library lacks is not found (REQ-024).
-				return AsyncResult.match(h.queries.comics, {
-					onInitial: () => null,
-					onFailure: () => h.p.attr('role', 'alert').children(m.comicsUnreadable()),
-					onSuccess: ({ value }) => {
-						const comic = value.find(({ id }) => id === episodeOf);
-						return comic
-							? composer(comic)
-							: NotFound(h, { key, props: { missing: 'comic', comicId: null } });
-					},
-				});
-			},
-			Settings: () => Settings(h, { key }),
-			Comic: (r) =>
-				ofComic(
-					r,
-					workspace(openingSelection, r.search.imported === 'copy', r.search.deletePage ?? null),
-				),
-			Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
-			Cast: (r) => ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
-			Page: (r) =>
-				ofComic(r, (title, comic) =>
-					PageMode(h, {
-						key,
-						props: { title, comic, page: r.params.page, drawing },
-						slots: { panelImage },
-						onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
-						fallback,
-					}),
-				),
-			Reader: (r) =>
-				ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
-			NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
-		});
+				},
+				Settings: () => Settings(h, { key }),
+				Comic: (r) =>
+					ofComic(
+						r,
+						workspace(openingSelection, r.search.imported === 'copy', r.search.deletePage ?? null),
+					),
+				Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
+				Cast: (r) =>
+					ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
+				Page: (r) =>
+					ofComic(r, (title, comic) =>
+						PageMode(h, {
+							key,
+							props: { title, comic, page: r.params.page, drawing },
+							slots: { panelImage },
+							onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
+							fallback,
+						}),
+					),
+				Reader: (r) =>
+					ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
+				NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),
+			});
+		const screen = screenOf(route, key);
 
 		const current = route._tag === 'Settings' ? 'settings' : null;
 		const main = h.main.class(styles.main).children(screen);
@@ -277,6 +317,17 @@ export const AppNoDeps = Html.component({
 		// closing the dialog finds it as it was, with focus back on what opened it.
 		if (route._tag === 'Library') {
 			return h.div.class(styles.shell).children(screen);
+		}
+		// A new episode opened from a comic is drawn over it, with the comic's own header and
+		// main, so its screen and running image stay as they were (#791, REQ-301-4).
+		if (route._tag === 'Composer' && under !== null && composerShown(route, h.queries.comics)) {
+			return h.div
+				.class(styles.shell)
+				.children(
+					Header(h, { key: h.reads.preferences.locale, props: { current: null } }),
+					h.main.class(styles.main).children(screenOf(under, AppRoute.printPath(under))),
+					screen,
+				);
 		}
 		if (route._tag === 'Composer' && composerShown(route, h.queries.comics)) {
 			return h.div

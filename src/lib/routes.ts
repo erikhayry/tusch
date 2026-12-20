@@ -17,7 +17,8 @@ export const AppRoute = Route.union({
 	Composer: Route.make('/new', {
 		search: {
 			from: Schema.optional(Schema.Literals(['first-run'])),
-			mode: Schema.optional(Schema.Literals(['strip', 'written', 'kids'])),
+			// `episode` opens New episode with its comic picker (#791); `episodeOf` names the comic.
+			mode: Schema.optional(Schema.Literals(['strip', 'written', 'kids', 'episode'])),
 			episodeOf: Schema.optional(Id),
 		},
 	}),
