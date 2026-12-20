@@ -38,10 +38,10 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* The padlock beside each fact; the "Read only" heading names it for a screen reader. */
 	.lock {
+		display: inline-flex;
 		flex: none;
-		inline-size: var(--size-icon);
-		block-size: var(--size-icon);
 		color: var(--on-muted);
 	}
 
@@ -93,7 +93,7 @@
 		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-md);
 		font: inherit;
-		font-size: var(--text-base);
+		font-size: var(--text-field);
 		text-align: start;
 	}
 

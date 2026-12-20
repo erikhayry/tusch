@@ -150,15 +150,14 @@ Then('the next choice is chosen and applied at once', async ({ page }) => {
 
 // REQ-479-5
 
-Then("the browser's bar turns the header's navy right away", async ({ page }) => {
+Then("the browser's bar turns the header's near-black right away", async ({ page }) => {
 	await expect
 		.poll(async () => {
 			const { themeColor } = await head(page);
 			return near(await toRgb(page, themeColor ?? ''), await headerColour(page), 6);
 		})
 		.toBe(true);
-	const [red, , blue] = await headerColour(page);
-	expect(blue, 'navy').toBeGreaterThan(red);
+	expect(Math.max(...(await headerColour(page))), 'near-black').toBeLessThan(40);
 	expect(await sameWindow(page)).toBe(true);
 });
 

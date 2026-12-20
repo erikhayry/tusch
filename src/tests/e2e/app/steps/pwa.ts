@@ -28,6 +28,7 @@ import {
 // What a When step read, for its Then steps: kept per page, as scenarios run in parallel.
 const ICONS = new WeakMap<Page, IconReading[]>();
 const BARS = new WeakMap<Page, { bar: Rgb; header: Rgb }[]>();
+const WORDMARKS = new WeakMap<Page, { wordmark: Rgb; text: Rgb }[]>();
 
 async function openOnPhone(page: Page) {
 	await page.setViewportSize(UPRIGHT.viewport);
@@ -65,13 +66,22 @@ When(
 	'I open my library with a light and then a dark colour scheme on my system',
 	async ({ page }) => {
 		const bars: { bar: Rgb; header: Rgb }[] = [];
+		const wordmarks: { wordmark: Rgb; text: Rgb }[] = [];
+		const colour = (locator: Locator) =>
+			locator.evaluate((element) => getComputedStyle(element).color);
 		for (const colorScheme of ['light', 'dark'] as const) {
 			await page.emulateMedia({ colorScheme });
 			await gotoHydrated(page, '/');
 			const { themeColor } = await head(page);
 			bars.push({ bar: await toRgb(page, themeColor ?? ''), header: await headerColour(page) });
+			const header = new HeaderPage(page);
+			wordmarks.push({
+				wordmark: await toRgb(page, await colour(header.bannerLink(m.tusch()))),
+				text: await toRgb(page, await colour(page.locator('body'))),
+			});
 		}
 		BARS.set(page, bars);
+		WORDMARKS.set(page, wordmarks);
 	},
 );
 
@@ -79,21 +89,21 @@ When('I look at my library', async ({ page }) => {
 	await new LibraryPage(page).goto();
 });
 
-Then('each one is the same comic-red "T" on sunny yellow with an ink border', async ({ page }) => {
+Then('each one is the same black "T" in the wordmark\'s letters on white', async ({ page }) => {
 	const icons = ICONS.get(page) ?? [];
 	// The manifest's four, the home-screen icon and the tab's.
 	expect(icons.length).toBeGreaterThanOrEqual(6);
 	const plain = icons.filter((icon) => !icon.maskable);
 	for (const icon of plain) {
-		expect(icon.share.red, `${icon.src} has red`).toBeGreaterThan(0.02);
-		expect(icon.share.yellow, `${icon.src} has yellow`).toBeGreaterThan(0.2);
-		expect(icon.inkOnEdges, `${icon.src} has an ink border`).toBe(true);
+		expect(icon.share.mark, `${icon.src} has the black "T"`).toBeGreaterThan(0.02);
+		expect(icon.share.ground, `${icon.src} is mostly white`).toBeGreaterThan(0.5);
+		expect(icon.groundToEdges, `${icon.src} is white to its edges`).toBe(true);
 	}
 	const [first, ...rest] = plain;
 	for (const icon of rest) {
 		// The same drawing at every size.
-		for (const [index, edge] of (first?.red ?? []).entries()) {
-			expect(icon.red?.[index], icon.src).toBeCloseTo(edge, 1);
+		for (const [index, edge] of (first?.mark ?? []).entries()) {
+			expect(icon.mark?.[index], icon.src).toBeCloseTo(edge, 1);
 		}
 	}
 	for (const icon of icons.filter((entry) => entry.type.includes('png') && entry.stated)) {
@@ -110,10 +120,10 @@ Then(
 		const maskable = (ICONS.get(page) ?? []).filter((icon) => icon.maskable);
 		expect(maskable.length).toBeGreaterThan(0);
 		for (const icon of maskable) {
-			expect(icon.yellowToEdges, `${icon.src} is yellow to the edges`).toBe(true);
-			expect(icon.share.red).toBeGreaterThan(0.02);
+			expect(icon.groundToEdges, `${icon.src} is white to the edges`).toBe(true);
+			expect(icon.share.mark).toBeGreaterThan(0.02);
 			// The central 80 %, which a circular mask keeps.
-			const [left, top, right, bottom] = icon.red ?? [0, 0, 1, 1];
+			const [left, top, right, bottom] = icon.mark ?? [0, 0, 1, 1];
 			expect(Math.min(left, top)).toBeGreaterThanOrEqual(0.1);
 			expect(Math.max(right, bottom)).toBeLessThanOrEqual(0.9);
 		}
@@ -137,7 +147,7 @@ Then("it opens as an app, without the browser's address bar", async ({ page }) =
 });
 
 Then(
-	'the launch screen shows the Tusch icon on the same paper colour as my library',
+	'the launch screen shows the Tusch icon on the same background colour as my library',
 	async ({ page }) => {
 		const { manifest } = await head(page);
 		expect(manifest).toMatchObject({ name: 'Tusch', display: 'standalone' });
@@ -147,16 +157,16 @@ Then(
 		);
 		expect(big, 'a 512 px icon without a purpose').toBeDefined();
 		await page.emulateMedia({ colorScheme: 'light' });
-		const paper = await toRgb(
+		const background = await toRgb(
 			page,
 			await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
 		);
-		expect(near(await toRgb(page, manifest.background_color), paper, 2)).toBe(true);
+		expect(near(await toRgb(page, manifest.background_color), background, 2)).toBe(true);
 	},
 );
 
 Then(
-	"the browser's bar is the header's white, then its navy, matching the header",
+	"the browser's bar is the header's white, then its near-black, matching the header",
 	async ({ page }) => {
 		const bars = BARS.get(page) ?? [];
 		expect(bars).toHaveLength(2);
@@ -165,7 +175,24 @@ Then(
 		}
 		const [light, dark] = bars.map(({ bar }) => bar);
 		expect(near(light ?? [0, 0, 0], [255, 255, 255], 6), 'white in a light scheme').toBe(true);
-		expect(dark?.[2], 'navy in a dark scheme').toBeGreaterThan(dark?.[0] ?? 255);
+		expect(Math.max(...(dark ?? [255])), 'near-black in a dark scheme').toBeLessThan(40);
+	},
+);
+
+// REQ-783-1
+
+Then(
+	'the {string} wordmark is black, then white, the same colour as the text',
+	async ({ page }, name: string) => {
+		expect(name).toBe(m.tusch());
+		const marks = WORDMARKS.get(page) ?? [];
+		expect(marks).toHaveLength(2);
+		for (const { wordmark, text } of marks) {
+			expect(near(wordmark, text, 2), `wordmark ${wordmark} is the text's ${text}`).toBe(true);
+		}
+		const [light, dark] = marks.map(({ wordmark }) => wordmark);
+		expect(Math.max(...(light ?? [255])), 'black in a light scheme').toBeLessThan(40);
+		expect(Math.min(...(dark ?? [0])), 'white in a dark scheme').toBeGreaterThan(230);
 	},
 );
 

@@ -1,0 +1,7 @@
+@layer components {
+	.icon {
+		flex: none;
+		inline-size: var(--size-icon);
+		block-size: var(--size-icon);
+	}
+}

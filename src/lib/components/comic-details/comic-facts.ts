@@ -2,9 +2,11 @@ import { Schema } from 'effect';
 import { UiSchema, type View } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { Collapsible } from 'effect/ui/kit';
+import { Lock } from 'lucide';
 import { m } from '#lib/paraglide/messages.js';
 import { type Comic, ComicSchema } from '#lib/types/comic.ts';
 import { styleName } from '../comic-styles/comic-styles';
+import { icon } from '../icon/icon';
 import { SEASONS, TIMES } from '../workspace/setting';
 import styles from './comic-details.module.css';
 
@@ -31,21 +33,6 @@ const placeText = (setting: Setting) =>
 const timesText = (setting: Setting) => setting.timeOfDays.map((time) => TIMES[time]()).join(', ');
 const seasonsText = (setting: Setting) =>
 	setting.seasons.map((season) => SEASONS[season]()).join(', ');
-
-// A closed padlock, in the text's colour; the "Read only" heading names it for a screen reader.
-const lock = <M>(h: Html.H<M>) =>
-	h.svg
-		.class(styles.lock)
-		.attrs({
-			viewBox: '0 0 24 24',
-			fill: 'none',
-			stroke: 'currentColor',
-			'stroke-width': '2',
-			'stroke-linecap': 'round',
-			'stroke-linejoin': 'round',
-			'aria-hidden': 'true',
-		})
-		.children(h.path.attr('d', 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4'));
 
 const ComicFactsMessage = UiSchema.TaggedEnum({ ToggledRaw: { open: Schema.Boolean } });
 type ComicFactsMessage = typeof ComicFactsMessage.Type;
@@ -82,7 +69,12 @@ export const ComicFacts = Html.component({
 			h.div
 				.key(key)
 				.class(styles.fact)
-				.children(h.dt.class(styles.term).children(lock(h), label), h.dd.children(...value));
+				.children(
+					h.dt
+						.class(styles.term)
+						.children(h.span.class(styles.lock).children(icon(h, Lock)), label),
+					h.dd.children(...value),
+				);
 		const facts = [
 			fact(
 				'style',
