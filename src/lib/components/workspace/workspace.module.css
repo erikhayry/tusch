@@ -7,13 +7,44 @@
 		container-type: inline-size;
 	}
 
-	.topBar {
+	/* The way back, the title, Read and Export (#794). On a phone it sticks to the top with the
+	   tabs, painted behind the notch; from 60rem its two ends head the side panels. */
+	.bar {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-3);
+		gap: var(--space-2) var(--space-3);
 		align-items: center;
 		padding-block-end: var(--space-3);
 		border-block-end: var(--border-thin) solid var(--border);
+		background: var(--paper);
+	}
+
+	.barStart,
+	.barEnd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+		min-inline-size: 0;
+	}
+
+	.barStart {
+		flex: 1 1 auto;
+	}
+
+	.tipHost {
+		display: contents;
+	}
+
+	/* Settings, at the bottom of the left panel. */
+	.settingsLink {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+		color: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
 	}
 
 	.titleRow,
@@ -114,7 +145,8 @@
 
 	.storyboard,
 	.stage,
-	.inspector {
+	.left,
+	.right {
 		display: grid;
 		gap: var(--space-3);
 		align-content: start;
@@ -979,9 +1011,80 @@
 		inline-size: 100%;
 	}
 
+	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
+	   the window, each scrolling inside, so the title and the way back stay in view. */
 	@container (min-width: 60rem) {
 		.regions {
-			grid-template-columns: var(--size-storyboard) minmax(0, 1fr) var(--size-inspector);
+			grid-template-rows: auto minmax(0, 1fr);
+			grid-template-columns: var(--size-left-panel) minmax(0, 1fr) var(--size-right-panel);
+			gap: 0 var(--space-4);
+			block-size: var(--size-editor);
+		}
+
+		.bar {
+			display: contents;
+		}
+
+		.barStart,
+		.barEnd,
+		.left,
+		.right {
+			padding: var(--space-3);
+			background: var(--surface);
+			color: var(--on-surface);
+			border: var(--border-thin) solid var(--border);
+		}
+
+		.barStart {
+			grid-area: 1 / 1;
+			align-items: flex-start;
+			border-block-end: 0;
+			border-start-start-radius: var(--radius-lg);
+			border-start-end-radius: var(--radius-lg);
+		}
+
+		.barEnd {
+			grid-area: 1 / 3;
+			align-content: start;
+			border-block-end: 0;
+			border-start-start-radius: var(--radius-lg);
+			border-start-end-radius: var(--radius-lg);
+		}
+
+		.left,
+		.right {
+			grid-row: 2;
+			overflow-y: auto;
+			border-block-start: 0;
+			border-end-start-radius: var(--radius-lg);
+			border-end-end-radius: var(--radius-lg);
+		}
+
+		/* The tabs at the top and Settings at the bottom stay; only the chosen tab's list
+		   scrolls between them (REQ-539-1). */
+		.left {
+			grid-column: 1;
+			grid-template-rows: auto minmax(0, 1fr) auto;
+			align-content: stretch;
+			overflow-y: hidden;
+		}
+
+		.left > .tabPanel {
+			min-block-size: 0;
+			overflow-y: auto;
+		}
+
+		.right {
+			grid-column: 3;
+		}
+
+		.stage {
+			grid-area: 1 / 2 / span 2;
+			overflow-y: auto;
+		}
+
+		.title {
+			font-size: var(--text-xl);
 		}
 
 		.subheading {
@@ -1003,10 +1106,12 @@
 			flex-direction: column;
 			flex-wrap: nowrap;
 		}
+	}
 
-		.pages {
-			max-block-size: var(--size-storyboard-list);
-			overflow-y: auto;
+	/* From 48em the left panel has its own tabs; a phone has the bar's three instead. */
+	@container not (min-width: 48em) {
+		.leftTabs {
+			display: none;
 		}
 	}
 
@@ -1014,24 +1119,21 @@
 	   tabs, which stick just below the header (REQ-539-3). The regions stay drawn, so a
 	   request keeps running and its card stays pinned above whichever tab is open. */
 	@container not (min-width: 48em) {
-		.viewTabs {
+		.bar {
 			position: sticky;
-			inset-block-start: var(--header-height, 0);
+			inset-block-start: 0;
 			z-index: 1;
+			padding-block-start: calc(var(--space-2) + var(--safe-top));
+		}
+
+		.viewTabs {
 			display: block;
-			padding-block: var(--space-2);
-			background: var(--paper);
+			inline-size: 100%;
 		}
 
-		/* What Tab reaches scrolls clear of the tabs as well as the header (REQ-539-4). */
-		.regions :focus {
-			scroll-margin-block-start: var(--size-target);
-		}
-
-		.inspectorTabs,
-		.regions[data-view='pages'] > .inspector,
-		.regions[data-view='panel'] > .storyboard,
-		.regions[data-view='cast'] > .storyboard {
+		.regions[data-view='pages'] > .right,
+		.regions[data-view='cast'] > .right,
+		.regions[data-view='panel'] > .left {
 			display: none;
 		}
 

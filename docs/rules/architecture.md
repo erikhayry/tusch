@@ -129,9 +129,12 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   sends it the user's choice; a new language is shared only once Paraglide has
   it, so every reader redraws in it with no reload (REQ-294-3). A component
   whose text must follow a switch while it is on screen reads the provider.
-- Every view but the Reader and the Library has the shared header; the Library has a
-  side panel with the wordmark, Import and Settings instead, and draws its own `<main>`
-  (#787). Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+- The shared header is drawn only on not found, a page with no frame of its own (the
+  dialogs are drawn over the screen they were opened from). The Library has a side panel with the wordmark, Import and
+  Settings instead, and draws its own `<main>` (#787). The editor (a comic, its panels, cast
+  and pages) is a frame of side panels: the left one has the way back to the Library, the
+  title, the Pages and Cast tabs and Settings, and the right one Read and Share above what is
+  selected; from 60rem only the panels' insides scroll (#794). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline

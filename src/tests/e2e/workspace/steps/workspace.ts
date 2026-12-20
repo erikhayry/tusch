@@ -89,9 +89,16 @@ Then(
 );
 
 Then(
-	'the comic\'s title is the only level-1 heading, without a "Comic:" prefix, and no other heading repeats it',
+	"the comic's title, at the top of the left panel, is the only level-1 heading, and no other heading repeats it",
 	async ({ page, ctx }) => {
 		const { title } = await storedComic(page, ctx.comicUrl!);
+		// At the top of the left panel: beside the way back, in the window's top-left (#794).
+		const box = (await page.getByRole('heading', { level: 1 }).boundingBox())!;
+		const library = (await page
+			.getByRole('link', { name: m.library(), exact: true })
+			.boundingBox())!;
+		expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width / 3);
+		expect(Math.abs(box.y - library.y)).toBeLessThan(library.height * 2);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
 		await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(1);
@@ -172,7 +179,7 @@ Then('"Next" is shown and marked disabled, and "Previous" works', async ({ page 
 	await follow(page, 'previous', total - 1);
 });
 
-When('I follow "Read" in the top bar', async ({ page }) => {
+When('I follow "Read" at the top of the right panel', async ({ page }) => {
 	const workspace = new WorkspacePage(page);
 	await activate(page, workspace.read);
 });

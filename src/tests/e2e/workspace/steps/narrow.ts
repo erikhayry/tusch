@@ -361,13 +361,17 @@ When('I open its first panel on a phone and scroll down', async ({ page, ctx }) 
 });
 
 Then(
-	'the "Pages", "Panel" and "Cast" tabs stay just below the header, not hidden behind it',
+	'the "Pages", "Panel" and "Cast" tabs stay just below the title bar, not hidden behind it',
 	async ({ page }) => {
-		const header = await boxOf(page.getByRole('banner'));
+		expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+		// The bar holds the title, Read and Export, and the tabs under them (#794).
+		const title = await boxOf(page.getByRole('heading', { level: 1 }));
+		expect(title.y).toBeGreaterThanOrEqual(0);
 		for (const name of Object.keys(VIEW_TABS)) {
 			const tab = await boxOf(viewTab(page, name));
-			expect(tab.y).toBeGreaterThanOrEqual(header.y + header.height - 0.5);
-			expect(tab.y).toBeLessThan(header.y + header.height + tab.height);
+			expect(tab.y).toBeGreaterThanOrEqual(title.y + title.height - 0.5);
+			// In the sticky bar: on screen however far the page has scrolled.
+			expect(tab.y + tab.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 		}
 	},
 );
@@ -383,7 +387,11 @@ When(
 			await page.keyboard.press('Shift+Tab');
 			const hidden = await page.evaluate(() => {
 				const el = document.activeElement;
-				const header = document.querySelector('header');
+				// The title bar: the sticky box the comic's title is in (#794).
+				let header: HTMLElement | null = document.querySelector('h1');
+				while (header && getComputedStyle(header).position !== 'sticky') {
+					header = header.parentElement;
+				}
 				if (!el || !header || header.contains(el) || el === document.body) {
 					return null;
 				}
@@ -406,6 +414,6 @@ When(
 	},
 );
 
-Then('every control I reach is fully visible below the header', async ({ page }) => {
+Then('every control I reach is fully visible below the title bar', async ({ page }) => {
 	expect(FOUND.get(page)).toEqual([]);
 });
