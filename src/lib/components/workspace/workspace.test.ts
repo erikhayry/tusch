@@ -12,7 +12,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { DownloadComic } from '../reader/download-comic';
 import { SaveSidePanels } from '#lib/features/settings/client/side-panels.ts';
 import type { Selection } from './selection';
-import { WorkspaceEvents, WorkspaceMessage, WorkspaceNoDeps } from './workspace';
+import { WorkspaceEvents, WorkspaceMessage, WorkspaceNoDeps, zoomStep } from './workspace';
 
 const [example] = JSON.parse(
 	readFileSync(
@@ -121,6 +121,44 @@ describe('Workspace', () => {
 			assert.isTrue(s.model.wide);
 			s.send(WorkspaceMessage.ChangedWide({ wide: false }));
 			assert.isFalse(s.model.wide);
+		}),
+	);
+
+	it('zooms in steps of 25 % from 25 % to 200 %, back onto the grid after a fit (#797)', () => {
+		assert.deepStrictEqual(
+			[100, 175, 200, 43].map((zoom) => zoomStep(zoom, 1)),
+			[125, 200, 200, 50],
+		);
+		assert.deepStrictEqual(
+			[100, 50, 25, 43, 10].map((zoom) => zoomStep(zoom, -1)),
+			[75, 25, 25, 25, 25],
+		);
+	});
+
+	it.effect('minus and plus zoom the canvas, and the percentage fits it (#797)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.PressedZoomIn());
+			assert.strictEqual(s.model.zoom, 125);
+			s.send(WorkspaceMessage.PressedZoomOut()).send(WorkspaceMessage.PressedZoomOut());
+			assert.strictEqual(s.model.zoom, 75);
+			// The percentage asks the canvas to measure; its answer is the zoom, within bounds.
+			s.send(WorkspaceMessage.PressedZoomFit());
+			assert.strictEqual(s.model.fit, 1);
+			s.send(WorkspaceMessage.FittedCanvas({ zoom: 4 }));
+			assert.strictEqual(s.model.zoom, 10);
+			s.send(WorkspaceMessage.FittedCanvas({ zoom: 900 }));
+			assert.strictEqual(s.model.zoom, 200);
+		}),
+	);
+
+	it.effect('draws a page\u2019s pictures once it comes near the view, once (REQ-039, #797)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.CameNear({ page: 3 }))
+				.send(WorkspaceMessage.CameNear({ page: 1 }))
+				.send(WorkspaceMessage.CameNear({ page: 3 }));
+			assert.deepStrictEqual(s.model.near, [3, 1]);
 		}),
 	);
 

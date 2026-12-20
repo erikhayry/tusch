@@ -17,6 +17,8 @@ export type Ctx = {
 	walk?: { unreached: Record<string, string[]>; unmarked: Record<string, string[]> };
 	/** What a Tab walk through the canvas reached, in order, and what it found amiss (#796). */
 	canvasWalk?: { reached: string[]; issues: string[] };
+	/** Page 1's place and width on the canvas before a drag or a zoom (#797). */
+	canvasBefore?: { x: number; width: number };
 	/** The answers a scenario got from the API, by path. */
 	answers?: { path: string; method: string; status: number; json: boolean; listed: boolean }[];
 	/** The key a scenario typed on Settings. */

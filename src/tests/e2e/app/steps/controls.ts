@@ -4,6 +4,7 @@ import { gotoHydrated } from '../../gotoHydrated';
 import { tabTo } from '../../keyboard';
 import { storedComic } from '../../storage';
 import { VIEWS } from '../../views';
+import { bottomBar, focusInBar } from '../../workspace/toolbar';
 
 type Reading = { name: string; byKeyboard: boolean; byMouse: boolean };
 
@@ -57,7 +58,12 @@ When(
 			const button = page.getByRole('button', { name, exact: true });
 			await expect(button, `a button that shows only an icon has a name`).toHaveCount(1);
 			const tip = page.getByText(name, { exact: true });
-			await tabTo(page, button);
+			// The editor's bottom bar is one Tab stop; the arrow keys move along it (#795).
+			if ((await bottomBar(page).getByRole('button', { name, exact: true }).count()) > 0) {
+				await focusInBar(page, button);
+			} else {
+				await tabTo(page, button);
+			}
 			const byKeyboard = await tip.isVisible();
 			await page.keyboard.press('Escape');
 			await page.mouse.move(0, 0);

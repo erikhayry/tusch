@@ -158,6 +158,13 @@
 		align-items: center;
 	}
 
+	/* The zoom, in the font for numbers, wide enough for 100% so the bar doesn't jump (#797). */
+	.zoomValue {
+		min-inline-size: var(--size-target);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
 	/* Hidden side panels leave the bar's two ends around the stage (#795). */
 	@container (min-width: 48em) {
 		.regions[data-panels='hidden'] > .left,
@@ -1114,6 +1121,13 @@
 		.stage {
 			grid-area: 1 / 2 / span 2;
 			overflow-y: auto;
+		}
+
+		/* The canvas fills the stage, and moves inside it: the stage itself never scrolls (#797). */
+		.canvasStage {
+			grid-template-rows: minmax(0, 1fr);
+			align-content: stretch;
+			overflow: hidden;
 		}
 
 		.toolbar {

@@ -1,20 +1,41 @@
 @layer components {
 	/* The canvas (#796): the cover, then each page, drawn as the comic is, on the app's muted
-	   ground. A comic's pages stay white in dark mode: only `--comic-*` tokens draw them. */
+	   ground. A comic's pages stay white in dark mode: only `--comic-*` tokens draw them.
+	   It is a scroll box that moves by dragging its empty space; its layer zooms (#797). */
 	.canvas {
-		display: grid;
-		gap: var(--space-6);
-		justify-items: center;
-		padding: var(--space-4);
+		block-size: var(--size-canvas-view);
+		overflow: auto;
 		background: var(--muted);
 		border-radius: var(--radius-md);
+		cursor: grab;
+		overscroll-behavior: contain;
+	}
+
+	.canvas[data-dragging] {
+		cursor: grabbing;
+		user-select: none;
+	}
+
+	/* The pages in rows, as square as they make it, at the zoom the bottom bar sets. CSS zoom
+	   scales the layout itself, so the scroll box, Tab and lazy images follow it. */
+	.layer {
+		display: grid;
+		grid-template-columns: repeat(var(--canvas-columns), var(--size-canvas-page));
+		gap: var(--space-6);
+		align-items: start;
+		inline-size: max-content;
+		padding: var(--space-4);
+		zoom: var(--canvas-zoom);
 	}
 
 	.page {
 		display: grid;
 		gap: var(--space-2);
-		inline-size: 100%;
-		max-inline-size: var(--size-page-canvas);
+	}
+
+	/* Where the fit measures from: it takes no room. */
+	.fitMarker {
+		position: absolute;
 	}
 
 	.pageLabel {
@@ -79,8 +100,6 @@
 	}
 
 	.cover {
-		inline-size: 100%;
-		max-inline-size: var(--size-page-canvas);
 		aspect-ratio: 3 / 4;
 	}
 
@@ -127,5 +146,12 @@
 		overflow: hidden;
 		clip-path: circle(0);
 		white-space: nowrap;
+	}
+
+	/* From 60rem the editor fills the window and only the canvas moves (#794, #797). */
+	@container (min-width: 60rem) {
+		.canvas {
+			block-size: 100%;
+		}
 	}
 }

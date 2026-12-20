@@ -141,6 +141,10 @@
 		/* Page mode's canvas as a phone shows it (REQ-496-6), and its widest as a wide screen. */
 		--size-phone-preview: 22.5rem;
 		--size-page-canvas: 48rem;
+		/* A page's width on the editor's canvas at 100% (#797), and the canvas's height while
+		   the page around it still scrolls (48em to 60rem). */
+		--size-canvas-page: 24rem;
+		--size-canvas-view: 75dvh;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
 		/* A crop on a reference chip, small enough to keep the chip one line. */

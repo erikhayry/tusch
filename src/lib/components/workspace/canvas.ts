@@ -1,8 +1,8 @@
 // The whole comic on one canvas (#796, docs/canvas-editor/design.md, "Canvas"): the cover, then
 // every page with its panels drawn in their layout, with their captions and speech in the
 // comic's looks. A panel is a link to its address, so choosing one selects it as the storyboard
-// does, and the address follows the selection. Moving and zooming come with #797.
-import { Effect } from 'effect';
+// does, and the address follows the selection. The pages sit in rows, the canvas moves and its
+// layer zooms (#797).
 import { Component, Mount } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
 import { pagesOf } from '#lib/features/comics/client/comic-pages.ts';
@@ -14,45 +14,8 @@ import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
 import { hrefOf, type Selection } from './selection';
+import { DragCanvas, FitCanvas, NearOnCanvas, RevealOnCanvas } from './canvas-mounts';
 import styles from './canvas.module.css';
-
-/** The nearest box around `node` that scrolls: the canvas's own, or else the page. */
-const scrollBoxOf = (node: HTMLElement): HTMLElement => {
-	for (let box = node.parentElement; box !== null; box = box.parentElement) {
-		const { overflowY } = getComputedStyle(box);
-		if (box.scrollHeight > box.clientHeight && (overflowY === 'auto' || overflowY === 'scroll')) {
-			return box;
-		}
-	}
-	return document.scrollingElement instanceof HTMLElement
-		? document.scrollingElement
-		: document.documentElement;
-};
-
-/**
- * Brings the selected panel, or the page an address names, into view as it is drawn. It sets
- * the scroll box's offset and leaves focus alone: `scrollIntoView` would also move where the
- * browser starts Tab from.
- */
-export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElement) =>
-	// After the next frame, once the canvas is laid out.
-	Effect.callback<void>((resume) => {
-		const frame = requestAnimationFrame(() => resume(Effect.void));
-		return Effect.sync(() => cancelAnimationFrame(frame));
-	}).pipe(
-		Effect.map(() => {
-			const box = scrollBoxOf(node);
-			const shown = box === document.scrollingElement ? null : box.getBoundingClientRect();
-			const top = shown?.top ?? 0;
-			const bottom = shown?.bottom ?? window.innerHeight;
-			const own = node.getBoundingClientRect();
-			if (own.top < top || own.bottom > bottom) {
-				box.scrollTop += own.top - top;
-			}
-			return Component.noop;
-		}),
-	),
-);
 
 /** The picture a cell shows: the variant its shape needs, as the Reader picks it. */
 const variantOf = (image: ResponsivePanelImage | undefined, tall: boolean) =>
@@ -64,7 +27,24 @@ export const canvasView = <M>(
 		comic,
 		selection,
 		revealPage,
-	}: { readonly comic: Comic; readonly selection: Selection; readonly revealPage: number | null },
+		zoom,
+		fit,
+		onFitted,
+		near,
+		onNear,
+	}: {
+		readonly comic: Comic;
+		readonly selection: Selection;
+		readonly revealPage: number | null;
+		/** The zoom, in percent. */
+		readonly zoom: number;
+		/** How many times the percentage was pressed: each press measures the comic anew. */
+		readonly fit: number;
+		readonly onFitted: (zoom: number) => M;
+		/** The pages that came near the view, whose pictures are drawn. */
+		readonly near: ReadonlyArray<number>;
+		readonly onNear: (page: number) => M;
+	},
 ) => {
 	const looks = { caption: boxLookOf(comic, 'caption'), speech: boxLookOf(comic, 'speech') };
 	const numbers = new Map(comic.panels.map((panel, index) => [panel.id, { panel, index }]));
@@ -96,8 +76,9 @@ export const canvasView = <M>(
 				),
 			);
 
-	const picture = (image: ResponsivePanelImage | undefined, tall: boolean) => {
-		const variant = variantOf(image, tall);
+	/** A picture, once its page is near the view; until then its empty frame. */
+	const picture = (image: ResponsivePanelImage | undefined, tall: boolean, shown = true) => {
+		const variant = shown ? variantOf(image, tall) : undefined;
 		// Only the pictures near the view load, so a long comic opens fast (REQ-039).
 		return variant === undefined
 			? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
@@ -114,15 +95,16 @@ export const canvasView = <M>(
 	};
 
 	/** A panel: a link that selects it, outlined while it is selected. */
-	const panelCell = (panelId: string, tall: boolean) => {
+	const panelCell = (panelId: string, tall: boolean, shown: boolean) => {
 		const found = numbers.get(panelId);
 		if (found === undefined) {
 			return null;
 		}
 		const selected = panelId === selectedId;
 		const link = h.a
-			// Keyed by whether it is selected, so it is brought into view each time it is chosen.
-			.key(`${panelId}-${selected ? 'selected' : 'idle'}`)
+			// Keyed by whether it is selected, and the zoom, so it is brought into view each time it
+			// is chosen and each time the zoom changes (#797).
+			.key(`${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.panel)
 			.attrs({
 				href: hrefOf(comic.id, { _tag: 'Panel', panelId }),
@@ -132,7 +114,7 @@ export const canvasView = <M>(
 			// hidden from screen readers, and the name is in the link, unseen.
 			.children(
 				h.span.class(styles.visuallyHidden).children(m.panelNumber({ number: found.index + 1 })),
-				picture(found.panel.image, tall),
+				picture(found.panel.image, tall, shown),
 				boxes(found.panel),
 			);
 		return selected ? link.onMount(RevealOnCanvas()) : link;
@@ -155,6 +137,7 @@ export const canvasView = <M>(
 
 	const pages = pagesOf(comic).map((page, at) => {
 		const number = at + 1;
+		const shown = near.includes(number);
 		const label = m.pageLabel({ number, layout: LAYOUT_NAMES[page.layout]() });
 		const frame = h.div
 			.key(`page-${number}`)
@@ -169,8 +152,11 @@ export const canvasView = <M>(
 						AppRoute.Page.href({ params: { comicId: comic.id, page: number }, search: {} }),
 					)
 					.children(label),
-				h.ol
-					.class(styles.grid)
+				(shown
+					? h.ol.class(styles.grid)
+					: // A page not yet near the view says when it comes near, then draws its pictures.
+						h.ol.class(styles.grid).onMount(NearOnCanvas().pipe(Mount.map(() => onNear(number))))
+				)
 					.attr('data-layout', page.layout)
 					.children(
 						page.slots.map((panelId, slot) =>
@@ -180,7 +166,7 @@ export const canvasView = <M>(
 								.children(
 									panelId === null
 										? h.span.class(styles.emptySlot).children(m.emptySlot())
-										: panelCell(panelId, isTallCell(page.layout, slot)),
+										: panelCell(panelId, isTallCell(page.layout, slot), shown),
 								),
 						),
 					),
@@ -188,11 +174,34 @@ export const canvasView = <M>(
 		return revealPage === number ? frame.onMount(RevealOnCanvas()) : frame;
 	});
 
+	// As square as the pages make it, so fitting it to the window keeps them readable.
+	const columns = Math.ceil(Math.sqrt(pages.length + (cover === null ? 0 : 1)));
 	return (
 		h.div
 			.class(styles.canvas)
 			// A group, not a region: the selection's own region stays the first one in the main.
 			.attrs({ role: 'group', 'aria-label': m.canvasLabel() })
-			.children(cover, ...pages)
+			.onMount(DragCanvas())
+			.children(
+				h.div
+					.class(styles.layer)
+					.attr('style', `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`)
+					.children(
+						cover,
+						...pages,
+						fit === 0
+							? null
+							: h.span
+									.key(`fit-${fit}`)
+									.class(styles.fitMarker)
+									.onMount(
+										FitCanvas().pipe(
+											Mount.map((percent) =>
+												percent === null ? Component.noop : onFitted(percent),
+											),
+										),
+									),
+					),
+			)
 	);
 };

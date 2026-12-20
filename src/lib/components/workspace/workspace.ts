@@ -3,7 +3,14 @@ import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Button, Drawer, makeTabs, Toolbar, Tooltip } from 'effect/ui/kit';
-import { LibraryBig, PanelLeftClose, PanelLeftOpen, Settings as SettingsIcon } from 'lucide';
+import {
+	LibraryBig,
+	Minus,
+	PanelLeftClose,
+	PanelLeftOpen,
+	Plus,
+	Settings as SettingsIcon,
+} from 'lucide';
 import {
 	GetSidePanels,
 	SidePanelsLive,
@@ -121,7 +128,25 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ToggledSidePanels: {},
 	SavedSidePanels: {},
 	ChangedWide: { wide: Schema.Boolean },
+	PressedZoomIn: {},
+	PressedZoomOut: {},
+	PressedZoomFit: {},
+	FittedCanvas: { zoom: Schema.Number },
+	CameNear: { page: Schema.Number },
+	ShowedZoomTip: { tip: Schema.NullOr(Schema.Literals(['in', 'out'])) },
 });
+
+/** The bottom bar's zoom (#797): steps of 25 %, from 25 % to 200 %. A fit may go smaller. */
+const ZOOM = { step: 25, min: 25, max: 200, fitMin: 10 } as const;
+
+/** The next step from `zoom`, in or out, on the 25 % grid, within the bounds. */
+export const zoomStep = (zoom: number, direction: 1 | -1) => {
+	const next =
+		direction === 1
+			? Math.floor(zoom / ZOOM.step) * ZOOM.step + ZOOM.step
+			: Math.ceil(zoom / ZOOM.step) * ZOOM.step - ZOOM.step;
+	return Math.min(ZOOM.max, Math.max(ZOOM.min, next));
+};
 
 /** From the breakpoint the comic is drawn whole on a canvas; a phone keeps the stage (#796). */
 const WIDE = '(min-width: 48em)';
@@ -161,6 +186,13 @@ const WorkspaceModel = Schema.Struct({
 	add: Schema.NullOr(StoryboardAddSchema),
 	/** Wide enough for the canvas, with the stage's head in the right panel (#796). */
 	wide: Schema.Boolean,
+	/** The canvas's zoom, in percent, and how many times it was fitted to the window (#797). */
+	zoom: Schema.Number,
+	fit: Schema.Number,
+	/** The canvas's pages that came near its view, whose pictures it draws (REQ-039). */
+	near: Schema.Array(Schema.Number),
+	/** Which zoom button's name shows in its tooltip. */
+	zoomTip: Schema.NullOr(Schema.Literals(['in', 'out'])),
 });
 
 /** The side panels shown: as toggled here, else as stored, else shown. */
@@ -170,9 +202,10 @@ const sidePanelsOf = (
 ): SidePanels => toggled ?? (AsyncResult.isSuccess(stored) ? stored.value : 'shown');
 
 /** The bottom bar's items: the panel's two actions, then the side panels' toggle (#795). */
-const toolbarItems = (panel: boolean) => [
+const toolbarItems = (panel: boolean, wide: boolean) => [
 	...(panel ? [{ value: 'draw' }, { value: 'add' }] : []),
 	{ value: 'panels' },
+	...(wide ? [{ value: 'zoomOut' }, { value: 'zoomFit' }, { value: 'zoomIn' }] : []),
 ];
 
 /** The image format's status line, always here so a screen reader hears each change. */
@@ -239,6 +272,10 @@ export const WorkspaceNoDeps = Html.component({
 		sidePanels: null,
 		add: null,
 		wide: false,
+		zoom: 100,
+		fit: 0,
+		near: [],
+		zoomTip: null,
 	}),
 	subscriptions: () => [
 		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
@@ -383,6 +420,15 @@ export const WorkspaceNoDeps = Html.component({
 		},
 		SavedSidePanels: ($) => $.model,
 		ChangedWide: ($, { wide }) => $.evolve({ wide }),
+		PressedZoomIn: ($) => $.evolve({ zoom: zoomStep($.model.zoom, 1) }),
+		PressedZoomOut: ($) => $.evolve({ zoom: zoomStep($.model.zoom, -1) }),
+		// The canvas measures the comic, and answers with the zoom that fits it.
+		PressedZoomFit: ($) => $.evolve({ fit: $.model.fit + 1 }),
+		FittedCanvas: ($, { zoom }) =>
+			$.evolve({ zoom: Math.min(ZOOM.max, Math.max(ZOOM.fitMin, zoom)) }),
+		ShowedZoomTip: ($, { tip }) => $.evolve({ zoomTip: () => tip }),
+		CameNear: ($, { page }) =>
+			$.model.near.includes(page) ? $.model : $.evolve({ near: (near) => [...near, page] }),
 	},
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
@@ -585,11 +631,16 @@ export const WorkspaceNoDeps = Html.component({
 			h.slots.panelImage,
 		];
 		const stage = model.wide
-			? h.div.class(styles.stage).children(
+			? h.div.class(styles.stage, styles.canvasStage).children(
 					canvasView(h, {
 						comic,
 						selection,
 						revealPage: h.props.revealPage ?? null,
+						zoom: model.zoom,
+						fit: model.fit,
+						onFitted: (zoom) => WorkspaceMessage.FittedCanvas({ zoom }),
+						near: model.near,
+						onNear: (page) => WorkspaceMessage.CameNear({ page }),
 					}),
 				)
 			: h.section
@@ -764,9 +815,39 @@ export const WorkspaceNoDeps = Html.component({
 		const sidePanels = sidePanelsOf(model.sidePanels, h.queries.sidePanels);
 		const toolbar = Toolbar(h, {
 			key: 'toolbar',
-			props: { items: toolbarItems(panel !== undefined) },
-			view: (parts) =>
-				parts
+			props: { items: toolbarItems(panel !== undefined, model.wide) },
+			view: (parts) => {
+				/** Zoom out or in: an icon button whose name shows in a tooltip. */
+				const zoomButton = (way: 'in' | 'out') => {
+					const name = way === 'in' ? m.zoomIn() : m.zoomOut();
+					return Tooltip(h, {
+						key: `zoom-${way}`,
+						props: { open: model.zoomTip === way, delay: 300 },
+						onEmit: {
+							RequestedOpen: () => WorkspaceMessage.ShowedZoomTip({ tip: way }),
+							RequestedClose: () => WorkspaceMessage.ShowedZoomTip({ tip: null }),
+						},
+						view: (tip) =>
+							h.span.class(styles.tipHost).children(
+								Button(h, {
+									element: tip.trigger(
+										parts.button({
+											element: h.button.class(kit.iconButton).attr('aria-label', name),
+											value: way === 'in' ? 'zoomIn' : 'zoomOut',
+										}),
+									),
+									onPress:
+										way === 'in'
+											? WorkspaceMessage.PressedZoomIn()
+											: WorkspaceMessage.PressedZoomOut(),
+								}).children(icon(h, way === 'in' ? Plus : Minus)),
+								tip
+									.positioner(h.div.class(styles.tipPositioner))
+									.children(tip.popup(h.div.class(kit.tip)).children(name)),
+							),
+					});
+				};
+				return parts
 					.root(
 						h.div
 							.class(styles.toolbar)
@@ -796,7 +877,26 @@ export const WorkspaceNoDeps = Html.component({
 							icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose),
 							sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels(),
 						),
-					),
+						// The canvas's zoom, from 48em (#797): minus and plus are icon buttons named
+						// in a tooltip; the percentage fits the comic to the window.
+						model.wide
+							? [
+									parts.separator(h.div.class(styles.separator)),
+									zoomButton('out'),
+									Button(h, {
+										element: parts.button({
+											element: h.button
+												.class(kit.button, styles.zoomValue)
+												.attr('aria-label', m.zoomFit({ percent: `${model.zoom}%` })),
+											value: 'zoomFit',
+										}),
+										onPress: WorkspaceMessage.PressedZoomFit(),
+									}).children(`${model.zoom}%`),
+									zoomButton('in'),
+								]
+							: [],
+					);
+			},
 		});
 
 		return h.div
