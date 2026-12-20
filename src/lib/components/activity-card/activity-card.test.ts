@@ -45,13 +45,20 @@ describe('formatElapsed', () => {
 });
 
 describe('ActivityCard states (REQ-375-1)', () => {
+	it.effect('leaves focus where the user moved it while the card settled (#840)', () =>
+		Effect.gen(function* () {
+			const scene = yield* HtmlScene.make(ActivityCard, { activity: running });
+			scene.resolve(Settle, ActivityCardMessage.Settled({ free: false })).expectNone();
+		}),
+	);
+
 	it.effect(
 		'running: says what is made, how long it has run and what leaving does; Cancel asks to stop',
 		() =>
 			Effect.gen(function* () {
 				const scene = yield* HtmlScene.make(ActivityCard, { activity: running });
 				scene
-					.resolve(Settle, ActivityCardMessage.Settled())
+					.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 					.resolve(HtmlCommand.Focus, { found: true })
 					.expect(HtmlLocator.role('status'))
 					.toHaveText(running.announcement)
@@ -71,7 +78,7 @@ describe('ActivityCard states (REQ-375-1)', () => {
 			Effect.gen(function* () {
 				const scene = yield* HtmlScene.make(ActivityCard, { activity: failed });
 				scene
-					.resolve(Settle, ActivityCardMessage.Settled())
+					.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 					.resolve(HtmlCommand.Focus, { found: true })
 					.expect(HtmlLocator.role('alert'))
 					.toHaveText(`${failed.title}${failed.message}${failed.nextStep}`)
@@ -103,7 +110,7 @@ describe('ActivityCard states (REQ-375-1)', () => {
 				activity: { ...failed, details: null },
 			});
 			scene
-				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 				.resolve(HtmlCommand.Focus, { found: true })
 				.expect(button(m.showDetails()))
 				.toBeAbsent();
@@ -130,7 +137,7 @@ describe('ActivityCard notifications (REQ-92-1)', () => {
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(ActivityCard, { activity: offering });
 			scene
-				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 				.resolve(HtmlCommand.Focus, { found: true })
 				.resolve(ReadNotifyState, 'off')
 				.expect(notifySwitch)
@@ -149,7 +156,7 @@ describe('ActivityCard notifications (REQ-92-1)', () => {
 		Effect.gen(function* () {
 			const blocked = yield* HtmlScene.make(ActivityCard, { activity: offering });
 			blocked
-				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 				.resolve(HtmlCommand.Focus, { found: true })
 				.resolve(ReadNotifyState, 'blocked')
 				.expect(notifySwitch)
@@ -158,7 +165,7 @@ describe('ActivityCard notifications (REQ-92-1)', () => {
 				.toHaveText(m.notificationsBlocked());
 			const unsupported = yield* HtmlScene.make(ActivityCard, { activity: offering });
 			unsupported
-				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 				.resolve(HtmlCommand.Focus, { found: true })
 				.resolve(ReadNotifyState, 'unsupported')
 				.expect(notifySwitch)
@@ -172,7 +179,7 @@ describe('ActivityCard notifications (REQ-92-1)', () => {
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(ActivityCard, { activity: running });
 			scene
-				.resolve(Settle, ActivityCardMessage.Settled())
+				.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 				.resolve(HtmlCommand.Focus, { found: true })
 				.expect(notifySwitch)
 				.toBeAbsent();
@@ -200,14 +207,15 @@ describe('ActivityCard clock', () => {
 		Effect.gen(function* () {
 			const s = yield* Story.make(ActivityCard, { activity: running });
 			assert.deepStrictEqual(
-				s.resolve(Settle, ActivityCardMessage.Settled()).resolve(HtmlCommand.Focus, { found: true })
-					.subscriptions,
+				s
+					.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
+					.resolve(HtmlCommand.Focus, { found: true }).subscriptions,
 				['elapsed'],
 			);
 			const done = yield* Story.make(ActivityCard, { activity: failed });
 			assert.deepStrictEqual(
 				done
-					.resolve(Settle, ActivityCardMessage.Settled())
+					.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
 					.resolve(HtmlCommand.Focus, { found: true }).subscriptions,
 				[],
 			);
