@@ -82,8 +82,5 @@
 		color: var(--box-colour);
 		font-family: var(--comic-font-display);
 		font-size: var(--comic-text-title);
-		font-weight: var(--comic-weight-regular);
-		letter-spacing: var(--comic-tracking-display);
-		line-height: var(--comic-leading-tight);
 	}
 }

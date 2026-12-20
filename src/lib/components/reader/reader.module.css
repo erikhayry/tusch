@@ -146,6 +146,12 @@
 		max-inline-size: var(--size-reader-box);
 	}
 
+	/* The title box is the page's h1 here: the heading's spacing, from the comic's tokens. */
+	.title h1 {
+		letter-spacing: var(--comic-tracking-display);
+		line-height: var(--comic-leading-tight);
+	}
+
 	/* Captions over the top left, speech over the bottom, in reading order (REQ-283-1). */
 	.boxes {
 		position: absolute;
