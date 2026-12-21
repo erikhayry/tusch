@@ -18,13 +18,31 @@ const pageStatus = extract((state: State) => {
 /** No page answers with an error status: every address serves the app. */
 export const noErrorPages = always(() => (pageStatus.current ?? 0) < 400);
 
-const fitsWidth = extract(
-	(state: State) =>
-		state.document.documentElement.scrollWidth <= state.document.documentElement.clientWidth,
-);
+// How many elements a page that doesn't fit names in the trace.
+const WIDE_ELEMENTS = 5;
+
+// Whether the page fits, and if not, the elements that stick out past the screen, so the trace
+// names what made a page scroll sideways (#901: a brief overflow no replay could rebuild).
+const width = extract((state: State) => {
+	const root = state.document.documentElement;
+	if (root.scrollWidth <= root.clientWidth) {
+		return { fits: true, wide: [] };
+	}
+	const wide = [...state.document.querySelectorAll('body *')]
+		.map((el) => ({ el, right: el.getBoundingClientRect().right }))
+		.filter(({ right }) => right > root.clientWidth)
+		.slice(0, WIDE_ELEMENTS)
+		.map(({ el, right }) => ({
+			tag: el.tagName.toLowerCase(),
+			className: typeof el.className === 'string' ? el.className : '',
+			right: Math.round(right),
+			text: (el.textContent ?? '').trim().slice(0, 40),
+		}));
+	return { fits: false, wide };
+});
 
 /** No page scrolls sideways at the robot's 320 px width (REQ-040). */
-export const noHorizontalScroll = always(() => fitsWidth.current);
+export const noHorizontalScroll = always(() => width.current.fits);
 
 // The robot leaves pages fast (a link, Reload, Back), which can abort the import of one of
 // the app's lazily loaded views mid-flight. One preview server serves one build here, so a

@@ -493,3 +493,21 @@ Then(
 		expect(status.y + status.height).toBeGreaterThan(bar.y - 40);
 	},
 );
+
+// REQ-901-1: the narrowest width the app supports (REQ-040), where an empty slot's buttons
+// share half a page.
+const NARROWEST = { width: 320, height: 640 };
+
+When('I open its comic page on a 320 px wide phone', async ({ page, ctx }) => {
+	await page.setViewportSize(NARROWEST);
+	await gotoHydrated(page, ctx.comicUrl!);
+	await expect(canvas(page)).toBeVisible();
+	await expect(canvas(page).getByText(m.emptySlot(), { exact: true }).first()).toBeVisible();
+});
+
+Then('nothing on the comic page is wider than the phone', async ({ page }) => {
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+});

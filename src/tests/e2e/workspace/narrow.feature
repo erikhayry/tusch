@@ -48,3 +48,10 @@ Feature: The editor on a phone
     Given I made a comic from the article "https://example.com/article"
     When I open the comic's page on a phone, scroll to the bottom and tab back up through it
     Then every control I reach is fully visible between the title bar and the bottom bar
+
+  @REQ-901-1
+  Scenario: A page with an empty slot fits the narrowest phone
+    Given I made a comic from the article "https://example.com/article"
+    And I put panels 1 on page 1 as "2 side by side"
+    When I open its comic page on a 320 px wide phone
+    Then nothing on the comic page is wider than the phone
