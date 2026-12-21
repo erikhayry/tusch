@@ -535,12 +535,6 @@
 		gap: var(--space-1);
 	}
 
-	.scene {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-	}
-
 	/* A scene typed without spaces still wraps, so it never pushes the page sideways. */
 	.sceneText {
 		color: var(--on-paper);
@@ -1018,12 +1012,12 @@
 		color: var(--on-paper);
 	}
 
-	/* Delete panel at the bottom of the inspector (docs/v2/ux-proposal.md, "Inspector"). */
-	.deleteArea {
-		display: grid;
+	/* A panel's name with its Delete beside it (#801). */
+	.headRow {
+		display: flex;
 		gap: var(--space-2);
-		justify-items: start;
-		margin-block-start: var(--space-5);
+		align-items: center;
+		justify-content: space-between;
 	}
 
 	/* Comic details: a sheet along the bottom edge (docs/v2/ux-proposal.md, "Comic details"). */

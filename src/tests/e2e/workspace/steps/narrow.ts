@@ -291,7 +291,8 @@ When(
 		await activate(page, workspace.generate);
 		const found = await outsideSafeArea(sheet(page), UPRIGHT.insets);
 		await activate(page, sheet(page).getByRole('button', { name: m.close(), exact: true }));
-		await activate(page, workspace.inspector.getByRole('button', { name: m.deletePanel() }));
+		// Beside the panel's name, at the top of the stage on a phone (#801).
+		await activate(page, page.getByRole('button', { name: m.deletePanel(), exact: true }));
 		const dialog = page.getByRole('alertdialog');
 		await expect(dialog).toBeVisible();
 		found.push(...(await outsideSafeArea(dialog, UPRIGHT.insets, true)));

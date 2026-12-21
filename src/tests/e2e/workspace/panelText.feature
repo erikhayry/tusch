@@ -1,4 +1,4 @@
-Feature: Editing a panel's text in the inspector
+Feature: Editing a panel's text in the right panel
 
   @REQ-019
   Scenario Outline: Captions can be added, changed and removed

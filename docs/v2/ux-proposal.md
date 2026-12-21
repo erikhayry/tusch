@@ -208,10 +208,11 @@ The drawer opens under the stage. The storyboard and the inspector stay in place
 
 ### Inspector (right): panel text and details
 
+- **Order (#801).** A selected panel's settings sit in the right panel in one order: "Panel n of total" and its name with **Delete panel** beside it (a danger icon with a tooltip), **Redraw** (its image and image controls, until row 13's Redraw box), **Captions**, **Dialogue**, the scene, its setting, the page's layout and "Take out of the comic".
 - **Captions** come first, then **Dialogue**. Each line can be edited in place and removed, and captions have "Add caption" (REQ-019, REQ-020). In written comics, "Add line" asks for a character and the text (REQ-524-4).
-- **Scene** is editable in written comics. In generated comics it is shown read-only, folded under "How the AI described this scene" (REQ-524-5).
+- **Scene** is a field in written comics, holding what happens in the picture (REQ-524-5). In generated comics it is shown as text under "How the AI described this scene" (#801).
 - **Setting chips** show year, place, time of day and season, localised (REQ-495). They are hidden for written comics, which have none.
-- **Delete panel** sits at the bottom. Its confirmation says that the images and this panel's character crops go too, and that the characters stay (REQ-013, REQ-323-5).
+- **Delete panel** sits beside the panel's name (#801). Its confirmation says that the images and this panel's character crops go too, and that the characters stay (REQ-013, REQ-323-5).
 
 ### Cast
 

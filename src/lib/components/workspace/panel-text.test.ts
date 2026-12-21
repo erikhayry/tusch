@@ -150,6 +150,31 @@ describe('PanelText', () => {
 		}),
 	);
 
+	it.effect('REQ-524-5: a written scene is refused empty, kept trimmed, focus stays (#801)', () =>
+		Effect.gen(function* () {
+			const s = yield* Story.make(PanelTextNoDeps, {
+				comic: { ...(comic as Comic), written: true, panels: [withLines] },
+				panelId: panel.id,
+			}).pipe(Effect.map((story) => story.shared(PreferencesNoDeps, english)));
+			// The field holds the stored scene until it is changed: nothing to save yet.
+			assert.strictEqual(s.model.scene, null);
+			s.send(PanelTextMessage.ChangedScene({ text: '  ' })).send(PanelTextMessage.SubmittedScene());
+			assert.isTrue(s.model.scene?.empty);
+			s.send(PanelTextMessage.ChangedScene({ text: ' Mira hides the map ' }))
+				.send(PanelTextMessage.SubmittedScene())
+				.expectExact(ChangePanelText);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: panel.id,
+				change: { _tag: 'SetScene', text: 'Mira hides the map' },
+			});
+			s.resolve(ChangePanelText, Component.noop)
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.scene);
+		}),
+	);
+
 	it.effect('a change that is not kept says so, and the next one clears it', () =>
 		Effect.gen(function* () {
 			const s = yield* make();

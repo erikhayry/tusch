@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { tabTo } from '../../keyboard';
@@ -54,7 +54,11 @@ When(
 	async ({ page, ctx }, place: string) => {
 		await gotoHydrated(page, await addressOf(page, place, ctx.comicUrl!));
 		const readings: Reading[] = [];
-		for (const name of await iconButtonNames(page)) {
+		const names = await iconButtonNames(page);
+		// Each is reached by Tab as a keyboard user does, from the top: the panel's Delete sits in
+		// the right panel, past the Pages list and the canvas (#801).
+		test.info().setTimeout(test.info().timeout + names.length * 5_000);
+		for (const name of names) {
 			const button = page.getByRole('button', { name, exact: true });
 			await expect(button, `a button that shows only an icon has a name`).toHaveCount(1);
 			const tip = page.getByText(name, { exact: true });
