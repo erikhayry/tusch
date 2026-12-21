@@ -13,6 +13,7 @@ import {
 	UndoCropFix,
 } from '#lib/features/panels/client/character-crops.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { AppRoute } from '#lib/routes.ts';
 import { type CharacterBoxes, type Comic, ComicSchema } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
@@ -170,9 +171,19 @@ const ARROWS: Record<string, { x: number; y: number }> = {
  * crop, and Fix crop, Undo crop fix and Not this character (REQ-472-2, REQ-219, REQ-497). A
  * crop never stored is a preview with a dashed border that opens its panel (REQ-472-3).
  */
+const CastLayoutSchema = Schema.Literals(['cards', 'one']);
+
 export const CastTabNoDeps = Html.component({
 	name: 'CastTab',
-	props: Schema.Struct({ comic: ComicSchema, currentId: Schema.NullOr(Schema.String) }),
+	props: Schema.Struct({
+		comic: ComicSchema,
+		currentId: Schema.NullOr(Schema.String),
+		/**
+		 * `cards` lists every character, as a phone's Cast tab does; `one` draws only the chosen
+		 * one, for the right panel from 48em, where the left panel lists them (#807).
+		 */
+		layout: CastLayoutSchema,
+	}),
 	model: CastModel,
 	message: CastMessage,
 	// Read only so a language switch redraws it in the new language (REQ-294-3).
@@ -299,7 +310,7 @@ export const CastTabNoDeps = Html.component({
 		ChangeFailed: ($) => $.evolve({ changing: () => false, changeFailed: () => true }),
 	},
 	view: (h, model) => {
-		const { comic, currentId } = h.props;
+		const { comic, currentId, layout } = h.props;
 		const shown = inspected(comic, model.inspecting);
 
 		return Dialog(h, {
@@ -318,7 +329,13 @@ export const CastTabNoDeps = Html.component({
 						.class(styles.castTileLabel)
 						.attr('aria-hidden', 'true')
 						.children(
-							tile._tag === 'Preview' ? m.cropPreview() : m.panelNumber({ number: tile.number }),
+							// The right panel numbers every thumbnail, as its panel is not beside it, and
+							// still says which are previews (REQ-472-3, #807).
+							tile._tag === 'Preview'
+								? layout === 'one'
+									? m.panelPreview({ number: tile.number })
+									: m.cropPreview()
+								: m.panelNumber({ number: tile.number }),
 						);
 					return tile._tag === 'Stored'
 						? dialog
@@ -356,9 +373,63 @@ export const CastTabNoDeps = Html.component({
 								);
 				};
 
+				const lookOf = (character: Character) => {
+					const look = lookParts(character);
+					return character.look !== undefined
+						? h.p.class(styles.look).children(character.look)
+						: look.length > 0
+							? h.dl
+									.class(styles.lookParts)
+									.children(
+										look.map(({ key, value }) =>
+											h.div
+												.key(key)
+												.children(h.dt.children(LOOK_LABELS[key]()), h.dd.children(value)),
+										),
+									)
+							: null;
+				};
+
+				const tilesView = (character: Character, headingId: string) => {
+					const tiles = castTiles(comic, character);
+					return tiles.length === 0
+						? h.p.class(styles.hint).children(m.noImagesYet())
+						: h.ul
+								.class(styles.castTiles)
+								.attr('aria-labelledby', headingId)
+								.children(
+									tiles.map((tile) => h.li.key(tile.panelId).children(thumb(character, tile))),
+								);
+				};
+
+				/** The chosen character in the right panel: its name, look, panels and a new episode. */
+				const one = (character: Character) => {
+					const headingId = `cast-${character.id}`;
+					return h.div
+						.key(character.id)
+						.class(styles.castOne)
+						.children(
+							h.h2
+								.class(styles.heading)
+								.ref(NameRef.at(character.id))
+								.attrs({ id: headingId, tabindex: '-1' })
+								.children(character.name),
+							h.h3.class(styles.subheading).children(m.characterLook()),
+							lookOf(character),
+							EditLookForm(h, {
+								key: `look-${character.id}`,
+								props: { comicId: comic.id, character },
+							}),
+							tilesView(character, headingId),
+							h.a
+								.class(kit.button)
+								.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
+								.children(m.newEpisodeWithCast()),
+						);
+				};
+
 				const card = (character: Character) => {
 					const tiles = castTiles(comic, character);
-					const look = lookParts(character);
 					const headingId = `cast-${character.id}`;
 					return h.li
 						.key(character.id)
@@ -379,31 +450,12 @@ export const CastTabNoDeps = Html.component({
 										? m.appearsInOne()
 										: m.appearsInMany({ count: String(tiles.length) }),
 								),
-							character.look !== undefined
-								? h.p.class(styles.look).children(character.look)
-								: look.length > 0
-									? h.dl
-											.class(styles.lookParts)
-											.children(
-												look.map(({ key, value }) =>
-													h.div
-														.key(key)
-														.children(h.dt.children(LOOK_LABELS[key]()), h.dd.children(value)),
-												),
-											)
-									: null,
+							lookOf(character),
 							EditLookForm(h, {
 								key: `look-${character.id}`,
 								props: { comicId: comic.id, character },
 							}),
-							tiles.length === 0
-								? h.p.class(styles.hint).children(m.noImagesYet())
-								: h.ul
-										.class(styles.castTiles)
-										.attr('aria-labelledby', headingId)
-										.children(
-											tiles.map((tile) => h.li.key(tile.panelId).children(thumb(character, tile))),
-										),
+							tilesView(character, headingId),
 						);
 				};
 
@@ -567,10 +619,13 @@ export const CastTabNoDeps = Html.component({
 					);
 				})();
 
+				const chosen = comic.characters.find(({ id }) => id === currentId);
 				return h.div.children(
-					comic.characters.length === 0
-						? h.p.class(styles.hint).children(m.noCharacters())
-						: h.ul.class(styles.castCards).children(comic.characters.map(card)),
+					layout === 'one'
+						? chosen && one(chosen)
+						: comic.characters.length === 0
+							? h.p.class(styles.hint).children(m.noCharacters())
+							: h.ul.class(styles.castCards).children(comic.characters.map(card)),
 					dialog
 						.portal(h.div)
 						?.children(

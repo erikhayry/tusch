@@ -5,7 +5,7 @@ Feature: A new episode in the New comic dialog
     Given I made a comic from the article "https://example.com/article"
     And panel 1's image is being made
     When I open New episode from its comic page and close it
-    Then I am back on the comic's panel 1, and its image is still being made until it appears
+    Then I am back on the comic where I opened it, and panel 1's image is still being made until it appears
 
   @REQ-791-2
   Scenario: My library offers a new episode, and I pick the comic

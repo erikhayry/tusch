@@ -951,6 +951,76 @@
 		z-index: 1;
 	}
 
+	/* The cast in the left panel from 48em: a row per character, its face first (#807). */
+	.castRows {
+		display: grid;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castRow {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--space-2);
+		align-items: center;
+		padding: var(--space-2);
+		color: inherit;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+		border-radius: var(--radius-md);
+	}
+
+	.castRow:hover {
+		background: var(--muted);
+	}
+
+	.castRow[aria-current='page'] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+	}
+
+	.castRow:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: calc(-1 * var(--border-thick));
+	}
+
+	/* The face spans the name and the count. */
+	.castFace {
+		display: grid;
+		grid-row: span 2;
+		place-items: center;
+		inline-size: var(--size-control);
+		block-size: var(--size-control);
+		overflow: hidden;
+		background: var(--muted);
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+		border-radius: var(--radius-full);
+	}
+
+	.castFace img,
+	.castFace .castHead {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.castRowName {
+		font-weight: var(--weight-bold);
+	}
+
+	/* The chosen character in the right panel, from 48em (#807). */
+	.castOne {
+		display: grid;
+		gap: var(--space-3);
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
 	/* The Cast tab: a card per character (docs/v2/ux-proposal.md, "Cast"). */
 	.castCards {
 		display: grid;

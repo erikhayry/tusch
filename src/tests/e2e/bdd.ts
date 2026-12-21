@@ -90,6 +90,10 @@ export type Ctx = {
 	savedStyle?: { name: string; description: string };
 	/** What was stored before a step changed it, for "… is as it was" and "… the same". */
 	before?: unknown;
+	/** The address a dialog was opened from, to come back to (#807). */
+	openedFrom?: string;
+	/** The character a scenario chose in the Cast tab, by name (#807). */
+	character?: string;
 	/** The panel a scenario asked an image for, as it was stored before. */
 	panelBefore?: Comic['panels'][number];
 	/** The image files in this browser before a step, and those of each image panel 1 had. */

@@ -52,6 +52,7 @@ import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
+import { castRows } from './cast-rows';
 import { moveMenu, placeFrom } from './move-menu';
 import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
@@ -1098,13 +1099,14 @@ export const WorkspaceNoDeps = Html.component({
 				? null
 				: h.p.class(styles.hint).children(m.pickPanelHint());
 
+		// From 48em the left panel lists the cast and the right panel shows the chosen character;
+		// a phone keeps a card per character in the Cast tab (#807).
+		const currentId = selection._tag === 'Character' ? selection.characterId : null;
 		const castTabView = CastTab(h, {
 			key: 'cast',
-			props: {
-				comic,
-				currentId: selection._tag === 'Character' ? selection.characterId : null,
-			},
+			props: { comic, currentId, layout: model.wide ? 'one' : 'cards' },
 		});
+		const castInRight = model.wide && character !== undefined;
 
 		// A strip whose panel images couldn't all be made says which, with a link to each (REQ-583-4).
 		const missing = panelsNeedingImage(comic);
@@ -1191,13 +1193,14 @@ export const WorkspaceNoDeps = Html.component({
 						storyboard,
 					),
 					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
-						newEpisode,
+						// From 48em "New episode with this cast" sits on the chosen character (#807).
+						model.wide ? null : newEpisode,
 						// A written comic's cast is the user's to add to; the AI casts the others
 						// (REQ-494-8).
 						comic.written
 							? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
 							: h.p.class(styles.hint).children(m.aiCastsNote()),
-						castTabView,
+						model.wide ? castRows(h, comic, currentId) : castTabView,
 					),
 					// Settings opens over the comic, which stays open under it (#793).
 					h.a
@@ -1214,12 +1217,18 @@ export const WorkspaceNoDeps = Html.component({
 			.children(
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 				h.div.class(styles.widthSlot).children(
-					...(model.wide ? [...selectedHead, panel ? panelStage(panel) : null] : []),
+					// The panel image slot stays drawn: it owns a drawing's status bar, which a panel
+					// being drawn keeps while a character is chosen (#804).
+					...(castInRight
+						? [castTabView, h.slots.panelImage]
+						: model.wide
+							? [...selectedHead, panel ? panelStage(panel) : null]
+							: []),
 					// The cover, or nothing picked, shows the comic's own settings (#796, #806).
 					...(detailsInRight ? settings : []),
 				),
 				// The panel's text, then its page's layout and "Take out of the comic" (#801).
-				detailsInRight ? null : panelTab,
+				detailsInRight || castInRight ? null : panelTab,
 				pageTools,
 				moveTo,
 			);
