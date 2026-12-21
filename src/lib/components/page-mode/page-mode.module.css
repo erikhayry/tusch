@@ -355,6 +355,13 @@
 		color: var(--on-paper);
 	}
 
+	/* Its buttons wrap in a narrow cell, as a wide preview's two columns are on a phone, so
+	   they never push the page sideways (REQ-040). */
+	.emptySlot button {
+		max-inline-size: 100%;
+		white-space: normal;
+	}
+
 	.tray {
 		display: grid;
 		gap: var(--space-2);

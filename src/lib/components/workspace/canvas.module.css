@@ -74,6 +74,7 @@
 		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-sm);
 		text-decoration: none;
+		overflow-wrap: anywhere;
 	}
 
 	.outPanel[aria-current='true'] {
