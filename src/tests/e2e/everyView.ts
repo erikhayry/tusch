@@ -10,6 +10,9 @@ import { pickOnCanvas } from './pageLayouts';
 import { storedComic } from './storage';
 import { type ComicIds, VIEW_NAMES, VIEWS, type ViewName } from './views';
 
+/** The breakpoint, in px, from which the canvas edits a page (48em). */
+const WIDE_FROM = 768;
+
 /** What making the comics the views of a comic share may take, three kids pictures included. */
 const MAKING_A_COMIC = 45_000;
 
@@ -95,8 +98,12 @@ const DIALOGS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
 	comic: async (page) => {
 		await new WorkspacePage(page).openDetails();
 	},
+	// Page edit mode, with a panel picked, is a phone's; from 48em the address opens the
+	// canvas at the page (#800).
 	page: async (page) => {
-		await pickOnCanvas(page, 1);
+		if ((page.viewportSize()?.width ?? 0) < WIDE_FROM) {
+			await pickOnCanvas(page, 1);
+		}
 	},
 	libraryTiles: async (page) => {
 		const library = new LibraryPage(page);

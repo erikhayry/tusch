@@ -1,7 +1,7 @@
 import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Component, Head, Router, UiSchema } from 'effect/ui';
-import { Html, HtmlHead } from 'effect/ui/html';
+import { Html, HtmlHead, HtmlSubscription } from 'effect/ui/html';
 import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -49,7 +49,18 @@ export const AppMessage = UiSchema.TaggedEnum({
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	PickedPagePanel: { panelId: Schema.NullOr(Schema.String) },
 	AskedDraw: {},
+	ChangedWide: { wide: Schema.Boolean },
 });
+
+/** From the breakpoint a page is edited on the canvas, so page edit mode is a phone's (#800). */
+const WIDE = '(min-width: 48em)';
+
+/**
+ * Whether a route opens page edit mode: a page's `mode=edit` on a phone only, until row 19.
+ * While the width is not yet known it is neither, so nothing opens and closes again.
+ */
+const pageModeOf = (route: AppRoute, wide: boolean | null): boolean | null =>
+	route._tag !== 'Page' || route.search.mode !== 'edit' ? false : wide === null ? null : !wide;
 
 /** The comic a route opens in the workspace or page mode, which holds its panel image. */
 const editedComicId = (route: AppRoute): string | null =>
@@ -105,7 +116,7 @@ const composerShown = (
 	(AsyncResult.isSuccess(comics) && comics.value.some(({ id }) => id === route.search.episodeOf));
 
 /** What the workspace shows for a route of one comic (docs/v2/ux-proposal.md). */
-const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
+const selectionOf = (route: AppRoute, comic: Comic, wide: boolean | null): Selection | null =>
 	route._tag === 'Comic'
 		? openingSelection(comic)
 		: route._tag === 'Panel'
@@ -113,7 +124,7 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 			: route._tag === 'Cast'
 				? { _tag: 'Character', characterId: route.params.characterId }
 				: // A page's address opens the canvas there, with the page selected (#796, #798).
-					route._tag === 'Page' && route.search.mode !== 'edit'
+					route._tag === 'Page' && pageModeOf(route, wide) === false
 					? { _tag: 'Page', page: route.params.page }
 					: null;
 
@@ -136,6 +147,8 @@ export const AppNoDeps = Html.component({
 		pagePanel: Schema.NullOr(Schema.String),
 		/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
 		draws: Schema.Number,
+		/** Wide enough for the canvas, once the breakpoint has answered (#800). */
+		wide: Schema.NullOr(Schema.Boolean),
 	}),
 	message: AppMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
@@ -149,7 +162,7 @@ export const AppNoDeps = Html.component({
 			comicId !== null && AsyncResult.isSuccess(queries.comics)
 				? queries.comics.value.find(({ id }) => id === comicId)
 				: undefined;
-		const selection = comic ? selectionOf(openRoute(model), comic) : null;
+		const selection = comic ? selectionOf(openRoute(model), comic, model.wide) : null;
 		return {
 			panelImage:
 				comic !== undefined &&
@@ -165,7 +178,14 @@ export const AppNoDeps = Html.component({
 		};
 	},
 }).make({
-	init: ($) => ({ route: $.props.route, under: null, drawing: null, pagePanel: null, draws: 0 }),
+	init: ($) => ({
+		route: $.props.route,
+		under: null,
+		drawing: null,
+		pagePanel: null,
+		draws: 0,
+		wide: null,
+	}),
 	update: {
 		// Page mode starts with nothing picked. Another comic has no drawing of this one's.
 		ChangedRoute: ($, { route }) => {
@@ -183,8 +203,10 @@ export const AppNoDeps = Html.component({
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 		PickedPagePanel: ($, { panelId }) => $.evolve({ pagePanel: () => panelId }),
 		AskedDraw: ($) => $.evolve({ draws: (draws) => draws + 1 }),
+		ChangedWide: ($, { wide }) => $.evolve({ wide: () => wide }),
 	},
 	subscriptions: ({ model }) => [
+		HtmlSubscription.onMediaQuery(WIDE, (wide) => AppMessage.ChangedWide({ wide })),
 		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
 	],
 	// The view reads Preferences, so this runs again after a language switch, and by then
@@ -205,7 +227,7 @@ export const AppNoDeps = Html.component({
 					]),
 		];
 	},
-	view: (h, { route, under, drawing }) => {
+	view: (h, { route, under, drawing, wide }) => {
 		const key = AppRoute.printPath(route);
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
 		// While a lazy screen's chunk loads there is nothing to show yet.
@@ -329,21 +351,26 @@ export const AppNoDeps = Html.component({
 				Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 				Cast: (r) =>
 					ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
-				Page: (r) =>
-					r.search.mode !== 'edit'
+				Page: (r) => {
+					const pageMode = pageModeOf(r, wide);
+					// On a wide screen a page's edit address opens the canvas there instead (#800).
+					return pageMode === false
 						? ofComic(
 								r,
 								workspace({ _tag: 'Page', page: r.params.page }, false, null, r.params.page),
 							)
-						: ofComic(r, (title, comic) =>
-								PageMode(h, {
-									key,
-									props: { title, comic, page: r.params.page, drawing },
-									slots: { panelImage },
-									onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
-									fallback,
-								}),
-							),
+						: pageMode === null
+							? h.text('')
+							: ofComic(r, (title, comic) =>
+									PageMode(h, {
+										key,
+										props: { title, comic, page: r.params.page, drawing },
+										slots: { panelImage },
+										onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
+										fallback,
+									}),
+								);
+				},
 				Reader: (r) =>
 					ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 				NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),

@@ -10,6 +10,7 @@ import { RenameComic, RenameComicFailure } from '#lib/features/comics/client/ren
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
 import { DownloadComic } from '../reader/download-comic';
 import { SaveSidePanels } from '#lib/features/settings/client/side-panels.ts';
 import type { Selection } from './selection';
@@ -202,6 +203,48 @@ describe('Workspace', () => {
 					.expectExact(HtmlCommand.Focus)
 					.resolve(HtmlCommand.Focus, { found: true });
 			}),
+	);
+
+	it.effect('a caption on the canvas is saved in place, then focus goes back to it (#800)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			const panelId = comic.panels[0]?.id ?? '';
+			s.send(WorkspaceMessage.StartedBoxEdit({ panelId, kind: 'caption', index: 0 }))
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.strictEqual(s.model.boxEdit?.text, comic.panels[0]?.captions[0]);
+			s.send(WorkspaceMessage.ChangedBoxEdit({ text: '  The harbour wakes. ' }))
+				.send(WorkspaceMessage.SubmittedBoxEdit())
+				.expectExact(ChangePanelText);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic.id,
+				panelId,
+				change: { _tag: 'Edit', kind: 'caption', index: 0, text: 'The harbour wakes.' },
+			});
+			// A second save while the first is written is ignored (REQ-032).
+			s.keepPending(ChangePanelText).send(WorkspaceMessage.SubmittedBoxEdit());
+			s.resolve(ChangePanelText, Component.noop)
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.boxEdit);
+		}),
+	);
+
+	it.effect('an empty caption is refused where it is typed, and Escape puts it back (#800)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			const panelId = comic.panels[0]?.id ?? '';
+			s.send(WorkspaceMessage.StartedBoxEdit({ panelId, kind: 'caption', index: 0 }))
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(WorkspaceMessage.ChangedBoxEdit({ text: '   ' }))
+				.send(WorkspaceMessage.SubmittedBoxEdit());
+			assert.isTrue(s.model.boxEdit?.empty);
+			assert.lengthOf(s.pending, 0);
+			s.send(WorkspaceMessage.CancelledBoxEdit())
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.boxEdit);
+		}),
 	);
 
 	it.effect('minus and plus zoom the canvas, and the percentage fits it (#797)', () =>

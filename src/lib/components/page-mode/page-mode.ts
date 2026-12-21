@@ -33,6 +33,7 @@ import { layoutPicker } from '../workspace/layout-picker';
 import { misfitNote } from '../workspace/page-layouts';
 import { PanelText } from '../workspace/panel-text';
 import styles from './page-mode.module.css';
+import boxStyles from '../workspace/box-edit.module.css';
 import kit from '../kit/controls.module.css';
 
 /** How the canvas draws the page: as a wide screen or a phone shows it (REQ-496-6). */
@@ -492,12 +493,12 @@ export const PageModeNoDeps = Html.component({
 			const label = kind === 'caption' ? m.editCaption : m.editLine;
 			return h.form
 				.key(`edit-${kind}-${index}`)
-				.class(styles.boxForm)
+				.class(boxStyles.boxForm)
 				.attr('novalidate', '')
 				.on('submit', PageModeMessage.SubmittedBoxEdit())
 				.children(
 					h.input
-						.class(styles.boxInput)
+						.class(boxStyles.boxInput)
 						.ref(BoxField)
 						.attrs({
 							type: 'text',
@@ -512,10 +513,13 @@ export const PageModeNoDeps = Html.component({
 							key === 'Escape' ? PageModeMessage.CancelledBoxEdit() : undefined,
 						),
 					edit.empty
-						? h.p.class(styles.boxError).attr('id', 'page-mode-box-error').children(m.textEmpty())
+						? h.p
+								.class(boxStyles.boxError)
+								.attr('id', 'page-mode-box-error')
+								.children(m.textEmpty())
 						: null,
 					h.span
-						.class(styles.boxActions)
+						.class(boxStyles.boxActions)
 						.children(
 							h.button.class(kit.button).attr('type', 'submit').children(m.save()),
 							h.button
@@ -542,7 +546,7 @@ export const PageModeNoDeps = Html.component({
 				}
 				const look = kind === 'caption' ? looks.caption : looks.speech;
 				const label = kind === 'caption' ? m.editCaptionText : m.editLineText;
-				return styled(h.button.class(...look.classes, styles.box), look.style)
+				return styled(h.button.class(...look.classes, boxStyles.box), look.style)
 					.key(`${kind}-${index}`)
 					.ref(boxRef(panel.id, kind, index))
 					.attrs({ type: 'button', 'aria-label': label({ number: index + 1, text }) })

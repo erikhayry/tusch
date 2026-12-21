@@ -755,6 +755,13 @@
 		}
 	}
 
+	/* Until row 19 page edit mode is a phone's; from 48em the canvas edits a page (#800). */
+	@media (min-width: 48em) {
+		.editPage {
+			display: none;
+		}
+	}
+
 	.cropSource {
 		position: relative;
 	}

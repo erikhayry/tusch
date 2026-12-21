@@ -5,30 +5,23 @@ import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { exportComicData, importFile, jsonFile } from '../../comicFile';
-import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
 import { stored } from '../../panelImages';
 import { storedComic } from '../../storage';
 import { LAYOUT_NAMES } from '#lib/components/workspace/page-layouts.ts';
 import { WorkspacePage } from '../pages/workspacePage';
-import { canvas, canvasCover, canvasPage, canvasPanel } from '../canvas';
+import {
+	canvas,
+	canvasCover,
+	canvasPage,
+	canvasPanel,
+	openWide,
+	selectOnCanvas,
+	WIDE,
+} from '../canvas';
 
-const WIDE = { width: 1280, height: 800 };
 // An import lands on its comic, marked as a copy when this browser has the comic already.
 const COMIC_ADDRESS = /\/comic\/[0-9a-f-]{36}(\?imported=copy)?$/;
-
-async function openWide(page: Page, url: string) {
-	await page.setViewportSize(WIDE);
-	await gotoHydrated(page, url);
-	await expect(canvas(page)).toBeVisible();
-}
-
-/** Selects a panel on the canvas by keyboard, and waits for its address. */
-async function selectOnCanvas(page: Page, number: number) {
-	await activate(page, canvasPanel(page, number));
-	await expect(page).toHaveURL(/\/panel\//);
-	await expect(canvasPanel(page, number)).toHaveAttribute('aria-current', 'true');
-}
 
 // REQ-796-1
 

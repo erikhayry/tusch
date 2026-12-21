@@ -59,6 +59,14 @@ const Host = Html.component({
 				onCloseMoveHere: () => HostMessage.Moved(),
 				onMoveHere: () => HostMessage.Moved(),
 			},
+			edits: {
+				drawing: null,
+				boxEdit: null,
+				onStartBox: () => HostMessage.Moved(),
+				onChangeBox: () => HostMessage.Moved(),
+				onCancelBox: () => HostMessage.Moved(),
+				onSubmitBox: () => HostMessage.Moved(),
+			},
 		}),
 });
 

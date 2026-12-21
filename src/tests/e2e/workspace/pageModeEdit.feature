@@ -1,40 +1,7 @@
-Feature: Editing a page on its canvas
+Feature: Page edit mode on a phone
 
-  Page edit mode draws one page as readers see it. Its text, its images and its empty slots are
-  changed there too (docs/v2/ux-proposal.md, "Page edit mode").
-
-  @REQ-720-1
-  Scenario: A caption on the canvas is edited in place
-    Given I made a comic from the article "https://example.com/article"
-    When I open page 1 in page edit mode
-    And I press panel 1's first caption on the canvas, type "The harbour wakes." and press Enter
-    Then the canvas shows "The harbour wakes." as panel 1's first caption, with focus on it
-    And panel 1's first caption is still "The harbour wakes." after a reload
-
-  @REQ-720-2
-  Scenario: The inspector lists the picked panel's text as editable lines
-    Given I made a comic from the article "https://example.com/article"
-    When I open page 1 in page edit mode and pick panel 1 on the canvas
-    And I edit line 1 in the inspector to "Over here!"
-    Then the canvas shows "Over here!" as panel 1's first line
-
-  @REQ-720-3
-  Scenario: The picked panel's image is made from the drawer under the canvas
-    Given I made a comic from the article "https://example.com/article"
-    When I open page 1 in page edit mode and pick panel 1 on the canvas
-    And I make its image from the drawer under the canvas
-    Then panel 1 on the canvas shows its new image
-
-  @REQ-738-1
-  Scenario: An image made in page edit mode keeps being made while I go back to the storyboard
-    Given I made a comic from the article "https://example.com/article"
-    When I open page 1 in page edit mode, pick panel 1 on the canvas and start its image while the AI is still working
-    And I go back to the storyboard
-    Then the request is still running, and the storyboard marks panel 1 as being drawn
-    When I open page 1 in page edit mode and pick panel 1 on the canvas
-    Then the drawer under the canvas still shows panel 1's image being made
-    When the AI answers
-    Then panel 1 on the canvas shows its new image
+  Page edit mode draws one page as readers see it. From 48em the canvas edits a page instead
+  (#800), so until row 19 it is a phone's (docs/v2/ux-proposal.md, "Page edit mode").
 
   @REQ-721-3
   Scenario: On a phone, the page strip is Previous and Next

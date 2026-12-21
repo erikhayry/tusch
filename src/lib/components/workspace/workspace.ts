@@ -28,6 +28,12 @@ import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { indexAt, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
+import {
+	type PanelTextKind,
+	PanelTextKindSchema,
+	PanelTextSchema,
+} from '#lib/features/panels/contracts/panel-text.ts';
 import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import {
 	type Comic,
@@ -64,7 +70,7 @@ import {
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
-import { canvasPanelRef, canvasView } from './canvas';
+import { CanvasBoxField, canvasBoxRef, canvasPanelRef, canvasView } from './canvas';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
@@ -160,6 +166,12 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	PickedMoveHere: { place: PanelPlaceSchema, panelId: Schema.String },
 	MovedOnCanvas: { panelId: Schema.String },
 	FailedMoveOnCanvas: {},
+	StartedBoxEdit: { panelId: Schema.String, kind: PanelTextKindSchema, index: Schema.Number },
+	ChangedBoxEdit: { text: Schema.String },
+	CancelledBoxEdit: {},
+	SubmittedBoxEdit: {},
+	KeptBoxEdit: {},
+	FailedBoxEdit: {},
 });
 
 /** How far a press on a canvas panel travels before it is a drag, as in the storyboard. */
@@ -194,6 +206,9 @@ const dropPlace = (comic: Comic, panelId: string, place: PanelPlace): PanelPlace
 	const to = place.slot === null ? { page: here.page, slot: null } : place;
 	return samePlace(here, to) ? undefined : to;
 };
+
+const focusBox = (edit: { panelId: string; kind: PanelTextKind; index: number }) =>
+	HtmlCommand.focus(canvasBoxRef(edit.panelId, edit.kind, edit.index), () => Component.noop);
 
 /** Moves a panel from the canvas, one write, then focus follows it there (#799). */
 const moveOnCanvas = (comicId: string, panelId: string, to: PanelPlace) =>
@@ -270,6 +285,18 @@ const WorkspaceModel = Schema.Struct({
 	/** A move on the canvas is being written, so another waits (REQ-032). */
 	moving: Schema.Boolean,
 	moveFailed: Schema.Boolean,
+	/** A box of the selected panel being edited in place on the canvas (#800). */
+	boxEdit: Schema.NullOr(
+		Schema.Struct({
+			panelId: Schema.String,
+			kind: PanelTextKindSchema,
+			index: Schema.Number,
+			text: Schema.String,
+			empty: Schema.Boolean,
+		}),
+	),
+	boxSaving: Schema.Boolean,
+	boxFailed: Schema.Boolean,
 });
 
 /** The side panels shown: as toggled here, else as stored, else shown. */
@@ -358,6 +385,9 @@ export const WorkspaceNoDeps = Html.component({
 		moveHere: null,
 		moving: false,
 		moveFailed: false,
+		boxEdit: null,
+		boxSaving: false,
+		boxFailed: false,
 	}),
 	subscriptions: ({ model }) => [
 		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
@@ -594,6 +624,55 @@ export const WorkspaceNoDeps = Html.component({
 				HtmlCommand.focus(canvasPanelRef(panelId), () => Component.noop),
 			),
 		FailedMoveOnCanvas: ($) => $.evolve({ moving: false, moveFailed: true }),
+		// A box on the canvas opens its text in place (#800, REQ-019, REQ-020).
+		StartedBoxEdit: ($, { panelId, kind, index }) => {
+			const panel = $.props.comic.panels.find(({ id }) => id === panelId);
+			const text = kind === 'caption' ? panel?.captions[index] : panel?.dialogue[index]?.text;
+			return text === undefined || $.model.boxSaving
+				? $.model
+				: $.evolve({
+						boxEdit: () => ({ panelId, kind, index, text, empty: false }),
+						boxFailed: false,
+					}).run(HtmlCommand.focus(CanvasBoxField, () => Component.noop));
+		},
+		ChangedBoxEdit: ($, { text }) =>
+			$.evolve({ boxEdit: (edit) => edit && { ...edit, text, empty: false } }),
+		CancelledBoxEdit: ($) => {
+			const edit = $.model.boxEdit;
+			return edit === null ? $.model : $.evolve({ boxEdit: () => null }).run(focusBox(edit));
+		},
+		// One edit, one write; an empty box is refused where it is typed.
+		SubmittedBoxEdit: ($) => {
+			const edit = $.model.boxEdit;
+			if (edit === null || $.model.boxSaving) {
+				return $.model;
+			}
+			const text = Schema.decodeUnknownOption(PanelTextSchema)(edit.text);
+			if (text._tag === 'None') {
+				return $.evolve({ boxEdit: () => ({ ...edit, empty: true }) });
+			}
+			return $.evolve({ boxSaving: true, boxFailed: false }).run(
+				ChangePanelText.make({
+					comicId: $.props.comic.id,
+					panelId: edit.panelId,
+					change: { _tag: 'Edit', kind: edit.kind, index: edit.index, text: text.value },
+				}).pipe(
+					Command.match({
+						onSuccess: () => WorkspaceMessage.KeptBoxEdit(),
+						onFailure: () => WorkspaceMessage.FailedBoxEdit(),
+					}),
+					Command.afterRefetch(REDRAWN),
+				),
+			);
+		},
+		// Focus goes back to the box, which now shows the new text.
+		KeptBoxEdit: ($) => {
+			const edit = $.model.boxEdit;
+			const done = $.evolve({ boxEdit: () => null, boxSaving: false });
+			return edit === null ? done : done.run(focusBox(edit));
+		},
+		// What was typed stays, to try again.
+		FailedBoxEdit: ($) => $.evolve({ boxSaving: false, boxFailed: true }),
 		CameNear: ($, { page }) =>
 			$.model.near.includes(page) ? $.model : $.evolve({ near: (near) => [...near, page] }),
 	},
@@ -828,7 +907,20 @@ export const WorkspaceNoDeps = Html.component({
 							onCloseMoveHere: () => WorkspaceMessage.ClosedMoveHere(),
 							onMoveHere: (place, panelId) => WorkspaceMessage.PickedMoveHere({ place, panelId }),
 						},
+						edits: {
+							drawing: h.props.drawing,
+							// Only the selected panel's boxes are editable.
+							boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
+							onStartBox: (panelId, kind, index) =>
+								WorkspaceMessage.StartedBoxEdit({ panelId, kind, index }),
+							onChangeBox: (text) => WorkspaceMessage.ChangedBoxEdit({ text }),
+							onCancelBox: () => WorkspaceMessage.CancelledBoxEdit(),
+							onSubmitBox: () => WorkspaceMessage.SubmittedBoxEdit(),
+						},
 					}),
+					model.boxFailed
+						? h.p.class(styles.error).attr('role', 'alert').children(m.textNotSaved())
+						: null,
 					model.moveFailed
 						? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
 						: null,
@@ -1144,6 +1236,7 @@ export const Workspace = WorkspaceNoDeps.pipe(
 			SetImageFormat.layer,
 			DeletePanel.layer,
 			MovePanel.layer,
+			ChangePanelText.layer,
 			DownloadComic.layer,
 			ExportComic.layer,
 			SidePanelsLive,
