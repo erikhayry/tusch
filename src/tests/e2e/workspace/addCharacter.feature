@@ -31,3 +31,10 @@ Feature: Adding characters to a comic I wrote
     Given I made a comic from the article "https://example.com/article"
     When I open its comic page
     Then there is no "Add character" button
+
+  @REQ-864-1
+  Scenario: A long character name without spaces fits a phone
+    Given I wrote a comic myself titled "The Lost Map"
+    When I press "Add character" and add "Ådalshändelserna_Vägen_till_Lunde_och_skotten_i_maj_1931" who looks "Tall woman in her 40s, red coat, grey bob"
+    And I look at the Cast tab on a 320 px wide screen
+    Then the page doesn't scroll sideways

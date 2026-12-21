@@ -959,8 +959,12 @@
 		list-style: none;
 	}
 
+	/* A grid item grows to its longest word: a name or look without spaces wraps instead (#864). */
 	.castCard {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 		gap: var(--space-2);
 		padding: var(--space-3);
 		background: var(--surface);
