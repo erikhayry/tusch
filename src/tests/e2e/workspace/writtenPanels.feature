@@ -12,7 +12,7 @@ Feature: Writing panels myself
     And I have not saved an OpenAI key
     When I add a panel with "Mira unfolds an old map on a kitchen table"
     Then the new panel shows in the storyboard
-    And the inspector shows "Mira unfolds an old map on a kitchen table" as its scene, with no time of day, season or year
+    And the right panel shows "Mira unfolds an old map on a kitchen table" as its scene, with no time of day, season or year
 
   @REQ-524-3
   Scenario: A panel needs a picture description

@@ -1,9 +1,10 @@
 /* The cascade layers, declared once and in this order (docs/rules/styling.md). */
 @layer reset, tokens, base, kit, components, utilities;
 
-/* Inter and Bangers, bundled so they are served from the app's origin (REQ-294-5). */
+/* Inter, Bangers and JetBrains Mono, bundled so they are served from the app's origin (REQ-294-5). */
 @import '@fontsource-variable/inter' layer(base);
 @import '@fontsource/bangers' layer(base);
+@import '@fontsource-variable/jetbrains-mono' layer(base);
 @import './reset.css';
 @import './tokens.css';
 @import './base.css';

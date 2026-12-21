@@ -32,3 +32,10 @@ Feature: Starting a kids comic
     Given I started a kids comic titled "The Brave Cat"
     When I go to my library
     Then the tile "The Brave Cat" carries a "Kids" badge
+
+  @REQ-792-1
+  Scenario: Start writing says what is missing
+    When I open the "Create New Comic" page and choose "Kids comic"
+    Then "Start writing" looks dimmed, with "Fill in the title and one character to start." above it
+    When I fill in "What's your comic called?" and one character's "Name" and "What do they look like?"
+    Then "Start writing" no longer looks dimmed and the line is gone

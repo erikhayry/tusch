@@ -18,7 +18,7 @@ Feature: Making a quick strip
   @REQ-583-3
   Scenario: A quick strip keeps the style I chose
     When I make a quick strip in the "Noir" style from a story
-    Then its Comic details show the "Noir" style and the "Portrait only" image format
+    Then its Cover and settings show the "Noir" style and the "Portrait only" image format
 
   @REQ-583-4
   Scenario: A panel image that can't be made doesn't lose the strip

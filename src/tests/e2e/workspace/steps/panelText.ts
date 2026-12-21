@@ -14,7 +14,7 @@ type Kind = 'caption' | 'line';
 const t = (message: () => string) => message();
 
 /** The inspector's Panel tab, with what each text's row offers. */
-class PanelTextPart {
+export class PanelTextPart {
 	constructor(private readonly page: Page) {}
 
 	get region() {
@@ -70,6 +70,9 @@ class PanelTextPart {
 		await expect(field).toBeFocused();
 		await typeInto(this.page, field, text);
 		await this.page.keyboard.press('Enter');
+		// The editor moves focus back to the Edit button once the edit is kept (REQ-225), a
+		// moment after Enter: wait for it, so the next key isn't pulled back there (#904).
+		await expect(this.button(kind, 'edit', number)).toBeFocused();
 	}
 
 	async add(text: string) {

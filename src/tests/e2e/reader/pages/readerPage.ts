@@ -100,14 +100,26 @@ export class ReaderPage {
 		return scope.getByRole('listitem').filter({ has: this.page.locator('strong') });
 	}
 
-	/** Waits until every image on the page has its file. */
+	/**
+	 * Waits until every image on the page has its file, and fails at once, naming it, when one
+	 * can't load, rather than polling until the test times out (#856).
+	 */
 	async imagesLoaded() {
-		await expect
-			.poll(() =>
-				this.images.evaluateAll((images) =>
-					images.every((image) => (image as HTMLImageElement).naturalWidth > 0),
-				),
-			)
-			.toBe(true);
+		const main = await this.main.elementHandle();
+		const outcome = await this.page.waitForFunction((root) => {
+			const images = [...(root?.querySelectorAll('img') ?? [])];
+			// An image with no source yet is still being read from storage, not broken.
+			const broken = images.find(
+				(image) => image.complete && image.naturalWidth === 0 && image.currentSrc !== '',
+			);
+			if (broken) {
+				return { broken: broken.currentSrc };
+			}
+			return images.every((image) => image.complete && image.naturalWidth > 0)
+				? { broken: null }
+				: false;
+		}, main);
+		const { broken } = (await outcome.jsonValue()) as { broken: string | null };
+		expect(broken, `an image failed to load: ${broken}`).toBeNull();
 	}
 }

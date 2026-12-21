@@ -6,6 +6,7 @@ import type { Html } from 'effect/ui/html';
 import { Menu } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './share-menu.module.css';
+import kit from '../kit/controls.module.css';
 
 /** What the menu can do: the .html file, the print dialog, and the .json backup. */
 const ShareActionSchema = Schema.Literals(['file', 'print', 'backup']);
@@ -32,13 +33,16 @@ export const shareMenu = <M>(
 		readonly onOpen: () => M;
 		readonly onClose: () => M;
 		readonly onPick: (value: string) => M;
+		/** Items of the menu's owner after the privacy line, such as a phone editor's Settings. */
+		readonly extras?: ReadonlyArray<{ readonly value: string; readonly label: string }>;
 	},
 ) => {
 	// Built per draw, so the labels follow the language.
 	const items = options.actions.map((value) => ({ value, ...LABELS[value]() }));
+	const extras = options.extras ?? [];
 	return Menu(h, {
 		key: options.key,
-		props: { open: options.open, items },
+		props: { open: options.open, items: [...items, ...extras] },
 		onEmit: {
 			RequestedOpen: options.onOpen,
 			RequestedClose: options.onClose,
@@ -51,10 +55,10 @@ export const shareMenu = <M>(
 			h.div.class(styles.menu).children(
 				parts.trigger({ element: h.button.class(options.triggerClass) }).children(options.trigger),
 				parts.positioner(h.div.class(styles.positioner)).children(
-					parts.popup(h.div.class(styles.popup)).children(
+					parts.popup(h.div.class(kit.popup)).children(
 						...items.map(({ value, label, note }) =>
 							parts
-								.item({ element: h.div.class(styles.item), value })
+								.item({ element: h.div.class(kit.item), value })
 								.children(
 									h.span.class(styles.itemLabel).children(label),
 									h.span.class(styles.itemNote).children(note),
@@ -62,6 +66,9 @@ export const shareMenu = <M>(
 						),
 						// Local-first as a reason to trust it: nothing leaves until you take it out.
 						h.p.class(styles.privacy).children(m.downloadPrivacy()),
+						...extras.map(({ value, label }) =>
+							parts.item({ element: h.div.class(kit.item), value }).children(label),
+						),
 					),
 				),
 			),

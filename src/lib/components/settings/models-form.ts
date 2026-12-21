@@ -20,6 +20,7 @@ import type { SettingsStatus } from '#lib/features/settings/contracts/settings-s
 import { m } from '#lib/paraglide/messages.js';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './settings.module.css';
+import kit from '../kit/controls.module.css';
 
 /** What the models form says: saved, both needed, or why saving failed. */
 const ModelsNoticeSchema = Schema.Union([
@@ -178,9 +179,7 @@ export const ModelsFormNoDeps = Html.component({
 							select.label(h.div.class(styles.label)).children(PICKERS[kind].label()),
 							select
 								.trigger(
-									h.button
-										.class(styles.picker)
-										.attrs({ type: 'button', 'aria-describedby': hintId }),
+									h.button.class(kit.field).attrs({ type: 'button', 'aria-describedby': hintId }),
 								)
 								.children(select.value(h.span)),
 							h.p.class(styles.hint).attr('id', hintId).children(PICKERS[kind].hint()),
@@ -225,7 +224,7 @@ export const ModelsFormNoDeps = Html.component({
 								)
 						: null,
 					h.button
-						.class(styles.button)
+						.class(kit.primary)
 						.attr('type', 'submit')
 						.disabled(model.savingModels)
 						.children(m.saveConfig()),
@@ -268,14 +267,14 @@ export const ModelsDialog = <M>(
 				dialog
 					.portal(h.div)
 					?.children(
-						dialog.backdrop(h.div.class(styles.backdrop)) ?? null,
+						dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
 						dialog
-							.popup(h.div.class(styles.dialog))
+							.popup(h.div.class(kit.dialog))
 							.children(
 								dialog.title(h.h2.class(styles.groupTitle)).children(m.modelsDialogTitle()),
 								dialog.description(h.p.class(styles.hint)).children(m.modelsDialogText()),
 								ModelsForm(h, { props: { place: 'dialog' }, onEmit: { Saved: options.onClose } }),
-								dialog.close(h.button.class(styles.button)).children(m.later()),
+								dialog.close(h.button.class(kit.primary)).children(m.later()),
 							),
 					),
 			),

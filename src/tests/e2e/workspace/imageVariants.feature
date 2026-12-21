@@ -40,33 +40,6 @@ Feature: Portrait and landscape variants of a panel image
       | Portrait only          | the stage shows the portrait image, with no variant tabs  |
       | Landscape only         | the stage shows the landscape image, with no variant tabs |
 
-  @REQ-279-1
-  Scenario Outline: The stage offers to create a missing image variant
-    Given I made a comic from the article "https://example.com/article"
-    And panel 1 has <image> and the comic is now "Portrait and landscape"
-    When I open panel 1 <and>
-    Then <result>
-
-    Examples:
-      | image                            | and                                                                      | result                                                                |
-      | a "Portrait only" image          | , choose the "Landscape" tab and create the landscape image              | both images show, and the portrait image is the same file as before  |
-      | a "Landscape only" image         | , choose the "Portrait" tab and create the portrait image                | both images show, and the landscape image is the same file as before |
-      | a "Portrait only" image          | , choose the "Landscape" tab and create the landscape image, which fails | the generation fails, and the panel image and its files are unchanged |
-      | a "Portrait and landscape" image | and look at both tabs                                                    | no "Create … image" button is offered                                 |
-      | no image                         | and look at the stage                                                    | no "Create … image" button is offered                                 |
-
-  @REQ-279-2
-  Scenario Outline: Either variant of a panel image can be removed alone
-    Given I made a comic from the article "https://example.com/article"
-    And panel 1 has a "Portrait and landscape" image and the comic is now "Portrait and landscape"
-    When I open panel 1, choose the "<Removed>" tab and press "Remove this version"
-    Then only the <kept> image is left, the <removed> file is deleted, and nothing is offered to restore
-
-    Examples:
-      | Removed   | removed   | kept      |
-      | Landscape | landscape | portrait  |
-      | Portrait  | portrait  | landscape |
-
   @REQ-279-3
   Scenario Outline: Character crops follow the variant that is created or removed
     Given I made a comic from the article "https://example.com/article"

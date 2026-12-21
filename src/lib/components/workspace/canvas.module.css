@@ -1,0 +1,301 @@
+@layer components {
+	/* The canvas (#796): the cover, then each page, drawn as the comic is, on the app's muted
+	   ground. A comic's pages stay white in dark mode: only `--comic-*` tokens draw them.
+	   It is a scroll box that moves by dragging its empty space; its layer zooms (#797). */
+	.canvas {
+		block-size: var(--size-canvas-view);
+		overflow: auto;
+		background: var(--muted);
+		border-radius: var(--radius-md);
+		cursor: grab;
+		overscroll-behavior: contain;
+	}
+
+	.canvas[data-dragging] {
+		cursor: grabbing;
+		user-select: none;
+	}
+
+	/* The pages in rows, as square as they make it, at the zoom the bottom bar sets. CSS zoom
+	   scales the layout itself, so the scroll box, Tab and lazy images follow it. */
+	.layer {
+		display: grid;
+		grid-template-columns: repeat(var(--canvas-columns), var(--size-canvas-page));
+		gap: var(--space-6);
+		align-items: start;
+		inline-size: max-content;
+		padding: var(--space-4);
+		zoom: var(--canvas-zoom);
+	}
+
+	.page {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	/* The cover, with the panels out of the comic under it (#798). */
+	.coverColumn {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+	}
+
+	.noPanels {
+		margin: 0;
+	}
+
+	/* Positioned, for the "Drop here" label it shows while a panel is dragged over it. */
+	.outArea {
+		position: relative;
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-3);
+		background: var(--surface);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.outHeading {
+		margin: 0;
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.outList {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.outPanel {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+		padding-inline: var(--space-3);
+		color: inherit;
+		background: var(--paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-sm);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.outPanel[aria-current='true'] {
+		border-color: var(--accent);
+	}
+
+	.pageLabel[aria-current='true'] {
+		color: var(--accent-text);
+	}
+
+	.moveMenu {
+		display: contents;
+	}
+
+	.movePositioner {
+		z-index: 2;
+	}
+
+	/* A panel dragged over a slot or "Not in comic" outlines it and says "Drop here" (#799). */
+	.cell[data-drop-target],
+	.outArea[data-drop-target] {
+		box-shadow: 0 0 0 var(--border-thick) var(--focus);
+	}
+
+	/* Over the slot, so it never changes the slot's shape. */
+	.dropHere {
+		position: absolute;
+		inset-block-start: var(--space-2);
+		inset-inline-start: var(--space-2);
+		z-index: 1;
+		padding-inline: var(--space-2);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	/* Where the fit measures from: it takes no room. */
+	.fitMarker {
+		position: absolute;
+	}
+
+	.pageLabel {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+		justify-self: start;
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+		text-decoration: none;
+	}
+
+	.grid {
+		display: grid;
+		gap: var(--comic-space-2);
+		margin: 0;
+		padding: var(--comic-space-3);
+		background: var(--comic-white);
+		list-style: none;
+	}
+
+	.grid:is(
+		[data-layout='two-side-by-side'],
+		[data-layout='big-and-two-small'],
+		[data-layout='four-grid']
+	) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	/* Each cell in its shape, as the Reader draws it on a landscape screen. */
+	.cell {
+		position: relative;
+		display: grid;
+		aspect-ratio: 16 / 9;
+	}
+
+	.grid:is([data-layout='two-side-by-side'], [data-layout='big-and-two-small']) > .cell {
+		aspect-ratio: 3 / 4;
+	}
+
+	.grid[data-layout='four-grid'] > .cell {
+		aspect-ratio: 4 / 5;
+	}
+
+	.grid[data-layout='big-and-two-small'] > .cell:first-child {
+		grid-column: 1 / -1;
+		aspect-ratio: 16 / 9;
+	}
+
+	.panel {
+		position: relative;
+		display: block;
+		overflow: hidden;
+		color: inherit;
+		border: var(--border-thick) solid transparent;
+		text-decoration: none;
+	}
+
+	.panel[aria-current='true'] {
+		border-color: var(--accent);
+	}
+
+	.cover {
+		aspect-ratio: 3 / 4;
+	}
+
+	.panel img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	.emptyFrame {
+		position: absolute;
+		inset: 0;
+		background: var(--comic-frame-3);
+	}
+
+	/* An empty slot is a dashed frame that says so. */
+	.emptySlot {
+		display: grid;
+		gap: var(--space-2);
+		place-content: center;
+		place-items: center;
+		padding: var(--space-2);
+		color: var(--comic-dark);
+		border: var(--comic-border-thin) dashed var(--comic-dark);
+	}
+
+	/* Captions over the top, speech over the bottom, as in the Reader. */
+	.boxes {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--comic-space-1);
+		padding: var(--comic-space-2);
+	}
+
+	.spacer {
+		flex: 1;
+	}
+
+	/* A panel, with what is drawn over it beside its link: its boxes while selected, its badge. */
+	.panelFrame {
+		position: relative;
+		display: grid;
+		/* The cell's shape decides its size, never the picture's own height. */
+		grid-template-rows: 100%;
+		min-block-size: 0;
+	}
+
+	/* The selected panel's boxes edit in place (#800); between them a press reaches the link. */
+	.editableBoxes {
+		inset: var(--border-thick);
+		pointer-events: none;
+	}
+
+	/* The panel being drawn is dimmed under its mark (#804). */
+	.panelFrame[data-drawing] > a {
+		opacity: var(--opacity-dimmed);
+	}
+
+	/* The drawing's time, in the font for numbers so the mark doesn't jump. */
+	.time {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
+	.badge {
+		position: absolute;
+		inset-block-start: var(--space-1);
+		inset-inline-end: var(--space-1);
+		padding: var(--space-1) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	/* From 48em the editor fills the window and only the canvas moves (#794, #797). */
+	@container (min-width: 48em) {
+		.canvas {
+			block-size: 100%;
+		}
+	}
+
+	/* A phone (#810): the pages stack, as wide as the screen, and the page itself scrolls. */
+	@container not (min-width: 48em) {
+		.canvas {
+			block-size: auto;
+			overflow: visible;
+			background: transparent;
+			cursor: auto;
+		}
+
+		.layer {
+			grid-template-columns: minmax(0, 1fr);
+			inline-size: auto;
+			padding: 0;
+		}
+	}
+}

@@ -3,10 +3,10 @@ Feature: Installed app
   Tusch installs as an app, matches its colours, and opens offline (#631).
 
   @REQ-479-1
-  Scenario: The app icon is in the comic's colours
+  Scenario: The app icon is the Tusch "T"
     Given I open my library
     When I look at the Tusch icon in every size the app offers, and in the browser tab
-    Then each one is the same comic-red "T" on sunny yellow with an ink border
+    Then each one is the same black "T" in the wordmark's letters on white
     And the version my phone crops to a circle or rounded square keeps the whole "T"
 
   @REQ-479-2
@@ -20,13 +20,13 @@ Feature: Installed app
   Scenario: The launch screen matches the app
     Given I installed Tusch
     When I open it from my home screen
-    Then the launch screen shows the Tusch icon on the same paper colour as my library
+    Then the launch screen shows the Tusch icon on the same background colour as my library
 
   @REQ-479-4
   Scenario: The status bar follows my system's colour scheme
     Given I have never chosen a theme
     When I open my library with a light and then a dark colour scheme on my system
-    Then the browser's bar is the header's white, then its navy, matching the header
+    Then the browser's bar is the header's white, then its near-black, matching the header
 
   @REQ-479-6
   Scenario: Nothing hides under the notch
@@ -44,14 +44,14 @@ Feature: Installed app
   @REQ-479-8
   Scenario: Sheets and dialogs stay clear of the notch and the home bar
     Given I installed Tusch on a phone with a notch and a home bar
-    When I open the Generate sheet on a panel and the "Delete panel" confirmation
+    When I open the Draw sheet on a panel and the "Delete panel" confirmation
     Then all their content and buttons stay clear of both
 
   @REQ-603-1
-  Scenario: The Generate sheet reaches the bottom of the screen
+  Scenario: The Draw sheet reaches the bottom of the screen
     Given I installed Tusch on a phone with a home bar
     And I made a comic from the article "https://example.com/article"
-    When I open Generate on its second panel and scroll so content passes under the sheet
+    When I open Draw on its second panel and scroll so content passes under the sheet
     Then the sheet's background fills the screen down to its bottom edge, with no page content showing below it
     And its buttons stay clear of the home bar
 
@@ -78,8 +78,8 @@ Feature: Installed app
 
     Examples:
       | request                                                                                                       | answer                                                       |
-      | I go offline and press "Generate new image"                                                                   | the image fails with "Try again", and the comic is unchanged |
-      | the network answers the image request with the error "mocked by the network" and I press "Generate new image" | the failure shows "mocked by the network"                    |
+      | I go offline and press "Redraw"                                                                   | the image fails with "Try again", and the comic is unchanged |
+      | the network answers the image request with the error "mocked by the network" and I press "Redraw" | the failure shows "mocked by the network"                    |
       | the network answers Settings with a page "mocked settings" and I go to Settings                               | I see "mocked settings"                                      |
 
   @REQ-93-4

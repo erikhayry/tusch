@@ -41,10 +41,10 @@ async function atEachWidth(page: Page, ctx: Ctx, check: (width: number) => Promi
 }
 
 When(
-	'I open the "Create New Comic" page on a {int} px wide screen, then on a {int} px wide screen',
-	async ({ page, ctx }, first: number, second: number) => {
-		ctx.widths = [first, second];
-		await page.setViewportSize({ width: first, height: 900 });
+	/^I open the "Create New Comic" page on a (\d+) px wide (?:phone|screen)(?:, then on a (\d+) px wide screen)?$/,
+	async ({ page, ctx }, first: string, second: string | undefined) => {
+		ctx.widths = [Number(first), ...(second ? [Number(second)] : [])];
+		await page.setViewportSize({ width: Number(first), height: 900 });
 		await composerOf(page, ctx).goto();
 	},
 );
@@ -78,13 +78,14 @@ Then("the page doesn't scroll sideways", async ({ page, ctx }) => {
 });
 
 Then(
-	"the comic styles are shown in rows of at least three, each row filling the form's width",
+	'the comic styles are shown three per row, filling the style column',
 	async ({ page, ctx }) => {
 		await atEachWidth(page, ctx, async (width) => {
 			const group = await composerOf(page, ctx).styleGroup.boundingBox();
 			const full = rows(await cardBoxes(page, ctx)).slice(0, -1);
+			expect(full.length, `at ${width} px`).toBeGreaterThan(0);
 			for (const row of full) {
-				expect(row.length, `at ${width} px`).toBeGreaterThanOrEqual(3);
+				expect(row.length, `at ${width} px`).toBe(3);
 				const first = row[0]!;
 				const last = row.at(-1)!;
 				expect(Math.abs(first.x - group!.x), `at ${width} px`).toBeLessThanOrEqual(1);
@@ -137,7 +138,7 @@ Then(
 		await expect(next).toHaveAttribute('aria-checked', 'true');
 		await expect(next).toBeFocused();
 		await page.keyboard.press('Tab');
-		await expect(composerOf(page, ctx).moreOptions).toBeFocused();
+		await expect(composerOf(page, ctx).source).toBeFocused();
 	},
 );
 
@@ -208,13 +209,27 @@ When('I Tab from the first control to "Create comic"', async ({ page, ctx }) => 
 	ctx.findings = {};
 	await atEachWidth(page, ctx, async (width) => {
 		const hidden: string[] = [];
-		await tabTo(page, composer.source);
+		// The first control is the dialog's Close button, reached back from Source, where
+		// New comic opens.
+		const close = composer.dialog.getByRole('button', { name: m.close(), exact: true });
+		for (
+			let presses = 0;
+			presses < 40 && !(await close.evaluate((el) => el === document.activeElement));
+			presses++
+		) {
+			await page.keyboard.press('Shift+Tab');
+		}
+		await expect(close).toBeFocused();
 		for (let presses = 0; presses < 80; presses++) {
 			const reading = await page.evaluate(() => {
 				const el = document.activeElement as HTMLElement | null;
 				const bar = document.querySelector('form [type="submit"]')?.parentElement;
 				if (!el) {
 					return null;
+				}
+				// The kind's panel takes focus as a tab panel does; it is no control (#789).
+				if (el.getAttribute('role') === 'tabpanel') {
+					return { name: '', inView: true, submit: false };
 				}
 				const box = el.getBoundingClientRect();
 				const limit =
@@ -250,7 +265,7 @@ Then('each control I reach is fully in view', async ({ ctx }) => {
 // REQ-416-1
 
 Then(
-	'it has an {string} choice with {string}, {string} and {string}',
+	'it shows an {string} choice with {string}, {string} and {string}',
 	async ({ page }, group: string, first: string, second: string, third: string) => {
 		const names = [first, second, third];
 		const radios = page.getByRole('radiogroup', { name: group }).getByRole('radio');
@@ -280,7 +295,7 @@ Then(
 // REQ-372-1, REQ-372-2
 
 Then(
-	'it has an optional {string} field, described by {string}',
+	'it shows an optional {string} field, described by {string}',
 	async ({ page, ctx }, label: string, hint: string) => {
 		const field = composerOf(page, ctx).instructions;
 		await expect(field).toHaveAccessibleName(label);

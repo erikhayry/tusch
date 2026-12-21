@@ -33,7 +33,7 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
   ("I delete it from my library"), and let the step find them through `m.*()`
   messages.
 - Place words map to v2's places: "my library" is `/`, "the create page" the
-  composer, "the comic page" the workspace on the cover, "the viewer" the Reader
+  composer, "the comic page" the editor with the cover selected, "the viewer" the Reader
   (`docs/v2/requirements.md`, "How the verdicts were made").
 - Import `Given`, `When` and `Then` from `src/tests/e2e/bdd.ts`, and pass data
   between steps through its `ctx` fixture (the comic "Given I made a comic …"
@@ -169,8 +169,8 @@ in parallel against one server.
   and focus rings (REQ-037, REQ-038) and sideways scrolling at 320 px (REQ-040).
 - A new view goes in the views registry (`src/tests/e2e/views.ts`), which gives it
   the checks and a screenshot. The proposal's new views (composer modes, the
-  workspace on a panel, the cover and the cast, page mode, the crop inspector,
-  Comic details) each get an entry.
+  workspace on a panel, the cover and the cast, a page, the crop inspector,
+  Cover and settings) each get an entry.
 - Views of a comic share one comic per scenario, made through the UI the first time
   a check needs it (`comicIds` in `src/tests/e2e/everyView.ts`), so a check only reads
   it. Each scenario starts from empty storage, so a worker can't share one. The font
@@ -234,7 +234,8 @@ and no sideways scrolling.
   screenshot scenarios are skipped unless `PLAYWRIGHT_SCREENSHOTS=1`; macOS images
   won't match, so never commit them.
 - Intended UI change: run `pnpm screenshots:update`, look at the images and commit
-  them. Locally it pushes the branch, runs CI with `update_screenshots` and
+  them. It rewrites only the baselines that no longer match (`--update-snapshots=changed`),
+  so anti-aliasing noise in an unchanged view doesn't turn up as a change (#819). Locally it pushes the branch, runs CI with `update_screenshots` and
   downloads the new baselines.
 - A missing baseline fails CI with a "commit these baselines" error; the images are
   in the run's `screenshots` artifact.

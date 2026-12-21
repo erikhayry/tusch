@@ -2,6 +2,7 @@ import type { Html } from 'effect/ui/html';
 import { AlertDialog } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './confirm-dialog.module.css';
+import kit from '../kit/controls.module.css';
 
 /**
  * Asks before a removal (docs/rules/forms.md, "Loading and errors"): a Kit AlertDialog whose
@@ -17,8 +18,6 @@ export const confirmDialog = <M>(
 		readonly confirm: string;
 		readonly onCancel: () => M;
 		readonly onConfirm: M;
-		/** A choice between Cancel and the removal, such as "Save layout" when leaving. */
-		readonly other?: { readonly label: string; readonly onPick: M };
 		/**
 		 * Sent once the dialog has closed, for an owner that moves focus itself. A dialog opened
 		 * from a menu item would send focus back to that item, which is gone by then; focus moved
@@ -40,9 +39,9 @@ export const confirmDialog = <M>(
 				parts
 					.portal(h.div)
 					?.children(
-						parts.backdrop(h.div.class(styles.backdrop)),
+						parts.backdrop(h.div.class(kit.backdrop)),
 						parts
-							.popup(h.div.class(styles.dialog))
+							.popup(h.div.class(kit.dialog))
 							.children(
 								parts.title(h.h2.class(styles.title)).children(options.title),
 								parts.description(h.p).children(options.description),
@@ -50,17 +49,10 @@ export const confirmDialog = <M>(
 									.class(styles.actions)
 									.children(
 										parts
-											.initialFocus(parts.close(h.button.class(styles.button)))
+											.initialFocus(parts.close(h.button.class(kit.button)))
 											.children(m.cancel()),
-										options.other
-											? h.button
-													.class(styles.button)
-													.attr('type', 'button')
-													.on('click', options.other.onPick)
-													.children(options.other.label)
-											: null,
 										h.button
-											.class(styles.danger)
+											.class(kit.danger)
 											.attr('type', 'button')
 											.on('click', options.onConfirm)
 											.children(options.confirm),

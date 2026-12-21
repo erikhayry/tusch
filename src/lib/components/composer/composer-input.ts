@@ -31,6 +31,13 @@ export function splitSource(text: string): { url?: string; story?: string } {
 export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written', 'kids', 'episode']);
 export type ComposerMode = typeof ComposerModeSchema.Type;
 
+/**
+ * The New comic dialog's id on each kind. The Library's card for that kind carries it as
+ * `data-final-focus`, so closing the dialog gives focus to the card even when it opened from
+ * its address, with no card to go back to (#838).
+ */
+export const newComicDialogId = (mode: ComposerMode) => `new-comic-${mode}`;
+
 /** The fields as the composer holds them. */
 export type ComposerFields = {
 	readonly mode: ComposerMode;
@@ -45,6 +52,33 @@ export type ComposerFields = {
 	readonly instructions: string;
 	/** A new episode continues the earlier story, or tells a new one with its characters. */
 	readonly storyKind: StoryKind;
+};
+
+/** What a form still lacks before "Create comic" can send it (#789, #790). */
+export const MissingSchema = Schema.Literals(['source', 'title', 'comic', 'anyComic']);
+export type Missing = typeof MissingSchema.Type;
+
+/**
+ * What "Create comic" says is missing before it is pressed: a written comic's title, or the
+ * source, when it has no link and less story than the contract's minimum. A continued
+ * episode needs neither.
+ */
+export const missingOf = ({
+	mode,
+	source,
+	storyKind,
+	title,
+}: Pick<ComposerFields, 'mode' | 'source' | 'storyKind'> & {
+	readonly title: string;
+}): Missing | null => {
+	if (mode === 'written') {
+		return title.trim() === '' ? 'title' : null;
+	}
+	if (mode === 'kids' || (mode === 'episode' && storyKind === 'continue')) {
+		return null;
+	}
+	const { url, story } = splitSource(source);
+	return url === undefined && (story?.length ?? 0) < STORY_MIN_LENGTH ? 'source' : null;
 };
 
 /** Why the source field is invalid. */

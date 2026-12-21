@@ -46,16 +46,12 @@ async function scrollBy(page: Page, key: 'PageDown' | 'PageUp') {
 // The workspace and the Reader link to each other (REQ-87-1)
 
 Then(
-	'its top bar has a {string} link, and the global navigation a {string} link',
+	'it has a {string} link above the right panel, and a {string} link in the left panel',
 	async ({ page }, read: string, library: string) => {
-		await expect(
-			page.getByRole('main').getByRole('link', { name: read, exact: true }),
-		).toBeVisible();
-		await expect(
-			page
-				.getByRole('navigation', { name: m.mainNavigation() })
-				.getByRole('link', { name: library, exact: true }),
-		).toBeVisible();
+		// The editor's frame has no header (#794): both are in its own panels, in the main content.
+		const main = page.getByRole('main');
+		await expect(main.getByRole('link', { name: read, exact: true })).toBeVisible();
+		await expect(main.getByRole('link', { name: library, exact: true })).toBeVisible();
 	},
 );
 

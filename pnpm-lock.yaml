@@ -11,6 +11,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: 5.3.1
         version: 5.3.1
+      '@fontsource-variable/jetbrains-mono':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/bangers':
         specifier: 5.3.1
         version: 5.3.1
@@ -23,6 +26,9 @@ importers:
       effect:
         specifier: 4.2.1
         version: 4.2.1
+      lucide:
+        specifier: 1.91.0
+        version: 1.91.0
       openai:
         specifier: 7.72.0
         version: 7.72.0(ws@8.22.0)(zod@4.6.7)
@@ -531,6 +537,9 @@ packages:
 
   '@fontsource-variable/inter@5.3.1':
     resolution: {integrity: sha512-McJ04rv2/XRd98ijTMKdCTKTDn3DLEiKQ3ZwZ2/DZ+SZPLDVyBkmECYEOV322SwIljiiUzis+IZ6NxZ7+bUPQQ==}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
 
   '@fontsource/bangers@5.3.1':
     resolution: {integrity: sha512-L1n8Io4bVm2JwEMvjq3wjlkR40faOhC1/LH7A/3aIKVG8+6j/ynoCKjIoWN8riIP2cHdi4oMZ0Z8nvMD/AWIkg==}
@@ -2394,6 +2403,9 @@ packages:
     resolution: {integrity: sha512-jumlc0BIUrS3qJGgIkWZsyfAM7NCWiBcCDhnd+3NNM5KbBmLTgHVfWBcg6W+rLUsIpzpERPsvwUP7CckAQSOoA==}
     engines: {node: '>=12'}
 
+  lucide@1.91.0:
+    resolution: {integrity: sha512-vcZX8qHr3ppmi33Nq7ut+YGtsaFhq2fjMldrOkgpfyt5UAU8v/oqcnCWe4z92y9epDa66DiIHwtt/bJ6OfBNxQ==}
+
   luxon@3.7.2:
     resolution: {integrity: sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==}
     engines: {node: '>=12'}
@@ -3645,6 +3657,8 @@ snapshots:
       levn: 0.4.1
 
   '@fontsource-variable/inter@5.3.1': {}
+
+  '@fontsource-variable/jetbrains-mono@5.3.1': {}
 
   '@fontsource/bangers@5.3.1': {}
 
@@ -5344,6 +5358,8 @@ snapshots:
   lru-cache@11.6.0: {}
 
   lru-cache@7.18.3: {}
+
+  lucide@1.91.0: {}
 
   luxon@3.7.2: {}
 

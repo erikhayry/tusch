@@ -17,6 +17,7 @@ import type {
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import type { LookChange } from '#lib/features/comics/contracts/character-look.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
+import type { TextState } from '#lib/features/comics/contracts/restore-text.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
 import {
 	addPageIn,
@@ -25,6 +26,7 @@ import {
 	insertPanelIn,
 	layoutPageIn,
 	movePanelIn,
+	putBackIn,
 	neighbourOf,
 	pagesOf,
 	removePanelIn,
@@ -654,6 +656,20 @@ const changePages = (
 			: Effect.succeed(withPages(comic, pages));
 	});
 
+/** Sorts ids by their text, the same way on every browser. */
+const byText = (a: string, b: string) => a.localeCompare(b);
+
+/** Both hold the same panels, wherever they are. */
+const samePanelsOn = (a: ReadonlyArray<ComicPage>, b: ReadonlyArray<ComicPage>) => {
+	const ids = (pages: ReadonlyArray<ComicPage>) =>
+		pages
+			.flatMap(({ slots, side }) => [...slots, ...side])
+			.filter((id) => id !== null)
+			.toSorted(byText);
+	const [x, y] = [ids(a), ids(b)];
+	return x.length === y.length && x.every((id, at) => id === y[at]);
+};
+
 /** Moves a panel to a slot or a tray; the panels' numbers follow their pages (REQ-593). */
 export const movePanel = Effect.fn('movePanel')(function* (
 	comicId: string,
@@ -661,6 +677,11 @@ export const movePanel = Effect.fn('movePanel')(function* (
 	to: PanelPlace,
 ) {
 	yield* changePages(comicId, (pages) => movePanelIn(pages, panelId, to));
+});
+
+/** Puts a panel kept out of the comic back in, on its own page (#798). */
+export const putPanelBack = Effect.fn('putPanelBack')(function* (comicId: string, panelId: string) {
+	yield* changePages(comicId, (pages) => putBackIn(pages, panelId));
 });
 
 /** Adds an empty page at the end (REQ-593-7). */
@@ -673,7 +694,7 @@ export const deletePage = Effect.fn('deletePage')(function* (comicId: string, pa
 	yield* changePages(comicId, (pages) => deletePageIn(pages, page));
 });
 
-/** Saves a page's layout, the one change page mode makes in one write (REQ-594-3). */
+/** Sets a page's layout, at once, in one write (REQ-594-3, #798). */
 export const setPageLayout = Effect.fn('setPageLayout')(function* (
 	comicId: string,
 	page: number,
@@ -888,5 +909,42 @@ export const keepPanelImage = Effect.fn('keepPanelImage')(function* (
 				})),
 			};
 		}),
+	);
+});
+
+/**
+ * Puts a panel's text, or the comic's title, back as a step of Undo or Redo had it, in one
+ * write (#808). A panel that is gone fails, so its step is dropped.
+ */
+export const restoreText = Effect.fn('restoreText')(function* (comicId: string, state: TextState) {
+	switch (state._tag) {
+		case 'Title':
+			return yield* renameComic(comicId, state.title);
+		// The panels as they were placed: a panel added or deleted since makes the step fail.
+		case 'Pages':
+			return yield* changePages(comicId, (pages) =>
+				samePanelsOn(pages, state.pages) ? state.pages : undefined,
+			);
+		// `null` was never chosen: the key goes, as before the first choice.
+		case 'Looks':
+			return yield* changeComic(comicId, (comic) =>
+				Effect.succeed(
+					state.boxLooks === null
+						? Struct.omit(comic, ['boxLooks'])
+						: { ...comic, boxLooks: state.boxLooks },
+				),
+			);
+		case 'ImageFormat':
+			return yield* changeComic(comicId, (comic) =>
+				Effect.succeed(
+					state.imageFormat === null
+						? Struct.omit(comic, ['imageFormat'])
+						: { ...comic, imageFormat: state.imageFormat },
+				),
+			);
+	}
+	const { captions, dialogue, visualDescription } = state;
+	yield* changePanel(comicId, state.panelId, (panel) =>
+		Effect.succeed({ ...panel, captions, dialogue, visualDescription }),
 	);
 });

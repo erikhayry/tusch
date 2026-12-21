@@ -10,7 +10,7 @@ Feature: Pages in the downloaded comic
   @REQ-525-2
   Scenario: The downloaded file shows one panel per screen on a phone
     Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "4 in a grid" and saved the pages
+    And I set page 1's layout to "4 in a grid"
     When I download the comic and open the file on a phone
     Then the first panel is as wide as the reader and nearly as tall as the screen
 

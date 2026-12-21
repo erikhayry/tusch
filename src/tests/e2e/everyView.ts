@@ -6,7 +6,6 @@ import { drawKidsPanel, KIDS_COMIC, startKidsComic } from './kidsComic';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 import { LibraryPage } from './library/pages/libraryPage';
 import { SettingsPage } from './settings/pages/settingsPage';
-import { pickOnCanvas } from './pageLayouts';
 import { storedComic } from './storage';
 import { type ComicIds, VIEW_NAMES, VIEWS, type ViewName } from './views';
 
@@ -88,15 +87,12 @@ export async function settled(page: Page) {
  * How a view with a dialog opens it, so the checks "with its dialog open" see the dialog
  * and the view behind it. Settings asks for models once a key is saved (REQ-480), the
  * Library asks before it deletes a comic (REQ-454-1), and a comic opens its Comic details
- * sheet, an overlay with no address of its own (REQ-103-1). Page mode picks a panel, which
- * opens its inspector: a sheet along the bottom on a narrow screen (#721).
+ * sheet, an overlay with no address of its own (REQ-103-1). A page's address opens its own
+ * sheet on a phone (#810).
  */
 const DIALOGS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {
 	comic: async (page) => {
 		await new WorkspacePage(page).openDetails();
-	},
-	page: async (page) => {
-		await pickOnCanvas(page, 1);
 	},
 	libraryTiles: async (page) => {
 		const library = new LibraryPage(page);

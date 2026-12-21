@@ -1,19 +1,9 @@
-Feature: Comic details
-
-  @REQ-103-1
-  Scenario: The image format is a Comic details choice I can change at any time
-    Given I made a comic from the article "https://example.com/article"
-    When I open its Comic details
-    Then it offers "Image format": "Portrait and landscape", "Portrait only" or "Landscape only"
-    When I save "Landscape only" as its image format and reload the page
-    Then its image format is "Landscape only"
-    When I save "Portrait only" as its image format and reload the page
-    Then its image format is "Portrait only"
+Feature: Cover and settings
 
   @REQ-027
-  Scenario Outline: Comic details show the raw comic data
+  Scenario Outline: Cover and settings show the raw comic data
     When <making>
-    And I open "View raw data" in its Comic details
+    And I open "View raw data" in its Cover and settings
     Then it shows the comic's id, title and story as JSON, <source>
 
     Examples:
@@ -25,14 +15,14 @@ Feature: Comic details
   Scenario: A comic keeps and shows the story it was made from
     When I make a comic from a story
     And I reload its workspace
-    Then its Comic details show the story and no source link
+    Then its Cover and settings show the story and no source link
     When I make a comic from the article "https://example.com/article" and a story
-    Then its Comic details show the link and the story
+    Then its Cover and settings show the link and the story
 
   @REQ-297-1
-  Scenario Outline: Comic details show the panel and character counts
+  Scenario Outline: Cover and settings show the panel and character counts
     Given I made a comic with <panels> panels from the article "<article>"
-    When I open its Comic details
+    When I open its Cover and settings
     Then they say "<meta>"
 
     Examples:
@@ -42,26 +32,26 @@ Feature: Comic details
       | 1      | https://example.com/article/mock-error:no-characters | 1 panel                 |
 
   @REQ-372-4
-  Scenario: Comic details show the instructions read-only
+  Scenario: Cover and settings show the instructions read-only
     When I make a comic with the instructions "Make it funny"
-    Then its Comic details show "Instructions" "Make it funny" with a lock, not as a field I can edit
+    Then its Cover and settings show "Instructions" "Make it funny" with a lock, not as a field I can edit
     And a comic made without instructions shows no "Instructions" there
 
   @REQ-498-1
   Scenario: A new comic starts with its style's look
     Given I made a comic with 1 panel in the "Noir" style from the article "https://example.com/article"
-    When I open its Comic details
+    When I open its Cover and settings
     Then they show "Noir" as the look of captions and of speech bubbles
 
   @REQ-498-4
   Scenario: The chosen look is kept after a reload
     Given I made a comic with 1 panel in the "Manga" style from the article "https://example.com/article"
-    When I choose the "Noir" look for captions in Comic details and save it
+    When I choose the "Noir" look for captions in Cover and settings
     And I reload the page
-    Then Comic details show "Noir" as the look of captions and "Manga" as the look of speech bubbles
+    Then Cover and settings show "Noir" as the look of captions and "Manga" as the look of speech bubbles
 
   @REQ-540-6
   Scenario: A colour code that isn't a colour is refused
     Given I made a comic with 1 panel in the "Classic Marvel" style from the article "https://example.com/article"
-    When I give the captions my own colour "pink" in Comic details and save it
+    When I give the captions my own colour "pink" in Cover and settings
     Then I see "Enter a colour code like #FFB3C6." next to the caption colour

@@ -5,15 +5,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { Then, When, type Ctx } from '../../bdd';
 import { activate } from '../../keyboard';
-import {
-	expectHeads,
-	filesOf,
-	formatNamed,
-	makeImage,
-	openComic,
-	openPanel,
-	stored,
-} from '../../panelImages';
+import { expectHeads, filesOf, makeImage, openPanel, stored } from '../../panelImages';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
 
@@ -49,43 +41,21 @@ Then(
 	},
 );
 
-Then(
-	'focus is on "Add Image", and pressing Enter there makes a new image',
-	async ({ page, ctx }) => {
-		const workspace = new WorkspacePage(page);
-		await expect(workspace.generate).toBeFocused();
-		await expect(workspace.generate).toHaveText(m.addImage());
-		await page.keyboard.press('Enter');
-		await expect(workspace.send).toBeVisible();
-		await activate(page, workspace.send);
-		await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
-		await expect(workspace.image).toBeVisible();
-	},
-);
-
-Then('it offers no {string}', async ({ page }, name: string) => {
-	await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+Then('focus is on "Draw", and pressing Enter there makes a new image', async ({ page, ctx }) => {
+	const workspace = new WorkspacePage(page);
+	// The box stays open, its own Redraw now Draw (#803): Enter there draws.
+	await expect(workspace.send).toBeFocused();
+	await expect(workspace.send).toHaveText(m.draw());
+	await page.keyboard.press('Enter');
+	await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
+	await expect(workspace.image).toBeVisible();
 });
 
 // REQ-048: the first replacement makes both variants, so restoring brings both back.
-When('I replace its image and reload the page', async ({ page, ctx }) => {
-	await keep(page, ctx);
-	const workspace = await openComic(page, ctx);
-	await workspace.setImageFormat(formatNamed('Portrait and landscape'));
-	await makeImage(page, ctx);
-	ctx.panelBefore = await keep(page, ctx);
-	await page.reload();
-});
-
-When('I replace its image again and restore the previous image', async ({ page, ctx }) => {
-	await makeImage(page, ctx);
-	await keep(page, ctx);
-	await restore(page);
-});
-
-/** Presses Restore previous on the stage and waits for it to go: one step back. */
+/** Presses Restore previous in the Redraw box and waits for it to go: one step back. */
 async function restore(page: Page) {
 	const workspace = new WorkspacePage(page);
+	await workspace.openBox();
 	await expect(workspace.restore).toBeVisible();
 	await activate(page, workspace.restore);
 	await expect(workspace.restore).toHaveCount(0);
@@ -94,32 +64,6 @@ async function restore(page: Page) {
 
 When('I restore the previous image', async ({ page }) => {
 	await restore(page);
-});
-
-Then(
-	'the image from before the last replacement is back with both its variants, and nothing is left to restore',
-	async ({ page, ctx }) => {
-		const panel = (await stored(page, ctx)).panels[0];
-		expect(panel?.image).toEqual(ctx.panelBefore?.image);
-		expect([Boolean(panel?.image?.portrait), Boolean(panel?.image?.landscape)]).toEqual([
-			true,
-			true,
-		]);
-		expect(panel?.previousImage).toBeUndefined();
-		await expect(new WorkspacePage(page).image).toBeVisible();
-		await expect(page.getByRole('button', { name: m.restorePrevious() })).toHaveCount(0);
-	},
-);
-
-Then('the files of the other two images are deleted', async ({ page, ctx }) => {
-	const [first = [], kept = [], last = []] = ctx.imageFiles ?? [];
-	const files = await storedFiles(page);
-	for (const file of [...first, ...last]) {
-		expect(files).not.toContain(file);
-	}
-	for (const file of kept) {
-		expect(files).toContain(file);
-	}
 });
 
 /** Opens panel 1, keeps its image, makes a new one and keeps that too. */
@@ -141,10 +85,10 @@ When('I open panel 1, replace its image and restore the previous image', async (
 	await restore(page);
 });
 
-Then('the first image is back and focus is on "Generate new image"', async ({ page, ctx }) => {
-	const workspace = new WorkspacePage(page);
-	await expect(workspace.generate).toBeFocused();
-	await expect(workspace.generate).toHaveText(m.generateNewImage());
+Then('the first image is back and focus is on "Redraw"', async ({ page, ctx }) => {
+	// The box's own Redraw: Restore previous was pressed there (#803).
+	await expect(new WorkspacePage(page).send).toBeFocused();
+	await expect(new WorkspacePage(page).send).toHaveText(m.redraw());
 	expect((await stored(page, ctx)).panels[0]?.image).toEqual(ctx.panelBefore?.image);
 });
 
@@ -184,6 +128,7 @@ Then('panel 1 shows my image and offers "Restore previous"', async ({ page, ctx 
 	await expect(
 		workspace.stage.getByRole('img', { name: panel?.visualDescription, exact: true }),
 	).toBeVisible();
+	await workspace.openBox();
 	await expect(workspace.restore).toBeVisible();
 	ctx.imageFiles = [filesOf(panel?.image)];
 });

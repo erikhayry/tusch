@@ -5,6 +5,7 @@ import { Collapsible, Switch } from 'effect/ui/kit';
 import { NotifyStateSchema, ReadNotifyState, RequestNotify } from '#lib/client/notifications.ts';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './activity-card.module.css';
+import kit from '../kit/controls.module.css';
 
 /**
  * What an AI request is doing, as the card shows it (docs/v2/ux-proposal.md, "AI operations,
@@ -47,16 +48,39 @@ export const ActivityCardMessage = UiSchema.TaggedEnum({
 	ToggledDetails: { open: Schema.Boolean },
 	ReadNotify: { state: NotifyStateSchema },
 	ToggledNotify: {},
-	Settled: {},
+	/** The beat is over; `free` says focus is still where the card found it (#840). */
+	Settled: { free: Schema.Boolean },
 	Focused: {},
 });
 
+/** What has focus now, or nothing outside a browser. */
+const focusedNow = () => (typeof document === 'undefined' ? null : document.activeElement);
+
+/** What Tab stops on: a control the user can have moved to. */
+const TABBABLE =
+	'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Focus is still free to take: where it was as the card appeared, gone with the button the
+ * card replaced, or on something Tab doesn't stop on, such as the page or a dialog that took
+ * focus back when that button went.
+ */
+const stillFree = (before: Element | null) => {
+	const now = focusedNow();
+	return now === null || now === before || !now.isConnected || !now.matches(TABBABLE);
+};
+
 /**
  * Focus moves into a new card after a beat, not at once: a quick second press of the key that
- * started the request would otherwise land on "Cancel generation" and stop it (REQ-032).
+ * started the request would otherwise land on "Cancel generation" and stop it (REQ-032). If
+ * the user has moved focus on in that beat, the card leaves it there (#840).
  */
 export const Settle = Command.make('ActivityCard.settle', {}, () =>
-	Effect.sleep('400 millis').pipe(Effect.as(ActivityCardMessage.Settled())),
+	Effect.gen(function* () {
+		const before = focusedNow();
+		yield* Effect.sleep('400 millis');
+		return ActivityCardMessage.Settled({ free: stillFree(before) });
+	}),
 );
 
 /** The first action of each state, which takes focus as the card appears (REQ-375-2). */
@@ -89,9 +113,7 @@ const notifySwitch = (
 					h.label
 						.class(styles.notify)
 						.children(
-							parts
-								.root(h.button.class(styles.switch))
-								.children(parts.thumb(h.span.class(styles.thumb))),
+							parts.root(h.button.class(kit.switch)).children(parts.thumb(h.span.class(kit.thumb))),
 							m.notifyWhenDone(),
 						),
 			});
@@ -106,7 +128,14 @@ const notifySwitch = (
  */
 const ActivityCardNoDeps = Html.component({
 	name: 'ActivityCard',
-	props: Schema.Struct({ activity: ActivitySchema }),
+	props: Schema.Struct({
+		activity: ActivitySchema,
+		/**
+		 * Whether a running card takes focus after its beat. The editor's status bar doesn't: the
+		 * comic stays usable while it draws, so focus stays with the user (#804).
+		 */
+		takeFocus: Schema.optional(Schema.Boolean),
+	}),
 	model: Schema.Struct({
 		elapsed: Schema.Number,
 		detailsOpen: Schema.Boolean,
@@ -120,7 +149,7 @@ const ActivityCardNoDeps = Html.component({
 		switch ($.props.activity._tag) {
 			case 'Running':
 				return step.run(
-					Settle.make({}),
+					...($.props.takeFocus === false ? [] : [Settle.make({})]),
 					...($.props.activity.notify
 						? [
 								ReadNotifyState.make({}).pipe(
@@ -152,12 +181,15 @@ const ActivityCardNoDeps = Html.component({
 						),
 					)
 				: $.model,
-		Settled: ($) =>
-			$.run(
-				HtmlCommand.focus($.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton, () =>
-					ActivityCardMessage.Focused(),
-				),
-			),
+		Settled: ($, { free }) =>
+			!free
+				? $.model
+				: $.run(
+						HtmlCommand.focus(
+							$.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton,
+							() => ActivityCardMessage.Focused(),
+						),
+					),
 		Focused: ($) => $.model,
 	},
 	// The clock runs only while the request does: cancelled or done, it stops. Time comes
@@ -198,7 +230,7 @@ const ActivityCardNoDeps = Html.component({
 								.class(styles.actions)
 								.children(
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.attr('type', 'button')
 										.ref(CancelButton)
 										.on('click', ActivityCardMessage.PressedCancel())
@@ -245,14 +277,13 @@ const ActivityCardNoDeps = Html.component({
 								.class(styles.actions)
 								.children(
 									h.button
-										.class(styles.button)
+										.class(kit.primary)
 										.attr('type', 'button')
-										.attr('data-primary', '')
 										.ref(TryAgainButton)
 										.on('click', ActivityCardMessage.PressedTryAgain())
 										.children(m.tryAgain()),
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.attr('type', 'button')
 										.on('click', ActivityCardMessage.PressedClose())
 										.children(m.close()),
@@ -272,7 +303,7 @@ const ActivityCardNoDeps = Html.component({
 								.class(styles.actions)
 								.children(
 									h.button
-										.class(styles.button)
+										.class(kit.button)
 										.attr('type', 'button')
 										.on('click', ActivityCardMessage.PressedTryAgain())
 										.children(activity.retryLabel),

@@ -16,6 +16,25 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 - Kit state is styled through the ARIA and data attributes the Kit sets ("Kit
   notes"), not through extra classes.
 
+## Shared controls
+
+- Buttons, fields, switches, radios and toggles are styled once, in
+  `src/lib/components/kit/controls.module.css`, which a screen imports as `kit`
+  (`import kit from '../kit/controls.module.css'`) and names one class from:
+  `kit.button` (outline, most buttons), `kit.primary` (the main action, one per region),
+  `kit.danger` (Delete, and an AlertDialog's confirm), `kit.iconButton` (with its name in a
+  Tooltip whose popup is `kit.tip`), `kit.field` (inputs and selects), `kit.textarea`,
+  `kit.switch` with `kit.thumb`, and `kit.radio` with `kit.dot`. Overlays come from the
+  same module: `kit.popup` and `kit.item` for menus and popovers, `kit.backdrop` and
+  `kit.dialog` for dialogs and alert dialogs, and `kit.toast`. A Slider is `kit.slider` (its control) with
+  `kit.track`, `kit.range` and `kit.sliderThumb`. A bottom sheet keeps its
+  own layout class, for the safe areas, with the same look.
+- A screen's own module holds only layout: where a control sits, never how it looks.
+- Selected, checked and pressed use the accent, through the Kit's attributes
+  (`aria-checked`, `aria-pressed`).
+- A control kind no screen uses yet comes with the first ticket that uses it (knip and
+  the CSS Modules check fail on unused classes).
+
 ## Files and layers
 
 - **CSS Modules** sit next to each component (`<name>.module.css`) and are applied
@@ -31,12 +50,27 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 
 - Tokens live only in `src/styles/tokens.css`, in OKLCH. A missing value becomes
   a new token; a raw value anywhere else fails stylelint.
-- Colour roles: paper, ink, surface, muted, primary (comic red), secondary (sunny
-  yellow), accent (pop cyan), danger, focus and border, each with an `-on-` text
-  pair, plus `frame-1` … `frame-5` for placeholder frames.
+- The app takes the Effect UI Kit's look (`docs/canvas-editor/design.md`, "Look"):
+  neutral controls, black (white in dark) for the main action and blue for what is
+  selected, so the comic is the most colourful thing on screen.
+- Colour roles: paper and surface (the background), ink and primary (the text colour,
+  which fills the main button), card (popovers and menus), muted (selected rows),
+  secondary (the current place), accent (blue: selection, checked states, the active
+  tab), danger, focus and border (the control border, darker than Effect's greys so it
+  passes 3:1), each with an `-on-` text pair. Accent text, positive and divider (lines
+  that carry no meaning) have none. A comic's placeholder frames are its own (`--comic-frame-*`, below).
 - There are also space, size, type, radius, border, duration and easing tokens.
-- Fonts: Inter for text and controls, Bangers for headings and the wordmark.
-  Both are bundled and served from the app's origin (REQ-294-5).
+- A comic has tokens of its own, `--comic-*`: the colours, type, radii, borders and
+  spacing its boxes, title box, page and empty frames are drawn with, on the canvas, in the
+  Reader, the downloaded file and print. Nothing a comic draws uses an app token, and
+  nothing in the app's UI uses a `--comic-*` token, so restyling the app never changes a
+  comic someone made or a file they download.
+- Fonts: Inter for text, controls and headings, JetBrains Mono for numbers and small
+  labels, and Bangers only for the wordmark and comic titles. All three are bundled and
+  served from the app's origin (REQ-294-5). Text is 14 px; text fields stay 16 px
+  (`--text-field`, REQ-294-6).
+- Icons are Lucide's (`lucide`), drawn by `icon()` (`src/lib/components/icon/`): 16 px, a
+  2 px stroke, in the text's colour and hidden from screen readers.
 - Every text pair passes 4.5:1 and the focus ring and borders 3:1 against their
   background, in both schemes (REQ-035, REQ-038). `src/styles/tokens.test.ts`
   computes each ratio from the tokens, so a new role or frame gets a row there.
@@ -62,16 +96,19 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
 Captions and speech bubbles take their look from the comic's style: colour,
 corners, border, italic, capitals and weight, in one table of token references
 (`boxLooks.ts`, from #649). The stage, the page canvas, the Reader and the
-downloaded file all draw from that table, so they match. A user's own colour
+downloaded file all draw from that table, so they match. The table refers only to
+`--comic-*` tokens ("Tokens"). A user's own colour
 (REQ-540) is an inline background that stays the same in dark mode, with black
-or white text by WCAG contrast.
+or white text by WCAG contrast. A user's own corner radius (#786) is an
+inline `--box-radius`, 0 to 24 px, that each shape class reads before the
+look's own corners; the title box takes the caption's.
 
 ## Layout
 
 - Mobile first, with one breakpoint, `min-width: 48em`. Use logical properties.
-- Inside the workspace, container queries decide when the three regions fit
-  side by side; below that, the inspector sits under the stage and narrow screens
-  get the Pages, Panel and Cast tabs (#650).
+- The editor's layout comes from container queries at the same 48em: under it the canvas is
+  the page, with a fixed bottom bar and sheets (#810); from it the side panels frame the
+  canvas, beside it from about 70em and over it between the two (#794, #811).
 - No view scrolls sideways at 320 px (REQ-040).
 
 ## Feedback and focus
@@ -134,11 +171,11 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   `data-swipe-direction="down"`, focus moves in and back as for a dialog.
 - `ToggleGroup` (`makeToggleGroup({ value })` for typed values): one Tab stop, the pressed
   item or else the first, and the arrow keys move between items. Pressing the pressed item
-  emits `[]`, so a picker that must keep a choice ignores it. Page mode's layout and
-  "Preview as" pickers use it (#656).
+  emits `[]`, so a picker that must keep a choice ignores it. The page tools' layout picker
+  uses it (#656, `workspace/layout-picker.ts`).
 - `Router.blocked(key, f)` as a Subscription stops every navigation while it is returned, and
   sends the stopped one to `f`; releasing the block and running `Router.Retry` in the same
-  update goes on. Page mode asks before leaving with an unsaved layout this way (#656).
+  update goes on. Proved for page mode (#656), which #810 retired; nothing uses it now.
 - A Command is cancelled with `$.run(Command.interrupt(TheCommand))` from
   `update`: its answer never arrives, and `h.isRunning` turns false once its
   fiber exits.
@@ -160,7 +197,16 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   tray takes `pointerenter` and `pointerleave`, and a document `pointerup` drops. The
   drop runs `MovePanel`, as "Move to…" does. The thumbnail cancels the browser's own
   `dragstart`, which would otherwise take the pointer. Touch and screens under 48em
-  don't drag. The target is marked with `data-drop-target`.
+  don't drag. The target is marked with `data-drop-target`. The canvas has the same layer, in the
+  workspace, for its slots and "Not in comic" (#799).
+- A cast row's face (#807): the Kit `Avatar`'s image takes a URL, but head crops are files in
+  OPFS that `StoredImage` and `CropPreview` draw, so the face is drawn inside the Avatar's root,
+  and its fallback gives the initials when there is no crop.
+- The side panels over the canvas on a medium screen (#811): not a Kit `Drawer` or `Popover`,
+  whose portal would draw them again and drop what they hold (the panel image and a drawing's
+  status bar). The panels stay where they are, and CSS lifts them over the canvas from a data
+  attribute; Escape is a row of the editor's document shortcuts, and focus moves with
+  `HtmlCommand.focus`.
 - Nothing else so far: no other Kit module fell short.
 
 **Testing the Kit** (also `testing.md`, "Effect tests"):

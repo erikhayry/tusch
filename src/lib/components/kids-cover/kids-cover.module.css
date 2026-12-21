@@ -31,11 +31,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.link {
-		color: inherit;
-		font-weight: var(--weight-bold);
-	}
-
 	/* The cover beside its note from the breakpoint; under each other on a phone. */
 	.columns {
 		display: grid;

@@ -1,10 +1,4 @@
 @layer components {
-	.form {
-		display: grid;
-		gap: var(--space-5);
-		justify-items: start;
-	}
-
 	.field {
 		display: grid;
 		gap: var(--space-2);
@@ -20,29 +14,6 @@
 
 	.label {
 		font-weight: var(--weight-bold);
-	}
-
-	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
-	.input,
-	.textarea {
-		min-block-size: var(--size-target);
-		inline-size: 100%;
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-base);
-	}
-
-	.textarea {
-		resize: vertical;
-	}
-
-	.input[aria-invalid='true'],
-	.textarea[aria-invalid='true'] {
-		border: var(--border-thick) solid var(--danger);
 	}
 
 	.hint {
@@ -135,38 +106,6 @@
 
 	.legend {
 		padding-inline: var(--space-1);
-		font-weight: var(--weight-bold);
-	}
-
-	.secondary {
-		min-block-size: var(--size-target);
-		padding: var(--space-2) var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-	}
-
-	/* Pinned to the bottom of the window while the form runs past it (REQ-296-2). */
-	.submitBar {
-		position: sticky;
-		inset-block-end: 0;
-		inline-size: 100%;
-		padding-block: var(--space-3);
-		background: var(--paper);
-		border-block-start: var(--border-thin) solid var(--border);
-	}
-
-	.submit {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-5);
-		background: var(--primary);
-		color: var(--on-primary);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
 		font-weight: var(--weight-bold);
 	}
 }

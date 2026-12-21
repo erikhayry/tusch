@@ -1,38 +1,60 @@
 // The Cast tab: a card per character with its look, count and thumbnails (REQ-014, REQ-047,
 // REQ-297-3, REQ-472-1, REQ-472-3).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { storedExamples } from '../../examples';
 import { gotoHydrated } from '../../gotoHydrated';
-import { tabTo } from '../../keyboard';
+import { activate } from '../../keyboard';
+import { pickTab } from '../tabs';
+import { WorkspacePage } from '../pages/workspacePage';
 import { filesOf, makeImage, stored } from '../../panelImages';
 import { storeComics, storedFiles } from '../../storage';
-import { WorkspacePage } from '../pages/workspacePage';
 
-/**
- * Opens the inspector's Cast tab, where the character cards are: Tab reaches the selected tab
- * (the tabs keep one Tab stop), the arrows move to Cast, and Enter picks it.
- */
-export async function castTab(page: Page) {
-	const workspace = new WorkspacePage(page);
-	const tab = workspace.inspector.getByRole('tab', { name: m.inspectorCast(), exact: true });
-	if ((await tab.getAttribute('aria-selected')) !== 'true') {
-		await tabTo(page, workspace.inspector.locator('[role="tab"][aria-selected="true"]'));
-		await page.keyboard.press('ArrowRight');
-		await expect(tab).toBeFocused();
-		await page.keyboard.press('Enter');
-	}
-	await expect(tab).toHaveAttribute('aria-selected', 'true');
-	return workspace.inspector.getByRole('tabpanel');
-}
+/** Opens the Cast tab, where the character cards are. */
+export const castTab = (page: Page) => pickTab(page, m.inspectorCast);
+
+/** Opens the Pages tab, where the cover and the panels are. */
+export const pagesTab = (page: Page) => pickTab(page, m.pagesTab);
 
 /** A character's card, found by its name. */
 const card = (panel: ReturnType<Page['locator']>, name: string) =>
 	panel
 		.getByRole('listitem')
 		.filter({ has: panel.page().getByRole('heading', { name, exact: true }) });
+
+/** From 48em the Cast tab lists the characters, and the right panel shows the chosen one (#807). */
+const isWide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
+
+/** A character's row in the Cast tab from 48em, a link to its address. */
+export const castRow = (tab: Locator, name: string) =>
+	tab.getByRole('link').filter({ has: tab.page().getByText(name, { exact: true }) });
+
+/** Where the Cast tab says how many panels a character is in: its row, or a phone's card. */
+export async function castEntry(page: Page, name: string) {
+	const tab = await castTab(page);
+	return isWide(page) ? castRow(tab, name) : card(tab, name);
+}
+
+/**
+ * Where a character's look and thumbnails are: from 48em, its row chosen in the Cast tab shows
+ * them in the right panel; a phone has them on its card.
+ */
+export async function showCharacter(page: Page, name: string) {
+	const tab = await castTab(page);
+	if (!isWide(page)) {
+		return card(tab, name);
+	}
+	const row = castRow(tab, name);
+	if ((await row.getAttribute('aria-current')) !== 'page') {
+		await activate(page, row);
+	}
+	await expect(row).toHaveAttribute('aria-current', 'page');
+	const { inspector } = new WorkspacePage(page);
+	await expect(inspector.getByRole('heading', { name, exact: true })).toBeVisible();
+	return inspector;
+}
 
 /** A card's thumbnails: a stored crop opens the crop inspector, a preview opens its panel. */
 const tilesOf = (each: ReturnType<Page['locator']>) => each.getByRole('list').getByRole('listitem');
@@ -70,9 +92,9 @@ Then(
 	'each character has a thumbnail for each panel it appears in, and previewing it shows the crop from the panel image',
 	async ({ page, ctx }) => {
 		const comic = ctx.comic!;
-		const cast = await castTab(page);
 		expect(comic.characters.length).toBeGreaterThan(0);
 		for (const character of comic.characters) {
+			const cast = await showCharacter(page, character.name);
 			const numbers = unstored(comic, character);
 			expect(numbers.length).toBeGreaterThan(0);
 			for (const number of numbers) {
@@ -91,14 +113,17 @@ Then(
 	`each character's crop for such a panel has a dashed border and the label "Preview"`,
 	async ({ page, ctx }) => {
 		const comic = ctx.comic!;
-		const cast = await castTab(page);
 		for (const character of comic.characters) {
+			const cast = await showCharacter(page, character.name);
 			for (const number of unstored(comic, character)) {
 				const tile = cast.getByRole('link', {
 					name: m.castPreviewIn({ name: character.name, number }),
 					exact: true,
 				});
-				await expect(tile).toContainText(m.cropPreview());
+				// From 48em the right panel numbers it too: "Panel n, preview" (#807).
+				await expect(tile).toContainText(
+					isWide(page) ? m.panelPreview({ number }) : m.cropPreview(),
+				);
 				const head = tile.locator('img, span[aria-hidden="true"]').first();
 				await expect(head).toHaveCSS('border-top-style', 'dashed');
 			}
@@ -117,13 +142,12 @@ Given('its first two panels have an image', async ({ page, ctx }) => {
 async function expectCounts(page: Page, ctx: Ctx, count: number) {
 	const comic = await stored(page, ctx);
 	await gotoHydrated(page, ctx.comicUrl!);
-	const cast = await castTab(page);
 	for (const character of comic.characters) {
-		const each = card(cast, character.name);
-		await expect(each).toContainText(
+		const cast = await showCharacter(page, character.name);
+		await expect(await castEntry(page, character.name)).toContainText(
 			count === 1 ? m.appearsInOne() : m.appearsInMany({ count: String(count) }),
 		);
-		await expect(tilesOf(each)).toHaveCount(count);
+		await expect(tilesOf(cast)).toHaveCount(count);
 	}
 }
 
@@ -138,10 +162,10 @@ Then(
 	'every thumbnail is the same small square, with its panel number under it',
 	async ({ page, ctx }) => {
 		const comic = await stored(page, ctx);
-		const cast = await castTab(page);
 		const sizes = new Set<string>();
 		for (const character of comic.characters) {
-			const links = tilesOf(card(cast, character.name));
+			const cast = await showCharacter(page, character.name);
+			const links = tilesOf(cast);
 			for (const [index, link] of (await links.all()).entries()) {
 				const image = link.locator('img').first();
 				await expect(image).toBeVisible();
@@ -209,8 +233,8 @@ Then('after a reload the images from panel 1 are still gone', async ({ page, ctx
 	await page.reload();
 	await expect(page.locator('html[data-hydrated]')).toBeAttached();
 	expect(cropsFrom(await stored(page, ctx), ctx.comic!.panels[0]!.id)).toEqual([]);
-	const cast = await castTab(page);
 	for (const character of ctx.comic!.characters) {
+		const cast = await showCharacter(page, character.name);
 		await expect(
 			cast.getByRole('button', { name: m.castHeadIn({ name: character.name, number: 1 }) }),
 		).toHaveCount(
@@ -222,4 +246,107 @@ Then('after a reload the images from panel 1 are still gone', async ({ page, ctx
 				: 0,
 		);
 	}
+});
+
+// REQ-807-1: from 48em, the Cast tab lists a row per character.
+
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** "Appears in 1 panel" or "Appears in n panels", whatever n. */
+const COUNT = new RegExp(`^(${m.appearsInOne()}|${m.appearsInMany({ count: '\\d+' })})$`);
+
+When('I open the Cast tab at 1280 px', async ({ page, ctx }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await gotoHydrated(page, ctx.comicUrl!);
+	await castTab(page);
+});
+
+Then(
+	/^each character is a row with a small picture of its face, its name and "Appears in 2 panels" or its own count$/,
+	async ({ page, ctx }) => {
+		const { characters } = await stored(page, ctx);
+		const tab = await castTab(page);
+		const counts: string[] = [];
+		for (const { name } of characters) {
+			const row = castRow(tab, name);
+			await expect(row).toHaveCount(1);
+			const count = row.getByText(/^\D+\d+\D+$/);
+			await expect(count).toHaveText(COUNT);
+			counts.push((await count.textContent()) ?? '');
+			// A small picture of the face: the head crop, or the initials when there is none.
+			const face = row.locator('[aria-hidden="true"]').first();
+			await expect(face).toBeVisible();
+			const box = (await face.boundingBox())!;
+			expect(box.width).toBeLessThanOrEqual(48);
+			expect(box.width).toBe(box.height);
+		}
+		expect(counts).toContain(m.appearsInMany({ count: '2' }));
+	},
+);
+
+Then('a screen reader skips the picture', async ({ page, ctx }) => {
+	const { characters } = await stored(page, ctx);
+	const tab = await castTab(page);
+	for (const { name } of characters) {
+		const row = castRow(tab, name);
+		await expect(row.locator('img, [aria-hidden="true"]').first()).toHaveAttribute(
+			'aria-hidden',
+			'true',
+		);
+		// The row's name is the character's and its count, with nothing from the picture.
+		await expect(row).toHaveAccessibleName(
+			new RegExp(`^${escaped(name)} ${COUNT.source.slice(1)}`),
+		);
+	}
+});
+
+// REQ-807-2: the chosen character in the right panel.
+
+When('I choose the first character in the Cast tab', async ({ page, ctx }) => {
+	const [first] = (await stored(page, ctx)).characters;
+	ctx.character = first!.name;
+	await showCharacter(page, first!.name);
+});
+
+Then(
+	"the right panel shows its name, its look and one same-size thumbnail for each panel it appears in, with that panel's number",
+	async ({ page, ctx }) => {
+		const comic = await stored(page, ctx);
+		const character = comic.characters.find(({ name }) => name === ctx.character)!;
+		const { inspector } = new WorkspacePage(page);
+		await expect(
+			inspector.getByRole('heading', { name: character.name, exact: true }),
+		).toBeVisible();
+		await expect(
+			inspector.getByRole('heading', { name: m.characterLook(), exact: true }),
+		).toBeVisible();
+		const tiles = tilesOf(inspector);
+		const numbers = comic.panels.flatMap((panel, index) =>
+			(panel.image?.portrait ?? panel.image?.landscape)?.characters?.some(
+				({ id }) => id === character.id,
+			)
+				? [index + 1]
+				: [],
+		);
+		await expect(tiles).toHaveCount(numbers.length);
+		const sizes = new Set<string>();
+		for (const [index, tile] of (await tiles.all()).entries()) {
+			await expect(tile).toContainText(m.panelNumber({ number: numbers[index]! }));
+			const box = (await tile.locator('img, [aria-hidden="true"]').first().boundingBox())!;
+			sizes.add(`${Math.round(box.width)}x${Math.round(box.height)}`);
+		}
+		expect([...sizes]).toHaveLength(1);
+	},
+);
+
+Then('the address names the character, also after a reload', async ({ page, ctx }) => {
+	const character = (await stored(page, ctx)).characters.find(
+		({ name }) => name === ctx.character,
+	)!;
+	await expect(page).toHaveURL(new RegExp(`/cast/${character.id}$`));
+	await page.reload();
+	await expect(page.locator('html[data-hydrated]')).toBeAttached();
+	await expect(
+		new WorkspacePage(page).inspector.getByRole('heading', { name: character.name, exact: true }),
+	).toBeVisible();
 });

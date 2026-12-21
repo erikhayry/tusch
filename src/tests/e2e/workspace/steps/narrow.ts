@@ -1,61 +1,49 @@
-// The workspace on a phone: three tabs and the Generate sheet (#650), and what must stay
-// clear of the header, the notch and the home bar on it (REQ-479-7, REQ-479-8, REQ-539-3,
-// REQ-539-4, REQ-603-1).
+// The editor on a phone: stacked pages, sheets and a bottom bar (#810), the Redraw box's sheet
+// (#802), and what must stay clear of the bars, the notch and the home bar on it (REQ-479-7,
+// REQ-479-8, REQ-603-1).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { activityCard } from '../../activityCard';
 import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
-import { activate, expectFocus, pressAndExpectFocus, tabTo } from '../../keyboard';
+import { activate, tabTo } from '../../keyboard';
 import { openComic, startImage } from '../../panelImages';
 import { ON_ITS_SIDE, setSafeArea, UPRIGHT } from '../../safeArea';
 import { VIEWS } from '../../views';
 import { WorkspacePage } from '../pages/workspacePage';
-
-const VIEW_TABS: Record<string, () => string> = {
-	Pages: m.pagesTab,
-	Panel: m.inspectorPanel,
-	Cast: m.inspectorCast,
-};
+import { canvas, canvasCover, canvasPage, canvasPanel } from '../canvas';
+import { listSheet, pickTab } from '../tabs';
+import { bottomBar, inBar } from '../toolbar';
 
 /** What a When step found, for its Then step: kept per page, as scenarios run in parallel. */
 const FOUND = new WeakMap<Page, string[]>();
 /** The pages whose background didn't fill the screen (REQ-479-6). */
 const UNFILLED = new WeakMap<Page, string[]>();
 
-const viewTabs = (page: Page) => page.getByRole('tablist', { name: m.workspaceTabs() });
-const viewTab = (page: Page, name: string) =>
-	viewTabs(page).getByRole('tab', { name: VIEW_TABS[name]!(), exact: true });
+/** The Redraw box, a sheet at the bottom on a phone (#802). */
+const sheet = (page: Page) => new WorkspacePage(page).box;
+/** A phone's sheet of the selected panel or page, in the inspector region (#810). */
+const panelSheet = (page: Page) => new WorkspacePage(page).inspector.getByRole('dialog');
 
-/** The Generate drawer, a sheet at the bottom on a phone. */
-const sheet = (page: Page) => page.getByRole('form', { name: m.generate(), exact: true });
-
-/**
- * Picks a narrow tab by keyboard: Tab reaches the chosen one, the arrows move, Enter picks.
- * Each arrow press waits until focus has moved (#743): the check runs after the tabs draw the
- * press, so under load a press no longer overshoots the tab.
- */
-async function pickTab(page: Page, name: string) {
-	const target = viewTab(page, name);
-	const tabs = viewTabs(page).getByRole('tab');
-	const chosen = viewTabs(page).locator('[role="tab"][aria-selected="true"]');
-	await tabTo(page, chosen);
-	const names = await tabs.allInnerTexts();
-	const from = names.indexOf(await chosen.innerText());
-	const to = names.indexOf(VIEW_TABS[name]!());
-	expect(from).toBeGreaterThanOrEqual(0);
-	expect(to).toBeGreaterThanOrEqual(0);
-	// The arrows wrap, so Right reaches every tab.
-	for (let step = 1; step <= (to - from + names.length) % names.length; step++) {
-		await pressAndExpectFocus(page, 'ArrowRight', tabs.nth((from + step) % names.length));
-	}
-	await expectFocus(page, target);
-	await page.keyboard.press('Enter');
-	await expect(target).toHaveAttribute('aria-selected', 'true');
+/** `locator` starts on screen above `y`, once the page has glided there. */
+async function expectAbove(locator: Locator, y: number) {
+	await expect(async () => {
+		const box = await boxOf(locator);
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y).toBeLessThan(y);
+	}).toPass();
 }
 
-/** Opens panel `number` on a phone: the comic opens on its Pages tab, with the storyboard. */
+/** Opens the comic on a phone, at its canvas of stacked pages. */
+async function openOnPhone(page: Page, ctx: Ctx) {
+	await page.setViewportSize(UPRIGHT.viewport);
+	await gotoHydrated(page, ctx.comicUrl!);
+	await expect(canvas(page)).toBeVisible();
+	await expect(bottomBar(page)).toBeVisible();
+}
+
+/** Opens panel `number` on a phone from the Pages list, which opens its sheet. */
 async function openPanelOnPhone(page: Page, ctx: Ctx, number: number) {
 	await page.setViewportSize(UPRIGHT.viewport);
 	await gotoHydrated(page, ctx.comicUrl!);
@@ -115,42 +103,10 @@ When('I open its second panel on a phone', async ({ page, ctx }) => {
 	await openPanelOnPhone(page, ctx, 2);
 });
 
-When(
-	/^I switch to the "(Pages|Panel|Cast)" tab, then "(Pages|Panel|Cast)", then back to "(Pages|Panel|Cast)"$/,
-	async ({ page }, first: string, second: string, third: string) => {
-		for (const name of [first, second, third]) {
-			await pickTab(page, name);
-		}
-	},
-);
-
-Then('the stage still shows panel 2', async ({ page }) => {
-	const workspace = new WorkspacePage(page);
-	await expect(workspace.position(2)).toBeVisible();
-	await expect(page).toHaveURL(/\/panel\//);
-});
-
-When(
-	'I start an image for its first panel on a phone and switch to the "Pages" tab while it runs',
-	async ({ page, ctx }) => {
-		await page.setViewportSize(UPRIGHT.viewport);
-		await startImage(page, ctx, { hold: true }, 1);
-		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
-		await pickTab(page, 'Pages');
-	},
-);
-
-Then('the activity card with "Cancel generation" shows above the storyboard', async ({ page }) => {
-	const card = activityCard(page, 'panel', 'running');
-	const workspace = new WorkspacePage(page);
-	await expect(card).toBeVisible();
-	await expect(card.getByRole('button', { name: m.cancelGeneration() })).toBeVisible();
-	await expect(workspace.storyboard).toBeVisible();
-	expect((await boxOf(card)).y).toBeLessThan((await boxOf(workspace.storyboard)).y);
-});
-
-When('I open Generate on its first panel on a phone', async ({ page, ctx }) => {
+When('I open Draw on its first panel on a phone', async ({ page, ctx }) => {
 	const workspace = await openPanelOnPhone(page, ctx, 1);
+	// The panel comes into view first, as a user sees it before reaching Draw (#810).
+	await expectAbove(canvasPanel(page, 1), UPRIGHT.viewport.height / 2);
 	await activate(page, workspace.generate);
 	await expect(sheet(page)).toBeVisible();
 });
@@ -161,14 +117,15 @@ Then('it is a sheet along the bottom of the screen, below the image', async ({ p
 	expect(box.x).toBeCloseTo(0, 0);
 	expect(box.width).toBeCloseTo(width, 0);
 	expect(box.y + box.height).toBeCloseTo(height, 0);
-	// Panel 1 has no image yet: its empty frame stands where the image will be.
-	const frame = await boxOf(new WorkspacePage(page).stage.getByText(m.noPanelImage()));
-	expect(frame.y).toBeLessThan(box.y);
+	// Panel 1's picture stays in view above it, on the comic's page (#810).
+	await expectAbove(canvasPanel(page, 1), box.y);
 });
 
 When('I close the sheet', async ({ page }) => {
-	await activate(page, sheet(page).getByRole('button', { name: m.close(), exact: true }));
-	await expect(sheet(page)).toHaveCount(0);
+	// The Redraw box when it is open over the panel's sheet, else the panel's sheet (#810).
+	const target = (await sheet(page).isVisible()) ? sheet(page) : panelSheet(page);
+	await activate(page, target.getByRole('button', { name: m.close(), exact: true }));
+	await expect(target).toHaveCount(0);
 });
 
 Then('focus is back on the button that opened it', async ({ page }) => {
@@ -278,14 +235,15 @@ Then('the page background still fills the screen behind them', async ({ page }) 
 });
 
 When(
-	'I open the Generate sheet on a panel and the "Delete panel" confirmation',
+	'I open the Draw sheet on a panel and the "Delete panel" confirmation',
 	async ({ page, ctx }) => {
 		ctx.comicUrl = await createComic(page);
 		const workspace = await openPanelOnPhone(page, ctx, 1);
 		await activate(page, workspace.generate);
 		const found = await outsideSafeArea(sheet(page), UPRIGHT.insets);
 		await activate(page, sheet(page).getByRole('button', { name: m.close(), exact: true }));
-		await activate(page, workspace.inspector.getByRole('button', { name: m.deletePanel() }));
+		// Beside the panel's name, at the top of the stage on a phone (#801).
+		await activate(page, page.getByRole('button', { name: m.deletePanel(), exact: true }));
 		const dialog = page.getByRole('alertdialog');
 		await expect(dialog).toBeVisible();
 		found.push(...(await outsideSafeArea(dialog, UPRIGHT.insets, true)));
@@ -298,7 +256,7 @@ Then('all their content and buttons stay clear of both', async ({ page }) => {
 });
 
 When(
-	'I open Generate on its second panel and scroll so content passes under the sheet',
+	'I open Draw on its second panel and scroll so content passes under the sheet',
 	async ({ page, ctx }) => {
 		const workspace = await openPanelOnPhone(page, ctx, 2);
 		await activate(page, workspace.generate);
@@ -347,25 +305,6 @@ async function scrollToBottom(page: Page) {
 	}).toPass();
 }
 
-When('I open its first panel on a phone and scroll down', async ({ page, ctx }) => {
-	await openPanelOnPhone(page, ctx, 1);
-	// A low screen makes the panel scroll, the way a long one does.
-	await page.setViewportSize({ width: UPRIGHT.viewport.width, height: 480 });
-	await scrollToBottom(page);
-});
-
-Then(
-	'the "Pages", "Panel" and "Cast" tabs stay just below the header, not hidden behind it',
-	async ({ page }) => {
-		const header = await boxOf(page.getByRole('banner'));
-		for (const name of Object.keys(VIEW_TABS)) {
-			const tab = await boxOf(viewTab(page, name));
-			expect(tab.y).toBeGreaterThanOrEqual(header.y + header.height - 0.5);
-			expect(tab.y).toBeLessThan(header.y + header.height + tab.height);
-		}
-	},
-);
-
 When(
 	"I open the comic's page on a phone, scroll to the bottom and tab back up through it",
 	async ({ page, ctx }) => {
@@ -377,15 +316,25 @@ When(
 			await page.keyboard.press('Shift+Tab');
 			const hidden = await page.evaluate(() => {
 				const el = document.activeElement;
-				const header = document.querySelector('header');
+				// The title bar: the sticky box the comic's title is in (#794).
+				let header: HTMLElement | null = document.querySelector('h1');
+				while (header && getComputedStyle(header).position !== 'sticky') {
+					header = header.parentElement;
+				}
 				if (!el || !header || header.contains(el) || el === document.body) {
 					return null;
 				}
 				const box = el.getBoundingClientRect();
 				const under = header.getBoundingClientRect().bottom;
+				// The bottom bar: a toolbar fixed to the foot of the screen (#810).
+				const bar = document.querySelector('[role="toolbar"]');
+				if (bar?.contains(el)) {
+					return '';
+				}
+				const above = bar ? bar.getBoundingClientRect().top : window.innerHeight;
 				const hit = document.elementFromPoint(box.left + box.width / 2, box.top + 1);
 				const covered = hit !== null && !el.contains(hit) && !hit.contains(el);
-				return box.top < under - 0.5 || box.bottom > window.innerHeight + 0.5 || covered
+				return box.top < under - 0.5 || box.bottom > above + 0.5 || covered
 					? `${el.tagName} "${el.textContent?.trim().slice(0, 30)}"`
 					: '';
 			});
@@ -400,6 +349,141 @@ When(
 	},
 );
 
-Then('every control I reach is fully visible below the header', async ({ page }) => {
-	expect(FOUND.get(page)).toEqual([]);
+Then(
+	'every control I reach is fully visible between the title bar and the bottom bar',
+	async ({ page }) => {
+		expect(FOUND.get(page)).toEqual([]);
+	},
+);
+
+// The editor on a phone (#810).
+
+When('I open its comic page on a phone', async ({ page, ctx }) => {
+	await openOnPhone(page, ctx);
 });
+
+Then(
+	'the cover and pages 1 to 3 are stacked, each labelled with its name and layout, and scroll with no sideways scrolling',
+	async ({ page }) => {
+		const frames = [canvasCover(page), ...[1, 2, 3].map((number) => canvasPage(page, number))];
+		const boxes = [];
+		for (const frame of frames) {
+			boxes.push(await boxOf(frame));
+		}
+		// One column: each below the last, about as wide as the screen.
+		for (const [at, box] of boxes.entries()) {
+			expect(box.width).toBeGreaterThan(UPRIGHT.viewport.width * 0.8);
+			if (at > 0) {
+				expect(box.y).toBeGreaterThanOrEqual(boxes[at - 1]!.y + boxes[at - 1]!.height - 0.5);
+			}
+		}
+		const sizes = await page.evaluate(() => ({
+			sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			down: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+		}));
+		expect(sizes.sideways).toBeLessThanOrEqual(0);
+		expect(sizes.down).toBeGreaterThan(0);
+	},
+);
+
+Then('the bar at the bottom has "Pages", "Cast" and "Add panel"', async ({ page }) => {
+	for (const name of [m.pagesTab(), m.inspectorCast(), m.addPanel()]) {
+		await expect(inBar(page, name)).toBeVisible();
+	}
+	const bar = await boxOf(bottomBar(page));
+	expect(bar.y + bar.height).toBeCloseTo(UPRIGHT.viewport.height, 0);
+});
+
+When('I tap panel 1 on a phone', async ({ page, ctx }) => {
+	await openOnPhone(page, ctx);
+	await activate(page, canvasPanel(page, 1));
+	await expect(panelSheet(page)).toBeVisible();
+});
+
+Then(
+	'its settings are a sheet along the bottom of the screen, with "What should change?" and "Draw" first, and panel 1 still in view above it',
+	async ({ page }) => {
+		const box = await boxOf(panelSheet(page));
+		const bar = await boxOf(bottomBar(page));
+		expect(box.width).toBeCloseTo(UPRIGHT.viewport.width, 0);
+		// It sits on the bottom bar, which stays in reach.
+		expect(box.y + box.height).toBeCloseTo(bar.y, 0);
+		// Its first field and the button after it, before the panel's own text.
+		const form = panelSheet(page).locator('form').first();
+		await expect(form.getByRole('textbox')).toHaveAccessibleName(m.whatShouldChange());
+		await expect(form.getByRole('button')).toHaveText(m.draw());
+		await expectAbove(canvasPanel(page, 1), box.y);
+	},
+);
+
+Then('focus is back on panel 1', async ({ page }) => {
+	await expect(canvasPanel(page, 1)).toBeFocused();
+});
+
+When('I open "Pages", then "Cast", then close them', async ({ page }) => {
+	for (const label of [m.pagesTab, m.inspectorCast]) {
+		const list = await pickTab(page, label);
+		await activate(page, list.getByRole('button', { name: m.close(), exact: true }));
+		await expect(listSheet(page, label)).toHaveCount(0);
+	}
+});
+
+Then("panel 2's sheet is still open", async ({ page }) => {
+	await expect(panelSheet(page)).toBeVisible();
+	await expect(new WorkspacePage(page).position(2)).toBeVisible();
+});
+
+When('I open its comic page on a phone and choose page 3 from "Pages"', async ({ page, ctx }) => {
+	await openOnPhone(page, ctx);
+	const list = await pickTab(page, m.pagesTab);
+	await activate(page, list.getByRole('link', { name: m.pageNumber({ number: 3 }), exact: true }));
+});
+
+Then('the sheet closes and page 3 is in view, with focus on its label', async ({ page }) => {
+	await expect(listSheet(page, m.pagesTab)).toHaveCount(0);
+	const label = canvasPage(page, 3).getByRole('link').first();
+	await expect(label).toBeFocused();
+	await expect(label).toBeInViewport();
+});
+
+When('I open "More" at the top of its comic page on a phone', async ({ page, ctx }) => {
+	await openOnPhone(page, ctx);
+	const more = page.getByRole('main').getByRole('button', { name: m.more(), exact: true });
+	await tabTo(page, more);
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('menu')).toBeVisible();
+});
+
+Then(
+	`it offers the Export menu's ways out, "Your comic stays in this browser until you download or export it." and "Settings"`,
+	async ({ page }) => {
+		const menu = page.getByRole('menu');
+		for (const name of [m.downloadFile(), m.backUpComic(), m.settings()]) {
+			await expect(menu.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
+		}
+		await expect(menu.getByText(m.downloadPrivacy(), { exact: true })).toBeVisible();
+	},
+);
+
+When(
+	'I start an image for its first panel on a phone and close its sheet while it runs',
+	async ({ page, ctx }) => {
+		await page.setViewportSize(UPRIGHT.viewport);
+		await startImage(page, ctx, { hold: true }, 1);
+		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+		await activate(page, panelSheet(page).getByRole('button', { name: m.close(), exact: true }));
+		await expect(panelSheet(page)).toHaveCount(0);
+	},
+);
+
+Then(
+	'the status bar with "Cancel generation" shows just above the bottom bar',
+	async ({ page }) => {
+		const card = activityCard(page, 'panel', 'running');
+		await expect(card.getByRole('button', { name: m.cancelGeneration() })).toBeVisible();
+		const status = await boxOf(card);
+		const bar = await boxOf(bottomBar(page));
+		expect(status.y + status.height).toBeLessThanOrEqual(bar.y + 0.5);
+		expect(status.y + status.height).toBeGreaterThan(bar.y - 40);
+	},
+);

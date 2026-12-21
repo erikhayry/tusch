@@ -81,24 +81,35 @@ export async function pickMenuItem(page: Page, trigger: Locator, name: string) {
 	await activate(page, trigger);
 	const item = page.getByRole('menuitem', { name, exact: true });
 	await expect(item).toBeVisible();
-	// Each key waits for the highlight to move, so a lagging attribute can't make the loop overshoot.
-	const items = page.getByRole('menuitem');
-	const highlighted = page.locator('[role="menuitem"][data-highlighted]');
-	const total = await items.count();
-	for (
-		let step = 0;
-		step < total && (await item.getAttribute('data-highlighted')) === null;
-		step++
-	) {
-		const current = (await highlighted.count()) === 0 ? null : await highlighted.innerText();
-		await page.keyboard.press('ArrowDown');
-		await expect(highlighted).toHaveCount(1);
-		if (current !== null) {
-			await expect(highlighted).not.toHaveText(current);
+	// The Kit moves focus into the menu after it draws: a key pressed before that is lost, and
+	// one pressed before the last move landed runs past the item (#904). So each press waits for
+	// the highlight to move, and the walk stops at once when it passes the item or stands still.
+	const menu = await item.evaluateHandle((el) => el.closest('[role="menu"]') ?? el);
+	await page.waitForFunction((box) => box.contains(document.activeElement), menu);
+	const highlighted = () =>
+		menu.evaluate((box) => {
+			const items = [...box.querySelectorAll('[role="menuitem"]')];
+			return items.findIndex((el) => el.hasAttribute('data-highlighted'));
+		});
+	const target = await item.evaluate((el) =>
+		[...(el.closest('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? [])].indexOf(el),
+	);
+	for (let step = 0; step < 40; step++) {
+		const now = await highlighted();
+		if (now === target) {
+			await page.keyboard.press('Enter');
+			await expect(item).toBeHidden();
+			return;
 		}
+		if (now > target) {
+			throw new Error(`Passed the menu item "${name}"`);
+		}
+		await page.keyboard.press('ArrowDown');
+		await expect
+			.poll(highlighted, { message: `the highlight to move toward "${name}"`, timeout: 2_000 })
+			.not.toBe(now);
 	}
-	await expect(item).toHaveAttribute('data-highlighted', /.*/);
-	await page.keyboard.press('Enter');
+	throw new Error(`Could not reach the menu item "${name}"`);
 }
 
 /** Picks `place` in panel `number`'s Move menu by keyboard, and waits for the write. */
@@ -125,40 +136,12 @@ const LAYOUT_VALUES: Record<string, string> = {
 	'4 in a grid': 'four-grid',
 };
 
-/** Page mode's layout picker, a group of toggle buttons. */
+/** A layout picker, a group of toggle buttons. */
 export const layoutPicker = (page: Page) =>
 	page.getByRole('main').getByRole('group', { name: m.layout(), exact: true });
 
-/** Opens page `number` in page mode with its "Edit page" link in the storyboard. */
-export async function openPageMode(page: Page, ctx: Ctx, number: number) {
-	await openComic(page, ctx);
-	ctx.panelsAsMade ??= await panelIds(page, ctx);
-	await activate(page, page.getByRole('link', { name: m.editPageNumber({ number }), exact: true }));
-	await expect(
-		page.getByRole('heading', { level: 1, name: m.pageNumber({ number }), exact: true }),
-	).toBeVisible();
-}
-
-/** Page `number`'s canvas in page mode, and the button that picks panel `panel` on it. */
-export const pageCanvas = (page: Page, number = 1) =>
-	page.getByLabel(m.pagePanels({ number }), { exact: true });
-// While its image is being made, the panel's name starts with the drawing mark (REQ-738-1).
-export const canvasPanel = (page: Page, panel: number, number = 1) =>
-	pageCanvas(page, number).getByRole('button', {
-		name: new RegExp(
-			`^(?:${escapeRegExp(m.drawingNow())} )?${escapeRegExp(m.panelNumber({ number: panel }))}$`,
-		),
-	});
-
-/** Picks panel `panel` on page 1's canvas by keyboard, which opens its inspector. */
-export async function pickOnCanvas(page: Page, panel: number) {
-	await activate(page, canvasPanel(page, panel));
-	await expect(canvasPanel(page, panel)).toHaveAttribute('aria-pressed', 'true');
-}
-
 /** Picks `layout` by keyboard: Tab to the group's one stop, then the arrow keys to it. */
-export async function chooseLayout(page: Page, layout: string) {
-	const picker = layoutPicker(page);
+export async function chooseLayout(page: Page, layout: string, picker = layoutPicker(page)) {
 	const target = picker.getByRole('button', { name: layout, exact: true });
 	await expect(target).toBeVisible();
 	await tabTo(page, picker.locator('button[tabindex="0"]'));
@@ -173,14 +156,37 @@ export async function chooseLayout(page: Page, layout: string) {
 	await expect(target).toHaveAttribute('aria-pressed', 'true');
 }
 
-/** Sets page `number`'s layout in page mode, saves it and goes back to the storyboard. */
-export async function setPageLayout(page: Page, ctx: Ctx, number: number, layout: string) {
-	await openPageMode(page, ctx, number);
-	await chooseLayout(page, layout);
-	await activate(page, page.getByRole('button', { name: m.save(), exact: true }));
+/** Page `number`'s label on the canvas, which selects the page (#798). */
+export const pageLabelOnCanvas = (page: Page, number: number) =>
+	page.getByRole('group', { name: m.canvasLabel(), exact: true }).getByRole('link', {
+		name: new RegExp(`^${escapeRegExp(m.pageLabel({ number, layout: '' }))}`),
+	});
+
+/** Selects page `number` with its label on the canvas, opening the comic first when elsewhere. */
+export async function selectPage(page: Page, ctx: Ctx, number: number) {
+	await openComic(page, ctx);
+	ctx.panelsAsMade ??= await panelIds(page, ctx);
+	const label = pageLabelOnCanvas(page, number);
+	await activate(page, label);
+	await expect(label).toHaveAttribute('aria-current', 'true');
+}
+
+/** The right panel's layout picker for page `number` (#798). */
+export const pageLayoutPicker = (page: Page, number: number) =>
+	page
+		.getByRole('region', { name: m.inspector(), exact: true })
+		.getByRole('group', { name: m.pageLayoutOf({ number }), exact: true });
+
+/** Waits until page `number`'s stored layout is `layout`, as a scenario names it. */
+export async function storedLayoutIs(page: Page, ctx: Ctx, number: number, layout: string) {
 	await expect
-		.poll(async () => (await stored(page, ctx)).pages?.[number - 1]?.layout)
+		.poll(async () => (await stored(page, ctx)).pages?.[number - 1]?.layout ?? 'one')
 		.toBe(LAYOUT_VALUES[layout]);
-	await activate(page, page.getByRole('link', { name: m.backToStoryboard(), exact: true }));
-	await expect(new Pages(page).pageOf(number)).toBeVisible();
+}
+
+/** Sets page `number`'s layout from the right panel, where it applies at once (#798). */
+export async function setPageLayout(page: Page, ctx: Ctx, number: number, layout: string) {
+	await selectPage(page, ctx, number);
+	await chooseLayout(page, layout, pageLayoutPicker(page, number));
+	await storedLayoutIs(page, ctx, number, layout);
 }

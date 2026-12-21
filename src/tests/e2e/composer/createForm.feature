@@ -1,10 +1,9 @@
 Feature: The create comic form
 
   @REQ-296-2
-  Scenario: The composer ends with "Create comic"
-    When I open the "Create New Comic" page
-    Then the form ends with a "Create comic" button
-    And on a 390 px wide phone "Create comic" is in view without scrolling
+  Scenario: "Create comic" is always in view
+    When I open the "Create New Comic" page on a 390 px wide phone, then on a 1280 px wide screen
+    Then "Create comic" ends the form, in view without scrolling, while the styles scroll
 
   @REQ-296-3
   Scenario: The source field explains itself
@@ -23,9 +22,7 @@ Feature: The create comic form
   @REQ-289-1
   Scenario: A new comic has the number of panels I chose
     When I open the "Create New Comic" page
-    Then "More options" is closed
-    When I open "More options"
-    Then "Number of panels" is empty, described by "Let the AI decide (up to 30)"
+    Then "Number of panels" shows without opening anything, empty, described by "Let the AI decide (up to 30)"
     When I make a comic with 100 panels from the article "https://example.com/article"
     Then its workspace lists 100 panels
 

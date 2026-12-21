@@ -31,7 +31,7 @@ export async function exportComicData(page: Page, comicUrl: string): Promise<Com
 		await gotoHydrated(page, comicUrl);
 	}
 	await expect(workspace.title).toBeVisible();
-	await activate(page, page.getByRole('button', { name: m.shareAndExport(), exact: true }));
+	await activate(page, page.getByRole('button', { name: m.export(), exact: true }));
 	const item = page.getByRole('menuitem', { name: m.backUpComic() });
 	await expect(item).toBeVisible();
 	for (let step = 0; step < 3 && (await item.getAttribute('data-highlighted')) === null; step++) {
@@ -51,26 +51,7 @@ export async function exportComicData(page: Page, comicUrl: string): Promise<Com
 /** The page a scenario acts in: "another browser" once it opened one. */
 export const activePage = (page: Page, ctx: Ctx) => ctx.another ?? page;
 
-/**
- * Picks `item` from the Library's New menu by keyboard (#726): Enter on its button opens it,
- * the arrows move to the item, Enter picks it.
- */
-export async function pickFromNewMenu(page: Page, item: string, locale: 'en' | 'sv-se' = 'en') {
-	await activate(
-		page,
-		page
-			.getByRole('main')
-			.getByRole('button', { name: m.moreWaysToStart({}, { locale }), exact: true }),
-	);
-	const target = page.getByRole('menuitem', { name: item, exact: true });
-	await expect(target).toBeVisible();
-	for (let step = 0; step < 5 && (await target.getAttribute('data-highlighted')) === null; step++) {
-		await page.keyboard.press('ArrowDown');
-	}
-	await page.keyboard.press('Enter');
-}
-
-/** Chooses the scenario's file with the New menu's Import, reached by keyboard. */
+/** Chooses the scenario's file with the side panel's Import, reached by keyboard (#787). */
 export async function importFile(page: Page, ctx: Ctx) {
 	const library = new LibraryPage(page);
 	if (new URL(page.url()).pathname !== '/') {
@@ -83,6 +64,6 @@ export async function importFile(page: Page, ctx: Ctx) {
 	// In the language the scenario chose (REQ-495-3).
 	const locale = ctx.locale ?? 'en';
 	const chooser = page.waitForEvent('filechooser');
-	await pickFromNewMenu(page, m.importComic({}, { locale }), locale);
+	await activate(page, new LibraryPage(page).importButton(locale));
 	await (await chooser).setFiles(file);
 }

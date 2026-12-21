@@ -8,9 +8,12 @@ import {
 	fillSlotIn,
 	indexAt,
 	insertPanelIn,
+	isInComic,
 	movePanelIn,
 	pagesOf,
+	putBackIn,
 	removePanelIn,
+	withPages,
 } from './comic-pages';
 
 const page = (layout: ComicPage['layout'], slots: (string | null)[], side: string[] = []) => ({
@@ -150,6 +153,15 @@ describe('moving panels between pages', () => {
 		assert.isUndefined(deletePageIn(pages, 2));
 		assert.isUndefined(deletePageIn([page('one', [null], ['c'])], 0));
 	});
+
+	it('#798: a page that shows no panel goes; the panels out of the comic in it stay out', () => {
+		const pages = [page('one', ['a']), page('one', [null], ['c']), page('one', ['b'])];
+		assert.deepStrictEqual(deletePageIn(pages, 1), [page('one', ['a'], ['c']), page('one', ['b'])]);
+		// The first page's go to the page after it.
+		assert.deepStrictEqual(deletePageIn([page('one', [null], ['c']), page('one', ['a'])], 0), [
+			page('one', ['a'], ['c']),
+		]);
+	});
 });
 
 describe('changing a page layout', () => {
@@ -174,5 +186,53 @@ describe('changing a page layout', () => {
 			page('two-stacked', ['b', null]),
 		]);
 		assert.isUndefined(layoutPageIn(pages, 2, 'one'));
+	});
+});
+
+describe('panels kept out of the comic (#798)', () => {
+	const comic = (pages: ComicPage[]) =>
+		({
+			panels: ['a', 'b', 'c', 'd'].map((id) => ({ id })),
+			pages,
+		}) as unknown as Comic;
+
+	it('come after every panel in the comic, so those close the gap (Decision 2)', () => {
+		const shown = withPages(comic([page('one', ['a'], ['b']), page('one', ['c'], ['d'])]), [
+			page('one', ['a'], ['b']),
+			page('one', ['c'], ['d']),
+		]);
+		assert.deepStrictEqual(
+			shown.panels.map(({ id }) => id),
+			['a', 'c', 'b', 'd'],
+		);
+		assert.isTrue(isInComic(shown, 'c'));
+		assert.isFalse(isInComic(shown, 'b'));
+	});
+
+	it('every panel is in a comic with no stored pages', () => {
+		assert.isTrue(isInComic({ panels: [] } as unknown as Comic, 'a'));
+	});
+
+	it('put back, one fills its own page’s first empty slot', () => {
+		const pages = [page('two-side-by-side', ['a', null], ['b']), page('one', ['c'])];
+		assert.deepStrictEqual(putBackIn(pages, 'b'), [
+			page('two-side-by-side', ['a', 'b']),
+			page('one', ['c']),
+		]);
+	});
+
+	it('put back on a full page, it gets a page of its own right after it', () => {
+		const pages = [page('one', ['a'], ['b']), page('one', ['c'])];
+		assert.deepStrictEqual(putBackIn(pages, 'b'), [
+			page('one', ['a']),
+			page('one', ['b']),
+			page('one', ['c']),
+		]);
+	});
+
+	it('refuses a panel already in the comic, or one that isn’t there', () => {
+		const pages = [page('one', ['a'], ['b'])];
+		assert.strictEqual(putBackIn(pages, 'a'), undefined);
+		assert.strictEqual(putBackIn(pages, 'x'), undefined);
 	});
 });

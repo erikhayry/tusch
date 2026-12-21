@@ -47,9 +47,20 @@ Then(
 	},
 );
 
-Then('it has a "New comic" button that opens the composer', async ({ page }) => {
+Then('above the comics it offers {string}, which opens the composer', async ({ page }, title) => {
+	expect(title).toBe(m.fullComic());
 	const library = new LibraryPage(page);
-	await activate(page, library.newComic);
+	// The ways to start come before the comics, under the welcome if it shows (#787).
+	const cards = library.wayToStart(title);
+	expect(
+		await cards.evaluate(
+			(card, heading) =>
+				heading !== null &&
+				Boolean(card.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING),
+			await library.heading.elementHandle(),
+		),
+	).toBe(true);
+	await activate(page, cards);
 	await expect(page).toHaveURL((url) => url.pathname === '/new');
 });
 
@@ -305,9 +316,9 @@ Then('the page\'s only main heading is "Your comics"', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(m.yourComics());
 });
 
-Then('"Tusch" shows only once on the page, as the header link', async ({ page }) => {
+Then('"Tusch" shows only once on the page, as the side panel\'s wordmark', async ({ page }) => {
 	await expect(page.getByText(m.tusch(), { exact: true })).toHaveCount(1);
-	await expect(page.getByRole('banner').getByRole('link', { name: m.tusch() })).toBeVisible();
+	await expect(new LibraryPage(page).side.getByText(m.tusch(), { exact: true })).toBeVisible();
 });
 
 // REQ-398-1 and REQ-008

@@ -3,6 +3,12 @@
 		min-block-size: var(--size-screen);
 	}
 
+	/* A comic's editor: the whole window, less a thin edge and the notch (#794). */
+	.frame {
+		padding: calc(var(--space-3) + var(--safe-top)) calc(var(--space-3) + var(--safe-right))
+			calc(var(--space-3) + var(--safe-bottom)) calc(var(--space-3) + var(--safe-left));
+	}
+
 	/* Capped and centred on wide screens, with the header bar's edges (REQ-330-1). */
 	.main {
 		max-inline-size: var(--size-wide);

@@ -9,6 +9,6 @@ Feature: Web vitals
     Then <result>
 
     Examples:
-      | views                    | runs                      | budget                     | result                                      |
-      | library, comic and panel | the median of 3 runs each | the budget                 | no view misses its budget                   |
-      | library                  | once                      | an LCP budget of 1 ms      | the audit fails, naming "library" and "lcp" |
+      | views                                       | runs                      | budget                | result                                      |
+      | library, comic, panel and a 100-panel comic | the median of 3 runs each | the budget            | no view misses its budget                   |
+      | library                                     | once                      | an LCP budget of 1 ms | the audit fails, naming "library" and "lcp" |

@@ -2,7 +2,6 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { type Ctx, Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
-import { HeaderPage } from '../../app/pages/headerPage';
 import { head, headerColour, near, toRgb } from '../../app/pages/installedApp';
 import { tabTo } from '../../keyboard';
 import { VIEWS } from '../../views';
@@ -150,15 +149,14 @@ Then('the next choice is chosen and applied at once', async ({ page }) => {
 
 // REQ-479-5
 
-Then("the browser's bar turns the header's navy right away", async ({ page }) => {
+Then("the browser's bar turns the header's near-black right away", async ({ page }) => {
 	await expect
 		.poll(async () => {
 			const { themeColor } = await head(page);
 			return near(await toRgb(page, themeColor ?? ''), await headerColour(page), 6);
 		})
 		.toBe(true);
-	const [red, , blue] = await headerColour(page);
-	expect(blue, 'navy').toBeGreaterThan(red);
+	expect(Math.max(...(await headerColour(page))), 'near-black').toBeLessThan(40);
 	expect(await sameWindow(page)).toBe(true);
 });
 
@@ -167,12 +165,10 @@ Then("the browser's bar turns the header's navy right away", async ({ page }) =>
 Then('Settings is in Swedish at once, and {string} is chosen', async ({ page }, choice: string) => {
 	const settings = new SettingsPage(page, 'sv-se');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'sv-se');
-	await expect(page.getByRole('heading', { level: 1, name: settings.t(m.settings) })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: settings.t(m.settings) })).toBeVisible();
 	await expect(settings.keyGroup).toBeVisible();
-	// The header is redrawn in Swedish too, and the title follows.
-	await expect(
-		new HeaderPage(page).banner.getByRole('link', { name: settings.t(m.library), exact: true }),
-	).toBeVisible();
+	// The library under the dialog is redrawn in Swedish too, and the title follows (#793).
+	await expect(page.locator('h1', { hasText: settings.t(m.yourComics) })).toBeAttached();
 	await expect(page).toHaveTitle(`${settings.t(m.settings)} · ${settings.t(m.tusch)}`);
 	await expect(settings.choice('Language', choice)).toHaveAttribute('aria-checked', 'true');
 	expect(await sameWindow(page), 'it applied without a reload').toBe(true);
@@ -181,7 +177,7 @@ Then('Settings is in Swedish at once, and {string} is chosen', async ({ page }, 
 Then('Settings is in English', async ({ page }) => {
 	const settings = new SettingsPage(page);
 	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-	await expect(page.getByRole('heading', { level: 1, name: m.settings() })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: m.settings() })).toBeVisible();
 	await expect(settings.keyGroup).toBeVisible();
 	expect(await sameWindow(page)).toBe(true);
 });
@@ -205,6 +201,6 @@ Given("I'm on Settings in Swedish on a phone", async ({ page, ctx }) => {
 Then('Settings is in Swedish', async ({ page }) => {
 	const settings = new SettingsPage(page, 'sv-se');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'sv-se');
-	await expect(page.getByRole('heading', { level: 1, name: settings.t(m.settings) })).toBeVisible();
+	await expect(page.getByRole('dialog', { name: settings.t(m.settings) })).toBeVisible();
 	await expect(settings.keyGroup).toBeVisible();
 });

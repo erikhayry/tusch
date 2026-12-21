@@ -12,9 +12,14 @@ export class HeaderPage {
 		return this.page.getByRole('banner');
 	}
 
-	/** The bar inside the header, whose edges match the main content (REQ-330-1). */
-	get bar() {
-		return this.banner.locator(':scope > div');
+	/** The page's banner: the header, or on the Library its side panel (#787). */
+	get topBar() {
+		return this.banner;
+	}
+
+	/** The "Tusch" wordmark: the header's link, or the side panel's name on the Library. */
+	get wordmark() {
+		return this.topBar.getByText(m.tusch(), { exact: true });
 	}
 
 	bannerLink(name: string) {

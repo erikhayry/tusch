@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { Given, Then, When } from '../../bdd';
+import { gotoHydrated } from '../../gotoHydrated';
 
 const BOMBADIL = 'node_modules/.bin/bombadil';
 // The package's launcher, run with this Node by absolute path: nothing is looked up on
@@ -18,9 +19,33 @@ const HEIGHT = '640';
 // empty Library offers little to do.
 const START = '/settings';
 // Bombadil's exit codes: 0 done, 1 error, 2 a property was violated.
+
 const VIOLATION = 2;
 // The last lines of Bombadil's output name the violated property.
 const OUTPUT_LINES = 40;
+
+/**
+ * Opens the start page once in the Chromium Bombadil runs, at its size, and takes a
+ * screenshot, before Bombadil starts (#863). On a cold CI runner Bombadil's first screenshot
+ * could time out before it took a single action (#592): its 0.8.1 driver has no longer timeout
+ * and no wait for the first load. This loads the browser's files, the preview server's first
+ * answers and the page's fonts and images, so that first screenshot isn't the cold one. The
+ * exploration itself is unchanged: the same time, properties and start, with no retry.
+ */
+async function warmUp(start: string) {
+	// The same Chromium Bombadil runs (CHROME below): a plain launch would start Playwright's
+	// headless shell, a different binary, and warm nothing Bombadil reads.
+	const browser = await chromium.launch({ executablePath: chromium.executablePath() });
+	try {
+		const page = await browser.newPage({
+			viewport: { width: Number(WIDTH), height: Number(HEIGHT) },
+		});
+		await gotoHydrated(page, start);
+		await page.screenshot();
+	} finally {
+		await browser.close();
+	}
+}
 
 Given('the app runs with the mocked AI', ({ $test }) => {
 	$test.skip(
@@ -35,6 +60,8 @@ When(
 		$testInfo.setTimeout((minutes + 1) * 60_000);
 		const trace = $testInfo.outputPath('bombadil-trace');
 		mkdirSync(dirname(trace), { recursive: true });
+		const start = new URL(START, baseURL ?? 'http://localhost:4173').href;
+		await warmUp(start);
 		const args = [
 			'browser',
 			'test',
@@ -47,7 +74,7 @@ When(
 			'--output-path-overwrite',
 			// Chromium refuses to run as root with its sandbox on (the CI container).
 			...(process.getuid?.() === 0 ? ['--no-sandbox'] : []),
-			new URL(START, baseURL ?? 'http://localhost:4173').href,
+			start,
 			SPEC,
 		];
 		ctx.exploration = await new Promise((done, fail) => {

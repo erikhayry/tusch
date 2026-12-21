@@ -21,8 +21,20 @@ export async function dragOver(page: Page, source: Locator, target: Locator) {
 	await page.mouse.move(from.x, from.y);
 	await page.mouse.down();
 	await page.mouse.move(from.x + 8, from.y + 8, { steps: 4 });
-	const to = await centerOf(target);
-	await page.mouse.move(to.x, to.y, { steps: 12 });
+	// The target may be out of view in a panel that scrolls (#794's left panel): scroll it with
+	// the wheel, as a user does mid-drag, so the box under the pointer moves and the drag goes on.
+	const shown = () =>
+		target.evaluate((el) => {
+			const box = el.getBoundingClientRect();
+			return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+		});
+	for (let turns = 0; turns < 20 && !(await shown()); turns++) {
+		const box = (await target.boundingBox())!;
+		await page.mouse.wheel(0, box.y + box.height / 2 < from.y ? -150 : 150);
+		await page.waitForTimeout(50);
+	}
+	const box = (await target.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 });
 }
 
 /** Releases the button where the pointer is. */

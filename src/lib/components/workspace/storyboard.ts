@@ -1,7 +1,7 @@
-import { Layer, Schema, Stream } from 'effect';
+import { Effect, Layer, Schema, Stream } from 'effect';
 import { Command, Component, Router, Subscription, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
-import { Dialog, Tooltip } from 'effect/ui/kit';
+import { Popover } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import { isEmptyPage, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
@@ -21,15 +21,35 @@ import { addPanelActivity } from './add-panel-activity';
 import { moveMenu, placeFrom } from './move-menu';
 import { panelsNeedingImage } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
-import { hrefOf, type Selection, SelectionSchema, shownVariant } from './selection';
+import {
+	ADD_BUTTON_ID,
+	canvasAnchorId,
+	canvasPageId,
+	hrefOf,
+	type Selection,
+	SelectionSchema,
+	shownVariant,
+} from './selection';
 import styles from './workspace.module.css';
+import kit from '../kit/controls.module.css';
 
 /** Asks the storyboard to focus a thumbnail; `seq` makes each ask new (REQ-225-4). */
 export const StoryboardFocusSchema = Schema.Struct({ target: Schema.String, seq: Schema.Number });
 
+/**
+ * The bottom bar's "Add panel": open the add popup at `index`, once per `seq` (#795). From an
+ * empty slot on the canvas, `place` is that slot, which the new panel fills (#799).
+ */
+export const StoryboardAddSchema = Schema.Struct({
+	index: Schema.Number,
+	seq: Schema.Number,
+	place: Schema.optional(PanelPlaceSchema),
+});
+
 /** A new panel being written at `index`: running, or failed with why. */
 const RequestSchema = Schema.Struct({
 	index: Schema.Number,
+	place: Schema.optional(PanelPlaceSchema),
 	instruction: Schema.String,
 	failure: Schema.NullOr(
 		Schema.Struct({ reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) }),
@@ -42,10 +62,13 @@ const StoryboardModel = Schema.Struct({
 	 * for the AI, or in a written comic the scene, which can't be empty (REQ-524-3).
 	 */
 	adding: Schema.NullOr(
-		Schema.Struct({ index: Schema.Number, instruction: Schema.String, empty: Schema.Boolean }),
+		Schema.Struct({
+			index: Schema.Number,
+			place: Schema.optional(PanelPlaceSchema),
+			instruction: Schema.String,
+			empty: Schema.Boolean,
+		}),
 	),
-	/** The add button whose tooltip shows, by the place it adds at. */
-	tip: Schema.NullOr(Schema.Number),
 	request: Schema.NullOr(RequestSchema),
 	/** Counts requests, so each card starts its clock at 0:00. */
 	runs: Schema.Number,
@@ -74,7 +97,7 @@ const StoryboardModel = Schema.Struct({
 type StoryboardModel = typeof StoryboardModel.Type;
 
 export const StoryboardMessage = UiSchema.TaggedEnum({
-	OpenedAdd: { index: Schema.Number },
+	OpenedAdd: { index: Schema.Number, place: Schema.optional(PanelPlaceSchema) },
 	ClosedAdd: {},
 	ChangedInstruction: { text: Schema.String },
 	SubmittedAdd: {},
@@ -84,7 +107,6 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 	Cancelled: {},
 	TriedAgain: {},
 	ClosedFailure: {},
-	ShowedTip: { index: Schema.NullOr(Schema.Number) },
 	AskedFocus: { target: Schema.String },
 	OpenedMove: { panelId: Schema.String },
 	ClosedMove: {},
@@ -107,14 +129,33 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 });
 type StoryboardMessage = typeof StoryboardMessage.Type;
 
-/** The add button at a place: before panel 1 is place 0, after panel n is place n. */
-const addId = (index: number) => `add-panel-${index}`;
-const indexOfAdd = (id: string | null) => {
-	const index = Number(id?.replace('add-panel-', '') ?? Number.NaN);
-	return Number.isInteger(index) ? index : null;
-};
-const addRef = (index: number) => Html.ref(`Storyboard.${addId(index)}`, 'button');
 const thumbRef = (target: string) => Html.ref(`Storyboard.thumb-${target}`, 'a');
+
+/** Back on the bottom bar's "Add panel", which the workspace draws (#805). */
+export const FocusAddButton = Command.make('Storyboard.focusAdd', {}, () =>
+	Effect.sync(() => {
+		document.getElementById(ADD_BUTTON_ID)?.focus();
+		return Component.noop;
+	}),
+);
+
+/**
+ * Where the add box opens beside on the canvas (#805): the page of the panel the new one goes
+ * after, the page of the slot it fills, or the cover when it goes first.
+ */
+const addAnchor = (comic: Comic, index: number, place: PanelPlace | undefined) => {
+	if (place) {
+		return canvasPageId(place.page + 1);
+	}
+	const before = comic.panels[index - 1];
+	if (before) {
+		return canvasAnchorId(comic, before.id);
+	}
+	return comic.layout === 'strip' || comic.panels.length === 0
+		? null
+		: canvasAnchorId(comic, COVER_ID);
+};
+
 const InstructionField = Html.ref('Storyboard.instruction', 'textarea');
 const AddPageButton = Html.ref('Storyboard.addPage', 'button');
 const deletePageRef = (page: number) => Html.ref(`Storyboard.deletePage-${page}`, 'button');
@@ -157,9 +198,13 @@ const running = (model: StoryboardModel) =>
 /** The request, with how it ends as this component's messages. */
 const requestPanel = (
 	comicId: string,
-	{ index, instruction }: { index: number; instruction: string },
+	{
+		index,
+		place,
+		instruction,
+	}: { index: number; place?: PanelPlace | undefined; instruction: string },
 ) =>
-	CreatePanel.make({ comicId, index, instruction }).pipe(
+	CreatePanel.make({ comicId, index, instruction, ...(place ? { place } : {}) }).pipe(
 		Command.match({
 			onSuccess: ({ panelId }) => StoryboardMessage.Added({ panelId }),
 			onFailure: ({ reason, details }) => StoryboardMessage.Failed({ reason, details }),
@@ -181,7 +226,8 @@ export const StoryboardNoDeps = Html.component({
 		/** The panel whose image is being drawn, marked here (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
 		focus: Schema.NullOr(StoryboardFocusSchema),
-		/** A page page mode asked to delete, counted from 1 (#721). */
+		add: Schema.NullOr(StoryboardAddSchema),
+		/** A page the page tools asked to delete, counted from 1 (#721, #798). */
 		deletePage: Schema.NullOr(Schema.Number),
 	}),
 	model: StoryboardModel,
@@ -190,12 +236,25 @@ export const StoryboardNoDeps = Html.component({
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	onPropsChange: (props, previous) =>
-		props.focus !== null && props.focus.seq !== previous.focus?.seq
-			? StoryboardMessage.AskedFocus({ target: props.focus.target })
-			: undefined,
-	init: (): StoryboardModel => ({
-		adding: null,
-		tip: null,
+		props.add !== null && props.add.seq !== previous.add?.seq
+			? StoryboardMessage.OpenedAdd({
+					index: props.add.index,
+					...(props.add.place ? { place: props.add.place } : {}),
+				})
+			: props.focus !== null && props.focus.seq !== previous.focus?.seq
+				? StoryboardMessage.AskedFocus({ target: props.focus.target })
+				: undefined,
+	// "Add panel" from the Cast tab draws the storyboard anew, already asked to add (#805).
+	init: ($): StoryboardModel => ({
+		adding:
+			$.props.add === null
+				? null
+				: {
+						index: $.props.add.index,
+						...($.props.add.place ? { place: $.props.add.place } : {}),
+						instruction: '',
+						empty: false,
+					},
 		request: null,
 		runs: 0,
 		moveFor: null,
@@ -207,10 +266,12 @@ export const StoryboardNoDeps = Html.component({
 	}),
 	update: {
 		// One new panel at a time: while one is written, the buttons open nothing (REQ-032).
-		OpenedAdd: ($, { index }) =>
+		OpenedAdd: ($, { index, place }) =>
 			running($.model)
 				? $.model
-				: $.evolve({ adding: () => ({ index, instruction: '', empty: false }), tip: () => null }),
+				: $.evolve({
+						adding: () => ({ index, ...(place ? { place } : {}), instruction: '', empty: false }),
+					}),
 		ClosedAdd: ($) => $.evolve({ adding: () => null }),
 		ChangedInstruction: ($, { text }) =>
 			$.evolve({ adding: (adding) => adding && { ...adding, instruction: text, empty: false } }),
@@ -229,6 +290,7 @@ export const StoryboardNoDeps = Html.component({
 								comicId: $.props.comic.id,
 								index: adding.index,
 								scene: scene.value,
+								...(adding.place ? { place: adding.place } : {}),
 							}).pipe(
 								Command.match({
 									onSuccess: (panelId) => StoryboardMessage.Added({ panelId }),
@@ -240,23 +302,32 @@ export const StoryboardNoDeps = Html.component({
 			}
 			return $.evolve({
 				adding: () => null,
-				request: () => ({ index: adding.index, instruction: adding.instruction, failure: null }),
+				request: () => ({
+					index: adding.index,
+					...(adding.place ? { place: adding.place } : {}),
+					instruction: adding.instruction,
+					failure: null,
+				}),
 				runs: (n) => n + 1,
 			}).run(requestPanel($.props.comic.id, adding));
 		},
-		// After an AI request, focus goes to the result: the new panel's thumbnail.
+		// After an AI request, focus goes to the result: the new panel's thumbnail. The new panel
+		// is selected too, so the canvas and the right panel show it (#805).
 		Added: ($, { panelId }) =>
-			$.evolve({ request: () => null, pagesBusy: false }).run(focusOn(thumbRef(panelId))),
+			$.evolve({ request: () => null, pagesBusy: false }).run(
+				Navigation.Panel.push({ params: { comicId: $.props.comic.id, panelId } }).pipe(
+					Command.asNoop,
+				),
+				focusOn(thumbRef(panelId)),
+			),
 		FailedWritten: ($) => $.evolve({ pagesBusy: false, pagesFailed: true }),
 		Failed: ($, { reason, details }) =>
 			$.evolve({ request: (request) => request && { ...request, failure: { reason, details } } }),
-		Cancelled: ($) => {
-			const index = $.model.request?.index ?? 0;
-			return $.evolve({ request: () => null }).run(
+		Cancelled: ($) =>
+			$.evolve({ request: () => null }).run(
 				Command.interrupt(CreatePanel),
-				focusOn(addRef(index)),
-			);
-		},
+				FocusAddButton.make({}),
+			),
 		TriedAgain: ($) => {
 			const { request } = $.model;
 			if (request === null || running($.model)) {
@@ -275,12 +346,12 @@ export const StoryboardNoDeps = Html.component({
 						request: () => null,
 						adding: () => ({
 							index: request.index,
+							...(request.place ? { place: request.place } : {}),
 							instruction: request.instruction,
 							empty: false,
 						}),
 					});
 		},
-		ShowedTip: ($, { index }) => $.evolve({ tip: () => index }),
 		AskedFocus: ($, { target }) => $.run(focusOn(thumbRef(target))),
 		OpenedMove: ($, { panelId }) => $.evolve({ moveFor: () => panelId }),
 		ClosedMove: ($) => $.evolve({ moveFor: () => null }),
@@ -384,7 +455,7 @@ export const StoryboardNoDeps = Html.component({
 			);
 		},
 		CancelledPointer: ($) => $.evolve({ drag: () => null }),
-		// Page mode's Delete page, asked and confirmed there: the address loses its value at once,
+		// The page tools' Delete page, asked and confirmed there: the address loses its value at once,
 		// so a reload deletes nothing more, and only an empty page goes (REQ-593-8).
 		ArrivedToDelete: ($, { page }) => {
 			const { comic } = $.props;
@@ -455,53 +526,34 @@ export const StoryboardNoDeps = Html.component({
 						)
 				: null;
 
-		return Dialog(h, {
+		const adding = model.adding;
+		const anchor = adding && model.wide ? addAnchor(comic, adding.index, adding.place) : null;
+		// The add box opens over the bottom bar's "Add panel", beside the page the new panel goes
+		// on, like the Redraw box (#805).
+		return Popover(h, {
 			props: {
-				open: model.adding !== null,
-				triggerId: model.adding === null ? null : addId(model.adding.index),
+				open: adding !== null,
+				id: 'add-panel-box',
+				triggerId: adding === null ? null : ADD_BUTTON_ID,
+				// Closed by its submit, focus is the request's: the card's "Try again" or the new
+				// panel. Handing it back to the trigger could land after them (REQ-449-3, REQ-375-2).
+				finalFocus: model.request === null && !model.pagesBusy,
+				side: 'inline-end',
+				align: 'start',
+				sideOffset: 16,
+				sticky: true,
+				positionMethod: 'fixed',
+				...(anchor ? { anchor } : {}),
 			},
 			onEmit: {
-				RequestedOpen: ({ triggerId }) => {
-					const index = indexOfAdd(triggerId);
-					return index === null ? undefined : StoryboardMessage.OpenedAdd({ index });
-				},
-				RequestedClose: () => StoryboardMessage.ClosedAdd(),
+				RequestedOpen: () => undefined,
+				// Focus leaving doesn't close it, as with the Redraw box: Escape, Cancel or a press
+				// outside does.
+				RequestedClose: ({ reason }) =>
+					reason === 'focus-out' ? undefined : StoryboardMessage.ClosedAdd(),
 				Settled: () => undefined,
 			},
-			view: (dialog) => {
-				// An icon button with its name in a tooltip (docs/rules/styling.md, "Feedback").
-				const addButton = (index: number) => {
-					const label = addLabel(comic, index);
-					return h.li
-						.key(addId(index))
-						.class(styles.addRow)
-						.children(
-							Tooltip(h, {
-								props: { open: model.tip === index, delay: 300 },
-								onEmit: {
-									RequestedOpen: () => StoryboardMessage.ShowedTip({ index }),
-									RequestedClose: () => StoryboardMessage.ShowedTip({ index: null }),
-								},
-								view: (tip) =>
-									h.span.class(styles.addHost).children(
-										tip
-											.trigger(
-												dialog.trigger(
-													h.button
-														.class(styles.add)
-														.ref(addRef(index))
-														.attrs({ id: addId(index), type: 'button', 'aria-label': label }),
-												),
-											)
-											.children(h.span.attr('aria-hidden', 'true').children('+')),
-										tip
-											.positioner(h.div.class(styles.tipPositioner))
-											.children(tip.popup(h.div.class(styles.tip)).children(label)),
-									),
-							}),
-						);
-				};
-
+			view: (parts) => {
 				// The pages (REQ-594-1): each a grid in its layout's shape, then its "Not in comic" tray.
 				const pages = pagesOf(comic);
 				const numbers = new Map(comic.panels.map((panel, index) => [panel.id, index + 1]));
@@ -509,10 +561,10 @@ export const StoryboardNoDeps = Html.component({
 				const needImage = new Set(panelsNeedingImage(comic).map(({ panel }) => panel.id));
 				const moveClasses = {
 					root: styles.moveMenu,
-					trigger: styles.smallButton,
+					trigger: kit.button,
 					positioner: styles.movePositioner,
-					popup: styles.movePopup,
-					item: styles.moveItem,
+					popup: kit.popup,
+					item: kit.item,
 				};
 
 				// A drag over a slot or tray outlines it and says "Drop here" (REQ-713). The
@@ -574,7 +626,7 @@ export const StoryboardNoDeps = Html.component({
 							onClose: () => StoryboardMessage.ClosedMove(),
 							onPick: (value) => StoryboardMessage.PickedMove({ panelId, value }),
 						}),
-						h.ul.class(styles.cellAdd).children(card(number), addButton(number)),
+						card(number) === null ? null : h.ul.class(styles.cellAdd).children(card(number)),
 					];
 				};
 
@@ -587,22 +639,23 @@ export const StoryboardNoDeps = Html.component({
 						.class(styles.page)
 						.attrs({ 'aria-labelledby': `storyboard-page-${number}`, 'data-page': String(number) })
 						.children(
+							// The page's address, which selects it on the canvas; on a phone, the Pages list
+							// closes and the page comes into view (#810).
 							h.h3
 								.class(styles.pageHeading)
 								.attr('id', `storyboard-page-${number}`)
-								.children(m.pageNumber({ number })),
+								.children(
+									h.a
+										.attr(
+											'href',
+											AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
+										)
+										.children(m.pageNumber({ number })),
+								),
 							h.p
 								.class(styles.pageLayout)
 								.children(m.pageLayout({ layout: LAYOUT_NAMES[page.layout]() })),
 							misfitNote(h, comic, page.layout, styles.misfit),
-							// Page mode is the one place a layout changes (docs/v2/ux-proposal.md).
-							h.a
-								.class(styles.smallButton)
-								.attrs({
-									href: AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
-									'aria-label': m.editPageNumber({ number }),
-								})
-								.children(m.editPage()),
 							h.ol
 								.class(styles.pageGrid)
 								.attrs({ 'data-layout': page.layout, 'aria-label': m.pageSlots({ number }) })
@@ -648,7 +701,7 @@ export const StoryboardNoDeps = Html.component({
 								),
 							// Only an empty page can go, so no panel is lost with it (REQ-593-8).
 							h.button
-								.class(styles.smallButton)
+								.class(kit.button)
 								.ref(deletePageRef(at))
 								.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
 								.disabled(!empty)
@@ -666,53 +719,58 @@ export const StoryboardNoDeps = Html.component({
 					onConfirm: StoryboardMessage.ConfirmedDeletePage(),
 				});
 
-				const adding = model.adding;
-				const popup = dialog.portal(h.div)?.children(
-					dialog.backdrop(h.div.class(styles.sheetBackdrop)),
-					dialog.viewport(h.div.class(styles.dialogViewport)).children(
-						dialog.popup(h.div.class(styles.dialog)).children(
-							dialog
-								.title(h.h2.class(styles.heading))
-								.children(adding ? addLabel(comic, adding.index) : ''),
-							h.form
-								.class(styles.dialogForm)
-								.attr('novalidate', '')
-								.on('submit', StoryboardMessage.SubmittedAdd())
-								.children(
-									h.label
-										.class(styles.label)
-										.attr('for', 'add-panel-instruction')
-										.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
-									dialog.initialFocus(
-										h.textarea
-											.class(styles.textarea)
-											.ref(InstructionField)
-											.attrs({
-												id: 'add-panel-instruction',
-												rows: '3',
-												...(adding?.empty
-													? { 'aria-invalid': 'true', 'aria-describedby': 'add-panel-error' }
-													: {}),
-											})
-											.value(adding?.instruction ?? '')
-											.on('input', ({ value }) =>
-												StoryboardMessage.ChangedInstruction({ text: value }),
+				// A closed popover has no portal.
+				const popup = parts.portal(h.div)?.children(
+					parts
+						.positioner(h.div.class(styles.boxPositioner))
+						.attr('data-add-box', '')
+						.children(
+							parts.popup(h.div.class(styles.drawer)).children(
+								h.form
+									.class(styles.boxForm)
+									.attr('novalidate', '')
+									.on('submit', StoryboardMessage.SubmittedAdd())
+									.children(
+										parts
+											.title(h.h2.class(styles.boxTitle))
+											.children(adding ? addLabel(comic, adding.index) : ''),
+										h.label
+											.class(styles.label)
+											.attr('for', 'add-panel-instruction')
+											.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
+										parts.initialFocus(
+											h.textarea
+												.class(kit.textarea)
+												.ref(InstructionField)
+												.attrs({
+													id: 'add-panel-instruction',
+													rows: '3',
+													...(adding?.empty
+														? { 'aria-invalid': 'true', 'aria-describedby': 'add-panel-error' }
+														: {}),
+												})
+												.value(adding?.instruction ?? '')
+												.on('input', ({ value }) =>
+													StoryboardMessage.ChangedInstruction({ text: value }),
+												),
+										),
+										adding?.empty
+											? h.p
+													.class(styles.error)
+													.attr('id', 'add-panel-error')
+													.children(m.sceneEmpty())
+											: null,
+										h.div
+											.class(styles.dialogActions)
+											.children(
+												h.button.class(kit.button).attr('type', 'submit').children(m.addPanel()),
+												parts
+													.close(h.button.class(kit.button).attr('type', 'button'))
+													.children(m.cancel()),
 											),
 									),
-									adding?.empty
-										? h.p.class(styles.error).attr('id', 'add-panel-error').children(m.sceneEmpty())
-										: null,
-									h.div
-										.class(styles.dialogActions)
-										.children(
-											h.button.class(styles.button).attr('type', 'submit').children(m.addPanel()),
-											dialog
-												.close(h.button.class(styles.button).attr('type', 'button'))
-												.children(m.cancel()),
-										),
-								),
+							),
 						),
-					),
 				);
 
 				return (
@@ -743,7 +801,6 @@ export const StoryboardNoDeps = Html.component({
 												),
 											),
 								card(0),
-								addButton(0),
 							),
 							comic.panels.length === 0
 								? h.p.class(styles.emptyNote).children(m.noPanelsYet())
@@ -751,7 +808,7 @@ export const StoryboardNoDeps = Html.component({
 							comic.panels.length === 0
 								? null
 								: h.button
-										.class(styles.button)
+										.class(kit.button)
 										.ref(AddPageButton)
 										.attr('type', 'button')
 										.on('click', StoryboardMessage.PressedAddPage())

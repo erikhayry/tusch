@@ -1,20 +1,19 @@
 // A comic the user wrote: its characters and its panels, added by hand with no AI, and the
 // images drawn from their words (REQ-494-4 … 8, REQ-524).
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Panel } from '#lib/types/comic.ts';
 import { Given, Then, When } from '../../bdd';
 import { setUpAi } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, typeInto } from '../../keyboard';
-import { makeImage, openComic, openPanel, stored } from '../../panelImages';
+import { makeImage, openPanel, stored } from '../../panelImages';
 import { control } from '../../requests';
 import {
 	MIRA_LOOK,
 	addCharacter,
 	addCharacterButton,
 	addLine,
-	addPanelButton,
 	addWrittenPanel,
 	characterDialog,
 	charactersIn,
@@ -24,16 +23,19 @@ import {
 	writeComic,
 } from '../../writtenComic';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castTab } from './cast';
+import { castTab, showCharacter } from './cast';
+import { pickTab } from '../tabs';
+import { openAddBox } from './panels';
+
+/** A written comic's scene, a field in the right panel (#801). */
+export const sceneField = (inspector: Locator) =>
+	inspector.getByRole('textbox', { name: m.scene(), exact: true });
 
 const LOST_MAP = 'The Lost Map';
 const SCENE = 'Mira unfolds an old map on a kitchen table';
 
-/** A character's card on the Cast tab, by its name. */
-const cardOf = async (page: Page, name: string) =>
-	(await castTab(page))
-		.getByRole('listitem')
-		.filter({ has: page.getByRole('heading', { name, exact: true }) });
+/** A character's look and thumbnails: its card, or from 48em the right panel (#807). */
+const cardOf = (page: Page, name: string) => showCharacter(page, name);
 
 /** The look a request body gave the character with this name. */
 const sentLook = (body: string, name: string) =>
@@ -181,8 +183,7 @@ Then('there is no "Add character" button', async ({ page }) => {
 // REQ-524
 
 When('I press "Add panel" on the comic page', async ({ page, ctx }) => {
-	await openComic(page, ctx);
-	await activate(page, addPanelButton(page));
+	await openAddBox(page, ctx, m.addPanel());
 });
 
 When('I add a panel with {string}', async ({ page, ctx }, scene: string) => {
@@ -192,10 +193,10 @@ When('I add a panel with {string}', async ({ page, ctx }, scene: string) => {
 });
 
 Then(
-	'the inspector shows {string} as its scene, with no time of day, season or year',
+	'the right panel shows {string} as its scene, with no time of day, season or year',
 	async ({ page, ctx }, scene: string) => {
 		const workspace = await openPanel(page, ctx, 1);
-		await expect(workspace.inspector.getByText(scene, { exact: true })).toBeVisible();
+		await expect(sceneField(workspace.inspector)).toHaveValue(scene);
 		await expect(workspace.inspector.getByText(m.timeOfDay(), { exact: true })).toHaveCount(0);
 		const [panel] = (await stored(page, ctx)).panels as Panel[];
 		expect(panel?.visualDescription).toBe(scene);
@@ -247,17 +248,17 @@ Then('the comic reader shows it as her speech bubble', async ({ page, ctx }) => 
 
 When('I edit its scene to {string}', async ({ page, ctx }, scene: string) => {
 	const { inspector } = await openPanel(page, ctx, 1);
-	await activate(page, inspector.getByRole('button', { name: m.editScene(), exact: true }));
-	const field = inspector.getByLabel(m.whatHappens(), { exact: true });
+	const field = sceneField(inspector);
 	await typeInto(page, field, scene);
 	await activate(page, inspector.getByRole('button', { name: m.save(), exact: true }));
-	await expect(field).toHaveCount(0);
+	// Saved: Save and Cancel go, and focus goes back to the field (#801).
+	await expect(inspector.getByRole('button', { name: m.save(), exact: true })).toHaveCount(0);
 });
 
 Then('the panel shows {string} as the scene', async ({ page, ctx }, scene: string) => {
-	const { inspector } = new WorkspacePage(page);
-	await expect(inspector.getByText(scene, { exact: true })).toBeVisible();
-	await expect(inspector.getByRole('button', { name: m.editScene(), exact: true })).toBeFocused();
+	const field = sceneField(new WorkspacePage(page).inspector);
+	await expect(field).toHaveValue(scene);
+	await expect(field).toBeFocused();
 	await expect.poll(async () => (await stored(page, ctx)).panels[0]?.visualDescription).toBe(scene);
 });
 
@@ -294,4 +295,13 @@ Then("the AI gets Mira's look exactly as I wrote it", async ({ page, ctx }) => {
 	expect(sentLook(ctx.requests!.bodies.at(-1)!, 'Mira')?.look).toBe(MIRA_LOOK);
 	expect(sentLook(ctx.requests!.bodies.at(-1)!, 'Mira')?.description).toBeUndefined();
 	expect((await stored(page, ctx)).characters[0]?.look).toBe(MIRA_LOOK);
+});
+
+// REQ-864-1
+
+When('I look at the Cast tab on a {int} px wide screen', async ({ page, ctx }, width: number) => {
+	ctx.widths = [width];
+	await page.setViewportSize({ width, height: 900 });
+	// A tab from 48em, and on a phone the Cast list's sheet (#810).
+	await expect(await pickTab(page, m.inspectorCast)).toBeVisible();
 });

@@ -1,6 +1,15 @@
 @layer components {
+	/*
+	 * The comic's page, in the Reader and the downloaded file: the comic's own paper, ink and
+	 * type (`--comic-*`), so restyling the app leaves them as they were. The bar is the app's.
+	 */
 	.reader {
 		min-block-size: var(--size-screen);
+		background: var(--comic-paper);
+		color: var(--on-comic-paper);
+		font-family: var(--comic-font-body);
+		font-size: var(--comic-text-base);
+		line-height: var(--comic-leading-base);
 	}
 
 	/* The Reader's bar: it stays at the top and fades while reading (REQ-87-1, REQ-299-1). */
@@ -29,19 +38,9 @@
 		gap: var(--space-2);
 	}
 
-	.action {
-		display: inline-flex;
-		align-items: center;
+	/* The Reader's buttons keep a finger's target, with a mouse too (REQ-299-1). */
+	.actions :is(a, button) {
 		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		text-decoration: none;
-		cursor: pointer;
 	}
 
 	.main {
@@ -62,13 +61,13 @@
 
 	.theEnd {
 		margin: 0;
-		font-family: var(--font-display);
-		font-size: var(--text-2xl);
+		font-family: var(--comic-font-display);
+		font-size: var(--comic-text-end);
 	}
 
 	.count {
 		margin: 0;
-		color: var(--on-paper);
+		color: var(--on-comic-paper);
 	}
 
 	/* The cover and the panels sit straight in the Reader's main, and in the file's. */
@@ -114,19 +113,19 @@
 	}
 
 	.tone1 {
-		background: var(--frame-1);
+		background: var(--comic-frame-1);
 	}
 
 	.tone2 {
-		background: var(--frame-3);
+		background: var(--comic-frame-3);
 	}
 
 	.tone3 {
-		background: var(--frame-5);
+		background: var(--comic-frame-5);
 	}
 
 	.coverTone {
-		background: var(--frame-4);
+		background: var(--comic-frame-4);
 	}
 
 	/* The title box over the top left of the cover (REQ-283-5). */
@@ -135,6 +134,12 @@
 		inset-block-start: var(--space-2);
 		inset-inline-start: var(--space-2);
 		max-inline-size: var(--size-reader-box);
+	}
+
+	/* The title box is the page's h1 here: the heading's spacing, from the comic's tokens. */
+	.title h1 {
+		letter-spacing: var(--comic-tracking-display);
+		line-height: var(--comic-leading-tight);
 	}
 
 	/* Captions over the top left, speech over the bottom, in reading order (REQ-283-1). */
@@ -208,8 +213,11 @@
 	/* A quick strip: its title, then its panels in one row that wraps on a phone (REQ-585). */
 	.stripTitle {
 		margin-block: 0 var(--space-3);
-		font-family: var(--font-display);
-		font-size: var(--text-3xl);
+		font-family: var(--comic-font-display);
+		font-size: var(--comic-text-strip-title);
+		font-weight: var(--comic-weight-regular);
+		letter-spacing: var(--comic-tracking-display);
+		line-height: var(--comic-leading-tight);
 	}
 
 	.strip {

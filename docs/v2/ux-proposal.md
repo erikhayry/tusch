@@ -4,13 +4,13 @@ Exported on 2026-12-16 from the Claude doc [Tusch UX proposal](https://claude.ai
 
 ## Summary
 
-Tusch should be rebuilt around three places: a **Library** that shelves comics as covers and series, a **Comic workspace** where a storyboard of pages is the hub for every edit, and a **Reader** that shows only the finished comic. One **New comic composer** replaces the four separate creation paths, and one **AI activity pattern** covers every long request: progress, cancel, retry, partial success and notification.
+Tusch should be rebuilt around three places: a **Library** that shelves comics as covers and series, a **Comic workspace** where a canvas of the whole comic is the hub for every edit (#781), and a **Reader** that shows only the finished comic. One **New comic composer** replaces the four separate creation paths, and one **AI activity pattern** covers every long request: progress, cancel, retry, partial success and notification.
 
 This proposal is based on the functional requirements in Tusch UX (UI-free), taken from `main` at `11ecb745`. It keeps the behaviour behind every functional requirement, but not every scenario’s wording: “Scenarios this design rewords” lists the ones that name today’s controls. REQ ids appear where a design choice depends on one. Presentation-only scenarios (the requirement index) are replaced by this design.
 
 ### Design principles
 
-1. **The comic is the interface.** Editing happens on the storyboard and on the panel itself, not in forms about the panel. What the user sees while editing is close to what the reader will show.
+1. **The comic is the interface.** Editing happens on the canvas and on the panel itself, not in forms about the panel. What the user sees while editing is close to what the reader will show.
 2. **Start in one sentence, refine later.** Creation asks only for the source and style. Panel count, instructions and image format sit behind "More options", with sensible defaults.
 3. **AI is a visible, interruptible collaborator.** Every request shows what it is doing and how long it has taken. Each one can be cancelled and can be retried with the same inputs. Nothing is lost on failure.
 4. **One step back, everywhere, named the same.** Images, covers and crops all keep one previous version. The design shows this as one control, "Restore previous", in the same place each time.
@@ -51,7 +51,7 @@ The Library opens a comic in the Reader by default, with Edit one click away. Th
 
 - **Global navigation** has only two items: Library (the app name) and Settings. Everything else is reached from the comic that the user is in.
 - **Addresses**: `/` Library, `/new` composer, `/comic/{id}` workspace on the cover, `/comic/{id}/panel/{panel}` workspace on a panel, `/comic/{id}/read` Reader, `/settings`. These keep every comic and panel addressable (REQ-023, REQ-024).
-- **More addresses**: `/comic/{id}/page/{n}` is page edit mode, and `/comic/{id}/cast/{character}` is a character in the Cast tab, because selecting one changes the URL. Comic details and the crop inspector are overlays with no address.
+- **More addresses**: `/comic/{id}/page/{n}` opens the canvas at that page with it selected, and `/comic/{id}/cast/{character}` is a character in the Cast tab, because selecting one changes the URL. The crop inspector is an overlay with no address.
 - **Not found** pages for a missing comic or panel link back to the Library, or to the comic when only the panel is missing.
 
 ### Main screens at a glance
@@ -123,7 +123,7 @@ The style picker is a visual grid of example pictures, not a dropdown, because s
 
 ### Submitting
 
-- Submitting changes the composer into the **AI activity card** (see "AI operations, undo and errors"), placed where the form was. The inputs stay underneath, folded, so Cancel and Retry return the user to exactly what they typed (REQ-375-3, REQ-447-2).
+- Submitting shows the **AI activity card** (see "AI operations, undo and errors") in the New comic dialog's footer, in place of Create comic (#790). The inputs stay in view above it, disabled, so Cancel and Retry return the user to exactly what they typed (REQ-375-3, REQ-447-2).
 - When the comic is ready, Tusch opens it in the workspace. For a quick strip with missing images, the workspace opens with those panels marked "Needs an image" and a banner listing them (REQ-583-4).
 
 ![The composer asks for source and style, and folds the rest away](wireframes/composer.png)
@@ -134,114 +134,79 @@ More options is closed by default. It is drawn open here to show its three field
 
 ## Comic workspace
 
-The workspace is one screen with three regions: a **storyboard** on the left, the **panel stage** in the centre and an **inspector** on the right. Every panel, the cover and every character can be reached from it, whether or not they have images (REQ-010). The storyboard is the hub. Selecting a page slot, the cover or a character changes what the stage and inspector show, and the URL changes too, so each panel keeps its own address (REQ-023).
+The editor (#781) is a canvas of the whole comic, the cover and then every page, framed by side panels. `docs/canvas-editor/design.md` has its pictures and look. Every panel, the cover and every character can be reached from it, whether or not they have images (REQ-010). Selecting the cover, a page, a panel or a character changes the address, so each keeps its own (REQ-023).
 
-### Top bar
+### Frame
 
-- The **title** can be edited in place. Enter saves, Escape abandons, spaces are trimmed and an empty title is refused inline (REQ-398).
-- A **comic type badge** shows Generated, Strip or Written. The badge explains why some controls are missing. For example, "Written comics let you add characters and write scenes."
-- **Read**, **Share and export** (see "Reading, sharing and export"), **New episode**, and a menu with Comic details and Delete.
+- **From about 70em** the left panel has the way back to the Library, the title, the Pages and Cast tabs and Settings. The right panel has Read and Share above what is selected. Only the panels' insides scroll (#794). A toggle in the bottom bar hides both, and the choice is kept (#795).
+- **From 48em to about 70em** the side panels start hidden. The toggle opens both over the canvas, a new selection opens the right one, and Escape closes them, giving focus back (#811).
+- **The title** can be edited in place: Enter saves, Escape abandons, spaces are trimmed, and an empty title is refused next to it (REQ-398).
+- **The bottom bar** under the canvas has the selected panel's Draw or Redraw, Undo and Redo of text (Ctrl or Cmd + Z, Shift + Z), and Add panel (#805, #808, #809). Its other buttons change the title, the layouts, moves, looks and the image format.
 
-### Storyboard (left)
+### Canvas
 
-- The cover comes first, then each page as a small grid drawn in its layout's shape, with thumbnails in its slots (REQ-594-1, REQ-594-2). Panel numbers follow reading order. Each page has a **Not in comic** tray under it for its side panels (REQ-593-5).
-- **Moving panels** works by dragging onto a slot or tray, and also by keyboard or a "Move to…" menu on each thumbnail that lists every page, slot and tray. An empty slot leaves the old slot empty, a full slot swaps the two panels, and moving out of a tray puts the panel back on a page (REQ-593-2 … REQ-593-6).
-- **Layout** is shown on each page and changed only in page edit mode, so one screen holds the unsaved state. A page whose layout no longer fits shows a warning icon and the text "This layout doesn't fit portrait-only images" (REQ-595-2).
-- **Add panel** controls sit between thumbnails and before the first one (REQ-021, REQ-237-1). **Add page** sits at the end. **Delete page** is only enabled for an empty page (REQ-593-7, REQ-593-8).
+- The pages sit in rows on a scroll box that moves by dragging its empty space. It zooms from the bottom bar, and a page draws its pictures once it comes near the view (#796, #797).
+- **Text** on the selected panel is edited in place on the canvas, and its captions and lines are listed in the right panel too (REQ-019, REQ-020, REQ-720-1).
+- **Layout** is picked in the right panel for the selected panel's page and applies at once: only layouts that fit the image format are offered, and a page whose layout no longer fits shows a warning icon and text (REQ-595-1, REQ-595-2, #798).
+- **Moving panels**: a panel is dragged onto a slot, which swaps a full one, or onto "Not in comic", which every page's side panels share under the cover. "Move to…" in the right panel is the keyboard path, and reaches every page, slot and tray (REQ-593-2 … REQ-593-6, #799).
+- **An empty slot** can be selected. Add panel then fills it, and "Move a panel here" lists the tray and other pages (REQ-445, REQ-524-1, REQ-593-9, #805).
+- **Add panel**'s box opens beside the page the new panel goes on: after the selected panel, first with the cover or nothing selected, or into a selected empty slot. The new panel is selected (REQ-237-1). Delete page is only enabled for an empty page (REQ-593-7, REQ-593-8).
+- **Drawing** a panel or the cover dims it on the canvas with "Drawing" and the time. The status bar above the bottom bar has its progress and any failure, so the rest of the comic stays usable (#804).
 
-### Page edit mode
+### A selected panel or page (right panel)
 
-Page mode shows one page large, drawn as readers will see it, with every page edit in one place. The user opens it with **Edit page** on a storyboard page, or by double-clicking one. It has its own address, `/comic/{id}/page/{n}`, so it survives a reload.
+- **A panel's image** shows large in the right panel, with Portrait and Landscape tabs when the format asks for both, and Previous and Next in reading order (REQ-298-2, REQ-803-1). Its only image buttons are **Draw** or **Redraw** and **Upload**; the rest are in the Redraw box (#803).
+- **Order (#801).** "Panel n of total" and its name, with **Delete panel** beside it (a danger icon with a tooltip). Then the image, **Captions**, **Dialogue**, the scene and its setting, then the page's layout and "Take out of the comic" or "Put back in the comic" (#798).
+- **Captions** come first, then **Dialogue**. Each line can be edited and removed, and captions have "Add caption". In written comics, "Add line" asks for a character and the text (REQ-524-4).
+- **Scene** is a field in written comics, holding what happens in the picture (REQ-524-5). In generated comics it is shown as text under "How the AI described this scene".
+- **Setting chips** show year, place, time of day and season, localised (REQ-495). They are hidden for written comics, which have none.
+- **Delete panel** asks first. Its confirmation says that the images and this panel's character crops go too, and that the characters stay (REQ-013, REQ-323-5).
 
-![Page mode edits one page as readers will see it](wireframes/page-edit-mode.png)
+### Generate drawer (the Redraw box)
 
-_Page edit mode · wide layout, page 2 with an unsaved layout change_
+The right panel's Redraw and the bottom bar's open the Redraw box (#802), titled "Redraw panel n", or "Draw panel n" for a panel without an image. From 48em it opens beside the panel's page on the canvas and stays on screen, never over the panel when there is room; on a phone it is a sheet along the bottom with the image above it. Escape, its close button or a press outside closes it, and focus goes back to the button that opened it. Focus leaving doesn't close it, since a photo's file chooser takes focus from the page. Its primary button is "Redraw" or "Draw", and Upload sits beside it.
 
-**What is on screen**
+- **Versions, removing and restoring** (#803) sit under a line at the foot of the box: "Create landscape image" or "Create portrait image" for a missing version, "Remove this version" (the version the stage shows) when both exist, **Remove image**, and **Restore previous** when a previous image exists, which survives a reload (REQ-803-2 … REQ-803-4, REQ-584). Removing asks first. The box stays open after removing or restoring, and focus goes to its own Redraw, or Draw once the image is gone.
 
-- **Top bar**: Back to storyboard, the page number, and Delete page. Delete is only enabled when the page has no panels (REQ-593-8).
-- **Toolbar**: the layout picker draws each layout as a small icon and offers only layouts that fit the image format (REQ-595-1). **Preview as** switches between Wide screen and Phone. Phone shows the portrait variants one panel at a time, as the reader does on narrow screens (REQ-103-5, REQ-496-6).
-- **Page strip** (left): every page as a thumbnail, used to move between pages without leaving page mode.
-- **Page canvas** (centre): the panels in their slots, with real images and caption and speech boxes in the comic's box looks. An empty slot is drawn dashed, and a panel with no image shows its text over an empty frame, as in the reader (REQ-87-4).
-- **Not in comic** tray (under the page): this page's side panels (REQ-593-5).
-- **Inspector** (right): the selected panel's captions and dialogue, plus Open panel, Move to… and Regenerate image.
-
-**How it works**
-
-- **Select and edit text.** Clicking a slot selects that panel. Clicking a caption or speech box on the canvas edits its text in place, and the inspector shows the same text in a list. Text edits save at once (REQ-019, REQ-020, REQ-022).
-- **Change the layout.** Picking a layout reflows the canvas at once as a preview. Panels keep their order, extra slots are left empty, and panels that no longer fit move to the tray (REQ-593-1). The change only takes effect when the user presses **Save** in the bar at the bottom, and Discard returns the old layout (REQ-594-3).
-- **Move panels.** Dragging a panel onto an empty slot moves it there. Dragging onto a full slot swaps the two panels. Dragging between the tray and a slot moves it on or off the page. Move to… does the same by keyboard, and also reaches other pages (REQ-593-2 … REQ-593-6).
-- **Fill an empty slot.** An empty slot offers **Add panel here**, which uses the AI or, in written comics, a scene the user writes. It also offers **Move a panel here**, which lists the tray and other pages (REQ-445, REQ-524-1, REQ-593-9).
-- **Make images.** Regenerate image opens the same Generate drawer as the panel stage, docked under the canvas. The AI activity card covers only that slot, so the rest of the page stays visible (REQ-015, REQ-301).
-- **Leave page mode.** If a layout change has not been saved, leaving asks whether to save or discard it. A generation in progress keeps running, because page mode is inside the comic.
-
-On narrow screens, page mode shows the page scaled to the screen width. The inspector and Generate drawer become a bottom sheet, the page strip becomes previous and next arrows, and Move to… replaces dragging.
-
-### Panel stage (centre)
-
-The panel is shown large, with its captions and speech boxes drawn in the comic's box looks, so the user edits on something close to the reader's view.
-
-- **Variant tabs**, Portrait and Landscape, appear only when the format asks for both. A missing variant shows an empty frame with "Make the landscape version", which keeps the existing one (REQ-279-1).
-- The **image actions** are Generate or Regenerate, Upload, Restore previous, Remove this version and Remove image (REQ-015 … REQ-017, REQ-279-2, REQ-584). Restore previous is shown only when a previous image exists, and it survives a reload (REQ-048).
-- **Previous and Next** move through panels in reading order (REQ-298-2). On a panel with no image, the stage offers Generate and Upload equally, and in a written comic Upload comes first.
-
-### Generate drawer
-
-Generate opens a drawer under the stage, so the image stays visible while the user writes instructions.
-
-- **Instructions** is a free text field. Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
-- **Use current image as a starting point** is a toggle (REQ-354-2).
+- **Instructions** ("What should change?") is a free text field. Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
+- **Redraw current** is a switch, on by default, with a hint: on, the current image goes along as the starting point; off, the AI draws a new picture from the scene. It is hidden when the panel has no image (REQ-354-2, #802).
 - **References** show one chip per character in the panel, each with the crop that will be sent and a menu to pick another panel's crop. They follow the comic's character order (REQ-439, REQ-100-1). A chip whose crop was marked "Not this character" is never offered (REQ-497).
 - **Attach a photo** accepts PNG, JPEG or WebP. It shows a thumbnail with a remove button, and a note: "Used once, not saved." (REQ-354).
 
-![The image stays on screen while the user writes instructions](wireframes/workspace-panel.png)
-
-_Workspace on a panel · wide layout, generated comic, Generate drawer open_
-
-The drawer opens under the stage. The storyboard and the inspector stay in place beside it.
-
-### Inspector (right): panel text and details
-
-- **Captions** come first, then **Dialogue**. Each line can be edited in place and removed, and captions have "Add caption" (REQ-019, REQ-020). In written comics, "Add line" asks for a character and the text (REQ-524-4).
-- **Scene** is editable in written comics. In generated comics it is shown read-only, folded under "How the AI described this scene" (REQ-524-5).
-- **Setting chips** show year, place, time of day and season, localised (REQ-495). They are hidden for written comics, which have none.
-- **Delete panel** sits at the bottom. Its confirmation says that the images and this panel's character crops go too, and that the characters stay (REQ-013, REQ-323-5).
-
 ### Cast
 
-Cast is a tab in the inspector, and the comic's characters also appear as a strip on the storyboard.
+Cast is a tab in the left panel, beside Pages; on a phone it is a sheet from the bottom bar.
 
-- Each character card shows the name, the look (structured for AI looks, free text for user looks), an appearance count, and a strip of head crops, one per panel. Selecting a crop jumps to that panel (REQ-014, REQ-101-1, REQ-472-1).
+- From 48em the Cast tab lists a row per character: a small picture of its face (the first head crop, or its initials, in a Kit Avatar, hidden from screen readers), its name and an appearance count. Choosing one gives it an address and shows it in the right panel: the name, the look (structured for AI looks, free text for user looks) with Change look, one same-size head crop per panel with its number, and **New episode with this cast** (#807).
+- A phone keeps a card per character in the Cast tab, with all of that, and **New episode** above them. Selecting a crop jumps to that panel (REQ-014, REQ-101-1).
 - **Crop inspector**: a crop opens over the full panel image with the crop box drawn on it, next to the full-body crop (REQ-472-2, REQ-228-2). It has three actions. **Fix crop** asks the AI to find the character again, and its result replaces the crop (REQ-219). **Undo fix** goes one step back. **Not this character** needs confirmation and removes that panel from the character's appearances and references (REQ-497).
 - Crops that were never stored show a dashed border and the label "Preview" (REQ-472-3).
 - In written comics, **Add character** takes a name and a look of up to 500 characters (REQ-494-4). Generated comics show no add button. A one-line note explains that the AI casts generated comics.
 
-![Every crop can be reviewed and fixed from the Cast tab](wireframes/cast-and-crop-inspector.png)
-
-_Cast tab and crop inspector · wide layout_
-
-A dashed crop is a preview that was never stored. The crop inspector opens over the workspace and has no address.
+A dashed crop is a preview that was never stored. The crop inspector opens over the editor and has no address.
 
 ### Cover
 
-- Selecting the cover in the storyboard puts it on the stage with the title drawn over it, as the reader shows it (REQ-283-5). It has the same actions and variant tabs as a panel image.
-- The cover's Generate drawer has **Use current cover as reference** instead of character references (REQ-413-1, REQ-413-2).
-- Delete cover warns that Restore previous will no longer be available (REQ-413-7, REQ-413-9).
+- Selecting the cover shows it in the right panel with the title drawn over it, as the reader shows it (REQ-283-5). It has the same actions and variant tabs as a panel image.
+- The cover is drawn from the same box, "Redraw cover" or "Draw cover", opened by the bottom bar's Redraw too and anchored beside the cover on the canvas. It has **Redraw current**, on by default, instead of character references, and the same versions, Remove image and Restore previous (REQ-803-5).
+- Removing the cover warns that Restore previous will no longer be available (REQ-413-7, REQ-413-9).
 
-### Comic details and box looks
+### Cover and settings and box looks
 
-Comic details is a sheet opened from the top bar menu.
+Cover and settings (#806, once Comic details) is the right panel while the cover is selected,
+under the cover's own image actions; from 48em the Pages list links to it. A phone opens it as a
+sheet from the Pages list, and so does a quick strip, which has no cover to select. Each change
+applies at once: a text field (the title, a colour code) on Enter or when it is left, and Escape
+puts it back.
+
+- **Title**: a field; an empty title is refused next to it and the old one stays (REQ-398).
 
 - **Read-only facts**, each with a lock icon: style (and custom description), source link, story, instructions and setting (REQ-97-4, REQ-372-4, REQ-105-1, REQ-495-3). Panel and character counts appear here too (REQ-297-1).
 - **Image format** can be changed. The control warns when pages will no longer fit their layout and links to them (REQ-103-1, REQ-595-2).
-- **Caption and speech-bubble looks**: two pickers, each with a live sample box and an optional colour well that takes #RRGGBB, plus "Use the look's colour" (REQ-498, REQ-540). The sample also shows the title box, which uses the caption colours swapped (REQ-498-5).
+- **Caption and speech-bubble looks**: two pickers, each with a live sample box, a corner radius and an optional colour well that takes #RRGGBB, plus "Use the look's colour" (REQ-498, REQ-540, #786). The sample also shows the title box, which uses the caption colours swapped (REQ-498-5).
 - **View raw data** shows the comic's JSON (REQ-027).
 
-![Comic details shows what is locked and what can still change](wireframes/cover-and-comic-details.png)
-
-_Cover on the stage and the Comic details sheet · wide layout_
-
-The locked facts carry a lock icon. Image format and the two box looks are the only things the sheet changes.
+The locked facts carry a lock icon. The title, the image format and the two box looks are the only things it changes.
 
 ## AI operations, undo and errors
 
@@ -249,7 +214,8 @@ Every AI request uses one component, the **AI activity card**, so users learn on
 
 ### The activity card
 
-- It appears in place of the thing being made: the composer, the panel stage, the cover or a crop. It does not take over the whole screen, so the user keeps their context.
+- It appears in place of the thing being made: the composer or a crop. It does not take over the whole screen, so the user keeps their context.
+- In the editor, a panel's image or the cover draws in the **status bar** above the bottom bar (#804), so the rest of the comic stays usable: on the canvas the panel is dimmed with "Drawing" and the time. Focus stays with the user while it draws, and moves to the new image when it ends only if the user is still where the drawing started; otherwise a screen reader hears "Panel n is ready". A failure stays in the status bar, with focus on "Try again", until the user tries again or closes it, whichever panel they select. On a phone the status bar sits along the foot of the screen on every tab.
 - It shows a plain description ("Drawing panel 4, portrait and landscape"), elapsed time, Cancel, and **Notify me when done** (REQ-375-1, REQ-92).
 - It also shows a fixed note: **"Stay in** **this comic.** **Leaving cancels it."** The requirements abort on navigation without asking (REQ-301-4), so this note is how users find out before they lose work. A request belongs to the comic, not to the panel. Moving between panels, pages and the cast keeps it running, and the storyboard marks the panel being drawn. Links are never made inert: the Back button can’t be, and a dead link tells a keyboard user nothing. In the composer, where no comic exists yet, the note says “Stay on this page”.
 - Animation follows reduced-motion settings (REQ-301-6). The elapsed-time text is the progress signal, not a spinner.
@@ -284,7 +250,7 @@ Each provider failure gets its own plain sentence and a next step (REQ-009):
 
 Tusch keeps one previous version for panel images, the cover and crops (REQ-048, REQ-413-3, REQ-219-3). The design shows this the same way everywhere:
 
-- One control, **Restore previous**, in the same spot on the stage or crop inspector. It is shown only when a previous version exists.
+- One control, **Restore previous**, in the same spot in the Redraw box or the crop inspector. It is shown only when a previous version exists.
 - After any replacement, a short toast offers Restore previous, so the user does not have to look for it.
 - Destructive actions with no undo use a confirmation that names what is lost. These are deleting a comic, a page, a panel, a cover or a saved style, and marking "Not this character". The confirm button repeats the action ("Delete comic"), never "OK".
 
@@ -406,22 +372,16 @@ The non-functional targets are fixed (REQ-035 … REQ-040, REQ-383-1). This sect
 
 ### Narrow screens (down to 320 px)
 
-- The workspace becomes three tabs, **Pages**, **Panel** and **Cast**, with the AI activity card pinned above whichever tab is active.
-- The generate drawer becomes a bottom sheet. The stage keeps the image on screen above it.
-- The storyboard shows one page per row, with a "Move to…" menu instead of drag, because drag is unreliable on touch and at small sizes.
+- In the editor the canvas is the page: the cover and pages stack in one column under a sticky title bar with Read and More (the export's ways out and Settings). A fixed bottom bar has Pages, Cast and Add panel (#810).
+- Pages and Cast open their lists as sheets. A selected panel or page opens as a sheet above the bottom bar, not modal, with "What should change?" and Draw first. Closing it keeps the selection and gives focus back to it on the canvas.
+- A drawing's status bar sits just above the bottom bar (#804). "Move to…" replaces dragging, because drag is unreliable on touch and at small sizes.
 - The composer's style grid becomes two columns. More options stays closed.
-
-![On narrow screens the workspace becomes three tabs](wireframes/workspace-narrow.png)
-
-_Workspace on a narrow screen · Pages tab, Panel tab, Generate sheet_
-
-The activity card stays above whichever tab is open, and the image stays above the Generate sheet.
 
 ### Accessibility
 
 - Every drag action has an equivalent through a menu or keyboard: moving panels, reordering and choosing references (REQ-037).
 - Focus goes to the result after each AI request: the new image, the new panel, or the error card's first action. The activity card announces start, finish and failure politely. Focus is never left on a removed element.
-- Captions and speech in the stage and reader are real text, not baked into images, so they can be read aloud and translated.
+- Captions and speech on the canvas and in the reader are real text, not baked into images, so they can be read aloud and translated.
 - Colour is never the only signal. The layout warning, "Not in comic" trays and Preview crops each carry an icon and text.
 - User-picked box colours keep the black-or-white text rule for contrast (REQ-540-2). App colours are tested at 4.5:1 for text and 3:1 for focus rings in both themes.
 

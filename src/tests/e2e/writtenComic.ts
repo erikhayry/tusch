@@ -4,8 +4,9 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';
 import { ComposerPage, type ComicFields } from './composer/pages/composerPage';
 import { activate, chooseOption, typeInto } from './keyboard';
-import { openComic, stored } from './panelImages';
+import { stored } from './panelImages';
 import { castTab } from './workspace/steps/cast';
+import { openAddBox } from './workspace/steps/panels';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 
 export const MIRA_LOOK = 'Tall woman in her 40s, red coat, grey bob';
@@ -56,17 +57,13 @@ export async function addCharacter(page: Page, name: string, look: string) {
 	await expect(dialog).toHaveCount(0);
 }
 
-/** The storyboard's add button, which is "Add panel" until the comic has a panel. */
-export const addPanelButton = (page: Page, name: string = m.addPanel()) =>
-	new WorkspacePage(page).storyboard.getByRole('button', { name, exact: true });
-
 export const panelDialog = (page: Page, name: string = m.addPanel()) =>
 	page.getByRole('dialog', { name, exact: true });
 
 /** Opens the add-panel popup and types the scene; it doesn't press Add panel. */
 export async function fillPanel(page: Page, ctx: Ctx, scene: string, name?: string) {
-	await openComic(page, ctx);
-	await activate(page, addPanelButton(page, name));
+	// From the bottom bar's "Add panel" (#805).
+	await openAddBox(page, ctx, name ?? m.addPanel());
 	const dialog = panelDialog(page, name);
 	const field = dialog.getByLabel(m.whatHappens(), { exact: true });
 	await expect(field).toBeFocused();

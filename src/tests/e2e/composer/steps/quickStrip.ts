@@ -37,7 +37,6 @@ Then(
 Then('it has no title, instructions, number of panels or image format field', async ({ page }) => {
 	const composer = new ComposerPage(page);
 	await expect(composer.form.getByLabel(m.titleLabel(), { exact: true })).toHaveCount(0);
-	await expect(composer.moreOptions).toHaveCount(0);
 	await expect(composer.instructions).toHaveCount(0);
 	await expect(composer.panelCount).toHaveCount(0);
 	await expect(composer.formatGroup).toHaveCount(0);
@@ -103,7 +102,7 @@ When(
 );
 
 Then(
-	'its Comic details show the {string} style and the {string} image format',
+	'its Cover and settings show the {string} style and the {string} image format',
 	async ({ page, ctx }, style: string, format: string) => {
 		const workspace = await openComic(page, ctx);
 		await workspace.openDetails();
@@ -174,7 +173,7 @@ Then(
 		await expect(failed).toBeVisible();
 		await activate(page, failed.getByRole('button', { name: m.close(), exact: true }));
 		await expect(failed).toHaveCount(0);
-		await expect(page).toHaveURL(/\/new$/);
+		await expect(page).toHaveURL(/\/new\?mode=strip$/);
 		expect((await storedComics(page)).length).toBe(ctx.comicsBefore);
 		const composer = new ComposerPage(page);
 		await expect(composer.quickStrip).toHaveAttribute('aria-selected', 'true');

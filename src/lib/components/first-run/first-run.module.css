@@ -32,20 +32,9 @@
 		gap: var(--space-2);
 	}
 
+	/* Each path's action fills its column. */
 	.pathAction {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--primary);
-		color: var(--on-primary);
-		border: var(--border-thin) solid var(--primary);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		text-decoration: none;
-		cursor: pointer;
+		justify-self: stretch;
 	}
 
 	.hint {

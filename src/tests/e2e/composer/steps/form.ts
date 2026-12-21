@@ -1,12 +1,14 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { type Ctx, Then, When } from '../../bdd';
+import { type Ctx, Given, Then, When } from '../../bdd';
 import { ARTICLE, setUpAi, submitComic } from '../../createdComic';
-import { activate, typeInto } from '../../keyboard';
+import { activate, chooseOption, typeInto } from '../../keyboard';
 import { toRgb } from '../../app/pages/installedApp';
 import { SettingsPage } from '../../settings/pages/settingsPage';
+import { KidsComposerPage } from '../../kidsComic';
 import { STORY } from '../../steps/comics';
 import { storedComics } from '../../storage';
+import { LibraryPage } from '../../library/pages/libraryPage';
 import { ComposerPage } from '../pages/composerPage';
 
 const composerOf = (page: Page, ctx: Ctx) => new ComposerPage(page, ctx.locale ?? 'en');
@@ -30,31 +32,30 @@ When('I open the "Create New Comic" page', async ({ page, ctx }) => {
 	await composerOf(page, ctx).goto();
 });
 
-When('I open the "Create New Comic" page and open "More options"', async ({ page, ctx }) => {
-	const composer = composerOf(page, ctx);
-	await composer.goto();
-	await composer.openMoreOptions();
-});
-
-When('I open "More options"', async ({ page, ctx }) => {
-	await composerOf(page, ctx).openMoreOptions();
-});
-
 // REQ-296-2
 
-Then('the form ends with a "Create comic" button', async ({ page, ctx }) => {
-	const composer = composerOf(page, ctx);
-	const last = composer.form.locator('button, input, textarea, [role="radio"]').last();
-	await expect(last).toHaveAccessibleName(m.createComicSubmit());
-	await expect(last).toHaveAttribute('type', 'submit');
-});
-
 Then(
-	'on a 390 px wide phone "Create comic" is in view without scrolling',
+	'"Create comic" ends the form, in view without scrolling, while the styles scroll',
 	async ({ page, ctx }) => {
-		await page.setViewportSize({ width: 390, height: 844 });
-		await composerOf(page, ctx).goto();
-		await expect(composerOf(page, ctx).submit).toBeInViewport({ ratio: 1 });
+		const composer = composerOf(page, ctx);
+		for (const width of ctx.widths ?? []) {
+			await page.setViewportSize({ width, height: 844 });
+			const last = composer.form.locator('button, input, textarea, [role="radio"]').last();
+			await expect(last, `at ${width} px`).toHaveAccessibleName(m.createComicSubmit());
+			await expect(last, `at ${width} px`).toHaveAttribute('type', 'submit');
+			await expect(composer.submit, `at ${width} px`).toBeInViewport({ ratio: 1 });
+			// Some style cards are out of view: the styles scroll, and Create comic stays.
+			const cards = await composer.styleGroup.getByRole('radio').all();
+			const shown = await Promise.all(
+				cards.map((card) =>
+					card.evaluate((el) => {
+						const box = el.getBoundingClientRect();
+						return box.top >= 0 && box.bottom <= window.innerHeight;
+					}),
+				),
+			);
+			expect(shown.includes(false), `at ${width} px`).toBe(true);
+		}
 	},
 );
 
@@ -123,17 +124,15 @@ Then(
 
 // REQ-289-1, REQ-289-2
 
-Then('"More options" is closed', async ({ page, ctx }) => {
-	const composer = composerOf(page, ctx);
-	await expect(composer.moreOptions).toHaveAttribute('aria-expanded', 'false');
-	await expect(composer.panelCount).toHaveCount(0);
-});
-
-Then('"Number of panels" is empty, described by {string}', async ({ page, ctx }, hint: string) => {
-	const composer = composerOf(page, ctx);
-	await expect(composer.panelCount).toHaveValue('');
-	await expect(composer.panelCount).toHaveAccessibleDescription(hint);
-});
+Then(
+	'"Number of panels" shows without opening anything, empty, described by {string}',
+	async ({ page, ctx }, hint: string) => {
+		const composer = composerOf(page, ctx);
+		await expect(composer.panelCount).toBeVisible();
+		await expect(composer.panelCount).toHaveValue('');
+		await expect(composer.panelCount).toHaveAccessibleDescription(hint);
+	},
+);
 
 When(
 	'I try to make a comic with {string} panels from the article {string}',
@@ -265,4 +264,162 @@ Then('the field is no longer marked invalid and its message is gone', async ({ p
 	await expect(field).not.toHaveAttribute('aria-invalid', 'true');
 	const why = ctx.field === 'key' ? m.byokRequired() : m.createComicStoryTooShort({ min: 20 });
 	await expect(page.getByText(why, { exact: true })).toHaveCount(0);
+});
+
+// REQ-789-1, REQ-789-2: New comic is a dialog over the library.
+
+/** New comic is open on that kind, with the library underneath it. */
+async function expectOverLibrary(page: Page, ctx: Ctx, title: string, kind: string) {
+	const composer = composerOf(page, ctx);
+	await expect(page).toHaveURL(/\/new(\?|$)/);
+	await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+	await expect(new LibraryPage(page).wayToStart(kind)).toBeAttached();
+	await expect(composer.kind(kind)).toHaveAttribute('aria-selected', 'true');
+}
+
+Then(
+	'a {string} dialog opens over my library with {string} chosen and focus in {string}',
+	async ({ page, ctx }, title: string, kind: string, field: string) => {
+		await expectOverLibrary(page, ctx, title, kind);
+		await expect(composerOf(page, ctx).dialog.getByLabel(field, { exact: true })).toBeFocused();
+	},
+);
+
+// New comic's or Settings' Close (#789, #793).
+When('I close it', async ({ page }) => {
+	const dialog = page.getByRole('dialog');
+	await activate(page, dialog.getByRole('button', { name: m.close(), exact: true }));
+	await expect(dialog).toHaveCount(0);
+});
+
+// After a reload New comic opened from its address, with no trigger to give focus back to (#838).
+When(/^I close it with (Escape|"Close")$/, async ({ page }, how: string) => {
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toBeVisible();
+	if (how === 'Escape') {
+		await page.keyboard.press('Escape');
+	} else {
+		await activate(page, dialog.getByRole('button', { name: m.close(), exact: true }));
+	}
+	await expect(dialog).toHaveCount(0);
+});
+
+Then('I see my library, with focus on {string}', async ({ page }, name: string) => {
+	await expect(page).toHaveURL(/\/$/);
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	const library = new LibraryPage(page);
+	// A way to start opened New comic; the side panel's link opened Settings.
+	await expect(
+		library.wayToStart(name).or(library.side.getByRole('link', { name, exact: true })),
+	).toBeFocused();
+});
+
+Given('I opened New comic on {string} from my library', async ({ page, ctx }, kind: string) => {
+	await new LibraryPage(page).goto();
+	await activate(page, new LibraryPage(page).wayToStart(kind));
+	await expectOverLibrary(page, ctx, m.newComic(), kind);
+});
+
+Then(
+	'the {string} dialog opens over my library with {string} chosen',
+	async ({ page, ctx }, title: string, kind: string) => {
+		await expectOverLibrary(page, ctx, title, kind);
+	},
+);
+
+// REQ-789-3, REQ-792-1: Create comic and Start writing say what is missing, and can still be
+// pressed.
+
+/** The footer's button, and the line it shows while something is missing. */
+const footer = (page: Page, ctx: Ctx, name: string) =>
+	name === m.kidsStartWriting()
+		? { button: new KidsComposerPage(page).startWriting, line: m.missingKidsFields() }
+		: { button: composerOf(page, ctx).submit, line: m.missingSource() };
+
+Then(
+	/^"(Create comic|Start writing)" looks dimmed, with "([^"]*)" above it$/,
+	async ({ page, ctx }, name: string, line: string) => {
+		const { button } = footer(page, ctx, name);
+		await expect(button).toHaveCSS('border-style', 'dashed');
+		await expect(button).toHaveAccessibleDescription(line);
+		const above = await page.getByRole('dialog').getByText(line, { exact: true }).boundingBox();
+		const box = await button.boundingBox();
+		expect(above!.y + above!.height).toBeLessThanOrEqual(box!.y);
+	},
+);
+
+Then('"Source" is marked invalid and says why, and no comic is made', async ({ page, ctx }) => {
+	const { source } = composerOf(page, ctx);
+	await expect(source).toHaveAttribute('aria-invalid', 'true');
+	await expect(source).toHaveAccessibleDescription(new RegExp(escape(m.createComicSourceHint())));
+	await expectStillOnTheForm(page, ctx);
+});
+
+When('I type a story of {int} characters', async ({ page, ctx }, length: number) => {
+	const composer = composerOf(page, ctx);
+	await composer.enter(composer.source, 'x'.repeat(length));
+});
+
+Then(
+	/^"(Create comic|Start writing)" no longer looks dimmed and the line is gone$/,
+	async ({ page, ctx }, name: string) => {
+		const { button, line } = footer(page, ctx, name);
+		await expect(button).toHaveCSS('border-style', 'solid');
+		await expect(button).toHaveAccessibleDescription('');
+		await expect(page.getByRole('dialog').getByText(line, { exact: true })).toHaveCount(0);
+	},
+);
+
+// REQ-790-1, REQ-790-2: typed text stays when the kind changes.
+
+const KINDS = {
+	'Full comic': 'full',
+	'Quick strip': 'strip',
+	'Write it yourself': 'written',
+	'Kids comic': 'kids',
+} as const;
+
+const kindOf = (name: string) => KINDS[name as keyof typeof KINDS];
+
+Given(
+	'I opened the "Create New Comic" page and typed a story of {int} characters in "Source"',
+	async ({ page, ctx }, length: number) => {
+		const composer = composerOf(page, ctx);
+		await composer.goto();
+		ctx.typed = STORY.slice(0, length);
+		await composer.enter(composer.source, ctx.typed);
+	},
+);
+
+When(
+	/^I choose "Write it yourself", type the title "([^"]*)", then choose "Quick strip" and then "Full comic"$/,
+	async ({ page, ctx }, title: string) => {
+		const composer = composerOf(page, ctx);
+		await composer.chooseMode('written');
+		await typeInto(page, composer.title, title);
+		await composer.chooseMode('strip');
+		await composer.chooseMode('full');
+	},
+);
+
+When(
+	/^I choose "(Full comic|Quick strip|Write it yourself|Kids comic)"$/,
+	async ({ page, ctx }, kind: string) => {
+		await composerOf(page, ctx).chooseMode(kindOf(kind));
+	},
+);
+
+// New episode's comic, in its picker (#791).
+When('I choose {string} in "Characters from"', async ({ page, ctx }, title: string) => {
+	const picker = composerOf(page, ctx).dialog.getByRole('combobox', { name: m.charactersFrom() });
+	await chooseOption(page, picker, title);
+	await expect(picker).toHaveText(title);
+});
+
+Then('"Source" still holds my story', async ({ page, ctx }) => {
+	await expect(composerOf(page, ctx).source).toHaveValue(ctx.typed ?? '');
+});
+
+Then('"Title" still holds {string}', async ({ page, ctx }, title: string) => {
+	await expect(composerOf(page, ctx).title).toHaveValue(title);
 });

@@ -57,6 +57,7 @@ const ROLES = [
 	'paper',
 	'ink',
 	'surface',
+	'card',
 	'muted',
 	'primary',
 	'secondary',
@@ -66,8 +67,17 @@ const ROLES = [
 	'border',
 	'print-paper',
 ] as const;
-const FRAMES = ['frame-1', 'frame-2', 'frame-3', 'frame-4', 'frame-5'] as const;
 const SCHEMES: Scheme[] = ['light', 'dark'];
+/** What a comic draws with (its boxes, title box, page and empty frames), apart from the app. */
+const COMIC_ROLES = [
+	'comic-paper',
+	'comic-white',
+	'comic-cream',
+	'comic-yellow',
+	'comic-cyan',
+	'comic-dark',
+] as const;
+const COMIC_FRAMES = ['comic-frame-1', 'comic-frame-3', 'comic-frame-4', 'comic-frame-5'] as const;
 
 function ratio(foreground: string, background: string, scheme: Scheme): number {
 	const fg = colours.get(foreground)?.[scheme];
@@ -89,11 +99,6 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 			assert.isAtLeast(value, 4.5, `--on-muted on --${background}: ${value.toFixed(2)}:1`);
 		});
 
-		it.each(FRAMES)('text on --%s is at least 4.5:1', (frame) => {
-			const value = ratio('on-paper', frame, scheme);
-			assert.isAtLeast(value, 4.5, `--on-paper on --${frame}: ${value.toFixed(2)}:1`);
-		});
-
 		it.each(['paper', 'surface', 'muted'])(
 			'the focus ring is at least 3:1 on --%s',
 			(background) => {
@@ -106,6 +111,37 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 			const value = ratio('border', background, scheme);
 			assert.isAtLeast(value, 3, `--border on --${background}: ${value.toFixed(2)}:1`);
 		});
+
+		it.each(['paper', 'surface', 'card', 'muted'])(
+			'accent text is at least 4.5:1 on --%s',
+			(background) => {
+				const value = ratio('accent-text', background, scheme);
+				assert.isAtLeast(value, 4.5, `--accent-text on --${background}: ${value.toFixed(2)}:1`);
+			},
+		);
+
+		it.each(['danger', 'positive'])('--%s is at least 3:1 on --paper', (role) => {
+			const value = ratio(role, 'paper', scheme);
+			assert.isAtLeast(value, 3, `--${role} on --paper: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(COMIC_ROLES)('--on-%s is at least 4.5:1 on --%s', (role) => {
+			const value = ratio(`on-${role}`, role, scheme);
+			assert.isAtLeast(value, 4.5, `--on-${role} on --${role}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(COMIC_FRAMES)('comic text on --%s is at least 4.5:1', (frame) => {
+			const value = ratio('on-comic-paper', frame, scheme);
+			assert.isAtLeast(value, 4.5, `--on-comic-paper on --${frame}: ${value.toFixed(2)}:1`);
+		});
+
+		it.each(['comic-paper', 'comic-white'])(
+			'comic borders are at least 3:1 on --%s',
+			(background) => {
+				const value = ratio('comic-border', background, scheme);
+				assert.isAtLeast(value, 3, `--comic-border on --${background}: ${value.toFixed(2)}:1`);
+			},
+		);
 	});
 
 	it('measures a known pair: black on white is 21:1', () => {

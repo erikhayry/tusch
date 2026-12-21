@@ -1,6 +1,7 @@
 import { assert, describe, it } from '@effect/vitest';
 import {
 	NO_ERRORS,
+	missingOf,
 	splitSource,
 	storyCountShown,
 	toRequest,
@@ -19,6 +20,26 @@ const fields = (changes: Partial<ComposerFields> = {}): ComposerFields => ({
 	instructions: '',
 	storyKind: 'continue',
 	...changes,
+});
+
+describe('missingOf (#789, #790)', () => {
+	const missing = (changes: Partial<ComposerFields> & { title?: string } = {}) =>
+		missingOf({ ...fields(changes), title: changes.title ?? '' });
+
+	it('asks for a link or a story of 20 characters', () => {
+		assert.strictEqual(missing({ source: '' }), 'source');
+		assert.strictEqual(missing({ source: 'x'.repeat(19) }), 'source');
+		assert.isNull(missing({ source: 'x'.repeat(20) }));
+		assert.isNull(missing({ source: 'https://example.com/a' }));
+		assert.strictEqual(missing({ mode: 'strip', source: '' }), 'source');
+		assert.strictEqual(missing({ mode: 'episode', storyKind: 'new', source: '' }), 'source');
+	});
+
+	it('asks a written comic for its title, and a continued episode for nothing', () => {
+		assert.strictEqual(missing({ mode: 'written', source: '', title: '  ' }), 'title');
+		assert.isNull(missing({ mode: 'written', source: '', title: 'The Lost Map' }));
+		assert.isNull(missing({ mode: 'episode', storyKind: 'continue', source: '' }));
+	});
 });
 
 describe('splitSource', () => {

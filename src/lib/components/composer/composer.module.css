@@ -1,12 +1,31 @@
 @layer components {
-	.root {
-		display: grid;
-		gap: var(--space-5);
-		max-inline-size: var(--size-form);
+	/* New comic fills a phone's screen and scrolls as one; from the breakpoint it sits over the
+	   library, and its columns scroll on their own (#789). */
+	.dialog {
+		position: fixed;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		padding: var(--space-4);
+		overflow-y: auto;
+		pointer-events: auto;
+		background: var(--paper);
+		color: var(--on-paper);
+		/* A control that takes focus scrolls clear of the pinned bar, never under it (REQ-485-1). */
+		scroll-padding-block-end: calc(var(--size-target) * 2 + var(--space-3) * 3);
+	}
+
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
 	}
 
 	.title {
-		font-size: var(--text-3xl);
+		font-size: var(--text-2xl);
 	}
 
 	/* Neither the host nor the dialog's own wrapper is a grid item; the open dialog sits in
@@ -24,6 +43,16 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* The characters a new episode takes along (#791). */
+	.cast {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
 	.fromLabel {
 		color: var(--on-paper);
 	}
@@ -31,6 +60,10 @@
 	.modes {
 		display: grid;
 		gap: var(--space-4);
+	}
+
+	.modeHint {
+		display: none;
 	}
 
 	.modeList {
@@ -85,29 +118,6 @@
 	.sectionTitle {
 		font-family: var(--font-body);
 		font-size: var(--text-base);
-	}
-
-	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
-	.input,
-	.textarea {
-		min-block-size: var(--size-target);
-		inline-size: 100%;
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-base);
-	}
-
-	.textarea {
-		resize: vertical;
-	}
-
-	.input[aria-invalid='true'],
-	.textarea[aria-invalid='true'] {
-		border: var(--border-thick) solid var(--danger);
 	}
 
 	.hint {
@@ -203,7 +213,10 @@
 		border: var(--border-thick) dashed var(--border);
 	}
 
-	.pictureFrame > * {
+	/* An element selector, so this wins over the picture's own module whatever order the
+	   bundle puts them in. */
+	.pictureFrame > img,
+	.pictureFrame > div {
 		inline-size: 100%;
 		block-size: 100%;
 		object-fit: cover;
@@ -228,55 +241,14 @@
 		inset-inline-end: var(--space-3);
 	}
 
-	.styleMenuButton {
-		padding: var(--space-1) var(--space-2);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-size: var(--text-sm);
-	}
-
 	.positioner {
 		z-index: 1;
-	}
-
-	.popup {
-		display: grid;
-		min-inline-size: var(--size-thumb);
-		padding: var(--space-1);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.item {
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-	}
-
-	.item[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
 	}
 
 	.styleActions {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	.secondary {
-		padding: var(--space-2) var(--space-4);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
 	}
 
 	.notice {
@@ -295,48 +267,8 @@
 		border-radius: var(--radius-full);
 	}
 
-	.styleCard[aria-checked='true'] .indicator,
-	.choice[aria-checked='true'] .indicator {
+	.styleCard[aria-checked='true'] .indicator {
 		background: currentcolor;
-	}
-
-	.more {
-		display: grid;
-		gap: var(--space-3);
-		inline-size: 100%;
-	}
-
-	.moreTrigger {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		justify-self: start;
-		min-block-size: var(--size-target);
-		padding: 0;
-		background: none;
-		color: inherit;
-		border: 0;
-		font: inherit;
-		font-weight: var(--weight-bold);
-		text-decoration: underline;
-	}
-
-	.chevron::before {
-		content: '▸';
-	}
-
-	.moreTrigger[aria-expanded='true'] .chevron::before {
-		content: '▾';
-	}
-
-	.morePanel {
-		display: grid;
-		gap: var(--space-4);
-		padding: var(--space-4);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-lg);
 	}
 
 	.choices {
@@ -345,53 +277,109 @@
 		gap: var(--space-2);
 	}
 
-	.choice {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--space-2);
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3) var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-	}
-
-	.choice[aria-checked='true'] {
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-weight: var(--weight-bold);
-	}
-
 	.lock::before {
 		content: '🔒';
 		margin-inline-end: var(--space-1);
 	}
 
-	/* Pinned to the bottom of the window while the form runs past it (REQ-296-2). */
+	/* Only disables the fields while the AI works (#790); it draws no box of its own. */
+	.fields {
+		display: contents;
+	}
+
+	.styleColumn,
+	.rest {
+		display: grid;
+		gap: var(--space-5);
+		align-content: start;
+		inline-size: 100%;
+	}
+
+	/* Create comic ends the form, pinned to the bottom while the form runs past it (REQ-296-2). */
 	.submitBar {
 		position: sticky;
 		inset-block-end: 0;
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
 		inline-size: 100%;
 		padding-block: var(--space-3);
 		background: var(--paper);
 		border-block-start: var(--border-thin) solid var(--border);
 	}
 
-	/* A control that takes focus scrolls clear of the bar, never under it (REQ-485-1). */
-	:root:has(.submitBar) {
-		scroll-padding-block-end: calc(var(--size-target) + var(--space-3) * 3);
-	}
+	/* Three columns: the kind, the style and the rest. The styles and the rest scroll on their
+	   own, so Create comic stays in view (#789). */
+	@media (min-width: 48em) {
+		.dialog {
+			inline-size: min(var(--size-content), calc(100% - 2 * var(--gutter)));
+			block-size: var(--size-dialog-max);
+			margin: auto;
+			padding: var(--space-5);
+			overflow: hidden;
+			border: var(--border-thin) solid var(--divider);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-popover);
+		}
 
-	.submit {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-5);
-		background: var(--primary);
-		color: var(--on-primary);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
+		.modes {
+			flex: 1;
+			grid-template-columns: var(--size-kinds) minmax(0, 1fr);
+			align-items: stretch;
+			min-block-size: 0;
+		}
+
+		.modeList {
+			flex-direction: column;
+			align-self: start;
+			max-block-size: 100%;
+			overflow-y: auto;
+			border-radius: var(--radius-lg);
+		}
+
+		.mode {
+			flex: none;
+			display: grid;
+			gap: var(--space-1);
+			padding: var(--space-2) var(--space-3);
+			border-radius: var(--radius-md);
+			text-align: start;
+		}
+
+		.modeHint {
+			display: block;
+			font-size: var(--text-sm);
+			font-weight: var(--weight-regular);
+		}
+
+		/* Each kind's form scrolls its own columns, so the panel only holds them. */
+		.modePanel {
+			min-block-size: 0;
+		}
+
+		.kidsForm {
+			block-size: 100%;
+		}
+
+		/* The footer sits under the rest, beside the styles. */
+		.form {
+			grid-template-rows: minmax(0, 1fr) auto;
+			grid-template-columns: minmax(0, 1fr) var(--size-composer-rest);
+			align-items: stretch;
+			block-size: 100%;
+		}
+
+		.styleColumn {
+			grid-row: 1 / span 2;
+		}
+
+		.styleColumn,
+		.rest {
+			max-block-size: 100%;
+			/* Room for a focus ring at every edge of the scroll box. */
+			padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+			overflow-y: auto;
+			scroll-padding-block-end: calc(var(--size-target) * 2 + var(--space-3) * 3);
+		}
 	}
 }

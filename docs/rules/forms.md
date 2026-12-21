@@ -29,6 +29,17 @@ action and no global store outside the comic repository service.
 6. **Domain command.** One copy-on-write update of the comic and exactly one
    persistence write of the versioned snapshot (`comic-commands.ts`): a new command
    is built on `ComicRepository.change`.
+7. **Undo step.** A change the editor can undo becomes a step (#808, #809): the
+   data before and after it (`text-history.ts`), which one domain command,
+   `restoreText`, puts back in one write. A text or title change is reported by the
+   component that made it, with the text taken from the comic as it was submitted.
+   A change to the pages, the box looks or the image format is found by the editor
+   itself, which compares the comic before and after (`comicSteps`), so no other
+   component needs to know about Undo; adding or deleting a panel or a page is no
+   step, and drops the steps of the pages. The history lives in the editor's Model
+   until the comic is closed. A part that keeps its own picks over the saved data
+   (the looks form, the image format) drops them when Undo or Redo puts that data
+   back. No step makes or removes an image: images keep their own Restore previous.
 
 ## Contract first
 
@@ -65,12 +76,22 @@ Both sides import the contract, and the contract imports neither side.
   The owner words each state, keys the card per request so its clock starts at
   0:00, and maps its events (Cancelled, TriedAgain, Closed) to its own Messages.
   `docs/v2/ux-proposal.md`, "AI operations, undo and errors", has its states.
+- In the editor, a drawing (a panel's image or the cover) shows in the **status bar**
+  above the bottom bar instead, its owner the panel image component, so the rest of the
+  comic stays usable: the panel being drawn is dimmed on the canvas with "Drawing" and
+  the time, and a failure stays in the status bar until the user tries again or closes
+  it (#804).
 - Errors persist as an Alert until the next submission, never as a toast. Toasts
   are only for non-errors, such as the "Restore previous" offer.
 - Removals ask first with an AlertDialog whose confirm button repeats the action
   ("Delete comic"), never "OK".
 - After an AI request, focus goes to the result: the new image, the new panel, or
   the error card's first action. Focus is never left on a removed element.
+- A drawing in the editor leaves focus with the user as it starts: the Redraw box gives
+  it back to the button that opened it, and the start is announced once. When it ends,
+  focus moves to the new image only if it is still there, in the status bar, or gone
+  with what held it; otherwise it stays, and a screen reader hears "Panel n is ready"
+  (#804). A failure's card takes focus on "Try again".
 
 ## Adding a feature
 

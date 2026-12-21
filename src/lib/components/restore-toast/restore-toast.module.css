@@ -14,28 +14,4 @@
 		border: 0;
 		overflow: visible;
 	}
-
-	.toast {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-4);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.button {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		cursor: pointer;
-	}
 }

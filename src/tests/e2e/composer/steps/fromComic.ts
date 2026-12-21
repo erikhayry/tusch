@@ -5,12 +5,15 @@ import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { makeEpisode, newEpisodeLink, startEpisode } from '../../episodes';
-import { activate } from '../../keyboard';
+import { gotoHydrated } from '../../gotoHydrated';
+import { activate, tabTo } from '../../keyboard';
 import { stored } from '../../panelImages';
 import { control } from '../../requests';
 import { STORY } from '../../steps/comics';
 import { storedComic, storedComics } from '../../storage';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
+import { activityCard } from '../../activityCard';
+import { LibraryPage } from '../../library/pages/libraryPage';
 import { ComposerPage } from '../pages/composerPage';
 
 /** The earlier comic, as it was before the scenario made its next episode. */
@@ -32,22 +35,155 @@ const FORMATS = {
 
 /** "Characters from" and the earlier comic's title, above the composer's tabs. */
 const charactersFrom = (page: Page) =>
-	page.getByRole('main').getByText(m.charactersFrom(), { exact: true }).locator('xpath=..');
+	page.getByRole('dialog').getByText(m.charactersFrom(), { exact: true }).locator('xpath=..');
 
-// REQ-499-1
+// REQ-499-1, REQ-791: New episode in the New comic dialog.
 
-Then('its top bar has "New episode"', async ({ page }) => {
-	await expect(newEpisodeLink(page)).toBeVisible();
+/** The characters a new episode takes, listed under "Characters from" (#791). */
+const castOf = (page: Page, title: string) =>
+	page.getByRole('dialog').getByRole('list', { name: m.charactersFromTitle({ title }) });
+
+When('I open its comic page and choose "New episode"', async ({ page, ctx }) => {
+	await startEpisode(page, ctx);
+});
+
+/** The New comic dialog is open over the comic on New episode, from that comic (#791). */
+async function expectEpisodeDialog(page: Page, ctx: Ctx) {
+	const comic = earlier(ctx);
+	const composer = new ComposerPage(page);
+	await expect(composer.dialog).toBeVisible();
+	// The comic stays open under the dialog (#791).
+	await expect(new WorkspacePage(page).title).toBeAttached();
+	await expect(composer.newEpisode).toHaveAttribute('aria-selected', 'true');
+	await expect(charactersFrom(page)).toHaveText(`${m.charactersFrom()} ${comic.title}`);
+	return comic;
+}
+
+Then(
+	`the "New comic" dialog opens over the comic on "New episode", with "Characters from" and the comic's title at the top, and its characters`,
+	async ({ page, ctx }) => {
+		const comic = await expectEpisodeDialog(page, ctx);
+		await expect(castOf(page, comic.title).getByRole('listitem')).toHaveText(
+			comic.characters.map(({ name }) => name),
+		);
+	},
+);
+
+// REQ-807-3: from the chosen character's "New episode with this cast".
+
+Then(
+	`the "New comic" dialog opens over the comic on "New episode", with "Characters from" and the comic's title`,
+	async ({ page, ctx }) => {
+		await expectEpisodeDialog(page, ctx);
+	},
+);
+
+When('I open New episode from its comic page and close it', async ({ page, ctx }) => {
+	const link = await newEpisodeLink(page);
+	// From 48em it is on a chosen character, so that is where the comic was left (#807).
+	ctx.openedFrom = page.url();
+	await activate(page, link);
+	const composer = new ComposerPage(page);
+	await expect(composer.dialog).toBeVisible();
+	await activate(page, composer.dialog.getByRole('button', { name: m.close(), exact: true }));
+	await expect(composer.dialog).toHaveCount(0);
+});
+
+/** Panel 1's image, still being made under the dialog, then made (#791). */
+async function expectImageGoesOn(page: Page, ctx: Ctx) {
+	await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+	expect(ctx.requests?.aborted).toHaveLength(0);
+	ctx.requests?.finish();
+	await expect(new WorkspacePage(page).image).toBeVisible({ timeout: 30_000 });
+}
+
+Then(
+	"I am back on the comic's panel 1, and its image is still being made until it appears",
+	async ({ page, ctx }) => {
+		await expect(page).toHaveURL(/\/comic\/[^/]+\/panel\//);
+		await expectImageGoesOn(page, ctx);
+	},
+);
+
+Then(
+	"I am back on the comic where I opened it, and panel 1's image is still being made until it appears",
+	async ({ page, ctx }) => {
+		await expect(page).toHaveURL(ctx.openedFrom!);
+		await expectImageGoesOn(page, ctx);
+	},
+);
+
+Given(
+	'I made a second comic, titled {string}, from a story',
+	async ({ page, ctx }, title: string) => {
+		ctx.comicUrl = await createComic(page, { source: STORY });
+		await new WorkspacePage(page).rename(title);
+		await expect.poll(async () => (await storedComic(page, page.url())).title).toBe(title);
+	},
+);
+
+When('I choose "New episode" from my library\'s ways to start', async ({ page }) => {
+	const library = new LibraryPage(page);
+	await library.goto();
+	await activate(page, library.wayToStart(m.newEpisode()));
 });
 
 Then(
-	`it opens the composer on the "New episode" tab, with "Characters from" and the comic's title at the top`,
-	async ({ page, ctx }) => {
-		const { title } = await stored(page, ctx);
-		await activate(page, newEpisodeLink(page));
+	'the "New comic" dialog opens on "New episode", asking "Characters from" with my comics, the newest first',
+	async ({ page }) => {
 		const composer = new ComposerPage(page);
+		await expect(composer.dialog).toBeVisible();
 		await expect(composer.newEpisode).toHaveAttribute('aria-selected', 'true');
-		await expect(charactersFrom(page)).toHaveText(`${m.charactersFrom()} ${title}`);
+		const picker = composer.dialog.getByRole('combobox', { name: m.charactersFrom() });
+		await expect(picker).toHaveText(m.pickEpisodeComic());
+		await tabTo(page, picker);
+		await page.keyboard.press('Enter');
+		const comics = (await storedComics(page)) as Comic[];
+		const titles = comics.map(({ title }) => title).toReversed();
+		await expect(page.getByRole('option')).toHaveText(titles);
+		// Escape closes the list and leaves New comic open.
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('option')).toHaveCount(0);
+		await expect(composer.dialog).toBeVisible();
+	},
+);
+
+Then('it shows the characters of {string}', async ({ page }, title: string) => {
+	const comic = ((await storedComics(page)) as Comic[]).find((each) => each.title === title)!;
+	await expect(page).toHaveURL(new RegExp(`episodeOf=${comic.id}`));
+	await expect(castOf(page, title).getByRole('listitem')).toHaveText(
+		comic.characters.map(({ name }) => name),
+	);
+});
+
+Then('making the comic adds it to the stack of {string}', async ({ page, ctx }, title: string) => {
+	// The key is saved already: the scenario's comics were made with it.
+	ctx.requests = await control(page, 'comic');
+	await new ComposerPage(page).create();
+	await expect(page).toHaveURL(/\/comic\/[0-9a-f-]{36}$/, { timeout: 30_000 });
+	await expect(new WorkspacePage(page).title).toBeVisible();
+	const library = new LibraryPage(page);
+	await library.goto();
+	const episodes = await library.openSeries(title);
+	await expect(
+		episodes.getByRole('listitem').filter({ has: page.getByRole('heading') }),
+	).toHaveCount(2);
+});
+
+When('I open my library and choose "New episode" from the ways to start', async ({ page }) => {
+	const library = new LibraryPage(page);
+	await library.goto();
+	await activate(page, library.wayToStart(m.newEpisode()));
+});
+
+Then(
+	/^it says "([^"]*)" and "Create comic" can't make anything$/,
+	async ({ page }, line: string) => {
+		const composer = new ComposerPage(page);
+		await expect(composer.submit).toHaveAccessibleDescription(line);
+		await activate(page, composer.submit);
+		await expect(composer.dialog).toBeVisible();
+		expect(await storedComics(page)).toHaveLength(0);
 	},
 );
 
@@ -76,7 +212,6 @@ Then(
 			'aria-checked',
 			'true',
 		);
-		await composer.openMoreOptions();
 		await expect(composer.formatGroup.getByRole('radio', { name: format })).toHaveAttribute(
 			'aria-checked',
 			'true',
@@ -226,7 +361,6 @@ Then(
 		const composer = new ComposerPage(page);
 		await expect(composer.storyGroup).toHaveCount(0);
 		await expect(composer.source).toHaveCount(0);
-		await expect(composer.moreOptions).toHaveCount(0);
 		await expect(composer.panelCount).toHaveCount(0);
 		await expect(composer.instructions).toHaveCount(0);
 		await expect(composer.form.getByText(/needs an OpenAI key/i)).toHaveCount(0);
@@ -278,3 +412,14 @@ When(
 async function setUpAndCount(page: Page, ctx: Ctx) {
 	ctx.comicsBefore = (await storedComics(page)).length;
 }
+
+// REQ-807-3: New episode from the chosen character, in the right panel from 48em.
+
+When(
+	'I choose the first character in the Cast tab and press "New episode with this cast"',
+	async ({ page, ctx }) => {
+		await gotoHydrated(page, ctx.comicUrl!);
+		ctx.before = await stored(page, ctx);
+		await activate(page, await newEpisodeLink(page));
+	},
+);

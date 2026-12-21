@@ -6,6 +6,7 @@ import {
 	ComicRepository,
 	deletePage,
 	movePanel,
+	putPanelBack,
 	setPageLayout,
 } from '#lib/features/comics/client/comic-commands.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
@@ -52,7 +53,18 @@ export class DeletePage extends Command.Service<DeletePage>()('tusch/pages/Delet
 	static readonly layer = this.toLayer(pageLayer(({ comicId, page }) => deletePage(comicId, page)));
 }
 
-/** Saves a page's layout from page mode (REQ-594-3). */
+/** Puts a panel kept out of the comic back in, on its own page (#798). */
+export class PutPanelBack extends Command.Service<PutPanelBack>()('tusch/pages/PutPanelBack', {
+	args: { comicId: Schema.String, panelId: Schema.String },
+	error: PagesFailure,
+	invalidates: () => [ComicsTag],
+}) {
+	static readonly layer = this.toLayer(
+		pageLayer(({ comicId, panelId }) => putPanelBack(comicId, panelId)),
+	);
+}
+
+/** Sets a page's layout at once, from the right panel or page mode (REQ-594-3, #798). */
 export class SetPageLayout extends Command.Service<SetPageLayout>()('tusch/pages/SetPageLayout', {
 	args: { comicId: Schema.String, page: Schema.Int, layout: PageLayoutSchema },
 	error: PagesFailure,

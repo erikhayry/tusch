@@ -8,15 +8,45 @@ export class LibraryPage {
 	readonly heading: Locator;
 	readonly emptyMessage: Locator;
 	readonly tiles: Locator;
-	readonly newComic: Locator;
+	/** The Library's side panel, its banner in the header's place (#787). */
+	readonly side: Locator;
 	readonly dialog: Locator;
 
 	constructor(readonly page: Page) {
 		this.heading = page.getByRole('heading', { level: 1, name: m.yourComics() });
 		this.emptyMessage = page.getByRole('main').getByText(m.emptyLibrary(), { exact: true });
-		this.tiles = page.getByRole('main').getByRole('list').first().getByRole('listitem');
-		this.newComic = page.getByRole('main').getByRole('link', { name: m.newComic(), exact: true });
+		// The shelf: the first list after the ways to start, which are a list of their own (#787).
+		this.tiles = page
+			.getByRole('main')
+			.getByRole('list')
+			.and(page.locator(`:not([aria-label="${m.waysToStart()}"])`))
+			.first()
+			.getByRole('listitem');
+		this.side = page.getByRole('banner');
 		this.dialog = page.getByRole('alertdialog');
+	}
+
+	/** The side panel's Import, in the scenario's language (REQ-495-3). */
+	importButton(locale: 'en' | 'sv-se' = 'en') {
+		return this.side.getByRole('button', { name: m.importComic({}, { locale }), exact: true });
+	}
+
+	/** The side panel's filters, a radio group named "Show" (#788). */
+	get filters() {
+		return this.side.getByRole('radiogroup', { name: m.libraryFilters() });
+	}
+
+	/** A filter by its label; its name ends in its count. */
+	filter(label: string) {
+		const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		return this.filters.getByRole('radio', { name: new RegExp(`^${escaped} \\d+$`) });
+	}
+
+	/** A way to start a comic, a card above the comics, by its title. */
+	wayToStart(title: string) {
+		return this.page
+			.getByRole('list', { name: m.waysToStart() })
+			.getByRole('link', { name: new RegExp(`^${title} `) });
 	}
 
 	async goto() {

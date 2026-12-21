@@ -11,7 +11,7 @@ import { makeImage, openPanel, stored } from '../../panelImages';
 import { storedFiles } from '../../storage';
 import { keepKey } from '../../settings/pages/settingsPage';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castTab } from './cast';
+import { castEntry, castTab, showCharacter } from './cast';
 import { cropFrom, panelAt } from './references';
 
 type Crop = Comic['characters'][number]['images'][number];
@@ -31,9 +31,6 @@ const thumb = (tab: ReturnType<Page['locator']>, name: string, number: number) =
 const inspector = (page: Page, name: string, number: number) =>
 	page.getByRole('dialog', { name: m.characterCropTitle({ name, number }), exact: true });
 
-const card = (tab: ReturnType<Page['locator']>, name: string) =>
-	tab.getByRole('listitem').filter({ has: tab.page().getByRole('heading', { name, exact: true }) });
-
 /** Opens the comic at 1280 px on its Cast tab. */
 async function openCast(page: Page, ctx: Ctx) {
 	await page.setViewportSize({ width: 1280, height: 900 });
@@ -45,7 +42,8 @@ async function openCast(page: Page, ctx: Ctx) {
 async function openCrop(page: Page, ctx: Ctx, number = 1) {
 	const comic = await stored(page, ctx);
 	const { name } = first(comic);
-	const tab = await openCast(page, ctx);
+	await openCast(page, ctx);
+	const tab = await showCharacter(page, name);
 	await activate(page, thumb(tab, name, number));
 	const dialog = inspector(page, name, number);
 	await expect(dialog).toBeVisible();
@@ -132,17 +130,18 @@ Then('Escape closes it and focus is back on the thumbnail', async ({ page, ctx }
 	const { name } = first(await stored(page, ctx));
 	await page.keyboard.press('Escape');
 	await expect(inspector(page, name, 1)).toHaveCount(0);
-	await expect(thumb(await castTab(page), name, 1)).toBeFocused();
+	await expect(thumb(await showCharacter(page, name), name, 1)).toBeFocused();
 });
 
 // REQ-101-1
 
 Then('each character says "No images yet" and shows no crop', async ({ page, ctx }) => {
 	const comic = await stored(page, ctx);
-	const tab = await openCast(page, ctx);
+	await openCast(page, ctx);
 	for (const { name } of comic.characters) {
-		await expect(card(tab, name)).toContainText(m.noImagesYet());
-		await expect(card(tab, name).locator('img')).toHaveCount(0);
+		const shown = await showCharacter(page, name);
+		await expect(shown).toContainText(m.noImagesYet());
+		await expect(shown.locator('img')).toHaveCount(0);
 	}
 });
 
@@ -158,9 +157,9 @@ Then(
 	/^each character (?:shows|still shows) one head crop for panel 1(?:, named after the character and the panel, at its own size)?$/,
 	async ({ page, ctx }) => {
 		const comic = await stored(page, ctx);
-		const tab = await openCast(page, ctx);
+		await openCast(page, ctx);
 		for (const character of comic.characters) {
-			const control = thumb(tab, character.name, 1);
+			const control = thumb(await showCharacter(page, character.name), character.name, 1);
 			await expect(control).toHaveCount(1);
 			const crop = cropFrom(comic, 1, character)!;
 			const image = control.locator('img');
@@ -216,8 +215,8 @@ Then(
 		const files = await storedFiles(page);
 		expect(files).toEqual(expect.arrayContaining(filesOf(crop)));
 		await page.keyboard.press('Escape');
-		const tab = await castTab(page);
-		await expect(thumb(tab, first(comic).name, 1)).toHaveCount(1);
+		const { name } = first(comic);
+		await expect(thumb(await showCharacter(page, name), name, 1)).toHaveCount(1);
 	},
 );
 
@@ -321,6 +320,7 @@ When(
 		} else {
 			await page.keyboard.press('Escape');
 			const workspace = await openPanel(page, ctx, 1);
+			await workspace.openBox();
 			await activate(page, workspace.restore);
 			await expect(workspace.restore).toHaveCount(0);
 		}
@@ -507,7 +507,7 @@ Then(
 		).toBeVisible();
 		expect(cropFrom(comic, 1, first(comic))).toBeDefined();
 		await page.keyboard.press('Escape');
-		await expect(card(await castTab(page), name)).toContainText(m.appearsInMany({ count: '2' }));
+		await expect(await castEntry(page, name)).toContainText(m.appearsInMany({ count: '2' }));
 	},
 );
 
@@ -527,10 +527,10 @@ When(
 /** The first character's card says it is in panel 2 only, with that one thumbnail. */
 async function expectOnlyPanel2(page: Page, ctx: Ctx) {
 	const { name } = first(await stored(page, ctx));
-	const tab = await castTab(page);
-	await expect(card(tab, name)).toContainText(m.appearsInOne());
-	await expect(card(tab, name).getByRole('list').getByRole('listitem')).toHaveCount(1);
-	await expect(thumb(tab, name, 2)).toBeVisible();
+	await expect(await castEntry(page, name)).toContainText(m.appearsInOne());
+	const shown = await showCharacter(page, name);
+	await expect(shown.getByRole('list').getByRole('listitem')).toHaveCount(1);
+	await expect(thumb(shown, name, 2)).toBeVisible();
 }
 
 Then(
@@ -552,7 +552,7 @@ Then('the change is still there after I reload the page', async ({ page, ctx }) 
 
 Then(`the character's card says "No images yet"`, async ({ page, ctx }) => {
 	const { name } = first(await stored(page, ctx));
-	await expect(card(await castTab(page), name)).toContainText(m.noImagesYet());
+	await expect(await showCharacter(page, name)).toContainText(m.noImagesYet());
 });
 
 Then("the character's lines in that panel show no head image", async ({ page, ctx }) => {

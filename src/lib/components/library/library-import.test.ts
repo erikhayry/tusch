@@ -7,6 +7,10 @@ import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
 import { ImportComicFailure } from '#lib/features/comics/contracts/comic-file.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { LibraryMessage, LibraryNoDeps } from './library';
+import { HeaderHeight } from '../header/header-height';
+import { PreferencesNoDeps } from '../preferences/preferences';
+
+const english = { locale: 'en', theme: 'system' } as const;
 
 const COMIC_ID = '3f1c9a2e-7b4d-4c5e-9f6a-1b2c3d4e5f60';
 const file = new File(['{}'], 'My comic.json', { type: 'application/json' });
@@ -70,13 +74,15 @@ describe('Library importing', () => {
 		}),
 	);
 
-	// Import is in the header's New menu, which the empty Library shows too.
+	// Import is in the side panel, which the empty Library shows too.
 	it.effect('REQ-493-1: the empty Library offers Import too', () =>
 		Effect.gen(function* () {
-			const scene = yield* HtmlScene.make(LibraryNoDeps, {});
+			const scene = (yield* HtmlScene.make(LibraryNoDeps, {})).shared(PreferencesNoDeps, english);
 			scene
 				.loaded('comics', [])
-				.expect(HtmlLocator.role('button', { name: m.moreWaysToStart() }))
+				// The side panel keeps the page's --header-height, as the header does (#787).
+				.expectMount(HeaderHeight())
+				.expect(HtmlLocator.role('button', { name: m.importComic() }))
 				.toExist();
 		}),
 	);

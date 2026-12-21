@@ -20,7 +20,12 @@ import {
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore } from '../restore-toast/restore-toast';
-import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
+import {
+	PanelImageEvents,
+	PanelImageMessage,
+	PanelImageNoDeps,
+	SettleDrawing,
+} from './panel-image';
 
 const english = { locale: 'en', theme: 'system' } as const;
 const [comic] = JSON.parse(
@@ -30,6 +35,10 @@ const [comic] = JSON.parse(
 	),
 ).comics as Comic[];
 const [first, second] = comic?.panels ?? [];
+
+/** How a drawing of panel 1 ended: `still` says focus was where the drawing left it (#804). */
+const settled = (still: boolean) =>
+	PanelImageMessage.SettledDrawing({ panelId: first?.id ?? '', still });
 
 const stage = (panelId = first?.id ?? '') =>
 	Story.make(PanelImageNoDeps, { comic: comic as Comic, panelId }).pipe(
@@ -52,7 +61,7 @@ describe('PanelImage', () => {
 						comicId: comic?.id,
 						panelId: first?.id,
 						instructions: 'A rainy night',
-						useCurrentImage: false,
+						useCurrentImage: true,
 						variant: null,
 						photos: [],
 						references: [],
@@ -80,9 +89,50 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.ToggledDrawer())
 				.send(PanelImageMessage.Submitted());
 			assert.strictEqual(s.pending.length, 1);
+			// Panel 2 is shown, so focus stays there and panel 1's image is announced instead (#804).
 			s.resolve(CreatePanelImage, { failedVariant: null })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
-				.resolve(OfferRestore, Component.noop);
+				.resolve(OfferRestore, Component.noop)
+				.resolve(SettleDrawing, settled(true));
+			assert.strictEqual(s.model.ready, 1);
+		}),
+	);
+
+	it.effect(
+		'a drawing that ends with focus elsewhere leaves it there and is announced (#804)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* stage();
+				s.send(PanelImageMessage.ToggledDrawer())
+					.send(PanelImageMessage.Submitted())
+					.expectExact(CreatePanelImage)
+					.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
+					.keepPending(CreatePanelImage);
+				// Redraw stays focusable while it draws, and opens nothing (#804).
+				s.send(PanelImageMessage.ToggledDrawer());
+				assert.strictEqual(s.model.drawer, null);
+				s.resolve(CreatePanelImage, { failedVariant: null })
+					.emitted(PanelImageEvents.Drawing({ panelId: null }))
+					.resolve(OfferRestore, Component.noop)
+					.resolve(SettleDrawing, settled(false));
+				assert.strictEqual(s.pending.length, 0);
+				assert.strictEqual(s.model.ready, 1);
+			}),
+	);
+
+	it.effect("the editor's Draw opens the Redraw box, once per press (#802)", () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.props({ comic: comic as Comic, panelId: first?.id ?? '', focusControls: 1 });
+			// Redraw current starts on for a panel with an image, and Close goes back to the bar.
+			assert.deepStrictEqual(
+				[s.model.drawer?.panelId, s.model.drawer?.opener, s.model.drawer?.useCurrentImage],
+				[first?.id, 'editor-draw', true],
+			);
+			s.send(PanelImageMessage.ClosedDrawer());
+			s.props({ comic: comic as Comic, panelId: second?.id ?? '', focusControls: 1 });
+			assert.isNull(s.model.drawer);
+			assert.strictEqual(s.pending.length, 0);
 		}),
 	);
 
@@ -101,14 +151,17 @@ describe('PanelImage', () => {
 		}),
 	);
 
-	it.effect('REQ-650-3: Close shuts the drawer and gives focus back to Generate', () =>
+	it.effect('Close shuts the box, which the right panel\u2019s Redraw opened (#802)', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();
-			s.send(PanelImageMessage.ToggledDrawer())
-				.send(PanelImageMessage.ClosedDrawer())
-				.expectExact(HtmlCommand.Focus)
-				.resolve(HtmlCommand.Focus, { found: true });
+			s.send(PanelImageMessage.ToggledDrawer());
+			assert.strictEqual(s.model.drawer?.opener, 'panel-image-redraw');
+			// The Popover gives focus back to that button, and the box focuses it again once its
+			// actions are drawn anew, as a phone's sheet would otherwise take it (#810).
+			s.send(PanelImageMessage.ClosedDrawer());
 			assert.isNull(s.model.drawer);
+			s.resolve(HtmlCommand.Focus, { found: true });
+			assert.strictEqual(s.pending.length, 0);
 		}),
 	);
 
@@ -131,7 +184,7 @@ describe('PanelImage', () => {
 					comicId: comic?.id,
 					panelId: first?.id,
 					instructions: 'Rain',
-					useCurrentImage: false,
+					useCurrentImage: true,
 					variant: null,
 					photos: [],
 					references: [],
@@ -158,6 +211,7 @@ describe('PanelImage', () => {
 				.resolve(CreatePanelImage, { failedVariant: 'landscape' })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
 				.resolve(OfferRestore, Component.noop)
+				.resolve(SettleDrawing, settled(true))
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.deepStrictEqual(s.model.partial, { panelId: first?.id, variant: 'landscape' });
 			assert.strictEqual(s.model.tab, 'portrait');
@@ -180,6 +234,7 @@ describe('PanelImage', () => {
 			assert.strictEqual(s.model.tab, 'landscape');
 			s.resolve(CreatePanelImage, { failedVariant: null })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(SettleDrawing, settled(true))
 				.resolve(HtmlCommand.Focus, { found: true });
 		}),
 	);
@@ -226,7 +281,7 @@ describe('PanelImage', () => {
 			comicId: comic?.id,
 			panelId: first?.id,
 			instructions: '',
-			useCurrentImage: false,
+			useCurrentImage: true,
 			variant: null,
 			photos,
 			references: [],
@@ -238,6 +293,7 @@ describe('PanelImage', () => {
 			.resolve(CreatePanelImage, { failedVariant: null })
 			.emitted(PanelImageEvents.Drawing({ panelId: null }))
 			.resolve(OfferRestore, Component.noop)
+			.resolve(SettleDrawing, settled(true))
 			.resolve(HtmlCommand.Focus, { found: true });
 	const file = () => new File(['png'], 'photo.png', { type: 'image/png' });
 

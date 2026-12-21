@@ -233,7 +233,7 @@ export const LAYOUTS_PER_FORMAT: Record<ImageFormat, ReadonlyArray<PageLayout>> 
  * an empty cell; its side holds panels that are kept but not read. The comic's panels are in
  * page order (each page's slots, then its side), so a panel's number follows its page.
  */
-const ComicPageSchema = Schema.Struct({
+export const ComicPageSchema = Schema.Struct({
 	layout: PageLayoutSchema,
 	slots: Schema.Array(Schema.NullOr(Uuid)),
 	side: Schema.Array(Uuid),
@@ -247,15 +247,20 @@ export type ComicPage = typeof ComicPageSchema.Type;
 /** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
 export const HexColourSchema = Schema.String.check(Schema.isPattern(/^#[0-9A-Fa-f]{6}$/));
 
+/** A box's own corner radius in px, 0 to 24 (#786). Unset, the look's own corners show. */
+export const BoxRadiusSchema = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 24 }));
+
 /**
  * The preset style whose look a caption and a speech bubble take (REQ-498-1). A set colour
- * replaces the look's own colour (REQ-540-1, REQ-540-2).
+ * replaces the look's own colour (REQ-540-1, REQ-540-2), and a set radius its corners (#786).
  */
 export const BoxLooksSchema = Schema.Struct({
 	caption: PresetStyleSchema,
 	speech: PresetStyleSchema,
 	captionColour: Schema.optionalKey(HexColourSchema),
 	speechColour: Schema.optionalKey(HexColourSchema),
+	captionRadius: Schema.optionalKey(BoxRadiusSchema),
+	speechRadius: Schema.optionalKey(BoxRadiusSchema),
 });
 export type BoxLooks = typeof BoxLooksSchema.Type;
 

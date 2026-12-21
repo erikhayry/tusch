@@ -11,6 +11,7 @@ import { DownloadComic } from './download-comic';
 import { ReaderContent } from './reader-content';
 import { endCount } from './reading-order';
 import styles from './reader.module.css';
+import kit from '../kit/controls.module.css';
 
 /** Where the three actions are: the bar, and again on the end card (REQ-299-2). */
 const PlaceSchema = Schema.Literals(['bar', 'end']);
@@ -97,7 +98,7 @@ export const ReaderNoDeps = Html.component({
 		/** Back to editing, Download and Library, in that order on screen and by Tab (REQ-474-1). */
 		const actions = (place: Place) => [
 			h.a
-				.class(styles.action)
+				.class(kit.button)
 				.attr('href', AppRoute.Comic.href({ params: { comicId: comic.id } }))
 				.children(m.backToEditing()),
 			shareMenu(h, {
@@ -105,12 +106,12 @@ export const ReaderNoDeps = Html.component({
 				open: model.downloadOpen === place,
 				actions: ACTIONS,
 				trigger: m.download(),
-				triggerClass: styles.action,
+				triggerClass: kit.button,
 				onOpen: () => ReaderMessage.OpenedDownload({ place }),
 				onClose: () => ReaderMessage.ClosedDownload(),
 				onPick: (value) => ReaderMessage.PickedDownload({ value }),
 			}),
-			h.a.class(styles.action).attr('href', AppRoute.Library.href()).children(m.library()),
+			h.a.class(kit.button).attr('href', AppRoute.Library.href()).children(m.library()),
 		];
 
 		return h.div.class(styles.reader).children(
@@ -140,7 +141,7 @@ export const ReaderNoDeps = Html.component({
 								comic.kids
 									? null
 									: h.a
-											.class(styles.action)
+											.class(kit.button)
 											.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
 											.children(m.makeNextEpisode()),
 							),

@@ -15,6 +15,10 @@ export type Ctx = {
 	findings?: Record<string, string[]>;
 	/** What each Tab walk found, by view (REQ-037, REQ-038). */
 	walk?: { unreached: Record<string, string[]>; unmarked: Record<string, string[]> };
+	/** What a Tab walk through the canvas reached, in order, and what it found amiss (#796). */
+	canvasWalk?: { reached: string[]; issues: string[] };
+	/** Page 1's place and width on the canvas before a drag or a zoom (#797). */
+	canvasBefore?: { x: number; width: number };
 	/** The answers a scenario got from the API, by path. */
 	answers?: { path: string; method: string; status: number; json: boolean; listed: boolean }[];
 	/** The key a scenario typed on Settings. */
@@ -50,6 +54,8 @@ export type Ctx = {
 	pictureFiles?: string[];
 	/** The title a comic had before a scenario changed it. */
 	originalTitle?: string;
+	/** A box look a scenario checked on the canvas, to check again in the Reader (#806). */
+	boxLook?: { which: string; word: string; rest: string };
 	/** The language a scenario chose, when not English. */
 	locale?: Locale;
 	/** The widths "… on a 320 px wide screen, then on a … px wide screen" names. */
@@ -62,6 +68,8 @@ export type Ctx = {
 	field?: 'story' | 'key';
 	/** The API request a scenario holds or fails, and what the browser sent through it. */
 	requests?: Controlled;
+	/** A panel's image files before it is redrawn (#802). */
+	panelFilesBefore?: string[];
 	/** The photo requests sent ahead of the panel image request (REQ-551). */
 	photoRequests?: Controlled;
 	/** How many comics the library held before a request that should make none. */
@@ -82,6 +90,10 @@ export type Ctx = {
 	savedStyle?: { name: string; description: string };
 	/** What was stored before a step changed it, for "… is as it was" and "… the same". */
 	before?: unknown;
+	/** The address a dialog was opened from, to come back to (#807). */
+	openedFrom?: string;
+	/** The character a scenario chose in the Cast tab, by name (#807). */
+	character?: string;
 	/** The panel a scenario asked an image for, as it was stored before. */
 	panelBefore?: Comic['panels'][number];
 	/** The image files in this browser before a step, and those of each image panel 1 had. */

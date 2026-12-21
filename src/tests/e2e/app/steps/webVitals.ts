@@ -2,7 +2,12 @@
 import { expect } from '@playwright/test';
 import { Given, Then, When } from '../../bdd';
 import { VIEW_NAMES, type ViewName } from '../../views';
-import { checkWebVitals, type WebVitalsViolation } from '../../webVitals/audit';
+import {
+	type AuditView,
+	checkWebVitals,
+	LONG_COMIC_WORDS,
+	type WebVitalsViolation,
+} from '../../webVitals/audit';
 
 const TIMEOUT = 10 * 60_000;
 
@@ -16,12 +21,15 @@ Given('the production build runs', ({ $test }) => {
 	);
 });
 
-function viewsIn(list: string): ViewName[] {
-	const names = list.split(/, | and /);
-	for (const name of names) {
+/** The views a step names: registry names, and "a 100-panel comic" (#813). */
+function viewsIn(list: string): AuditView[] {
+	return list.split(/, | and /).map((name) => {
+		if (name in LONG_COMIC_WORDS) {
+			return LONG_COMIC_WORDS[name as keyof typeof LONG_COMIC_WORDS];
+		}
 		expect(VIEW_NAMES).toContain(name);
-	}
-	return names as ViewName[];
+		return name as ViewName;
+	});
 }
 
 When(

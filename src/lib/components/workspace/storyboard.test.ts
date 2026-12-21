@@ -13,7 +13,7 @@ import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import { pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { StoryboardMessage, StoryboardNoDeps } from './storyboard';
+import { FocusAddButton, StoryboardMessage, StoryboardNoDeps } from './storyboard';
 
 const [comic] = JSON.parse(
 	readFileSync(
@@ -22,6 +22,8 @@ const [comic] = JSON.parse(
 	),
 ).comics as Comic[];
 const english = { locale: 'en', theme: 'system' } as const;
+/** A new panel's id, which its address needs to be. */
+const NEW_ID = '00000000-0000-4000-8000-000000000001';
 
 const make = (shown: Comic = comic as Comic) =>
 	Story.make(StoryboardNoDeps, {
@@ -29,6 +31,7 @@ const make = (shown: Comic = comic as Comic) =>
 		selection: { _tag: 'Cover' },
 		drawing: null,
 		focus: null,
+		add: null,
 		deletePage: null,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
 
@@ -51,7 +54,10 @@ describe('Storyboard', () => {
 				.send(StoryboardMessage.SubmittedAdd());
 			assert.isNull(s.model.adding);
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(CreatePanel, { panelId: 'new' }).resolve(HtmlCommand.Focus, { found: true });
+			// The new panel is selected, then focused (#805).
+			s.resolve(CreatePanel, { panelId: NEW_ID })
+				.resolve(Router.Push, 'navigated')
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.request);
 		}),
 	);
@@ -81,16 +87,18 @@ describe('Storyboard', () => {
 		}),
 	);
 
-	it.effect('Cancel stops the request and gives focus back to the add button', () =>
-		Effect.gen(function* () {
-			const s = yield* make();
-			s.send(StoryboardMessage.OpenedAdd({ index: 1 }))
-				.send(StoryboardMessage.SubmittedAdd())
-				.keepPending(CreatePanel)
-				.send(StoryboardMessage.Cancelled());
-			assert.isNull(s.model.request);
-			s.resolve(HtmlCommand.Focus, { found: true });
-		}),
+	it.effect(
+		"Cancel stops the request and gives focus back to the bottom bar's Add panel (#805)",
+		() =>
+			Effect.gen(function* () {
+				const s = yield* make();
+				s.send(StoryboardMessage.OpenedAdd({ index: 1 }))
+					.send(StoryboardMessage.SubmittedAdd())
+					.keepPending(CreatePanel)
+					.send(StoryboardMessage.Cancelled());
+				assert.isNull(s.model.request);
+				s.resolve(FocusAddButton, Component.noop);
+			}),
 	);
 
 	it.effect('REQ-593-3: a picked place moves the panel once, then focus follows it', () =>
@@ -220,7 +228,9 @@ describe('Storyboard', () => {
 					scene: 'Mira unfolds a map',
 				});
 				assert.isNull(s.model.adding);
-				s.resolve(AddWrittenPanel, 'new').resolve(HtmlCommand.Focus, { found: true });
+				s.resolve(AddWrittenPanel, NEW_ID)
+					.resolve(Router.Push, 'navigated')
+					.resolve(HtmlCommand.Focus, { found: true });
 			}),
 	);
 

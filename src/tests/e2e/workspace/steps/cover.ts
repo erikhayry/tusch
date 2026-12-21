@@ -19,24 +19,19 @@ import {
 } from '../../panelImages';
 import { pngFile } from '../../pictures';
 import { control, type Plan } from '../../requests';
-import { loseStoredFile, storedFiles } from '../../storage';
-import { expectAnnouncedOnce, expectFocusLeaves } from '../../steps/activity';
+import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
 import {
 	addLandscapeCover,
 	coverOf,
+	boxButton,
 	deleteCover,
+	expectFocusNamed,
 	openCover,
 	removeCoverVariant,
 	stageButton,
 } from '../../covers';
 import { addPanel } from './panels';
-
-/** "Add Cover", or "Generate new cover" once there is one: it opens the drawer. */
-const generateButton = (page: Page) =>
-	new WorkspacePage(page).stage.getByRole('button', {
-		name: new RegExp(`^(${m.addCover()}|${m.generateNewCover()})$`),
-	});
 
 /** Keeps the cover and the stored files as they are, for the steps that compare. */
 async function remember(page: Page, ctx: Ctx) {
@@ -48,7 +43,8 @@ const coverBefore = (ctx: Ctx) => (ctx.before as Comic | undefined)?.cover;
 type CoverRequest = {
 	readonly plan?: Plan;
 	readonly instructions?: string;
-	readonly useCurrentCover?: boolean;
+	/** Turns "Redraw current" off, which starts on over a cover (#803). */
+	readonly anew?: boolean;
 };
 
 /** Opens the drawer, fills it in and sends the cover request; it doesn't wait for the answer. */
@@ -57,15 +53,13 @@ async function startCover(page: Page, ctx: Ctx, request: CoverRequest = {}) {
 	await remember(page, ctx);
 	ctx.requests = await control(page, 'coverImage', request.plan ?? {});
 	ctx.card = 'cover';
-	await activate(page, generateButton(page));
-	await expect(workspace.send).toBeVisible();
+	await workspace.openBox();
 	if (request.instructions) {
 		await typeInto(page, workspace.instructions, request.instructions);
 	}
-	if (request.useCurrentCover) {
-		const toggle = workspace.stage.getByRole('switch', { name: m.useCurrentCover() });
-		await activate(page, toggle);
-		await expect(toggle).toBeChecked();
+	if (request.anew) {
+		await activate(page, workspace.useCurrentImage, 'Space');
+		await expect(workspace.useCurrentImage).toHaveAttribute('aria-checked', 'false');
 	}
 	await activate(page, workspace.send);
 	return workspace;
@@ -80,15 +74,6 @@ export async function makeCover(page: Page, ctx: Ctx, request: CoverRequest = {}
 	await expect(anyActivityCard(page, 'cover')).toHaveCount(0);
 	await expect(workspace.image).toBeVisible();
 }
-
-/** The last cover request's body. */
-const lastCoverRequest = (ctx: Ctx) =>
-	JSON.parse(ctx.requests!.bodies.at(-1)!) as {
-		instructions: string;
-		image?: string;
-		includeImage?: boolean;
-		comicInstructions?: string;
-	};
 
 /** The stage shows the cover's variants as `cover` holds them, on their tabs when it has tabs. */
 async function expectCoverShows(page: Page, cover: Comic['cover']) {
@@ -195,12 +180,12 @@ Then('the comic page shows no cover and offers {string}', async ({ page, ctx }, 
 });
 
 Then('focus is on the {string} button', async ({ page }, name: string) => {
-	await expect(stageButton(page, name)).toBeFocused();
+	await expectFocusNamed(page, name);
 });
 
 Then('it offers {string} and nothing to restore', async ({ page, ctx }, name: string) => {
 	await expect(stageButton(page, name)).toBeVisible();
-	await expect(stageButton(page, m.restorePrevious())).toHaveCount(0);
+	await expect(await boxButton(page, m.restorePrevious())).toHaveCount(0);
 	expect((await stored(page, ctx)).previousCover).toBeUndefined();
 });
 
@@ -229,100 +214,6 @@ Then(
 		expect(frame && frame.height > frame.width).toBe(true);
 	},
 );
-
-// REQ-280-1
-
-const variantActions = [
-	'look at it',
-	'create the landscape cover',
-	'create the landscape cover and remove the portrait version',
-	"create the landscape cover after the portrait cover's file is gone",
-	"open it again after the portrait cover's file is gone",
-] as const;
-
-When(
-	new RegExp(`^I open its cover and (${variantActions.join('|')})$`),
-	async ({ page, ctx }, action: (typeof variantActions)[number]) => {
-		await remember(page, ctx);
-		const lost = action.endsWith("the portrait cover's file is gone");
-		if (lost) {
-			await loseStoredFile(page, coverBefore(ctx)!.portrait!.src);
-			await gotoHydrated(page, ctx.comicUrl!);
-		}
-		const workspace = await openCover(page, ctx);
-		if (!action.startsWith('create')) {
-			return;
-		}
-		await workspace.pickVariant(VARIANT_TABS.landscape());
-		ctx.requests = await control(page, 'coverImage');
-		ctx.card = 'cover';
-		await activate(page, stageButton(page, m.createLandscapeCover()));
-		if (lost) {
-			await expect(anyActivityCard(page, 'cover')).toHaveCount(0);
-			return;
-		}
-		await expect.poll(async () => (await coverOf(page, ctx))?.landscape).toBeDefined();
-		if (action.endsWith('remove the portrait version')) {
-			await removeCoverVariant(page, ctx, 'portrait');
-		}
-	},
-);
-
-Then(
-	/^the "(Portrait)" tab shows the portrait cover, and the "(Landscape)" tab offers only "([^"]*)"$/,
-	async ({ page }, portrait: string, landscape: string, create: string) => {
-		const workspace = new WorkspacePage(page);
-		await workspace.pickVariant(portrait);
-		await expect(workspace.image).toBeVisible();
-		await workspace.pickVariant(landscape);
-		await expect(workspace.stage.locator('img')).toHaveCount(0);
-		await expect(stageButton(page, create)).toBeVisible();
-		await expect(generateButton(page)).toHaveCount(0);
-	},
-);
-
-Then(
-	'both tabs show a cover, the portrait one is the same file as before, and no create button is left',
-	async ({ page, ctx }) => {
-		const cover = await coverOf(page, ctx);
-		expect(cover?.portrait?.src).toBe(coverBefore(ctx)?.portrait?.src);
-		expect(cover?.landscape).toBeDefined();
-		await expectCoverShows(page, cover);
-		await expect(stageButton(page, m.createLandscapeCover())).toHaveCount(0);
-		await expect(stageButton(page, m.createPortraitCover())).toHaveCount(0);
-	},
-);
-
-Then(
-	'only the landscape cover is left, the portrait file is deleted, and "Delete Cover" applies',
-	async ({ page, ctx }) => {
-		const removed = coverBefore(ctx)?.portrait?.src ?? '';
-		expect(removed).not.toBe('');
-		const cover = await coverOf(page, ctx);
-		expect(cover?.portrait).toBeUndefined();
-		expect(cover?.landscape).toBeDefined();
-		await expect.poll(() => storedFiles(page)).not.toContain(removed);
-		const workspace = new WorkspacePage(page);
-		await workspace.pickVariant(VARIANT_TABS.landscape());
-		await expect(workspace.image).toBeVisible();
-		await expect(stageButton(page, m.deleteCover())).toBeVisible();
-	},
-);
-
-Then('no landscape cover is made, and the page shows no error', async ({ page, ctx }) => {
-	expect((await coverOf(page, ctx))?.landscape).toBeUndefined();
-	expect(ctx.requests?.bodies).toHaveLength(0);
-	await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
-});
-
-Then('the cover opens without an error', async ({ page }) => {
-	const workspace = new WorkspacePage(page);
-	await expect(generateButton(page)).toBeVisible();
-	await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0);
-	await expect(
-		workspace.stage.getByRole('heading', { name: m.cover(), exact: true }),
-	).toBeVisible();
-});
 
 // REQ-372-3
 
@@ -371,36 +262,6 @@ Then('a comic without instructions sends the same requests as before', async ({ 
 
 // REQ-413
 
-When(
-	'I generate a new cover with the instructions {string}',
-	async ({ page, ctx }, instructions: string) => {
-		await makeCover(page, ctx, { instructions });
-	},
-);
-
-Then('the comic page shows the new cover in place of the old one', async ({ page, ctx }) => {
-	const cover = await coverOf(page, ctx);
-	expect(filesOf(cover)).not.toEqual(filesOf(coverBefore(ctx)));
-	await expectCoverShows(page, cover);
-});
-
-Then(
-	'my instructions {string} were sent with the request',
-	async ({ ctx }, instructions: string) => {
-		expect(lastCoverRequest(ctx).instructions).toBe(instructions);
-	},
-);
-
-When('I tick "Use current cover as reference" and generate a new cover', async ({ page, ctx }) => {
-	await makeCover(page, ctx, { useCurrentCover: true });
-});
-
-Then('the current cover was sent with the request as a reference', async ({ ctx }) => {
-	const sent = lastCoverRequest(ctx);
-	expect(sent.includeImage).toBe(true);
-	expect(sent.image).toMatch(/^data:image\//);
-});
-
 Given(/^I generated a new cover( twice)?$/, async ({ page, ctx }, twice: string | undefined) => {
 	const original = await coverOf(page, ctx);
 	await makeCover(page, ctx);
@@ -413,6 +274,7 @@ Given(/^I generated a new cover( twice)?$/, async ({ page, ctx }, twice: string 
 When('I restore the previous cover', async ({ page, ctx }) => {
 	await remember(page, ctx);
 	const workspace = await openCover(page, ctx);
+	await workspace.openBox();
 	await activate(page, workspace.restore);
 	await expect
 		.poll(async () => filesOf(await coverOf(page, ctx)))
@@ -442,28 +304,28 @@ Then(
 	async ({ page, ctx }, offers: string | undefined) => {
 		const workspace = await openCover(page, ctx);
 		// The stage's own button: the toast after a replacement has one of the same name.
+		await workspace.openBox();
 		if (offers !== 'no longer offers' && offers !== "doesn't offer") {
 			await expect(workspace.restore).toBeVisible();
 		} else {
-			await expect(stageButton(page, m.restorePrevious())).toHaveCount(0);
+			await expect(workspace.restore).toHaveCount(0);
 		}
 	},
 );
 
 Then('it offers to generate a new cover', async ({ page, ctx }) => {
 	await openCover(page, ctx);
-	await expect(stageButton(page, m.generateNewCover())).toBeVisible();
+	await expect(stageButton(page, m.redraw())).toBeVisible();
 });
 
 Then('the {string} button has keyboard focus', async ({ page }, name: string) => {
-	await expect(stageButton(page, name)).toBeFocused();
+	await expectFocusNamed(page, name);
 });
 
 Then('it offers {string} and {string}', async ({ page }, first: string, second: string) => {
 	const workspace = new WorkspacePage(page);
 	await workspace.pickVariant(VARIANT_TABS.landscape());
-	await expect(stageButton(page, first)).toBeVisible();
-	await workspace.pickVariant(VARIANT_TABS.portrait());
+	await expect(await boxButton(page, first)).toBeVisible();
 	await expect(stageButton(page, second)).toBeVisible();
 });
 
@@ -479,7 +341,7 @@ When('I create the landscape cover', async ({ page, ctx }) => {
 	await workspace.pickVariant(VARIANT_TABS.landscape());
 	ctx.requests = await control(page, 'coverImage', { hold: true });
 	ctx.card = 'cover';
-	await activate(page, stageButton(page, m.createLandscapeCover()));
+	await activate(page, await boxButton(page, m.createLandscapeCover()));
 });
 
 Then(
@@ -521,7 +383,7 @@ Then(
 	/^the card closes, focus is back on "([^"]*)" and the comic still has no cover$/,
 	async ({ page, ctx }, name: string) => {
 		await expect(anyActivityCard(page, 'cover')).toHaveCount(0);
-		await expect(stageButton(page, name)).toBeFocused();
+		await expectFocusNamed(page, name);
 		expect(await coverOf(page, ctx)).toBeUndefined();
 	},
 );
@@ -541,14 +403,14 @@ Then(
 		expect(await coverOf(page, ctx)).toBeUndefined();
 		await gotoHydrated(page, page.url());
 		expect(await coverOf(page, ctx)).toBeUndefined();
-		await expect(stageButton(page, m.addCover())).toBeVisible();
+		await expect(stageButton(page, m.draw())).toBeVisible();
 	},
 );
 
 When('I add a cover and go back to my library', async ({ page, ctx }) => {
 	await startCover(page, ctx, { plan: { hold: true } });
 	await expect(activityCard(page, 'cover', 'running')).toBeVisible();
-	await tabTo(page, page.getByRole('banner').getByRole('link', { name: m.library(), exact: true }));
+	await tabTo(page, page.getByRole('link', { name: m.library(), exact: true }));
 	await page.keyboard.press('Enter');
 });
 
@@ -560,15 +422,7 @@ Then(
 		await expect.poll(() => ctx.requests?.aborted.length).toBe(1);
 		await openCover(page, ctx);
 		expect(await coverOf(page, ctx)).toBeUndefined();
-		await expect(stageButton(page, m.addCover())).toBeVisible();
-	},
-);
-
-Then(
-	/^focus is on "Cancel generation" in the card, Tab can leave the card, and a screen reader hears "([^"]*)" once$/,
-	async ({ page, ctx }, text: string) => {
-		await expectFocusLeaves(page, ctx);
-		await expectAnnouncedOnce(page, text);
+		await expect(stageButton(page, m.draw())).toBeVisible();
 	},
 );
 

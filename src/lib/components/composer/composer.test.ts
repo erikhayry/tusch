@@ -9,22 +9,94 @@ import { GenerationFailure } from '#lib/features/comics/client/generation-failur
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ComposerMessage, ComposerNoDeps } from './composer';
 
+const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
+
 const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
 
 const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
 	Story.make(ComposerNoDeps, {
 		title: 'New comic',
-		focusSource: false,
 		mode,
 		episodeOf: null,
+		picking: false,
+		choices: [],
+		returnTo: LIBRARY,
+	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
+
+const CAPTAIN = '00000000-0000-4000-8000-000000000002';
+
+const COMIC = {
+	_tag: 'Comic',
+	params: { comicId: '00000000-0000-4000-8000-000000000001' },
+	search: {},
+} as const;
+
+const picker = (returnTo: typeof LIBRARY | typeof COMIC = LIBRARY) =>
+	Story.make(ComposerNoDeps, {
+		title: 'New comic',
+		mode: 'episode',
+		episodeOf: null,
+		picking: true,
+		choices: [{ id: CAPTAIN, title: 'The Captain' }],
+		returnTo,
 	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
 
 describe('Composer', () => {
+	it.effect(
+		'New episode picks its comic into the address, and sends nothing without one (#791)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* picker();
+				s.send(ComposerMessage.Submitted()).expectNone();
+				s.send(ComposerMessage.OpenedEpisodePicker());
+				assert.isTrue(s.model.episodePickerOpen);
+				s.send(ComposerMessage.PickedEpisodeComic({ id: CAPTAIN })).expectExact(Router.Replace);
+				assert.isFalse(s.model.episodePickerOpen);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					route: { _tag: 'Composer', params: {}, search: { mode: 'episode', episodeOf: CAPTAIN } },
+				});
+				s.resolve(Router.Replace, 'navigated');
+			}),
+	);
+
+	it.effect('Close goes back to the comic it was opened over (#791)', () =>
+		Effect.gen(function* () {
+			const s = yield* picker(COMIC);
+			s.send(ComposerMessage.Closed()).expectExact(Router.Replace);
+			assert.deepStrictEqual(s.pending[0]?.command.args, { route: COMIC });
+			s.resolve(Router.Replace, 'navigated');
+		}),
+	);
+
+	it.effect('keeps the kind in the address, and Close goes back to the library (#789)', () =>
+		Effect.gen(function* () {
+			const s = yield* composer();
+			s.send(ComposerMessage.PickedMode({ mode: 'written' })).expectExact(Router.Replace);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				route: { _tag: 'Composer', params: {}, search: { mode: 'written' } },
+			});
+			s.resolve(Router.Replace, 'navigated');
+			s.send(ComposerMessage.PickedMode({ mode: 'full' })).expectExact(Router.Replace);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				route: { _tag: 'Composer', params: {}, search: {} },
+			});
+			s.resolve(Router.Replace, 'navigated');
+			s.send(ComposerMessage.Closed()).expectExact(Router.Replace);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				route: { _tag: 'Library', params: {}, search: {} },
+			});
+			s.resolve(Router.Replace, 'navigated');
+		}),
+	);
+
 	it.effect('sends nothing for invalid input and marks the field (REQ-007)', () =>
 		Effect.gen(function* () {
 			const s = yield* composer();
-			s.send(ComposerMessage.Submitted()).expectNone();
+			// Focus goes to Source, which says why (#789).
+			s.send(ComposerMessage.Submitted())
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.strictEqual(s.model.errors.source, 'missing');
 			// A changed field is no longer marked (REQ-201-3).
 			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }));
@@ -32,7 +104,7 @@ describe('Composer', () => {
 		}),
 	);
 
-	it.effect('opens More options to show an invalid panel count (REQ-289-2)', () =>
+	it.effect('marks an invalid panel count and sends nothing (REQ-289-2)', () =>
 		Effect.gen(function* () {
 			const s = yield* composer();
 			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
@@ -40,7 +112,6 @@ describe('Composer', () => {
 				.send(ComposerMessage.Submitted())
 				.expectNone();
 			assert.isTrue(s.model.errors.panelCount);
-			assert.isTrue(s.model.moreOpen);
 		}),
 	);
 
@@ -116,9 +187,11 @@ describe('Composer', () => {
 				s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
 					.send(ComposerMessage.PickedStyle({ value: 'noir' }))
 					// Full comic keeps its own style; the source carries over.
-					.send(ComposerMessage.PickedMode({ mode: 'full' }));
+					.send(ComposerMessage.PickedMode({ mode: 'full' }))
+					.resolve(Router.Replace, 'navigated');
 				assert.deepStrictEqual([s.model.style, s.model.source], ['anime', ARTICLE]);
 				s.send(ComposerMessage.PickedMode({ mode: 'strip' }))
+					.resolve(Router.Replace, 'navigated')
 					.send(ComposerMessage.Submitted())
 					.expectExact(CreateComic);
 				assert.deepStrictEqual(s.pending[0]?.command.args, {
@@ -172,9 +245,11 @@ describe('Composer', () => {
 				};
 				const s = yield* Story.make(ComposerNoDeps, {
 					title: 'New comic',
-					focusSource: false,
 					mode: 'episode',
 					episodeOf: earlier,
+					picking: false,
+					choices: [],
+					returnTo: LIBRARY,
 				}).pipe(
 					Effect.map((story) => story.shared(PreferencesNoDeps, english).loaded('savedStyles', [])),
 				);

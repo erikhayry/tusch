@@ -111,24 +111,51 @@ export async function pressAndExpectFocus(page: Page, key: string, target: Locat
 
 /**
  * Moves focus to `target` the way a keyboard user does: Tab from wherever focus is until
- * the target has it (REQ-037). Fails, naming the focused element, if it never does.
+ * the target has it (REQ-037). Fails, naming the focused element, if it never does. A long
+ * comic's lists take more than `MAX_TABS` presses: such a step passes its own `max`.
  */
-export async function tabTo(page: Page, target: Locator): Promise<void> {
+export async function tabTo(page: Page, target: Locator, max = MAX_TABS): Promise<void> {
 	await recordFocus(page);
-	for (let presses = 0; presses <= MAX_TABS; presses++) {
+	for (let presses = 0; presses <= max; presses++) {
 		if (await isFocused(target)) {
 			await expectFocus(page, target);
 			return;
 		}
-		if (presses < MAX_TABS) {
+		if (presses < max) {
 			await page.keyboard.press('Tab');
 		}
 	}
 	throw await withFocusReport(
 		page,
 		target,
-		new Error(`Could not reach ${target} with Tab in ${MAX_TABS} presses`),
+		new Error(`Could not reach ${target} with Tab in ${max} presses`),
 	);
+}
+
+/**
+ * Moves focus to `target` by Tab, or by Shift+Tab when it comes before the focused control, as
+ * a keyboard user goes back up to what they passed (#794's tabs, above a long Pages list).
+ */
+export async function tabToward(page: Page, target: Locator): Promise<void> {
+	const before = await target
+		.evaluate((el) => {
+			const focused = document.activeElement;
+			return (
+				focused !== null &&
+				focused !== document.body &&
+				(el.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+			);
+		})
+		.catch(() => false);
+	if (!before) {
+		await tabTo(page, target);
+		return;
+	}
+	await recordFocus(page);
+	for (let presses = 0; presses < MAX_TABS && !(await isFocused(target)); presses++) {
+		await page.keyboard.press('Shift+Tab');
+	}
+	await expectFocus(page, target);
 }
 
 /** Tabs to a control and presses Enter (links, buttons) or Space. */
@@ -156,21 +183,48 @@ export async function chooseOption(page: Page, trigger: Locator, option: string)
 	await page.keyboard.press('Enter');
 	const target = page.getByRole('option', { name: option, exact: true });
 	await expect(target).toBeVisible();
+	// The Kit moves focus into the list after it draws: a press before that is lost (#856).
+	const list = await target.evaluateHandle((el) => el.closest('[role="listbox"]') ?? el);
+	await page.waitForFunction((box) => box.contains(document.activeElement), list);
+	// The list opens on the chosen item, which may come after the option: go toward it, and
+	// stop at once if focus passes it or stops moving, rather than pressing on until the test
+	// times out.
+	const side = () =>
+		target.evaluate((el) => {
+			const focused = document.activeElement;
+			if (focused === el) {
+				return 'on';
+			}
+			return focused !== null &&
+				(el.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+				? 'after'
+				: 'before';
+		});
+	const start = await side();
+	const key = start === 'after' ? 'ArrowUp' : 'ArrowDown';
 	for (let presses = 0; presses <= MAX_TABS; presses++) {
-		if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) {
+		const now = await side();
+		if (now === 'on') {
 			await page.keyboard.press('Enter');
 			await expect(target).toBeHidden();
 			return;
 		}
-		// The Kit moves focus after it draws, so wait for it before the next press, or the
-		// presses run ahead of the check and pass the option.
+		if (now !== start) {
+			throw new Error(`Passed the option "${option}"; focus is on ${await describeFocused(page)}`);
+		}
 		const before = await page.evaluateHandle(() => document.activeElement);
-		await page.keyboard.press('ArrowDown');
-		await page
+		await page.keyboard.press(key);
+		const moved = await page
 			.waitForFunction((previous) => document.activeElement !== previous, before, {
-				timeout: 1_000,
+				timeout: 2_000,
 			})
-			.catch(() => undefined);
+			.then(() => true)
+			.catch(() => false);
+		if (!moved) {
+			throw new Error(
+				`Focus stopped moving before the option "${option}"; it is on ${await describeFocused(page)}`,
+			);
+		}
 	}
 	throw new Error(
 		`Could not reach the option "${option}"; focus ended on ${await describeFocused(page)}`,

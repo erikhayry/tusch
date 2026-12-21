@@ -22,6 +22,9 @@ import { AppRoute } from '#lib/routes.ts';
 import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './kids-panel.module.css';
+import kit from '../kit/controls.module.css';
+import { icon } from '../icon/icon';
+import { Plus } from 'lucide';
 
 const Navigation = Router.navigable(AppRoute);
 
@@ -390,10 +393,10 @@ export const KidsPanelNoDeps = Html.component({
 			AppRoute.Panel.href({ params: { comicId: comic.id, panelId: id } });
 
 		const bar = h.div.class(styles.bar).children(
-			h.a.class(styles.barLink).attr('href', AppRoute.Library.href()).children(m.library()),
+			h.a.class(kit.button).attr('href', AppRoute.Library.href()).children(m.library()),
 			h.h1.class(styles.heading).children(m.kidsPanelHeading({ title, number: index + 1, count })),
 			h.a
-				.class(styles.barLink)
+				.class(kit.button)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.kidsReadMyComic()),
 		);
@@ -408,7 +411,7 @@ export const KidsPanelNoDeps = Html.component({
 					.attr('id', 'kids-scene-title')
 					.children(h.label.attr('for', 'kids-scene').children(m.kidsStepScene())),
 				h.textarea
-					.class(styles.textarea)
+					.class(kit.textarea)
 					.ref(SceneField)
 					.attrs({ id: 'kids-scene', rows: '4', 'aria-describedby': 'kids-scene-questions' })
 					.value(model.scene)
@@ -427,7 +430,7 @@ export const KidsPanelNoDeps = Html.component({
 						h.div.class(styles.field).children(
 							h.label.class(styles.label).attr('for', 'kids-new-name').children(m.characterName()),
 							h.input
-								.class(styles.input)
+								.class(kit.field)
 								.ref(CharacterNameField)
 								.attrs({
 									id: 'kids-new-name',
@@ -452,7 +455,7 @@ export const KidsPanelNoDeps = Html.component({
 								.attr('for', 'kids-new-look')
 								.children(m.kidsCharacterLook()),
 							h.textarea
-								.class(styles.textarea)
+								.class(kit.textarea)
 								.ref(CharacterLookField)
 								.attrs({
 									id: 'kids-new-look',
@@ -475,12 +478,12 @@ export const KidsPanelNoDeps = Html.component({
 							.class(styles.actions)
 							.children(
 								h.button
-									.class(styles.primary)
+									.class(kit.primary)
 									.attr('type', 'button')
 									.on('click', KidsPanelMessage.SubmittedCharacter())
 									.children(m.kidsAddCharacterHere()),
 								h.button
-									.class(styles.secondary)
+									.class(kit.button)
 									.attr('type', 'button')
 									.on('click', KidsPanelMessage.CancelledCharacter())
 									.children(m.cancel()),
@@ -504,16 +507,16 @@ export const KidsPanelNoDeps = Html.component({
 								onToggle: ({ pressed }) =>
 									KidsPanelMessage.ToggledCast({ characterId: character.id, pressed }),
 							})
-								.class(styles.chip)
+								.class(kit.button, styles.chip)
 								.children(character.name),
 						),
 						draft === null
 							? h.button
-									.class(styles.newChip)
+									.class(kit.button, styles.chip)
 									.ref(NewCharacterButton)
 									.attr('type', 'button')
 									.on('click', KidsPanelMessage.OpenedNewCharacter())
-									.children(m.kidsNewCharacter())
+									.children(icon(h, Plus), m.kidsNewCharacter())
 							: null,
 					),
 				characterForm,
@@ -537,12 +540,12 @@ export const KidsPanelNoDeps = Html.component({
 				.children(
 					h.label.class(styles.rowLabel).attr('for', id).children(label),
 					h.input
-						.class(styles.input)
+						.class(kit.field)
 						.attrs({ id, type: 'text' })
 						.value(text)
 						.on('change', ({ value }) => KidsPanelMessage.EditedText({ kind, index, text: value })),
 					h.button
-						.class(styles.secondary)
+						.class(kit.button)
 						.attr('type', 'button')
 						.on('click', KidsPanelMessage.RemovedText({ kind, index }))
 						.children(remove),
@@ -579,7 +582,7 @@ export const KidsPanelNoDeps = Html.component({
 													speakers.map((character) =>
 														group
 															.radio({
-																element: h.button.class(styles.chip).key(character.id),
+																element: h.button.class(kit.button, styles.chip).key(character.id),
 																value: character.id,
 															})
 															.children(character.name),
@@ -594,7 +597,7 @@ export const KidsPanelNoDeps = Html.component({
 								.attr('for', 'kids-new-text')
 								.children(newText.kind === 'line' ? m.kidsWhatSay() : m.kidsBoxText()),
 							h.input
-								.class(styles.input)
+								.class(kit.field)
 								.ref(newText.kind === 'line' ? SpeechField : BoxField)
 								.attrs({
 									id: 'kids-new-text',
@@ -617,12 +620,12 @@ export const KidsPanelNoDeps = Html.component({
 							.class(styles.actions)
 							.children(
 								h.button
-									.class(styles.primary)
+									.class(kit.primary)
 									.attr('type', 'button')
 									.on('click', KidsPanelMessage.SubmittedNewText())
 									.children(m.kidsAdd()),
 								h.button
-									.class(styles.secondary)
+									.class(kit.button)
 									.attr('type', 'button')
 									.on('click', KidsPanelMessage.CancelledNewText())
 									.children(m.cancel()),
@@ -662,14 +665,14 @@ export const KidsPanelNoDeps = Html.component({
 					? h.div.class(styles.actions).children(
 							comic.characters.length > 0
 								? h.button
-										.class(styles.secondary)
+										.class(kit.button)
 										.ref(AddSpeechButton)
 										.attr('type', 'button')
 										.on('click', KidsPanelMessage.OpenedNewText({ kind: 'line' }))
 										.children(m.kidsAddSpeech())
 								: null,
 							h.button
-								.class(styles.secondary)
+								.class(kit.button)
 								.ref(AddBoxButton)
 								.attr('type', 'button')
 								.on('click', KidsPanelMessage.OpenedNewText({ kind: 'caption' }))
@@ -684,7 +687,7 @@ export const KidsPanelNoDeps = Html.component({
 			.children(
 				// Panel 1's previous is the cover screen (#758).
 				h.a
-					.class(styles.navLink)
+					.class(kit.button)
 					.attr(
 						'href',
 						previous
@@ -693,13 +696,13 @@ export const KidsPanelNoDeps = Html.component({
 					)
 					.children(m.kidsPreviousPanel()),
 				h.button
-					.class(styles.secondary)
+					.class(kit.button)
 					.attr('type', 'button')
 					.disabled(model.addingPanel)
 					.on('click', KidsPanelMessage.RequestedNewPanel())
 					.children(m.kidsNewPanel()),
 				next
-					? h.a.class(styles.navLink).attr('href', panelHref(next.id)).children(m.kidsNextPanel())
+					? h.a.class(kit.button).attr('href', panelHref(next.id)).children(m.kidsNextPanel())
 					: h.span,
 			);
 

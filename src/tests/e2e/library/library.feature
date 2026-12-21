@@ -20,7 +20,7 @@ Feature: My library
     When I open my library
     Then it lists my comic
     And its tile's "Read" action opens the comic in the Reader, and its "Edit" action opens it in the workspace
-    And it has a "New comic" button that opens the composer
+    And above the comics it offers "Full comic", which opens the composer
 
   @REQ-235-1
   Scenario: A tile shows the comic's cover, title and actions
@@ -58,7 +58,7 @@ Feature: My library
     Given I made a comic from the article "https://example.com/article"
     When I open my library
     Then the page's only main heading is "Your comics"
-    And "Tusch" shows only once on the page, as the header link
+    And "Tusch" shows only once on the page, as the side panel's wordmark
 
   @REQ-533-1
   Scenario: Comics made from each other are stacked in my library

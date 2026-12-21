@@ -29,7 +29,7 @@ export const VIEWS = {
 	comic: (ids: ComicIds) => `/comic/${ids.comic}`,
 	panel: (ids: ComicIds) => `/comic/${ids.comic}/panel/${ids.panel}`,
 	cast: (ids: ComicIds) => `/comic/${ids.comic}/cast/${ids.character}`,
-	// Page edit mode on the comic's first page (#656).
+	// The comic's first page: its sheet on a phone (#810), the canvas there from 48em (#800).
 	page: (ids: ComicIds) => `/comic/${ids.comic}/page/1`,
 	reader: (ids: ComicIds) => `/comic/${ids.comic}/read`,
 	// The Library once it holds a comic, with its tiles and delete dialog (#638): a function,
@@ -44,14 +44,13 @@ export const VIEWS = {
 	kidsCover: (ids: ComicIds) => `/comic/${ids.kidsComic}`,
 	// A kids comic in the viewer (#759).
 	kidsReader: (ids: ComicIds) => `/comic/${ids.kidsComic}/read`,
+	// New comic on a comic's New episode, from its address (#791).
+	composerEpisode: (ids: ComicIds) => `/new?episodeOf=${ids.comic}`,
 } as const;
 
 export type ViewName = keyof typeof VIEWS;
 
 export const VIEW_NAMES = Object.keys(VIEWS) as ViewName[];
-
-/** The views in the viewer, which has its own bar instead of the header. */
-export const VIEWERS: ReadonlyArray<ViewName> = ['reader', 'kidsReader'];
 
 /** Whether a view needs a comic to open. */
 export const ofComic = (name: ViewName) => typeof VIEWS[name] === 'function';

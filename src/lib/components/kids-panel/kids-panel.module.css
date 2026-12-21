@@ -21,15 +21,12 @@
 		overflow-wrap: anywhere;
 	}
 
-	.barLink,
-	.navLink {
-		color: inherit;
-		font-weight: var(--weight-bold);
-	}
-
 	/* The picture beside the steps from the breakpoint; under each other on a phone. */
 	.columns {
 		display: grid;
+		/* One track no wider than the window: a name with no spaces, which a child may type,
+		   wraps instead of widening the page at 320 px (REQ-040). */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-5);
 		align-items: start;
 	}
@@ -69,29 +66,6 @@
 		font-weight: var(--weight-bold);
 	}
 
-	/* At least 16 px, so a phone doesn't zoom into the field (REQ-294-6). */
-	.input,
-	.textarea {
-		min-block-size: var(--size-target);
-		inline-size: 100%;
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		font-size: var(--text-base);
-	}
-
-	.textarea {
-		resize: vertical;
-	}
-
-	.input[aria-invalid='true'],
-	.textarea[aria-invalid='true'] {
-		border: var(--border-thick) solid var(--danger);
-	}
-
 	.hint {
 		margin: 0;
 		font-size: var(--text-sm);
@@ -111,27 +85,14 @@
 		gap: var(--space-2);
 	}
 
-	.chip,
-	.newChip {
+	/* A character to put in the panel or pick as the speaker: a shared button with a finger's
+	   target, whose name wraps rather than widening the page (#812). The shared button keeps
+	   its label on one line, so a long name with no spaces is let wrap here (#907). */
+	.chip {
 		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-	}
-
-	/* In the panel, or the speaker picked: a fill and bold text, so not colour alone. */
-	.chip[aria-pressed='true'],
-	.chip[aria-checked='true'] {
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-weight: var(--weight-bold);
-	}
-
-	.newChip {
-		border-style: dashed;
+		max-inline-size: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.newForm {
@@ -154,27 +115,6 @@
 
 	.rowLabel {
 		grid-column: 1 / -1;
-	}
-
-	.primary,
-	.secondary {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-	}
-
-	.primary {
-		background: var(--primary);
-		color: var(--on-primary);
-		border: var(--border-thin) solid var(--border);
-	}
-
-	.secondary {
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thick) solid var(--border);
 	}
 
 	.words {

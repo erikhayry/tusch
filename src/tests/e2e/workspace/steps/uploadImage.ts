@@ -1,5 +1,5 @@
 // Uploading one's own picture as a panel's image (REQ-584) and attaching a photo in the
-// Generate drawer (REQ-354, REQ-447-2).
+// Redraw box (REQ-354, REQ-447-2).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { ImageVariant } from '#lib/types/comic.ts';
@@ -8,7 +8,7 @@ import { Given, Then, When, type Ctx } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { activate, typeInto } from '../../keyboard';
 import { comicOf, formatNamed, openPanel, stored, VARIANT_TABS } from '../../panelImages';
-import { openCover } from '../../covers';
+import { boxButton, openCover } from '../../covers';
 import { ReaderPage } from '../../reader/pages/readerPage';
 import { NOT_PICTURES, pngFile, sizeOf } from '../../pictures';
 import { control, type Plan } from '../../requests';
@@ -93,16 +93,9 @@ Then(
 
 // REQ-584-3: the missing shape is on its own tab.
 /** The variant whose tab offers to create it, for "Create … image". */
-const CREATES: Record<string, ImageVariant> = {
-	[m.createPortraitImage()]: 'portrait',
-	[m.createLandscapeImage()]: 'landscape',
-};
-
-// REQ-584-3: a missing shape is offered on its own tab. REQ-048: Restore previous is on the stage.
+// REQ-584-3, REQ-803-1: a missing shape is offered in the Redraw box, whichever tab shows.
 Then('it offers {string}', async ({ page }, name: string) => {
-	const variant = CREATES[name];
-	const workspace = variant ? await showVariant(page, variant) : new WorkspacePage(page);
-	await expect(workspace.stage.getByRole('button', { name, exact: true }).first()).toBeVisible();
+	await expect(await boxButton(page, name)).toBeVisible();
 });
 
 Then('no head next to its lines is a crop of the replaced image', async ({ page, ctx }) => {
@@ -153,7 +146,7 @@ Then('panel 1 still has its generated image and nothing to restore', async ({ pa
 
 // Attaching a photo (REQ-354)
 
-/** Opens the Generate drawer on the panel shown, unless it is open. */
+/** Opens the Redraw box on the panel shown, unless it is open. */
 async function openDrawer(page: Page) {
 	const workspace = new WorkspacePage(page);
 	if (!(await workspace.send.isVisible())) {

@@ -7,13 +7,44 @@
 		container-type: inline-size;
 	}
 
-	.topBar {
+	/* The way back, the title, Read and Export (#794). On a phone it sticks to the top with the
+	   tabs, painted behind the notch; from 48em its two ends head the side panels. */
+	.bar {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-3);
+		gap: var(--space-2) var(--space-3);
 		align-items: center;
 		padding-block-end: var(--space-3);
 		border-block-end: var(--border-thin) solid var(--border);
+		background: var(--paper);
+	}
+
+	.barStart,
+	.barEnd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+		min-inline-size: 0;
+	}
+
+	.barStart {
+		flex: 1 1 auto;
+	}
+
+	.tipHost {
+		display: contents;
+	}
+
+	/* Settings, at the bottom of the left panel. */
+	.settingsLink {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+		color: inherit;
+		font-weight: var(--weight-bold);
+		text-decoration: none;
 	}
 
 	.titleRow,
@@ -26,9 +57,13 @@
 		min-inline-size: 0;
 	}
 
+	/* The comic's title, in Bangers like its cover (docs/canvas-editor/design.md, "Look"). */
 	.title {
 		min-inline-size: 0;
-		font-size: var(--text-3xl);
+		font-family: var(--font-display);
+		font-size: var(--text-wordmark);
+		font-weight: var(--weight-regular);
+		letter-spacing: var(--tracking-display);
 		overflow-wrap: anywhere;
 	}
 
@@ -57,31 +92,6 @@
 		inline-size: 100%;
 		color: var(--danger);
 		font-weight: var(--weight-bold);
-	}
-
-	.button,
-	.action {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		text-decoration: none;
-		cursor: pointer;
-	}
-
-	/* Disabled while another panel's image is drawn; the line under it says why (REQ-468-4). */
-	.action:disabled,
-	.action[aria-disabled='true'] {
-		background: var(--muted);
-		color: var(--on-muted);
-		border-style: dashed;
-		cursor: default;
 	}
 
 	.badge {
@@ -128,6 +138,112 @@
 		min-inline-size: 0;
 	}
 
+	/* The bottom bar (#795): the selected panel's actions, then the side panels' toggle. */
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.separator {
+		align-self: stretch;
+		inline-size: var(--border-thin);
+		background: var(--divider);
+	}
+
+	.panelsToggle {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	/* The zoom, in the font for numbers, wide enough for 100% so the bar doesn't jump (#797). */
+	.zoomValue {
+		min-inline-size: var(--size-target);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Hidden side panels leave the bar's two ends around the stage (#795). A right panel
+	   holding the status bar stays drawn, unseen, so the bar still shows (#804), and so does a
+	   left one holding the add box (#805). */
+	@container (min-width: 48em) {
+		.regions[data-panels='hidden'] > .left:not(:has([data-add-box])),
+		.regions[data-panels='hidden'] > .right:not(:has(.statusBar)) {
+			display: none;
+		}
+
+		.regions[data-panels='hidden'] > .left:has([data-add-box]),
+		.regions[data-panels='hidden'] > .right:has(.statusBar) {
+			position: absolute;
+			inline-size: 0;
+			block-size: 0;
+			padding: 0;
+			overflow: hidden;
+			border: 0;
+			visibility: hidden;
+		}
+
+		/* Between a phone and about 70em the side panels open over the canvas (#811): both from
+		   the bottom bar's toggle, or the right one with what is selected. They take the canvas's
+		   height, so the canvas keeps its room and its zoom. */
+		.regions[data-over] {
+			position: relative;
+		}
+
+		.regions[data-panels='hidden'][data-over='both'] > .left,
+		.regions[data-panels='hidden'][data-over] > .right {
+			position: absolute;
+			inset-block: 0;
+			z-index: 3;
+			display: grid;
+			block-size: auto;
+			padding: var(--space-3);
+			overflow-y: auto;
+			visibility: visible;
+			border: var(--border-thin) solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-popover);
+		}
+
+		.regions[data-panels='hidden'][data-over='both'] > .left {
+			inset-inline-start: 0;
+			inline-size: var(--size-left-panel);
+		}
+
+		.regions[data-panels='hidden'][data-over] > .right {
+			inset-inline-end: 0;
+			inline-size: var(--size-right-panel);
+		}
+	}
+
+	/*
+	 * The status bar (#804): a drawing's activity card, in the top layer so it is fixed to the
+	 * window whichever region holds it. On a phone it sits along the foot of the screen, clear of
+	 * the home bar; in the editor's frame it sits above the bottom bar, over the canvas.
+	 */
+	.statusBar {
+		inset: auto var(--space-3) calc(var(--space-3) + var(--safe-bottom));
+		inline-size: auto;
+		max-inline-size: var(--size-prose);
+		margin: 0 auto;
+		padding: 0;
+		overflow: visible;
+		color: inherit;
+		background: transparent;
+		border: 0;
+		visibility: visible;
+	}
+
+	@container (min-width: 48em) {
+		.statusBar {
+			inset-block-end: calc(var(--space-3) * 3 + var(--size-control) + var(--safe-bottom));
+			inset-inline: calc(var(--space-3) + var(--size-left-panel) + var(--space-4))
+				calc(var(--space-3) + var(--size-right-panel) + var(--space-4));
+		}
+	}
+
 	.heading {
 		font-family: var(--font-body);
 		font-size: var(--text-xl);
@@ -135,11 +251,17 @@
 
 	.storyboard,
 	.stage,
-	.inspector {
+	.left,
+	.right {
 		display: grid;
 		gap: var(--space-3);
 		align-content: start;
 		min-inline-size: 0;
+	}
+
+	/* A wrapper for what moves with the width: always drawn, never laid out itself. */
+	.widthSlot {
+		display: contents;
 	}
 
 	.subheading {
@@ -223,6 +345,13 @@
 		font-family: var(--font-body);
 		font-size: var(--text-base);
 		font-weight: var(--weight-bold);
+	}
+
+	/* The heading's link opens the page on the canvas, and is a target of its own (#810). */
+	.pageHeading a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-control);
 	}
 
 	.pageLayout {
@@ -322,54 +451,12 @@
 		list-style: none;
 	}
 
-	.smallButton {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-size: var(--text-sm);
-		cursor: pointer;
-	}
-
-	.smallButton:disabled {
-		color: var(--on-muted);
-		background: var(--muted);
-		cursor: not-allowed;
-	}
-
 	.moveMenu {
 		display: contents;
 	}
 
 	.movePositioner {
 		z-index: 2;
-	}
-
-	.movePopup {
-		display: grid;
-		max-block-size: var(--size-menu);
-		padding: var(--space-1);
-		overflow-y: auto;
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.moveItem {
-		padding: var(--space-2) var(--space-3);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-	}
-
-	.moveItem[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
 	}
 
 	.emptyNote {
@@ -419,6 +506,7 @@
 		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-md);
 		font: inherit;
+		font-size: var(--text-field);
 	}
 
 	.asked {
@@ -439,25 +527,69 @@
 	}
 
 	/* The Generate drawer opens under the stage, so the image stays in sight. */
+	/*
+	 * The Redraw box (#802). It is drawn in the top layer, out of the workspace's container, so
+	 * the screen's width decides: a sheet along the bottom on a phone, clear of the home bar
+	 * with the image above it, and from 48em a box beside the panel's page.
+	 */
 	.drawer {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-4);
+		position: fixed;
+		inset-inline: 0;
+		inset-block-end: 0;
+		max-block-size: var(--size-sheet);
+		overflow-y: auto;
+		padding-block: var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+		padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 		background: var(--surface);
 		color: var(--on-surface);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
+		border: var(--border-thin) solid var(--divider);
+		border-start-start-radius: var(--radius-lg);
+		border-start-end-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
+	@media (min-width: 48em) {
+		.drawer {
+			position: static;
+			inline-size: var(--size-menu);
+			max-block-size: var(--available-height);
+			padding: var(--space-4);
+			border-radius: var(--radius-lg);
+		}
+	}
+
+	.boxPositioner {
+		z-index: 2;
+		visibility: visible;
+	}
+
+	.boxForm {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.boxSeparator {
+		border-block-start: var(--border-thin) solid var(--divider);
+		margin-block: var(--space-1);
+	}
+
+	.boxHead {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.boxTitle {
+		margin: 0;
+		font-size: var(--text-base);
+		font-weight: var(--weight-semibold);
 	}
 
 	.drawerActions {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	/* The narrow workspace's Pages, Panel and Cast tabs; a wide one shows all three regions. */
-	.viewTabs {
-		display: none;
 	}
 
 	/* Edit look on a Cast card, with the status line that says a look was kept (#697). */
@@ -524,35 +656,10 @@
 		gap: var(--space-1);
 	}
 
-	.small {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		cursor: pointer;
-	}
-
-	.input {
-		min-block-size: var(--size-target);
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-	}
-
-	.scene {
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-	}
-
+	/* A scene typed without spaces still wraps, so it never pushes the page sideways. */
 	.sceneText {
 		color: var(--on-paper);
+		overflow-wrap: anywhere;
 	}
 
 	/* Each part of the setting as a chip: its name, then its value. */
@@ -585,23 +692,6 @@
 		gap: var(--space-1);
 	}
 
-	.picker {
-		min-block-size: var(--size-target);
-		inline-size: 100%;
-		padding-inline: var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
-		text-align: start;
-	}
-
-	.picker:focus-visible {
-		outline: var(--border-thick) solid var(--focus);
-		outline-offset: var(--space-1);
-	}
-
 	.options {
 		display: grid;
 		padding: var(--space-1);
@@ -619,15 +709,6 @@
 	.option[data-highlighted] {
 		background: var(--secondary);
 		color: var(--on-secondary);
-	}
-
-	.textarea {
-		padding: var(--space-2) var(--space-3);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-		font: inherit;
 	}
 
 	.emptyThumb {
@@ -709,8 +790,25 @@
 		outline-offset: var(--space-1);
 	}
 
+	/* Packed at the top: a short Cast list keeps its rows' own height (#807). */
+	/* Heard, not seen: what Undo or Redo just did (#808). */
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	/* The shortcut in an Undo or Redo tooltip, after its name. */
+	.shortcut {
+		font-family: var(--font-mono);
+	}
+
 	.tabPanel {
 		display: grid;
+		align-content: start;
 		gap: var(--space-3);
 	}
 
@@ -881,13 +979,6 @@
 		outline-offset: var(--space-1);
 	}
 
-	/* The item the arrows are on: a filled row and a border, so it shows in either scheme. */
-	.menuItem[data-highlighted] {
-		background: var(--muted);
-		color: var(--on-muted);
-		box-shadow: inset 0 0 0 var(--border-thick) var(--focus);
-	}
-
 	.chipName {
 		font-weight: var(--weight-bold);
 	}
@@ -904,27 +995,74 @@
 		z-index: 1;
 	}
 
-	.menu {
+	/* The cast in the left panel from 48em: a row per character, its face first (#807). */
+	.castRows {
 		display: grid;
 		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castRow {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--space-2);
+		align-items: center;
 		padding: var(--space-2);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thin) solid var(--border);
+		color: inherit;
+		text-decoration: none;
+		overflow-wrap: anywhere;
 		border-radius: var(--radius-md);
 	}
 
-	.menuItem {
-		display: flex;
-		gap: var(--space-2);
-		align-items: center;
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-2);
-		border-radius: var(--radius-sm);
+	.castRow:hover {
+		background: var(--muted);
 	}
 
-	.menuItem[aria-checked='true'] {
+	.castRow[aria-current='page'] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+	}
+
+	.castRow:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: calc(-1 * var(--border-thick));
+	}
+
+	/* The face spans the name and the count. */
+	.castFace {
+		display: grid;
+		grid-row: span 2;
+		place-items: center;
+		inline-size: var(--size-control);
+		block-size: var(--size-control);
+		overflow: hidden;
+		background: var(--muted);
+		color: var(--on-muted);
+		font-size: var(--text-sm);
 		font-weight: var(--weight-bold);
+		border-radius: var(--radius-full);
+	}
+
+	.castFace img,
+	.castFace .castHead {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.castRowName {
+		font-weight: var(--weight-bold);
+	}
+
+	/* The chosen character in the right panel, from 48em (#807). */
+	.castOne {
+		display: grid;
+		gap: var(--space-3);
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 	}
 
 	/* The Cast tab: a card per character (docs/v2/ux-proposal.md, "Cast"). */
@@ -935,8 +1073,12 @@
 		list-style: none;
 	}
 
+	/* A grid item grows to its longest word: a name or look without spaces wraps instead (#864). */
 	.castCard {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
 		gap: var(--space-2);
 		padding: var(--space-3);
 		background: var(--surface);
@@ -1027,43 +1169,11 @@
 		font-size: var(--text-sm);
 	}
 
-	/* Add-panel controls between the storyboard's thumbnails (REQ-021, REQ-323-2). */
-	.addRow {
-		display: grid;
-		justify-items: center;
-	}
-
-	.addHost {
-		display: contents;
-	}
-
-	.add {
-		display: inline-grid;
-		place-items: center;
-		inline-size: var(--size-target);
-		block-size: var(--size-target);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) dashed var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		cursor: pointer;
-	}
-
 	.tipPositioner {
 		overflow: visible;
 		padding: 0;
 		background: transparent;
 		border: 0;
-	}
-
-	.tip {
-		padding: var(--space-1) var(--space-2);
-		background: var(--ink);
-		color: var(--on-ink);
-		border-radius: var(--radius-md);
-		white-space: nowrap;
 	}
 
 	/* The activity card where the new panel goes, as wide as the storyboard. */
@@ -1079,18 +1189,6 @@
 		place-items: center;
 		padding: var(--space-4);
 		pointer-events: none;
-	}
-
-	.dialog {
-		display: grid;
-		gap: var(--space-4);
-		inline-size: min(var(--size-prose), 100%);
-		pointer-events: auto;
-		padding: var(--space-5);
-		background: var(--surface);
-		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-lg);
 	}
 
 	.dialogForm {
@@ -1109,31 +1207,12 @@
 		color: var(--on-paper);
 	}
 
-	/* Delete panel at the bottom of the inspector (docs/v2/ux-proposal.md, "Inspector"). */
-	.deleteArea {
-		display: grid;
+	/* A panel's name with its Delete beside it (#801). */
+	.headRow {
+		display: flex;
 		gap: var(--space-2);
-		justify-items: start;
-		margin-block-start: var(--space-5);
-	}
-
-	.danger {
-		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--danger);
-		color: var(--on-danger);
-		border: 0;
-		border-radius: var(--radius-full);
-		font: inherit;
-		font-weight: var(--weight-bold);
-		cursor: pointer;
-	}
-
-	.sheetBackdrop {
-		position: fixed;
-		inset: 0;
-		background: var(--ink);
-		opacity: 0.4;
+		align-items: center;
+		justify-content: space-between;
 	}
 
 	/* Comic details: a sheet along the bottom edge (docs/v2/ux-proposal.md, "Comic details"). */
@@ -1157,10 +1236,11 @@
 		padding: var(--space-5);
 		background: var(--surface);
 		color: var(--on-surface);
-		border: var(--border-thick) solid var(--border);
+		border: var(--border-thin) solid var(--divider);
 		border-block-end: 0;
 		border-start-start-radius: var(--radius-lg);
 		border-start-end-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
 	}
 
 	.sheetContent {
@@ -1169,9 +1249,187 @@
 		inline-size: 100%;
 	}
 
-	@container (min-width: 60rem) {
+	/* A phone's Pages or Cast list: its title and Close in one row (#810). */
+	.sheetHead {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+		inline-size: 100%;
+	}
+
+	.listSheet {
+		max-block-size: var(--size-dialog-max);
+	}
+
+	/* A phone's selected panel or page: above the bottom bar, as high as leaves the panel in
+	   view above it (#810). */
+	.panelSheetViewport {
+		inset-block-end: var(--footer-height);
+	}
+
+	.panelSheet {
+		position: relative;
+		inline-size: 100%;
+		max-block-size: var(--size-sheet);
+	}
+
+	.sheetClose {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-end: var(--space-3);
+	}
+
+	/* What should change, and Redraw, first in a phone's panel sheet. */
+	.draftRow {
+		display: flex;
+		gap: var(--space-2);
+		inline-size: 100%;
+	}
+
+	.draftRow input {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+	}
+
+	/* The panel image while a phone's sheet is closed: drawn, unseen, as it owns the status bar,
+	   which shows from the top layer all the same (#804). */
+	.slotHolder {
+		position: absolute;
+		inline-size: 0;
+		block-size: 0;
+		overflow: hidden;
+		visibility: hidden;
+	}
+
+	.barItem {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
+	   the window, each scrolling inside, so the title and the way back stay in view. */
+	@container (min-width: 48em) {
 		.regions {
-			grid-template-columns: var(--size-storyboard) minmax(0, 1fr) var(--size-inspector);
+			grid-template-rows: auto minmax(0, 1fr) auto;
+			grid-template-columns: var(--size-left-panel) minmax(0, 1fr) var(--size-right-panel);
+			gap: 0 var(--space-4);
+			block-size: var(--size-editor);
+		}
+
+		.bar {
+			display: contents;
+		}
+
+		.barStart,
+		.barEnd,
+		.left,
+		.right {
+			padding: var(--space-3);
+			background: var(--surface);
+			color: var(--on-surface);
+			border: var(--border-thin) solid var(--border);
+		}
+
+		.barStart {
+			grid-area: 1 / 1;
+			align-items: flex-start;
+			border-block-end: 0;
+			border-start-start-radius: var(--radius-lg);
+			border-start-end-radius: var(--radius-lg);
+		}
+
+		.barEnd {
+			grid-area: 1 / 3;
+			align-content: start;
+			border-block-end: 0;
+			border-start-start-radius: var(--radius-lg);
+			border-start-end-radius: var(--radius-lg);
+		}
+
+		.left,
+		.right {
+			grid-row: 2 / span 2;
+			overflow-y: auto;
+			border-block-start: 0;
+			border-end-start-radius: var(--radius-lg);
+			border-end-end-radius: var(--radius-lg);
+		}
+
+		/* The tabs at the top and Settings at the bottom stay; only the chosen tab's list
+		   scrolls between them (REQ-539-1). */
+		.left {
+			grid-column: 1;
+			grid-template-rows: auto minmax(0, 1fr) auto;
+			align-content: stretch;
+			overflow-y: hidden;
+		}
+
+		.left > .tabPanel {
+			min-block-size: 0;
+			overflow-y: auto;
+		}
+
+		.right {
+			grid-column: 3;
+		}
+
+		.stage {
+			grid-area: 1 / 2 / span 2;
+			overflow-y: auto;
+		}
+
+		/* The canvas fills the stage, and moves inside it: the stage itself never scrolls (#797). */
+		.canvasStage {
+			grid-template-rows: minmax(0, 1fr);
+			align-content: stretch;
+			overflow: hidden;
+		}
+
+		.toolbar {
+			grid-area: 3 / 2;
+			justify-content: center;
+			padding-block-start: var(--space-3);
+		}
+
+		.regions[data-panels='hidden'] {
+			grid-template-columns:
+				fit-content(var(--size-left-panel)) minmax(0, 1fr)
+				fit-content(var(--size-right-panel));
+		}
+
+		.regions[data-panels='hidden'] .barStart,
+		.regions[data-panels='hidden'] .barEnd {
+			border-block-end: var(--border-thin) solid var(--border);
+			border-radius: var(--radius-lg);
+		}
+
+		/* A medium screen (#811): the title bar across the top, and the canvas and the bottom bar
+		   the whole width under it; the side panels open over them. */
+		.regions[data-medium] {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: var(--space-3);
+		}
+
+		.regions[data-medium] .barStart {
+			grid-area: 1 / 1;
+		}
+
+		.regions[data-medium] .barEnd {
+			grid-area: 1 / 2;
+		}
+
+		.regions[data-medium] .stage {
+			grid-area: 2 / 1 / 3 / 3;
+		}
+
+		.regions[data-medium] .toolbar {
+			grid-area: 3 / 1 / 4 / 3;
+		}
+
+		.title {
+			font-size: var(--text-xl);
 		}
 
 		.subheading {
@@ -1193,60 +1451,69 @@
 			flex-direction: column;
 			flex-wrap: nowrap;
 		}
-
-		.pages {
-			max-block-size: var(--size-storyboard-list);
-			overflow-y: auto;
-		}
 	}
 
-	/* Narrow (docs/v2/ux-proposal.md, "Narrow screens"): one region at a time, picked by the
-	   tabs, which stick just below the header (REQ-539-3). The regions stay drawn, so a
-	   request keeps running and its card stays pinned above whichever tab is open. */
+	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
+	   pages stacked between them. Sheets open over the comic. */
 	@container not (min-width: 48em) {
-		.viewTabs {
+		.bar {
 			position: sticky;
-			inset-block-start: var(--header-height, 0);
+			inset-block-start: 0;
 			z-index: 1;
-			display: block;
-			padding-block: var(--space-2);
-			background: var(--paper);
+			flex-wrap: nowrap;
+			padding-block-start: calc(var(--space-2) + var(--safe-top));
 		}
 
-		/* What Tab reaches scrolls clear of the tabs as well as the header (REQ-539-4). */
-		.regions :focus {
-			scroll-margin-block-start: var(--size-target);
+		.barStart,
+		.barEnd {
+			flex-wrap: nowrap;
 		}
 
-		.inspectorTabs,
-		.regions[data-view='pages'] > .inspector,
-		.regions[data-view='panel'] > .storyboard,
-		.regions[data-view='cast'] > .storyboard {
+		/* Read and More keep their size; the title wraps in what is left. */
+		.barEnd {
+			flex-shrink: 0;
+		}
+
+		.title {
+			font-size: var(--text-xl);
+		}
+
+		.badge {
 			display: none;
 		}
 
-		.regions:not([data-view='panel']) > .stage {
-			order: -1;
+		/* One column as wide as the screen, so a long title wraps instead of pushing Read and
+		   More off it. */
+		.regions {
+			grid-template-columns: minmax(0, 1fr);
+			padding-block-end: var(--footer-height);
 		}
 
-		.regions:not([data-view='panel']) > .stage:not(:has([data-state='running'])),
-		.regions:not([data-view='panel']) > .stage > :not([data-state], :has([data-state])) {
-			display: none;
-		}
-
-		/* Generate is a sheet at the bottom, clear of the home bar, with the image above it. */
-		.drawer {
+		.toolbar {
 			position: fixed;
 			inset-inline: 0;
 			inset-block-end: 0;
-			z-index: 2;
-			max-block-size: var(--size-sheet);
-			overflow-y: auto;
-			padding-block-end: calc(var(--space-4) + var(--safe-bottom));
-			padding-inline: calc(var(--space-4) + var(--safe-left))
-				calc(var(--space-4) + var(--safe-right));
-			border-end-start-radius: 0;
-			border-end-end-radius: 0;
+			z-index: 1;
+			flex-wrap: nowrap;
+			justify-content: center;
+			padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+			background: var(--paper);
+			border-block-start: var(--border-thin) solid var(--border);
+		}
+
+		/* The bar's three buttons share its width, so a longer label ("Lägg till ruta") wraps
+		   instead of pushing the bar wider than a 320 px screen (REQ-040). */
+		.toolbar .barItem {
+			flex: 1 1 0;
+			justify-content: center;
+			min-inline-size: 0;
+			white-space: normal;
+			text-align: center;
+		}
+
+		/* The status bar sits just above the bottom bar (#804). */
+		.statusBar {
+			inset-block-end: calc(var(--footer-height) + var(--space-2));
 		}
 	}
 }

@@ -183,7 +183,7 @@ When(
 );
 
 Then(
-	'the activity card says {string} and shows the error',
+	/^the (?:activity card|status bar) says "([^"]*)" and shows the error$/,
 	async ({ page, ctx }, title: string) => {
 		const failed = card(page, ctx, 'failed');
 		await expect(failed).toBeVisible();
@@ -333,13 +333,28 @@ When(
 );
 
 Then(
-	/^the composer gives way to an activity card that says "([^"]*)", shows the time from 0:00, the note "([^"]*)" and "Cancel generation"$/,
+	/^the dialog's footer says "([^"]*)", shows the time from 0:00, the note "([^"]*)" and "Cancel generation"$/,
 	async ({ page }, title: string, note: string) => {
-		const running = page.getByRole('region', { name: title, exact: true });
+		const composer = new ComposerPage(page);
+		// The card sits in New comic, after the form's last field (#790).
+		const running = composer.form.getByRole('region', { name: title, exact: true });
 		await expect(running).toContainText(m.elapsedSoFar({ time: '0:00' }));
-		await expect(new ComposerPage(page).form).toHaveCount(0);
+		await expect(composer.submit).toHaveCount(0);
 		await expect(running.getByText(note, { exact: true })).toBeVisible();
 		await expect(running.getByRole('button', { name: m.cancelGeneration() })).toBeVisible();
+	},
+);
+
+Then(
+	"what I typed stays in view above it, and can't be changed until it ends",
+	async ({ page, ctx }) => {
+		const { source } = new ComposerPage(page);
+		await expect(source).toHaveValue(ctx.typed ?? '');
+		await expect(source).toBeInViewport();
+		await expect(source).toBeDisabled();
+		const field = await source.boundingBox();
+		const running = await card(page, ctx, 'running').boundingBox();
+		expect(field!.y + field!.height).toBeLessThanOrEqual(running!.y);
 	},
 );
 
@@ -350,26 +365,27 @@ Then('no other loading bar or seconds counter shows', async ({ page }) => {
 });
 
 Then(
-	'the card gives way to the new comic when it opens, and shows the error in place when making it fails',
+	'the new comic opens when it is ready, and the error shows in the footer when making it fails',
 	async ({ page, ctx }) => {
 		ctx.requests?.finish();
 		await expect(new WorkspacePage(page).title).toBeVisible({ timeout: 30_000 });
 		await expect(anyActivityCard(page, 'comic')).toHaveCount(0);
 		await startComic(page, ctx, ARTICLE, { failFirst: 1 });
 		await expect(card(page, ctx, 'failed')).toBeVisible();
+		await expect(new ComposerPage(page).form.getByRole('alert').first()).toBeVisible();
 		await expect(page).toHaveURL((url) => url.pathname === VIEWS.composer);
 	},
 );
 
 Then(
-	'focus is on "Cancel generation" in the card, and Tab can leave the card',
+	/^focus is on "Cancel generation" in the (?:card, and Tab can leave the card|footer, and Tab can leave it)$/,
 	async ({ page, ctx }) => {
 		await expectFocusLeaves(page, ctx);
 	},
 );
 
 /** Focus is on the running card's Cancel, and Tab takes it out of the card (REQ-375-2). */
-export async function expectFocusLeaves(page: Page, ctx: Ctx) {
+async function expectFocusLeaves(page: Page, ctx: Ctx) {
 	const running = card(page, ctx, 'running');
 	await expect(running.getByRole('button', { name: m.cancelGeneration() })).toBeFocused();
 	await page.keyboard.press('Tab');
@@ -390,7 +406,7 @@ Then('a screen reader hears {string} once, and not the timer', async ({ page }, 
 	await expectAnnouncedOnce(page, text);
 });
 
-Then('when making it fails, focus is on the card\'s "Try again"', async ({ page, ctx }) => {
+Then('when making it fails, focus is on the footer\'s "Try again"', async ({ page, ctx }) => {
 	ctx.requests?.finish(true);
 	await expect(
 		card(page, ctx, 'failed').getByRole('button', { name: m.tryAgain(), exact: true }),

@@ -91,8 +91,10 @@ Then(
 		const workspace = new WorkspacePage(page);
 		const check = async () => {
 			await expect(workspace.image).toBeVisible();
-			const drawn = await workspace.image.evaluate((img: HTMLImageElement) => img.naturalWidth);
-			expect(drawn).toBeGreaterThan(0);
+			// Visible comes before decoded: wait until the picture has loaded.
+			await expect
+				.poll(() => workspace.image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+				.toBeGreaterThan(0);
 			const panel = await panel1(page, ctx);
 			expect(panel?.imageCropIds?.length ?? 0).toBeGreaterThan(0);
 			const files = await storedFiles(page);
@@ -261,9 +263,9 @@ Then(
 
 // REQ-301, REQ-468-4
 
-When(
-	/^I open panel 1 and press "([^"]*)" while the AI (?:is still working|holds its answer)$/,
-	async ({ page, ctx }, button: string) => {
+/** Opens panel 1 and starts its image, or a missing version, from the Redraw box; the AI holds it. */
+export async function pressWhileWorking(page: Page, ctx: Ctx, button: string) {
+	{
 		const variant = VARIANT_BUTTONS[button];
 		if (variant === undefined) {
 			const workspace = await openPanel(page, ctx, 1);
@@ -278,9 +280,19 @@ When(
 			await workspace.startVariant(variant);
 		}
 		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+		// The AI has the request: the status bar doesn't take focus as it shows (#804), so a step
+		// that cancels at once could otherwise stop it before it was sent.
+		await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
 		// The storyboard marks the panel a moment after the card shows. A later step that tabs
 		// through the storyboard could otherwise race that redraw (#728).
 		await expect(new WorkspacePage(page).panels.first()).toContainText(m.drawingNow());
+	}
+}
+
+When(
+	/^I open panel 1 and press "([^"]*)" while the AI (?:is still working|holds its answer)$/,
+	async ({ page, ctx }, button: string) => {
+		await pressWhileWorking(page, ctx, button);
 	},
 );
 
@@ -370,16 +382,13 @@ Then(
 	},
 );
 
-Then(
-	`its "Add Image" button is disabled, says why, and shows the default cursor`,
-	async ({ page }) => {
-		const { generate } = new WorkspacePage(page);
-		await expect(generate).toHaveText(m.addImage());
-		await expect(generate).toBeDisabled();
-		await expect(generate).toHaveAccessibleDescription(m.imageBusy());
-		await expect(generate).toHaveCSS('cursor', 'default');
-	},
-);
+Then(`its "Draw" button is disabled, says why, and shows the default cursor`, async ({ page }) => {
+	const { generate } = new WorkspacePage(page);
+	await expect(generate).toHaveText(m.draw());
+	await expect(generate).toBeDisabled();
+	await expect(generate).toHaveAccessibleDescription(m.imageBusy());
+	await expect(generate).toHaveCSS('cursor', 'default');
+});
 
 // REQ-447-1 to REQ-447-6
 
@@ -402,11 +411,11 @@ When(
 );
 
 Then(
-	'the card closes, focus is on "Generate new image" and the panel keeps its image',
+	'the card closes, focus is on "Redraw" and the panel keeps its image',
 	async ({ page, ctx }) => {
 		const workspace = new WorkspacePage(page);
 		await expect(anyActivityCard(page, 'panel')).toHaveCount(0);
-		await expect(workspace.generate).toHaveText(m.generateNewImage());
+		await expect(workspace.generate).toHaveText(m.redraw());
 		await expect(workspace.generate).toBeFocused();
 		await expect(workspace.image).toBeVisible();
 		expect(await panel1(page, ctx)).toEqual(ctx.panelBefore);
