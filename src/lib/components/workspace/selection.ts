@@ -76,6 +76,9 @@ export const canvasAnchorId = (comic: Comic, panelId: string) => {
 /** The bottom bar's Draw or Redraw, which opens the Redraw box too (#802). */
 export const DRAW_BUTTON_ID = 'editor-draw';
 
+/** The bottom bar's Add panel, which opens the add box (#805). */
+export const ADD_BUTTON_ID = 'editor-add-panel';
+
 /** The left panel's tabs (#794): the pages and panels, or the cast. */
 export const LeftTabSchema = Schema.Literals(['pages', 'cast']);
 export type LeftTab = typeof LeftTabSchema.Type;

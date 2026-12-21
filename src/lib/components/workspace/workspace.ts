@@ -65,9 +65,11 @@ import {
 	panelPlace,
 	SelectionSchema,
 	selectionKey,
+	type Selection,
 	tabFor,
 	type ViewTab,
 	ViewTabSchema,
+	ADD_BUTTON_ID,
 	DRAW_BUTTON_ID,
 } from './selection';
 import { stageImage } from './stage-image';
@@ -163,7 +165,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	LeftCanvasPlace: { place: PanelPlaceSchema },
 	ReleasedCanvasPointer: {},
 	CancelledCanvasPointer: {},
-	PressedAddHere: { place: PanelPlaceSchema },
+	PressedSlot: { place: PanelPlaceSchema },
 	OpenedMove: {},
 	ClosedMove: {},
 	PickedMove: { panelId: Schema.String, value: Schema.String },
@@ -292,6 +294,11 @@ const WorkspaceModel = Schema.Struct({
 	moveOpen: Schema.Boolean,
 	/** The canvas's empty slot whose "Move a panel here" menu is open. */
 	moveHere: Schema.NullOr(PanelPlaceSchema),
+	/**
+	 * The canvas's selected empty slot, which "Add panel" fills (#805), kept with the selection it
+	 * was picked under: choosing anything else leaves it unselected.
+	 */
+	slot: Schema.NullOr(Schema.Struct({ place: PanelPlaceSchema, under: Schema.String })),
 	/** A move on the canvas is being written, so another waits (REQ-032). */
 	moving: Schema.Boolean,
 	moveFailed: Schema.Boolean,
@@ -316,15 +323,34 @@ const sidePanelsOf = (
 ): SidePanels => toggled ?? (AsyncResult.isSuccess(stored) ? stored.value : 'shown');
 
 /**
- * The bottom bar's items: the panel's two actions, or the cover's Draw or Redraw (#803), then
- * the side panels' toggle (#795).
+ * The bottom bar's items: the panel's or the cover's Draw or Redraw (#803), Add panel, which is
+ * always there (#805), then the side panels' toggle (#795).
  */
 const toolbarItems = (drawn: 'panel' | 'cover' | null, wide: boolean) => [
-	...(drawn === 'panel' ? [{ value: 'draw' }, { value: 'add' }] : []),
-	...(drawn === 'cover' ? [{ value: 'draw' }] : []),
+	...(drawn === null ? [] : [{ value: 'draw' }]),
+	{ value: 'add' },
 	{ value: 'panels' },
 	...(wide ? [{ value: 'zoomOut' }, { value: 'zoomFit' }, { value: 'zoomIn' }] : []),
 ];
+
+/** The selected empty slot, while the selection it was picked under is still the one. */
+const selectedSlot = (
+	model: { readonly slot: (typeof WorkspaceModel.Type)['slot'] },
+	selection: Selection,
+) =>
+	model.slot !== null && model.slot.under === selectionKey(selection) ? model.slot.place : null;
+
+/**
+ * Where "Add panel" puts the new panel with no slot selected (#805): after the selected panel,
+ * after the selected page's last panel, or first, as with the cover or nothing selected. A panel
+ * out of the comic has no place in its order, so it adds first too.
+ */
+const addIndex = (comic: Comic, selection: Selection) => {
+	if (selection._tag === 'Panel') {
+		return panelPlace(comic, selection.panelId)?.number ?? 0;
+	}
+	return selection._tag === 'Page' ? indexAt(comic, { page: selection.page - 1, slot: null }) : 0;
+};
 
 /** The image format's status line, always here so a screen reader hears each change. */
 const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | null) => {
@@ -399,6 +425,7 @@ export const WorkspaceNoDeps = Html.component({
 		drag: null,
 		moveOpen: false,
 		moveHere: null,
+		slot: null,
 		moving: false,
 		moveFailed: false,
 		boxEdit: null,
@@ -457,7 +484,8 @@ export const WorkspaceNoDeps = Html.component({
 		RenamedComic: ($) =>
 			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
 		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
-		PickedTab: ($, { tab }) => $.evolve({ tab }),
+		// A pending add is for the tab it switched to: a later visit doesn't open it again (#805).
+		PickedTab: ($, { tab }) => $.evolve({ tab, add: () => null }),
 		ShowedLibraryTip: ($, { open }) => $.evolve({ libraryTip: open }),
 		ShowedDeleteTip: ($, { open }) => $.evolve({ deleteTip: open }),
 		OpenedDetails: ($) =>
@@ -546,18 +574,18 @@ export const WorkspaceNoDeps = Html.component({
 		FailedDeletePanel: ($) => $.evolve({ deleteFailed: () => true }),
 		// The panel image's controls take focus; the App holds it, so it is asked (#795).
 		PressedDraw: ($) => $.emit(WorkspaceEvents.AskedDraw()),
-		// The storyboard's popup for a panel after the selected one (REQ-021).
+		// The storyboard's add box, for where the selection says the new panel goes (#805). The
+		// Pages list holds the request's card, so it is the tab shown.
 		PressedAddPanel: ($) => {
 			const { comic, selection } = $.props;
-			const place = selection._tag === 'Panel' ? panelPlace(comic, selection.panelId) : null;
-			// A panel out of the comic has no place in its order to add after (#798).
-			const number = place?.number ?? null;
-			return number === null
-				? $.model
-				: $.evolve({
-						tab: 'pages' as const,
-						add: (previous) => ({ index: number, seq: (previous?.seq ?? 0) + 1 }),
-					});
+			const slot = selectedSlot($.model, selection);
+			const target = slot
+				? { index: indexAt(comic, slot), place: slot }
+				: { index: addIndex(comic, selection) };
+			return $.evolve({
+				tab: 'pages' as const,
+				add: (previous) => ({ ...target, seq: (previous?.seq ?? 0) + 1 }),
+			});
 		},
 		// Shown at once; the stored choice follows for the next visit, and a failed write only
 		// leaves it unstored.
@@ -618,16 +646,14 @@ export const WorkspaceNoDeps = Html.component({
 						.run(moveOnCanvas($.props.comic.id, drag.panelId, to));
 		},
 		CancelledCanvasPointer: ($) => $.evolve({ drag: () => null }),
-		// A new panel written for the slot, in the storyboard's popup (#799).
-		PressedAddHere: ($, { place }) =>
-			$.evolve({
-				tab: 'pages' as const,
-				add: (previous) => ({
-					index: indexAt($.props.comic, place),
-					place,
-					seq: (previous?.seq ?? 0) + 1,
-				}),
-			}),
+		// Pressing the selected slot again unselects it.
+		PressedSlot: ($, { place }) => {
+			const current = selectedSlot($.model, $.props.selection);
+			const same = current !== null && current.page === place.page && current.slot === place.slot;
+			return $.evolve({
+				slot: () => (same ? null : { place, under: selectionKey($.props.selection) }),
+			});
+		},
 		OpenedMove: ($) => $.evolve({ moveOpen: true }),
 		ClosedMove: ($) => $.evolve({ moveOpen: false }),
 		// The keyboard path for dragging a panel on the canvas, as in the Pages list (REQ-594-4).
@@ -986,7 +1012,8 @@ export const WorkspaceNoDeps = Html.component({
 							onMove: (x, y) => WorkspaceMessage.MovedCanvasPointer({ x, y }),
 							onEnter: (place) => WorkspaceMessage.EnteredCanvasPlace({ place }),
 							onLeave: (place) => WorkspaceMessage.LeftCanvasPlace({ place }),
-							onAddHere: (place) => WorkspaceMessage.PressedAddHere({ place }),
+							selectedSlot: selectedSlot(model, selection),
+							onSelectSlot: (place) => WorkspaceMessage.PressedSlot({ place }),
 							onOpenMoveHere: (place) => WorkspaceMessage.OpenedMoveHere({ place }),
 							onCloseMoveHere: () => WorkspaceMessage.ClosedMoveHere(),
 							onMoveHere: (place, panelId) => WorkspaceMessage.PickedMoveHere({ place, panelId }),
@@ -1227,11 +1254,7 @@ export const WorkspaceNoDeps = Html.component({
 					});
 				};
 				return parts
-					.root(
-						h.div
-							.class(styles.toolbar)
-							.attrs({ 'aria-label': m.editorToolbar(), 'data-panel': drawn ? '' : undefined }),
-					)
+					.root(h.div.class(styles.toolbar).attr('aria-label', m.editorToolbar()))
 					.children(
 						drawn
 							? Button(h, {
@@ -1245,15 +1268,17 @@ export const WorkspaceNoDeps = Html.component({
 									onPress: WorkspaceMessage.PressedDraw(),
 								}).children(drawnImage === undefined ? m.draw() : m.redraw())
 							: null,
-						panel
-							? [
-									Button(h, {
-										element: parts.button({ element: h.button.class(kit.button), value: 'add' }),
-										onPress: WorkspaceMessage.PressedAddPanel(),
-									}).children(m.addPanel()),
-									parts.separator(h.div.class(styles.separator)),
-								]
-							: [],
+						// Always offered: it adds where the selection says (#805).
+						Button(h, {
+							element: parts.button({
+								element: h.button
+									.class(kit.button)
+									.attrs({ id: ADD_BUTTON_ID, 'aria-haspopup': 'dialog' }),
+								value: 'add',
+							}),
+							onPress: WorkspaceMessage.PressedAddPanel(),
+						}).children(m.addPanel()),
+						parts.separator(h.div.class(styles.separator)),
 						Button(h, {
 							element: parts.button({
 								element: h.button.class(kit.button, styles.panelsToggle),

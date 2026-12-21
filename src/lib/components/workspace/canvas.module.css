@@ -40,6 +40,10 @@
 		align-content: start;
 	}
 
+	.noPanels {
+		margin: 0;
+	}
+
 	/* Positioned, for the "Drop here" label it shows while a panel is dragged over it. */
 	.outArea {
 		position: relative;
