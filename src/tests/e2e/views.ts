@@ -29,8 +29,8 @@ export const VIEWS = {
 	comic: (ids: ComicIds) => `/comic/${ids.comic}`,
 	panel: (ids: ComicIds) => `/comic/${ids.comic}/panel/${ids.panel}`,
 	cast: (ids: ComicIds) => `/comic/${ids.comic}/cast/${ids.character}`,
-	// Page edit mode on the comic's first page (#656): on a phone; from 48em the canvas there (#800).
-	page: (ids: ComicIds) => `/comic/${ids.comic}/page/1?mode=edit`,
+	// The comic's first page: its sheet on a phone (#810), the canvas there from 48em (#800).
+	page: (ids: ComicIds) => `/comic/${ids.comic}/page/1`,
 	reader: (ids: ComicIds) => `/comic/${ids.comic}/read`,
 	// The Library once it holds a comic, with its tiles and delete dialog (#638): a function,
 	// so it is opened after the comic is made.

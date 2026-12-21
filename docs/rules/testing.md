@@ -33,7 +33,7 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
   ("I delete it from my library"), and let the step find them through `m.*()`
   messages.
 - Place words map to v2's places: "my library" is `/`, "the create page" the
-  composer, "the comic page" the workspace on the cover, "the viewer" the Reader
+  composer, "the comic page" the editor with the cover selected, "the viewer" the Reader
   (`docs/v2/requirements.md`, "How the verdicts were made").
 - Import `Given`, `When` and `Then` from `src/tests/e2e/bdd.ts`, and pass data
   between steps through its `ctx` fixture (the comic "Given I made a comic …"
