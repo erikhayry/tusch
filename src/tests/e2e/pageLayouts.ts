@@ -81,10 +81,35 @@ export async function pickMenuItem(page: Page, trigger: Locator, name: string) {
 	await activate(page, trigger);
 	const item = page.getByRole('menuitem', { name, exact: true });
 	await expect(item).toBeVisible();
-	for (let step = 0; step < 40 && (await item.getAttribute('data-highlighted')) === null; step++) {
+	// The Kit moves focus into the menu after it draws: a key pressed before that is lost, and
+	// one pressed before the last move landed runs past the item (#904). So each press waits for
+	// the highlight to move, and the walk stops at once when it passes the item or stands still.
+	const menu = await item.evaluateHandle((el) => el.closest('[role="menu"]') ?? el);
+	await page.waitForFunction((box) => box.contains(document.activeElement), menu);
+	const highlighted = () =>
+		menu.evaluate((box) => {
+			const items = [...box.querySelectorAll('[role="menuitem"]')];
+			return items.findIndex((el) => el.hasAttribute('data-highlighted'));
+		});
+	const target = await item.evaluate((el) =>
+		[...(el.closest('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? [])].indexOf(el),
+	);
+	for (let step = 0; step < 40; step++) {
+		const now = await highlighted();
+		if (now === target) {
+			await page.keyboard.press('Enter');
+			await expect(item).toBeHidden();
+			return;
+		}
+		if (now > target) {
+			throw new Error(`Passed the menu item "${name}"`);
+		}
 		await page.keyboard.press('ArrowDown');
+		await expect
+			.poll(highlighted, { message: `the highlight to move toward "${name}"`, timeout: 2_000 })
+			.not.toBe(now);
 	}
-	await page.keyboard.press('Enter');
+	throw new Error(`Could not reach the menu item "${name}"`);
 }
 
 /** Picks `place` in panel `number`'s Move menu by keyboard, and waits for the write. */

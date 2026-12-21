@@ -76,6 +76,13 @@ export async function pickTab(page: Page, label: Label) {
 			await pressInBar(page, button);
 		}
 		await expect(sheet).toBeVisible();
+		// The sheet takes focus a moment after it shows: a Tab before that walks the page behind
+		// it instead (#904).
+		await expect
+			.poll(() => sheet.evaluate((el) => el.contains(document.activeElement)), {
+				message: 'focus to move into the sheet',
+			})
+			.toBe(true);
 		return sheet;
 	}
 	// Between 48em and about 70em the side panels start hidden: open them over the canvas (#811).

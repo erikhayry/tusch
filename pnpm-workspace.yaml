@@ -4,3 +4,8 @@ allowBuilds:
 
 # Supply-chain cooldown (#111): only install versions published at least 7 days ago.
 minimumReleaseAge: 10080
+# One exception, asked for by the owner: Bombadil 0.9.0 (published 2026-12-17) for the
+# explore job's first-screenshot crash (#863). It is past the cooldown on 2026-12-24;
+# delete this exception then.
+minimumReleaseAgeExclude:
+  - '@antithesishq/bombadil@0.9.0'

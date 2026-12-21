@@ -10,7 +10,7 @@
 			"pnpm run check:changelog",
 			"pnpm run knip"
 		],
-		"test": "pnpm test:affected",
+		"test": "pnpm test:affected --fast",
 		"testOne": "pnpm run test:one",
 		"listTests": "pnpm run test:list",
 		"updateSnapshots": "pnpm screenshots:update"
@@ -31,6 +31,7 @@
 	},
 	"wipLimit": 10,
 	"agentTimeout": 90,
+	"roles": { "develop": { "model": "sonnet" } },
 	"notify": ["erikhayry"],
 	"approve": {
 		"bot": "pikku-matti[bot]",

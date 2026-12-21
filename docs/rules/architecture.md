@@ -8,45 +8,8 @@ names code that a v2 issue hasn't built yet, it says "from #n".
 
 ## Stack
 
-| Concern      | Tusch uses                                                                  |
-| ------------ | --------------------------------------------------------------------------- |
-| UI           | Effect UI components (`effect/ui`): Model, Message, `update`, `view`        |
-| Components   | The Effect UI Kit (`effect/ui/kit`), headless, with Tusch's own markup      |
-| Data types   | Effect `Schema`                                                             |
-| Errors       | Tagged errors in the Effect error channel                                   |
-| Dependencies | Services, each a `Context` tag supplied as a `Layer`                        |
-| Side effects | Effect UI Commands and Subscriptions, written with `Effect.gen`             |
-| Server       | A static client plus one Effect `HttpApi` on a Vercel Function              |
-| Routing      | Effect UI `Route`s with Schema-typed params                                 |
-| i18n         | Paraglide (`messages/*.json` → `m.key()` from `#lib/paraglide/messages.js`) |
-| Styling      | Plain CSS: CSS Modules, cascade layers and Tusch's tokens (`styling.md`)    |
-| Tests        | playwright-bdd scenarios, Effect tests and Bombadil (`testing.md`)          |
-
 There is no SvelteKit, Svelte, shadcn-svelte, Tailwind or Zod in v2, and no
 server rendering or form actions.
-
-## Where code goes
-
-| Concern                                                                | Location                                                                    | From |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
-| Domain schemas                                                         | `src/lib/types/`                                                            |      |
-| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                                     |      |
-| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/`        |      |
-| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                                    |      |
-| Settings queries and commands, over the typed API client               | `src/lib/features/settings/client/`                                         |      |
-| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`                      | #621 |
-| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                         |      |
-| Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)             | #621 |
-| The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                         |      |
-| AI gateway service (OpenAI, Gemini and mock Layers)                    | `src/lib/server/ai/`                                                        |      |
-| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                                |      |
-| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                        |      |
-| HTTP API handlers                                                      | `src/lib/server/api/`                                                       | #621 |
-| Vercel Function entry, wiring only                                     | `src/lib/server/vercel-function.ts`, bundled by `scripts/vercel-output.mjs` | #621 |
-| Tokens, reset, base and print styles                                   | `src/styles/`                                                               |      |
-| Service worker, with its own tsconfig                                  | `src/service-worker/`                                                       |      |
-| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                                   |      |
-| E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                             | #622 |
 
 ## Dependency rules
 
