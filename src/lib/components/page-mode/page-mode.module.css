@@ -248,54 +248,6 @@
 		flex: 1;
 	}
 
-	/* A box is a button that edits its text in place (REQ-019, REQ-020). */
-	.box,
-	.boxForm {
-		max-inline-size: 100%;
-		pointer-events: auto;
-	}
-
-	.box {
-		font: inherit;
-		text-align: start;
-		overflow-wrap: anywhere;
-		cursor: text;
-	}
-
-	.boxForm {
-		display: grid;
-		gap: var(--space-1);
-		inline-size: 100%;
-		padding: var(--space-2);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
-	}
-
-	.boxInput {
-		inline-size: 100%;
-		min-block-size: var(--size-target);
-		padding: var(--space-2);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-sm);
-		font: inherit;
-	}
-
-	.boxActions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-	}
-
-	.boxError {
-		margin: 0;
-		color: var(--danger);
-		font-weight: var(--weight-bold);
-	}
-
 	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
 	.badge {
 		position: absolute;

@@ -143,7 +143,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
   zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
   page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).
-  `/comic/{id}/page/{n}` opens the canvas at that page with the page selected, and `?mode=edit` opens page edit mode
+  `/comic/{id}/page/{n}` opens the canvas at that page with the page selected, and `?mode=edit` opens page edit mode on a phone, and from 48em the canvas there
+  (the App follows the breakpoint; page edit mode is a phone's until row 19, #800). The selected
+  panel's captions and lines are edited in place on the canvas, and the canvas marks a panel being
+  drawn
   there. The right panel holds the selected panel's or page's layout, which applies at once, and
   "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
   page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,

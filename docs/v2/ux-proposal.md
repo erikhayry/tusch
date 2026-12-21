@@ -151,6 +151,12 @@ The workspace is one screen with three regions: a **storyboard** on the left, th
 
 ### Page edit mode
 
+> **Phones only, until row 19 (#800).** From 48em the editor's canvas does all of this: a caption
+> or a line is edited in place on the selected panel, its text in the right panel, a page's layout
+> and its panels' places on the canvas (#798, #799), and an image is made from the right panel while
+> the user moves around the comic. There `/comic/{id}/page/{n}?mode=edit` opens the canvas at that
+> page, and the Pages list has no **Edit page**. What follows holds on a phone.
+
 Page mode shows one page large, drawn as readers will see it, with every page edit in one place. The user opens it with **Edit page** on a storyboard page, or by double-clicking one. It has its own address, `/comic/{id}/page/{n}`, so it survives a reload.
 
 ![Page mode edits one page as readers will see it](wireframes/page-edit-mode.png)

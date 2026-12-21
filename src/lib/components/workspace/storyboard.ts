@@ -632,9 +632,9 @@ export const StoryboardNoDeps = Html.component({
 								.class(styles.pageLayout)
 								.children(m.pageLayout({ layout: LAYOUT_NAMES[page.layout]() })),
 							misfitNote(h, comic, page.layout, styles.misfit),
-							// Page mode is the one place a layout changes (docs/v2/ux-proposal.md).
+							// Page edit mode is a phone's: from 48em the canvas edits a page (#800).
 							h.a
-								.class(kit.button)
+								.class(kit.button, styles.editPage)
 								.attrs({
 									href: AppRoute.Page.href({
 										params: { comicId: comic.id, page: number },

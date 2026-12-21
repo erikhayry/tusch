@@ -9,6 +9,7 @@ import { isInComic, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, Panel, ResponsivePanelImage } from '#lib/types/comic.ts';
+import type { PanelTextKind } from '#lib/features/panels/contracts/panel-text.ts';
 import { boxLookOf } from '../box-looks/box-looks';
 import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
@@ -17,6 +18,7 @@ import { hrefOf, type Selection } from './selection';
 import { DragCanvas, FitCanvas, NearOnCanvas, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import styles from './canvas.module.css';
+import boxStyles from './box-edit.module.css';
 import kit from '../kit/controls.module.css';
 
 /** A panel's link on the canvas, which focus follows after the panel moves (#799). */
@@ -49,6 +51,32 @@ export type CanvasMoves<M> = {
 
 const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
+/** A box of the selected panel, a button that edits its text in place (#800, REQ-019). */
+export const canvasBoxRef = (panelId: string, kind: PanelTextKind, index: number) =>
+	Html.ref(`Canvas.box-${panelId}-${kind}-${index}`, 'button');
+/** The field a box turns into while its text is edited. */
+export const CanvasBoxField = Html.ref('Canvas.box-field', 'input');
+
+/** A box whose text is being edited on the canvas, with what is typed. */
+export type CanvasBoxEdit = {
+	readonly panelId: string;
+	readonly kind: PanelTextKind;
+	readonly index: number;
+	readonly text: string;
+	/** Saved empty, which is refused where it is typed. */
+	readonly empty: boolean;
+};
+
+/** Editing the selected panel's boxes in place, and the panel whose image is drawn (#800). */
+export type CanvasEdits<M> = {
+	readonly drawing: string | null;
+	readonly boxEdit: CanvasBoxEdit | null;
+	readonly onStartBox: (panelId: string, kind: PanelTextKind, index: number) => M;
+	readonly onChangeBox: (text: string) => M;
+	readonly onCancelBox: () => M;
+	readonly onSubmitBox: () => M;
+};
+
 /** The picture a cell shows: the variant its shape needs, as the Reader picks it. */
 const variantOf = (image: ResponsivePanelImage | undefined, tall: boolean) =>
 	tall ? (image?.portrait ?? image?.landscape) : (image?.landscape ?? image?.portrait);
@@ -65,6 +93,7 @@ export const canvasView = <M>(
 		near,
 		onNear,
 		moves,
+		edits,
 	}: {
 		readonly comic: Comic;
 		readonly selection: Selection;
@@ -78,6 +107,7 @@ export const canvasView = <M>(
 		readonly near: ReadonlyArray<number>;
 		readonly onNear: (page: number) => M;
 		readonly moves: CanvasMoves<M>;
+		readonly edits: CanvasEdits<M>;
 	},
 ) => {
 	const { drag } = moves;
@@ -119,6 +149,72 @@ export const canvasView = <M>(
 					).children(text),
 				),
 			);
+
+	/** The field a box turns into while its text is edited, with Save and Cancel. */
+	const boxField = (edit: CanvasBoxEdit) => {
+		const label = edit.kind === 'caption' ? m.editCaption : m.editLine;
+		return h.form
+			.key(`edit-${edit.kind}-${edit.index}`)
+			.class(boxStyles.boxForm)
+			.attr('novalidate', '')
+			.on('submit', edits.onSubmitBox())
+			.children(
+				h.input
+					.class(boxStyles.boxInput)
+					.ref(CanvasBoxField)
+					.attrs({
+						type: 'text',
+						'aria-label': label({ number: edit.index + 1 }),
+						...(edit.empty
+							? { 'aria-invalid': 'true', 'aria-describedby': 'canvas-box-error' }
+							: {}),
+					})
+					.value(edit.text)
+					.on('input', ({ value }) => edits.onChangeBox(value))
+					.on('keydown', ({ key }) => (key === 'Escape' ? edits.onCancelBox() : undefined)),
+				edit.empty
+					? h.p.class(boxStyles.boxError).attr('id', 'canvas-box-error').children(m.textEmpty())
+					: null,
+				h.span
+					.class(boxStyles.boxActions)
+					.children(
+						h.button.class(kit.button).attr('type', 'submit').children(m.save()),
+						h.button
+							.class(kit.button)
+							.attr('type', 'button')
+							.on('click', edits.onCancelBox())
+							.children(m.cancel()),
+					),
+			);
+	};
+
+	/**
+	 * The selected panel's boxes, over its picture: each a button that edits its text in place,
+	 * as page edit mode's were (#800). They sit beside the panel's link, as a link holds no button.
+	 */
+	const editableBoxes = (panel: Panel) => {
+		const box = (kind: PanelTextKind, index: number, text: string) => {
+			const edit = edits.boxEdit;
+			if (edit?.panelId === panel.id && edit.kind === kind && edit.index === index) {
+				return boxField(edit);
+			}
+			const look = kind === 'caption' ? looks.caption : looks.speech;
+			const label = kind === 'caption' ? m.editCaptionText : m.editLineText;
+			return styled(h.button.class(...look.classes, boxStyles.box), look.style)
+				.key(`${kind}-${index}`)
+				.ref(canvasBoxRef(panel.id, kind, index))
+				.attrs({ type: 'button', 'aria-label': label({ number: index + 1, text }) })
+				.on('click', edits.onStartBox(panel.id, kind, index))
+				.children(text);
+		};
+		return h.div
+			.class(styles.boxes, styles.editableBoxes)
+			.children(
+				...panel.captions.map((caption, index) => box('caption', index, caption)),
+				h.span.class(styles.spacer),
+				...panel.dialogue.map(({ text }, index) => box('line', index, text)),
+			);
+	};
 
 	/** A picture, once its page is near the view; until then its empty frame. */
 	const picture = (image: ResponsivePanelImage | undefined, tall: boolean, shown = true) => {
@@ -167,9 +263,20 @@ export const canvasView = <M>(
 			.children(
 				h.span.class(styles.visuallyHidden).children(m.panelNumber({ number: found.index + 1 })),
 				picture(found.panel.image, tall, shown),
-				boxes(found.panel),
+				// The selected panel's boxes are drawn over it as buttons instead.
+				selected ? null : boxes(found.panel),
 			);
-		return selected ? link.onMount(RevealOnCanvas()) : link;
+		// The frame is what comes into view, so it is keyed as its link is (#797).
+		const frame = h.div
+			.key(`frame-${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
+			.class(styles.panelFrame)
+			.children(
+				link,
+				selected ? editableBoxes(found.panel) : null,
+				// Beside the link, so its name stays the panel's number (REQ-301).
+				edits.drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
+			);
+		return selected ? frame.onMount(RevealOnCanvas()) : frame;
 	};
 
 	const cover =

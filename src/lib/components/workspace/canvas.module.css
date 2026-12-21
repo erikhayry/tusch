@@ -224,6 +224,34 @@
 		flex: 1;
 	}
 
+	/* A panel, with what is drawn over it beside its link: its boxes while selected, its badge. */
+	.panelFrame {
+		position: relative;
+		display: grid;
+		/* The cell's shape decides its size, never the picture's own height. */
+		grid-template-rows: 100%;
+		min-block-size: 0;
+	}
+
+	/* The selected panel's boxes edit in place (#800); between them a press reaches the link. */
+	.editableBoxes {
+		inset: var(--border-thick);
+		pointer-events: none;
+	}
+
+	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
+	.badge {
+		position: absolute;
+		inset-block-start: var(--space-1);
+		inset-inline-end: var(--space-1);
+		padding: var(--space-1) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
 	.visuallyHidden {
 		position: absolute;
 		inline-size: var(--border-thin);
