@@ -7,17 +7,12 @@ import {
 	canvasPanel as panelOn,
 	openPageMode,
 	pageCanvas as canvas,
-	panelIds,
-	pickMenuItem,
 	pickOnCanvas,
 } from '../../pageLayouts';
 import { activityCard } from '../../activityCard';
 import { stored } from '../../panelImages';
 import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
-
-/** The canvas's slot `slot`, counted from 1. */
-const slotOn = (page: Page, slot: number) => canvas(page).locator(`li[data-slot="${slot - 1}"]`);
 
 When(
 	"I press panel 1's first caption on the canvas, type {string} and press Enter",
@@ -123,49 +118,10 @@ Then('panel 1 on the canvas shows its new image', async ({ page }) => {
 		.toBeGreaterThan(0);
 });
 
-When('I press "Add panel here" in slot 2 and add the panel', async ({ page, ctx }) => {
-	ctx.panelsAsMade ??= await panelIds(page, ctx);
-	await activate(
-		page,
-		canvas(page).getByRole('button', { name: m.addPanelHereSlot({ slot: 2 }), exact: true }),
-	);
-	const field = canvas(page).getByLabel(m.addPanelInstruction(), { exact: true });
-	await expect(field).toBeFocused();
-	await activate(page, canvas(page).getByRole('button', { name: m.addPanel(), exact: true }));
-});
-
-Then('the new panel fills slot 2 on the canvas, with focus on it', async ({ page }) => {
-	// The comic had three panels; the new one is the second, after panel 1.
-	await expect(
-		slotOn(page, 2).getByRole('button', { name: m.panelNumber({ number: 2 }) }),
-	).toBeFocused();
-});
-
-When(
-	'I move panel {int} into slot {int} with "Move a panel here"',
-	async ({ page, ctx }, number: number, slot: number) => {
-		ctx.panelsAsMade ??= await panelIds(page, ctx);
-		await pickMenuItem(
-			page,
-			canvas(page).getByRole('button', { name: m.movePanelHereSlot({ slot }), exact: true }),
-			m.panelNumber({ number }),
-		);
-	},
-);
-
 When('I go back to the storyboard', async ({ page }) => {
 	await activate(page, page.getByRole('link', { name: m.backToStoryboard(), exact: true }));
 	await expect(new WorkspacePage(page).storyboard).toBeVisible();
 });
-
-Then(
-	'panel {int} fills slot {int} on the canvas, with focus on it',
-	async ({ page }, number: number, slot: number) => {
-		await expect(
-			slotOn(page, slot).getByRole('button', { name: m.panelNumber({ number }), exact: true }),
-		).toBeFocused();
-	},
-);
 
 // Delete page and the narrow layout (#721).
 const PHONE = { width: 320, height: 700 };

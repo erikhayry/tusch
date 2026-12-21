@@ -24,6 +24,7 @@ const [first, second] = comic.panels;
 const HostMessage = UiSchema.TaggedEnum({
 	Fitted: { zoom: Schema.Number },
 	Near: { page: Schema.Number },
+	Moved: {},
 });
 
 /** A host that draws the canvas alone, as the workspace does from 48em. */
@@ -46,6 +47,18 @@ const Host = Html.component({
 			// Every page near, as in a window that shows them all.
 			near: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 			onNear: (page) => HostMessage.Near({ page }),
+			moves: {
+				drag: null,
+				moveHere: null,
+				onPress: () => HostMessage.Moved(),
+				onMove: () => HostMessage.Moved(),
+				onEnter: () => HostMessage.Moved(),
+				onLeave: () => HostMessage.Moved(),
+				onAddHere: () => HostMessage.Moved(),
+				onOpenMoveHere: () => HostMessage.Moved(),
+				onCloseMoveHere: () => HostMessage.Moved(),
+				onMoveHere: () => HostMessage.Moved(),
+			},
 		}),
 });
 

@@ -9,6 +9,7 @@ import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { RenameComic, RenameComicFailure } from '#lib/features/comics/client/rename-comic.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
 import { DownloadComic } from '../reader/download-comic';
 import { SaveSidePanels } from '#lib/features/settings/client/side-panels.ts';
 import type { Selection } from './selection';
@@ -134,6 +135,74 @@ describe('Workspace', () => {
 			[75, 25, 25, 25, 25],
 		);
 	});
+
+	it.effect('a press on a canvas panel becomes a drag only after 6 px (#799)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			const thirdId = comic.panels[2]?.id ?? '';
+			s.send(WorkspaceMessage.ChangedWide({ wide: true }))
+				.send(WorkspaceMessage.PressedCanvasPanel({ panelId: thirdId, x: 0, y: 0 }))
+				.send(WorkspaceMessage.MovedCanvasPointer({ x: 3, y: 3 }));
+			assert.isFalse(s.model.drag?.moved);
+			// A drop before the press moved is a click: nothing moves.
+			s.send(WorkspaceMessage.EnteredCanvasPlace({ place: { page: 0, slot: 0 } }));
+			assert.isNull(s.model.drag?.over);
+			s.send(WorkspaceMessage.ReleasedCanvasPointer());
+			assert.isNull(s.model.drag);
+			assert.lengthOf(s.pending, 0);
+		}),
+	);
+
+	it.effect('dropping a canvas panel on a slot moves it there, then focuses it (#799)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			const thirdId = comic.panels[2]?.id ?? '';
+			s.send(WorkspaceMessage.ChangedWide({ wide: true }))
+				.send(WorkspaceMessage.PressedCanvasPanel({ panelId: thirdId, x: 0, y: 0 }))
+				.send(WorkspaceMessage.MovedCanvasPointer({ x: 10, y: 0 }))
+				.send(WorkspaceMessage.EnteredCanvasPlace({ place: { page: 0, slot: 0 } }));
+			assert.deepStrictEqual(s.model.drag?.over, { page: 0, slot: 0 });
+			s.send(WorkspaceMessage.ReleasedCanvasPointer()).expectExact(MovePanel);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic.id,
+				panelId: thirdId,
+				to: { page: 0, slot: 0 },
+			});
+			// A second drop while the first is written is ignored (REQ-032).
+			s.keepPending(MovePanel).send(
+				WorkspaceMessage.PressedCanvasPanel({ panelId: thirdId, x: 0, y: 0 }),
+			);
+			assert.isNull(s.model.drag);
+			s.resolve(MovePanel, Component.noop)
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
+	it.effect(
+		'a canvas panel’s own slot is no drop target, and "Not in comic" is its tray (#799)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* workspace();
+				const thirdId = comic.panels[2]?.id ?? '';
+				s.send(WorkspaceMessage.ChangedWide({ wide: true }))
+					.send(WorkspaceMessage.PressedCanvasPanel({ panelId: thirdId, x: 0, y: 0 }))
+					.send(WorkspaceMessage.MovedCanvasPointer({ x: 10, y: 0 }))
+					.send(WorkspaceMessage.EnteredCanvasPlace({ place: { page: 2, slot: 0 } }));
+				assert.isNull(s.model.drag?.over);
+				s.send(WorkspaceMessage.EnteredCanvasPlace({ place: { page: 0, slot: null } }))
+					.send(WorkspaceMessage.ReleasedCanvasPointer())
+					.expectExact(MovePanel);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					comicId: comic.id,
+					panelId: thirdId,
+					to: { page: 2, slot: null },
+				});
+				s.resolve(MovePanel, Component.noop)
+					.expectExact(HtmlCommand.Focus)
+					.resolve(HtmlCommand.Focus, { found: true });
+			}),
+	);
 
 	it.effect('minus and plus zoom the canvas, and the percentage fits it (#797)', () =>
 		Effect.gen(function* () {

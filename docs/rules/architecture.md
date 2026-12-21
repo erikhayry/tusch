@@ -147,7 +147,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   there. The right panel holds the selected panel's or page's layout, which applies at once, and
   "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
   page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,
-  `workspace/page-tools.ts`). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+  `workspace/page-tools.ts`). A panel on the canvas moves by dragging it onto a slot, which
+  swaps a full one, or onto "Not in comic"; the right panel's "Move to…" is its keyboard path, and
+  an empty slot has "Add panel here" and "Move a panel here" (#799, the workspace's drag layer). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline

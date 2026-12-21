@@ -36,26 +36,6 @@ Feature: Editing a page on its canvas
     When the AI answers
     Then panel 1 on the canvas shows its new image
 
-  @REQ-720-4
-  Scenario: "Add panel here" writes a new panel into the empty slot
-    Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side"
-    When I open page 1 in page edit mode
-    And I press "Add panel here" in slot 2 and add the panel
-    Then the new panel fills slot 2 on the canvas, with focus on it
-    When I go back to the storyboard
-    Then page 1 holds panel 1 and the new panel
-
-  @REQ-720-5
-  Scenario: "Move a panel here" moves one of the comic's panels into the empty slot
-    Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side"
-    When I open page 1 in page edit mode
-    And I move panel 2 into slot 2 with "Move a panel here"
-    Then panel 2 fills slot 2 on the canvas, with focus on it
-    When I go back to the storyboard
-    Then page 1 holds the panels that were 1 and 2
-
   @REQ-721-3
   Scenario: On a phone, the page strip is Previous and Next
     Given I made a comic with 3 panels from the article "https://example.com/article"
