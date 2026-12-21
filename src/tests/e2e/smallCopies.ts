@@ -1,7 +1,7 @@
 // What a scenario sees of the blurred small copies (#902). A copy is an `img` with
 // `data-small` that StoredImage draws until the full image has loaded; the full image has none.
 import { expect, type Locator, type Page } from '@playwright/test';
-import { isSmallCopy, smallCopyOf, storedFiles } from './storage';
+import { allStoredFiles, isSmallCopy, smallCopyOf } from './storage';
 
 /** The blurred copies inside `scope`. */
 export const smallCopies = (scope: Locator) => scope.locator('img[data-small]');
@@ -30,11 +30,11 @@ export async function expectSmallCopiesBeside(page: Page, files: ReadonlyArray<s
 	expect(files.length).toBeGreaterThan(0);
 	await expect
 		.poll(async () => {
-			const stored = await storedFiles(page);
+			const stored = await allStoredFiles(page);
 			return files.filter((file) => !stored.includes(smallCopyOf(file)));
 		})
 		.toEqual([]);
-	const stored = await storedFiles(page);
+	const stored = await allStoredFiles(page);
 	for (const copy of stored.filter(isSmallCopy)) {
 		expect(stored, `${copy} has no image`).toContain(copy.replace(/\.small\.webp$/, '.webp'));
 	}

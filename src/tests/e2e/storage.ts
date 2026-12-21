@@ -44,8 +44,17 @@ export async function storeComics(page: Page, comics: ReadonlyArray<unknown>, ve
 	);
 }
 
-/** The names of the image files kept in this browser's storage (OPFS), sorted. */
-export function storedFiles(page: Page): Promise<string[]> {
+/**
+ * The names of the full image files kept in this browser's storage (OPFS), sorted. A small
+ * copy (#902) goes with its image, so the checks of which images are kept leave it out:
+ * `allStoredFiles` lists the copies too.
+ */
+export async function storedFiles(page: Page): Promise<string[]> {
+	return (await allStoredFiles(page)).filter((name) => !isSmallCopy(name));
+}
+
+/** Every file kept in this browser's storage (OPFS), small copies included, sorted. */
+export function allStoredFiles(page: Page): Promise<string[]> {
 	return page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
 		const names: string[] = [];
@@ -107,7 +116,7 @@ export function ownImageFiles(comic: unknown): string[] {
 
 /** Deletes only the small copies, as a browser that lost some of its files would. */
 export async function loseSmallCopies(page: Page) {
-	for (const name of (await storedFiles(page)).filter(isSmallCopy)) {
+	for (const name of (await allStoredFiles(page)).filter(isSmallCopy)) {
 		await loseStoredFile(page, name);
 	}
 }

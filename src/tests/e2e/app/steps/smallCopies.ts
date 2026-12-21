@@ -5,7 +5,13 @@ import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { filesOf, makeImage, stored } from '../../panelImages';
 import { expectFullyLoaded, expectSmallCopiesBeside } from '../../smallCopies';
-import { loseSmallCopies, ownImageFiles, smallCopyOf, storedFiles } from '../../storage';
+import {
+	allStoredFiles,
+	isSmallCopy,
+	loseSmallCopies,
+	ownImageFiles,
+	smallCopyOf,
+} from '../../storage';
 
 /** The files of the cover and panel 1's image, the pictures a comic page shows at once. */
 const shownFiles = async (...args: Parameters<typeof stored>) => {
@@ -33,7 +39,7 @@ Given('I made a comic whose small image copies the browser lost', async ({ page,
 	ctx.comicUrl = await createComic(page);
 	await makeImage(page, ctx);
 	await loseSmallCopies(page);
-	expect((await storedFiles(page)).filter((name) => name.includes('.small.'))).toEqual([]);
+	expect((await allStoredFiles(page)).filter(isSmallCopy)).toEqual([]);
 	// Away from the comic, so the next view reads its images afresh.
 	await gotoHydrated(page, '/settings');
 });
@@ -58,12 +64,12 @@ Then("the first image's small copy is deleted with it", async ({ page, ctx }) =>
 	expect(first.length).toBeGreaterThan(0);
 	// The images still in the comic keep theirs, so a copy isn't missing for the wrong reason.
 	await expectSmallCopiesBeside(page, later.flat());
-	const files = await storedFiles(page);
+	const files = await allStoredFiles(page);
 	for (const file of first) {
 		expect(files).not.toContain(smallCopyOf(file));
 	}
 });
 
 Then("none of the comic's images or their small copies is left", async ({ page }) => {
-	await expect.poll(() => storedFiles(page)).toEqual([]);
+	await expect.poll(() => allStoredFiles(page)).toEqual([]);
 });
