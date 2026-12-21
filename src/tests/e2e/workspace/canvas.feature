@@ -79,3 +79,20 @@ Feature: The comic on the canvas
     Then only the images of the pages in view and next to it have loaded
     When I choose panel 100 in the Pages list
     Then its page's images load
+
+  @REQ-902-2
+  Scenario: Images far from the view show their blurred copy until they come into view
+    Given I made a comic from the article "https://example.com/article" and generated images until it has 100 panels with images
+    When I open its comic page on a 1280 px wide screen
+    Then the pages far from the view show blurred small copies of their images, at the images' size
+    And a screen reader hears each image's description once, as for the full image
+    When I choose panel 100 in the Pages list
+    Then its page's full images replace their blurred copies
+
+  @REQ-902-4
+  Scenario: With reduced motion the full image replaces the copy with no fade
+    Given my system asks for reduced motion
+    And I made a comic from the article "https://example.com/article" and generated images until it has 100 panels with images
+    When I open its comic page on a 1280 px wide screen
+    And I choose panel 100 in the Pages list
+    Then its page's full images replace their blurred copies with no fade

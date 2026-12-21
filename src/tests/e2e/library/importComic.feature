@@ -60,3 +60,10 @@ Feature: Importing a comic
     When I import that file from my library
     Then its Cover and settings list the seasons "Vår", "Sommar", "Höst" and "Vinter" under "Årstider"
     And the times "Gryning", "Morgon", "Mitt på dagen", "Eftermiddag", "Skymning" and "Natt" under "Tid på dygnet"
+
+  @REQ-902-7
+  Scenario: An imported comic gets small copies of its images
+    Given I made a comic from the article "https://example.com/article" and exported its data
+    And I open my library in another browser
+    When I import that file from my library
+    Then the cover, the panel images and each character's pictures each have a small copy kept beside them

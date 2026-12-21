@@ -31,6 +31,8 @@ export type Ctx = {
 	comic?: Comic;
 	/** The place a drag is held over, for "that slot is outlined" (REQ-713). */
 	hovered?: string;
+	/** How many images a screen reader reached on a page of the canvas (#902). */
+	heard?: number;
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
 	/** The characters a scenario started a kids comic with (#754). */

@@ -273,6 +273,25 @@ When('I choose panel {int} in the Pages list', async ({ page, ctx }, number: num
 		};
 		requestAnimationFrame(tick);
 	});
+	// Records what its page's images do from here: whether blurred copies stood in for them,
+	// and whether anything transitioned or animated on them (#902).
+	await canvas(page).evaluate((box, at) => {
+		const log = { sawCopy: false, animated: false };
+		Object.assign(window, { smallCopyLog: log });
+		const frame = () => box.querySelector(`[data-page="${at}"]`);
+		log.sawCopy = frame()?.querySelector('img[data-small]') != null;
+		const tick = (frames: number) => {
+			const images = [...(frame()?.querySelectorAll('img') ?? [])];
+			log.sawCopy ||= images.some((img) => img.hasAttribute('data-small'));
+			log.animated ||= document
+				.getAnimations()
+				.some((each) => images.includes((each.effect as KeyframeEffect | null)?.target as never));
+			if (frames < 120) {
+				requestAnimationFrame(() => tick(frames + 1));
+			}
+		};
+		requestAnimationFrame(() => tick(0));
+	}, number);
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/panel\//);
 	await expect(workspace.position(number)).toBeVisible();
@@ -322,7 +341,9 @@ const loadedPages = (page: Page) =>
 	canvas(page).evaluate((canvas) =>
 		[...canvas.querySelectorAll('[data-page]')]
 			.filter((frame) =>
-				[...frame.querySelectorAll('img')].some((img) => img.complete && img.naturalWidth > 0),
+				[...frame.querySelectorAll('img:not([data-small])')].some(
+					(img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0,
+				),
 			)
 			.map((frame) => Number(frame.getAttribute('data-page'))),
 	);
