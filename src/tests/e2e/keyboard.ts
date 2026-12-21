@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { ElementHandle, Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
 /** Enough for the busiest view; a bound turns an unreachable control into a clear failure. */
@@ -87,8 +87,26 @@ async function withFocusReport(page: Page, target: Locator, error: unknown): Pro
 	return new Error(`${message}\n${await focusReport(page, target)}`, { cause: error });
 }
 
-const isFocused = (target: Locator) =>
-	target.evaluate((el) => el === document.activeElement).catch(() => false);
+/**
+ * Whether `target` has focus, for a loop of presses. Finding a role locator walks the page's
+ * accessibility tree, the slowest part of each press on a big view under CI load (#924), so
+ * the target is found once and the focused element compared with that node. It is found
+ * again only when a redraw replaced it. The caller still checks focus through the locator.
+ */
+function focusCheck(target: Locator): () => Promise<boolean> {
+	let node: ElementHandle | null = null;
+	return async () => {
+		const onNode = node
+			? await node.evaluate((el) => (el.isConnected ? el === document.activeElement : null))
+			: null;
+		if (onNode !== null) {
+			return onNode;
+		}
+		await node?.dispose();
+		node = await target.elementHandle().catch(() => null);
+		return node ? node.evaluate((el) => el === document.activeElement) : false;
+	};
+}
 
 /** Checks that `target` has focus. A failure throws the focus report instead of the bare check. */
 export async function expectFocus(page: Page, target: Locator): Promise<void> {
@@ -116,8 +134,9 @@ export async function pressAndExpectFocus(page: Page, key: string, target: Locat
  */
 export async function tabTo(page: Page, target: Locator, max = MAX_TABS): Promise<void> {
 	await recordFocus(page);
+	const focused = focusCheck(target);
 	for (let presses = 0; presses <= max; presses++) {
-		if (await isFocused(target)) {
+		if (await focused()) {
 			await expectFocus(page, target);
 			return;
 		}
@@ -152,7 +171,8 @@ export async function tabToward(page: Page, target: Locator): Promise<void> {
 		return;
 	}
 	await recordFocus(page);
-	for (let presses = 0; presses < MAX_TABS && !(await isFocused(target)); presses++) {
+	const focused = focusCheck(target);
+	for (let presses = 0; presses < MAX_TABS && !(await focused()); presses++) {
 		await page.keyboard.press('Shift+Tab');
 	}
 	await expectFocus(page, target);
