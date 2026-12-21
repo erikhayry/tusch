@@ -3,6 +3,7 @@ import { Command, Component, UiSchema, type View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Select } from 'effect/ui/kit';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
+import { panelTextStep, TextStepSchema } from '#lib/features/comics/client/text-history.ts';
 import {
 	type PanelTextChange,
 	type PanelTextKind,
@@ -43,7 +44,7 @@ export const PanelTextMessage = UiSchema.TaggedEnum({
 	SubmittedNewCaption: {},
 	Removed: { kind: PanelTextKindSchema, index: Schema.Number },
 	Moved: { kind: PanelTextKindSchema, index: Schema.Number, by: Schema.Literals([-1, 1]) },
-	Kept: { focus: FocusSchema },
+	Kept: { focus: FocusSchema, step: Schema.NullOr(TextStepSchema) },
 	FailedChange: {},
 	OpenedSpeakers: {},
 	ClosedSpeakers: {},
@@ -55,6 +56,11 @@ export const PanelTextMessage = UiSchema.TaggedEnum({
 	SubmittedScene: {},
 });
 type PanelTextMessage = typeof PanelTextMessage.Type;
+
+/** A change was kept: the editor records it as a step of Undo (#808). */
+export const PanelTextEvents = UiSchema.TaggedEnum({
+	Changed: { step: TextStepSchema },
+});
 
 const PanelTextModel = Schema.Struct({
 	/** The caption or line being edited, with what is typed and whether it was refused. */
@@ -177,6 +183,7 @@ export const PanelTextNoDeps = Html.component({
 	props: Schema.Struct({ comic: ComicSchema, panelId: Schema.String }),
 	model: PanelTextModel,
 	message: PanelTextMessage,
+	events: PanelTextEvents,
 	// Read only so a language switch redraws it in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
@@ -201,13 +208,15 @@ export const PanelTextNoDeps = Html.component({
 				panel && 'kind' in change ? countOf(panel, change.kind) : 0,
 				change,
 			);
+			// The text as it was, taken before the write, is what Undo puts back.
+			const step = panelTextStep($.props.comic, $.props.panelId, change);
 			return ChangePanelText.make({
 				comicId: $.props.comic.id,
 				panelId: $.props.panelId,
 				change,
 			}).pipe(
 				Command.match({
-					onSuccess: () => PanelTextMessage.Kept({ focus: target }),
+					onSuccess: () => PanelTextMessage.Kept({ focus: target, step }),
 					onFailure: () => PanelTextMessage.FailedChange(),
 				}),
 				// The comic has the edit before focus moves to where it leaves things.
@@ -277,7 +286,7 @@ export const PanelTextNoDeps = Html.component({
 					: $.evolve({ saving: () => true, failed: () => false, editing: () => null }).run(
 							keep($, { _tag: 'Move', kind, index, by }),
 						),
-			Kept: ($, { focus: target }) => {
+			Kept: ($, { focus: target, step }) => {
 				const done = $.evolve({
 					saving: () => false,
 					editing: () => null,
@@ -289,7 +298,8 @@ export const PanelTextNoDeps = Html.component({
 					...(target._tag === 'Scene' ? { scene: () => null } : {}),
 				});
 				const command = focus(target);
-				return command ? done.run(command) : done;
+				const told = step === null ? done : done.emit(PanelTextEvents.Changed({ step }));
+				return command ? told.run(command) : told;
 			},
 			FailedChange: ($) => $.evolve({ saving: () => false, failed: () => true }),
 			OpenedSpeakers: ($) => $.evolve({ speakersOpen: () => true }),

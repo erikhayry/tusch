@@ -17,6 +17,7 @@ import type {
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import type { LookChange } from '#lib/features/comics/contracts/character-look.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
+import type { TextState } from '#lib/features/comics/contracts/restore-text.ts';
 import { ComicPersistence, type ComicStorageError } from './comic-persistence';
 import {
 	addPageIn,
@@ -894,5 +895,19 @@ export const keepPanelImage = Effect.fn('keepPanelImage')(function* (
 				})),
 			};
 		}),
+	);
+});
+
+/**
+ * Puts a panel's text, or the comic's title, back as a step of Undo or Redo had it, in one
+ * write (#808). A panel that is gone fails, so its step is dropped.
+ */
+export const restoreText = Effect.fn('restoreText')(function* (comicId: string, state: TextState) {
+	if (state._tag === 'Title') {
+		return yield* renameComic(comicId, state.title);
+	}
+	const { captions, dialogue, visualDescription } = state;
+	yield* changePanel(comicId, state.panelId, (panel) =>
+		Effect.succeed({ ...panel, captions, dialogue, visualDescription }),
 	);
 });

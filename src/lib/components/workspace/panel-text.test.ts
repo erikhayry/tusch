@@ -12,7 +12,9 @@ import {
 } from '#lib/features/panels/client/change-panel-text.ts';
 import type { Comic, Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { focusAfter, PanelTextMessage, PanelTextNoDeps } from './panel-text';
+import { panelTextStep } from '#lib/features/comics/client/text-history.ts';
+import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
+import { focusAfter, PanelTextEvents, PanelTextMessage, PanelTextNoDeps } from './panel-text';
 import { settingOf } from './setting';
 
 const [comic] = JSON.parse(
@@ -102,9 +104,18 @@ describe('the setting chips (REQ-495)', () => {
 });
 
 describe('PanelText', () => {
+	const shown: Comic = { ...(comic as Comic), panels: [withLines] };
+	/** What a kept change tells the editor: its step of Undo, from the comic before it (#808). */
+	const changed = (change: PanelTextChange, from: Comic = shown) => {
+		const step = panelTextStep(from, panel.id, change);
+		if (step === null) {
+			throw new Error('The change makes no step');
+		}
+		return PanelTextEvents.Changed({ step });
+	};
 	const make = () =>
 		Story.make(PanelTextNoDeps, {
-			comic: { ...(comic as Comic), panels: [withLines] },
+			comic: shown,
 			panelId: panel.id,
 		}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));
 
@@ -123,7 +134,9 @@ describe('PanelText', () => {
 			});
 			s.keepPending(ChangePanelText).send(PanelTextMessage.SubmittedNewCaption());
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(ChangePanelText, Component.noop);
+			s.resolve(ChangePanelText, Component.noop).emitted(
+				changed({ _tag: 'AddCaption', text: 'END' }),
+			);
 			assert.deepStrictEqual([s.model.newCaption, s.model.saving], ['', false]);
 		}),
 	);
@@ -145,7 +158,9 @@ describe('PanelText', () => {
 				panelId: panel.id,
 				change: { _tag: 'Edit', kind: 'line', index: 1, text: 'New' },
 			});
-			s.resolve(ChangePanelText, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			s.resolve(ChangePanelText, Component.noop)
+				.emitted(changed({ _tag: 'Edit', kind: 'line', index: 1, text: 'New' }))
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.editing);
 		}),
 	);
@@ -169,6 +184,9 @@ describe('PanelText', () => {
 				change: { _tag: 'SetScene', text: 'Mira hides the map' },
 			});
 			s.resolve(ChangePanelText, Component.noop)
+				.emitted(
+					changed({ _tag: 'SetScene', text: 'Mira hides the map' }, { ...shown, written: true }),
+				)
 				.expectExact(HtmlCommand.Focus)
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.scene);
@@ -187,7 +205,9 @@ describe('PanelText', () => {
 				ChangePanelText,
 			);
 			assert.isFalse(s.model.failed);
-			s.resolve(ChangePanelText, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			s.resolve(ChangePanelText, Component.noop)
+				.emitted(changed({ _tag: 'Move', kind: 'line', index: 0, by: 1 }))
+				.resolve(HtmlCommand.Focus, { found: true });
 		}),
 	);
 });

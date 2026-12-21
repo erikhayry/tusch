@@ -137,7 +137,8 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   selected; from 60rem only the panels' insides scroll (#794). From 48em the Cast tab lists the
   characters as rows, and the chosen one, at its own address, fills the right panel (#807,
   `workspace/cast-rows.ts`, `CastTab`'s `one` layout). A bottom bar under the stage
-  has the selected panel's Draw or Redraw and Add panel, whose box opens beside the page the new
+  has the selected panel's Draw or Redraw, Undo and Redo of the text and the title, with Ctrl
+  or Cmd + Z and Shift + Z outside a text field (#808, `forms.md`), and Add panel, whose box opens beside the page the new
   panel goes on: after the selected panel, first with the cover or nothing selected, or into a
   selected empty slot (#805), and from 48em a toggle that hides
   the side panels; the choice is kept in `localStorage` (`side_panels`,

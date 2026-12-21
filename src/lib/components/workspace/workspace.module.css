@@ -757,6 +757,21 @@
 	}
 
 	/* Packed at the top: a short Cast list keeps its rows' own height (#807). */
+	/* Heard, not seen: what Undo or Redo just did (#808). */
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	/* The shortcut in an Undo or Redo tooltip, after its name. */
+	.shortcut {
+		font-family: var(--font-mono);
+	}
+
 	.tabPanel {
 		display: grid;
 		align-content: start;

@@ -10,8 +10,10 @@ import {
 	PanelLeftClose,
 	PanelLeftOpen,
 	Plus,
+	Redo2,
 	Settings as SettingsIcon,
 	Trash2,
+	Undo2,
 } from 'lucide';
 import {
 	GetSidePanels,
@@ -23,6 +25,20 @@ import { BoxLooksForm } from '../comic-details/box-looks-form';
 import { ComicFacts } from '../comic-details/comic-facts';
 import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
+import { RestoreText } from '#lib/features/comics/client/restore-text.ts';
+import {
+	type Direction,
+	DirectionSchema,
+	EMPTY_HISTORY,
+	liveHistory,
+	nextStep,
+	panelTextStep,
+	recorded,
+	TextHistorySchema,
+	type TextStep,
+	TextStepSchema,
+	titleStep,
+} from '#lib/features/comics/client/text-history.ts';
 import { SetImageFormat } from '#lib/features/comics/client/set-image-format.ts';
 import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
@@ -119,11 +135,15 @@ const DeletePanelButton = Html.ref('Workspace.deletePanel', 'button');
 /** The workspace's Export menu: the file to read and the backup. */
 const SHARE_ACTIONS = ['file', 'backup'] as const;
 
+/** The bottom bar's icon buttons, each named in a tooltip. */
+const BarTipSchema = Schema.Literals(['in', 'out', 'undo', 'redo']);
+type BarTip = typeof BarTipSchema.Type;
+
 export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ChangedTitle: { text: Schema.String },
 	SubmittedTitle: {},
 	CancelledTitle: {},
-	RenamedComic: {},
+	RenamedComic: { step: TextStepSchema },
 	FailedRename: {},
 	PickedTab: { tab: ViewTabSchema },
 	ShowedLibraryTip: { open: Schema.Boolean },
@@ -154,7 +174,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	PressedZoomFit: {},
 	FittedCanvas: { zoom: Schema.Number },
 	CameNear: { page: Schema.Number },
-	ShowedZoomTip: { tip: Schema.NullOr(Schema.Literals(['in', 'out'])) },
+	ShowedBarTip: { tip: Schema.NullOr(BarTipSchema) },
 	PressedCanvasPanel: { panelId: Schema.String, x: Schema.Number, y: Schema.Number },
 	MovedCanvasPointer: { x: Schema.Number, y: Schema.Number },
 	EnteredCanvasPlace: { place: PanelPlaceSchema },
@@ -174,9 +194,64 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ChangedBoxEdit: { text: Schema.String },
 	CancelledBoxEdit: {},
 	SubmittedBoxEdit: {},
-	KeptBoxEdit: {},
+	KeptBoxEdit: { step: Schema.NullOr(TextStepSchema) },
 	FailedBoxEdit: {},
+	/** A change to the text or the title was kept: it is the next to undo (#808). */
+	RecordedStep: { step: TextStepSchema },
+	/** Undo or Redo, from the bottom bar or its shortcut. */
+	PressedStep: { direction: DirectionSchema },
+	TookStep: { direction: DirectionSchema, step: TextStepSchema },
+	FailedStep: { direction: DirectionSchema },
 });
+
+/**
+ * Ctrl or Cmd + Z undoes, with Shift it redoes (#808). Shift turns "z" into "Z" on most keyboards,
+ * so Redo matches both; the Undo row says no Shift, or it would match Redo's press too.
+ */
+const UNDO_SHORTCUTS = [
+	{
+		key: 'z',
+		mod: true,
+		shift: true,
+		message: WorkspaceMessage.PressedStep({ direction: 'redo' }),
+	},
+	{
+		key: 'Z',
+		mod: true,
+		shift: true,
+		message: WorkspaceMessage.PressedStep({ direction: 'redo' }),
+	},
+	{
+		key: 'z',
+		mod: true,
+		shift: false,
+		message: WorkspaceMessage.PressedStep({ direction: 'undo' }),
+	},
+] as const;
+
+/** The history once a step that couldn't be taken is dropped from where it was put. */
+const withoutLast = (history: typeof TextHistorySchema.Type, direction: Direction) =>
+	direction === 'undo'
+		? { ...history, redo: history.redo.slice(0, -1) }
+		: { ...history, undo: history.undo.slice(0, -1) };
+
+/** What a step changed, in words: "caption of panel 1" (#808). */
+const changeWords = (comic: Comic, { kind, before }: TextStep) => {
+	if (before._tag === 'Title') {
+		return m.changeTitle();
+	}
+	const number =
+		panelPlace(comic, before.panelId)?.number ??
+		comic.panels.findIndex(({ id }) => id === before.panelId) + 1;
+	switch (kind) {
+		case 'caption':
+			return m.changeCaption({ number });
+		case 'line':
+			return m.changeLine({ number });
+		default:
+			return m.changeScene({ number });
+	}
+};
 
 /** How far a press on a canvas panel travels before it is a drag, as in the storyboard. */
 const DRAG_THRESHOLD = 6;
@@ -271,7 +346,7 @@ const WorkspaceModel = Schema.Struct({
 	/** The canvas's pages that came near its view, whose pictures it draws (REQ-039). */
 	near: Schema.Array(Schema.Number),
 	/** Which zoom button's name shows in its tooltip. */
-	zoomTip: Schema.NullOr(Schema.Literals(['in', 'out'])),
+	barTip: Schema.NullOr(BarTipSchema),
 	/** How long the panel being drawn has been, in whole seconds, as its mark on the canvas shows. */
 	drawingElapsed: Schema.Number,
 	/**
@@ -311,6 +386,10 @@ const WorkspaceModel = Schema.Struct({
 	),
 	boxSaving: Schema.Boolean,
 	boxFailed: Schema.Boolean,
+	/** Undo and Redo of the text and the title, until the comic is closed (#808). */
+	history: TextHistorySchema,
+	/** The last step taken, for the screen reader to hear once. */
+	said: Schema.NullOr(Schema.Struct({ direction: DirectionSchema, step: TextStepSchema })),
 });
 
 /** The side panels shown: as toggled here, else as stored, else shown. */
@@ -323,9 +402,16 @@ const sidePanelsOf = (
  * The bottom bar's items: the panel's or the cover's Draw or Redraw (#803), Add panel, which is
  * always there (#805), then the side panels' toggle (#795).
  */
-const toolbarItems = (drawn: 'panel' | 'cover' | null, wide: boolean) => [
+const toolbarItems = (
+	drawn: 'panel' | 'cover' | null,
+	wide: boolean,
+	can: { readonly undo: boolean; readonly redo: boolean },
+) => [
 	...(drawn === null ? [] : [{ value: 'draw' }]),
 	{ value: 'add' },
+	// Undo and Redo stay focusable when there is nothing to take, so focus isn't lost (#808).
+	{ value: 'undo', disabled: !can.undo, focusableWhenDisabled: true },
+	{ value: 'redo', disabled: !can.redo, focusableWhenDisabled: true },
 	{ value: 'panels' },
 	...(wide ? [{ value: 'zoomOut' }, { value: 'zoomFit' }, { value: 'zoomIn' }] : []),
 ];
@@ -417,7 +503,7 @@ export const WorkspaceNoDeps = Html.component({
 		zoom: 100,
 		fit: 0,
 		near: [],
-		zoomTip: null,
+		barTip: null,
 		drawingElapsed: 0,
 		drag: null,
 		moveOpen: false,
@@ -428,9 +514,13 @@ export const WorkspaceNoDeps = Html.component({
 		boxEdit: null,
 		boxSaving: false,
 		boxFailed: false,
+		history: EMPTY_HISTORY,
+		said: null,
 	}),
 	subscriptions: ({ model, props }) => [
 		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
+		// Outside a text field, and with no dialog open; in a field the browser undoes the typing.
+		HtmlSubscription.shortcuts(UNDO_SHORTCUTS, { preventDefault: true }),
 		// The canvas's clock on the panel being drawn: it starts at 0:00 with each drawing, as the
 		// drawing goes null between two (#804). Time comes from the Clock, for TestClock.
 		props.drawing !== null &&
@@ -467,10 +557,11 @@ export const WorkspaceNoDeps = Html.component({
 			if (title.value === $.props.comic.title) {
 				return $.evolve({ draftTitle: () => null, titleError: () => null });
 			}
+			const step = titleStep($.props.comic.title, title.value);
 			return $.evolve({ renaming: true }).run(
 				RenameComic.make({ comicId: $.props.comic.id, title: title.value }).pipe(
 					Command.match({
-						onSuccess: () => WorkspaceMessage.RenamedComic(),
+						onSuccess: () => WorkspaceMessage.RenamedComic({ step }),
 						onFailure: () => WorkspaceMessage.FailedRename(),
 					}),
 					// The new title is in the comic before the draft goes, so it never flashes back.
@@ -480,8 +571,14 @@ export const WorkspaceNoDeps = Html.component({
 		},
 		// Escape puts the title back, and nothing is saved (REQ-398-3).
 		CancelledTitle: ($) => $.evolve({ draftTitle: () => null, titleError: () => null }),
-		RenamedComic: ($) =>
-			$.evolve({ draftTitle: () => null, renaming: false, titleError: () => null }),
+		RenamedComic: ($, { step }) =>
+			$.evolve({
+				draftTitle: () => null,
+				renaming: false,
+				titleError: () => null,
+				history: (history) => recorded(history, step),
+				said: () => null,
+			}),
 		FailedRename: ($) => $.evolve({ renaming: false, titleError: () => 'notSaved' as const }),
 		// A pending add is for the tab it switched to: a later visit doesn't open it again (#805).
 		PickedTab: ($, { tab }) => $.evolve({ tab, add: () => null }),
@@ -604,7 +701,7 @@ export const WorkspaceNoDeps = Html.component({
 		PressedZoomFit: ($) => $.evolve({ fit: $.model.fit + 1 }),
 		FittedCanvas: ($, { zoom }) =>
 			$.evolve({ zoom: Math.min(ZOOM.max, Math.max(ZOOM.fitMin, zoom)) }),
-		ShowedZoomTip: ($, { tip }) => $.evolve({ zoomTip: () => tip }),
+		ShowedBarTip: ($, { tip }) => $.evolve({ barTip: () => tip }),
 		// The press waits for the pointer to move: a click on the panel stays a click (#799).
 		PressedCanvasPanel: ($, { panelId, x, y }) =>
 			$.model.wide && !$.model.moving
@@ -708,14 +805,18 @@ export const WorkspaceNoDeps = Html.component({
 			if (text._tag === 'None') {
 				return $.evolve({ boxEdit: () => ({ ...edit, empty: true }) });
 			}
+			const change = {
+				_tag: 'Edit',
+				kind: edit.kind,
+				index: edit.index,
+				text: text.value,
+			} as const;
+			// The text as it was, taken before the write, is what Undo puts back (#808).
+			const step = panelTextStep($.props.comic, edit.panelId, change);
 			return $.evolve({ boxSaving: true, boxFailed: false }).run(
-				ChangePanelText.make({
-					comicId: $.props.comic.id,
-					panelId: edit.panelId,
-					change: { _tag: 'Edit', kind: edit.kind, index: edit.index, text: text.value },
-				}).pipe(
+				ChangePanelText.make({ comicId: $.props.comic.id, panelId: edit.panelId, change }).pipe(
 					Command.match({
-						onSuccess: () => WorkspaceMessage.KeptBoxEdit(),
+						onSuccess: () => WorkspaceMessage.KeptBoxEdit({ step }),
 						onFailure: () => WorkspaceMessage.FailedBoxEdit(),
 					}),
 					Command.afterRefetch(REDRAWN),
@@ -723,9 +824,37 @@ export const WorkspaceNoDeps = Html.component({
 			);
 		},
 		// Focus goes back to the box, which now shows the new text.
-		KeptBoxEdit: ($) => {
+		RecordedStep: ($, { step }) =>
+			$.evolve({ history: (history) => recorded(history, step), said: () => null }),
+		// The history moves at once, so a quick second press takes the next step; the writes run
+		// one after another, in the order pressed (RestoreText's queue).
+		PressedStep: ($, { direction }) => {
+			const next = nextStep($.model.history, $.props.comic, direction);
+			if (next === null) {
+				return $.model;
+			}
+			return $.evolve({ history: () => next.history, said: () => null }).run(
+				RestoreText.make({ comicId: $.props.comic.id, state: next.state }).pipe(
+					Command.match({
+						onSuccess: () => WorkspaceMessage.TookStep({ direction, step: next.step }),
+						onFailure: () => WorkspaceMessage.FailedStep({ direction }),
+					}),
+					Command.afterRefetch(REDRAWN),
+				),
+			);
+		},
+		TookStep: ($, { direction, step }) => $.evolve({ said: () => ({ direction, step }) }),
+		// The step couldn't be taken, as its panel is gone: it is dropped.
+		FailedStep: ($, { direction }) =>
+			$.evolve({ history: (history) => withoutLast(history, direction) }),
+		KeptBoxEdit: ($, { step }) => {
 			const edit = $.model.boxEdit;
-			const done = $.evolve({ boxEdit: () => null, boxSaving: false });
+			const done = $.evolve({
+				boxEdit: () => null,
+				boxSaving: false,
+				history: (history) => recorded(history, step),
+				said: () => null,
+			});
 			return edit === null ? done : done.run(focusBox(edit));
 		},
 		// What was typed stays, to try again.
@@ -1093,6 +1222,7 @@ export const WorkspaceNoDeps = Html.component({
 					PanelText(h, {
 						key: `panel-text-${shown.panel.id}`,
 						props: { comic, panelId: shown.panel.id },
+						onEmit: { Changed: ({ step }) => WorkspaceMessage.RecordedStep({ step }) },
 					}),
 				]
 			: selectedPage !== null
@@ -1236,40 +1366,69 @@ export const WorkspaceNoDeps = Html.component({
 		// The bottom bar (#795): the selected panel's Draw or Redraw and Add panel, then the side
 		// panels' toggle, which a phone doesn't have. One Tab stop, the arrows move along.
 		const sidePanels = sidePanelsOf(model.sidePanels, h.queries.sidePanels);
+		const steps = liveHistory(model.history, comic);
+		const can = { undo: steps.undo.length > 0, redo: steps.redo.length > 0 };
+		// What Undo or Redo just did, heard once; always here so the change is announced (#808).
+		const said = h.p
+			.class(styles.visuallyHidden)
+			.attr('role', 'status')
+			.children(
+				model.said &&
+					(model.said.direction === 'undo' ? m.undid : m.redid)({
+						change: changeWords(comic, model.said.step),
+					}),
+			);
 		const toolbar = Toolbar(h, {
 			key: 'toolbar',
-			props: { items: toolbarItems(drawn, model.wide) },
+			props: { items: toolbarItems(drawn, model.wide, can) },
 			view: (parts) => {
-				/** Zoom out or in: an icon button whose name shows in a tooltip. */
-				const zoomButton = (way: 'in' | 'out') => {
-					const name = way === 'in' ? m.zoomIn() : m.zoomOut();
-					return Tooltip(h, {
-						key: `zoom-${way}`,
-						props: { open: model.zoomTip === way, delay: 300 },
+				/** An icon button whose name, and its shortcut if it has one, shows in a tooltip. */
+				const barButton = (
+					way: BarTip,
+					value: string,
+					name: string,
+					glyph: typeof Plus,
+					onPress: typeof WorkspaceMessage.Type,
+					shortcut?: { readonly keys: string; readonly words: string },
+				) =>
+					Tooltip(h, {
+						key: `bar-${way}`,
+						props: { open: model.barTip === way, delay: 300 },
 						onEmit: {
-							RequestedOpen: () => WorkspaceMessage.ShowedZoomTip({ tip: way }),
-							RequestedClose: () => WorkspaceMessage.ShowedZoomTip({ tip: null }),
+							RequestedOpen: () => WorkspaceMessage.ShowedBarTip({ tip: way }),
+							RequestedClose: () => WorkspaceMessage.ShowedBarTip({ tip: null }),
 						},
 						view: (tip) =>
 							h.span.class(styles.tipHost).children(
 								Button(h, {
 									element: tip.trigger(
 										parts.button({
-											element: h.button.class(kit.iconButton).attr('aria-label', name),
-											value: way === 'in' ? 'zoomIn' : 'zoomOut',
+											element: h.button.class(kit.iconButton).attrs({
+												'aria-label': name,
+												...(shortcut ? { 'aria-keyshortcuts': shortcut.keys } : {}),
+											}),
+											value,
 										}),
 									),
-									onPress:
-										way === 'in'
-											? WorkspaceMessage.PressedZoomIn()
-											: WorkspaceMessage.PressedZoomOut(),
-								}).children(icon(h, way === 'in' ? Plus : Minus)),
+									onPress,
+								}).children(icon(h, glyph)),
 								tip
 									.positioner(h.div.class(styles.tipPositioner))
-									.children(tip.popup(h.div.class(kit.tip)).children(name)),
+									.children(
+										tip
+											.popup(h.div.class(kit.tip))
+											.children(
+												shortcut
+													? [
+															h.span.children(name),
+															' ',
+															h.kbd.class(styles.shortcut).children(shortcut.words),
+														]
+													: name,
+											),
+									),
 							),
 					});
-				};
 				return parts
 					.root(h.div.class(styles.toolbar).attr('aria-label', m.editorToolbar()))
 					.children(
@@ -1296,6 +1455,23 @@ export const WorkspaceNoDeps = Html.component({
 							onPress: WorkspaceMessage.PressedAddPanel(),
 						}).children(m.addPanel()),
 						parts.separator(h.div.class(styles.separator)),
+						barButton(
+							'undo',
+							'undo',
+							m.undo(),
+							Undo2,
+							WorkspaceMessage.PressedStep({ direction: 'undo' }),
+							{ keys: 'Control+Z Meta+Z', words: m.undoShortcut() },
+						),
+						barButton(
+							'redo',
+							'redo',
+							m.redo(),
+							Redo2,
+							WorkspaceMessage.PressedStep({ direction: 'redo' }),
+							{ keys: 'Control+Shift+Z Meta+Shift+Z', words: m.redoShortcut() },
+						),
+						parts.separator(h.div.class(styles.separator)),
 						Button(h, {
 							element: parts.button({
 								element: h.button.class(kit.button, styles.panelsToggle),
@@ -1311,7 +1487,13 @@ export const WorkspaceNoDeps = Html.component({
 						model.wide
 							? [
 									parts.separator(h.div.class(styles.separator)),
-									zoomButton('out'),
+									barButton(
+										'out',
+										'zoomOut',
+										m.zoomOut(),
+										Minus,
+										WorkspaceMessage.PressedZoomOut(),
+									),
 									Button(h, {
 										element: parts.button({
 											element: h.button
@@ -1321,7 +1503,7 @@ export const WorkspaceNoDeps = Html.component({
 										}),
 										onPress: WorkspaceMessage.PressedZoomFit(),
 									}).children(`${model.zoom}%`),
-									zoomButton('in'),
+									barButton('in', 'zoomIn', m.zoomIn(), Plus, WorkspaceMessage.PressedZoomIn()),
 								]
 							: [],
 					);
@@ -1334,7 +1516,7 @@ export const WorkspaceNoDeps = Html.component({
 				h.div
 					.class(styles.regions)
 					.attrs({ 'data-view': model.tab, 'data-panels': sidePanels })
-					.children(bar, left, stage, toolbar, right),
+					.children(bar, left, stage, toolbar, right, said),
 			);
 	},
 });
@@ -1343,6 +1525,7 @@ export const Workspace = WorkspaceNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			RenameComic.layer,
+			RestoreText.layer,
 			SetImageFormat.layer,
 			DeletePanel.layer,
 			MovePanel.layer,
