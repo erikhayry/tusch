@@ -298,3 +298,15 @@ Then("the AI gets Mira's look exactly as I wrote it", async ({ page, ctx }) => {
 	expect(sentLook(ctx.requests!.bodies.at(-1)!, 'Mira')?.description).toBeUndefined();
 	expect((await stored(page, ctx)).characters[0]?.look).toBe(MIRA_LOOK);
 });
+
+// REQ-864-1
+
+When('I look at the Cast tab on a {int} px wide screen', async ({ page, ctx }, width: number) => {
+	ctx.widths = [width];
+	await page.setViewportSize({ width, height: 900 });
+	const cast = page.getByRole('tab', { name: m.inspectorCast(), exact: true });
+	if ((await cast.getAttribute('aria-selected')) !== 'true') {
+		await activate(page, cast);
+	}
+	await expect(cast).toHaveAttribute('aria-selected', 'true');
+});
