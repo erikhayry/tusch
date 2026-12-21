@@ -5,6 +5,7 @@ import { formatElapsed } from '../activity-card/activity-card';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Button, Drawer, makeTabs, Toolbar, Tooltip } from 'effect/ui/kit';
 import {
+	File as PagesIcon,
 	LibraryBig,
 	Minus,
 	PanelLeftClose,
@@ -14,6 +15,8 @@ import {
 	Settings as SettingsIcon,
 	Trash2,
 	Undo2,
+	Users,
+	X,
 } from 'lucide';
 import {
 	GetSidePanels,
@@ -64,7 +67,7 @@ import {
 	type Panel,
 } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
-import { HeaderHeight } from '../header/header-height';
+import { FooterHeight, HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
 import { DownloadComic } from '../reader/download-comic';
 import { shareActionOf, shareMenu } from '../share-menu/share-menu';
@@ -80,22 +83,18 @@ import {
 	hrefOf,
 	type LeftTab,
 	LeftTabSchema,
-	leftTabOf,
 	kindOf,
 	panelPlace,
 	SelectionSchema,
 	selectionKey,
 	type Selection,
 	tabFor,
-	type ViewTab,
-	ViewTabSchema,
 	ADD_BUTTON_ID,
 	DRAW_BUTTON_ID,
 } from './selection';
-import { stageImage } from './stage-image';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
-import { CanvasBoxField, canvasBoxRef, canvasPanelRef, canvasView } from './canvas';
+import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView } from './canvas';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
@@ -121,19 +120,16 @@ const LEFT_TABS: ReadonlyArray<{ value: LeftTab; label: () => string }> = [
 	{ value: 'cast', label: m.inspectorCast },
 ];
 
-// On a narrow screen the regions become these three tabs (docs/v2/ux-proposal.md, "Narrow
-// screens"). Their panels are the regions themselves, which stay drawn at every width, so
-// the list sets `data-view` and the stylesheet shows the one picked.
-const ViewTabs = makeTabs({ value: ViewTabSchema });
-const VIEW_TABS: ReadonlyArray<{ value: ViewTab; label: () => string }> = [
-	{ value: 'pages', label: m.pagesTab },
-	{ value: 'panel', label: m.inspectorPanel },
-	{ value: 'cast', label: m.inspectorCast },
-];
-
 const Navigation = Router.navigable(AppRoute);
 
 const DeletePanelButton = Html.ref('Workspace.deletePanel', 'button');
+// The phone's bottom bar's Pages and Cast, which get focus back as their list closes (#810).
+const ListButton = {
+	pages: Html.ref('Workspace.pagesList', 'button'),
+	cast: Html.ref('Workspace.castList', 'button'),
+} as const;
+/** The More menu's own item beside the ways out, on a phone (#810). */
+const MORE_SETTINGS = 'settings';
 
 /** The workspace's Export menu: the file to read and the backup. */
 const SHARE_ACTIONS = ['file', 'backup'] as const;
@@ -148,7 +144,13 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	CancelledTitle: {},
 	RenamedComic: { step: TextStepSchema },
 	FailedRename: {},
-	PickedTab: { tab: ViewTabSchema },
+	PickedTab: { tab: LeftTabSchema },
+	/** A phone's sheets (#810): the selection's, closed, and the Pages or Cast list. */
+	ClosedSheet: {},
+	OpenedList: { list: LeftTabSchema },
+	ClosedList: {},
+	ChangedDraft: { text: Schema.String },
+	PressedRedraw: {},
 	ShowedLibraryTip: { open: Schema.Boolean },
 	ShowedDeleteTip: { open: Schema.Boolean },
 	OpenedDetails: {},
@@ -209,7 +211,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	 * The props changed: a new selection opens its tab, and a change to the pages, the looks or
 	 * the image format, from whichever part made it, is a step of Undo (#809).
 	 */
-	ChangedProps: { tab: Schema.NullOr(ViewTabSchema), steps: Schema.Array(TextStepSchema) },
+	ChangedProps: { tab: Schema.NullOr(LeftTabSchema), steps: Schema.Array(TextStepSchema) },
 });
 
 /**
@@ -310,6 +312,28 @@ const dropPlace = (comic: Comic, panelId: string, place: PanelPlace): PanelPlace
 	return samePlace(here, to) ? undefined : to;
 };
 
+const focusOn = <N extends HTMLElement>(
+	ref: Parameters<typeof HtmlCommand.focus<N, Component.Noop>>[0],
+) => HtmlCommand.focus(ref, () => Component.noop);
+
+/**
+ * What a new selection opens on a phone (#810). A panel opens its sheet; so does a page, or the
+ * cover its Cover and settings, unless chosen from the Pages list, which then closes. A
+ * character shows in the Cast list.
+ */
+const phoneSheets = (
+	model: { readonly list: LeftTab | null; readonly wide: boolean },
+	selection: Selection,
+) => {
+	const fromList = model.list !== null;
+	return {
+		sheet: selection._tag === 'Panel' || (selection._tag === 'Page' && !fromList),
+		list: () => (selection._tag === 'Character' ? ('cast' as const) : null),
+		details: (open: boolean) => open || (!model.wide && !fromList && selection._tag === 'Cover'),
+		draft: () => '',
+	};
+};
+
 const focusBox = (edit: { panelId: string; kind: PanelTextKind; index: number }) =>
 	HtmlCommand.focus(canvasBoxRef(edit.panelId, edit.kind, edit.index), () => Component.noop);
 
@@ -323,11 +347,14 @@ const moveOnCanvas = (comicId: string, panelId: string, to: PanelPlace) =>
 		Command.afterRefetch(REDRAWN),
 	);
 
-/** From the breakpoint the comic is drawn whole on a canvas; a phone keeps the stage (#796). */
+/** From the breakpoint the canvas moves and zooms, with side panels; a phone stacks it (#810). */
 const WIDE = '(min-width: 48em)';
 
 /** What the workspace tells the App: Draw or Redraw, for the panel image it holds (#795). */
-export const WorkspaceEvents = UiSchema.TaggedEnum({ AskedDraw: {} });
+export const WorkspaceEvents = UiSchema.TaggedEnum({
+	/** With what the panel's sheet says should change, on a phone; else empty (#810). */
+	AskedDraw: { instructions: Schema.String },
+});
 
 /** What the image format's status line says after a pick. */
 const FormatStatusSchema = Schema.Literals(['saved', 'notSaved']);
@@ -340,8 +367,14 @@ const WorkspaceModel = Schema.Struct({
 	draftTitle: Schema.NullOr(Schema.String),
 	renaming: Schema.Boolean,
 	titleError: Schema.NullOr(TitleErrorSchema),
-	/** The tab picked here; a new selection opens its own (see `tabFor`). */
-	tab: ViewTabSchema,
+	/** The left panel's tab picked here; a new selection opens its own (see `tabFor`). */
+	tab: LeftTabSchema,
+	/** On a phone (#810): the selected panel's or page's sheet is open. */
+	sheet: Schema.Boolean,
+	/** On a phone, the Pages or the Cast list, open as a sheet over the comic. */
+	list: Schema.NullOr(LeftTabSchema),
+	/** What the panel's sheet says should change, for the Redraw box it opens. */
+	draft: Schema.String,
 	/** The Comic details sheet is open (docs/v2/ux-proposal.md, "Comic details"). */
 	details: Schema.Boolean,
 	/** The Share and export menu is open. */
@@ -364,6 +397,8 @@ const WorkspaceModel = Schema.Struct({
 	add: Schema.NullOr(StoryboardAddSchema),
 	/** Wide enough for the canvas, with the stage's head in the right panel (#796). */
 	wide: Schema.Boolean,
+	/** The breakpoint has answered: a phone's sheets wait for it, so none opens on a wide screen. */
+	measured: Schema.Boolean,
 	/** The canvas's zoom, in percent, and how many times it was fitted to the window (#797). */
 	zoom: Schema.Number,
 	fit: Schema.Number,
@@ -437,6 +472,17 @@ const toolbarItems = (
 	drawn: 'panel' | 'cover' | null,
 	wide: boolean,
 	can: { readonly undo: boolean; readonly redo: boolean },
+) => (wide ? wideItems(drawn, can) : PHONE_ITEMS);
+
+/**
+ * A phone's bar (#810): Pages, Cast and Add panel, which fit 320 px. Draw or Redraw is first in
+ * the panel's or the cover's sheet.
+ */
+const PHONE_ITEMS = [{ value: 'pages' }, { value: 'cast' }, { value: 'add' }];
+
+const wideItems = (
+	drawn: 'panel' | 'cover' | null,
+	can: { readonly undo: boolean; readonly redo: boolean },
 ) => [
 	...(drawn === null ? [] : [{ value: 'draw' }]),
 	{ value: 'add' },
@@ -444,7 +490,9 @@ const toolbarItems = (
 	{ value: 'undo', disabled: !can.undo, focusableWhenDisabled: true },
 	{ value: 'redo', disabled: !can.redo, focusableWhenDisabled: true },
 	{ value: 'panels' },
-	...(wide ? [{ value: 'zoomOut' }, { value: 'zoomFit' }, { value: 'zoomIn' }] : []),
+	{ value: 'zoomOut' },
+	{ value: 'zoomFit' },
+	{ value: 'zoomIn' },
 ];
 
 /** The selected empty slot, while the selection it was picked under is still the one. */
@@ -492,7 +540,7 @@ export const WorkspaceNoDeps = Html.component({
 		selection: SelectionSchema,
 		/** It was just imported from a file of a comic the library had: it is a copy (REQ-493-2). */
 		importedCopy: Schema.Boolean,
-		/** Page mode's Delete page, for the storyboard to finish (#721). */
+		/** The page tools' Delete page, for the storyboard to finish (#721, #798). */
 		deletePage: Schema.NullOr(Schema.Number),
 		/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
@@ -525,6 +573,10 @@ export const WorkspaceNoDeps = Html.component({
 		renaming: false,
 		titleError: null,
 		tab: tabFor($.props.selection),
+		// An address opens its panel or page as phoneSheets would (#810).
+		sheet: $.props.selection._tag === 'Panel' || $.props.selection._tag === 'Page',
+		list: $.props.selection._tag === 'Character' ? 'cast' : null,
+		draft: '',
 		details: false,
 		shareOpen: false,
 		pickedFormat: null,
@@ -537,6 +589,7 @@ export const WorkspaceNoDeps = Html.component({
 		sidePanels: null,
 		add: null,
 		wide: false,
+		measured: false,
 		zoom: 100,
 		fit: 0,
 		near: [],
@@ -621,16 +674,48 @@ export const WorkspaceNoDeps = Html.component({
 		FailedRename: ($) => $.evolve({ renaming: false, titleError: () => 'notSaved' as const }),
 		// A pending add is for the tab it switched to: a later visit doesn't open it again (#805).
 		PickedTab: ($, { tab }) => $.evolve({ tab, add: () => null }),
+		// Closing the sheet keeps the selection, and focus goes back to it on the canvas: its link
+		// there was drawn anew as it was chosen, so the Dialog can't find it.
+		ClosedSheet: ($) => {
+			const { selection } = $.props;
+			const closed = $.evolve({ sheet: false });
+			if (selection._tag === 'Panel') {
+				return closed.run(focusOn(canvasPanelRef(selection.panelId)));
+			}
+			return selection._tag === 'Page'
+				? closed.run(focusOn(canvasPageRef(selection.page)))
+				: closed;
+		},
+		OpenedList: ($, { list }) => $.evolve({ list: () => list }),
+		ClosedList: ($) => {
+			const { list } = $.model;
+			const closed = $.evolve({ list: () => null, add: () => null });
+			return list === null ? closed : closed.run(focusOn(ListButton[list]));
+		},
+		ChangedDraft: ($, { text }) => $.evolve({ draft: () => text }),
+		// The Redraw box opens with what was typed, and the sheet's field empties (#810).
+		PressedRedraw: ($) =>
+			$.evolve({ draft: () => '' }).emit(
+				WorkspaceEvents.AskedDraw({ instructions: $.model.draft.trim() }),
+			),
 		ShowedLibraryTip: ($, { open }) => $.evolve({ libraryTip: open }),
 		ShowedDeleteTip: ($, { open }) => $.evolve({ deleteTip: open }),
 		OpenedDetails: ($) =>
-			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
+			$.evolve({
+				details: true,
+				list: () => null,
+				pickedFormat: () => null,
+				formatStatus: () => null,
+			}),
 		ClosedDetails: ($) => $.evolve({ details: false }),
 		OpenedShare: ($) => $.evolve({ shareOpen: true }),
 		ClosedShare: ($) => $.evolve({ shareOpen: false }),
 		PickedShare: ($, { value }) => {
 			const closed = $.evolve({ shareOpen: false });
 			const { title, comic } = $.props;
+			if (value === MORE_SETTINGS) {
+				return closed.run(Navigation.Settings.push().pipe(Command.asNoop));
+			}
 			const action = shareActionOf(value);
 			if (action._tag === 'None') {
 				return closed;
@@ -708,7 +793,7 @@ export const WorkspaceNoDeps = Html.component({
 			}),
 		FailedDeletePanel: ($) => $.evolve({ deleteFailed: () => true }),
 		// The panel image's controls take focus; the App holds it, so it is asked (#795).
-		PressedDraw: ($) => $.emit(WorkspaceEvents.AskedDraw()),
+		PressedDraw: ($) => $.emit(WorkspaceEvents.AskedDraw({ instructions: '' })),
 		// The storyboard's add box, for where the selection says the new panel goes (#805). The
 		// Pages list holds the request's card, so it is the tab shown.
 		PressedAddPanel: ($) => {
@@ -717,8 +802,10 @@ export const WorkspaceNoDeps = Html.component({
 			const target = slot
 				? { index: indexAt(comic, slot), place: slot }
 				: { index: addIndex(comic, selection) };
+			// On a phone the Pages list opens, with the box in it (#810).
 			return $.evolve({
 				tab: 'pages' as const,
+				list: (list) => ($.model.wide ? list : 'pages'),
 				add: (previous) => ({ ...target, seq: (previous?.seq ?? 0) + 1 }),
 			});
 		},
@@ -732,7 +819,7 @@ export const WorkspaceNoDeps = Html.component({
 			);
 		},
 		SavedSidePanels: ($) => $.model,
-		ChangedWide: ($, { wide }) => $.evolve({ wide }),
+		ChangedWide: ($, { wide }) => $.evolve({ wide, measured: true }),
 		TickedDrawing: ($, { elapsed }) => $.evolve({ drawingElapsed: () => elapsed }),
 		PressedZoomIn: ($) => $.evolve({ zoom: zoomStep($.model.zoom, 1) }),
 		PressedZoomOut: ($) => $.evolve({ zoom: zoomStep($.model.zoom, -1) }),
@@ -907,15 +994,28 @@ export const WorkspaceNoDeps = Html.component({
 			const made = steps.filter(
 				({ after }) => !$.model.expecting.some((state) => sameState(state, after)),
 			);
-			return $.evolve({
-				history: (history) => made.reduce(recorded, history),
-				expecting: (states) => steps.reduce((left, { after }) => withoutState(left, after), states),
-				said: (said) => (made.length === 0 ? said : null),
-				// A new selection opens its tab; a pending add is for the tab it switched to, so a
-				// later visit doesn't open it again (#805).
-				tab: (current) => tab ?? current,
-				add: (add) => (tab === null ? add : null),
+			const recording = {
+				history: (history: typeof TextHistorySchema.Type) => made.reduce(recorded, history),
+				expecting: (states: ReadonlyArray<TextState>) =>
+					steps.reduce((left, { after }) => withoutState(left, after), states),
+				said: (said: (typeof WorkspaceModel.Type)['said']) => (made.length === 0 ? said : null),
+			};
+			if (tab === null) {
+				return $.evolve(recording);
+			}
+			const { selection } = $.props;
+			// A new selection opens its tab; a pending add is for the tab it switched to, so a later
+			// visit doesn't open it again (#805).
+			const opened = $.evolve({
+				...recording,
+				tab: () => tab,
+				add: () => null,
+				...phoneSheets($.model, selection),
 			});
+			// A page chosen from the Pages list: the list closes, and focus goes to its label.
+			return $.model.list !== null && selection._tag === 'Page'
+				? opened.run(focusOn(canvasPageRef(selection.page)))
+				: opened;
 		},
 		KeptBoxEdit: ($, { step }) => {
 			const edit = $.model.boxEdit;
@@ -978,7 +1078,33 @@ export const WorkspaceNoDeps = Html.component({
 
 		// Cover and settings (#806): the title, the image format (REQ-103-1) and the looks of its
 		// boxes (REQ-498), each applied at once, then what was fixed when the comic was made.
+		// A phone's sheets wait for the breakpoint, so none opens on a wide screen (#810).
+		const phone = model.measured && !model.wide;
+		// A phone's panel or cover sheet starts with what should change and Redraw, which opens the
+		// Redraw box with it, and gets focus back from it (#802, #810).
+		const draftRow = (image: unknown) =>
+			h.form
+				.class(styles.draftRow)
+				.attr('novalidate', '')
+				.on('submit', WorkspaceMessage.PressedRedraw())
+				.children(
+					h.input
+						.class(kit.field)
+						.attrs({
+							type: 'text',
+							'aria-label': m.whatShouldChange(),
+							placeholder: m.whatShouldChange(),
+						})
+						.value(model.draft)
+						.on('input', ({ value }) => WorkspaceMessage.ChangedDraft({ text: value })),
+					h.button
+						.class(kit.primary)
+						.attrs({ type: 'submit', id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' })
+						.children(image === undefined ? m.draw() : m.redraw()),
+				);
 		const settings = [
+			// On a phone the cover's sheet starts with its drawing, as a panel's does.
+			phone && comic.layout !== 'strip' ? draftRow(comic.cover) : null,
 			titleField,
 			ChoiceGroup(h, {
 				id: 'image-format',
@@ -991,8 +1117,44 @@ export const WorkspaceNoDeps = Html.component({
 			BoxLooksForm(h, { key: `looks-${model.looksRestored}`, props: { comic } }),
 			ComicFacts(h, { key: 'facts', props: { comic } }),
 		];
-		// From 48em they are the cover's right panel, and the Pages list links to the cover; a
-		// phone opens them in a sheet, and so does a quick strip, which has no cover to select.
+		// Cover and settings in a sheet: a quick strip's, which has no cover to select, from a button
+		// in its Pages list, and on a phone also the cover's, as it is chosen (#806, #810).
+		const detailsSheet = (trigger: boolean) =>
+			Drawer(h, {
+				key: 'details',
+				props: { open: model.details, swipeDirection: 'down' },
+				onEmit: {
+					RequestedOpen: () => WorkspaceMessage.OpenedDetails(),
+					RequestedClose: () => WorkspaceMessage.ClosedDetails(),
+					Snapped: () => undefined,
+					Settled: () => undefined,
+				},
+				view: (drawer) =>
+					h.div
+						.class(styles.detailsHost)
+						.children(
+							trigger
+								? drawer.trigger(h.button.class(kit.button)).children(m.coverAndSettings())
+								: null,
+							drawer
+								.portal(h.div)
+								?.children(
+									drawer.backdrop(h.div.class(kit.backdrop)),
+									drawer
+										.viewport(h.div.class(styles.sheetViewport))
+										.children(
+											drawer
+												.popup(h.div.class(styles.sheet))
+												.children(
+													drawer.title(h.h2.class(styles.heading)).children(m.coverAndSettings()),
+													drawer.content(h.div.class(styles.sheetContent)).children(...settings),
+													drawer.close(h.button.class(kit.button)).children(m.close()),
+												),
+										),
+								),
+						),
+			});
+		// From 48em they are the cover's right panel, and the Pages list links to the cover.
 		const details =
 			model.wide && comic.layout !== 'strip'
 				? selection._tag === 'Cover'
@@ -1001,41 +1163,14 @@ export const WorkspaceNoDeps = Html.component({
 							.class(kit.button)
 							.attr('href', hrefOf(comic.id, { _tag: 'Cover' }))
 							.children(m.coverAndSettings())
-				: Drawer(h, {
-						props: { open: model.details, swipeDirection: 'down' },
-						onEmit: {
-							RequestedOpen: () => WorkspaceMessage.OpenedDetails(),
-							RequestedClose: () => WorkspaceMessage.ClosedDetails(),
-							Snapped: () => undefined,
-							Settled: () => undefined,
-						},
-						view: (drawer) =>
-							h.div
-								.class(styles.detailsHost)
-								.children(
-									drawer.trigger(h.button.class(kit.button)).children(m.coverAndSettings()),
-									drawer
-										.portal(h.div)
-										?.children(
-											drawer.backdrop(h.div.class(kit.backdrop)),
-											drawer
-												.viewport(h.div.class(styles.sheetViewport))
-												.children(
-													drawer
-														.popup(h.div.class(styles.sheet))
-														.children(
-															drawer
-																.title(h.h2.class(styles.heading))
-																.children(m.coverAndSettings()),
-															drawer
-																.content(h.div.class(styles.sheetContent))
-																.children(...settings),
-															drawer.close(h.button.class(kit.button)).children(m.close()),
-														),
-												),
-										),
-								),
-					});
+				: model.wide
+					? detailsSheet(true)
+					: // A phone's sheet sits outside the Pages list, which closes as it opens.
+						h.button
+							.class(kit.button)
+							.attr('type', 'button')
+							.on('click', WorkspaceMessage.OpenedDetails())
+							.children(m.coverAndSettings());
 
 		// The Library button: an icon, named in a tooltip (docs/canvas-editor/design.md, "Editor").
 		const libraryLink = Tooltip(h, {
@@ -1068,12 +1203,14 @@ export const WorkspaceNoDeps = Html.component({
 				.class(kit.button)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.read()),
+			// On a phone, More holds the ways out and Settings, which the left panel has from 48em.
 			shareMenu(h, {
 				key: 'share',
 				open: model.shareOpen,
 				actions: SHARE_ACTIONS,
-				trigger: m.export(),
+				trigger: phone ? m.more() : m.export(),
 				triggerClass: kit.button,
+				extras: phone ? [{ value: MORE_SETTINGS, label: m.settings() }] : [],
 				onOpen: () => WorkspaceMessage.OpenedShare(),
 				onClose: () => WorkspaceMessage.ClosedShare(),
 				onPick: (value) => WorkspaceMessage.PickedShare({ value }),
@@ -1126,7 +1263,6 @@ export const WorkspaceNoDeps = Html.component({
 		const selectedPage = selection._tag === 'Page' ? selection.page : null;
 		// On a wide screen the cover's right panel holds Cover and settings; else the Pages tab does.
 		const detailsInRight = model.wide && selection._tag === 'Cover' && comic.layout !== 'strip';
-		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
 		// "Delete panel": a danger icon named in a tooltip, and it asks first (REQ-013, #801).
 		const deleteTitle = (place: NonNullable<typeof shown>) =>
 			place.number === null
@@ -1198,65 +1334,55 @@ export const WorkspaceNoDeps = Html.component({
 			shown && model.deleteFailed
 				? h.p.class(styles.error).attr('role', 'alert').children(m.panelNotDeleted())
 				: null,
-			// The panel's image and its controls, where the Redraw box comes (row 13).
+			shown && phone ? draftRow(shown.panel.image) : null,
+			// The panel's image and its controls, where the Redraw box comes (row 13). A phone's
+			// sheet places the image itself, as it may be closing.
 			shown ? h.h2.class(styles.heading).children(m.redraw()) : null,
-			h.slots.panelImage,
+			phone ? null : h.slots.panelImage,
 		];
-		const stage = model.wide
-			? h.div.class(styles.stage, styles.canvasStage).children(
-					canvasView(h, {
-						comic,
-						selection,
-						revealPage: h.props.revealPage ?? null,
-						zoom: model.zoom,
-						fit: model.fit,
-						onFitted: (zoom) => WorkspaceMessage.FittedCanvas({ zoom }),
-						near: model.near,
-						onNear: (page) => WorkspaceMessage.CameNear({ page }),
-						moves: {
-							drag: model.drag,
-							moveHere: model.moveHere,
-							onPress: (panelId, x, y) => WorkspaceMessage.PressedCanvasPanel({ panelId, x, y }),
-							onMove: (x, y) => WorkspaceMessage.MovedCanvasPointer({ x, y }),
-							onEnter: (place) => WorkspaceMessage.EnteredCanvasPlace({ place }),
-							onLeave: (place) => WorkspaceMessage.LeftCanvasPlace({ place }),
-							selectedSlot: selectedSlot(model, selection),
-							onSelectSlot: (place) => WorkspaceMessage.PressedSlot({ place }),
-							onOpenMoveHere: (place) => WorkspaceMessage.OpenedMoveHere({ place }),
-							onCloseMoveHere: () => WorkspaceMessage.ClosedMoveHere(),
-							onMoveHere: (place, panelId) => WorkspaceMessage.PickedMoveHere({ place, panelId }),
-						},
-						edits: {
-							drawing: h.props.drawing,
-							drawingTime: formatElapsed(model.drawingElapsed),
-							// Only the selected panel's boxes are editable.
-							boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
-							onStartBox: (panelId, kind, index) =>
-								WorkspaceMessage.StartedBoxEdit({ panelId, kind, index }),
-							onChangeBox: (text) => WorkspaceMessage.ChangedBoxEdit({ text }),
-							onCancelBox: () => WorkspaceMessage.CancelledBoxEdit(),
-							onSubmitBox: () => WorkspaceMessage.SubmittedBoxEdit(),
-						},
-					}),
-					model.boxFailed
-						? h.p.class(styles.error).attr('role', 'alert').children(m.textNotSaved())
-						: null,
-					model.moveFailed
-						? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
-						: null,
-				)
-			: h.section
-					.class(styles.stage)
-					.attr('aria-labelledby', 'workspace-stage')
-					.children(
-						...selectedHead,
-						// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
-						panel
-							? panelStage(panel)
-							: character || coverStage || selectedPage !== null
-								? null
-								: stageImage(h, comic.cover, m.noCoverImage()),
-					);
+		// The canvas at every width: from 48em it moves and zooms; on a phone its pages stack (#810).
+		const stage = h.div.class(styles.stage, styles.canvasStage).children(
+			canvasView(h, {
+				comic,
+				selection,
+				revealPage: h.props.revealPage ?? null,
+				zoom: model.zoom,
+				fit: model.fit,
+				onFitted: (zoom) => WorkspaceMessage.FittedCanvas({ zoom }),
+				near: model.near,
+				onNear: (page) => WorkspaceMessage.CameNear({ page }),
+				moves: {
+					drag: model.drag,
+					moveHere: model.moveHere,
+					onPress: (panelId, x, y) => WorkspaceMessage.PressedCanvasPanel({ panelId, x, y }),
+					onMove: (x, y) => WorkspaceMessage.MovedCanvasPointer({ x, y }),
+					onEnter: (place) => WorkspaceMessage.EnteredCanvasPlace({ place }),
+					onLeave: (place) => WorkspaceMessage.LeftCanvasPlace({ place }),
+					selectedSlot: selectedSlot(model, selection),
+					onSelectSlot: (place) => WorkspaceMessage.PressedSlot({ place }),
+					onOpenMoveHere: (place) => WorkspaceMessage.OpenedMoveHere({ place }),
+					onCloseMoveHere: () => WorkspaceMessage.ClosedMoveHere(),
+					onMoveHere: (place, panelId) => WorkspaceMessage.PickedMoveHere({ place, panelId }),
+				},
+				edits: {
+					drawing: h.props.drawing,
+					drawingTime: formatElapsed(model.drawingElapsed),
+					// Only the selected panel's boxes are editable.
+					boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
+					onStartBox: (panelId, kind, index) =>
+						WorkspaceMessage.StartedBoxEdit({ panelId, kind, index }),
+					onChangeBox: (text) => WorkspaceMessage.ChangedBoxEdit({ text }),
+					onCancelBox: () => WorkspaceMessage.CancelledBoxEdit(),
+					onSubmitBox: () => WorkspaceMessage.SubmittedBoxEdit(),
+				},
+			}),
+			model.boxFailed
+				? h.p.class(styles.error).attr('role', 'alert').children(m.textNotSaved())
+				: null,
+			model.moveFailed
+				? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
+				: null,
+		);
 
 		// The selected panel's page, or the selected page (#798).
 		const pageTools =
@@ -1331,26 +1457,9 @@ export const WorkspaceNoDeps = Html.component({
 						),
 					);
 
-		const viewTabs = ViewTabs(h, {
-			props: { value: model.tab, tabs: VIEW_TABS.map(({ value }) => ({ value })) },
-			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
-			view: (parts) =>
-				parts
-					.root(h.div.class(styles.viewTabs))
-					.children(
-						parts
-							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
-							.children(
-								VIEW_TABS.map(({ value, label }) =>
-									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
-								),
-							),
-					),
-		});
-
 		// The bar (#794): the way back, the title and the comic's kind, and Read and Export. On a
-		// phone it sticks to the top with the Pages, Panel and Cast tabs under it; from the
-		// breakpoint its two ends head the left and the right panel.
+		// phone it sticks to the top, with More for Export (#810); from the breakpoint its two ends
+		// head the left and the right panel.
 		const bar = h.div
 			.class(styles.bar)
 			.onMount(HeaderHeight())
@@ -1363,7 +1472,6 @@ export const WorkspaceNoDeps = Html.component({
 						h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
 					),
 				actions,
-				viewTabs,
 			);
 
 		// A new comic with these characters, in the composer, at the top of the Cast tab (REQ-499-1).
@@ -1372,36 +1480,43 @@ export const WorkspaceNoDeps = Html.component({
 			.attr('href', AppRoute.Composer.href({ search: { episodeOf: comic.id } }))
 			.children(m.newEpisode());
 
+		// What the Pages and the Cast tab hold: the left panel's from 48em, a phone's lists (#810).
+		const pagesContent = [
+			// What moves with the width sits in a wrapper that is always drawn, so the storyboard
+			// keeps its place, and its focus, when the breakpoint answers (#796).
+			h.div.class(styles.widthSlot).children(detailsInRight ? null : details),
+			needsImages,
+			storyboard,
+		];
+		const castContent = [
+			// From 48em "New episode with this cast" sits on the chosen character (#807).
+			model.wide ? null : newEpisode,
+			// A written comic's cast is the user's to add to; the AI casts the others (REQ-494-8).
+			comic.written
+				? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
+				: h.p.class(styles.hint).children(m.aiCastsNote()),
+			model.wide ? castRows(h, comic, currentId) : castTabView,
+		];
+
 		// The left panel (#794): Pages, with Comic details first, or Cast; Settings at the bottom.
 		const left = LeftTabs(h, {
-			props: { value: leftTabOf(model.tab), tabs: LEFT_TABS.map(({ value }) => ({ value })) },
+			props: { value: model.tab, tabs: LEFT_TABS.map(({ value }) => ({ value })) },
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
 			view: (parts) =>
 				parts.root(h.div.class(styles.left)).children(
 					parts
-						.list(h.div.class(styles.tabs, styles.leftTabs).attr('aria-label', m.workspaceTabs()))
+						.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
 						.children(
 							LEFT_TABS.map(({ value, label }) =>
 								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
 							),
 						),
-					parts.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })?.children(
-						// What moves with the width sits in a wrapper that is always drawn, so the
-						// storyboard keeps its place, and its focus, when the breakpoint answers (#796).
-						h.div.class(styles.widthSlot).children(detailsInRight ? null : details),
-						needsImages,
-						storyboard,
-					),
-					parts.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })?.children(
-						// From 48em "New episode with this cast" sits on the chosen character (#807).
-						model.wide ? null : newEpisode,
-						// A written comic's cast is the user's to add to; the AI casts the others
-						// (REQ-494-8).
-						comic.written
-							? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
-							: h.p.class(styles.hint).children(m.aiCastsNote()),
-						model.wide ? castRows(h, comic, currentId) : castTabView,
-					),
+					parts
+						.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })
+						?.children(...pagesContent),
+					parts
+						.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })
+						?.children(...castContent),
 					// Settings opens over the comic, which stays open under it (#793).
 					h.a
 						.class(styles.settingsLink)
@@ -1409,6 +1524,101 @@ export const WorkspaceNoDeps = Html.component({
 						.children(icon(h, SettingsIcon), m.settings()),
 				),
 		});
+
+		// On a phone the Pages and the Cast list open from the bottom bar, as sheets (#810).
+		const listSheet = (
+			list: LeftTab,
+			title: string,
+			content: ReadonlyArray<(typeof pagesContent)[number] | (typeof castContent)[number]>,
+		) =>
+			Drawer(h, {
+				key: `list-${list}`,
+				props: { open: model.list === list, swipeDirection: 'down', finalFocus: false },
+				onEmit: {
+					RequestedOpen: () => undefined,
+					RequestedClose: () => WorkspaceMessage.ClosedList(),
+					Snapped: () => undefined,
+					Settled: () => undefined,
+				},
+				view: (drawer) =>
+					h.div
+						.class(styles.detailsHost)
+						.children(
+							drawer
+								.portal(h.div)
+								?.children(
+									drawer.backdrop(h.div.class(kit.backdrop)),
+									drawer
+										.viewport(h.div.class(styles.sheetViewport))
+										.children(
+											drawer
+												.popup(h.div.class(styles.sheet, styles.listSheet))
+												.children(
+													h.div
+														.class(styles.sheetHead)
+														.children(
+															drawer.title(h.h2.class(styles.heading)).children(title),
+															drawer
+																.close(h.button.class(kit.iconButton))
+																.attrs({ type: 'button', 'aria-label': m.close() })
+																.children(icon(h, X)),
+														),
+													drawer.content(h.div.class(styles.sheetContent)).children(...content),
+												),
+										),
+								),
+						),
+			});
+
+		// A phone's selected panel or page, in a sheet above the bottom bar that leaves the comic
+		// usable, so the bar's lists open over it (#810). The panel image slot is drawn in it while
+		// it is open, else unseen, as it owns a drawing's status bar (#804).
+		const sheetShown = model.sheet && (shown !== null || selectedPage !== null);
+		const selectedSheet = Drawer(h, {
+			key: 'selected',
+			props: { open: sheetShown, modal: false, swipeDirection: 'down', finalFocus: false },
+			onEmit: {
+				RequestedOpen: () => undefined,
+				// Only Close, Escape or a swipe: a press on the comic chooses what the sheet shows.
+				RequestedClose: ({ reason }) =>
+					reason === 'focus-out' || reason === 'outside-press'
+						? undefined
+						: WorkspaceMessage.ClosedSheet(),
+				Snapped: () => undefined,
+				Settled: () => undefined,
+			},
+			view: (drawer) =>
+				h.div.class(styles.detailsHost).children(
+					drawer.portal(h.div)?.children(
+						drawer.viewport(h.div.class(styles.sheetViewport, styles.panelSheetViewport)).children(
+							drawer
+								.popup(h.div.class(styles.sheet, styles.panelSheet))
+								.attr('aria-labelledby', 'workspace-stage')
+								.children(
+									drawer
+										.close(h.button.class(kit.iconButton, styles.sheetClose))
+										.attrs({ type: 'button', 'aria-label': m.close() })
+										.children(icon(h, X)),
+									...selectedHead,
+									// Only while it is open: as it closes, the image is drawn unseen, so it
+									// is in one place at a time.
+									sheetShown ? h.slots.panelImage : null,
+									panel ? panelStage(panel) : null,
+									panelTab,
+									pageTools,
+								),
+						),
+					),
+				),
+		});
+		const phoneRight = h.section
+			.class(styles.right)
+			.attr('aria-label', m.inspector())
+			.children(
+				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
+				sheetShown ? null : h.div.class(styles.slotHolder).children(h.slots.panelImage),
+				selectedSheet,
+			);
 
 		// The right panel: whatever is selected.
 		const right = h.section
@@ -1450,7 +1660,7 @@ export const WorkspaceNoDeps = Html.component({
 			);
 		const toolbar = Toolbar(h, {
 			key: 'toolbar',
-			props: { items: toolbarItems(drawn, model.wide, can) },
+			props: { items: toolbarItems(drawn, !phone, can) },
 			view: (parts) => {
 				/** An icon button whose name, and its shortcut if it has one, shows in a tooltip. */
 				const barButton = (
@@ -1499,95 +1709,125 @@ export const WorkspaceNoDeps = Html.component({
 									),
 							),
 					});
-				return parts
+				// A phone's bar: Pages, Cast and Add panel (#810).
+				const listButton = (list: LeftTab, name: string, glyph: typeof Plus) =>
+					Button(h, {
+						element: parts.button({
+							element: h.button
+								.class(kit.button, styles.barItem)
+								.ref(ListButton[list])
+								.attr('aria-haspopup', 'dialog'),
+							value: list,
+						}),
+						onPress: WorkspaceMessage.OpenedList({ list }),
+					}).children(icon(h, glyph), name);
+				const root = parts
 					.root(h.div.class(styles.toolbar).attr('aria-label', m.editorToolbar()))
-					.children(
-						drawn
-							? Button(h, {
-									// Opens the Redraw box, which gives focus back here (#802).
-									element: parts.button({
-										element: h.button
-											.class(kit.primary)
-											.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' }),
-										value: 'draw',
-									}),
-									onPress: WorkspaceMessage.PressedDraw(),
-								}).children(drawnImage === undefined ? m.draw() : m.redraw())
-							: null,
-						// Always offered: it adds where the selection says (#805).
+					.onMount(FooterHeight());
+				if (phone) {
+					return root.children(
+						listButton('pages', m.pagesTab(), PagesIcon),
+						listButton('cast', m.inspectorCast(), Users),
 						Button(h, {
 							element: parts.button({
 								element: h.button
-									.class(kit.button)
+									.class(kit.primary, styles.barItem)
 									.attrs({ id: ADD_BUTTON_ID, 'aria-haspopup': 'dialog' }),
 								value: 'add',
 							}),
 							onPress: WorkspaceMessage.PressedAddPanel(),
-						}).children(m.addPanel()),
-						parts.separator(h.div.class(styles.separator)),
-						barButton(
-							'undo',
-							'undo',
-							m.undo(),
-							Undo2,
-							WorkspaceMessage.PressedStep({ direction: 'undo' }),
-							{ keys: 'Control+Z Meta+Z', words: m.undoShortcut() },
-						),
-						barButton(
-							'redo',
-							'redo',
-							m.redo(),
-							Redo2,
-							WorkspaceMessage.PressedStep({ direction: 'redo' }),
-							{ keys: 'Control+Shift+Z Meta+Shift+Z', words: m.redoShortcut() },
-						),
-						parts.separator(h.div.class(styles.separator)),
-						Button(h, {
-							element: parts.button({
-								element: h.button.class(kit.button, styles.panelsToggle),
-								value: 'panels',
-							}),
-							onPress: WorkspaceMessage.ToggledSidePanels(),
-						}).children(
-							icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose),
-							sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels(),
-						),
-						// The canvas's zoom, from 48em (#797): minus and plus are icon buttons named
-						// in a tooltip; the percentage fits the comic to the window.
-						model.wide
-							? [
-									parts.separator(h.div.class(styles.separator)),
-									barButton(
-										'out',
-										'zoomOut',
-										m.zoomOut(),
-										Minus,
-										WorkspaceMessage.PressedZoomOut(),
-									),
-									Button(h, {
-										element: parts.button({
-											element: h.button
-												.class(kit.button, styles.zoomValue)
-												.attr('aria-label', m.zoomFit({ percent: `${model.zoom}%` })),
-											value: 'zoomFit',
-										}),
-										onPress: WorkspaceMessage.PressedZoomFit(),
-									}).children(`${model.zoom}%`),
-									barButton('in', 'zoomIn', m.zoomIn(), Plus, WorkspaceMessage.PressedZoomIn()),
-								]
-							: [],
+						}).children(icon(h, Plus), m.addPanel()),
 					);
+				}
+				return root.children(
+					drawn
+						? Button(h, {
+								// Opens the Redraw box, which gives focus back here (#802).
+								element: parts.button({
+									element: h.button
+										.class(kit.primary)
+										.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' }),
+									value: 'draw',
+								}),
+								onPress: WorkspaceMessage.PressedDraw(),
+							}).children(drawnImage === undefined ? m.draw() : m.redraw())
+						: null,
+					// Always offered: it adds where the selection says (#805).
+					Button(h, {
+						element: parts.button({
+							element: h.button
+								.class(kit.button)
+								.attrs({ id: ADD_BUTTON_ID, 'aria-haspopup': 'dialog' }),
+							value: 'add',
+						}),
+						onPress: WorkspaceMessage.PressedAddPanel(),
+					}).children(m.addPanel()),
+					parts.separator(h.div.class(styles.separator)),
+					barButton(
+						'undo',
+						'undo',
+						m.undo(),
+						Undo2,
+						WorkspaceMessage.PressedStep({ direction: 'undo' }),
+						{ keys: 'Control+Z Meta+Z', words: m.undoShortcut() },
+					),
+					barButton(
+						'redo',
+						'redo',
+						m.redo(),
+						Redo2,
+						WorkspaceMessage.PressedStep({ direction: 'redo' }),
+						{ keys: 'Control+Shift+Z Meta+Shift+Z', words: m.redoShortcut() },
+					),
+					parts.separator(h.div.class(styles.separator)),
+					Button(h, {
+						element: parts.button({
+							element: h.button.class(kit.button, styles.panelsToggle),
+							value: 'panels',
+						}),
+						onPress: WorkspaceMessage.ToggledSidePanels(),
+					}).children(
+						icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose),
+						sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels(),
+					),
+					// The canvas's zoom, from 48em (#797): minus and plus are icon buttons named
+					// in a tooltip; the percentage fits the comic to the window.
+					model.wide
+						? [
+								parts.separator(h.div.class(styles.separator)),
+								barButton('out', 'zoomOut', m.zoomOut(), Minus, WorkspaceMessage.PressedZoomOut()),
+								Button(h, {
+									element: parts.button({
+										element: h.button
+											.class(kit.button, styles.zoomValue)
+											.attr('aria-label', m.zoomFit({ percent: `${model.zoom}%` })),
+										value: 'zoomFit',
+									}),
+									onPress: WorkspaceMessage.PressedZoomFit(),
+								}).children(`${model.zoom}%`),
+								barButton('in', 'zoomIn', m.zoomIn(), Plus, WorkspaceMessage.PressedZoomIn()),
+							]
+						: [],
+				);
 			},
 		});
 
-		return h.div
-			.class(styles.root)
-			.children(
-				h.div
-					.class(styles.regions)
-					.attrs({ 'data-view': model.tab, 'data-panels': sidePanels })
-					.children(bar, left, stage, toolbar, right, said),
-			);
+		return h.div.class(styles.root).children(
+			h.div
+				.class(styles.regions)
+				.attr('data-panels', sidePanels)
+				.children(
+					bar,
+					phone ? null : left,
+					stage,
+					toolbar,
+					phone ? phoneRight : right,
+					said,
+					phone ? listSheet('pages', m.pagesTab(), pagesContent) : null,
+					phone ? listSheet('cast', m.inspectorCast(), castContent) : null,
+					phone && comic.layout !== 'strip' ? detailsSheet(false) : null,
+				),
+		);
 	},
 });
 

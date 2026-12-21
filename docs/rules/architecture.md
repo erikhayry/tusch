@@ -115,11 +115,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - Local comic state is loaded once, in the shared parent (the App's
   `ListComics` query), never per page.
 - The browser uses `BrowserRouter.layer` and Effect tests use `Router.memory`.
-- `Component.lazy` loads the workspace, page mode, a kids comic's cover and panel screens and the Reader on demand, to keep
+- `Component.lazy` loads the workspace, a kids comic's cover and panel screens and the Reader on demand, to keep
   the Library inside the web vitals budget (REQ-039). Only the App imports
   their modules, and only through it.
 - The App also holds a comic's panel image, lazily, as a bound child
-  (`Component.child`) while the comic is open in the workspace or page mode,
+  (`Component.child`) while the comic is open in the workspace,
   and places it in their `panelImage` slot. So an image request runs on between
   the two, and leaving the comic ends it (REQ-301-4, #738).
 - The language isn't in the address: Paraglide keeps the choice in
@@ -144,12 +144,19 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   the side panels; the choice is kept in `localStorage` (`side_panels`,
   `features/settings/client/side-panels.ts`) (#795). From 48em the stage is a canvas of the
   whole comic, the cover and then every page, with what is selected, its image and its
-  Previous and Next in the right panel; a phone keeps the stage (#796, `workspace/canvas.ts`).
+  Previous and Next in the right panel (#796, `workspace/canvas.ts`). On a phone the canvas is the
+  page itself: the cover and pages stack in one column under a sticky title bar with Read and More
+  (the export's ways out and Settings), and the bottom bar is fixed, with Pages, Cast and Add panel.
+  Pages and Cast each open their list as a sheet, and choosing a page there brings it into view. A
+  panel or page that is selected opens as a sheet above the bottom bar, not modal, so the canvas
+  above it stays usable, with "What should change?" and Draw first; closing it keeps the selection
+  and gives focus back to it on the canvas. A drawing's status bar sits just above the bottom bar
+  (#810).
   The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
   zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
   page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).
-  `/comic/{id}/page/{n}` opens the canvas at that page with the page selected, and `?mode=edit` opens page edit mode on a phone, and from 48em the canvas there
-  (the App follows the breakpoint; page edit mode is a phone's until row 19, #800). The selected
+  `/comic/{id}/page/{n}` opens the canvas at that page with the page selected (`?mode=edit`, from
+  page edit mode's time, still decodes and opens the same, #810). The selected
   panel's captions and lines are edited in place on the canvas, and the canvas marks a panel being
   drawn
   there. With the cover selected the right panel is "Cover and settings": the title, image format and

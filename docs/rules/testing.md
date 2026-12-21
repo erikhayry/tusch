@@ -169,7 +169,7 @@ in parallel against one server.
   and focus rings (REQ-037, REQ-038) and sideways scrolling at 320 px (REQ-040).
 - A new view goes in the views registry (`src/tests/e2e/views.ts`), which gives it
   the checks and a screenshot. The proposal's new views (composer modes, the
-  workspace on a panel, the cover and the cast, page mode, the crop inspector,
+  workspace on a panel, the cover and the cast, a page, the crop inspector,
   Cover and settings) each get an entry.
 - Views of a comic share one comic per scenario, made through the UI the first time
   a check needs it (`comicIds` in `src/tests/e2e/everyView.ts`), so a check only reads

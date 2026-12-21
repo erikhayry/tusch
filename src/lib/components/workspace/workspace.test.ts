@@ -272,7 +272,9 @@ describe('Workspace', () => {
 	it.effect('Draw asks the App to focus the panel image (#795)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace({ _tag: 'Panel', panelId: comic.panels[0]?.id ?? '' });
-			s.send(WorkspaceMessage.PressedDraw()).emitted(WorkspaceEvents.AskedDraw());
+			s.send(WorkspaceMessage.PressedDraw()).emitted(
+				WorkspaceEvents.AskedDraw({ instructions: '' }),
+			);
 		}),
 	);
 

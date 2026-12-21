@@ -24,6 +24,7 @@ import {
 } from '../../writtenComic';
 import { WorkspacePage } from '../pages/workspacePage';
 import { castTab, showCharacter } from './cast';
+import { pickTab } from '../tabs';
 import { openAddBox } from './panels';
 
 /** A written comic's scene, a field in the right panel (#801). */
@@ -301,9 +302,6 @@ Then("the AI gets Mira's look exactly as I wrote it", async ({ page, ctx }) => {
 When('I look at the Cast tab on a {int} px wide screen', async ({ page, ctx }, width: number) => {
 	ctx.widths = [width];
 	await page.setViewportSize({ width, height: 900 });
-	const cast = page.getByRole('tab', { name: m.inspectorCast(), exact: true });
-	if ((await cast.getAttribute('aria-selected')) !== 'true') {
-		await activate(page, cast);
-	}
-	await expect(cast).toHaveAttribute('aria-selected', 'true');
+	// A tab from 48em, and on a phone the Cast list's sheet (#810).
+	await expect(await pickTab(page, m.inspectorCast)).toBeVisible();
 });

@@ -7,6 +7,7 @@ import { movePanel, Pages, panelIds, parsePlace, was } from '../../pageLayouts';
 import { dragAndDrop, dragOver } from '../../pointer';
 import { UPRIGHT } from '../../safeArea';
 import { WorkspacePage } from '../pages/workspacePage';
+import { pickTab } from '../tabs';
 
 /** The slot or tray a place names: the cell of a grid, or the tray's group. */
 function placeOf(page: Page, place: string): Locator {
@@ -67,6 +68,8 @@ When(
 	async ({ page, ctx }, number: number, place: string) => {
 		await page.setViewportSize(UPRIGHT.viewport);
 		await gotoHydrated(page, ctx.comicUrl!);
+		// The storyboard is in the Pages list on a phone (#810).
+		await pickTab(page, m.pagesTab);
 		await dragAndDrop(page, await thumbOfPanel(page, ctx, number), placeOf(page, place));
 	},
 );

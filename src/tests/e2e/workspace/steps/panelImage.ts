@@ -91,8 +91,10 @@ Then(
 		const workspace = new WorkspacePage(page);
 		const check = async () => {
 			await expect(workspace.image).toBeVisible();
-			const drawn = await workspace.image.evaluate((img: HTMLImageElement) => img.naturalWidth);
-			expect(drawn).toBeGreaterThan(0);
+			// Visible comes before decoded: wait until the picture has loaded.
+			await expect
+				.poll(() => workspace.image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+				.toBeGreaterThan(0);
 			const panel = await panel1(page, ctx);
 			expect(panel?.imageCropIds?.length ?? 0).toBeGreaterThan(0);
 			const files = await storedFiles(page);

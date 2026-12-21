@@ -147,7 +147,7 @@ export const PageToolsNoDeps = Html.component({
 		CancelledDeletePage: ($) => $.evolve({ deletingPage: false }).run(focusOn(DeletePageButton)),
 		/**
 		 * The comic's address goes first, and the storyboard deletes the page there and moves
-		 * focus to "Add page", as from page mode (REQ-721-1). Deleting here first would leave
+		 * focus to "Add page" (REQ-721-1). Deleting here first would leave
 		 * this address naming a page that is gone.
 		 */
 		ConfirmedDeletePage: ($) => {

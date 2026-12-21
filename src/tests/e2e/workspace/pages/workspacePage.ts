@@ -202,11 +202,16 @@ export class WorkspacePage {
 
 	/** Opens Cover and settings, unless an earlier step left it open. */
 	async openDetails() {
+		const phone = (this.page.viewportSize()?.width ?? 0) < WIDE_FROM;
 		// The workspace loads lazily: wait for the settings, or the way to them, before looking.
+		// On a phone that way is in the Pages list, which opens from the bottom bar (#810).
+		if (phone && !(await this.details.isVisible())) {
+			await showPages(this.page);
+		}
 		await expect(this.details.or(this.detailsButton).first()).toBeVisible();
 		// The first paint may come before the width is known, with a phone's sheet button: from
 		// 48em, wait for the zoom buttons, which only the wide layout draws, before choosing.
-		if ((this.page.viewportSize()?.width ?? 0) >= WIDE_FROM) {
+		if (!phone) {
 			await expect(
 				this.page.getByRole('button', { name: m.zoomIn({}, { locale: this.locale }) }),
 			).toBeVisible();
@@ -214,7 +219,9 @@ export class WorkspacePage {
 		if (await this.details.isVisible()) {
 			return;
 		}
-		await showPages(this.page);
+		if (!phone) {
+			await showPages(this.page);
+		}
 		await activate(this.page, this.detailsButton);
 		await expect(this.details).toBeVisible();
 	}

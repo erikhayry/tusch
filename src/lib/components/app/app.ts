@@ -1,7 +1,7 @@
 import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Component, Head, Router, UiSchema } from 'effect/ui';
-import { Html, HtmlHead, HtmlSubscription } from 'effect/ui/html';
+import { Html, HtmlHead } from 'effect/ui/html';
 import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -20,13 +20,10 @@ import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
 import styles from './app.module.css';
 
-// The workspace, page mode, the kids cover and panel screens and the Reader load on demand, so the Library stays inside its
+// The workspace, the kids cover and panel screens and the Reader load on demand, so the Library stays inside its
 // web vitals budget (REQ-039). Nothing else may import their modules.
 const Workspace = Component.lazy('Workspace', () =>
 	import('../workspace/workspace').then((module) => module.Workspace),
-);
-const PageMode = Component.lazy('PageMode', () =>
-	import('../page-mode/page-mode').then((module) => module.PageMode),
 );
 const Reader = Component.lazy('Reader', () =>
 	import('../reader/reader').then((module) => module.Reader),
@@ -39,7 +36,7 @@ const KidsCover = Component.lazy('KidsCover', () =>
 const KidsPanel = Component.lazy('KidsPanel', () =>
 	import('../kids-panel/kids-panel').then((module) => module.KidsPanel),
 );
-// A comic's panel image, which the workspace and page mode both show (#738).
+// A comic's panel image, which the workspace shows and the App holds (#738).
 const PanelImage = Component.lazy('PanelImage', () =>
 	import('../workspace/panel-image').then((module) => module.PanelImage),
 );
@@ -47,22 +44,10 @@ const PanelImage = Component.lazy('PanelImage', () =>
 export const AppMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: AppRoute },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
-	PickedPagePanel: { panelId: Schema.NullOr(Schema.String) },
-	AskedDraw: {},
-	ChangedWide: { wide: Schema.Boolean },
+	AskedDraw: { instructions: Schema.String },
 });
 
-/** From the breakpoint a page is edited on the canvas, so page edit mode is a phone's (#800). */
-const WIDE = '(min-width: 48em)';
-
-/**
- * Whether a route opens page edit mode: a page's `mode=edit` on a phone only, until row 19.
- * While the width is not yet known it is neither, so nothing opens and closes again.
- */
-const pageModeOf = (route: AppRoute, wide: boolean | null): boolean | null =>
-	route._tag !== 'Page' || route.search.mode !== 'edit' ? false : wide === null ? null : !wide;
-
-/** The comic a route opens in the workspace or page mode, which holds its panel image. */
+/** The comic a route opens in the workspace, which holds its panel image. */
 const editedComicId = (route: AppRoute): string | null =>
 	route._tag === 'Comic' || route._tag === 'Panel' || route._tag === 'Cast' || route._tag === 'Page'
 		? route.params.comicId
@@ -116,7 +101,7 @@ const composerShown = (
 	(AsyncResult.isSuccess(comics) && comics.value.some(({ id }) => id === route.search.episodeOf));
 
 /** What the workspace shows for a route of one comic (docs/v2/ux-proposal.md). */
-const selectionOf = (route: AppRoute, comic: Comic, wide: boolean | null): Selection | null =>
+const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 	route._tag === 'Comic'
 		? openingSelection(comic)
 		: route._tag === 'Panel'
@@ -124,7 +109,7 @@ const selectionOf = (route: AppRoute, comic: Comic, wide: boolean | null): Selec
 			: route._tag === 'Cast'
 				? { _tag: 'Character', characterId: route.params.characterId }
 				: // A page's address opens the canvas there, with the page selected (#796, #798).
-					route._tag === 'Page' && pageModeOf(route, wide) === false
+					route._tag === 'Page'
 					? { _tag: 'Page', page: route.params.page }
 					: null;
 
@@ -141,28 +126,26 @@ export const AppNoDeps = Html.component({
 		route: AppRoute,
 		/** The route an overlay was opened over, which stays open under it (#791, #793). */
 		under: Schema.NullOr(AppRoute),
-		/** The panel whose image is being made, marked in the storyboard and page mode. */
+		/** The panel whose image is being made, marked in the storyboard and on the canvas. */
 		drawing: Schema.NullOr(Schema.String),
-		/** The panel picked in page mode, whose image its dock shows. */
-		pagePanel: Schema.NullOr(Schema.String),
 		/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
 		draws: Schema.Number,
-		/** Wide enough for the canvas, once the breakpoint has answered (#800). */
-		wide: Schema.NullOr(Schema.Boolean),
+		/** What a phone's panel sheet said should change, for the Redraw box Draw opens (#810). */
+		drawText: Schema.String,
 	}),
 	message: AppMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
 	// Read here, so a new language redraws the shell at once (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
-	// A comic's panel image lives while the comic is open in the workspace or page mode, so an
-	// image request runs on between them; leaving the comic ends it (#738, REQ-301-4).
+	// A comic's panel image lives while the comic is open in the workspace, so an image request
+	// runs on between its panels, pages and cast; leaving the comic ends it (#738, REQ-301-4).
 	children: ({ model, queries }) => {
 		const comicId = editedComicId(openRoute(model));
 		const comic =
 			comicId !== null && AsyncResult.isSuccess(queries.comics)
 				? queries.comics.value.find(({ id }) => id === comicId)
 				: undefined;
-		const selection = comic ? selectionOf(openRoute(model), comic, model.wide) : null;
+		const selection = comic ? selectionOf(openRoute(model), comic) : null;
 		return {
 			panelImage:
 				comic !== undefined &&
@@ -170,8 +153,9 @@ export const AppNoDeps = Html.component({
 					key: comic.id,
 					props: {
 						comic,
-						panelId: selection ? panelImageTarget(comic, selection) : model.pagePanel,
+						panelId: selection ? panelImageTarget(comic, selection) : null,
 						focusControls: model.draws,
+						drawText: model.drawText,
 					},
 					onEmit: { Drawing: ({ panelId }) => AppMessage.Drawing({ panelId }) },
 				}),
@@ -182,31 +166,26 @@ export const AppNoDeps = Html.component({
 		route: $.props.route,
 		under: null,
 		drawing: null,
-		pagePanel: null,
 		draws: 0,
-		wide: null,
+		drawText: '',
 	}),
 	update: {
-		// Page mode starts with nothing picked. Another comic has no drawing of this one's.
+		// Another comic has no drawing of this one's.
 		ChangedRoute: ($, { route }) => {
 			const under = underOf(route, $.model.route, $.model.under);
 			const open = under ?? route;
 			return $.evolve({
 				route: () => route,
 				under: () => under,
-				// Page mode keeps its pick while an overlay opens over it and closes again.
-				pagePanel: (picked) => (under !== null || $.model.under !== null ? picked : null),
 				drawing: (drawing) =>
 					editedComicId(open) === editedComicId(openRoute($.model)) ? drawing : null,
 			});
 		},
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
-		PickedPagePanel: ($, { panelId }) => $.evolve({ pagePanel: () => panelId }),
-		AskedDraw: ($) => $.evolve({ draws: (draws) => draws + 1 }),
-		ChangedWide: ($, { wide }) => $.evolve({ wide: () => wide }),
+		AskedDraw: ($, { instructions }) =>
+			$.evolve({ draws: (draws) => draws + 1, drawText: () => instructions }),
 	},
 	subscriptions: ({ model }) => [
-		HtmlSubscription.onMediaQuery(WIDE, (wide) => AppMessage.ChangedWide({ wide })),
 		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
 	],
 	// The view reads Preferences, so this runs again after a language switch, and by then
@@ -227,7 +206,7 @@ export const AppNoDeps = Html.component({
 					]),
 		];
 	},
-	view: (h, { route, under, drawing, wide }) => {
+	view: (h, { route, under, drawing }) => {
 		const key = AppRoute.printPath(route);
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
 		// While a lazy screen's chunk loads there is nothing to show yet.
@@ -296,7 +275,7 @@ export const AppNoDeps = Html.component({
 						drawing,
 					},
 					slots: { panelImage },
-					onEmit: { AskedDraw: () => AppMessage.AskedDraw() },
+					onEmit: { AskedDraw: ({ instructions }) => AppMessage.AskedDraw({ instructions }) },
 					fallback,
 				});
 			};
@@ -351,26 +330,9 @@ export const AppNoDeps = Html.component({
 				Panel: (r) => ofComic(r, workspace({ _tag: 'Panel', panelId: r.params.panelId })),
 				Cast: (r) =>
 					ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
-				Page: (r) => {
-					const pageMode = pageModeOf(r, wide);
-					// On a wide screen a page's edit address opens the canvas there instead (#800).
-					return pageMode === false
-						? ofComic(
-								r,
-								workspace({ _tag: 'Page', page: r.params.page }, false, null, r.params.page),
-							)
-						: pageMode === null
-							? h.text('')
-							: ofComic(r, (title, comic) =>
-									PageMode(h, {
-										key,
-										props: { title, comic, page: r.params.page, drawing },
-										slots: { panelImage },
-										onEmit: { Picked: ({ panelId }) => AppMessage.PickedPagePanel({ panelId }) },
-										fallback,
-									}),
-								);
-				},
+				// A page's address opens the canvas there, with the page selected (#796, #810).
+				Page: (r) =>
+					ofComic(r, workspace({ _tag: 'Page', page: r.params.page }, false, null, r.params.page)),
 				Reader: (r) =>
 					ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 				NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),

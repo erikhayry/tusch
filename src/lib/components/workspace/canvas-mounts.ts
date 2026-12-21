@@ -11,6 +11,21 @@ const nextFrame = Effect.callback<void>((resume) => {
 	return Effect.sync(() => cancelAnimationFrame(frame));
 });
 
+/**
+ * A modal sheet holds the page's scroll while it is open, and puts the position back as it
+ * closes (#810): what a choice in a phone's Pages list brings into view waits for that.
+ */
+const scrollHeld = () =>
+	[document.documentElement, document.body].some((element) => element.style.overflowY === 'hidden');
+
+/** After the next frame once nothing holds the page's scroll, or after about half a second. */
+const settled = Effect.gen(function* () {
+	yield* nextFrame;
+	for (let frames = 0; frames < 30 && scrollHeld(); frames++) {
+		yield* nextFrame;
+	}
+});
+
 const scrolls = (value: string) => value === 'auto' || value === 'scroll';
 
 /** The nearest box around `node` that scrolls: the canvas's own, or else the page. */
@@ -36,6 +51,17 @@ const behaviour = (): ScrollBehavior =>
  */
 const MARGIN = 40;
 
+/**
+ * On a phone the page scrolls, and a sheet covers its lower part (#810): what is chosen comes
+ * into view below the sticky title bar, in the screen's upper part.
+ */
+const PHONE_SHOWN = 0.4;
+
+const headerHeight = () =>
+	Number.parseFloat(
+		getComputedStyle(document.documentElement).getPropertyValue('--header-height'),
+	) || 0;
+
 /** Where along one axis the box must scroll to show `[start, end]`, or null if it shows it. */
 const offsetFor = (start: number, end: number, from: number, to: number, scrolled: number) =>
 	start >= from && end <= to ? null : Math.max(0, scrolled + start - from - MARGIN);
@@ -45,27 +71,56 @@ const offsetFor = (start: number, end: number, from: number, to: number, scrolle
  * the scroll box and leaves focus alone: `scrollIntoView` would also move where the browser
  * starts Tab from.
  */
-export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElement) =>
-	nextFrame.pipe(
-		Effect.map(() => {
-			const box = scrollBoxOf(node);
-			const page = box === document.scrollingElement;
-			const shown = page
-				? { top: 0, left: 0, bottom: innerHeight, right: innerWidth }
-				: box.getBoundingClientRect();
-			const own = node.getBoundingClientRect();
-			const top = offsetFor(own.top, own.bottom, shown.top, shown.bottom, box.scrollTop);
-			const left = offsetFor(own.left, own.right, shown.left, shown.right, box.scrollLeft);
-			if (top !== null || left !== null) {
-				box.scrollTo({
-					top: top ?? box.scrollTop,
-					left: left ?? box.scrollLeft,
-					behavior: behaviour(),
-				});
+/** Scrolls the box around `node` to show it, if it doesn't. */
+const reveal = (node: HTMLElement) => {
+	const box = scrollBoxOf(node);
+	const page = box === document.scrollingElement;
+	const shown = page
+		? {
+				top: headerHeight(),
+				left: 0,
+				bottom: Math.max(headerHeight() + MARGIN, innerHeight * PHONE_SHOWN),
+				right: innerWidth,
 			}
-			return Component.noop;
-		}),
-	),
+		: box.getBoundingClientRect();
+	const own = node.getBoundingClientRect();
+	const top = offsetFor(own.top, own.bottom, shown.top, shown.bottom, box.scrollTop);
+	const left = offsetFor(own.left, own.right, shown.left, shown.right, box.scrollLeft);
+	if (top !== null || left !== null) {
+		// On a phone it jumps: a sheet opening right after takes focus, which would stop a
+		// glide of the page halfway (#810).
+		box.scrollTo({
+			top: top ?? box.scrollTop,
+			left: left ?? box.scrollLeft,
+			behavior: page ? 'instant' : behaviour(),
+		});
+	}
+	return Component.noop;
+};
+
+/** How many frames a phone keeps what is selected in view, about a third of a second. */
+const HOLD_FRAMES = 20;
+
+/**
+ * Brings what is selected into view. On a phone the page is the scroll box: it moves at once,
+ * then keeps it in view for a moment, as a sheet that closes puts back the scroll it held when
+ * it opened, after this has run (#810). The canvas's own box waits for its zoom first.
+ */
+export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElement) =>
+	Effect.gen(function* () {
+		if (scrollBoxOf(node) !== document.scrollingElement) {
+			yield* settled;
+			return reveal(node);
+		}
+		reveal(node);
+		for (let frame = 0; frame < HOLD_FRAMES; frame++) {
+			yield* nextFrame;
+			if (!scrollHeld()) {
+				reveal(node);
+			}
+		}
+		return Component.noop;
+	}),
 );
 
 /**

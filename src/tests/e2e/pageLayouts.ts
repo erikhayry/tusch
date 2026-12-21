@@ -111,36 +111,9 @@ const LAYOUT_VALUES: Record<string, string> = {
 	'4 in a grid': 'four-grid',
 };
 
-/** Page mode's layout picker, a group of toggle buttons. */
+/** A layout picker, a group of toggle buttons. */
 export const layoutPicker = (page: Page) =>
 	page.getByRole('main').getByRole('group', { name: m.layout(), exact: true });
-
-/** Opens page `number` in page mode with its "Edit page" link in the storyboard. */
-export async function openPageMode(page: Page, ctx: Ctx, number: number) {
-	await openComic(page, ctx);
-	ctx.panelsAsMade ??= await panelIds(page, ctx);
-	await activate(page, page.getByRole('link', { name: m.editPageNumber({ number }), exact: true }));
-	await expect(
-		page.getByRole('heading', { level: 1, name: m.pageNumber({ number }), exact: true }),
-	).toBeVisible();
-}
-
-/** Page `number`'s canvas in page mode, and the button that picks panel `panel` on it. */
-export const pageCanvas = (page: Page, number = 1) =>
-	page.getByLabel(m.pagePanels({ number }), { exact: true });
-// While its image is being made, the panel's name starts with the drawing mark (REQ-738-1).
-export const canvasPanel = (page: Page, panel: number, number = 1) =>
-	pageCanvas(page, number).getByRole('button', {
-		name: new RegExp(
-			`^(?:${escapeRegExp(m.drawingNow())} )?${escapeRegExp(m.panelNumber({ number: panel }))}$`,
-		),
-	});
-
-/** Picks panel `panel` on page 1's canvas by keyboard, which opens its inspector. */
-export async function pickOnCanvas(page: Page, panel: number) {
-	await activate(page, canvasPanel(page, panel));
-	await expect(canvasPanel(page, panel)).toHaveAttribute('aria-pressed', 'true');
-}
 
 /** Picks `layout` by keyboard: Tab to the group's one stop, then the arrow keys to it. */
 export async function chooseLayout(page: Page, layout: string, picker = layoutPicker(page)) {

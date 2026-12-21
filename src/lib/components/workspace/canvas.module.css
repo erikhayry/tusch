@@ -282,4 +282,20 @@
 			block-size: 100%;
 		}
 	}
+
+	/* A phone (#810): the pages stack, as wide as the screen, and the page itself scrolls. */
+	@container not (min-width: 48em) {
+		.canvas {
+			block-size: auto;
+			overflow: visible;
+			background: transparent;
+			cursor: auto;
+		}
+
+		.layer {
+			grid-template-columns: minmax(0, 1fr);
+			inline-size: auto;
+			padding: 0;
+		}
+	}
 }

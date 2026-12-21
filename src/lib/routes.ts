@@ -24,7 +24,7 @@ export const AppRoute = Route.union({
 	}),
 	Settings: Route.make('/settings'),
 	// `imported=copy` says the comic was just imported beside the one it copies (REQ-493-2).
-	// `deletePage=n` is page mode's Delete page: it leaves the page's address first, and the
+	// `deletePage=n` is the page tools' Delete page: it leaves the page's address first, and the
 	// storyboard deletes the page once it shows, then drops the value (#721).
 	Comic: Route.make('/comic/:comicId', {
 		params: { comicId: Id },
@@ -34,8 +34,8 @@ export const AppRoute = Route.union({
 		},
 	}),
 	Panel: Route.make('/comic/:comicId/panel/:panelId', { params: { comicId: Id, panelId: Id } }),
-	// A page's address opens the canvas at that page; `mode=edit` opens page mode, which keeps
-	// what the canvas can't do yet until #800 (#796, Decision 5).
+	// A page's address opens the canvas at that page (#796). `mode=edit` was page edit mode's,
+	// which the canvas replaced (#810): an address saved with it still opens the page.
 	Page: Route.make('/comic/:comicId/page/:page', {
 		params: { comicId: Id, page: PageNumber },
 		search: { mode: Schema.optional(Schema.Literals(['edit'])) },

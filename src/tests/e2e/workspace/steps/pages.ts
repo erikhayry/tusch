@@ -9,7 +9,6 @@ import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import {
 	movePanel,
-	openPageMode,
 	pageLayoutPicker,
 	Pages,
 	panelIds,
@@ -249,10 +248,6 @@ Given(
 
 Given('I saved {string} as its image format', async ({ page, ctx }, name: string) => {
 	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
-});
-
-When('I open page {int} in page edit mode', async ({ page, ctx }, number: number) => {
-	await openPageMode(page, ctx, number);
 });
 
 /** The panel ids in page `number`'s slots, in order, with null for an empty slot. */
