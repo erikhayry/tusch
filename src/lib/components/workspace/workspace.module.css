@@ -165,11 +165,48 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* Hidden side panels leave the bar's two ends around the stage (#795). */
+	/* Hidden side panels leave the bar's two ends around the stage (#795). A right panel
+	   holding the status bar stays drawn, unseen, so the bar still shows (#804). */
 	@container (min-width: 48em) {
 		.regions[data-panels='hidden'] > .left,
-		.regions[data-panels='hidden'] > .right {
+		.regions[data-panels='hidden'] > .right:not(:has(.statusBar)) {
 			display: none;
+		}
+
+		.regions[data-panels='hidden'] > .right:has(.statusBar) {
+			position: absolute;
+			inline-size: 0;
+			block-size: 0;
+			padding: 0;
+			overflow: hidden;
+			border: 0;
+			visibility: hidden;
+		}
+	}
+
+	/*
+	 * The status bar (#804): a drawing's activity card, in the top layer so it is fixed to the
+	 * window whichever region holds it. On a phone it sits along the foot of the screen, clear of
+	 * the home bar; in the editor's frame it sits above the bottom bar, over the canvas.
+	 */
+	.statusBar {
+		inset: auto var(--space-3) calc(var(--space-3) + var(--safe-bottom));
+		inline-size: auto;
+		max-inline-size: var(--size-prose);
+		margin: 0 auto;
+		padding: 0;
+		overflow: visible;
+		color: inherit;
+		background: transparent;
+		border: 0;
+		visibility: visible;
+	}
+
+	@container (min-width: 60rem) {
+		.statusBar {
+			inset-block-end: calc(var(--space-3) * 3 + var(--size-control) + var(--safe-bottom));
+			inset-inline: calc(var(--space-3) + var(--size-left-panel) + var(--space-4))
+				calc(var(--space-3) + var(--size-right-panel) + var(--space-4));
 		}
 	}
 
@@ -1267,6 +1304,16 @@
 		.regions:not([data-view='panel']) > .stage:not(:has([data-state='running'])),
 		.regions:not([data-view='panel']) > .stage > :not([data-state], :has([data-state])) {
 			display: none;
+		}
+
+		/* The status bar shows on every tab (#804): the stage holding it stays drawn, unseen. */
+		.regions:not([data-view='panel']) > .stage:has(.statusBar) {
+			position: absolute;
+			display: block;
+			inline-size: 0;
+			block-size: 0;
+			overflow: hidden;
+			visibility: hidden;
 		}
 	}
 }

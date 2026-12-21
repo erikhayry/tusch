@@ -20,7 +20,6 @@ import {
 import { pngFile } from '../../pictures';
 import { control, type Plan } from '../../requests';
 import { storedFiles } from '../../storage';
-import { expectAnnouncedOnce, expectFocusLeaves } from '../../steps/activity';
 import { WorkspacePage } from '../pages/workspacePage';
 import {
 	addLandscapeCover,
@@ -424,14 +423,6 @@ Then(
 		await openCover(page, ctx);
 		expect(await coverOf(page, ctx)).toBeUndefined();
 		await expect(stageButton(page, m.draw())).toBeVisible();
-	},
-);
-
-Then(
-	/^focus is on "Cancel generation" in the card, Tab can leave the card, and a screen reader hears "([^"]*)" once$/,
-	async ({ page, ctx }, text: string) => {
-		await expectFocusLeaves(page, ctx);
-		await expectAnnouncedOnce(page, text);
 	},
 );
 

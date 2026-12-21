@@ -183,7 +183,7 @@ When(
 );
 
 Then(
-	'the activity card says {string} and shows the error',
+	/^the (?:activity card|status bar) says "([^"]*)" and shows the error$/,
 	async ({ page, ctx }, title: string) => {
 		const failed = card(page, ctx, 'failed');
 		await expect(failed).toBeVisible();
@@ -385,7 +385,7 @@ Then(
 );
 
 /** Focus is on the running card's Cancel, and Tab takes it out of the card (REQ-375-2). */
-export async function expectFocusLeaves(page: Page, ctx: Ctx) {
+async function expectFocusLeaves(page: Page, ctx: Ctx) {
 	const running = card(page, ctx, 'running');
 	await expect(running.getByRole('button', { name: m.cancelGeneration() })).toBeFocused();
 	await page.keyboard.press('Tab');

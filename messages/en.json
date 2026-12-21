@@ -220,6 +220,7 @@
 	"failedNoPanelImage": "The AI didn't return an image. Try again.",
 	"imageBusy": "Another panel's image is being drawn. Start this one when it's done.",
 	"drawingNow": "Drawing",
+	"panelReady": "Panel {number} is ready.",
 	"notifyPanelImageReady": "Panel image ready",
 	"notifyPanelImageFailed": "Panel image failed",
 	"notifyPanelBody": "{title}: {panel}",

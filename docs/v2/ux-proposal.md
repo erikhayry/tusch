@@ -258,7 +258,8 @@ Every AI request uses one component, the **AI activity card**, so users learn on
 
 ### The activity card
 
-- It appears in place of the thing being made: the composer, the panel stage, the cover or a crop. It does not take over the whole screen, so the user keeps their context.
+- It appears in place of the thing being made: the composer or a crop. It does not take over the whole screen, so the user keeps their context.
+- In the editor, a panel's image or the cover draws in the **status bar** above the bottom bar (#804), so the rest of the comic stays usable: on the canvas the panel is dimmed with "Drawing" and the time. Focus stays with the user while it draws, and moves to the new image when it ends only if the user is still where the drawing started; otherwise a screen reader hears "Panel n is ready". A failure stays in the status bar, with focus on "Try again", until the user tries again or closes it, whichever panel they select. On a phone the status bar sits along the foot of the screen on every tab.
 - It shows a plain description ("Drawing panel 4, portrait and landscape"), elapsed time, Cancel, and **Notify me when done** (REQ-375-1, REQ-92).
 - It also shows a fixed note: **"Stay in** **this comic.** **Leaving cancels it."** The requirements abort on navigation without asking (REQ-301-4), so this note is how users find out before they lose work. A request belongs to the comic, not to the panel. Moving between panels, pages and the cast keeps it running, and the storyboard marks the panel being drawn. Links are never made inert: the Back button can’t be, and a dead link tells a keyboard user nothing. In the composer, where no comic exists yet, the note says “Stay on this page”.
 - Animation follows reduced-motion settings (REQ-301-6). The elapsed-time text is the progress signal, not a spinner.
@@ -415,7 +416,7 @@ The non-functional targets are fixed (REQ-035 … REQ-040, REQ-383-1). This sect
 
 ### Narrow screens (down to 320 px)
 
-- The workspace becomes three tabs, **Pages**, **Panel** and **Cast**, with the AI activity card pinned above whichever tab is active.
+- The workspace becomes three tabs, **Pages**, **Panel** and **Cast**. A drawing's status bar stays along the foot of the screen on whichever tab is active (#804).
 - The generate drawer becomes a bottom sheet. The stage keeps the image on screen above it.
 - The storyboard shows one page per row, with a "Move to…" menu instead of drag, because drag is unreliable on touch and at small sizes.
 - The composer's style grid becomes two columns. More options stays closed.
@@ -424,7 +425,7 @@ The non-functional targets are fixed (REQ-035 … REQ-040, REQ-383-1). This sect
 
 _Workspace on a narrow screen · Pages tab, Panel tab, Generate sheet_
 
-The activity card stays above whichever tab is open, and the image stays above the Generate sheet.
+The status bar stays at the foot of the screen whichever tab is open, and the image stays above the Generate sheet.
 
 ### Accessibility
 

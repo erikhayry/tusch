@@ -1,5 +1,5 @@
-import { Layer, Schema, Struct } from 'effect';
-import { Command, Component, UiSchema } from 'effect/ui';
+import { Effect, Layer, Schema, Struct } from 'effect';
+import { Command, Component, Mount, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { FileDrop, makeTabs, Menu, Popover, Separator, Switch, Toaster } from 'effect/ui/kit';
 import { X } from 'lucide';
@@ -109,6 +109,8 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	PickedVariant: { variant: ImageVariantSchema },
 	CreatedVariant: { variant: ImageVariantSchema },
 	Drew: { failedVariant: Schema.NullOr(ImageVariantSchema) },
+	/** A drawing ended; `still` says focus is where the drawing left it (#804). */
+	SettledDrawing: { panelId: Schema.String, still: Schema.Boolean },
 	Failed: FailureSchema.fields,
 	Cancelled: {},
 	TriedAgain: {},
@@ -184,6 +186,8 @@ const PanelImageModel = Schema.Struct({
 	keeping: Schema.NullOr(Schema.String),
 	/** From 48em the box opens beside the panel's page on the canvas; below, it is a sheet. */
 	wide: Schema.Boolean,
+	/** The panel whose new image came while focus was elsewhere, as a screen reader hears it. */
+	ready: Schema.NullOr(Schema.Number),
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
@@ -202,6 +206,47 @@ const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
 const focusImage = HtmlCommand.focus(ImageFrame, () => Component.noop);
 const TalkField = Html.ref('PanelImage.talk', 'textarea');
 const focusTalk = HtmlCommand.focus(TalkField, () => Component.noop);
+/** The status bar above the bottom bar, where the editor shows a drawing (#804). */
+const STATUS_ID = 'panel-image-status';
+
+/** What has focus now, or nothing outside a browser. */
+const focusedNow = () => (typeof document === 'undefined' ? null : document.activeElement);
+
+/**
+ * Where a drawing leaves focus as it ends (#804). Focus stays with the user while it draws, and
+ * moves to the new image only if it is still where the drawing started it: on the Redraw that
+ * opened the box, in the status bar, or gone with what held it. Anywhere else, the user has
+ * moved on, and hears that the panel is ready instead.
+ */
+export const SettleDrawing = Command.make(
+	'PanelImage.settleDrawing',
+	{ args: { panelId: Schema.String } },
+	({ panelId }) =>
+		Effect.sync(() => {
+			const now = focusedNow();
+			const still =
+				now === null ||
+				!now.isConnected ||
+				now === now.ownerDocument.body ||
+				now.id === REDRAW_ID ||
+				now.id === DRAW_BUTTON_ID ||
+				now.closest(`#${STATUS_ID}`) !== null;
+			return PanelImageMessage.SettledDrawing({ panelId, still });
+		}),
+);
+
+/**
+ * Shows the status bar in the top layer, so it is fixed to the window whatever region holds it,
+ * above the bottom bar on a wide screen and at the foot of the screen on a phone (#804).
+ */
+const TopLayer = Mount.make('PanelImage.topLayer', {}, (node: HTMLElement) =>
+	Effect.sync(() => {
+		if (!node.matches(':popover-open')) {
+			node.showPopover();
+		}
+		return Component.noop;
+	}),
+);
 
 /** The tip chips, each with the start of a sentence the child finishes (#757). */
 const TIPS = [
@@ -399,6 +444,7 @@ const requestCard = (
 	request: Request,
 	format: ImageFormat,
 	kids = false,
+	takeFocus = true,
 ) => {
 	const failure = request.failure;
 	const refusedChild = kids && failure?.reason === 'refused';
@@ -408,6 +454,7 @@ const requestCard = (
 	return ActivityCard(h, {
 		key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
 		props: {
+			takeFocus,
 			activity:
 				failure === null || words === null
 					? {
@@ -440,6 +487,29 @@ const requestCard = (
 			Closed: () => PanelImageMessage.ClosedFailure(),
 		},
 	});
+};
+
+/**
+ * The status bar above the bottom bar (#804): the drawing's activity card, for whichever panel
+ * or the cover it is, so the rest of the comic stays usable and a failure stays until the user
+ * tries again or closes it. It doesn't take focus while it draws; a failure's card does.
+ */
+const statusBar = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	comic: Comic,
+) => {
+	const request = model.request;
+	const slot = request === null ? null : slotOf(comic, request.panelId);
+	if (request === null || slot === null) {
+		return null;
+	}
+	return h.div
+		.key(`status-${model.runs}`)
+		.class(styles.statusBar)
+		.attrs({ id: STATUS_ID, popover: 'manual' })
+		.onMount(TopLayer())
+		.children(requestCard(h, model, slot, request, comic.imageFormat ?? 'both', false, false));
 };
 
 /**
@@ -664,16 +734,13 @@ const stage = (
 	}
 	const { panel: place, words: slotWords } = slot;
 	const format = comic.imageFormat ?? 'both';
-	const request = model.request?.panelId === slot.id ? model.request : null;
-
-	if (request) {
-		return requestCard(h, model, slot, request, format);
-	}
-
 	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
 	const busy = running(model.request);
+	// A drawing shows in the status bar, not here (#804): another panel's says so beside Redraw.
+	const elsewhere = busy && model.request?.panelId !== slot.id;
 	const image = slot.image;
-	const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
+	const busyNote = elsewhere ? { 'aria-describedby': 'panel-image-busy' } : {};
+	// Focusable while it draws: the box gives focus back here as the drawing starts (#804).
 	const generate = h.button
 		.class(kit.button)
 		.ref(GenerateButton)
@@ -683,9 +750,9 @@ const stage = (
 			'aria-haspopup': 'dialog',
 			'aria-expanded': drawer ? 'true' : 'false',
 			'aria-controls': BOX_ID,
+			'aria-disabled': busy ? 'true' : undefined,
 			...busyNote,
 		})
-		.disabled(busy)
 		.on('click', PanelImageMessage.ToggledDrawer())
 		.children(image ? slotWords.generate() : slotWords.add());
 
@@ -770,7 +837,7 @@ const stage = (
 				body,
 				// Once, under the tabs: Redraw opens the box for the image as a whole.
 				h.div.class(styles.imageActions).children(generate, upload),
-				busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
+				elsewhere ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
 				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
 				uploadError
 					? h.p
@@ -835,7 +902,8 @@ const redrawBox = (
 			id: BOX_ID,
 			triggerId: drawer?.opener ?? null,
 			initialFocus: drawer?.takeFocus ?? true,
-			finalFocus: model.request === null,
+			// Focus goes back to the opener, also as a drawing starts: it stays with the user (#804).
+			finalFocus: true,
 			side: 'inline-end',
 			align: 'start',
 			sideOffset: 16,
@@ -1192,6 +1260,7 @@ export const PanelImageNoDeps = Html.component({
 		asked: {},
 		keeping: null,
 		wide: false,
+		ready: null,
 	}),
 	subscriptions: () => [
 		HtmlSubscription.onMediaQuery('(min-width: 48em)', (wide) =>
@@ -1217,7 +1286,7 @@ export const PanelImageNoDeps = Html.component({
 		ClosedDrawer: ($) => $.evolve({ drawer: () => null }),
 		ToggledDrawer: ($) => {
 			const panelId = $.props.panelId;
-			if (panelId === null) {
+			if (panelId === null || running($.model.request)) {
 				return $.model;
 			}
 			return $.evolve({
@@ -1269,6 +1338,7 @@ export const PanelImageNoDeps = Html.component({
 				drawer: () => null,
 				partial: () => null,
 				runs: (n) => n + 1,
+				ready: () => null,
 			})
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
@@ -1314,6 +1384,7 @@ export const PanelImageNoDeps = Html.component({
 				drawer: () => null,
 				partial: () => null,
 				runs: (n) => n + 1,
+				ready: () => null,
 			})
 				.run(requestImage(comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
@@ -1358,6 +1429,7 @@ export const PanelImageNoDeps = Html.component({
 				asked: (asked) => ({ ...asked, [request.panelId]: text }),
 				changeFailed: () => null,
 				runs: (n) => n + 1,
+				ready: () => null,
 			})
 				.run(requestImage(comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
@@ -1403,6 +1475,7 @@ export const PanelImageNoDeps = Html.component({
 				partial: () => null,
 				tab: variant,
 				runs: (n) => n + 1,
+				ready: () => null,
 			})
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId }));
@@ -1427,7 +1500,18 @@ export const PanelImageNoDeps = Html.component({
 			})
 				.run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]))
 				.emit(PanelImageEvents.Drawing({ panelId: null }));
-			return drawn ? done.run(focusImage) : done;
+			// A kids comic draws in place, where the new picture takes focus (#757).
+			if ($.props.comic.kids) {
+				return drawn ? done.run(focusImage) : done;
+			}
+			return request ? done.run(SettleDrawing.make({ panelId: request.panelId })) : done;
+		},
+		SettledDrawing: ($, { panelId, still }) => {
+			if (still && panelId === $.props.panelId) {
+				return $.run(focusImage);
+			}
+			const number = panelPlace($.props.comic, panelId)?.number ?? null;
+			return number === null ? $.model : $.evolve({ ready: () => number });
 		},
 		Failed: ($, { reason, details }) =>
 			$.evolve({
@@ -1668,7 +1752,17 @@ export const PanelImageNoDeps = Html.component({
 	},
 	view: (h, model) =>
 		withRestoreToast(h, {
-			body: h.props.comic.kids ? kidsStage(h, model, h.props) : stage(h, model, h.props),
+			body: h.props.comic.kids
+				? kidsStage(h, model, h.props)
+				: [
+						stage(h, model, h.props),
+						statusBar(h, model, h.props.comic),
+						// Always drawn, so a panel that is ready while focus is elsewhere is heard.
+						h.p
+							.class(cardStyles.visuallyHidden)
+							.attr('role', 'status')
+							.children(model.ready === null ? '' : m.panelReady({ number: model.ready })),
+					],
 			onRestore: PanelImageMessage.PressedRestore({ panelId: model.offered ?? '' }),
 			onDismissed: () => PanelImageMessage.DismissedOffer(),
 		}),

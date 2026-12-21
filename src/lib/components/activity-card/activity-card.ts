@@ -128,7 +128,14 @@ const notifySwitch = (
  */
 const ActivityCardNoDeps = Html.component({
 	name: 'ActivityCard',
-	props: Schema.Struct({ activity: ActivitySchema }),
+	props: Schema.Struct({
+		activity: ActivitySchema,
+		/**
+		 * Whether a running card takes focus after its beat. The editor's status bar doesn't: the
+		 * comic stays usable while it draws, so focus stays with the user (#804).
+		 */
+		takeFocus: Schema.optional(Schema.Boolean),
+	}),
 	model: Schema.Struct({
 		elapsed: Schema.Number,
 		detailsOpen: Schema.Boolean,
@@ -142,7 +149,7 @@ const ActivityCardNoDeps = Html.component({
 		switch ($.props.activity._tag) {
 			case 'Running':
 				return step.run(
-					Settle.make({}),
+					...($.props.takeFocus === false ? [] : [Settle.make({})]),
 					...($.props.activity.notify
 						? [
 								ReadNotifyState.make({}).pipe(

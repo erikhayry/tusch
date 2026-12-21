@@ -1,6 +1,7 @@
-import { Layer, Schema } from 'effect';
+import { Effect, Layer, Schema, Stream } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
+import { Command, Component, Head, Router, Subscription, UiSchema } from 'effect/ui';
+import { formatElapsed } from '../activity-card/activity-card';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Button, Drawer, makeTabs, Toolbar, Tooltip } from 'effect/ui/kit';
 import {
@@ -148,6 +149,8 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ToggledSidePanels: {},
 	SavedSidePanels: {},
 	ChangedWide: { wide: Schema.Boolean },
+	/** A second more of the drawing the canvas marks (#804). */
+	TickedDrawing: { elapsed: Schema.Number },
 	PressedZoomIn: {},
 	PressedZoomOut: {},
 	PressedZoomFit: {},
@@ -270,6 +273,8 @@ const WorkspaceModel = Schema.Struct({
 	near: Schema.Array(Schema.Number),
 	/** Which zoom button's name shows in its tooltip. */
 	zoomTip: Schema.NullOr(Schema.Literals(['in', 'out'])),
+	/** How long the panel being drawn has been, in whole seconds, as its mark on the canvas shows. */
+	drawingElapsed: Schema.Number,
 	/**
 	 * A press on a panel on the canvas, a drag once it has moved, and where it would drop: a
 	 * slot, or "Not in comic" when `slot` is null (#799).
@@ -390,6 +395,7 @@ export const WorkspaceNoDeps = Html.component({
 		fit: 0,
 		near: [],
 		zoomTip: null,
+		drawingElapsed: 0,
 		drag: null,
 		moveOpen: false,
 		moveHere: null,
@@ -399,8 +405,22 @@ export const WorkspaceNoDeps = Html.component({
 		boxSaving: false,
 		boxFailed: false,
 	}),
-	subscriptions: ({ model }) => [
+	subscriptions: ({ model, props }) => [
 		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
+		// The canvas's clock on the panel being drawn: it starts at 0:00 with each drawing, as the
+		// drawing goes null between two (#804). Time comes from the Clock, for TestClock.
+		props.drawing !== null &&
+			Subscription.make(
+				'drawingClock',
+				Stream.fromEffect(Effect.sleep('1 second')).pipe(
+					Stream.forever,
+					Stream.scan(
+						() => 0,
+						(elapsed: number) => elapsed + 1,
+					),
+					Stream.map((elapsed) => WorkspaceMessage.TickedDrawing({ elapsed })),
+				),
+			),
 		// A drag ends wherever the pointer is released, so the listeners run only while one is held.
 		model.drag !== null &&
 			HtmlSubscription.onDocument('pointerup', () => WorkspaceMessage.ReleasedCanvasPointer()),
@@ -550,6 +570,7 @@ export const WorkspaceNoDeps = Html.component({
 		},
 		SavedSidePanels: ($) => $.model,
 		ChangedWide: ($, { wide }) => $.evolve({ wide }),
+		TickedDrawing: ($, { elapsed }) => $.evolve({ drawingElapsed: () => elapsed }),
 		PressedZoomIn: ($) => $.evolve({ zoom: zoomStep($.model.zoom, 1) }),
 		PressedZoomOut: ($) => $.evolve({ zoom: zoomStep($.model.zoom, -1) }),
 		// The canvas measures the comic, and answers with the zoom that fits it.
@@ -972,6 +993,7 @@ export const WorkspaceNoDeps = Html.component({
 						},
 						edits: {
 							drawing: h.props.drawing,
+							drawingTime: formatElapsed(model.drawingElapsed),
 							// Only the selected panel's boxes are editable.
 							boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
 							onStartBox: (panelId, kind, index) =>

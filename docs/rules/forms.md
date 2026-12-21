@@ -65,12 +65,22 @@ Both sides import the contract, and the contract imports neither side.
   The owner words each state, keys the card per request so its clock starts at
   0:00, and maps its events (Cancelled, TriedAgain, Closed) to its own Messages.
   `docs/v2/ux-proposal.md`, "AI operations, undo and errors", has its states.
+- In the editor, a drawing (a panel's image or the cover) shows in the **status bar**
+  above the bottom bar instead, its owner the panel image component, so the rest of the
+  comic stays usable: the panel being drawn is dimmed on the canvas with "Drawing" and
+  the time, and a failure stays in the status bar until the user tries again or closes
+  it (#804).
 - Errors persist as an Alert until the next submission, never as a toast. Toasts
   are only for non-errors, such as the "Restore previous" offer.
 - Removals ask first with an AlertDialog whose confirm button repeats the action
   ("Delete comic"), never "OK".
 - After an AI request, focus goes to the result: the new image, the new panel, or
   the error card's first action. Focus is never left on a removed element.
+- A drawing in the editor leaves focus with the user as it starts: the Redraw box gives
+  it back to the button that opened it, and the start is announced once. When it ends,
+  focus moves to the new image only if it is still there, in the status bar, or gone
+  with what held it; otherwise it stays, and a screen reader hears "Panel n is ready"
+  (#804). A failure's card takes focus on "Try again".
 
 ## Adding a feature
 

@@ -239,6 +239,17 @@
 		pointer-events: none;
 	}
 
+	/* The panel being drawn is dimmed under its mark (#804). */
+	.panelFrame[data-drawing] > a {
+		opacity: var(--opacity-dimmed);
+	}
+
+	/* The drawing's time, in the font for numbers so the mark doesn't jump. */
+	.time {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
 	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
 	.badge {
 		position: absolute;

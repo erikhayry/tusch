@@ -209,6 +209,9 @@
 		--focus-ring-width: 3px;
 		--focus-ring-offset: 2px;
 
+		/* What is dimmed while it is worked on, as a panel being drawn (#804). */
+		--opacity-dimmed: 0.5;
+
 		--duration-fast: 120ms;
 		--duration-base: 200ms;
 		--duration-slow: 400ms;
