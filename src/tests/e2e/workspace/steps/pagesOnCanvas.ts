@@ -28,7 +28,7 @@ async function changingPages(page: Page, ctx: Ctx, act: () => Promise<void>) {
 }
 
 /** Selects panel `number` and presses "Take out of the comic" in the right panel. */
-async function takeOut(page: Page, ctx: Ctx, number: number) {
+export async function takeOut(page: Page, ctx: Ctx, number: number) {
 	await openPanel(page, ctx, number);
 	ctx.panelsAsMade ??= await panelIds(page, ctx);
 	await changingPages(page, ctx, () =>

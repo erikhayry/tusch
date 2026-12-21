@@ -58,7 +58,7 @@ Then(
 );
 
 /** Panel 1's first caption or speech bubble, drawn on the canvas, found by its text. */
-async function canvasBox(page: Page, ctx: Ctx, which: string): Promise<Locator> {
+export async function canvasBox(page: Page, ctx: Ctx, which: string): Promise<Locator> {
 	const [panel] = (await stored(page, ctx)).panels;
 	const text = which === 'captions' ? panel!.captions[0]! : panel!.dialogue[0]!.text;
 	return canvasPanel(page, 1).getByText(text, { exact: true }).first();

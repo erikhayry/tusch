@@ -158,7 +158,7 @@ async function written(page: Page, ctx: Ctx, change: () => Promise<void>) {
 }
 
 /** Turns on a box's own colour and types its code, written on Enter. */
-async function giveOwnColour(page: Page, ctx: Ctx, kind: BoxKind, code: string) {
+export async function giveOwnColour(page: Page, ctx: Ctx, kind: BoxKind, code: string) {
 	const { details } = await openDetails(page, ctx);
 	await written(page, ctx, () =>
 		activate(page, details.getByRole('switch', { name: OWN_COLOUR[kind].switch() }), 'Space'),

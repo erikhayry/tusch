@@ -26,14 +26,17 @@ import { ComicFacts } from '../comic-details/comic-facts';
 import { ExportComic } from '#lib/features/comics/client/export-comic.ts';
 import { RenameComic } from '#lib/features/comics/client/rename-comic.ts';
 import { RestoreText } from '#lib/features/comics/client/restore-text.ts';
+import { type TextState, TextStateSchema } from '#lib/features/comics/contracts/restore-text.ts';
 import {
 	type Direction,
 	DirectionSchema,
+	comicSteps,
 	EMPTY_HISTORY,
 	liveHistory,
 	nextStep,
 	panelTextStep,
 	recorded,
+	sameState,
 	TextHistorySchema,
 	type TextStep,
 	TextStepSchema,
@@ -201,7 +204,12 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	/** Undo or Redo, from the bottom bar or its shortcut. */
 	PressedStep: { direction: DirectionSchema },
 	TookStep: { direction: DirectionSchema, step: TextStepSchema },
-	FailedStep: { direction: DirectionSchema },
+	FailedStep: { direction: DirectionSchema, state: TextStateSchema },
+	/**
+	 * The props changed: a new selection opens its tab, and a change to the pages, the looks or
+	 * the image format, from whichever part made it, is a step of Undo (#809).
+	 */
+	ChangedProps: { tab: Schema.NullOr(ViewTabSchema), steps: Schema.Array(TextStepSchema) },
 });
 
 /**
@@ -229,6 +237,12 @@ const UNDO_SHORTCUTS = [
 	},
 ] as const;
 
+/** `states` without one that holds the same data as `state`. */
+const withoutState = (states: ReadonlyArray<TextState>, state: TextState) => {
+	const at = states.findIndex((each) => sameState(each, state));
+	return at < 0 ? states : states.toSpliced(at, 1);
+};
+
 /** The history once a step that couldn't be taken is dropped from where it was put. */
 const withoutLast = (history: typeof TextHistorySchema.Type, direction: Direction) =>
 	direction === 'undo'
@@ -236,9 +250,19 @@ const withoutLast = (history: typeof TextHistorySchema.Type, direction: Directio
 		: { ...history, undo: history.undo.slice(0, -1) };
 
 /** What a step changed, in words: "caption of panel 1" (#808). */
-const changeWords = (comic: Comic, { kind, before }: TextStep) => {
-	if (before._tag === 'Title') {
-		return m.changeTitle();
+const changeWords = (comic: Comic, { kind, before, number: at }: TextStep) => {
+	switch (before._tag) {
+		case 'Title':
+			return m.changeTitle();
+		case 'Looks':
+			return m.changeLooks();
+		case 'ImageFormat':
+			return m.changeImageFormat();
+		case 'Pages':
+			if (kind === 'layout') {
+				return m.changeLayout({ number: at ?? 1 });
+			}
+			return kind === 'takeOut' ? m.changeTakeOut() : m.changeMove({ number: at ?? 1 });
 	}
 	const number =
 		panelPlace(comic, before.panelId)?.number ??
@@ -388,6 +412,13 @@ const WorkspaceModel = Schema.Struct({
 	boxFailed: Schema.Boolean,
 	/** Undo and Redo of the text and the title, until the comic is closed (#808). */
 	history: TextHistorySchema,
+	/**
+	 * How many times Undo or Redo put the looks back: the looks form is keyed by it, so it drops
+	 * what was picked there and shows the looks as they are (#809).
+	 */
+	looksRestored: Schema.Number,
+	/** The data Undo or Redo is writing, so the change it makes isn't recorded as a new step. */
+	expecting: Schema.Array(TextStateSchema),
 	/** The last step taken, for the screen reader to hear once. */
 	said: Schema.NullOr(Schema.Struct({ direction: DirectionSchema, step: TextStepSchema })),
 });
@@ -479,10 +510,16 @@ export const WorkspaceNoDeps = Html.component({
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	// A new selection opens the tab it belongs in: a character the Cast tab, else the Panel tab.
-	onPropsChange: (props, previous) =>
-		selectionKey(props.selection) === selectionKey(previous.selection)
+	onPropsChange: (props, previous) => {
+		const tab =
+			selectionKey(props.selection) === selectionKey(previous.selection)
+				? null
+				: tabFor(props.selection);
+		const steps = comicSteps(previous.comic, props.comic);
+		return tab === null && steps.length === 0
 			? undefined
-			: WorkspaceMessage.PickedTab({ tab: tabFor(props.selection) }),
+			: WorkspaceMessage.ChangedProps({ tab, steps });
+	},
 	init: ($) => ({
 		draftTitle: null,
 		renaming: false,
@@ -515,6 +552,8 @@ export const WorkspaceNoDeps = Html.component({
 		boxSaving: false,
 		boxFailed: false,
 		history: EMPTY_HISTORY,
+		looksRestored: 0,
+		expecting: [],
 		said: null,
 	}),
 	subscriptions: ({ model, props }) => [
@@ -833,20 +872,51 @@ export const WorkspaceNoDeps = Html.component({
 			if (next === null) {
 				return $.model;
 			}
-			return $.evolve({ history: () => next.history, said: () => null }).run(
+			return $.evolve({
+				history: () => next.history,
+				said: () => null,
+				expecting: (states) => [...states, next.state],
+			}).run(
 				RestoreText.make({ comicId: $.props.comic.id, state: next.state }).pipe(
 					Command.match({
 						onSuccess: () => WorkspaceMessage.TookStep({ direction, step: next.step }),
-						onFailure: () => WorkspaceMessage.FailedStep({ direction }),
+						onFailure: () => WorkspaceMessage.FailedStep({ direction, state: next.state }),
 					}),
 					Command.afterRefetch(REDRAWN),
 				),
 			);
 		},
-		TookStep: ($, { direction, step }) => $.evolve({ said: () => ({ direction, step }) }),
+		TookStep: ($, { direction, step }) =>
+			$.evolve({
+				said: () => ({ direction, step }),
+				// What was picked here would hide what Undo or Redo put back.
+				looksRestored: (count) => (step.before._tag === 'Looks' ? count + 1 : count),
+				pickedFormat: (picked) => (step.before._tag === 'ImageFormat' ? null : picked),
+				formatStatus: (status) => (step.before._tag === 'ImageFormat' ? null : status),
+				expecting: (states) =>
+					withoutState(states, direction === 'undo' ? step.before : step.after),
+			}),
 		// The step couldn't be taken, as its panel is gone: it is dropped.
-		FailedStep: ($, { direction }) =>
-			$.evolve({ history: (history) => withoutLast(history, direction) }),
+		FailedStep: ($, { direction, state }) =>
+			$.evolve({
+				history: (history) => withoutLast(history, direction),
+				expecting: (states) => withoutState(states, state),
+			}),
+		// A change Undo or Redo made itself is no new step; any other is the next to undo.
+		ChangedProps: ($, { tab, steps }) => {
+			const made = steps.filter(
+				({ after }) => !$.model.expecting.some((state) => sameState(state, after)),
+			);
+			return $.evolve({
+				history: (history) => made.reduce(recorded, history),
+				expecting: (states) => steps.reduce((left, { after }) => withoutState(left, after), states),
+				said: (said) => (made.length === 0 ? said : null),
+				// A new selection opens its tab; a pending add is for the tab it switched to, so a
+				// later visit doesn't open it again (#805).
+				tab: (current) => tab ?? current,
+				add: (add) => (tab === null ? add : null),
+			});
+		},
 		KeptBoxEdit: ($, { step }) => {
 			const edit = $.model.boxEdit;
 			const done = $.evolve({
@@ -918,7 +988,7 @@ export const WorkspaceNoDeps = Html.component({
 				onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
 			}),
 			formatStatus(h, model.formatStatus),
-			BoxLooksForm(h, { key: 'looks', props: { comic } }),
+			BoxLooksForm(h, { key: `looks-${model.looksRestored}`, props: { comic } }),
 			ComicFacts(h, { key: 'facts', props: { comic } }),
 		];
 		// From 48em they are the cover's right panel, and the Pages list links to the cover; a

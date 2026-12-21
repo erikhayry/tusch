@@ -29,12 +29,17 @@ action and no global store outside the comic repository service.
 6. **Domain command.** One copy-on-write update of the comic and exactly one
    persistence write of the versioned snapshot (`comic-commands.ts`): a new command
    is built on `ComicRepository.change`.
-7. **Undo step.** A change to the text or the title becomes a step of Undo (#808):
-   the component takes the text before and after it from the comic as it was when
-   it was submitted (`text-history.ts`), and on success sends it to the editor,
-   which keeps the history in its Model until the comic is closed. Undo and Redo
-   run one domain command, `restoreText`, that puts that text back in one write. A
-   panel that is gone drops its steps. Images keep their own Restore previous.
+7. **Undo step.** A change the editor can undo becomes a step (#808, #809): the
+   data before and after it (`text-history.ts`), which one domain command,
+   `restoreText`, puts back in one write. A text or title change is reported by the
+   component that made it, with the text taken from the comic as it was submitted.
+   A change to the pages, the box looks or the image format is found by the editor
+   itself, which compares the comic before and after (`comicSteps`), so no other
+   component needs to know about Undo; adding or deleting a panel or a page is no
+   step, and drops the steps of the pages. The history lives in the editor's Model
+   until the comic is closed. A part that keeps its own picks over the saved data
+   (the looks form, the image format) drops them when Undo or Redo puts that data
+   back. No step makes or removes an image: images keep their own Restore previous.
 
 ## Contract first
 

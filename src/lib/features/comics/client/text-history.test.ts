@@ -1,11 +1,13 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, describe, expect, it } from '@effect/vitest';
 import { Effect, Layer, Ref } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
 import { ComicRepository, restoreText } from './comic-commands';
 import { ComicPersistence } from './comic-persistence';
+import { layoutPageIn, movePanelIn, pagesOf, withPages } from './comic-pages';
 import {
+	comicSteps,
 	EMPTY_HISTORY,
 	liveHistory,
 	nextStep,
@@ -98,4 +100,42 @@ describe('text history (#808)', () => {
 			assert.deepStrictEqual(saved[0]?.[0]?.panels[0]?.captions, panel?.captions);
 		}),
 	);
+
+	it('a new layout, a panel taken out and a move are steps of the pages (#809)', () => {
+		const pages = pagesOf(example);
+		const laid = withPages(example, layoutPageIn(pages, 0, 'two-side-by-side') ?? pages);
+		const [layout] = comicSteps(example, laid);
+		expect(layout?.kind).toBe('layout');
+		expect(layout?.number).toBe(1);
+		expect(layout?.before).toEqual({ _tag: 'Pages', pages });
+		const moved = other
+			? withPages(laid, movePanelIn(pagesOf(laid), other.id, { page: 0, slot: 1 }) ?? [])
+			: laid;
+		expect(comicSteps(laid, moved)[0]?.kind).toBe('move');
+		const back = withPages(moved, layoutPageIn(pagesOf(moved), 0, 'one') ?? []);
+		expect(comicSteps(moved, back)[0]?.kind).toBe('layout');
+	});
+
+	it('looks and the image format are steps; adding a panel is none (#809)', () => {
+		const looked: Comic = {
+			...example,
+			boxLooks: { caption: 'classic-marvel', speech: 'anime', captionColour: '#FFB3C6' },
+		};
+		const [looks] = comicSteps(example, looked);
+		expect(looks?.kind).toBe('looks');
+		expect(looks?.before).toEqual({ _tag: 'Looks', boxLooks: example.boxLooks ?? null });
+		const format = comicSteps(example, { ...example, imageFormat: 'landscape' });
+		expect(format[0]?.after).toEqual({ _tag: 'ImageFormat', imageFormat: 'landscape' });
+		const added = { ...example, panels: [...example.panels, { ...panel, id: 'new' }] } as Comic;
+		expect(comicSteps(example, added)).toHaveLength(0);
+	});
+
+	it('a step of the pages is dropped once a panel is added or deleted (#809)', () => {
+		const pages = pagesOf(example);
+		const laid = withPages(example, layoutPageIn(pages, 0, 'two-side-by-side') ?? pages);
+		const history = recorded(EMPTY_HISTORY, comicSteps(example, laid)[0] ?? null);
+		expect(liveHistory(history, laid).undo).toHaveLength(1);
+		const fewer = { ...laid, panels: laid.panels.slice(1) };
+		expect(liveHistory(history, fewer).undo).toHaveLength(0);
+	});
 });

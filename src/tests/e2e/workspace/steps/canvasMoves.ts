@@ -21,7 +21,7 @@ const emptyCell = (page: Page, number: number) =>
 	cellsOf(page, number).filter({ hasText: m.emptySlot() });
 
 /** Opens the comic and records its panels as made, for "the panel that was n". */
-async function ready(page: Page, ctx: Ctx) {
+export async function ready(page: Page, ctx: Ctx) {
 	await openComic(page, ctx);
 	ctx.panelsAsMade ??= await panelIds(page, ctx);
 }
@@ -31,7 +31,7 @@ const slotsOf = async (page: Page, ctx: Ctx, number: number) =>
 	(await stored(page, ctx)).pages?.[number - 1]?.slots;
 
 /** Waits for the stored pages to change from what they were before `act`. */
-async function changingPages(page: Page, ctx: Ctx, act: () => Promise<void>) {
+export async function changingPages(page: Page, ctx: Ctx, act: () => Promise<void>) {
 	const before = JSON.stringify((await stored(page, ctx)).pages ?? null);
 	await act();
 	await expect
