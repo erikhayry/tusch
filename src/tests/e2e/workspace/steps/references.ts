@@ -5,7 +5,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
-import { activate } from '../../keyboard';
+import { activate, tabToward } from '../../keyboard';
 import { makeImage, openPanel, panelFiles, stored } from '../../panelImages';
 import { control } from '../../requests';
 import { storedFileBase64, storedFiles } from '../../storage';
@@ -88,7 +88,9 @@ export async function openDrawer(page: Page) {
 
 /** Opens a chip's menu with Enter; the arrows then move through its crops. */
 async function openMenu(page: Page, name: string) {
-	await activate(page, chip(page, name));
+	// The chips sit above the drawer's controls: back up to them, as a keyboard user does.
+	await tabToward(page, chip(page, name));
+	await page.keyboard.press('Enter');
 	await expect(menuItems(page).first()).toBeVisible();
 }
 

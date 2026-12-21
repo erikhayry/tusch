@@ -1,6 +1,7 @@
 // What the workspace shows: the cover, a panel or a character, from the address
 // (docs/v2/ux-proposal.md, "Comic workspace"). Pure, so each is tested on its own.
 import { Schema } from 'effect';
+import { isInComic } from '#lib/features/comics/client/comic-pages.ts';
 import { AppRoute } from '#lib/routes.ts';
 import { COVER_ID, type Comic, type Panel } from '#lib/types/comic.ts';
 
@@ -8,6 +9,8 @@ export const SelectionSchema = Schema.TaggedUnion({
 	Cover: {},
 	Panel: { panelId: Schema.String },
 	Character: { characterId: Schema.String },
+	/** A page, counted from 1 as its address has it: its label on the canvas picks it (#798). */
+	Page: { page: Schema.Number },
 });
 export type Selection = typeof SelectionSchema.Type;
 
@@ -17,29 +20,39 @@ export const selectionKey = (selection: Selection) =>
 		? `panel:${selection.panelId}`
 		: selection._tag === 'Character'
 			? `character:${selection.characterId}`
-			: 'cover';
+			: selection._tag === 'Page'
+				? `page:${selection.page}`
+				: 'cover';
 
 /** Where a panel sits in reading order, and its neighbours, for "Panel 3 of 12". */
 export type PanelPlace = {
 	readonly panel: Panel;
-	readonly number: number;
+	readonly number: number | null;
 	readonly total: number;
 	readonly previous: Panel | null;
 	readonly next: Panel | null;
 };
 
+/**
+ * A panel out of the comic has no number, and the panels left close the gap (#798, Decision 2):
+ * those in the comic come first, so a panel's number is its place among them. One out of the
+ * comic is placed among the others out of it, with `number` null.
+ */
 export function panelPlace(comic: Comic, panelId: string): PanelPlace | null {
-	const index = comic.panels.findIndex(({ id }) => id === panelId);
-	const panel = comic.panels[index];
+	const inComic = comic.panels.filter(({ id }) => isInComic(comic, id));
+	const out = comic.panels.filter(({ id }) => !isInComic(comic, id));
+	const shown = isInComic(comic, panelId) ? inComic : out;
+	const index = shown.findIndex(({ id }) => id === panelId);
+	const panel = shown[index];
 	if (!panel) {
 		return null;
 	}
 	return {
 		panel,
-		number: index + 1,
-		total: comic.panels.length,
-		previous: comic.panels[index - 1] ?? null,
-		next: comic.panels[index + 1] ?? null,
+		number: shown === inComic ? index + 1 : null,
+		total: inComic.length,
+		previous: shown[index - 1] ?? null,
+		next: shown[index + 1] ?? null,
 	};
 }
 
@@ -101,6 +114,8 @@ export const hrefOf = (comicId: string, selection: Selection) => {
 			return AppRoute.Panel.href({ params: { comicId, panelId: selection.panelId } });
 		case 'Character':
 			return AppRoute.Cast.href({ params: { comicId, characterId: selection.characterId } });
+		case 'Page':
+			return AppRoute.Page.href({ params: { comicId, page: selection.page }, search: {} });
 	}
 };
 

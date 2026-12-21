@@ -449,12 +449,6 @@
 	"previewPhone": "Phone",
 	"pageStrip": "Pages",
 	"pagePanels": "Panels on page {number}",
-	"layoutUnsaved": "The new layout isn't saved.",
-	"discard": "Discard",
-	"saveLayoutTitle": "Save the new layout?",
-	"saveLayoutDescription": "Page {number} has a new layout that isn't saved.",
-	"saveLayout": "Save layout",
-	"discardLayout": "Discard layout",
 	"layoutNotSaved": "The layout wasn't saved. Try again.",
 	"selectPanelHint": "Select a panel on the page to see its text.",
 	"openPanel": "Open panel",
@@ -621,5 +615,11 @@
 	"pageLabel": "Page {number}, {layout}",
 	"zoomIn": "Zoom in",
 	"zoomOut": "Zoom out",
-	"zoomFit": "Fit the comic to the window, now {percent}"
+	"zoomFit": "Fit the comic to the window, now {percent}",
+	"pageLayoutOf": "Layout of page {number}",
+	"takeOutOfComic": "Take out of the comic",
+	"putBackInComic": "Put back in the comic",
+	"notInComicNote": "This panel is kept, but readers never see it.",
+	"drawingOutPanelImage": "{title}: drawing the {variants} image",
+	"deleteOutPanelTitle": "Delete “{title}”?"
 }

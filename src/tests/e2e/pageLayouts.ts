@@ -143,8 +143,7 @@ export async function pickOnCanvas(page: Page, panel: number) {
 }
 
 /** Picks `layout` by keyboard: Tab to the group's one stop, then the arrow keys to it. */
-export async function chooseLayout(page: Page, layout: string) {
-	const picker = layoutPicker(page);
+export async function chooseLayout(page: Page, layout: string, picker = layoutPicker(page)) {
 	const target = picker.getByRole('button', { name: layout, exact: true });
 	await expect(target).toBeVisible();
 	await tabTo(page, picker.locator('button[tabindex="0"]'));
@@ -159,14 +158,37 @@ export async function chooseLayout(page: Page, layout: string) {
 	await expect(target).toHaveAttribute('aria-pressed', 'true');
 }
 
-/** Sets page `number`'s layout in page mode, saves it and goes back to the storyboard. */
-export async function setPageLayout(page: Page, ctx: Ctx, number: number, layout: string) {
-	await openPageMode(page, ctx, number);
-	await chooseLayout(page, layout);
-	await activate(page, page.getByRole('button', { name: m.save(), exact: true }));
+/** Page `number`'s label on the canvas, which selects the page (#798). */
+export const pageLabelOnCanvas = (page: Page, number: number) =>
+	page.getByRole('group', { name: m.canvasLabel(), exact: true }).getByRole('link', {
+		name: new RegExp(`^${escapeRegExp(m.pageLabel({ number, layout: '' }))}`),
+	});
+
+/** Selects page `number` with its label on the canvas, opening the comic first when elsewhere. */
+export async function selectPage(page: Page, ctx: Ctx, number: number) {
+	await openComic(page, ctx);
+	ctx.panelsAsMade ??= await panelIds(page, ctx);
+	const label = pageLabelOnCanvas(page, number);
+	await activate(page, label);
+	await expect(label).toHaveAttribute('aria-current', 'true');
+}
+
+/** The right panel's layout picker for page `number` (#798). */
+export const pageLayoutPicker = (page: Page, number: number) =>
+	page
+		.getByRole('region', { name: m.inspector(), exact: true })
+		.getByRole('group', { name: m.pageLayoutOf({ number }), exact: true });
+
+/** Waits until page `number`'s stored layout is `layout`, as a scenario names it. */
+export async function storedLayoutIs(page: Page, ctx: Ctx, number: number, layout: string) {
 	await expect
-		.poll(async () => (await stored(page, ctx)).pages?.[number - 1]?.layout)
+		.poll(async () => (await stored(page, ctx)).pages?.[number - 1]?.layout ?? 'one')
 		.toBe(LAYOUT_VALUES[layout]);
-	await activate(page, page.getByRole('link', { name: m.backToStoryboard(), exact: true }));
-	await expect(new Pages(page).pageOf(number)).toBeVisible();
+}
+
+/** Sets page `number`'s layout from the right panel, where it applies at once (#798). */
+export async function setPageLayout(page: Page, ctx: Ctx, number: number, layout: string) {
+	await selectPage(page, ctx, number);
+	await chooseLayout(page, layout, pageLayoutPicker(page, number));
+	await storedLayoutIs(page, ctx, number, layout);
 }

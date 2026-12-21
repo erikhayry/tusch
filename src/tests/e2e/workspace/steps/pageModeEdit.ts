@@ -172,29 +172,6 @@ const PHONE = { width: 320, height: 700 };
 // Page mode's one complementary region: its inspector, named by whatever it shows.
 const inspectorOf = (page: Page) => page.getByRole('complementary');
 
-When('I delete the page and confirm', async ({ page }) => {
-	const top = page.getByRole('heading', { level: 1 });
-	const number = Number(/\d+/.exec(await top.innerText())?.[0]);
-	await activate(
-		page,
-		page.getByRole('button', { name: m.deletePageNumber({ number }), exact: true }),
-	);
-	const dialog = page.getByRole('alertdialog');
-	await expect(dialog).toBeVisible();
-	await activate(page, dialog.getByRole('button', { name: m.deletePage(), exact: true }));
-});
-
-Then('the storyboard opens with focus on {string}', async ({ page, ctx }, name: string) => {
-	await expect(page).toHaveURL(new URL(ctx.comicUrl!, page.url()).href);
-	await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
-});
-
-Then('"Delete page" is disabled', async ({ page }) => {
-	await expect(
-		page.getByRole('button', { name: m.deletePageNumber({ number: 1 }), exact: true }),
-	).toBeDisabled();
-});
-
 When('I open page {int} in page edit mode on a phone', async ({ page, ctx }, number: number) => {
 	await page.setViewportSize(PHONE);
 	await openPageMode(page, ctx, number);

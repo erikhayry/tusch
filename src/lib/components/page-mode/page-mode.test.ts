@@ -39,81 +39,38 @@ const withEmptySlot = (written = false): Comic => ({
 const makeOn = (shown: Comic) =>
 	Story.make(PageModeNoDeps, { title: 'Comic', comic: shown, page: 1, drawing: null });
 
-const attempt = { _tag: 'Navigate', href: '/comic/elsewhere', replace: false } as const;
-
 describe('PageMode', () => {
-	it.effect('REQ-594-3: a picked layout waits for Save, which writes it once', () =>
+	it.effect('#798: a picked layout is written at once, once', () =>
 		Effect.gen(function* () {
 			const s = yield* make();
-			s.send(PageModeMessage.PickedLayout({ value: ['two-side-by-side'] })).expectExact();
-			assert.strictEqual(s.model.draft, 'two-side-by-side');
-			s.send(PageModeMessage.PressedSave()).expectExact(SetPageLayout);
+			s.send(PageModeMessage.PickedLayout({ value: ['two-side-by-side'] })).expectExact(
+				SetPageLayout,
+			);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				comicId: comic?.id,
 				page: 0,
 				layout: 'two-side-by-side',
 			});
-			// REQ-032: while it is written, another Save sends nothing.
-			s.keepPending(SetPageLayout).send(PageModeMessage.PressedSave());
+			// REQ-032: while it is written, another pick sends nothing.
+			s.keepPending(SetPageLayout).send(PageModeMessage.PickedLayout({ value: ['four-grid'] }));
 			assert.strictEqual(s.pending.length, 1);
 			s.resolve(SetPageLayout, Component.noop);
-			assert.isNull(s.model.draft);
 			assert.isFalse(s.model.busy);
 		}),
 	);
 
-	it.effect('REQ-594-3: Discard goes back to the saved layout, and a failed save says so', () =>
+	it.effect('#798: the saved layout again, or the pressed one released, writes nothing', () =>
 		Effect.gen(function* () {
 			const s = yield* make();
-			s.send(PageModeMessage.PickedLayout({ value: ['four-grid'] }))
-				.send(PageModeMessage.PressedDiscard())
-				.expectExact();
-			assert.isNull(s.model.draft);
-			// The saved layout again, or the pressed one released, leaves nothing to save.
 			s.send(PageModeMessage.PickedLayout({ value: ['one'] }))
 				.send(PageModeMessage.PickedLayout({ value: [] }))
-				.send(PageModeMessage.PressedSave())
 				.expectExact();
-			assert.isNull(s.model.draft);
-			s.send(PageModeMessage.PickedLayout({ value: ['four-grid'] }))
-				.send(PageModeMessage.PressedSave())
-				.fail(SetPageLayout, new PagesFailure());
+			s.send(PageModeMessage.PickedLayout({ value: ['four-grid'] })).fail(
+				SetPageLayout,
+				new PagesFailure(),
+			);
 			assert.strictEqual(s.model.failed, 'layout');
-			assert.strictEqual(s.model.draft, 'four-grid');
-		}),
-	);
-
-	it.effect('leaving with the layout unsaved saves it or drops it, then goes on', () =>
-		Effect.gen(function* () {
-			const saving = yield* make();
-			saving
-				.send(PageModeMessage.PickedLayout({ value: ['two-stacked'] }))
-				.send(PageModeMessage.Leaving({ attempt }))
-				.send(PageModeMessage.SavedAndLeft())
-				.expectExact(SetPageLayout)
-				.resolve(SetPageLayout, Component.noop)
-				.expectExact(Router.Retry);
-			assert.deepStrictEqual(saving.pending[0]?.command.args, { attempt });
-			saving.resolve(Router.Retry, 'navigated');
-			assert.isNull(saving.model.draft);
-
-			const dropping = yield* make();
-			dropping
-				.send(PageModeMessage.PickedLayout({ value: ['two-stacked'] }))
-				.send(PageModeMessage.Leaving({ attempt }))
-				.send(PageModeMessage.DiscardedAndLeft())
-				.expectExact(Router.Retry)
-				.resolve(Router.Retry, 'navigated');
-			assert.isNull(dropping.model.draft);
-
-			const staying = yield* make();
-			staying
-				.send(PageModeMessage.PickedLayout({ value: ['two-stacked'] }))
-				.send(PageModeMessage.Leaving({ attempt }))
-				.send(PageModeMessage.Stayed())
-				.expectExact();
-			assert.strictEqual(staying.model.draft, 'two-stacked');
-			assert.isNull(staying.model.leaving);
+			assert.isFalse(s.model.busy);
 		}),
 	);
 

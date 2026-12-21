@@ -112,9 +112,9 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 			? { _tag: 'Panel', panelId: route.params.panelId }
 			: route._tag === 'Cast'
 				? { _tag: 'Character', characterId: route.params.characterId }
-				: // A page's address opens the canvas there, with what the comic's own opens on (#796).
+				: // A page's address opens the canvas there, with the page selected (#796, #798).
 					route._tag === 'Page' && route.search.mode !== 'edit'
-					? openingSelection(comic)
+					? { _tag: 'Page', page: route.params.page }
 					: null;
 
 /**
@@ -331,7 +331,10 @@ export const AppNoDeps = Html.component({
 					ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 				Page: (r) =>
 					r.search.mode !== 'edit'
-						? ofComic(r, workspace(openingSelection, false, null, r.params.page))
+						? ofComic(
+								r,
+								workspace({ _tag: 'Page', page: r.params.page }, false, null, r.params.page),
+							)
 						: ofComic(r, (title, comic) =>
 								PageMode(h, {
 									key,

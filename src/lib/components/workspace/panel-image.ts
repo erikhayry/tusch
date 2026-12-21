@@ -386,12 +386,15 @@ const requestCard = (
 				failure === null || words === null
 					? {
 							_tag: 'Running',
+							// A panel out of the comic has no number (#798).
 							description: place
-								? m.drawingPanelImage({
-										number: place.number,
-										title: place.panel.editorialTitle,
-										variants,
-									})
+								? place.number === null
+									? m.drawingOutPanelImage({ title: place.panel.editorialTitle, variants })
+									: m.drawingPanelImage({
+											number: place.number,
+											title: place.panel.editorialTitle,
+											variants,
+										})
 								: m.generatingCover({ variants }),
 							announcement: slotWords.announcement(),
 							note: m.stayInComic(),
