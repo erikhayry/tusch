@@ -11,6 +11,7 @@
 		"preview": "vite preview",
 		"prepare": "simple-git-hooks || echo ''",
 		"check": "pnpm run compile:messages && tsc --noEmit && tsc --noEmit -p src/service-worker && effect-language-service diagnostics --project tsconfig.json",
+		"check:changed": "node scripts/check-changed.mjs",
 		"lint": "prettier --check . && eslint . && pnpm run lint:css && pnpm run lint:css-modules && pnpm run lint:deps && pnpm run lint:messages",
 		"lint:css": "stylelint \"src/**/*.css\" --allow-empty-input",
 		"lint:css-modules": "node scripts/check-css-modules.mjs",
@@ -24,6 +25,7 @@
 		"format": "prettier --write .",
 		"test": "pnpm run test:e2e",
 		"test:unit": "vitest run",
+		"test:unit:changed": "vitest run --changed origin/main",
 		"test:e2e": "bddgen && playwright test",
 		"test:e2e:ui": "bddgen && playwright test --ui",
 		"test:one": "bddgen && playwright test --no-deps -g",
@@ -77,7 +79,7 @@
 	},
 	"simple-git-hooks": {
 		"pre-commit": "pnpm exec lint-staged",
-		"pre-push": "pnpm run check && pnpm run test:unit && pnpm run lint && pnpm run --if-present check:requirements"
+		"pre-push": "[ -n \"$GITHUB_ACTIONS\" ] || (pnpm run check && pnpm run test:unit && pnpm run lint && pnpm run --if-present check:requirements)"
 	},
 	"lint-staged": {
 		"*.{js,mjs,ts}": [
