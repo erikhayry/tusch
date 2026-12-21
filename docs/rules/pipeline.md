@@ -6,6 +6,14 @@ section; the general rules are peppeli's protocol (`plugin/protocol.md` there), 
 the commands are in `peppeli.config.json`. Where this file and the protocol
 disagree, this file wins.
 
+## Every role
+
+- Scratch output (logs, JSON, downloaded artifacts, probes) goes under `.agent-tmp/` at
+  the repo root, which is gitignored. Write there and leave it: don't remove files one
+  by one (#876).
+- Read files with the Read tool and search with Grep, not `cat`, `sed`, `head` or
+  `grep` in Bash. A Bash call is for running something (#876).
+
 ## Planner
 
 - Start from `architecture.md` to find the code an idea affects, and from
