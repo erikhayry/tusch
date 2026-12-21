@@ -44,8 +44,17 @@ export async function storeComics(page: Page, comics: ReadonlyArray<unknown>, ve
 	);
 }
 
-/** The names of the image files kept in this browser's storage (OPFS), sorted. */
-export function storedFiles(page: Page): Promise<string[]> {
+/**
+ * The names of the full image files kept in this browser's storage (OPFS), sorted. A small
+ * copy (#902) goes with its image, so the checks of which images are kept leave it out:
+ * `allStoredFiles` lists the copies too.
+ */
+export async function storedFiles(page: Page): Promise<string[]> {
+	return (await allStoredFiles(page)).filter((name) => !isSmallCopy(name));
+}
+
+/** Every file kept in this browser's storage (OPFS), small copies included, sorted. */
+export function allStoredFiles(page: Page): Promise<string[]> {
 	return page.evaluate(async () => {
 		const root = await navigator.storage.getDirectory();
 		const names: string[] = [];
@@ -86,4 +95,28 @@ export async function loseStoredFile(page: Page, name: string) {
 		const root = await navigator.storage.getDirectory();
 		await root.removeEntry(file);
 	}, name);
+}
+
+/** The small copy kept beside an image file: `<uuid>.webp` → `<uuid>.small.webp` (#902). */
+export const smallCopyOf = (name: string) => name.replace(/\.webp$/, '.small.webp');
+
+/** Whether a stored file is a small copy rather than a full image. */
+export const isSmallCopy = (name: string) => name.endsWith('.small.webp');
+
+/**
+ * The image files in this browser's storage a comic names, once each: not the bundled images
+ * (`/…`) or `data:` ones, which have no file and no small copy.
+ */
+export function ownImageFiles(comic: unknown): string[] {
+	const names = (JSON.stringify(comic).match(/"src":"[^"]*"/g) ?? []).map((pair) =>
+		pair.slice(7, -1),
+	);
+	return [...new Set(names.filter((src) => !src.startsWith('/') && !src.startsWith('data:')))];
+}
+
+/** Deletes only the small copies, as a browser that lost some of its files would. */
+export async function loseSmallCopies(page: Page) {
+	for (const name of (await allStoredFiles(page)).filter(isSmallCopy)) {
+		await loseStoredFile(page, name);
+	}
 }

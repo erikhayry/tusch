@@ -9,4 +9,23 @@
 		inline-size: 100%;
 		background: var(--surface);
 	}
+
+	/* The copy is drawn blurred, so its low resolution doesn't show (#902). */
+	.copy {
+		filter: blur(var(--blur-copy));
+		transform: scale(1.05);
+	}
+
+	/* The full image fades in over its copy, unless the user asks for no motion. */
+	@media (prefers-reduced-motion: no-preference) {
+		.full {
+			animation: fade-in var(--duration-base) var(--ease-standard);
+		}
+	}
+
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
 }

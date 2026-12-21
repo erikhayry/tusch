@@ -96,3 +96,11 @@ Feature: My library
     And I made a new episode from it
     When I delete the first comic from my library
     Then I see no stack, and the new episode is an ordinary tile
+
+  @REQ-902-3
+  Scenario: Later covers in my library show their blurred copy until scrolled to
+    Given I made five comics from the article "https://example.com/article"
+    When I open my library on a 320 px wide screen
+    Then the covers below the screen show blurred small copies
+    When I scroll to the last comic
+    Then its full cover replaces its blurred copy

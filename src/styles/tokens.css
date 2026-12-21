@@ -205,6 +205,9 @@
 		--opacity-dimmed: 0.5;
 
 		--duration-base: 200ms;
+		/* The blur of a small copy standing in for its full image (#902). */
+		--blur-copy: 12px;
+		--duration-slow: 400ms;
 		/* The AI activity card's pulse: slow, so it reads as "still working", not as progress. */
 		--duration-pulse: 1600ms;
 		--ease-standard: cubic-bezier(0.2, 0, 0, 1);
@@ -254,6 +257,7 @@
 	@media (prefers-reduced-motion: reduce) {
 		:root {
 			--duration-base: 0ms;
+			--duration-slow: 0ms;
 			--duration-pulse: 0ms;
 		}
 	}

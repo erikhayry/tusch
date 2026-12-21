@@ -6,7 +6,8 @@ import { activePage, exportComicData, importFile, jsonFile, v1ComicFile } from '
 import { createComic } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { makeImage } from '../../panelImages';
-import { storedComic, storedComics, storedFiles } from '../../storage';
+import { expectSmallCopiesBeside } from '../../smallCopies';
+import { ownImageFiles, storedComic, storedComics, storedFiles } from '../../storage';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
 import { LibraryPage } from '../pages/libraryPage';
 
@@ -217,3 +218,15 @@ const factOf = (page: Page, term: string, locale: Locale | undefined) =>
 /** `"A", "B" and "C"` as the list Comic details shows: `A, B, C`. */
 const listed = (words: string) =>
 	[...words.matchAll(/"([^"]*)"/g)].map(([, word]) => word).join(', ');
+
+// REQ-902-7: the copies are made as the images are imported.
+
+Then(
+	"the cover, the panel images and each character's pictures each have a small copy kept beside them",
+	async ({ page, ctx }) => {
+		const target = activePage(page, ctx);
+		await expect(target).toHaveURL(COMIC_ADDRESS);
+		const imported = await storedComic(target, new URL(target.url()).pathname);
+		await expectSmallCopiesBeside(target, ownImageFiles(imported));
+	},
+);
