@@ -136,11 +136,11 @@ Feature: The cover
     Then I'm not asked to confirm, and when I open the comic again it has no cover
 
   @REQ-414-7
-  Scenario: The card takes focus without trapping it, and is announced once
+  Scenario: The status bar leaves focus where it was, and is announced once
     Given I made a comic from the article "https://example.com/article"
     And I removed its cover
     When I add a cover
-    Then focus is on "Cancel generation" in the card, Tab can leave the card, and a screen reader hears "Generating cover. This can take a couple of minutes." once
+    Then focus is where it was, and a screen reader hears "Generating cover. This can take a couple of minutes." once
 
   @REQ-423-3
   Scenario: The cover leaves room for the title

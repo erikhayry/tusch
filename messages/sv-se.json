@@ -220,6 +220,7 @@
 	"failedNoPanelImage": "AI:n gav ingen bild. Försök igen.",
 	"imageBusy": "En annan rutas bild ritas. Starta den här när den är klar.",
 	"drawingNow": "Ritas",
+	"panelReady": "Ruta {number} är klar.",
 	"notifyPanelImageReady": "Rutans bild är klar",
 	"notifyPanelImageFailed": "Rutans bild misslyckades",
 	"notifyPanelBody": "{title}: {panel}",

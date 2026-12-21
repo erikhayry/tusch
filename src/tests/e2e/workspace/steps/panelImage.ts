@@ -261,9 +261,9 @@ Then(
 
 // REQ-301, REQ-468-4
 
-When(
-	/^I open panel 1 and press "([^"]*)" while the AI (?:is still working|holds its answer)$/,
-	async ({ page, ctx }, button: string) => {
+/** Opens panel 1 and starts its image, or a missing version, from the Redraw box; the AI holds it. */
+export async function pressWhileWorking(page: Page, ctx: Ctx, button: string) {
+	{
 		const variant = VARIANT_BUTTONS[button];
 		if (variant === undefined) {
 			const workspace = await openPanel(page, ctx, 1);
@@ -278,9 +278,19 @@ When(
 			await workspace.startVariant(variant);
 		}
 		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+		// The AI has the request: the status bar doesn't take focus as it shows (#804), so a step
+		// that cancels at once could otherwise stop it before it was sent.
+		await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
 		// The storyboard marks the panel a moment after the card shows. A later step that tabs
 		// through the storyboard could otherwise race that redraw (#728).
 		await expect(new WorkspacePage(page).panels.first()).toContainText(m.drawingNow());
+	}
+}
+
+When(
+	/^I open panel 1 and press "([^"]*)" while the AI (?:is still working|holds its answer)$/,
+	async ({ page, ctx }, button: string) => {
+		await pressWhileWorking(page, ctx, button);
 	},
 );
 

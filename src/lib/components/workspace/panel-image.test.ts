@@ -20,7 +20,12 @@ import {
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore } from '../restore-toast/restore-toast';
-import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
+import {
+	PanelImageEvents,
+	PanelImageMessage,
+	PanelImageNoDeps,
+	SettleDrawing,
+} from './panel-image';
 
 const english = { locale: 'en', theme: 'system' } as const;
 const [comic] = JSON.parse(
@@ -30,6 +35,10 @@ const [comic] = JSON.parse(
 	),
 ).comics as Comic[];
 const [first, second] = comic?.panels ?? [];
+
+/** How a drawing of panel 1 ended: `still` says focus was where the drawing left it (#804). */
+const settled = (still: boolean) =>
+	PanelImageMessage.SettledDrawing({ panelId: first?.id ?? '', still });
 
 const stage = (panelId = first?.id ?? '') =>
 	Story.make(PanelImageNoDeps, { comic: comic as Comic, panelId }).pipe(
@@ -80,10 +89,35 @@ describe('PanelImage', () => {
 				.send(PanelImageMessage.ToggledDrawer())
 				.send(PanelImageMessage.Submitted());
 			assert.strictEqual(s.pending.length, 1);
+			// Panel 2 is shown, so focus stays there and panel 1's image is announced instead (#804).
 			s.resolve(CreatePanelImage, { failedVariant: null })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
-				.resolve(OfferRestore, Component.noop);
+				.resolve(OfferRestore, Component.noop)
+				.resolve(SettleDrawing, settled(true));
+			assert.strictEqual(s.model.ready, 1);
 		}),
+	);
+
+	it.effect(
+		'a drawing that ends with focus elsewhere leaves it there and is announced (#804)',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* stage();
+				s.send(PanelImageMessage.ToggledDrawer())
+					.send(PanelImageMessage.Submitted())
+					.expectExact(CreatePanelImage)
+					.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
+					.keepPending(CreatePanelImage);
+				// Redraw stays focusable while it draws, and opens nothing (#804).
+				s.send(PanelImageMessage.ToggledDrawer());
+				assert.strictEqual(s.model.drawer, null);
+				s.resolve(CreatePanelImage, { failedVariant: null })
+					.emitted(PanelImageEvents.Drawing({ panelId: null }))
+					.resolve(OfferRestore, Component.noop)
+					.resolve(SettleDrawing, settled(false));
+				assert.strictEqual(s.pending.length, 0);
+				assert.strictEqual(s.model.ready, 1);
+			}),
 	);
 
 	it.effect("the editor's Draw opens the Redraw box, once per press (#802)", () =>
@@ -175,6 +209,7 @@ describe('PanelImage', () => {
 				.resolve(CreatePanelImage, { failedVariant: 'landscape' })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
 				.resolve(OfferRestore, Component.noop)
+				.resolve(SettleDrawing, settled(true))
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.deepStrictEqual(s.model.partial, { panelId: first?.id, variant: 'landscape' });
 			assert.strictEqual(s.model.tab, 'portrait');
@@ -197,6 +232,7 @@ describe('PanelImage', () => {
 			assert.strictEqual(s.model.tab, 'landscape');
 			s.resolve(CreatePanelImage, { failedVariant: null })
 				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(SettleDrawing, settled(true))
 				.resolve(HtmlCommand.Focus, { found: true });
 		}),
 	);
@@ -255,6 +291,7 @@ describe('PanelImage', () => {
 			.resolve(CreatePanelImage, { failedVariant: null })
 			.emitted(PanelImageEvents.Drawing({ panelId: null }))
 			.resolve(OfferRestore, Component.noop)
+			.resolve(SettleDrawing, settled(true))
 			.resolve(HtmlCommand.Focus, { found: true });
 	const file = () => new File(['png'], 'photo.png', { type: 'image/png' });
 

@@ -19,7 +19,7 @@ type Recorded = { asked: number; shown: { title: string; body: string }[]; focus
  * grants, and `missing` takes the API away. It keeps the notifications shown, so a step can
  * click one, and counts the times the tab was focused.
  */
-function fakeNotifications(page: Page, permission: NotificationPermission | 'missing') {
+export function fakeNotifications(page: Page, permission: NotificationPermission | 'missing') {
 	return page.addInitScript((initial) => {
 		const recorded: Recorded = { asked: 0, shown: [], focused: 0 };
 		const instances: { onclick: (() => void) | null }[] = [];

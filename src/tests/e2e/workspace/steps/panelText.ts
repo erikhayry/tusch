@@ -14,7 +14,7 @@ type Kind = 'caption' | 'line';
 const t = (message: () => string) => message();
 
 /** The inspector's Panel tab, with what each text's row offers. */
-class PanelTextPart {
+export class PanelTextPart {
 	constructor(private readonly page: Page) {}
 
 	get region() {

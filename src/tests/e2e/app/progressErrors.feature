@@ -4,14 +4,14 @@ Feature: Errors in the activity card
   Scenario Outline: A failed generation shows the error in the activity card
     Given I made a comic from the article "https://example.com/article"
     When I <start> and it fails
-    Then the activity card says "<title>" and shows the error
+    Then the <where> says "<title>" and shows the error
     And it has "Try again" and "Close", and no timer or "Cancel generation"
 
     Examples:
-      | start                                 | title                      |
-      | create another comic                  | Couldn't create the comic  |
-      | save the key "sk-new-key" on Settings | Couldn't check the API key |
-      | generate a new image for panel 1      | Couldn't generate the image |
+      | start                                 | where         | title                       |
+      | create another comic                  | activity card | Couldn't create the comic   |
+      | save the key "sk-new-key" on Settings | activity card | Couldn't check the API key  |
+      | generate a new image for panel 1      | status bar    | Couldn't generate the image |
 
   @REQ-447-2
   Scenario Outline: Try again sends the same request again

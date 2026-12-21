@@ -70,6 +70,8 @@ export type CanvasBoxEdit = {
 /** Editing the selected panel's boxes in place, and the panel whose image is drawn (#800). */
 export type CanvasEdits<M> = {
 	readonly drawing: string | null;
+	/** How long it has been drawn, as "0:42". */
+	readonly drawingTime: string;
 	readonly boxEdit: CanvasBoxEdit | null;
 	readonly onStartBox: (panelId: string, kind: PanelTextKind, index: number) => M;
 	readonly onChangeBox: (text: string) => M;
@@ -267,14 +269,27 @@ export const canvasView = <M>(
 				selected ? null : boxes(found.panel),
 			);
 		// The frame is what comes into view, so it is keyed as its link is (#797).
+		const drawing = edits.drawing === panelId;
 		const frame = h.div
 			.key(`frame-${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.panelFrame)
+			.attr('data-drawing', drawing ? '' : undefined)
 			.children(
 				link,
 				selected ? editableBoxes(found.panel) : null,
 				// Beside the link, so its name stays the panel's number (REQ-301).
-				edits.drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
+				// Dimmed, with the word and the time, so it isn't colour alone (#804). The time isn't in a
+				// live region: the status bar announces the drawing once.
+				drawing
+					? h.span
+							.class(styles.badge)
+
+							.children(
+								h.span.children(m.drawingNow()),
+								' ',
+								h.span.class(styles.time).children(edits.drawingTime),
+							)
+					: null,
 			);
 		return selected ? frame.onMount(RevealOnCanvas()) : frame;
 	};
