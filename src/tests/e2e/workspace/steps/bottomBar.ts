@@ -27,8 +27,11 @@ Then(
 	},
 );
 
-Then("focus is on panel 1's image controls", async ({ page }) => {
-	await expect(new WorkspacePage(page).generate).toBeFocused();
+// The bar's Draw or Redraw opens the Redraw box (#802).
+Then('panel 1\'s box opens, with focus in "What should change?"', async ({ page }) => {
+	const workspace = new WorkspacePage(page);
+	await expect(workspace.box).toBeVisible();
+	await expect(workspace.instructions).toBeFocused();
 });
 
 // REQ-795-3

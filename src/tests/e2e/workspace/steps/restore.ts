@@ -49,19 +49,16 @@ Then(
 	},
 );
 
-Then(
-	'focus is on "Add Image", and pressing Enter there makes a new image',
-	async ({ page, ctx }) => {
-		const workspace = new WorkspacePage(page);
-		await expect(workspace.generate).toBeFocused();
-		await expect(workspace.generate).toHaveText(m.addImage());
-		await page.keyboard.press('Enter');
-		await expect(workspace.send).toBeVisible();
-		await activate(page, workspace.send);
-		await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
-		await expect(workspace.image).toBeVisible();
-	},
-);
+Then('focus is on "Draw", and pressing Enter there makes a new image', async ({ page, ctx }) => {
+	const workspace = new WorkspacePage(page);
+	await expect(workspace.generate).toBeFocused();
+	await expect(workspace.generate).toHaveText(m.draw());
+	await page.keyboard.press('Enter');
+	await expect(workspace.send).toBeVisible();
+	await activate(page, workspace.send);
+	await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
+	await expect(workspace.image).toBeVisible();
+});
 
 Then('it offers no {string}', async ({ page }, name: string) => {
 	await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
@@ -141,10 +138,10 @@ When('I open panel 1, replace its image and restore the previous image', async (
 	await restore(page);
 });
 
-Then('the first image is back and focus is on "Generate new image"', async ({ page, ctx }) => {
+Then('the first image is back and focus is on "Redraw"', async ({ page, ctx }) => {
 	const workspace = new WorkspacePage(page);
 	await expect(workspace.generate).toBeFocused();
-	await expect(workspace.generate).toHaveText(m.generateNewImage());
+	await expect(workspace.generate).toHaveText(m.redraw());
 	expect((await stored(page, ctx)).panels[0]?.image).toEqual(ctx.panelBefore?.image);
 });
 

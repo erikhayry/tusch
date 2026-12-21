@@ -52,7 +52,7 @@ describe('PanelImage', () => {
 						comicId: comic?.id,
 						panelId: first?.id,
 						instructions: 'A rainy night',
-						useCurrentImage: false,
+						useCurrentImage: true,
 						variant: null,
 						photos: [],
 						references: [],
@@ -86,13 +86,18 @@ describe('PanelImage', () => {
 		}),
 	);
 
-	it.effect("the editor's Draw focuses Generate, once per press (#795)", () =>
+	it.effect("the editor's Draw opens the Redraw box, once per press (#802)", () =>
 		Effect.gen(function* () {
 			const s = yield* stage();
-			s.props({ comic: comic as Comic, panelId: first?.id ?? '', focusControls: 1 })
-				.expectExact(HtmlCommand.Focus)
-				.resolve(HtmlCommand.Focus, { found: true });
+			s.props({ comic: comic as Comic, panelId: first?.id ?? '', focusControls: 1 });
+			// Redraw current starts on for a panel with an image, and Close goes back to the bar.
+			assert.deepStrictEqual(
+				[s.model.drawer?.panelId, s.model.drawer?.opener, s.model.drawer?.useCurrentImage],
+				[first?.id, 'editor-draw', true],
+			);
+			s.send(PanelImageMessage.ClosedDrawer());
 			s.props({ comic: comic as Comic, panelId: second?.id ?? '', focusControls: 1 });
+			assert.isNull(s.model.drawer);
 			assert.strictEqual(s.pending.length, 0);
 		}),
 	);
@@ -112,14 +117,15 @@ describe('PanelImage', () => {
 		}),
 	);
 
-	it.effect('REQ-650-3: Close shuts the drawer and gives focus back to Generate', () =>
+	it.effect('Close shuts the box, which the right panel\u2019s Redraw opened (#802)', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();
-			s.send(PanelImageMessage.ToggledDrawer())
-				.send(PanelImageMessage.ClosedDrawer())
-				.expectExact(HtmlCommand.Focus)
-				.resolve(HtmlCommand.Focus, { found: true });
+			s.send(PanelImageMessage.ToggledDrawer());
+			assert.strictEqual(s.model.drawer?.opener, 'panel-image-redraw');
+			// The Popover gives focus back to that button: no focus Command of its own.
+			s.send(PanelImageMessage.ClosedDrawer());
 			assert.isNull(s.model.drawer);
+			assert.strictEqual(s.pending.length, 0);
 		}),
 	);
 
@@ -142,7 +148,7 @@ describe('PanelImage', () => {
 					comicId: comic?.id,
 					panelId: first?.id,
 					instructions: 'Rain',
-					useCurrentImage: false,
+					useCurrentImage: true,
 					variant: null,
 					photos: [],
 					references: [],
@@ -237,7 +243,7 @@ describe('PanelImage', () => {
 			comicId: comic?.id,
 			panelId: first?.id,
 			instructions: '',
-			useCurrentImage: false,
+			useCurrentImage: true,
 			variant: null,
 			photos,
 			references: [],

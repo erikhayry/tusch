@@ -1,4 +1,4 @@
-// The workspace on a phone: three tabs and the Generate sheet (#650), and what must stay
+// The workspace on a phone: three tabs and the Redraw box's sheet (#650, #802), and what must stay
 // clear of the header, the notch and the home bar on it (REQ-479-7, REQ-479-8, REQ-539-3,
 // REQ-539-4, REQ-603-1).
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -28,8 +28,8 @@ const viewTabs = (page: Page) => page.getByRole('tablist', { name: m.workspaceTa
 const viewTab = (page: Page, name: string) =>
 	viewTabs(page).getByRole('tab', { name: VIEW_TABS[name]!(), exact: true });
 
-/** The Generate drawer, a sheet at the bottom on a phone. */
-const sheet = (page: Page) => page.getByRole('form', { name: m.generate(), exact: true });
+/** The Redraw box, a sheet at the bottom on a phone (#802). */
+const sheet = (page: Page) => new WorkspacePage(page).box;
 
 /**
  * Picks a narrow tab by keyboard: Tab reaches the chosen one, the arrows move, Enter picks.
@@ -149,7 +149,7 @@ Then('the activity card with "Cancel generation" shows above the storyboard', as
 	expect((await boxOf(card)).y).toBeLessThan((await boxOf(workspace.storyboard)).y);
 });
 
-When('I open Generate on its first panel on a phone', async ({ page, ctx }) => {
+When('I open Draw on its first panel on a phone', async ({ page, ctx }) => {
 	const workspace = await openPanelOnPhone(page, ctx, 1);
 	await activate(page, workspace.generate);
 	await expect(sheet(page)).toBeVisible();
@@ -284,7 +284,7 @@ Then('the page background still fills the screen behind them', async ({ page }) 
 });
 
 When(
-	'I open the Generate sheet on a panel and the "Delete panel" confirmation',
+	'I open the Draw sheet on a panel and the "Delete panel" confirmation',
 	async ({ page, ctx }) => {
 		ctx.comicUrl = await createComic(page);
 		const workspace = await openPanelOnPhone(page, ctx, 1);
@@ -305,7 +305,7 @@ Then('all their content and buttons stay clear of both', async ({ page }) => {
 });
 
 When(
-	'I open Generate on its second panel and scroll so content passes under the sheet',
+	'I open Draw on its second panel and scroll so content passes under the sheet',
 	async ({ page, ctx }) => {
 		const workspace = await openPanelOnPhone(page, ctx, 2);
 		await activate(page, workspace.generate);

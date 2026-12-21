@@ -449,15 +449,57 @@
 	}
 
 	/* The Generate drawer opens under the stage, so the image stays in sight. */
+	/*
+	 * The Redraw box (#802). It is drawn in the top layer, out of the workspace's container, so
+	 * the screen's width decides: a sheet along the bottom on a phone, clear of the home bar
+	 * with the image above it, and from 48em a box beside the panel's page.
+	 */
 	.drawer {
-		display: grid;
-		gap: var(--space-2);
-		padding: var(--space-4);
+		position: fixed;
+		inset-inline: 0;
+		inset-block-end: 0;
+		max-block-size: var(--size-sheet);
+		overflow-y: auto;
+		padding-block: var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+		padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
 		background: var(--surface);
 		color: var(--on-surface);
 		border: var(--border-thin) solid var(--divider);
-		border-radius: var(--radius-lg);
+		border-start-start-radius: var(--radius-lg);
+		border-start-end-radius: var(--radius-lg);
 		box-shadow: var(--shadow-popover);
+	}
+
+	@media (min-width: 48em) {
+		.drawer {
+			position: static;
+			inline-size: var(--size-menu);
+			max-block-size: var(--available-height);
+			padding: var(--space-4);
+			border-radius: var(--radius-lg);
+		}
+	}
+
+	.boxPositioner {
+		z-index: 2;
+	}
+
+	.boxForm {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.boxHead {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.boxTitle {
+		margin: 0;
+		font-size: var(--text-base);
+		font-weight: var(--weight-semibold);
 	}
 
 	.drawerActions {
@@ -1220,21 +1262,6 @@
 		.regions:not([data-view='panel']) > .stage:not(:has([data-state='running'])),
 		.regions:not([data-view='panel']) > .stage > :not([data-state], :has([data-state])) {
 			display: none;
-		}
-
-		/* Generate is a sheet at the bottom, clear of the home bar, with the image above it. */
-		.drawer {
-			position: fixed;
-			inset-inline: 0;
-			inset-block-end: 0;
-			z-index: 2;
-			max-block-size: var(--size-sheet);
-			overflow-y: auto;
-			padding-block-end: calc(var(--space-4) + var(--safe-bottom));
-			padding-inline: calc(var(--space-4) + var(--safe-left))
-				calc(var(--space-4) + var(--safe-right));
-			border-end-start-radius: 0;
-			border-end-end-radius: 0;
 		}
 	}
 }

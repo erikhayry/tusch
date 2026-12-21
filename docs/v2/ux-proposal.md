@@ -191,12 +191,12 @@ The panel is shown large, with its captions and speech boxes drawn in the comic'
 - The **image actions** are Generate or Regenerate, Upload, Restore previous, Remove this version and Remove image (REQ-015 … REQ-017, REQ-279-2, REQ-584). Restore previous is shown only when a previous image exists, and it survives a reload (REQ-048).
 - **Previous and Next** move through panels in reading order (REQ-298-2). On a panel with no image, the stage offers Generate and Upload equally, and in a written comic Upload comes first.
 
-### Generate drawer
+### Generate drawer (the Redraw box)
 
-Generate opens a drawer under the stage, so the image stays visible while the user writes instructions.
+The right panel's Redraw and the bottom bar's open the Redraw box (#802), titled "Redraw panel n", or "Draw panel n" for a panel without an image. From 48em it opens beside the panel's page on the canvas and stays on screen, never over the panel when there is room; on a phone it is a sheet along the bottom with the image above it. Escape, its close button or a press outside closes it, and focus goes back to the button that opened it. Focus leaving doesn't close it, since a photo's file chooser takes focus from the page. Its primary button is "Redraw" or "Draw", and Upload sits beside it.
 
-- **Instructions** is a free text field. Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
-- **Use current image as a starting point** is a toggle (REQ-354-2).
+- **Instructions** ("What should change?") is a free text field. Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
+- **Redraw current** is a switch, on by default, with a hint: on, the current image goes along as the starting point; off, the AI draws a new picture from the scene. It is hidden when the panel has no image (REQ-354-2, #802).
 - **References** show one chip per character in the panel, each with the crop that will be sent and a menu to pick another panel's crop. They follow the comic's character order (REQ-439, REQ-100-1). A chip whose crop was marked "Not this character" is never offered (REQ-497).
 - **Attach a photo** accepts PNG, JPEG or WebP. It shows a thumbnail with a remove button, and a note: "Used once, not saved." (REQ-354).
 
