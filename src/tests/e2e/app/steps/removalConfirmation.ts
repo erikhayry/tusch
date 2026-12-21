@@ -75,17 +75,17 @@ async function expectSmallCentred(page: Page, _ctx: Ctx, question: string, max: 
 	expect(Math.abs(box.y + box.height / 2 - view.height / 2)).toBeLessThanOrEqual(2);
 }
 
-// One baseline per question: the outline runs both removals, and each dialog is a different image.
+// One baseline per removal: the outline runs both, and each names its file by its confirm
+// button (the last button in the dialog, after Cancel), not by the question, which carries the
+// comic's title.
 Then('the dialog looks as its baseline screenshot', async ({ page, $test }) => {
 	$test.skip(
 		process.env.PLAYWRIGHT_SCREENSHOTS !== '1',
 		'Screenshots run in CI (Linux container); see pnpm screenshots:update',
 	);
 	const dialog = dialogOf(page);
-	const question = await dialog.evaluate(
-		(el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent ?? '',
-	);
-	const slug = question
+	const confirm = (await dialog.getByRole('button').last().textContent()) ?? '';
+	const slug = confirm
 		.normalize('NFKD')
 		.replace(/[^a-zA-Z0-9]+/g, '-')
 		.replace(/^-|-$/g, '')
