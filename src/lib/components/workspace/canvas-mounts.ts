@@ -3,7 +3,7 @@
 // whose layer is zoomed, so moving it is scrolling it: Tab, "bring into view" and lazy images
 // all keep working at every zoom.
 import { Effect, Stream } from 'effect';
-import { Component, Mount } from 'effect/ui';
+import { Component, Mount, Router } from 'effect/ui';
 
 /** After the next frame, once the canvas is laid out. */
 const nextFrame = Effect.callback<void>((resume) => {
@@ -117,13 +117,49 @@ const reveal = (node: HTMLElement) => {
 	return Component.noop;
 };
 
-/** How many frames a phone keeps what is selected in view, about a third of a second. */
-const HOLD_FRAMES = 20;
+/**
+ * Ends once the navigation that brought the page here has settled. The router scrolls the page to
+ * the top when a navigation settles, and `Router.settled` emits only after that, so a reveal
+ * earlier than this is undone (#912). The stream replays the latest settle, which may be an older
+ * location's, so this waits for the current one.
+ */
+const navigationSettled = Effect.gen(function* () {
+	const router = yield* Router.Router;
+	const seq = router.location().seq;
+	yield* router.settled.pipe(
+		Stream.filter((settled) => settled.location.seq === seq),
+		Stream.take(1),
+		Stream.runDrain,
+	);
+});
 
 /**
- * Brings what is selected into view. On a phone the page is the scroll box: it moves at once,
- * and for a moment moves again if a closing sheet puts back the scroll it held when it opened,
- * after this has run (#810). The canvas's own box waits for its zoom first.
+ * Ends once nothing holds the page's scroll. The Kit releases its lock in one synchronous step
+ * that also puts the scroll back, so once this ends the page is where the sheet left it. Waiting
+ * on that change rather than a number of frames means a slow close (under load) isn't cut short
+ * (#912).
+ */
+const released = Effect.suspend(() =>
+	scrollHeld()
+		? Effect.callback<void>((resume) => {
+				const observer = new MutationObserver(() => {
+					if (!scrollHeld()) {
+						observer.disconnect();
+						resume(Effect.void);
+					}
+				});
+				for (const element of [document.documentElement, document.body]) {
+					observer.observe(element, { attributes: true, attributeFilter: ['style'] });
+				}
+				return Effect.sync(() => observer.disconnect());
+			})
+		: Effect.void,
+);
+
+/**
+ * Brings what is selected into view. On a phone the page is the scroll box: it moves once no
+ * sheet holds the scroll, since a closing sheet puts back the position it held (#810). The
+ * canvas's own box waits for its zoom first.
  */
 export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElement) =>
 	Effect.gen(function* () {
@@ -131,25 +167,9 @@ export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElemen
 			yield* settled;
 			return reveal(node);
 		}
-		// A sheet holding the scroll moves the page as it lets go: reveal once it has.
-		if (scrollHeld()) {
-			yield* settled;
-		}
-		const page = document.scrollingElement ?? document.documentElement;
-		const before = page.scrollTop;
-		reveal(node);
-		if (page.scrollTop === before) {
-			return Component.noop;
-		}
-		// Only a sheet putting back the scroll from before this one is undone: any other place
-		// is the user's own scroll, which stays.
-		for (let frame = 0; frame < HOLD_FRAMES; frame++) {
-			yield* nextFrame;
-			if (!scrollHeld() && page.scrollTop === before) {
-				reveal(node);
-			}
-		}
-		return Component.noop;
+		yield* navigationSettled;
+		yield* released;
+		return reveal(node);
 	}),
 );
 
