@@ -9,7 +9,6 @@
 
 	.topBar,
 	.toolbar,
-	.saveBar,
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -45,31 +44,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	/* A layout's small picture: its cells, in the shape the page takes. */
-	.icon {
-		display: grid;
-		grid-template-columns: var(--size-icon);
-		gap: var(--border-thin);
-		inline-size: var(--size-icon);
-	}
-
-	.icon:is(
-		[data-layout='two-side-by-side'],
-		[data-layout='big-and-two-small'],
-		[data-layout='four-grid']
-	) {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.iconCell {
-		min-block-size: var(--space-2);
-		border: var(--border-thin) solid currentcolor;
-	}
-
-	.icon[data-layout='big-and-two-small'] > .iconCell:first-child {
-		grid-column: 1 / -1;
 	}
 
 	/* A layout the images no longer fit (REQ-595-2): an icon and text, not colour alone. */
@@ -381,6 +355,13 @@
 		color: var(--on-paper);
 	}
 
+	/* Its buttons wrap in a narrow cell, as a wide preview's two columns are on a phone, so
+	   they never push the page sideways (REQ-040). */
+	.emptySlot button {
+		max-inline-size: 100%;
+		white-space: normal;
+	}
+
 	.tray {
 		display: grid;
 		gap: var(--space-2);
@@ -426,24 +407,6 @@
 
 	.movePositioner {
 		z-index: 2;
-	}
-
-	/* The Save bar stays at the bottom of the screen while the layout is unsaved. */
-	.saveBar[data-unsaved] {
-		position: sticky;
-		inset-block-end: 0;
-		padding-block: var(--space-3) calc(var(--space-3) + var(--safe-bottom));
-		background: var(--paper);
-		border-block-start: var(--border-thin) solid var(--border);
-	}
-
-	.saveStatus {
-		margin: 0;
-		font-weight: var(--weight-bold);
-	}
-
-	.saveStatus:empty {
-		display: none;
 	}
 
 	.error {

@@ -39,7 +39,7 @@ Feature: Editing a page on its canvas
   @REQ-720-4
   Scenario: "Add panel here" writes a new panel into the empty slot
     Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side" and saved the pages
+    And I set page 1's layout to "2 side by side"
     When I open page 1 in page edit mode
     And I press "Add panel here" in slot 2 and add the panel
     Then the new panel fills slot 2 on the canvas, with focus on it
@@ -49,27 +49,12 @@ Feature: Editing a page on its canvas
   @REQ-720-5
   Scenario: "Move a panel here" moves one of the comic's panels into the empty slot
     Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side" and saved the pages
+    And I set page 1's layout to "2 side by side"
     When I open page 1 in page edit mode
     And I move panel 2 into slot 2 with "Move a panel here"
     Then panel 2 fills slot 2 on the canvas, with focus on it
     When I go back to the storyboard
     Then page 1 holds the panels that were 1 and 2
-
-  @REQ-721-1
-  Scenario: Delete an empty page in page edit mode
-    Given I made a comic with 3 panels from the article "https://example.com/article"
-    And I moved panel 3 to "Page 1, not in comic"
-    When I open page 3 in page edit mode
-    And I delete the page and confirm
-    Then the storyboard opens with focus on "Add page"
-    And the comic has 2 pages
-
-  @REQ-721-2
-  Scenario: A page that holds panels can't be deleted in page edit mode
-    Given I made a comic from the article "https://example.com/article"
-    When I open page 1 in page edit mode
-    Then "Delete page" is disabled
 
   @REQ-721-3
   Scenario: On a phone, the page strip is Previous and Next

@@ -25,6 +25,7 @@ import {
 	insertPanelIn,
 	layoutPageIn,
 	movePanelIn,
+	putBackIn,
 	neighbourOf,
 	pagesOf,
 	removePanelIn,
@@ -663,6 +664,11 @@ export const movePanel = Effect.fn('movePanel')(function* (
 	yield* changePages(comicId, (pages) => movePanelIn(pages, panelId, to));
 });
 
+/** Puts a panel kept out of the comic back in, on its own page (#798). */
+export const putPanelBack = Effect.fn('putPanelBack')(function* (comicId: string, panelId: string) {
+	yield* changePages(comicId, (pages) => putBackIn(pages, panelId));
+});
+
 /** Adds an empty page at the end (REQ-593-7). */
 export const addPage = Effect.fn('addPage')(function* (comicId: string) {
 	yield* changePages(comicId, addPageIn);
@@ -673,7 +679,7 @@ export const deletePage = Effect.fn('deletePage')(function* (comicId: string, pa
 	yield* changePages(comicId, (pages) => deletePageIn(pages, page));
 });
 
-/** Saves a page's layout, the one change page mode makes in one write (REQ-594-3). */
+/** Sets a page's layout, at once, in one write (REQ-594-3, #798). */
 export const setPageLayout = Effect.fn('setPageLayout')(function* (
 	comicId: string,
 	page: number,

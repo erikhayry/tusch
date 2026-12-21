@@ -1,0 +1,32 @@
+@layer components {
+	.root,
+	.layout {
+		display: grid;
+		gap: var(--space-3);
+		justify-items: start;
+	}
+
+	.label {
+		font-weight: var(--weight-bold);
+	}
+
+	.note {
+		margin: 0;
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	/* A layout the images no longer fit (REQ-595-2): an icon and text, not colour alone. */
+	.misfit {
+		margin: 0;
+		font-weight: var(--weight-bold);
+	}
+
+	.error {
+		margin: 0;
+		color: var(--danger);
+		font-weight: var(--weight-bold);
+	}
+}

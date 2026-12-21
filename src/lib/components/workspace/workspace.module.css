@@ -541,8 +541,10 @@
 		justify-items: start;
 	}
 
+	/* A scene typed without spaces still wraps, so it never pushes the page sideways. */
 	.sceneText {
 		color: var(--on-paper);
+		overflow-wrap: anywhere;
 	}
 
 	/* Each part of the setting as a chip: its name, then its value. */

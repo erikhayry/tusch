@@ -449,12 +449,6 @@
 	"previewPhone": "Mobil",
 	"pageStrip": "Sidor",
 	"pagePanels": "Rutor på sida {number}",
-	"layoutUnsaved": "Den nya layouten är inte sparad.",
-	"discard": "Släng",
-	"saveLayoutTitle": "Spara den nya layouten?",
-	"saveLayoutDescription": "Sida {number} har en ny layout som inte är sparad.",
-	"saveLayout": "Spara layouten",
-	"discardLayout": "Släng layouten",
 	"layoutNotSaved": "Layouten sparades inte. Försök igen.",
 	"selectPanelHint": "Välj en ruta på sidan för att se dess text.",
 	"openPanel": "Öppna rutan",
@@ -621,5 +615,11 @@
 	"pageLabel": "Sida {number}, {layout}",
 	"zoomIn": "Zooma in",
 	"zoomOut": "Zooma ut",
-	"zoomFit": "Anpassa serien till fönstret, nu {percent}"
+	"zoomFit": "Anpassa serien till fönstret, nu {percent}",
+	"pageLayoutOf": "Layout för sida {number}",
+	"takeOutOfComic": "Ta ut ur serien",
+	"putBackInComic": "Sätt tillbaka i serien",
+	"notInComicNote": "Rutan sparas, men läsarna ser den aldrig.",
+	"drawingOutPanelImage": "{title}: ritar bilden i {variants} format",
+	"deleteOutPanelTitle": "Ta bort ”{title}”?"
 }

@@ -143,8 +143,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
   zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
   page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).
-  `/comic/{id}/page/{n}` opens the canvas at that page, and `?mode=edit` opens page edit mode
-  there. The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+  `/comic/{id}/page/{n}` opens the canvas at that page with the page selected, and `?mode=edit` opens page edit mode
+  there. The right panel holds the selected panel's or page's layout, which applies at once, and
+  "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
+  page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,
+  `workspace/page-tools.ts`). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline

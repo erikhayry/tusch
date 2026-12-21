@@ -18,8 +18,6 @@ export const confirmDialog = <M>(
 		readonly confirm: string;
 		readonly onCancel: () => M;
 		readonly onConfirm: M;
-		/** A choice between Cancel and the removal, such as "Save layout" when leaving. */
-		readonly other?: { readonly label: string; readonly onPick: M };
 		/**
 		 * Sent once the dialog has closed, for an owner that moves focus itself. A dialog opened
 		 * from a menu item would send focus back to that item, which is gone by then; focus moved
@@ -53,13 +51,6 @@ export const confirmDialog = <M>(
 										parts
 											.initialFocus(parts.close(h.button.class(kit.button)))
 											.children(m.cancel()),
-										options.other
-											? h.button
-													.class(kit.button)
-													.attr('type', 'button')
-													.on('click', options.other.onPick)
-													.children(options.other.label)
-											: null,
 										h.button
 											.class(kit.danger)
 											.attr('type', 'button')

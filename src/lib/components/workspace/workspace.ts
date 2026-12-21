@@ -35,6 +35,7 @@ import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
+import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
 import {
 	type ComicKind,
@@ -402,11 +403,13 @@ export const WorkspaceNoDeps = Html.component({
 		PressedAddPanel: ($) => {
 			const { comic, selection } = $.props;
 			const place = selection._tag === 'Panel' ? panelPlace(comic, selection.panelId) : null;
-			return place === null
+			// A panel out of the comic has no place in its order to add after (#798).
+			const number = place?.number ?? null;
+			return number === null
 				? $.model
 				: $.evolve({
 						tab: 'pages' as const,
-						add: (previous) => ({ index: place.number, seq: (previous?.seq ?? 0) + 1 }),
+						add: (previous) => ({ index: number, seq: (previous?.seq ?? 0) + 1 }),
 					});
 		},
 		// Shown at once; the stored choice follows for the next visit, and a failed write only
@@ -608,6 +611,7 @@ export const WorkspaceNoDeps = Html.component({
 				: undefined;
 
 		const shown = panel ? panelPlace(comic, panel.id) : null;
+		const selectedPage = selection._tag === 'Page' ? selection.page : null;
 		// On a wide screen the cover's right panel holds Comic details; else the Pages tab does.
 		const detailsInRight = model.wide && selection._tag === 'Cover';
 		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
@@ -618,15 +622,22 @@ export const WorkspaceNoDeps = Html.component({
 			shown
 				? h.p
 						.class(styles.position)
-						.children(m.panelOfTotal({ number: shown.number, total: shown.total }))
+						.children(
+							shown.number === null
+								? m.notInComic()
+								: m.panelOfTotal({ number: shown.number, total: shown.total }),
+						)
 				: null,
 			h.h2
 				.class(styles.heading)
 				.attr('id', 'workspace-stage')
 				.children(
 					shown
-						? shown.panel.editorialTitle.trim() || m.panelNumber({ number: shown.number })
-						: (character?.name ?? m.cover()),
+						? shown.panel.editorialTitle.trim() ||
+								(shown.number === null ? m.notInComic() : m.panelNumber({ number: shown.number }))
+						: selectedPage !== null
+							? m.pageNumber({ number: selectedPage })
+							: (character?.name ?? m.cover()),
 				),
 			h.slots.panelImage,
 		];
@@ -651,13 +662,13 @@ export const WorkspaceNoDeps = Html.component({
 						// A strip has no cover to make (REQ-583): its cover entry shows the empty frame.
 						panel
 							? panelStage(panel)
-							: character || coverStage
+							: character || coverStage || selectedPage !== null
 								? null
 								: stageImage(h, comic.cover, m.noCoverImage()),
 					);
 
 		// Delete panel sits at the bottom, and asks first (docs/v2/ux-proposal.md, "Inspector").
-		const deletePanel = (number: number) =>
+		const deletePanel = (title: string) =>
 			h.div.class(styles.deleteArea).children(
 				h.button
 					.class(kit.danger)
@@ -670,22 +681,36 @@ export const WorkspaceNoDeps = Html.component({
 					: null,
 				confirmDialog(h, {
 					open: model.deleting !== null,
-					title: m.deletePanelTitle({ number }),
+					title,
 					description: m.deletePanelDescription(),
 					confirm: m.deletePanel(),
 					onCancel: () => WorkspaceMessage.CancelledDeletePanel(),
 					onConfirm: WorkspaceMessage.ConfirmedDeletePanel(),
 				}),
 			);
+		// The selected panel's page, or the selected page (#798).
+		const pageTools =
+			shown || selectedPage !== null
+				? PageTools(h, {
+						key: `page-tools-${selectionKey(selection)}`,
+						props: { comic, panelId: shown?.panel.id ?? null, page: selectedPage },
+					})
+				: null;
 		const panelTab = shown
 			? [
 					PanelText(h, {
 						key: `panel-text-${shown.panel.id}`,
 						props: { comic, panelId: shown.panel.id },
 					}),
-					deletePanel(shown.number),
+					deletePanel(
+						shown.number === null
+							? m.deleteOutPanelTitle({ title: shown.panel.editorialTitle })
+							: m.deletePanelTitle({ number: shown.number }),
+					),
 				]
-			: h.p.class(styles.hint).children(m.pickPanelHint());
+			: selectedPage !== null
+				? null
+				: h.p.class(styles.hint).children(m.pickPanelHint());
 
 		const castTabView = CastTab(h, {
 			key: 'cast',
@@ -807,6 +832,7 @@ export const WorkspaceNoDeps = Html.component({
 					// The cover, or nothing picked, shows the comic's own settings (#796).
 					detailsInRight ? details : null,
 				),
+				pageTools,
 				detailsInRight ? null : panelTab,
 			);
 

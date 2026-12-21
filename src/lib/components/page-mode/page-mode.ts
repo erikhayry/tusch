@@ -3,12 +3,7 @@ import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { makeToggleGroup, ToggleGroup } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
-import {
-	indexAt,
-	isEmptyPage,
-	layoutPage,
-	pagesOf,
-} from '#lib/features/comics/client/comic-pages.ts';
+import { indexAt, isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import { MovePanel, SetPageLayout } from '#lib/features/pages/client/page-commands.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
@@ -24,7 +19,6 @@ import {
 	ComicSchema,
 	type PageLayout,
 	PageLayoutSchema,
-	PANELS_PER_LAYOUT,
 	type Panel,
 	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
@@ -35,7 +29,8 @@ import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { addPanelActivity } from '../workspace/add-panel-activity';
 import { moveMenu, pickMenu, placeFrom } from '../workspace/move-menu';
-import { LAYOUT_NAMES, layoutsFor, misfitNote } from '../workspace/page-layouts';
+import { layoutPicker } from '../workspace/layout-picker';
+import { misfitNote } from '../workspace/page-layouts';
 import { PanelText } from '../workspace/panel-text';
 import styles from './page-mode.module.css';
 import kit from '../kit/controls.module.css';
@@ -49,15 +44,12 @@ const PREVIEWS: ReadonlyArray<{ readonly value: Preview; readonly label: () => s
 	{ value: 'phone', label: () => m.previewPhone() },
 ];
 
-const LayoutGroup = makeToggleGroup({ value: PageLayoutSchema });
 const PreviewGroup = makeToggleGroup({ value: PreviewSchema });
 
 /** The changes page mode writes, each with its own alert when it isn't kept. */
 const FailedChangeSchema = Schema.Literals(['layout', 'pages', 'text']);
 
 const PageModeModel = Schema.Struct({
-	/** A layout picked but not saved: the canvas shows it, the comic doesn't have it yet. */
-	draft: Schema.NullOr(PageLayoutSchema),
 	/** The panel the inspector shows. */
 	selected: Schema.NullOr(Schema.String),
 	preview: PreviewSchema,
@@ -66,8 +58,6 @@ const PageModeModel = Schema.Struct({
 	busy: Schema.Boolean,
 	/** What the last change that wasn't saved was: its alert says so. */
 	failed: Schema.NullOr(FailedChangeSchema),
-	/** Where the user tried to go with the layout unsaved; the leave dialog asks about it. */
-	leaving: Schema.NullOr(Router.Attempt),
 	/** The caption or line being edited in place on the canvas, with what is typed. */
 	boxEdit: Schema.NullOr(
 		Schema.Struct({
@@ -109,18 +99,12 @@ export const PageModeMessage = UiSchema.TaggedEnum({
 	PickedLayout: { value: Schema.Array(PageLayoutSchema) },
 	PickedPreview: { value: Schema.Array(PreviewSchema) },
 	Selected: { value: Schema.Array(Schema.String) },
-	PressedSave: {},
-	PressedDiscard: {},
 	Saved: {},
 	Failed: { change: FailedChangeSchema },
 	OpenedMove: {},
 	ClosedMove: {},
 	PickedMove: { value: Schema.String },
 	Moved: {},
-	Leaving: { attempt: Router.Attempt },
-	Stayed: {},
-	SavedAndLeft: {},
-	DiscardedAndLeft: {},
 	StartedBoxEdit: { panelId: Schema.String, kind: PanelTextKindSchema, index: Schema.Number },
 	ChangedBoxEdit: { text: Schema.String },
 	CancelledBoxEdit: {},
@@ -148,7 +132,7 @@ export const PageModeMessage = UiSchema.TaggedEnum({
 /** Changes to the pages are redrawn before the next one starts. */
 const REDRAWN = '10 seconds';
 
-/** Saves the picked layout: one domain command, one write (REQ-594-3). */
+/** Applies the picked layout at once: one domain command, one write (#798). */
 const save = (
 	props: { readonly comic: { readonly id: string }; readonly page: number },
 	layout: PageLayout,
@@ -160,8 +144,6 @@ const save = (
 		}),
 		Command.afterRefetch(REDRAWN),
 	);
-
-const leave = (attempt: Router.Attempt) => Router.Retry.make({ attempt }).pipe(Command.asNoop);
 
 const focusOn = <N extends HTMLElement>(
 	ref: Parameters<typeof HtmlCommand.focus<N, Component.Noop>>[0],
@@ -215,8 +197,8 @@ const variantOf = (image: ResponsivePanelImage | undefined, tall: boolean) =>
 
 /**
  * Page edit mode (docs/v2/ux-proposal.md, "Page edit mode"): one page drawn as readers see it,
- * the only place its layout changes. A picked layout reflows the canvas at once; it reaches
- * the comic only on Save, in one write, and leaving with it unsaved asks first (REQ-594-3).
+ * with its layout. A picked layout is written at once, in one write, as in the workspace's
+ * right panel (#798).
  */
 /**
  * Page mode tells the App which panel is picked: the App holds the comic's panel image, so
@@ -243,13 +225,11 @@ export const PageModeNoDeps = Html.component({
 	slots: ['panelImage'],
 }).make({
 	init: (): PageModeModel => ({
-		draft: null,
 		selected: null,
 		preview: 'wide',
 		moveOpen: false,
 		busy: false,
 		failed: null,
-		leaving: null,
 		boxEdit: null,
 		adding: null,
 		request: null,
@@ -258,13 +238,12 @@ export const PageModeNoDeps = Html.component({
 		deletingPage: false,
 	}),
 	update: {
-		// Picking the saved layout again leaves nothing to save; pressing the pressed one keeps it.
+		// A layout applies at once (#798); pressing the pressed one keeps it.
 		PickedLayout: ($, { value: [layout] }) => {
-			if (layout === undefined) {
-				return $.model;
-			}
 			const saved = pagesOf($.props.comic)[$.props.page - 1]?.layout;
-			return $.evolve({ draft: () => (layout === saved ? null : layout) });
+			return layout === undefined || layout === saved || $.model.busy
+				? $.model
+				: $.evolve({ busy: true, failed: () => null }).run(save($.props, layout));
 		},
 		PickedPreview: ($, { value: [preview] }) =>
 			preview === undefined ? $.model : $.evolve({ preview: () => preview }),
@@ -272,20 +251,8 @@ export const PageModeNoDeps = Html.component({
 			$.evolve({ selected: () => panelId ?? null, moveOpen: false }).emit(
 				PageModeEvents.Picked({ panelId: panelId ?? null }),
 			),
-		PressedSave: ($) => {
-			const { draft, busy } = $.model;
-			return draft === null || busy
-				? $.model
-				: $.evolve({ busy: true, failed: () => null }).run(save($.props, draft));
-		},
-		PressedDiscard: ($) => $.evolve({ draft: () => null, failed: () => null }),
-		// Saved on the way out: the block goes with the draft, so the stopped navigation can run.
-		Saved: ($) => {
-			const { leaving } = $.model;
-			const next = $.evolve({ draft: () => null, busy: false, leaving: () => null });
-			return leaving === null ? next : next.run(leave(leaving));
-		},
-		Failed: ($, { change }) => $.evolve({ busy: false, failed: () => change, leaving: () => null }),
+		Saved: ($) => $.evolve({ busy: false }),
+		Failed: ($, { change }) => $.evolve({ busy: false, failed: () => change }),
 		OpenedMove: ($) => $.evolve({ moveOpen: true }),
 		ClosedMove: ($) => $.evolve({ moveOpen: false }),
 		PickedMove: ($, { value }) => {
@@ -306,20 +273,6 @@ export const PageModeNoDeps = Html.component({
 			);
 		},
 		Moved: ($) => $.evolve({ busy: false }),
-		Leaving: ($, { attempt }) => $.evolve({ leaving: () => attempt }),
-		Stayed: ($) => $.evolve({ leaving: () => null }),
-		// The navigation runs once the layout is saved; a failed save stays, with its alert.
-		SavedAndLeft: ($) => {
-			const { draft, busy } = $.model;
-			return draft === null || busy
-				? $.model
-				: $.evolve({ busy: true, failed: () => null }).run(save($.props, draft));
-		},
-		DiscardedAndLeft: ($) => {
-			const { leaving } = $.model;
-			const next = $.evolve({ draft: () => null, leaving: () => null });
-			return leaving === null ? next : next.run(leave(leaving));
-		},
 		// A box on the canvas opens its text in place, and the inspector shows its panel.
 		StartedBoxEdit: ($, { panelId, kind, index }) => {
 			const panel = $.props.comic.panels.find(({ id }) => id === panelId);
@@ -480,10 +433,10 @@ export const PageModeNoDeps = Html.component({
 			$.evolve({ busy: false, selected: () => panelId })
 				.run(focusOn(panelRef(panelId)))
 				.emit(PageModeEvents.Picked({ panelId })),
-		// Only an empty page goes, and not while its layout is unsaved (REQ-593-8).
+		// Only an empty page goes (REQ-593-8).
 		AskedDeletePage: ($) => {
 			const page = pagesOf($.props.comic)[$.props.page - 1];
-			return page === undefined || !isEmptyPage(page) || $.model.draft !== null || $.model.busy
+			return page === undefined || !isEmptyPage(page) || $.model.busy
 				? $.model
 				: $.evolve({ deletingPage: true });
 		},
@@ -512,11 +465,6 @@ export const PageModeNoDeps = Html.component({
 			return panelId === null ? closed : closed.run(focusOn(panelRef(panelId)));
 		},
 	},
-	// While a layout is unsaved, leaving page mode asks first (docs/v2/ux-proposal.md).
-	subscriptions: ({ model }) => [
-		model.draft !== null &&
-			Router.blocked('page-layout', (attempt) => PageModeMessage.Leaving({ attempt })),
-	],
 	head: ($) => [Head.title(m.pageModeTitle({ title: $.props.title, number: $.props.page }))],
 	view: (h, model) => {
 		const { comic, page: number } = h.props;
@@ -525,7 +473,7 @@ export const PageModeNoDeps = Html.component({
 		if (saved === undefined) {
 			return h.p.children(m.pageNotFound());
 		}
-		const shown = model.draft === null ? saved : layoutPage(saved, model.draft);
+		const shown = saved;
 		const panels = new Map(comic.panels.map((panel, index) => [panel.id, { panel, index }]));
 		const phone = model.preview === 'phone';
 		const looks = { caption: boxLookOf(comic, 'caption'), speech: boxLookOf(comic, 'speech') };
@@ -687,15 +635,15 @@ export const PageModeNoDeps = Html.component({
 			);
 			return h.div.class(styles.emptySlot).children(
 				h.span.children(m.emptySlot()),
-				// No new panel while one is written, nor a change while the layout is unsaved.
+				// No new panel while one is written.
 				h.button
 					.class(kit.button)
 					.ref(addHereRef(slot))
 					.attrs({ type: 'button', 'aria-label': m.addPanelHereSlot({ slot: slot + 1 }) })
-					.disabled(running(model) || model.draft !== null)
+					.disabled(running(model))
 					.on('click', PageModeMessage.OpenedAddHere({ slot }))
 					.children(m.addPanelHere()),
-				others.length === 0 || model.draft !== null
+				others.length === 0
 					? null
 					: pickMenu(h, {
 							key: `move-here-${slot}`,
@@ -780,28 +728,13 @@ export const PageModeNoDeps = Html.component({
 			},
 		});
 
-		const layoutPicker = LayoutGroup(h, {
-			props: {
-				value: layoutsFor(comic).includes(shown.layout) ? [shown.layout] : [],
-				items: layoutsFor(comic).map((value) => ({ value })),
-			},
-			onEmit: ({ value }) => PageModeMessage.PickedLayout({ value }),
-			view: (group) =>
-				group.root(h.div.class(styles.choices).attr('aria-label', m.layout())).children(
-					layoutsFor(comic).map((layout) =>
-						group.item({ element: h.button.class(kit.button), value: layout }).children(
-							h.span
-								.class(styles.icon)
-								.attrs({ 'data-layout': layout, 'aria-hidden': 'true' })
-								.children(
-									Array.from({ length: PANELS_PER_LAYOUT[layout] }, (_, cell) =>
-										h.span.key(String(cell)).class(styles.iconCell),
-									),
-								),
-							LAYOUT_NAMES[layout](),
-						),
-					),
-				),
+		const picker = layoutPicker(h, {
+			key: 'layout',
+			comic,
+			layout: shown.layout,
+			label: m.layout(),
+			onPick: (layout) =>
+				PageModeMessage.PickedLayout({ value: layout === undefined ? [] : [layout] }),
 		});
 
 		const previewPicker = PreviewGroup(h, {
@@ -921,33 +854,11 @@ export const PageModeNoDeps = Html.component({
 				),
 			);
 
-		// The bar's status is always there, so a new unsaved layout is announced.
-		const saveBar = h.div
-			.class(styles.saveBar)
-			.attrs(model.draft === null ? {} : { 'data-unsaved': '' })
-			.children(
-				h.p
-					.class(styles.saveStatus)
-					.attr('role', 'status')
-					.children(model.draft === null ? '' : m.layoutUnsaved()),
-				model.draft === null
-					? null
-					: h.button
-							.class(kit.button)
-							.attr('type', 'button')
-							.on('click', PageModeMessage.PressedDiscard())
-							.children(m.discard()),
-				model.draft === null
-					? null
-					: h.button
-							.class(kit.primary)
-							.attr('type', 'button')
-							.on('click', PageModeMessage.PressedSave())
-							.children(m.save()),
-				model.failed === null
-					? null
-					: h.p.class(styles.error).attr('role', 'alert').children(FAILED_WORDS[model.failed]()),
-			);
+		// A change that wasn't kept says so until the next one (forms.md, "Loading and errors").
+		const failure =
+			model.failed === null
+				? null
+				: h.p.class(styles.error).attr('role', 'alert').children(FAILED_WORDS[model.failed]());
 
 		return h.div.class(styles.root).children(
 			h.div.class(styles.topBar).children(
@@ -961,7 +872,7 @@ export const PageModeNoDeps = Html.component({
 					.class(kit.button)
 					.ref(DeletePageButton)
 					.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
-					.disabled(!isEmptyPage(saved) || model.draft !== null)
+					.disabled(!isEmptyPage(saved))
 					.on('click', PageModeMessage.AskedDeletePage())
 					.children(m.deletePage()),
 			),
@@ -970,7 +881,7 @@ export const PageModeNoDeps = Html.component({
 				.children(
 					h.div
 						.class(styles.tool)
-						.children(h.span.class(styles.toolLabel).children(m.layout()), layoutPicker),
+						.children(h.span.class(styles.toolLabel).children(m.layout()), picker),
 					h.div
 						.class(styles.tool)
 						.children(h.span.class(styles.toolLabel).children(m.previewAs()), previewPicker),
@@ -996,7 +907,7 @@ export const PageModeNoDeps = Html.component({
 				),
 				inspector,
 			),
-			saveBar,
+			failure,
 			confirmDialog(h, {
 				open: model.deletingPage,
 				title: m.deletePageTitle({ number }),
@@ -1004,15 +915,6 @@ export const PageModeNoDeps = Html.component({
 				confirm: m.deletePage(),
 				onCancel: () => PageModeMessage.CancelledDeletePage(),
 				onConfirm: PageModeMessage.ConfirmedDeletePage(),
-			}),
-			confirmDialog(h, {
-				open: model.leaving !== null,
-				title: m.saveLayoutTitle(),
-				description: m.saveLayoutDescription({ number }),
-				confirm: m.discardLayout(),
-				onCancel: () => PageModeMessage.Stayed(),
-				onConfirm: PageModeMessage.DiscardedAndLeft(),
-				other: { label: m.saveLayout(), onPick: PageModeMessage.SavedAndLeft() },
 			}),
 		);
 	},

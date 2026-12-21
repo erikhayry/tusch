@@ -11,9 +11,15 @@ import {
 
 const isId = (id: string | null): id is string => id !== null;
 
-/** The panel ids in the order the comic reads them: each page's slots, then its side. */
-const panelOrderOf = (pages: ReadonlyArray<ComicPage>) =>
-	pages.flatMap((page) => [...page.slots.filter(isId), ...page.side]);
+/**
+ * The panel ids in the order the comic reads them: every page's slots, then the panels out of
+ * the comic, page by page. Only the panels in the comic have a number, and those left close the
+ * gap when one is taken out (#798, Decision 2).
+ */
+const panelOrderOf = (pages: ReadonlyArray<ComicPage>) => [
+	...pages.flatMap((page) => page.slots.filter(isId)),
+	...pages.flatMap((page) => page.side),
+];
 
 /** Stores the pages and puts the panels in page order, so a panel's number follows its page. */
 export const withPages = (comic: Comic, pages: ReadonlyArray<ComicPage>): Comic => {
@@ -197,19 +203,59 @@ export const addPageIn = (pages: ReadonlyArray<ComicPage>): ReadonlyArray<ComicP
 	{ layout: 'one', slots: [null], side: [] },
 ];
 
-/** Whether a page holds nothing, in its slots or its tray: only such a page can be deleted. */
-export const isEmptyPage = ({ slots, side }: ComicPage) =>
-	side.length === 0 && slots.every((id) => id === null);
+/** Whether the panel is in the comic, on a page's slot, rather than kept out of it. */
+export const isInComic = (comic: Comic, panelId: string) =>
+	comic.pages === undefined || comic.pages.some(({ slots }) => slots.includes(panelId));
 
-/** The pages without page `index`; none when it isn't there or holds a panel (REQ-593-8). */
+/**
+ * Puts a panel kept out of the comic back in (#798): into its own page's first empty slot, or
+ * else on a new page of one panel right after it. None when it isn't kept out.
+ */
+export const putBackIn = (
+	pages: ReadonlyArray<ComicPage>,
+	panelId: string,
+): ReadonlyArray<ComicPage> | undefined => {
+	const from = placeOf(pages, panelId);
+	const page = from === undefined ? undefined : pages[from.page];
+	if (from === undefined || from.slot !== null || page === undefined) {
+		return undefined;
+	}
+	const empty = page.slots.indexOf(null);
+	if (empty !== -1) {
+		return movePanelIn(pages, panelId, { page: from.page, slot: empty });
+	}
+	const left = pages.map((each, at) =>
+		at === from.page ? { ...each, side: each.side.filter((id) => id !== panelId) } : each,
+	);
+	return [...left.slice(0, from.page + 1), pageOf(panelId), ...left.slice(from.page + 1)];
+};
+
+/**
+ * Whether a page shows no panel: only such a page can be deleted (REQ-593-8). Panels out of the
+ * comic are kept in a page's tray, but readers and the canvas never show them there (#798).
+ */
+export const isEmptyPage = ({ slots }: ComicPage) => slots.every((id) => id === null);
+
+/**
+ * The pages without page `index` (REQ-593-8); none when it isn't there or shows a panel. The
+ * panels kept out of the comic in its tray stay out, in the tray of the page before it, or else
+ * the one after; with no other page, it can't go.
+ */
 export const deletePageIn = (
 	pages: ReadonlyArray<ComicPage>,
 	index: number,
 ): ReadonlyArray<ComicPage> | undefined => {
 	const page = pages[index];
-	return page === undefined || !isEmptyPage(page)
-		? undefined
-		: pages.filter((_, at) => at !== index);
+	if (page === undefined || !isEmptyPage(page)) {
+		return undefined;
+	}
+	const heir = page.side.length === 0 ? undefined : index > 0 ? index - 1 : index + 1;
+	if (heir !== undefined && pages[heir] === undefined) {
+		return undefined;
+	}
+	return pages.flatMap((each, at) =>
+		at === index ? [] : at === heir ? [{ ...each, side: [...each.side, ...page.side] }] : [each],
+	);
 };
 
 /**
