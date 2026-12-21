@@ -86,10 +86,12 @@
 	}
 
 	/* A character to put in the panel or pick as the speaker: a shared button with a finger's
-	   target, whose name wraps rather than widening the page (#812). */
+	   target, whose name wraps rather than widening the page (#812). The shared button keeps
+	   its label on one line, so a long name with no spaces is let wrap here (#907). */
 	.chip {
 		min-block-size: var(--size-target);
 		max-inline-size: 100%;
+		white-space: normal;
 		overflow-wrap: anywhere;
 	}
 
