@@ -40,10 +40,3 @@ Feature: Moving panels on the canvas
     And I set page 1's layout to "2 side by side"
     When I select page 1's empty slot on the canvas and move panel 2 into it with "Move a panel here"
     Then panel 2 fills slot 2 on the canvas, with focus on it
-
-  @REQ-799-7
-  Scenario: "Add panel here" writes a new panel into an empty slot on the canvas
-    Given I made a comic from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side"
-    When I select page 1's empty slot on the canvas, press "Add panel here" and add the panel
-    Then the new panel fills slot 2 on the canvas, with focus on it

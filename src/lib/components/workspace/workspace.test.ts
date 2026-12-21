@@ -290,11 +290,22 @@ describe('Workspace', () => {
 		}),
 	);
 
-	it.effect('Add panel does nothing without a selected panel (#795)', () =>
+	it.effect('Add panel with the cover selected adds first (#805)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
 			s.send(WorkspaceMessage.PressedAddPanel());
-			assert.isNull(s.model.add);
+			assert.deepStrictEqual(s.model.add, { index: 0, seq: 1 });
+		}),
+	);
+
+	it.effect('Add panel fills the selected empty slot, which a second press unselects (#805)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			const place = { page: 0, slot: 1 };
+			s.send(WorkspaceMessage.PressedSlot({ place })).send(WorkspaceMessage.PressedAddPanel());
+			assert.deepStrictEqual(s.model.add, { index: 1, place, seq: 1 });
+			s.send(WorkspaceMessage.PressedSlot({ place }));
+			assert.isNull(s.model.slot);
 		}),
 	);
 

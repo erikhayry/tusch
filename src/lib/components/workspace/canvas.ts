@@ -43,7 +43,9 @@ export type CanvasMoves<M> = {
 	readonly onMove: (x: number, y: number) => M;
 	readonly onEnter: (place: PanelPlace) => M;
 	readonly onLeave: (place: PanelPlace) => M;
-	readonly onAddHere: (place: PanelPlace) => M;
+	/** The empty slot that is selected: the bottom bar's "Add panel" fills it (#805). */
+	readonly selectedSlot: PanelPlace | null;
+	readonly onSelectSlot: (place: PanelPlace) => M;
 	readonly onOpenMoveHere: (place: PanelPlace) => M;
 	readonly onCloseMoveHere: () => M;
 	readonly onMoveHere: (place: PanelPlace, panelId: string) => M;
@@ -360,10 +362,13 @@ export const canvasView = <M>(
 						h.ul.class(styles.outList).children(outIds.map(outPanel)),
 						dropLabel(outPlace),
 					);
+	// An empty comic says so where its pages would be; the bottom bar adds its first panel (#805).
+	const none =
+		comic.panels.length === 0 ? h.p.class(styles.noPanels).children(m.noPanelsYet()) : null;
 	const first =
-		cover === null && outArea === null
+		cover === null && outArea === null && none === null
 			? null
-			: h.div.class(styles.coverColumn).children(cover, outArea);
+			: h.div.class(styles.coverColumn).children(cover, none, outArea);
 
 	/**
 	 * An empty slot and its two ways to fill it (#799): a new panel written for it, or a panel
@@ -384,13 +389,18 @@ export const canvasView = <M>(
 					];
 		});
 		const open = moves.moveHere !== null && samePlace(moves.moveHere, place);
+		const selected = moves.selectedSlot !== null && samePlace(moves.selectedSlot, place);
 		return h.div.class(styles.emptySlot).children(
 			h.span.children(m.emptySlot()),
 			h.button
 				.class(kit.button)
-				.attrs({ type: 'button', 'aria-label': m.addPanelHereSlot({ slot: place.slot + 1 }) })
-				.on('click', moves.onAddHere(place))
-				.children(m.addPanelHere()),
+				.attrs({
+					type: 'button',
+					'aria-label': m.selectEmptySlot({ slot: place.slot + 1 }),
+					'aria-pressed': selected ? 'true' : 'false',
+				})
+				.on('click', moves.onSelectSlot(place))
+				.children(m.selectSlot()),
 			others.length === 0
 				? null
 				: pickMenu(h, {

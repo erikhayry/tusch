@@ -147,7 +147,7 @@ The workspace is one screen with three regions: a **storyboard** on the left, th
 - The cover comes first, then each page as a small grid drawn in its layout's shape, with thumbnails in its slots (REQ-594-1, REQ-594-2). Panel numbers follow reading order. Each page has a **Not in comic** tray under it for its side panels (REQ-593-5).
 - **Moving panels** works by dragging onto a slot or tray, and also by keyboard or a "Move to…" menu on each thumbnail that lists every page, slot and tray. An empty slot leaves the old slot empty, a full slot swaps the two panels, and moving out of a tray puts the panel back on a page (REQ-593-2 … REQ-593-6).
 - **Layout** is shown on each page and changed only in page edit mode, so one screen holds the unsaved state. A page whose layout no longer fits shows a warning icon and the text "This layout doesn't fit portrait-only images" (REQ-595-2).
-- **Add panel** controls sit between thumbnails and before the first one (REQ-021, REQ-237-1). **Add page** sits at the end. **Delete page** is only enabled for an empty page (REQ-593-7, REQ-593-8).
+- **Add panel** is in the bottom bar (#805): its box opens beside the page the new panel goes on, after the selected panel, first when the cover or nothing is selected, or into a selected empty slot, and the new panel is selected (REQ-237-1). **Add page** sits at the end. **Delete page** is only enabled for an empty page (REQ-593-7, REQ-593-8).
 
 ### Page edit mode
 
@@ -177,7 +177,7 @@ _Page edit mode · wide layout, page 2 with an unsaved layout change_
 - **Select and edit text.** Clicking a slot selects that panel. Clicking a caption or speech box on the canvas edits its text in place, and the inspector shows the same text in a list. Text edits save at once (REQ-019, REQ-020, REQ-022).
 - **Change the layout.** Picking a layout reflows the canvas at once as a preview. Panels keep their order, extra slots are left empty, and panels that no longer fit move to the tray (REQ-593-1). The change only takes effect when the user presses **Save** in the bar at the bottom, and Discard returns the old layout (REQ-594-3).
 - **Move panels.** Dragging a panel onto an empty slot moves it there. Dragging onto a full slot swaps the two panels. Dragging between the tray and a slot moves it on or off the page. Move to… does the same by keyboard, and also reaches other pages (REQ-593-2 … REQ-593-6).
-- **Fill an empty slot.** An empty slot offers **Add panel here**, which uses the AI or, in written comics, a scene the user writes. It also offers **Move a panel here**, which lists the tray and other pages (REQ-445, REQ-524-1, REQ-593-9).
+- **Fill an empty slot.** An empty slot can be selected, and then the bottom bar's **Add panel** fills it (#805). It uses the AI or, in written comics, a scene the user writes. It also offers **Move a panel here**, which lists the tray and other pages (REQ-445, REQ-524-1, REQ-593-9).
 - **Make images.** Regenerate image opens the same Generate drawer as the panel stage, docked under the canvas. The AI activity card covers only that slot, so the rest of the page stays visible (REQ-015, REQ-301).
 - **Leave page mode.** If a layout change has not been saved, leaving asks whether to save or discard it. A generation in progress keeps running, because page mode is inside the comic.
 

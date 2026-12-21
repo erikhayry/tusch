@@ -7,14 +7,13 @@ import { Given, Then, When } from '../../bdd';
 import { setUpAi } from '../../createdComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, typeInto } from '../../keyboard';
-import { makeImage, openComic, openPanel, stored } from '../../panelImages';
+import { makeImage, openPanel, stored } from '../../panelImages';
 import { control } from '../../requests';
 import {
 	MIRA_LOOK,
 	addCharacter,
 	addCharacterButton,
 	addLine,
-	addPanelButton,
 	addWrittenPanel,
 	characterDialog,
 	charactersIn,
@@ -25,6 +24,7 @@ import {
 } from '../../writtenComic';
 import { WorkspacePage } from '../pages/workspacePage';
 import { castTab } from './cast';
+import { openAddBox } from './panels';
 
 /** A written comic's scene, a field in the right panel (#801). */
 export const sceneField = (inspector: Locator) =>
@@ -185,8 +185,7 @@ Then('there is no "Add character" button', async ({ page }) => {
 // REQ-524
 
 When('I press "Add panel" on the comic page', async ({ page, ctx }) => {
-	await openComic(page, ctx);
-	await activate(page, addPanelButton(page));
+	await openAddBox(page, ctx, m.addPanel());
 });
 
 When('I add a panel with {string}', async ({ page, ctx }, scene: string) => {

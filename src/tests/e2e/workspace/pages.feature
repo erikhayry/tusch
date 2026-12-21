@@ -62,14 +62,6 @@ Feature: Pages in the storyboard
     When I open its comic page
     Then page 1 holds panels 1 and 2 and page 2 holds panel 3
 
-  @REQ-374-1
-  Scenario: A comic with no panels can get its first panel from the storyboard
-    Given I made a comic from the article "https://example.com/article"
-    And I deleted all its panels
-    Then the storyboard says "No panels yet." with an "Add panel" button, and no pages
-    When I press "Add panel" in the storyboard and add it with the instruction "The cat steals the map"
-    Then the new panel shows on page 1 in the storyboard, and "No panels yet." and its button are gone, also after a reload
-
   @REQ-593-2
   Scenario: Move a panel into an empty slot
     Given I made a comic from the article "https://example.com/article"

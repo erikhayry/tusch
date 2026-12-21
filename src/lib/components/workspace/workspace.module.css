@@ -166,13 +166,15 @@
 	}
 
 	/* Hidden side panels leave the bar's two ends around the stage (#795). A right panel
-	   holding the status bar stays drawn, unseen, so the bar still shows (#804). */
+	   holding the status bar stays drawn, unseen, so the bar still shows (#804), and so does a
+	   left one holding the add box (#805). */
 	@container (min-width: 48em) {
-		.regions[data-panels='hidden'] > .left,
+		.regions[data-panels='hidden'] > .left:not(:has([data-add-box])),
 		.regions[data-panels='hidden'] > .right:not(:has(.statusBar)) {
 			display: none;
 		}
 
+		.regions[data-panels='hidden'] > .left:has([data-add-box]),
 		.regions[data-panels='hidden'] > .right:has(.statusBar) {
 			position: absolute;
 			inline-size: 0;
@@ -519,6 +521,7 @@
 
 	.boxPositioner {
 		z-index: 2;
+		visibility: visible;
 	}
 
 	.boxForm {
@@ -1048,16 +1051,6 @@
 		font-size: var(--text-sm);
 	}
 
-	/* Add-panel controls between the storyboard's thumbnails (REQ-021, REQ-323-2). */
-	.addRow {
-		display: grid;
-		justify-items: center;
-	}
-
-	.addHost {
-		display: contents;
-	}
-
 	.tipPositioner {
 		overflow: visible;
 		padding: 0;
@@ -1283,11 +1276,11 @@
 			inline-size: 100%;
 		}
 
-		/* A phone keeps its panels (#795): no toggle, and the bar only with a panel to act on. */
+		/* A phone keeps its panels (#795): no toggle. The bar is a panel's and the pages', where
+		   Add panel is (#805), and not the cast's. */
 		.panelsToggle,
 		.separator,
-		.toolbar:not([data-panel]),
-		.regions:not([data-view='panel']) > .toolbar {
+		.regions[data-view='cast'] > .toolbar {
 			display: none;
 		}
 

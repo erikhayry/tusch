@@ -1,36 +1,24 @@
-// Adding and deleting panels (REQ-013, REQ-021, REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2,
-// REQ-298-1, REQ-323-2, REQ-323-5, REQ-445-1 … REQ-445-7, REQ-449-3).
+// Adding and deleting panels (REQ-013, REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2, REQ-298-1,
+// REQ-323-5, REQ-445-2 … REQ-445-6, REQ-449-3, REQ-805-2, REQ-805-4).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
-import { activate, tabTo } from '../../keyboard';
-import { filesOf, openComic, openPanel, stored } from '../../panelImages';
+import { activate } from '../../keyboard';
+import { comicOf, filesOf, openComic, openPanel, stored } from '../../panelImages';
 import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
-import { bottomBar, inBar, pressInBar } from '../toolbar';
+import { canvasPanel } from '../canvas';
+import { inBar, pressInBar } from '../toolbar';
 
-/** The storyboard's add buttons and the popup they open. */
+/** The add box the bottom bar's "Add panel" opens (#805). */
 class Panels {
 	readonly workspace: WorkspacePage;
 	constructor(readonly page: Page) {
 		this.workspace = new WorkspacePage(page);
-	}
-
-	add(name: string) {
-		return this.workspace.storyboard.getByRole('button', { name, exact: true });
-	}
-
-	/** Every add button on the page, wherever it is. */
-	get addButtons() {
-		return this.page.getByRole('button', {
-			name: new RegExp(
-				`^(${m.addPanel()}|${m.addPanelBefore({ number: 0 }).replace('0', '\\d+')}|${m.addPanelAfter({ number: 0 }).replace('0', '\\d+')})$`,
-			),
-		});
 	}
 
 	popup(name: string) {
@@ -70,17 +58,35 @@ async function addName(page: Page, ctx: Ctx, where: string) {
 	return m.addPanelAfter({ number: Number(/\d+/.exec(where)?.[0]) });
 }
 
-/** Opens the popup from an add button, types any instruction and adds the panel. */
+/**
+ * Opens the add box named `name` from the bottom bar (#805): "Add panel after panel n" with panel
+ * n selected, else with the cover selected, which adds first, as in a comic with no panels.
+ */
+export async function openAddBox(page: Page, ctx: Ctx, name: string, select = true) {
+	const after = new RegExp(`^${m.addPanelAfter({ number: 0 }).replace('0', '(\\d+)')}$`).exec(name);
+	// Unless what is selected already says where it goes, such as an empty slot.
+	if (select && after) {
+		await openPanel(page, ctx, Number(after[1]));
+	} else if (select && new URL(page.url()).pathname !== new URL(comicOf(ctx)).pathname) {
+		// The cover: the comic's own address.
+		await gotoHydrated(page, comicOf(ctx));
+	}
+	await pressInBar(page, inBar(page, m.addPanel()));
+	await expect(new Panels(page).popup(name)).toBeVisible();
+}
+
+/** Opens the add box, types any instruction and adds the panel. */
 export async function addPanel(
 	page: Page,
 	ctx: Ctx,
 	name: string,
 	instruction: string,
 	wait = true,
+	select = true,
 ) {
 	ctx.before = await panelIds(page, ctx);
 	const panels = new Panels(page);
-	await activate(page, panels.add(name));
+	await openAddBox(page, ctx, name, select);
 	await expect(panels.instruction).toBeFocused();
 	if (instruction !== '') {
 		await page.keyboard.type(instruction);
@@ -154,45 +160,32 @@ Then(
 	},
 );
 
-// REQ-021, REQ-237-1, REQ-190-1
-
-Then(
-	'it offers to add a panel before panel 1 once, and after each panel once',
-	async ({ page, ctx }) => {
-		const count = (await panelIds(page, ctx)).length;
-		const names = [
-			m.addPanelBefore({ number: 1 }),
-			...Array.from({ length: count }, (_, index) => m.addPanelAfter({ number: index + 1 })),
-		];
-		// In the panel list; the bottom bar's "Add panel" adds after the selected one (#795).
-		const panels = new Panels(page);
-		await expect(panels.workspace.storyboard.locator(panels.addButtons)).toHaveCount(names.length);
-		for (const name of names) {
-			await expect(new Panels(page).add(name)).toHaveCount(1);
-		}
-	},
-);
+// REQ-237-1, REQ-190-1, REQ-805-2
 
 When(
 	/^I open panel 1 and add a panel (before panel 1|after panel 1|after the last panel)$/,
 	async ({ page, ctx }, where: string) => {
 		await openPanel(page, ctx, 1);
-		ctx.openedAt = page.url();
 		await addPanel(page, ctx, await addName(page, ctx, where), '');
 	},
 );
 
 Then(
-	/^the new panel is (panel 1|panel 2|the last panel) in the list, the others keep their order, and I am still on the same page$/,
-	async ({ page, ctx }, place: string) => {
+	/^the new panel is (panel 1|panel 2|the last panel)( on the canvas and)? in the list, the others keep their order, and it is selected$/,
+	async ({ page, ctx }, place: string, onCanvas: string | null) => {
 		const { ids, added, index } = await newPanel(page, ctx);
 		const expected = place === 'the last panel' ? ids.length - 1 : Number(place.slice(-1)) - 1;
 		expect(index).toBe(expected);
 		expect(ids.filter((id) => id !== added)).toEqual(ctx.before);
-		await expect(new Panels(page).workspace.panels).toHaveCount(ids.length);
-		expect(page.url()).toBe(ctx.openedAt);
-		// After an AI request, focus goes to the new panel (docs/rules/forms.md).
-		await expect(new Panels(page).workspace.panels.nth(index)).toBeFocused();
+		const { panels } = new Panels(page).workspace;
+		await expect(panels).toHaveCount(ids.length);
+		// The new panel is selected (#805), and focus is on it (docs/rules/forms.md).
+		await expect(page).toHaveURL(new RegExp(`/panel/${added}$`));
+		await expect(panels.nth(index)).toHaveAttribute('aria-current', 'page');
+		await expect(panels.nth(index)).toBeFocused();
+		if (onCanvas) {
+			await expect(canvasPanel(page, index + 1)).toHaveAttribute('aria-current', 'true');
+		}
 	},
 );
 
@@ -266,29 +259,6 @@ Then(
 	},
 );
 
-// REQ-323-2
-
-Then(
-	'the storyboard\'s add-panel buttons are icons, one before panel 1 and one after each panel, each named by a tooltip, and the bottom bar\'s "Add panel" is the only other one',
-	async ({ page, ctx }) => {
-		const panels = new Panels(page);
-		const count = (await panelIds(page, ctx)).length;
-		const inStoryboard = panels.workspace.storyboard.locator(panels.addButtons);
-		await expect(inStoryboard).toHaveCount(count + 1);
-		await expect(panels.addButtons).toHaveCount(count + 2);
-		await expect(bottomBar(page).locator(panels.addButtons)).toHaveAccessibleName(m.addPanel());
-		for (const [index, button] of (await inStoryboard.all()).entries()) {
-			const name =
-				index === 0 ? m.addPanelBefore({ number: 1 }) : m.addPanelAfter({ number: index });
-			await expect(button).toHaveAccessibleName(name);
-			// An icon: no words of its own, only the name its tooltip shows.
-			expect((await button.innerText()).trim()).toBe('+');
-			await tabTo(page, button);
-			await expect(page.getByText(name, { exact: true })).toBeVisible();
-		}
-	},
-);
-
 // REQ-323-5
 
 When(
@@ -325,11 +295,6 @@ Then(
 );
 
 // REQ-445
-
-When(/^I open its first panel and press "([^"]*)"$/, async ({ page, ctx }, name: string) => {
-	await openPanel(page, ctx, 1);
-	await activate(page, new Panels(page).add(name));
-});
 
 Then(
 	/^I see the "([^"]*)" popup with the field "([^"]*)", an "([^"]*)" button and a "([^"]*)" button$/,
@@ -391,12 +356,12 @@ Then('the AI is given no instruction for the new panel', async ({ ctx }) => {
 });
 
 When(
-	/^I press "([^"]*)"(?:, type "([^"]*)" and press "Cancel"| and press Escape)$/,
-	async ({ page, ctx }, name: string, text: string | null) => {
-		await openPanel(page, ctx, 1);
+	/^I select panel 1, press "Add panel" in the bottom bar(?:, type "([^"]*)" and press "Cancel"| and press Escape)$/,
+	async ({ page, ctx }, text: string | null) => {
+		const name = m.addPanelAfter({ number: 1 });
 		ctx.before = await panelIds(page, ctx);
 		const panels = new Panels(page);
-		await activate(page, panels.add(name));
+		await openAddBox(page, ctx, name);
 		await expect(panels.instruction).toBeFocused();
 		if (text === null) {
 			await page.keyboard.press('Escape');
@@ -411,10 +376,10 @@ When(
 );
 
 Then(
-	/^the popup closes, focus is back on "([^"]*)" and the comic still has the same panels$/,
-	async ({ page, ctx }, name: string) => {
+	`the box closes, focus is back on the bottom bar's "Add panel" and the comic still has the same panels`,
+	async ({ page, ctx }) => {
 		await expect(page.getByRole('dialog')).toHaveCount(0);
-		await expect(new Panels(page).add(name)).toBeFocused();
+		await expect(inBar(page, m.addPanel())).toBeFocused();
 		expect(await panelIds(page, ctx)).toEqual(ctx.before);
 	},
 );
@@ -433,7 +398,7 @@ When('I press {string}', async ({ page }, name: string) => {
 		? page.getByRole('main').getByRole('button', { name, exact: true })
 		: pathname === '/new'
 			? page.getByRole('dialog').getByRole('button', { name, exact: true })
-			: new Panels(page).add(name);
+			: new Panels(page).workspace.storyboard.getByRole('button', { name, exact: true });
 	await activate(page, target);
 });
 
@@ -449,19 +414,18 @@ Given('I deleted all its panels', async ({ page, ctx, $testInfo }) => {
 	}
 });
 
-When(
-	'I press "Add panel" in the storyboard and add it with the instruction {string}',
-	async ({ page, ctx }, instruction: string) => {
-		await gotoHydrated(page, ctx.comicUrl!);
-		await watchPanelRequests(page, ctx);
-		await addPanel(page, ctx, m.addPanel(), instruction);
-	},
-);
-
 Then('the new panel shows in the storyboard', async ({ page, ctx }) => {
 	await newPanel(page, ctx);
 	await expect(new WorkspacePage(page).panels).toHaveCount(1);
 });
+
+When(
+	'I add a panel from the bottom bar with the instruction {string}',
+	async ({ page, ctx }, instruction: string) => {
+		await watchPanelRequests(page, ctx);
+		await addPanel(page, ctx, m.addPanel(), instruction);
+	},
+);
 
 // REQ-449-3
 

@@ -135,7 +135,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   and pages) is a frame of side panels: the left one has the way back to the Library, the
   title, the Pages and Cast tabs and Settings, and the right one Read and Share above what is
   selected; from 60rem only the panels' insides scroll (#794). A bottom bar under the stage
-  has the selected panel's Draw or Redraw and Add panel, and from 48em a toggle that hides
+  has the selected panel's Draw or Redraw and Add panel, whose box opens beside the page the new
+  panel goes on: after the selected panel, first with the cover or nothing selected, or into a
+  selected empty slot (#805), and from 48em a toggle that hides
   the side panels; the choice is kept in `localStorage` (`side_panels`,
   `features/settings/client/side-panels.ts`) (#795). From 48em the stage is a canvas of the
   whole comic, the cover and then every page, with what is selected, its image and its
@@ -152,7 +154,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,
   `workspace/page-tools.ts`). A panel on the canvas moves by dragging it onto a slot, which
   swaps a full one, or onto "Not in comic"; the right panel's "Move to…" is its keyboard path, and
-  an empty slot has "Add panel here" and "Move a panel here" (#799, the workspace's drag layer). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+  an empty slot can be selected, for Add panel to fill, and has "Move a panel here" (#799, #805, the workspace's drag layer). The Reader has its own bar. Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline

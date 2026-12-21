@@ -9,6 +9,7 @@ import { panelIds, pickMenuItem, was } from '../../pageLayouts';
 import { openComic, stored } from '../../panelImages';
 import { dragAndDrop, dragOver } from '../../pointer';
 import { canvas, canvasPage, canvasPanel } from '../canvas';
+import { addPanel } from './panels';
 
 const rightPanel = (page: Page) => page.getByRole('region', { name: m.inspector(), exact: true });
 const outArea = (page: Page) =>
@@ -192,27 +193,17 @@ Then(
 	},
 );
 
-When(
-	`I select page 1's empty slot on the canvas, press "Add panel here" and add the panel`,
-	async ({ page, ctx }) => {
-		await ready(page, ctx);
-		const before = (await panelIds(page, ctx)).length;
-		await activate(
-			page,
-			canvasPage(page, 1).getByRole('button', {
-				name: m.addPanelHereSlot({ slot: 2 }),
-				exact: true,
-			}),
-		);
-		await expect(page.getByLabel(m.addPanelInstruction(), { exact: true })).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(
-			page.getByRole('button', { name: m.addPanel(), exact: true }).last(),
-		).toBeFocused();
-		await page.keyboard.press('Enter');
-		await expect.poll(async () => (await panelIds(page, ctx)).length).toBe(before + 1);
-	},
-);
+// REQ-805-3: the selected slot is where the bottom bar's "Add panel" puts the new panel.
+When("I select page 1's empty slot and add a panel from the bottom bar", async ({ page, ctx }) => {
+	await ready(page, ctx);
+	const slot = canvasPage(page, 1).getByRole('button', {
+		name: m.selectEmptySlot({ slot: 2 }),
+		exact: true,
+	});
+	await activate(page, slot);
+	await expect(slot).toHaveAttribute('aria-pressed', 'true');
+	await addPanel(page, ctx, m.addPanelAfter({ number: 1 }), '', true, false);
+});
 
 Then('the new panel fills slot 2 on the canvas, with focus on it', async ({ page, ctx }) => {
 	const added = (await panelIds(page, ctx)).find((id) => !ctx.panelsAsMade!.includes(id));

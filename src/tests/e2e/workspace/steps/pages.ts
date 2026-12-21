@@ -19,7 +19,6 @@ import {
 } from '../../pageLayouts';
 import { formatNamed, openComic, stored } from '../../panelImages';
 import { storeComics } from '../../storage';
-import { WorkspacePage } from '../pages/workspacePage';
 
 // Moving
 
@@ -237,37 +236,6 @@ Then('selecting a thumbnail shows that panel on the stage', async ({ page, ctx }
 	await expect(page).toHaveURL(new RegExp(`/panel/${second}$`));
 	await expect(pages.thumbOf(second!)).toHaveAttribute('aria-current', 'page');
 });
-
-// REQ-374-1
-
-Then(
-	'the storyboard says "No panels yet." with an "Add panel" button, and no pages',
-	async ({ page }) => {
-		const { storyboard } = new WorkspacePage(page);
-		await expect(storyboard.getByText(m.noPanelsYet(), { exact: true })).toBeVisible();
-		await expect(storyboard.getByRole('button', { name: m.addPanel(), exact: true })).toBeVisible();
-		await expect(new Pages(page).all).toHaveCount(0);
-	},
-);
-
-Then(
-	'the new panel shows on page 1 in the storyboard, and "No panels yet." and its button are gone, also after a reload',
-	async ({ page, ctx }) => {
-		for (const reload of [false, true]) {
-			if (reload) {
-				await gotoHydrated(page, page.url());
-			}
-			const pages = new Pages(page);
-			const { storyboard } = pages.workspace;
-			await expect(pages.thumbs(pages.grid(1))).toHaveCount(1);
-			await expect(storyboard.getByText(m.noPanelsYet(), { exact: true })).toHaveCount(0);
-			await expect(storyboard.getByRole('button', { name: m.addPanel(), exact: true })).toHaveCount(
-				0,
-			);
-		}
-		expect(await panelIds(page, ctx)).toHaveLength(1);
-	},
-);
 
 // Page mode (REQ-496-2 … REQ-496-4, REQ-593-1, REQ-593-2, REQ-593-9, REQ-594-2 … REQ-594-4,
 // REQ-595)
