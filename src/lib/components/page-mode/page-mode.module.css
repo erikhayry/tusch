@@ -155,8 +155,11 @@
 		max-inline-size: var(--size-phone-preview);
 	}
 
+	/* One column that never grows past the canvas: a long caption wraps instead of pushing the
+	   page wider than a 320 px phone (REQ-040, found by Bombadil). */
 	.grid {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-2);
 		margin: 0;
 		padding: 0;
@@ -177,6 +180,7 @@
 	.cell {
 		position: relative;
 		display: grid;
+		min-inline-size: 0;
 		aspect-ratio: 16 / 9;
 	}
 

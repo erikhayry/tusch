@@ -18,3 +18,9 @@ Feature: Page edit mode on a phone
     Then the inspector is a sheet along the bottom of the screen
     When I close the inspector sheet
     Then focus is back on panel 1 on the canvas
+
+  @REQ-869-1
+  Scenario: Two panels side by side in the phone preview fit a 320 px phone
+    Given I made a comic from the article "https://example.com/article"
+    When I open page 1 in page edit mode on a 320 px wide phone and choose "2 side by side" with "Preview as" "Phone"
+    Then the page doesn't scroll sideways
