@@ -115,7 +115,7 @@ Ordered by the issue that brings it back, then by id.
 | REQ-201-1  | An invalid field is marked and explained next to it                                        | `routes/(local)/comic/create/test/createForm.feature`                | carried  | #635  |                                                                                                                                                                                                                                                                      |
 | REQ-201-2  | The invalid-input message is in my language                                                | `routes/(local)/comic/create/test/createForm.feature`                | carried  | #635  |                                                                                                                                                                                                                                                                      |
 | REQ-201-3  | A corrected field is no longer marked invalid                                              | `routes/(local)/comic/create/test/createForm.feature`                | carried  | #635  |                                                                                                                                                                                                                                                                      |
-| REQ-289-1  | A new comic has the number of panels I chose                                               | `routes/(local)/comic/create/test/createForm.feature`                | reworded | #635  | The panel count is in "More options". [New words](#req-289-1)                                                                                                                                                                                                        |
+| REQ-289-1  | A new comic has the number of panels I chose                                               | `routes/(local)/comic/create/test/createForm.feature`                | reworded | #635  | The panel count always shows in the New comic dialog (#789). [New words](#req-289-1)                                                                                                                                                                                 |
 | REQ-289-2  | A panel count outside 1 to 100 is rejected                                                 | `routes/(local)/comic/create/test/createForm.feature`                | carried  | #635  |                                                                                                                                                                                                                                                                      |
 | REQ-296-1  | The create page links back to my comics                                                    | `routes/(local)/comic/create/test/createForm.feature`                | retired  | #635  | The global navigation's "Library" link is on every page, so the composer has no back link of its own.                                                                                                                                                                |
 | REQ-296-2  | The form ends with a key note, Settings, Cancel and "Create comic"                         | `routes/(local)/comic/create/test/createForm.feature`                | reworded | #635  | v2 asks for a key in the first-run key step when it is needed (#639), so the composer has no key note, Settings link or Cancel. [New words](#req-296-2)                                                                                                              |
@@ -128,7 +128,7 @@ Ordered by the issue that brings it back, then by id.
 | REQ-372-1  | The form has an optional "Instructions" field with a counter                               | `routes/(local)/comic/create/test/creating.feature`                  | reworded | #635  | Moved from #636: the composer builds the field. The proposal says up front that the instructions can't be changed later. [New words](#req-372-1)                                                                                                                     |
 | REQ-372-2  | Instructions longer than 500 characters are rejected                                       | `routes/(local)/comic/create/test/creating.feature`                  | carried  | #635  | Moved from #636: the composer checks the field.                                                                                                                                                                                                                      |
 | REQ-410-1  | Making a comic keeps my language                                                           | `tests/e2e/language.feature`                                         | carried  | #635  | Moved from #627: it makes a comic.                                                                                                                                                                                                                                   |
-| REQ-416-1  | The create form asks for the image format, preset to "Portrait only"                       | `routes/(local)/comic/create/test/imageFormat.feature`               | reworded | #635  | The image format is in "More options", and "Portrait and landscape" says what it costs. [New words](#req-416-1)                                                                                                                                                      |
+| REQ-416-1  | The create form asks for the image format, preset to "Portrait only"                       | `routes/(local)/comic/create/test/imageFormat.feature`               | reworded | #635  | The image format always shows in the New comic dialog (#789), and "Portrait and landscape" says what it costs. [New words](#req-416-1)                                                                                                                               |
 | REQ-470-1  | The source URL field shows a readable example in my language                               | `routes/(local)/comic/create/test/sourceUrl.feature`                 | reworded | #635  | v2 has one source field for a link or a story. [New words](#req-470-1)                                                                                                                                                                                               |
 | REQ-481-1  | The style cards stack one per row on a narrow screen                                       | `routes/(local)/comic/create/test/styleCards.feature`                | reworded | #635  | v2's style grid has two columns on a narrow screen, and the 19 built-in styles come first. [New words](#req-481-1)                                                                                                                                                   |
 | REQ-485-1  | Tabbing through the form on a phone never hides a control behind the "Create comic" bar    | `routes/(local)/comic/create/test/styleCards.feature`                | reworded | #635  | v2 has no bar with "Cancel" and "Create comic" pinned to the bottom. [New words](#req-485-1)                                                                                                                                                                         |
@@ -793,15 +793,13 @@ Scenario: The status bar follows my theme choice
 
 ### REQ-289-1
 
-#635. The panel count is in "More options".
+#635, reworded in #789. The panel count always shows in the New comic dialog.
 
 ```gherkin
 @REQ-289-1
 Scenario: A new comic has the number of panels I chose
   When I open the "Create New Comic" page
-  Then "More options" is closed
-  When I open "More options"
-  Then "Number of panels" is empty, described by "Let the AI decide (up to 30)"
+  Then "Number of panels" shows without opening anything, empty, described by "Let the AI decide (up to 30)"
   When I make a comic with 100 panels from the article "https://example.com/article"
   Then its workspace lists 100 panels
 ```
@@ -812,10 +810,9 @@ Scenario: A new comic has the number of panels I chose
 
 ```gherkin
 @REQ-296-2
-Scenario: The composer ends with "Create comic"
-  When I open the "Create New Comic" page
-  Then the form ends with a "Create comic" button
-  And on a 390 px wide phone "Create comic" is in view without scrolling
+Scenario: "Create comic" is always in view
+  When I open the "Create New Comic" page on a 390 px wide phone, then on a 1280 px wide screen
+  Then "Create comic" ends the form, in view without scrolling, while the styles scroll
 ```
 
 ### REQ-296-3
@@ -886,21 +883,21 @@ Scenario: Each built-in style card shows a picture of the style
 
 ```gherkin
 @REQ-372-1
-Scenario: More options has an optional "Instructions for this comic" field with a counter
-  When I open the "Create New Comic" page and open "More options"
-  Then it has an optional "Instructions for this comic" field, described by "Sent with every generation for this comic. Can't be changed later."
+Scenario: New comic has an optional "Instructions for this comic" field with a counter
+  When I open the "Create New Comic" page
+  Then it shows an optional "Instructions for this comic" field, described by "Sent with every generation for this comic. Can't be changed later."
   And it shows "0 of 500", which follows what I type
 ```
 
 ### REQ-416-1
 
-#635. The image format is in "More options", and "Portrait and landscape" says what it costs.
+#635, reworded in #789. The image format always shows, and "Portrait and landscape" says what it costs.
 
 ```gherkin
 @REQ-416-1
-Scenario: The composer asks for the image format, preset to "Portrait only"
-  When I open the "Create New Comic" page and open "More options"
-  Then it has an "Image format" choice with "Portrait and landscape", "Portrait only" and "Landscape only"
+Scenario: New comic asks for the image format, preset to "Portrait only"
+  When I open the "Create New Comic" page
+  Then it shows an "Image format" choice with "Portrait and landscape", "Portrait only" and "Landscape only"
   And "Portrait only" is chosen
   And "Portrait and landscape" says it makes two images per panel, so it takes twice as long and costs twice as much
 ```
@@ -935,9 +932,8 @@ Scenario: The style cards sit two per row on a narrow screen
 
 ```gherkin
 @REQ-485-1
-Scenario: Tabbing through the composer on a phone keeps each control in view
+Scenario: Tabbing through New comic on a phone keeps each control in view
   When I open the "Create New Comic" page on a 320 px wide screen, then on a 390 px wide screen
-  And I open "More options"
   And I Tab from the first control to "Create comic"
   Then each control I reach is fully in view
 ```
