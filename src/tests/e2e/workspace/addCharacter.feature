@@ -30,7 +30,7 @@ Feature: Adding characters to a comic I wrote
   Scenario: A comic made from an article has no "Add character"
     Given I made a comic from the article "https://example.com/article"
     When I open its comic page
-    Then there is no "Add character" button
+    Then there is no "Add character" button, and no note about the AI choosing the cast
 
   @REQ-864-1
   Scenario: A long character name without spaces fits a phone

@@ -32,8 +32,8 @@ Feature: The editor's bottom bar, Export and hiding the side panels
   @REQ-795-4
   Scenario: I hide the side panels, and it is remembered
     Given I made a comic from the article "https://example.com/article"
-    When I open its first panel on a 1280 px wide screen and press "Hide side panels"
-    Then only the title, "Library", "Read", "Export" and the bottom bar stay around the stage
+    When I open its first panel on a 1280 px wide screen and press "Hide side panels" at the top of the left panel
+    Then only the title with "Show side panels" beside it, "Library", "Read", "Export" and the bottom bar stay around the stage
     When I reload the page
     Then the side panels are still hidden
     When I press "Show side panels"

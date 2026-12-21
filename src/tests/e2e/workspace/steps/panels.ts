@@ -13,6 +13,7 @@ import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
 import { canvasPanel } from '../canvas';
+import { pressSidePanelToggle } from '../tabs';
 import { inBar, pressInBar } from '../toolbar';
 
 /** The add box the bottom bar's "Add panel" opens (#805). */
@@ -389,7 +390,15 @@ When('I press {string}', async ({ page }, name: string) => {
 	// In page mode and New comic the button is on its page or dialog; in the workspace, in the
 	// storyboard.
 	const { pathname } = new URL(page.url());
-	// The workspace's bottom bar comes first: Draw, Redraw and the side panels' toggle (#795).
+	// The side panels' toggle is in the left panel's header, or beside the title (#900).
+	if (name === m.showSidePanels() || name === m.hideSidePanels()) {
+		await pressSidePanelToggle(
+			page,
+			name === m.showSidePanels() ? m.showSidePanels : m.hideSidePanels,
+		);
+		return;
+	}
+	// The workspace's bottom bar comes first: Draw and Redraw (#795).
 	const button = inBar(page, name);
 	if (await button.isVisible()) {
 		await pressInBar(page, button);

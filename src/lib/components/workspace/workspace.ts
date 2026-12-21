@@ -79,11 +79,9 @@ import { moveMenu, placeFrom } from './move-menu';
 import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
 import {
-	type ComicKind,
 	hrefOf,
 	type LeftTab,
 	LeftTabSchema,
-	kindOf,
 	panelPlace,
 	SelectionSchema,
 	selectionKey,
@@ -98,13 +96,6 @@ import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
-
-const KIND_LABELS: Record<ComicKind, () => string> = {
-	generated: m.comicKindGenerated,
-	strip: m.comicKindStrip,
-	written: m.comicKindWritten,
-	kids: m.kidsComic,
-};
 
 /** The image formats, by the names the composer gives them (REQ-103-1). */
 const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> = [
@@ -135,7 +126,7 @@ const MORE_SETTINGS = 'settings';
 const SHARE_ACTIONS = ['file', 'backup'] as const;
 
 /** The bottom bar's icon buttons, each named in a tooltip. */
-const BarTipSchema = Schema.Literals(['in', 'out', 'undo', 'redo']);
+const BarTipSchema = Schema.Literals(['in', 'out', 'undo', 'redo', 'panels']);
 type BarTip = typeof BarTipSchema.Type;
 
 export const WorkspaceMessage = UiSchema.TaggedEnum({
@@ -492,7 +483,7 @@ const sidePanelsOf = (
 
 /**
  * The bottom bar's items: the panel's or the cover's Draw or Redraw (#803), Add panel, which is
- * always there (#805), then the side panels' toggle (#795).
+ * always there (#805), Undo, Redo and the zoom. The side panels' toggle is in the left panel (#900).
  */
 const toolbarItems = (
 	drawn: 'panel' | 'cover' | null,
@@ -515,7 +506,6 @@ const wideItems = (
 	// Undo and Redo stay focusable when there is nothing to take, so focus isn't lost (#808).
 	{ value: 'undo', disabled: !can.undo, focusableWhenDisabled: true },
 	{ value: 'redo', disabled: !can.redo, focusableWhenDisabled: true },
-	{ value: 'panels' },
 	{ value: 'zoomOut' },
 	{ value: 'zoomFit' },
 	{ value: 'zoomIn' },
@@ -1099,9 +1089,14 @@ export const WorkspaceNoDeps = Html.component({
 				: model.titleError === 'notSaved'
 					? m.titleNotSaved()
 					: null;
+		// The title, cut to one line beside the panel's buttons from 48em; a screen reader hears
+		// all of it (#900). Under it, where the comic is kept.
 		const titleArea = h.div
 			.class(styles.titleRow)
-			.children(h.h1.class(styles.title).children(title));
+			.children(
+				h.h1.class(styles.title).children(title),
+				h.p.class(styles.saved).children(m.savedInBrowser()),
+			);
 		// The title, renamed in Cover and settings (#806): Enter or leaving the field saves it.
 		const titleField = h.form
 			.class(styles.titleForm)
@@ -1250,6 +1245,41 @@ export const WorkspaceNoDeps = Html.component({
 						tip
 							.positioner(h.div.class(styles.tipPositioner))
 							.children(tip.popup(h.div.class(kit.tip)).children(m.library())),
+					),
+		});
+
+		// The side panels' toggle, at the top of the left panel, or beside the title while they are
+		// hidden (#900). A phone has none. On a medium screen it says what it does with the panels
+		// over the canvas (#811). An icon, named in a tooltip.
+		const sidePanels = medium
+			? model.over === 'both'
+				? 'shown'
+				: 'hidden'
+			: sidePanelsOf(model.sidePanels, h.queries.sidePanels);
+		const toggleName = sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels();
+		const panelsToggle = Tooltip(h, {
+			key: 'panels-tip',
+			props: { open: model.barTip === 'panels', delay: 300 },
+			onEmit: {
+				RequestedOpen: () => WorkspaceMessage.ShowedBarTip({ tip: 'panels' }),
+				RequestedClose: () => WorkspaceMessage.ShowedBarTip({ tip: null }),
+			},
+			view: (tip) =>
+				h.span
+					.class(styles.tipHost)
+					.children(
+						tip
+							.trigger(
+								h.button
+									.class(kit.iconButton, styles.panelsToggle)
+									.ref(PanelsToggle)
+									.attrs({ type: 'button', 'aria-label': toggleName })
+									.on('click', WorkspaceMessage.ToggledSidePanels()),
+							)
+							.children(icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose)),
+						tip
+							.positioner(h.div.class(styles.tipPositioner))
+							.children(tip.popup(h.div.class(kit.tip)).children(toggleName)),
 					),
 		});
 
@@ -1521,13 +1551,7 @@ export const WorkspaceNoDeps = Html.component({
 			.class(styles.bar)
 			.onMount(HeaderHeight())
 			.children(
-				h.div
-					.class(styles.barStart)
-					.children(
-						libraryLink,
-						titleArea,
-						h.span.class(styles.badge).children(KIND_LABELS[kindOf(comic)]()),
-					),
+				h.div.class(styles.barStart).children(libraryLink, titleArea, phone ? null : panelsToggle),
 				actions,
 			);
 
@@ -1551,13 +1575,18 @@ export const WorkspaceNoDeps = Html.component({
 			// A written comic's cast is the user's to add to; the AI casts the others (REQ-494-8).
 			comic.written
 				? AddCharacterForm(h, { key: 'add-character', props: { comicId: comic.id } })
-				: h.p.class(styles.hint).children(m.aiCastsNote()),
+				: null,
 			model.wide ? castRows(h, comic, currentId) : castTabView,
 		];
 
 		// The left panel (#794): Pages, with Comic details first, or Cast; Settings at the bottom.
 		const left = LeftTabs(h, {
-			props: { value: model.tab, tabs: LEFT_TABS.map(({ value }) => ({ value })) },
+			// The arrow keys choose as they move, as in the design's tabs (#900).
+			props: {
+				value: model.tab,
+				tabs: LEFT_TABS.map(({ value }) => ({ value })),
+				activateOnFocus: true,
+			},
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
 			view: (parts) =>
 				parts
@@ -1710,14 +1739,8 @@ export const WorkspaceNoDeps = Html.component({
 				moveTo,
 			);
 
-		// The bottom bar (#795): the selected panel's Draw or Redraw and Add panel, then the side
-		// panels' toggle, which a phone doesn't have. One Tab stop, the arrows move along.
-		// On a medium screen the toggle says what it does with the panels over the canvas (#811).
-		const sidePanels = medium
-			? model.over === 'both'
-				? 'shown'
-				: 'hidden'
-			: sidePanelsOf(model.sidePanels, h.queries.sidePanels);
+		// The bottom bar (#795): the selected panel's Draw or Redraw, Add panel, Undo, Redo and the
+		// zoom. One Tab stop, the arrows move along.
 		const steps = liveHistory(model.history, comic);
 		const can = { undo: steps.undo.length > 0, redo: steps.redo.length > 0 };
 		// What Undo or Redo just did, heard once; always here so the change is announced (#808).
@@ -1850,17 +1873,6 @@ export const WorkspaceNoDeps = Html.component({
 						Redo2,
 						WorkspaceMessage.PressedStep({ direction: 'redo' }),
 						{ keys: 'Control+Shift+Z Meta+Shift+Z', words: m.redoShortcut() },
-					),
-					parts.separator(h.div.class(styles.separator)),
-					Button(h, {
-						element: parts.button({
-							element: h.button.class(kit.button, styles.panelsToggle).ref(PanelsToggle),
-							value: 'panels',
-						}),
-						onPress: WorkspaceMessage.ToggledSidePanels(),
-					}).children(
-						icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose),
-						sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels(),
 					),
 					// The canvas's zoom, from 48em (#797): minus and plus are icon buttons named
 					// in a tooltip; the percentage fits the comic to the window.

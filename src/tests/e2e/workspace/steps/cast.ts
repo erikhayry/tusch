@@ -15,6 +15,14 @@ import { storeComics, storedFiles } from '../../storage';
 /** Opens the Cast tab, where the character cards are. */
 export const castTab = (page: Page) => pickTab(page, m.inspectorCast);
 
+/** The characters the Cast tab lists, each a link to its own address (#900: not in Pages). */
+export async function castLinks(page: Page) {
+	const tab = await castTab(page);
+	return tab
+		.getByRole('link')
+		.filter({ hasNotText: new RegExp(`^(${m.newEpisode()}|${m.newEpisodeWithCast()})$`) });
+}
+
 /** Opens the Pages tab, where the cover and the panels are. */
 export const pagesTab = (page: Page) => pickTab(page, m.pagesTab);
 
@@ -138,25 +146,19 @@ Given('its first two panels have an image', async ({ page, ctx }) => {
 	await makeImage(page, ctx, 2);
 });
 
-/** Each character's card says it is in `count` panels and has as many thumbnails. */
+/**
+ * Each character's row in the Cast tab says it is in `count` panels, and as many thumbnails are
+ * in its card (#900: a row says "In n panels", the chosen character's card "Appears in…").
+ */
 async function expectCounts(page: Page, ctx: Ctx, count: number) {
 	const comic = await stored(page, ctx);
 	await gotoHydrated(page, ctx.comicUrl!);
 	for (const character of comic.characters) {
 		const cast = await showCharacter(page, character.name);
-		await expect(await castEntry(page, character.name)).toContainText(
-			count === 1 ? m.appearsInOne() : m.appearsInMany({ count: String(count) }),
-		);
+		await expect(await castEntry(page, character.name)).toContainText(inPanels(count));
 		await expect(tilesOf(cast)).toHaveCount(count);
 	}
 }
-
-Then(
-	/^each character is a card with its name, "Appears in (\d+) panels" and one thumbnail for each of those panels$/,
-	async ({ page, ctx }, count: string) => {
-		await expectCounts(page, ctx, Number(count));
-	},
-);
 
 Then(
 	'every thumbnail is the same small square, with its panel number under it',
@@ -184,8 +186,9 @@ Then(
 );
 
 Then(
-	/^on its comic page each character says "Appears in (\d+) panels?", as many as its thumbnails$/,
+	/^in the Cast tab at 1280 px each character's row says "In (\d+) panels?", as many as its thumbnails$/,
 	async ({ page, ctx }, count: string) => {
+		await page.setViewportSize({ width: 1280, height: 900 });
 		await expectCounts(page, ctx, Number(count));
 	},
 );
@@ -252,8 +255,22 @@ Then('after a reload the images from panel 1 are still gone', async ({ page, ctx
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/** "Appears in 1 panel" or "Appears in n panels", whatever n. */
-const COUNT = new RegExp(`^(${m.appearsInOne()}|${m.appearsInMany({ count: '\\d+' })})$`);
+/** A Cast tab row's count (#900): "In 1 panel" or "In n panels" ("I 1 ruta", "I n rutor"). */
+const inPanels = (count: number) =>
+	count === 1 ? m.inPanelsOne() : m.inPanelsMany({ count: String(count) });
+
+/**
+ * Says a character is in `count` panels, in the words of where it is shown: "In…" in a Cast tab
+ * row, "Appears in…" on the chosen character's card (#900). For steps whose scenarios are about
+ * something else (REQ-497).
+ */
+export const panelCount = (count: number) =>
+	new RegExp(
+		`(?:${inPanels(count)}|${count === 1 ? m.appearsInOne() : m.appearsInMany({ count: String(count) })})`,
+	);
+
+/** "In 1 panel" or "In n panels", whatever n. */
+const COUNT = new RegExp(`^(${m.inPanelsOne()}|${m.inPanelsMany({ count: '\\d+' })})$`);
 
 When('I open the Cast tab at 1280 px', async ({ page, ctx }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
@@ -262,7 +279,7 @@ When('I open the Cast tab at 1280 px', async ({ page, ctx }) => {
 });
 
 Then(
-	/^each character is a row with a small picture of its face, its name and "Appears in 2 panels" or its own count$/,
+	/^each character is a row with a small picture of its face, its name and "In 2 panels" or its own count$/,
 	async ({ page, ctx }) => {
 		const { characters } = await stored(page, ctx);
 		const tab = await castTab(page);
@@ -280,7 +297,7 @@ Then(
 			expect(box.width).toBeLessThanOrEqual(48);
 			expect(box.width).toBe(box.height);
 		}
-		expect(counts).toContain(m.appearsInMany({ count: '2' }));
+		expect(counts).toContain(inPanels(2));
 	},
 );
 

@@ -174,11 +174,15 @@ Then("the AI was given Mira's look exactly as I wrote it", async ({ ctx }) => {
 	expect(sentLook(body!, 'Mira')?.description).toBeUndefined();
 });
 
-Then('there is no "Add character" button', async ({ page }) => {
-	const tab = await castTab(page);
-	await expect(tab.getByText(m.aiCastsNote())).toBeVisible();
-	await expect(page.getByRole('button', { name: m.addCharacter(), exact: true })).toHaveCount(0);
-});
+Then(
+	'there is no "Add character" button, and no note about the AI choosing the cast',
+	async ({ page }) => {
+		const tab = await castTab(page);
+		await expect(page.getByRole('button', { name: m.addCharacter(), exact: true })).toHaveCount(0);
+		// The note is gone (#900), whatever its wording was.
+		await expect(tab.getByText(/The AI casts this comic/)).toHaveCount(0);
+	},
+);
 
 // REQ-524
 

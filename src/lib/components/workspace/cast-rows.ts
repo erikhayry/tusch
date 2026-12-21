@@ -71,8 +71,8 @@ export const castRows = <M>(h: Html.H<M>, comic: Comic, currentId: string | null
 									.class(styles.castCount)
 									.children(
 										tiles.length === 1
-											? m.appearsInOne()
-											: m.appearsInMany({ count: String(tiles.length) }),
+											? m.inPanelsOne()
+											: m.inPanelsMany({ count: String(tiles.length) }),
 									),
 							),
 					);

@@ -11,7 +11,7 @@ import { makeImage, openPanel, stored } from '../../panelImages';
 import { storedFiles } from '../../storage';
 import { keepKey } from '../../settings/pages/settingsPage';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castEntry, castTab, showCharacter } from './cast';
+import { castEntry, castTab, panelCount, showCharacter } from './cast';
 import { cropFrom, panelAt } from './references';
 
 type Crop = Comic['characters'][number]['images'][number];
@@ -507,7 +507,7 @@ Then(
 		).toBeVisible();
 		expect(cropFrom(comic, 1, first(comic))).toBeDefined();
 		await page.keyboard.press('Escape');
-		await expect(await castEntry(page, name)).toContainText(m.appearsInMany({ count: '2' }));
+		await expect(await castEntry(page, name)).toContainText(panelCount(2));
 	},
 );
 
@@ -527,7 +527,7 @@ When(
 /** The first character's card says it is in panel 2 only, with that one thumbnail. */
 async function expectOnlyPanel2(page: Page, ctx: Ctx) {
 	const { name } = first(await stored(page, ctx));
-	await expect(await castEntry(page, name)).toContainText(m.appearsInOne());
+	await expect(await castEntry(page, name)).toContainText(panelCount(1));
 	const shown = await showCharacter(page, name);
 	await expect(shown.getByRole('list').getByRole('listitem')).toHaveCount(1);
 	await expect(thumb(shown, name, 2)).toBeVisible();

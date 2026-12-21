@@ -5,6 +5,7 @@ import { createComic, submitComic } from '../createdComic';
 import { gotoHydrated } from '../gotoHydrated';
 import { SettingsPage } from '../settings/pages/settingsPage';
 import { WorkspacePage } from '../workspace/pages/workspacePage';
+import { castLinks } from '../workspace/steps/cast';
 
 /** A story long enough for the composer, and its own words, not a link. */
 export const STORY =
@@ -62,8 +63,8 @@ When('I make a comic in Swedish from the article {string}', async ({ page, ctx }
 async function expectMadeComic(page: Page) {
 	const workspace = new WorkspacePage(page);
 	await expect(workspace.title).not.toHaveText('');
-	expect(await workspace.characters.count()).toBeGreaterThan(0);
 	expect(await workspace.panels.count()).toBeGreaterThan(0);
+	expect(await (await castLinks(page)).count()).toBeGreaterThan(0);
 }
 
 Then('its comic page opens with a title, characters and panels', async ({ page }) => {

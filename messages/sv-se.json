@@ -160,9 +160,6 @@
 	"generationFailedComicTitle": "Serien kunde inte skapas",
 	"generationFailedKeyTitle": "API-nyckeln kunde inte kontrolleras",
 	"quickGenerationNote": "Tar oftast under en minut. Stanna på sidan.",
-	"comicKindGenerated": "Genererad",
-	"comicKindStrip": "Strip",
-	"comicKindWritten": "Skriven",
 	"inspector": "Detaljer",
 	"inspectorCast": "Rollista",
 	"titleLabel": "Titel",
@@ -462,7 +459,6 @@
 	"lookTooLong": "Håll utseendet under {max} tecken",
 	"lookCount": "{count} av {max} tecken",
 	"characterNotAdded": "Det gick inte att lägga till figuren. Kontrollera att webbläsaren tillåter lagring och försök igen.",
-	"aiCastsNote": "AI:n väljer rollerna i den här serien utifrån berättelsen. Figurer läggs bara till för hand i en serie du skriver själv.",
 	"newEpisode": "Nytt avsnitt",
 	"newEpisodeWithCast": "Nytt avsnitt med de här figurerna",
 	"makeNextEpisode": "Gör nästa avsnitt",
@@ -619,5 +615,8 @@
 	"redrawPanel": "Rita om ruta {number}",
 	"drawPanel": "Rita ruta {number}",
 	"redrawCover": "Rita om omslaget",
-	"drawCover": "Rita omslaget"
+	"drawCover": "Rita omslaget",
+	"savedInBrowser": "Sparad i den här webbläsaren",
+	"inPanelsOne": "I 1 ruta",
+	"inPanelsMany": "I {count} rutor"
 }

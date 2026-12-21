@@ -46,3 +46,43 @@ Feature: The editor's frame
     And I added panels until it has 16
     When I open its first panel on a phone and on a wide screen and scroll to the bottom
     Then the comic's title and "Library" are still at the top of the screen
+
+  @REQ-900-1
+  Scenario: The left panel's header is compact
+    Given I made a comic from the article "https://example.com/article"
+    When I open its comic page on a 1280 px wide screen
+    Then the top of the left panel has "Library", the comic's title, "Saved in this browser" and "Hide side panels"
+    And it doesn't say "Generated"
+
+  @REQ-900-2
+  Scenario: The "Library" button names itself in a tooltip
+    Given I made a comic from the article "https://example.com/article"
+    When I open its comic page on a 1280 px wide screen and move focus to "Library"
+    Then a tooltip says "Library"
+
+  @REQ-900-3
+  Scenario: A long title stays on one line
+    Given I wrote a comic myself titled "Ådalshändelserna och vägen till Lunde en lång dag i maj 1931"
+    When I open its comic page on a 1280 px wide screen
+    Then the title in the left panel is one line, cut short with "…", and a screen reader still hears all of it
+
+  @REQ-900-4
+  Scenario: The arrow keys move between the Pages and Cast tabs
+    Given I made a comic from the article "https://example.com/article"
+    When I open its comic page on a 1280 px wide screen, move focus to "Pages" and press the Right arrow
+    Then "Cast" is chosen and lists the characters
+
+  @REQ-900-5
+  Scenario: The Pages tab has no cast
+    Given I made a comic from the article "https://example.com/article"
+    When I open its comic page on a 1280 px wide screen
+    Then the Pages tab lists the cover and the pages, and no characters
+
+  @REQ-900-6 @slow
+  Scenario: "Add page" and "Settings" stay at the foot of the left panel
+    Given I made a comic from the article "https://example.com/article"
+    And I added panels until it has 16
+    When I open its comic page on a 1280 px wide screen and scroll the Pages tab to the top
+    Then "Add page" and "Settings" are in view at the bottom of the left panel, below the list
+    When I choose the Cast tab
+    Then "Settings" is still at the bottom, and there is no "Add page"
