@@ -48,13 +48,6 @@
 		/* A line that carries no meaning, only between regions. */
 		--divider: light-dark(oklch(0.92 0.004 286.32), oklch(0.274 0.006 286.033));
 
-		/* Placeholder frames for comics and panels without an image; text on them is on-paper. */
-		--frame-1: light-dark(oklch(0.92 0.05 28), oklch(0.34 0.07 28));
-		--frame-2: light-dark(oklch(0.93 0.07 92), oklch(0.34 0.06 92));
-		--frame-3: light-dark(oklch(0.92 0.05 210), oklch(0.34 0.06 210));
-		--frame-4: light-dark(oklch(0.91 0.04 290), oklch(0.34 0.07 290));
-		--frame-5: light-dark(oklch(0.92 0.05 150), oklch(0.34 0.06 150));
-
 		/*
 		 * The comic's own values: what a comic draws on the stage, the canvas, the Reader, the
 		 * downloaded file and print (docs/rules/styling.md, "Box looks"). They never follow the
@@ -105,7 +98,6 @@
 		--space-5: 1.5rem;
 		--space-6: 2rem;
 		--space-7: 3rem;
-		--space-8: 4rem;
 
 		/* The smallest target a pointer or a finger can hit, and the widest a page grows. */
 		--size-target: 2.75rem;
@@ -139,8 +131,6 @@
 		/* A quick strip's panel is at least this wide; narrower, the strip wraps (REQ-585-2). */
 		--size-strip-panel: 14rem;
 		/* Page mode's canvas as a phone shows it (REQ-496-6), and its widest as a wide screen. */
-		--size-phone-preview: 22.5rem;
-		--size-page-canvas: 48rem;
 		/* A page's width on the editor's canvas at 100% (#797), and the canvas's height while
 		   the page around it still scrolls (48em to 60rem). */
 		--size-canvas-page: 24rem;
@@ -212,7 +202,6 @@
 		/* What is dimmed while it is worked on, as a panel being drawn (#804). */
 		--opacity-dimmed: 0.5;
 
-		--duration-fast: 120ms;
 		--duration-base: 200ms;
 		/* The blur of a small copy standing in for its full image (#902). */
 		--blur-copy: 12px;
@@ -265,9 +254,7 @@
 	/* Components animate with the duration tokens, so this stills every animation. */
 	@media (prefers-reduced-motion: reduce) {
 		:root {
-			--duration-fast: 0ms;
 			--duration-base: 0ms;
-			--duration-slow: 0ms;
 			--duration-pulse: 0ms;
 		}
 	}

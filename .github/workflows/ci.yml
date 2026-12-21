@@ -49,16 +49,14 @@ jobs:
           # The scope compares with the base branch.
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Every other job waits for this one, so it installs nothing: peppeli's CLI needs
+      # only node, which the runner has. The same ref as the pipeline's workflows.
+      - uses: actions/checkout@v7
         with:
-          version: 12.6.0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - run: pnpm install --frozen-lockfile
+          repository: erikhayry/peppeli
+          ref: v2
+          path: .peppeli
+          persist-credentials: false
 
       - name: Scope
         id: scope
@@ -72,10 +70,31 @@ jobs:
             push) range="$BEFORE..HEAD" ;;
             *) range="origin/main...HEAD" ;;
           esac
-          scope=$(pnpm exec peppeli ci-scope "$range")
+          scope=$(node .peppeli/bin/peppeli.mjs ci-scope "$range")
           echo "Scope: $scope ($range)"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      # How long each test took in the newest run on main that saved it (`test`, below).
+      # Handed on as an artifact, so every shard deals from the same file: restored per
+      # shard, one could get a newer file than another, and a test would run twice or not
+      # at all.
+      - name: Restore the test durations
+        if: ${{ steps.scope.outputs.scope == 'full' }}
+        uses: actions/cache/restore@v6
+        with:
+          path: test-durations.json
+          key: test-durations-${{ github.run_id }}
+          restore-keys: test-durations-
+
+      - name: Hand the test durations to the shards
+        if: ${{ steps.scope.outputs.scope == 'full' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-durations
+          path: test-durations.json
+          if-no-files-found: ignore
+          retention-days: 1
 
   checks:
     needs: scope
@@ -143,11 +162,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     container: mcr.microsoft.com/playwright:v1.63.0-noble
     env:
       PLAYWRIGHT_SCREENSHOTS: '1'
-      SHARD: ${{ matrix.shard }}/3
+      SHARD: ${{ matrix.shard }}/4
       # Without --shard the blob reports would all be report.zip and overwrite each
       # other when `test` downloads them into one folder.
       PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
@@ -169,16 +188,25 @@ jobs:
 
       - run: pnpm run compile:messages
 
+      # A pattern, not a name: no run on main has saved the durations at first, and a
+      # named artifact that is missing fails the step.
+      - name: Download the test durations
+        uses: actions/download-artifact@v8
+        with:
+          pattern: test-durations
+          merge-multiple: true
+
       - name: E2E tests
         # Missing baselines are written (not failed) so they can be collected below.
         # bddgen writes a test per scenario in the feature files (docs/rules/testing.md,
-        # "Scenarios"). The tests are dealt round-robin into the shards (scripts/ci-shard.mjs),
-        # not Playwright's --shard slices. `test` merges the blob reports.
+        # "Scenarios"). The tests are dealt into the shards by how long each took last
+        # time (scripts/ci-shard.mjs), not Playwright's --shard slices. `test` merges the
+        # blob reports.
         run: |
-          projects=(--project default --project scenarios --project sentry)
+          projects=(--project scenarios --project sentry)
           pnpm exec bddgen
           pnpm exec playwright test "${projects[@]}" --list --reporter json > all-tests.json
-          node scripts/ci-shard.mjs "$SHARD" all-tests.json > shard-tests.txt
+          node scripts/ci-shard.mjs "$SHARD" all-tests.json test-durations.json > shard-tests.txt
           echo "Shard $SHARD: $(wc -l < shard-tests.txt) tests"
           pnpm exec playwright test "${projects[@]}" --test-list shard-tests.txt \
             --update-snapshots=missing --reporter=list,blob
@@ -302,7 +330,7 @@ jobs:
       - run: pnpm run compile:messages
 
       - name: Regenerate all screenshot baselines
-        run: pnpm exec bddgen && pnpm exec playwright test screenshots --update-snapshots=all
+        run: pnpm exec bddgen && pnpm exec playwright test screenshots --update-snapshots=changed
 
       # Downloaded by `pnpm screenshots:update`.
       - name: Upload screenshot baselines
@@ -353,6 +381,20 @@ jobs:
           if compgen -G 'all-blob-reports/*.zip' > /dev/null; then
             pnpm exec playwright merge-reports --reporter json all-blob-reports
           fi
+
+      # For the next runs' shards (`scope` restores it). Only from main, where every test
+      # ran and passed: a branch's cache is its own, and a failed run's times are partial.
+      - name: Write the test durations
+        id: durations
+        if: ${{ github.event_name == 'push' && needs.e2e.result == 'success' }}
+        run: node scripts/ci-shard.mjs durations "$PLAYWRIGHT_JSON_OUTPUT_FILE" > test-durations.json
+
+      - name: Save the test durations
+        if: ${{ steps.durations.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: test-durations.json
+          key: test-durations-${{ github.run_id }}
 
       # Read by the pipeline (peppeli's checks-bounce.sh) when it sends a failed PR back to /develop.
       - name: List failed tests

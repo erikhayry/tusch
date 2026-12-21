@@ -292,6 +292,18 @@ When('I close it', async ({ page }) => {
 	await expect(dialog).toHaveCount(0);
 });
 
+// After a reload New comic opened from its address, with no trigger to give focus back to (#838).
+When(/^I close it with (Escape|"Close")$/, async ({ page }, how: string) => {
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toBeVisible();
+	if (how === 'Escape') {
+		await page.keyboard.press('Escape');
+	} else {
+		await activate(page, dialog.getByRole('button', { name: m.close(), exact: true }));
+	}
+	await expect(dialog).toHaveCount(0);
+});
+
 Then('I see my library, with focus on {string}', async ({ page }, name: string) => {
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from '@playwright/test';
 import { Schema } from 'effect';
+import { ARTICLE, createComic } from '../createdComic';
 import { comicIds, viewPath } from '../everyView';
 import { ofComic, type ViewName } from '../views';
 import { DEFAULT_BUDGET, VIEW_BUDGET_OVERRIDES } from './budget';
@@ -19,9 +20,17 @@ const LHCI_BIN = join(process.cwd(), 'node_modules', '.bin', 'lhci');
 const METRICS = ['lcp', 'cls', 'tbt'] as const;
 type WebVitalMetric = (typeof METRICS)[number];
 
+/**
+ * A comic of 100 panels, the most the composer makes (#813): audited only here, so the views
+ * checked everywhere else don't each make one.
+ */
+const LONG_COMIC = 'longComic';
+export type AuditView = ViewName | typeof LONG_COMIC;
+export const LONG_COMIC_WORDS = { 'a 100-panel comic': LONG_COMIC } as const;
+
 export type WebVitalsBudget = Partial<Record<WebVitalMetric, number>>;
 export type WebVitalsViolation = {
-	readonly view: ViewName;
+	readonly view: AuditView;
 	readonly metric: WebVitalMetric;
 	readonly value: number;
 	readonly limit: number;
@@ -55,7 +64,7 @@ function median(values: number[]): number {
  * once, in the Chromium Lighthouse runs, and each run gets a copy that keeps its storage.
  * With no service worker and the HTTP cache cleared, every run still loads cold.
  */
-async function prepareProfile(dir: string, views: ViewName[]) {
+async function prepareProfile(dir: string, views: AuditView[]) {
 	const context = await chromium.launchPersistentContext(dir, {
 		baseURL: BASE_URL,
 		executablePath: chromium.executablePath(),
@@ -64,9 +73,14 @@ async function prepareProfile(dir: string, views: ViewName[]) {
 	try {
 		const page = context.pages()[0] ?? (await context.newPage());
 		await comicIds(page);
-		const paths = new Map<ViewName, string>();
+		const paths = new Map<AuditView, string>();
 		for (const view of views) {
-			paths.set(view, await viewPath(page, view));
+			paths.set(
+				view,
+				view === LONG_COMIC
+					? new URL(await createComic(page, { source: ARTICLE, panels: '100' })).pathname
+					: await viewPath(page, view),
+			);
 		}
 		await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
 		return paths;
@@ -76,7 +90,7 @@ async function prepareProfile(dir: string, views: ViewName[]) {
 }
 
 /** One Lighthouse run of `path`, in a copy of `profile` when the view shows a comic. */
-async function lighthouse(view: ViewName, path: string, profile: string | undefined) {
+async function lighthouse(view: AuditView, path: string, profile: string | undefined) {
 	// lhci writes its results to ./.lighthouseci in its working directory.
 	const dir = await mkdtemp(join(tmpdir(), 'lhci-'));
 	try {
@@ -116,7 +130,7 @@ async function lighthouse(view: ViewName, path: string, profile: string | undefi
 	}
 }
 
-async function auditView(view: ViewName, path: string, runs: number, profile?: string) {
+async function auditView(view: AuditView, path: string, runs: number, profile?: string) {
 	const results: LighthouseResult[] = [];
 	// One after another: parallel runs skew each other.
 	for (let i = 0; i < runs; i++) {
@@ -140,7 +154,7 @@ async function auditView(view: ViewName, path: string, runs: number, profile?: s
  * returns every metric whose median is over its budget. Views run one after another.
  */
 export async function checkWebVitals(options: {
-	readonly views: ViewName[];
+	readonly views: AuditView[];
 	/** Lighthouse runs per view; the median is compared with the budget. */
 	readonly runs: number;
 	/** Single limits that win over the budget, so a test can force a failure. */
@@ -156,7 +170,7 @@ export async function checkWebVitals(options: {
 				view,
 				paths.get(view) ?? '/',
 				options.runs,
-				ofComic(view) ? profile : undefined,
+				view === LONG_COMIC || ofComic(view) ? profile : undefined,
 			);
 			for (const metric of METRICS) {
 				if (medians[metric] > budget[metric]) {

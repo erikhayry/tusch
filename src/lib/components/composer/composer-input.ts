@@ -31,6 +31,13 @@ export function splitSource(text: string): { url?: string; story?: string } {
 export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written', 'kids', 'episode']);
 export type ComposerMode = typeof ComposerModeSchema.Type;
 
+/**
+ * The New comic dialog's id on each kind. The Library's card for that kind carries it as
+ * `data-final-focus`, so closing the dialog gives focus to the card even when it opened from
+ * its address, with no card to go back to (#838).
+ */
+export const newComicDialogId = (mode: ComposerMode) => `new-comic-${mode}`;
+
 /** The fields as the composer holds them. */
 export type ComposerFields = {
 	readonly mode: ComposerMode;

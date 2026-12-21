@@ -45,3 +45,9 @@ Feature: Writing a kids panel
     Then the screen is titled "The Brave Cat · Panel 2 of 2" with nothing written yet
     When I go to "Previous panel"
     Then the screen is titled "The Brave Cat · Panel 1 of 2" and what happens is "The cat climbs up"
+
+  @REQ-907-1
+  Scenario: A long character name wraps on a phone
+    Given I started a kids comic titled "The Brave Cat" with "Bartholomewthelionheartedexplorerofthesevenseas" and "Cat"
+    When I look at its first panel on a 320 px wide phone
+    Then nothing on the panel is wider than the phone

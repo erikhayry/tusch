@@ -51,8 +51,6 @@ export default defineConfig({
 	// With several web servers Playwright no longer infers the base URL.
 	use: { baseURL: 'http://localhost:4173', viewport: { width: 1280, height: 800 } },
 	projects: [
-		// No scenario matches: CI still names it, from v1's plain tests.
-		{ name: 'default', testDir: SCENARIOS_DIR, grep: /(?!)/ },
 		{ name: 'scenarios', testDir: SCENARIOS_DIR, grepInvert: [SENTRY, AUDIT, EXPLORE] },
 		{
 			// One at a time: the stub's event list is shared by these scenarios.

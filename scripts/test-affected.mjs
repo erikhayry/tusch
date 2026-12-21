@@ -4,6 +4,7 @@
 //   pnpm test:affected                 changes since origin/main, committed or not
 //   pnpm test:affected --base <ref>    changes since <ref>
 //   pnpm test:affected --dry-run       print what would run and why, run nothing
+//   pnpm test:affected --fast          never the whole suite (below)
 //   pnpm test:affected -- <args>       extra arguments for `playwright test`
 //
 // Scenarios live by place, in src/tests/e2e/<area>/. A changed feature file runs its
@@ -13,6 +14,12 @@
 // that name. A change to markup or styles also runs the checks over every view, in the
 // `app` area. When no area matches, or a file every page or scenario depends on changed,
 // it runs the whole suite. It is a heuristic for speed, not proof.
+//
+// --fast is for an agent's loop on GitHub, where the whole suite takes most of the hour its
+// token lasts (docs/rules/workflow.md, "An agent's GitHub token lasts 60 minutes"). A file
+// every page depends on then runs only the checks over every view, and a file that maps to
+// no area runs nothing more, as does one that reaches more than two areas. CI runs
+// everything on the PR.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -48,6 +55,9 @@ const NOTHING = [
 	/\.test\.ts$/,
 ];
 
+/** With --fast, a file that reaches more areas than this runs the checks over every view instead. */
+const MAX_FAST_AREAS = 2;
+
 /** The area that holds the checks over every view (testing.md, "Accessibility"). */
 const VIEW_CHECKS = `${SCENARIOS_OUT}/app/`;
 
@@ -73,6 +83,7 @@ function parseArgs(argv) {
 	return {
 		base: baseAt === -1 ? 'origin/main' : own[baseAt + 1],
 		dryRun: own.includes('--dry-run'),
+		fast: own.includes('--fast'),
 		extra,
 	};
 }
@@ -102,15 +113,21 @@ function importers(files) {
 	return JSON.parse(out).modules.map(({ source }) => source);
 }
 
-function plan(changed) {
+function plan(changed, fast) {
 	const reasons = new Map();
 	const add = (target, why) => reasons.set(target, reasons.get(target) ?? why);
 
-	const everything = changed.filter((file) => EVERYTHING.some((re) => re.test(file)));
-	if (everything.length > 0) {
+	const affectsEverything = (file) => EVERYTHING.some((re) => re.test(file));
+	const everything = changed.filter(affectsEverything);
+	if (everything.length > 0 && !fast) {
 		return { everything };
 	}
-	const relevant = changed.filter((file) => !NOTHING.some((re) => re.test(file)));
+	if (everything.length > 0 && hasArea('app')) {
+		add(VIEW_CHECKS, `${everything[0]} affects every page`);
+	}
+	const relevant = changed.filter(
+		(file) => !affectsEverything(file) && !NOTHING.some((re) => re.test(file)),
+	);
 	const markup = relevant.find(isMarkup);
 	// The checks over every view arrive in #628; until then there is no `app` area.
 	if (markup && hasArea('app')) {
@@ -132,19 +149,24 @@ function plan(changed) {
 		if (areas.length === 0) {
 			unmapped.push(file);
 		}
-		for (const area of new Set(areas)) {
+		const reached = new Set(areas);
+		if (fast && reached.size > MAX_FAST_AREAS && hasArea('app')) {
+			add(VIEW_CHECKS, `${file} reaches ${reached.size} areas`);
+			continue;
+		}
+		for (const area of reached) {
 			add(`${SCENARIOS_OUT}/${area}/`, `${file} reaches the ${area} components`);
 		}
 	}
-	if (unmapped.length > 0) {
+	if (unmapped.length > 0 && !fast) {
 		return { everything: unmapped.map((file) => `${file} (no area)`) };
 	}
 	return { targets: reasons };
 }
 
-const { base, dryRun, extra } = parseArgs(process.argv.slice(2));
+const { base, dryRun, fast, extra } = parseArgs(process.argv.slice(2));
 const changed = changedFiles(base);
-const result = plan(changed);
+const result = plan(changed, fast);
 
 let filters = [];
 if (result.everything) {

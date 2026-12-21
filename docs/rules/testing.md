@@ -33,7 +33,7 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
   ("I delete it from my library"), and let the step find them through `m.*()`
   messages.
 - Place words map to v2's places: "my library" is `/`, "the create page" the
-  composer, "the comic page" the workspace on the cover, "the viewer" the Reader
+  composer, "the comic page" the editor with the cover selected, "the viewer" the Reader
   (`docs/v2/requirements.md`, "How the verdicts were made").
 - Import `Given`, `When` and `Then` from `src/tests/e2e/bdd.ts`, and pass data
   between steps through its `ctx` fixture (the comic "Given I made a comic …"
@@ -156,7 +156,14 @@ in parallel against one server.
 - One scenario by title: `pnpm run test:one "<title>"`.
 - While working: `pnpm test:affected` runs only the scenarios your change can
   reach since `origin/main` (`--dry-run` to see the list and why). It is a quick
-  check, not proof.
+  check, not proof. A file every page depends on (`messages/`, `src/styles/`, the
+  shared steps) runs the whole suite; with `--fast` it runs only the checks over every
+  view, and a file that reaches more than two areas does the same. Agents on GitHub
+  use `--fast`, and CI runs everything.
+- While working, for the rest: `pnpm run test:unit:changed` runs the Effect tests that
+  import a file changed since `origin/main`, and `pnpm run check:changed` runs `tsc`
+  and the Effect diagnostics on the changed files only (about 10 seconds, against 70
+  for `pnpm run check`).
 - Rerun what failed last time: `pnpm test:failed`.
 - Before pushing: `pnpm run check`, `pnpm run lint`, `pnpm run test:unit` and the
   full E2E suite. For flakiness, a cold build and `--repeat-each`.
@@ -234,7 +241,8 @@ and no sideways scrolling.
   screenshot scenarios are skipped unless `PLAYWRIGHT_SCREENSHOTS=1`; macOS images
   won't match, so never commit them.
 - Intended UI change: run `pnpm screenshots:update`, look at the images and commit
-  them. Locally it pushes the branch, runs CI with `update_screenshots` and
+  them. It rewrites only the baselines that no longer match (`--update-snapshots=changed`),
+  so anti-aliasing noise in an unchanged view doesn't turn up as a change (#819). Locally it pushes the branch, runs CI with `update_screenshots` and
   downloads the new baselines.
 - A missing baseline fails CI with a "commit these baselines" error; the images are
   in the run's `screenshots` artifact.

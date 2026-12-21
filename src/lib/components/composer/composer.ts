@@ -42,6 +42,7 @@ import { KidsComposer } from '../kids-composer/kids-composer';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
 	ComposerModeSchema,
+	newComicDialogId,
 	type ComposerMode,
 	type CustomStyleError,
 	customStyleError,
@@ -669,7 +670,7 @@ export const ComposerNoDeps = Html.component({
 			) => View.Children<typeof ComposerMessage.Type, R>,
 		) =>
 			Dialog(h, {
-				props: { open: true, disablePointerDismissal: true },
+				props: { open: true, disablePointerDismissal: true, id: newComicDialogId(model.mode) },
 				onEmit: {
 					RequestedOpen: () => undefined,
 					// While a comic is being made, Escape stops it here rather than leaving; the

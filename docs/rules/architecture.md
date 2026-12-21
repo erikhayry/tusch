@@ -8,45 +8,8 @@ names code that a v2 issue hasn't built yet, it says "from #n".
 
 ## Stack
 
-| Concern      | Tusch uses                                                                  |
-| ------------ | --------------------------------------------------------------------------- |
-| UI           | Effect UI components (`effect/ui`): Model, Message, `update`, `view`        |
-| Components   | The Effect UI Kit (`effect/ui/kit`), headless, with Tusch's own markup      |
-| Data types   | Effect `Schema`                                                             |
-| Errors       | Tagged errors in the Effect error channel                                   |
-| Dependencies | Services, each a `Context` tag supplied as a `Layer`                        |
-| Side effects | Effect UI Commands and Subscriptions, written with `Effect.gen`             |
-| Server       | A static client plus one Effect `HttpApi` on a Vercel Function              |
-| Routing      | Effect UI `Route`s with Schema-typed params                                 |
-| i18n         | Paraglide (`messages/*.json` → `m.key()` from `#lib/paraglide/messages.js`) |
-| Styling      | Plain CSS: CSS Modules, cascade layers and Tusch's tokens (`styling.md`)    |
-| Tests        | playwright-bdd scenarios, Effect tests and Bombadil (`testing.md`)          |
-
 There is no SvelteKit, Svelte, shadcn-svelte, Tailwind or Zod in v2, and no
 server rendering or form actions.
-
-## Where code goes
-
-| Concern                                                                | Location                                                                    | From |
-| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---- |
-| Domain schemas                                                         | `src/lib/types/`                                                            |      |
-| Feature contracts: names, input, result and error schemas, prompt DTOs | `src/lib/features/<feature>/contracts/`                                     |      |
-| Client comic state, domain commands, workflows                         | `src/lib/features/comics/client/`, `comic-commands.ts`, `workflows/`        |      |
-| Asset storage (OPFS)                                                   | `src/lib/client/assets/`                                                    |      |
-| Settings queries and commands, over the typed API client               | `src/lib/features/settings/client/`                                         |      |
-| Layer wiring                                                           | `src/lib/client/layers.ts`, `src/lib/server/layers.ts`                      | #621 |
-| Routes, with their Schema params                                       | `src/lib/routes.ts`                                                         |      |
-| Components and their CSS Modules                                       | `src/lib/components/<name>/` (`<name>.ts`, `<name>.module.css`)             | #621 |
-| The AI activity card, shown for every AI request                       | `src/lib/components/activity-card/`                                         |      |
-| AI gateway service (OpenAI, Gemini and mock Layers)                    | `src/lib/server/ai/`                                                        |      |
-| Generation use cases and prompt builders                               | `src/lib/server/generation/`                                                |      |
-| HTTP API definition, shared by both sides                              | `src/lib/api/tusch-api.ts`, built from the contracts                        |      |
-| HTTP API handlers                                                      | `src/lib/server/api/`                                                       | #621 |
-| Vercel Function entry, wiring only                                     | `src/lib/server/vercel-function.ts`, bundled by `scripts/vercel-output.mjs` | #621 |
-| Tokens, reset, base and print styles                                   | `src/styles/`                                                               |      |
-| Service worker, with its own tsconfig                                  | `src/service-worker/`                                                       |      |
-| Translations                                                           | `messages/en.json`, `messages/sv-se.json`                                   |      |
-| E2E scenarios, steps and page objects                                  | `src/tests/e2e/` (`testing.md`)                                             | #622 |
 
 ## Dependency rules
 
@@ -136,7 +99,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   title, the Pages and Cast tabs and Settings, and the right one Read and Share above what is
   selected; from 48em only the panels' insides scroll (#794, #811). From 48em the Cast tab lists the
   characters as rows, and the chosen one, at its own address, fills the right panel (#807,
-  `workspace/cast-rows.ts`, `CastTab`'s `one` layout). A bottom bar under the stage
+  `workspace/cast-rows.ts`, `CastTab`'s `one` layout). A bottom bar under the canvas
   has the selected panel's Draw or Redraw, Undo and Redo of the text, the title, layouts, moves, looks and the image format (#809), with Ctrl
   or Cmd + Z and Shift + Z outside a text field (#808, `forms.md`), and Add panel, whose box opens beside the page the new
   panel goes on: after the selected panel, first with the cover or nothing selected, or into a
@@ -145,7 +108,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `features/settings/client/side-panels.ts`) (#795). That choice holds from about 70em; between
   48em and that the side panels start hidden, the toggle opens both over the canvas with focus in
   the left one, a new selection opens the right one over it, and Escape closes them, giving focus
-  back (#811). From 48em the stage is a canvas of the
+  back (#811). From 48em the middle of the editor is a canvas of the
   whole comic, the cover and then every page, with what is selected, its image and its
   Previous and Next in the right panel (#796, `workspace/canvas.ts`). On a phone the canvas is the
   page itself: the cover and pages stack in one column under a sticky title bar with Read and More
