@@ -149,14 +149,7 @@ When('I open a panel of a comic I made and the composer', async ({ page, ctx }) 
 		() => gotoHydrated(page, VIEWS.composer),
 	]) {
 		await open();
-		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-		await expect
-			.poll(() =>
-				page.evaluate(
-					() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1,
-				),
-			)
-			.toBe(true);
+		await scrollToEnd(page);
 		found.push(
 			...(await outsideSafeArea(page.getByRole('main'), { bottom: UPRIGHT.insets.bottom })),
 		);
@@ -168,14 +161,15 @@ Then('every control at the bottom of the screen stays clear of the home bar', as
 	expect(FOUND.get(page)).toEqual([]);
 });
 
-/** Scrolls to the page's end and waits until it is there. */
+/** Scrolls to the page's end and waits until it is there. It scrolls again on every poll, since
+ * the page can grow after a scroll (images loading late) and then the end has moved. */
 async function scrollToEnd(page: Page) {
-	await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 	await expect
 		.poll(() =>
-			page.evaluate(
-				() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1,
-			),
+			page.evaluate(() => {
+				window.scrollTo(0, document.documentElement.scrollHeight);
+				return window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1;
+			}),
 		)
 		.toBe(true);
 }
