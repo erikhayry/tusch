@@ -6,6 +6,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { ComicSchema } from '#lib/types/comic.ts';
 import styles from './kids-cover.module.css';
+import kit from '../kit/controls.module.css';
 
 export const KidsCover = Html.component({
 	name: 'KidsCover',
@@ -21,10 +22,10 @@ export const KidsCover = Html.component({
 		const [first] = comic.panels;
 		return h.div.class(styles.root).children(
 			h.div.class(styles.bar).children(
-				h.a.class(styles.link).attr('href', AppRoute.Library.href()).children(m.library()),
+				h.a.class(kit.button).attr('href', AppRoute.Library.href()).children(m.library()),
 				h.h1.class(styles.heading).children(m.kidsCoverHeading({ title })),
 				h.a
-					.class(styles.link)
+					.class(kit.button)
 					.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 					.children(m.kidsReadMyComic()),
 			),
@@ -40,7 +41,7 @@ export const KidsCover = Html.component({
 				.children(
 					first
 						? h.a
-								.class(styles.link)
+								.class(kit.button)
 								.attr(
 									'href',
 									AppRoute.Panel.href({ params: { comicId: comic.id, panelId: first.id } }),
