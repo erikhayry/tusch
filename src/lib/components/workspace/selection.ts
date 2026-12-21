@@ -56,15 +56,19 @@ export function panelPlace(comic: Comic, panelId: string): PanelPlace | null {
 	};
 }
 
-/** The canvas's "Not in comic" area, and each page, by its number from 1. */
+/** The canvas's cover, its "Not in comic" area, and each page, by its number from 1. */
+export const CANVAS_COVER_ID = 'canvas-cover';
 export const CANVAS_OUT_ID = 'canvas-out';
 export const canvasPageId = (number: number) => `canvas-page-${number}`;
 
 /**
  * What the Redraw box opens beside on the canvas (#802): the panel's page, or "Not in comic"
- * for a panel out of the comic.
+ * for a panel out of the comic, and the cover for the cover (#803).
  */
 export const canvasAnchorId = (comic: Comic, panelId: string) => {
+	if (panelId === COVER_ID) {
+		return CANVAS_COVER_ID;
+	}
 	const place = isInComic(comic, panelId) ? placeOf(pagesOf(comic), panelId) : undefined;
 	return place === undefined ? CANVAS_OUT_ID : canvasPageId(place.page + 1);
 };

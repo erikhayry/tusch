@@ -14,7 +14,7 @@ import { boxLookOf } from '../box-looks/box-looks';
 import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
-import { CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
+import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
 import { DragCanvas, FitCanvas, NearOnCanvas, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import styles from './canvas.module.css';
@@ -286,6 +286,7 @@ export const canvasView = <M>(
 					.key(`cover-${selection._tag === 'Cover' ? 'selected' : 'idle'}`)
 					.class(styles.panel, styles.cover)
 					.attrs({
+						id: CANVAS_COVER_ID,
 						href: hrefOf(comic.id, { _tag: 'Cover' }),
 						...(selection._tag === 'Cover' ? { 'aria-current': 'true' } : {}),
 					})

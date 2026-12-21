@@ -310,9 +310,13 @@ const sidePanelsOf = (
 	stored: AsyncResult.AsyncResult<SidePanels, unknown>,
 ): SidePanels => toggled ?? (AsyncResult.isSuccess(stored) ? stored.value : 'shown');
 
-/** The bottom bar's items: the panel's two actions, then the side panels' toggle (#795). */
-const toolbarItems = (panel: boolean, wide: boolean) => [
-	...(panel ? [{ value: 'draw' }, { value: 'add' }] : []),
+/**
+ * The bottom bar's items: the panel's two actions, or the cover's Draw or Redraw (#803), then
+ * the side panels' toggle (#795).
+ */
+const toolbarItems = (drawn: 'panel' | 'cover' | null, wide: boolean) => [
+	...(drawn === 'panel' ? [{ value: 'draw' }, { value: 'add' }] : []),
+	...(drawn === 'cover' ? [{ value: 'draw' }] : []),
 	{ value: 'panels' },
 	...(wide ? [{ value: 'zoomOut' }, { value: 'zoomFit' }, { value: 'zoomIn' }] : []),
 ];
@@ -861,6 +865,9 @@ export const WorkspaceNoDeps = Html.component({
 				: undefined;
 
 		const shown = panel ? panelPlace(comic, panel.id) : null;
+		// What the bottom bar's Draw or Redraw opens the Redraw box for: the panel or the cover.
+		const drawn = panel ? 'panel' : selection._tag === 'Cover' ? 'cover' : null;
+		const drawnImage = panel ? panel.image : comic.cover;
 		const selectedPage = selection._tag === 'Page' ? selection.page : null;
 		// On a wide screen the cover's right panel holds Comic details; else the Pages tab does.
 		const detailsInRight = model.wide && selection._tag === 'Cover';
@@ -1165,7 +1172,7 @@ export const WorkspaceNoDeps = Html.component({
 		const sidePanels = sidePanelsOf(model.sidePanels, h.queries.sidePanels);
 		const toolbar = Toolbar(h, {
 			key: 'toolbar',
-			props: { items: toolbarItems(panel !== undefined, model.wide) },
+			props: { items: toolbarItems(drawn, model.wide) },
 			view: (parts) => {
 				/** Zoom out or in: an icon button whose name shows in a tooltip. */
 				const zoomButton = (way: 'in' | 'out') => {
@@ -1201,21 +1208,23 @@ export const WorkspaceNoDeps = Html.component({
 					.root(
 						h.div
 							.class(styles.toolbar)
-							.attrs({ 'aria-label': m.editorToolbar(), 'data-panel': panel ? '' : undefined }),
+							.attrs({ 'aria-label': m.editorToolbar(), 'data-panel': drawn ? '' : undefined }),
 					)
 					.children(
+						drawn
+							? Button(h, {
+									// Opens the Redraw box, which gives focus back here (#802).
+									element: parts.button({
+										element: h.button
+											.class(kit.primary)
+											.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' }),
+										value: 'draw',
+									}),
+									onPress: WorkspaceMessage.PressedDraw(),
+								}).children(drawnImage === undefined ? m.draw() : m.redraw())
+							: null,
 						panel
 							? [
-									Button(h, {
-										// Opens the Redraw box, which gives focus back here (#802).
-										element: parts.button({
-											element: h.button
-												.class(kit.primary)
-												.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' }),
-											value: 'draw',
-										}),
-										onPress: WorkspaceMessage.PressedDraw(),
-									}).children(panel.image === undefined ? m.draw() : m.redraw()),
 									Button(h, {
 										element: parts.button({ element: h.button.class(kit.button), value: 'add' }),
 										onPress: WorkspaceMessage.PressedAddPanel(),

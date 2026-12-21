@@ -126,9 +126,7 @@ When('I select the cover', async ({ page, ctx }) => {
 Then(`the right panel shows the cover's image actions and "Comic details"`, async ({ page }) => {
 	const { inspector } = new WorkspacePage(page);
 	await expect(inspector.getByRole('heading', { name: m.cover(), exact: true })).toBeVisible();
-	await expect(
-		inspector.getByRole('button', { name: m.generateNewCover(), exact: true }),
-	).toBeVisible();
+	await expect(inspector.getByRole('button', { name: m.redraw(), exact: true })).toBeVisible();
 	await expect(
 		inspector.getByRole('button', { name: m.comicDetails(), exact: true }),
 	).toBeVisible();

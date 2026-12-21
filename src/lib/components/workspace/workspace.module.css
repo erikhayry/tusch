@@ -489,6 +489,11 @@
 		gap: var(--space-2);
 	}
 
+	.boxSeparator {
+		border-block-start: var(--border-thin) solid var(--divider);
+		margin-block: var(--space-1);
+	}
+
 	.boxHead {
 		display: flex;
 		align-items: center;
