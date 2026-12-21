@@ -220,7 +220,8 @@ The drawer opens under the stage. The storyboard and the inspector stay in place
 
 Cast is a tab in the inspector, and the comic's characters also appear as a strip on the storyboard.
 
-- Each character card shows the name, the look (structured for AI looks, free text for user looks), an appearance count, and a strip of head crops, one per panel. Selecting a crop jumps to that panel (REQ-014, REQ-101-1, REQ-472-1).
+- From 48em the Cast tab lists a row per character: a small picture of its face (the first head crop, or its initials, in a Kit Avatar, hidden from screen readers), its name and an appearance count. Choosing one gives it an address and shows it in the right panel: the name, the look (structured for AI looks, free text for user looks) with Change look, one same-size head crop per panel with its number, and **New episode with this cast** (#807).
+- A phone keeps a card per character in the Cast tab, with all of that, and **New episode** above them. Selecting a crop jumps to that panel (REQ-014, REQ-101-1).
 - **Crop inspector**: a crop opens over the full panel image with the crop box drawn on it, next to the full-body crop (REQ-472-2, REQ-228-2). It has three actions. **Fix crop** asks the AI to find the character again, and its result replaces the crop (REQ-219). **Undo fix** goes one step back. **Not this character** needs confirmation and removes that panel from the character's appearances and references (REQ-497).
 - Crops that were never stored show a dashed border and the label "Preview" (REQ-472-3).
 - In written comics, **Add character** takes a name and a look of up to 500 characters (REQ-494-4). Generated comics show no add button. A one-line note explains that the AI casts generated comics.

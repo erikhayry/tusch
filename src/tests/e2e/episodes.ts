@@ -15,7 +15,18 @@ const COMIC_ADDRESS = /\/comic\/[0-9a-f-]{36}$/;
 /** The New episode link, at the top of the left panel's Cast tab (#794), which it opens. */
 export async function newEpisodeLink(page: Page) {
 	const tab = await castTab(page);
-	return tab.getByRole('link', { name: m.newEpisode(), exact: true });
+	if ((page.viewportSize()?.width ?? 0) < 768) {
+		return tab.getByRole('link', { name: m.newEpisode(), exact: true });
+	}
+	// From 48em it is on the chosen character, in the right panel (#807).
+	const row = tab.getByRole('list').getByRole('link').first();
+	if ((await row.getAttribute('aria-current')) !== 'page') {
+		await activate(page, row);
+	}
+	return new WorkspacePage(page).inspector.getByRole('link', {
+		name: m.newEpisodeWithCast(),
+		exact: true,
+	});
 }
 
 /**

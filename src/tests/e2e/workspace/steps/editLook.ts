@@ -6,15 +6,12 @@ import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo, typeInto } from '../../keyboard';
 import { stored } from '../../panelImages';
-import { castTab } from './cast';
+import { showCharacter } from './cast';
 
 type Character = Comic['characters'][number];
 
-/** A character's card on the Cast tab, by its name. */
-const cardOf = async (page: Page, name: string) =>
-	(await castTab(page))
-		.getByRole('listitem')
-		.filter({ has: page.getByRole('heading', { name, exact: true }) });
+/** A character's look and thumbnails: its card, or from 48em the right panel (#807). */
+const cardOf = (page: Page, name: string) => showCharacter(page, name);
 
 const editButton = (page: Page, name: string) =>
 	page.getByRole('button', { name: m.editLookOf({ name }), exact: true });

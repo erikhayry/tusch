@@ -10,7 +10,7 @@ import { makeImage, openPanel, panelFiles, stored } from '../../panelImages';
 import { control } from '../../requests';
 import { storedFileBase64, storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castTab } from './cast';
+import { castTab, showCharacter } from './cast';
 
 type Character = Comic['characters'][number];
 
@@ -454,7 +454,7 @@ Then(
 /** Opens the comic's Cast tab. */
 async function cast(page: Page, ctx: Ctx) {
 	await gotoHydrated(page, ctx.comicUrl!);
-	return castTab(page);
+	await castTab(page);
 }
 
 const castThumb = (tab: Locator, name: string, number: number) =>
@@ -464,8 +464,9 @@ Then(
 	'the characters on the comic page no longer show images from panel 1',
 	async ({ page, ctx }) => {
 		const comic = await stored(page, ctx);
-		const tab = await cast(page, ctx);
+		await cast(page, ctx);
 		for (const { name } of comic.characters) {
+			const tab = await showCharacter(page, name);
 			await expect(card(tab, name)).toBeVisible();
 			await expect(castThumb(tab, name, 1)).toHaveCount(0);
 			await expect(
@@ -479,9 +480,9 @@ Then(
 	'the characters on the comic page still show their images from panel 2',
 	async ({ page, ctx }) => {
 		const comic = await stored(page, ctx);
-		const tab = await cast(page, ctx);
+		await cast(page, ctx);
 		for (const { name } of comic.characters) {
-			await expect(castThumb(tab, name, 2)).toBeVisible();
+			await expect(castThumb(await showCharacter(page, name), name, 2)).toBeVisible();
 		}
 	},
 );

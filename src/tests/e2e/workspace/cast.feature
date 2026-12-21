@@ -1,12 +1,26 @@
 Feature: The Cast tab
 
-  @REQ-472-1
-  Scenario: Each character is a card of small, same-size thumbnails
+  @REQ-807-1
+  Scenario: The Cast tab lists each character with a face and a count
     Given I made a comic from the article "https://example.com/article"
     And its first two panels have an image
-    When I open the comic page at 1280 px
-    Then each character is a card with its name, "Appears in 2 panels" and one thumbnail for each of those panels
-    And every thumbnail is the same small square, with its panel number under it
+    When I open the Cast tab at 1280 px
+    Then each character is a row with a small picture of its face, its name and "Appears in 2 panels" or its own count
+    And a screen reader skips the picture
+
+  @REQ-807-2
+  Scenario: Choosing a character shows it in the right panel
+    Given I made a comic from the article "https://example.com/article"
+    And its first two panels have an image
+    When I choose the first character in the Cast tab
+    Then the right panel shows its name, its look and one same-size thumbnail for each panel it appears in, with that panel's number
+    And the address names the character, also after a reload
+
+  @REQ-807-3
+  Scenario: A new episode starts from the character's cast
+    Given I made a comic from the article "https://example.com/article"
+    When I choose the first character in the Cast tab and press "New episode with this cast"
+    Then the "New comic" dialog opens over the comic on "New episode", with "Characters from" and the comic's title
 
   @REQ-297-3
   Scenario: A character shows how many panels it appears in

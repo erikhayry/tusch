@@ -7,6 +7,7 @@ import { activate } from '../../keyboard';
 import { storedComic } from '../../storage';
 import { UPRIGHT } from '../../safeArea';
 import { WorkspacePage } from '../pages/workspacePage';
+import { newEpisodeLink } from '../../episodes';
 import { castTab } from './cast';
 
 const libraryLink = (page: Page) => page.getByRole('link', { name: m.library(), exact: true });
@@ -75,11 +76,12 @@ Then(
 
 Then('"Cast" lists the characters and offers "New episode"', async ({ page, ctx }) => {
 	const cast = await castTab(page);
-	await expect(cast.getByRole('link', { name: m.newEpisode(), exact: true })).toBeVisible();
 	const { characters } = await storedComic(page, ctx.comicUrl!);
 	for (const { name } of characters) {
 		await expect(cast.getByText(name, { exact: true }).first()).toBeVisible();
 	}
+	// From 48em it is the chosen character's "New episode with this cast" (#807).
+	await expect(await newEpisodeLink(page)).toBeVisible();
 });
 
 // REQ-539-1: the frame stays; only the panels' insides scroll.

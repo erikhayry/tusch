@@ -199,6 +199,9 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   `dragstart`, which would otherwise take the pointer. Touch and screens under 48em
   don't drag. The target is marked with `data-drop-target`. The canvas has the same layer, in the
   workspace, for its slots and "Not in comic" (#799).
+- A cast row's face (#807): the Kit `Avatar`'s image takes a URL, but head crops are files in
+  OPFS that `StoredImage` and `CropPreview` draw, so the face is drawn inside the Avatar's root,
+  and its fallback gives the initials when there is no crop.
 - Nothing else so far: no other Kit module fell short.
 
 **Testing the Kit** (also `testing.md`, "Effect tests"):

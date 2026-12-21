@@ -23,7 +23,7 @@ import {
 	writeComic,
 } from '../../writtenComic';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castTab } from './cast';
+import { castTab, showCharacter } from './cast';
 import { openAddBox } from './panels';
 
 /** A written comic's scene, a field in the right panel (#801). */
@@ -33,11 +33,8 @@ export const sceneField = (inspector: Locator) =>
 const LOST_MAP = 'The Lost Map';
 const SCENE = 'Mira unfolds an old map on a kitchen table';
 
-/** A character's card on the Cast tab, by its name. */
-const cardOf = async (page: Page, name: string) =>
-	(await castTab(page))
-		.getByRole('listitem')
-		.filter({ has: page.getByRole('heading', { name, exact: true }) });
+/** A character's look and thumbnails: its card, or from 48em the right panel (#807). */
+const cardOf = (page: Page, name: string) => showCharacter(page, name);
 
 /** The look a request body gave the character with this name. */
 const sentLook = (body: string, name: string) =>

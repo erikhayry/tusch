@@ -5,6 +5,7 @@ import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { makeEpisode, newEpisodeLink, startEpisode } from '../../episodes';
+import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
 import { stored } from '../../panelImages';
 import { control } from '../../requests';
@@ -46,38 +47,69 @@ When('I open its comic page and choose "New episode"', async ({ page, ctx }) => 
 	await startEpisode(page, ctx);
 });
 
+/** The New comic dialog is open over the comic on New episode, from that comic (#791). */
+async function expectEpisodeDialog(page: Page, ctx: Ctx) {
+	const comic = earlier(ctx);
+	const composer = new ComposerPage(page);
+	await expect(composer.dialog).toBeVisible();
+	// The comic stays open under the dialog (#791).
+	await expect(new WorkspacePage(page).title).toBeAttached();
+	await expect(composer.newEpisode).toHaveAttribute('aria-selected', 'true');
+	await expect(charactersFrom(page)).toHaveText(`${m.charactersFrom()} ${comic.title}`);
+	return comic;
+}
+
 Then(
 	`the "New comic" dialog opens over the comic on "New episode", with "Characters from" and the comic's title at the top, and its characters`,
 	async ({ page, ctx }) => {
-		const comic = earlier(ctx);
-		const composer = new ComposerPage(page);
-		await expect(composer.dialog).toBeVisible();
-		// The comic stays open under the dialog (#791).
-		await expect(new WorkspacePage(page).title).toBeAttached();
-		await expect(composer.newEpisode).toHaveAttribute('aria-selected', 'true');
-		await expect(charactersFrom(page)).toHaveText(`${m.charactersFrom()} ${comic.title}`);
+		const comic = await expectEpisodeDialog(page, ctx);
 		await expect(castOf(page, comic.title).getByRole('listitem')).toHaveText(
 			comic.characters.map(({ name }) => name),
 		);
 	},
 );
 
-When('I open New episode from its comic page and close it', async ({ page }) => {
-	await activate(page, await newEpisodeLink(page));
+// REQ-807-3: from the chosen character's "New episode with this cast".
+
+Then(
+	`the "New comic" dialog opens over the comic on "New episode", with "Characters from" and the comic's title`,
+	async ({ page, ctx }) => {
+		await expectEpisodeDialog(page, ctx);
+	},
+);
+
+When('I open New episode from its comic page and close it', async ({ page, ctx }) => {
+	const link = await newEpisodeLink(page);
+	// From 48em it is on a chosen character, so that is where the comic was left (#807).
+	ctx.openedFrom = page.url();
+	await activate(page, link);
 	const composer = new ComposerPage(page);
 	await expect(composer.dialog).toBeVisible();
 	await activate(page, composer.dialog.getByRole('button', { name: m.close(), exact: true }));
 	await expect(composer.dialog).toHaveCount(0);
 });
 
+/** Panel 1's image, still being made under the dialog, then made (#791). */
+async function expectImageGoesOn(page: Page, ctx: Ctx) {
+	await expect(activityCard(page, 'panel', 'running')).toBeVisible();
+	expect(ctx.requests?.aborted).toHaveLength(0);
+	ctx.requests?.finish();
+	await expect(new WorkspacePage(page).image).toBeVisible({ timeout: 30_000 });
+}
+
 Then(
 	"I am back on the comic's panel 1, and its image is still being made until it appears",
 	async ({ page, ctx }) => {
 		await expect(page).toHaveURL(/\/comic\/[^/]+\/panel\//);
-		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
-		expect(ctx.requests?.aborted).toHaveLength(0);
-		ctx.requests?.finish();
-		await expect(new WorkspacePage(page).image).toBeVisible({ timeout: 30_000 });
+		await expectImageGoesOn(page, ctx);
+	},
+);
+
+Then(
+	"I am back on the comic where I opened it, and panel 1's image is still being made until it appears",
+	async ({ page, ctx }) => {
+		await expect(page).toHaveURL(ctx.openedFrom!);
+		await expectImageGoesOn(page, ctx);
 	},
 );
 
@@ -380,3 +412,14 @@ When(
 async function setUpAndCount(page: Page, ctx: Ctx) {
 	ctx.comicsBefore = (await storedComics(page)).length;
 }
+
+// REQ-807-3: New episode from the chosen character, in the right panel from 48em.
+
+When(
+	'I choose the first character in the Cast tab and press "New episode with this cast"',
+	async ({ page, ctx }) => {
+		await gotoHydrated(page, ctx.comicUrl!);
+		ctx.before = await stored(page, ctx);
+		await activate(page, await newEpisodeLink(page));
+	},
+);

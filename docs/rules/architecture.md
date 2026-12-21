@@ -134,7 +134,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   Settings instead, and draws its own `<main>` (#787). The editor (a comic, its panels, cast
   and pages) is a frame of side panels: the left one has the way back to the Library, the
   title, the Pages and Cast tabs and Settings, and the right one Read and Share above what is
-  selected; from 60rem only the panels' insides scroll (#794). A bottom bar under the stage
+  selected; from 60rem only the panels' insides scroll (#794). From 48em the Cast tab lists the
+  characters as rows, and the chosen one, at its own address, fills the right panel (#807,
+  `workspace/cast-rows.ts`, `CastTab`'s `one` layout). A bottom bar under the stage
   has the selected panel's Draw or Redraw and Add panel, whose box opens beside the page the new
   panel goes on: after the selected panel, first with the cover or nothing selected, or into a
   selected empty slot (#805), and from 48em a toggle that hides
