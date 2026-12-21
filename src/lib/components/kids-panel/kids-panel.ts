@@ -23,6 +23,8 @@ import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './kids-panel.module.css';
 import kit from '../kit/controls.module.css';
+import { icon } from '../icon/icon';
+import { Plus } from 'lucide';
 
 const Navigation = Router.navigable(AppRoute);
 
@@ -391,10 +393,10 @@ export const KidsPanelNoDeps = Html.component({
 			AppRoute.Panel.href({ params: { comicId: comic.id, panelId: id } });
 
 		const bar = h.div.class(styles.bar).children(
-			h.a.class(styles.barLink).attr('href', AppRoute.Library.href()).children(m.library()),
+			h.a.class(kit.button).attr('href', AppRoute.Library.href()).children(m.library()),
 			h.h1.class(styles.heading).children(m.kidsPanelHeading({ title, number: index + 1, count })),
 			h.a
-				.class(styles.barLink)
+				.class(kit.button)
 				.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
 				.children(m.kidsReadMyComic()),
 		);
@@ -505,16 +507,16 @@ export const KidsPanelNoDeps = Html.component({
 								onToggle: ({ pressed }) =>
 									KidsPanelMessage.ToggledCast({ characterId: character.id, pressed }),
 							})
-								.class(styles.chip)
+								.class(kit.button, styles.chip)
 								.children(character.name),
 						),
 						draft === null
 							? h.button
-									.class(styles.newChip)
+									.class(kit.button, styles.chip)
 									.ref(NewCharacterButton)
 									.attr('type', 'button')
 									.on('click', KidsPanelMessage.OpenedNewCharacter())
-									.children(m.kidsNewCharacter())
+									.children(icon(h, Plus), m.kidsNewCharacter())
 							: null,
 					),
 				characterForm,
@@ -580,7 +582,7 @@ export const KidsPanelNoDeps = Html.component({
 													speakers.map((character) =>
 														group
 															.radio({
-																element: h.button.class(styles.chip).key(character.id),
+																element: h.button.class(kit.button, styles.chip).key(character.id),
 																value: character.id,
 															})
 															.children(character.name),
@@ -685,7 +687,7 @@ export const KidsPanelNoDeps = Html.component({
 			.children(
 				// Panel 1's previous is the cover screen (#758).
 				h.a
-					.class(styles.navLink)
+					.class(kit.button)
 					.attr(
 						'href',
 						previous
@@ -700,7 +702,7 @@ export const KidsPanelNoDeps = Html.component({
 					.on('click', KidsPanelMessage.RequestedNewPanel())
 					.children(m.kidsNewPanel()),
 				next
-					? h.a.class(styles.navLink).attr('href', panelHref(next.id)).children(m.kidsNextPanel())
+					? h.a.class(kit.button).attr('href', panelHref(next.id)).children(m.kidsNextPanel())
 					: h.span,
 			);
 

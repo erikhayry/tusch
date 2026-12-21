@@ -73,8 +73,10 @@
 		cursor: default;
 	}
 
-	/* A pressed toggle and a chosen item of a ToggleGroup: the accent. */
-	.button[aria-pressed='true'] {
+	/* A pressed toggle, a chosen item of a ToggleGroup, and a radio drawn as a button (the kids'
+	   speaker picker, #812): the accent. */
+	.button[aria-pressed='true'],
+	.button[aria-checked='true'] {
 		background: var(--muted);
 		color: var(--accent-text);
 		border-color: var(--accent);

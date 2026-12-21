@@ -1501,6 +1501,16 @@
 			border-block-start: var(--border-thin) solid var(--border);
 		}
 
+		/* The bar's three buttons share its width, so a longer label ("Lägg till ruta") wraps
+		   instead of pushing the bar wider than a 320 px screen (REQ-040). */
+		.toolbar .barItem {
+			flex: 1 1 0;
+			justify-content: center;
+			min-inline-size: 0;
+			white-space: normal;
+			text-align: center;
+		}
+
 		/* The status bar sits just above the bottom bar (#804). */
 		.statusBar {
 			inset-block-end: calc(var(--footer-height) + var(--space-2));

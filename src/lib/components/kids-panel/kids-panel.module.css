@@ -21,12 +21,6 @@
 		overflow-wrap: anywhere;
 	}
 
-	.barLink,
-	.navLink {
-		color: inherit;
-		font-weight: var(--weight-bold);
-	}
-
 	/* The picture beside the steps from the breakpoint; under each other on a phone. */
 	.columns {
 		display: grid;
@@ -91,29 +85,12 @@
 		gap: var(--space-2);
 	}
 
-	.chip,
-	.newChip {
+	/* A character to put in the panel or pick as the speaker: a shared button with a finger's
+	   target, whose name wraps rather than widening the page (#812). */
+	.chip {
 		min-block-size: var(--size-target);
-		padding-inline: var(--space-4);
-		background: var(--paper);
-		color: var(--on-paper);
-		border: var(--border-thick) solid var(--border);
-		border-radius: var(--radius-full);
-		font: inherit;
 		max-inline-size: 100%;
 		overflow-wrap: anywhere;
-	}
-
-	/* In the panel, or the speaker picked: a fill and bold text, so not colour alone. */
-	.chip[aria-pressed='true'],
-	.chip[aria-checked='true'] {
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-weight: var(--weight-bold);
-	}
-
-	.newChip {
-		border-style: dashed;
 	}
 
 	.newForm {
