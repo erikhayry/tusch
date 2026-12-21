@@ -41,10 +41,10 @@ export const confirmDialog = <M>(
 					?.children(
 						parts.backdrop(h.div.class(kit.backdrop)),
 						parts
-							.popup(h.div.class(kit.dialog))
+							.popup(h.div.class(kit.dialog, styles.popup))
 							.children(
 								parts.title(h.h2.class(styles.title)).children(options.title),
-								parts.description(h.p).children(options.description),
+								parts.description(h.p.class(styles.description)).children(options.description),
 								h.div
 									.class(styles.actions)
 									.children(

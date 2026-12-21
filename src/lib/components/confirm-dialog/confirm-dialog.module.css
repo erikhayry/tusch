@@ -1,7 +1,18 @@
 @layer components {
+	/* A small box, not the Dialog's prose width: a removal asks one question (design.md). */
+	.popup {
+		inline-size: min(var(--size-alert-dialog), calc(100% - 2 * var(--gutter)));
+	}
+
 	.title {
 		font-family: var(--font-body);
-		font-size: var(--text-xl);
+		font-size: var(--text-lg);
+		overflow-wrap: anywhere;
+	}
+
+	.description {
+		font-size: var(--text-base);
+		color: var(--on-muted);
 		overflow-wrap: anywhere;
 	}
 

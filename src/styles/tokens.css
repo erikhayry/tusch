@@ -146,6 +146,8 @@
 		--size-full-crop: 24rem;
 		/* A dialog taller than the screen scrolls inside it, with a margin all round. */
 		--size-dialog-max: calc(100dvb - 2rem);
+		/* A removal's confirmation is a small box, 384 px at most (design.md, "Type"). */
+		--size-alert-dialog: 24rem;
 		/* A Library tile's narrowest width, 220 px (REQ-235-3). */
 		--size-tile: 13.75rem;
 		/* The Library's side panel on a wide screen (#787). */
