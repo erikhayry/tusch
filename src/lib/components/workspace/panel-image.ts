@@ -1,7 +1,8 @@
 import { Layer, Schema, Struct } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
-import { Html, HtmlCommand } from 'effect/ui/html';
-import { FileDrop, makeTabs, Menu, Switch, Toaster } from 'effect/ui/kit';
+import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
+import { FileDrop, makeTabs, Menu, Popover, Switch, Toaster } from 'effect/ui/kit';
+import { X } from 'lucide';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
@@ -36,7 +37,8 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import { StoredImage } from '../stored-image/stored-image';
 import { referenceChoices } from './cast';
-import { panelPlace } from './selection';
+import { canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
+import { icon } from '../icon/icon';
 import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
 import { RevealStage } from './reveal-stage';
@@ -75,6 +77,7 @@ type Request = typeof RequestSchema.Type;
 
 export const PanelImageMessage = UiSchema.TaggedEnum({
 	AskedFocusControls: {},
+	ChangedWide: { wide: Schema.Boolean },
 	ToggledDrawer: {},
 	ClosedDrawer: {},
 	ChangedInstructions: { text: Schema.String },
@@ -133,6 +136,10 @@ const PanelImageModel = Schema.Struct({
 	drawer: Schema.NullOr(
 		Schema.Struct({
 			panelId: Schema.String,
+			/** The id of the button that opened it, which gets focus back (#802). */
+			opener: Schema.String,
+			/** Whether it takes focus as it opens; not when it comes back after a failure. */
+			takeFocus: Schema.Boolean,
 			...DraftFields,
 			photoState: Schema.Literals(['none', 'preparing', 'refused']),
 			/** The character whose reference menu is open. */
@@ -175,9 +182,14 @@ const PanelImageModel = Schema.Struct({
 	asked: Schema.Record(Schema.String, Schema.String),
 	/** The kids panel whose new picture is being kept. */
 	keeping: Schema.NullOr(Schema.String),
+	/** From 48em the box opens beside the panel's page on the canvas; below, it is a sheet. */
+	wide: Schema.Boolean,
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
+/** The right panel's Redraw, and the box it opens (#802). */
+const REDRAW_ID = 'panel-image-redraw';
+const BOX_ID = 'panel-image-drawer';
 const AttachButton = Html.ref('PanelImage.attach', 'button');
 const focusAttach = HtmlCommand.focus(AttachButton, () => Component.noop);
 const RemoveButton = Html.ref('PanelImage.remove', 'button');
@@ -233,15 +245,15 @@ const hasImage = (comic: Comic, panelId: string) => slotOf(comic, panelId)?.imag
 /** Built per draw, so the words follow the language. */
 const SLOT_WORDS = {
 	panel: {
-		generate: m.generateNewImage,
-		add: m.addImage,
+		generate: m.redraw,
+		add: m.draw,
 		empty: m.noPanelImage,
 		remove: m.removeImage,
 		removeTitle: m.removeImageTitle,
 		removeDescription: m.removeImageDescription,
 		failedTitle: m.generationFailedImageTitle,
 		announcement: m.generatingImageAnnouncement,
-		useCurrent: m.useCurrentImage,
+		useCurrent: m.redrawCurrent,
 		create: { portrait: m.createPortraitImage, landscape: m.createLandscapeImage },
 	},
 	cover: {
@@ -285,6 +297,20 @@ const slotOf = (comic: Comic, target: string | null) => {
 };
 
 const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photos: [], references: [] };
+
+/**
+ * The box, empty, for a panel or the cover. "Redraw current" starts on for a panel with an
+ * image (#781); the cover keeps its own until #803.
+ */
+const openBox = (comic: Comic, panelId: string, opener: string) => ({
+	panelId,
+	opener,
+	takeFocus: true,
+	...EMPTY_DRAFT,
+	useCurrentImage: panelId !== COVER_ID && hasImage(comic, panelId),
+	photoState: 'none' as const,
+	referenceMenu: null,
+});
 
 /** The reference menu's item that turns a chip off. */
 const NO_REFERENCE = 'none';
@@ -653,9 +679,11 @@ const stage = (
 		.class(kit.button)
 		.ref(GenerateButton)
 		.attrs({
+			id: REDRAW_ID,
 			type: 'button',
+			'aria-haspopup': 'dialog',
 			'aria-expanded': drawer ? 'true' : 'false',
-			'aria-controls': 'panel-image-drawer',
+			'aria-controls': BOX_ID,
 			...busyNote,
 		})
 		.disabled(busy)
@@ -800,72 +828,7 @@ const stage = (
 					onCancel: () => PanelImageMessage.CancelledRemove(),
 					onConfirm: PanelImageMessage.ConfirmedRemove(),
 				}),
-				drawer
-					? h.form
-							.class(styles.drawer)
-							.onMount(RevealStage())
-							.attrs({
-								id: 'panel-image-drawer',
-								novalidate: '',
-								'aria-label': m.generate(),
-							})
-							.on('submit', PanelImageMessage.Submitted())
-							.on('keydown', ({ key }) =>
-								key === 'Escape' ? PanelImageMessage.ClosedDrawer() : undefined,
-							)
-							.children(
-								h.label
-									.class(styles.label)
-									.attr('for', 'panel-image-instructions')
-									.children(m.imageInstructions()),
-								h.textarea
-									.class(kit.textarea)
-									.attrs({
-										id: 'panel-image-instructions',
-										rows: '3',
-										...(place && { 'aria-describedby': 'panel-image-look-note' }),
-									})
-									.value(drawer.instructions)
-									.on('input', ({ value }) =>
-										PanelImageMessage.ChangedInstructions({ text: value }),
-									),
-								// A cover changes no one's look and takes no references or photo: it
-								// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
-								place
-									? h.p
-											.class(styles.hint)
-											.attr('id', 'panel-image-look-note')
-											.children(comic.written ? m.writtenLookNote() : m.lookNote())
-									: null,
-								place ? referencesField(h, comic, drawer) : null,
-								image
-									? Switch(h, {
-											props: { checked: drawer.useCurrentImage },
-											onToggle: () => PanelImageMessage.ToggledCurrentImage(),
-											view: (parts) =>
-												h.label
-													.class(cardStyles.notify)
-													.children(
-														parts
-															.root(h.button.class(kit.switch))
-															.children(parts.thumb(h.span.class(kit.thumb))),
-														slotWords.useCurrent(),
-													),
-										})
-									: null,
-								place ? photoField(h, drawer) : null,
-								h.div
-									.class(styles.drawerActions)
-									.children(
-										h.button.class(kit.button).attr('type', 'submit').children(m.generate()),
-										h.button
-											.class(kit.button)
-											.attr('type', 'button')
-											.on('click', PanelImageMessage.ClosedDrawer())
-											.children(m.close()),
-									),
-							)
-					: null,
+				redrawBox(h, model, slot, comic),
 			);
 		},
 	});
@@ -879,6 +842,164 @@ const stage = (
  * that panel's image, and no other panel can start one (REQ-468-4).
  */
 type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
+
+/**
+ * The Redraw box (#802, design spec "Redraw box"): what should change, Redraw current, photos,
+ * Upload and the character references, and one button that draws. From 48em it opens beside
+ * the panel's page on the canvas, clear of the panel; below, it is a sheet along the bottom.
+ * Focus goes back to the button that opened it, unless a request now owns it.
+ */
+const redrawBox = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	slot: NonNullable<ReturnType<typeof slotOf>>,
+	comic: Comic,
+) => {
+	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
+	const { panel: place, words: slotWords, image } = slot;
+	const number = place?.number ?? '';
+	const title =
+		place === null
+			? image
+				? slotWords.generate()
+				: slotWords.add()
+			: image
+				? m.redrawPanel({ number })
+				: m.drawPanel({ number });
+	return Popover(h, {
+		props: {
+			open: drawer !== null,
+			id: BOX_ID,
+			triggerId: drawer?.opener ?? null,
+			initialFocus: drawer?.takeFocus ?? true,
+			finalFocus: model.request === null,
+			side: 'inline-end',
+			align: 'start',
+			sideOffset: 16,
+			// The page may start above the canvas's view: the box stays on screen all the same.
+			sticky: true,
+			positionMethod: 'fixed',
+			...(model.wide && place !== null ? { anchor: canvasAnchorId(comic, slot.id) } : {}),
+		},
+		onEmit: {
+			RequestedOpen: () => undefined,
+			// Focus leaving doesn't close it: a photo's file chooser takes focus from the page, and
+			// the drawer it replaces stayed open too. Escape, Close or a press outside does.
+			RequestedClose: ({ reason }) =>
+				reason === 'focus-out' ? undefined : PanelImageMessage.ClosedDrawer(),
+			Settled: () => undefined,
+		},
+		// A closed popover has no portal, so the view always has its wrapper.
+		view: (parts) =>
+			h.div.children(
+				parts.portal(h.div)?.children(
+					parts.positioner(h.div.class(styles.boxPositioner)).children(
+						parts
+							.popup(h.div.class(styles.drawer))
+							.onMount(RevealStage())
+							.children(
+								drawer === null
+									? null
+									: h.form
+											.class(styles.boxForm)
+											.attr('novalidate', '')
+											.on('submit', PanelImageMessage.Submitted())
+											.children(
+												h.div
+													.class(styles.boxHead)
+													.children(
+														parts.title(h.h2.class(styles.boxTitle)).children(title),
+														parts
+															.close(h.button.class(kit.iconButton))
+															.attrs({ type: 'button', 'aria-label': m.close() })
+															.children(icon(h, X)),
+													),
+												h.label
+													.class(styles.label)
+													.attr('for', 'panel-image-instructions')
+													.children(place ? m.whatShouldChange() : m.imageInstructions()),
+												parts.initialFocus(
+													h.textarea
+														.class(kit.textarea)
+														.attrs({
+															id: 'panel-image-instructions',
+															rows: '3',
+															...(place && { 'aria-describedby': 'panel-image-look-note' }),
+														})
+														.value(drawer.instructions)
+														.on('input', ({ value }) =>
+															PanelImageMessage.ChangedInstructions({ text: value }),
+														),
+												),
+												// A cover changes no one's look and takes no references or photo: it
+												// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
+												place
+													? h.p
+															.class(styles.hint)
+															.attr('id', 'panel-image-look-note')
+															.children(comic.written ? m.writtenLookNote() : m.lookNote())
+													: null,
+												// Hidden when there is no image to start from (#781).
+												image
+													? Switch(h, {
+															props: { checked: drawer.useCurrentImage },
+															onToggle: () => PanelImageMessage.ToggledCurrentImage(),
+															view: (switchParts) =>
+																h.div.children(
+																	h.label.class(cardStyles.notify).children(
+																		switchParts
+																			.root(h.button.class(kit.switch))
+																			.attrs(
+																				place
+																					? { 'aria-describedby': 'panel-image-current-hint' }
+																					: {},
+																			)
+																			.children(switchParts.thumb(h.span.class(kit.thumb))),
+																		slotWords.useCurrent(),
+																	),
+																	place
+																		? h.p
+																				.class(styles.hint)
+																				.attr('id', 'panel-image-current-hint')
+																				.children(m.redrawCurrentHint())
+																		: null,
+																),
+														})
+													: null,
+												place ? referencesField(h, comic, drawer) : null,
+												place ? photoField(h, drawer) : null,
+												h.div.class(styles.drawerActions).children(
+													place ? boxUpload(h, model) : null,
+													h.button
+														.class(kit.primary)
+														.attr('type', 'submit')
+														.children(place ? (image ? m.redraw() : m.draw()) : m.generate()),
+												),
+											),
+							),
+					),
+				),
+			),
+	});
+};
+
+/** Upload in the box: the user's own picture instead of a drawn one (REQ-584). */
+const boxUpload = (h: Html.H<PanelImageMessage>, model: typeof PanelImageModel.Type) =>
+	FileDrop(h, {
+		props: {
+			accept: IMAGE_TYPES,
+			disabled: running(model.request) || model.uploading !== null,
+		},
+		onEmit: {
+			Picked: ({ files: [file] }) =>
+				file === undefined ? undefined : PanelImageMessage.PickedUpload({ file }),
+			Rejected: () => PanelImageMessage.RejectedUpload(),
+		},
+		view: (drop) =>
+			drop
+				.root(h.span)
+				.children(drop.trigger(h.button.class(kit.button)).children(m.uploadImage())),
+	});
 
 /**
  * A reference chip per character the panel can show (docs/v2/ux-proposal.md, "Generate
@@ -1029,7 +1150,7 @@ export const PanelImageNoDeps = Html.component({
 	props: Schema.Struct({
 		comic: ComicSchema,
 		panelId: Schema.NullOr(Schema.String),
-		/** Counts the editor's Draw and Redraw presses: each one focuses Generate (#795). */
+		/** Counts the editor's Draw and Redraw presses: each one opens the Redraw box (#802). */
 		focusControls: Schema.optional(Schema.Number),
 	}),
 	model: PanelImageModel,
@@ -1057,12 +1178,30 @@ export const PanelImageNoDeps = Html.component({
 		talk: {},
 		asked: {},
 		keeping: null,
+		wide: false,
 	}),
+	subscriptions: () => [
+		HtmlSubscription.onMediaQuery('(min-width: 48em)', (wide) =>
+			PanelImageMessage.ChangedWide({ wide }),
+		),
+	],
 	update: {
-		AskedFocusControls: ($) => $.run(focusGenerate),
-		// Close or Escape: on a phone the drawer is a sheet over the stage, so focus goes back to
-		// Generate, which opened it.
-		ClosedDrawer: ($) => $.evolve({ drawer: () => null }).run(focusGenerate),
+		// The bottom bar's Draw or Redraw opens the box, which gives focus back to it (#802).
+		AskedFocusControls: ($) => {
+			const panelId = $.props.panelId;
+			if (panelId === null || running($.model.request)) {
+				return $.model;
+			}
+			return $.evolve({
+				drawer: (drawer) =>
+					drawer?.panelId === panelId
+						? { ...drawer, opener: DRAW_BUTTON_ID }
+						: openBox($.props.comic, panelId, DRAW_BUTTON_ID),
+			});
+		},
+		ChangedWide: ($, { wide }) => $.evolve({ wide: () => wide }),
+		// Close, Escape or a press outside: the Popover gives focus back to the opener.
+		ClosedDrawer: ($) => $.evolve({ drawer: () => null }),
 		ToggledDrawer: ($) => {
 			const panelId = $.props.panelId;
 			if (panelId === null) {
@@ -1070,9 +1209,7 @@ export const PanelImageNoDeps = Html.component({
 			}
 			return $.evolve({
 				drawer: (drawer) =>
-					drawer?.panelId === panelId
-						? null
-						: { panelId, ...EMPTY_DRAFT, photoState: 'none', referenceMenu: null },
+					drawer?.panelId === panelId ? null : openBox($.props.comic, panelId, REDRAW_ID),
 			});
 		},
 		ChangedInstructions: ($, { text }) =>
@@ -1109,7 +1246,7 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			const request = {
-				...Struct.omit(drawer, ['photoState', 'referenceMenu']),
+				...Struct.omit(drawer, ['photoState', 'referenceMenu', 'opener', 'takeFocus']),
 				variant: null,
 				replaces: hasImage($.props.comic, drawer.panelId),
 				failure: null,
@@ -1313,7 +1450,14 @@ export const PanelImageNoDeps = Html.component({
 			const draft = Struct.omit(request, ['variant', 'replaces', 'failure']);
 			return $.evolve({
 				request: () => null,
-				drawer: () => ({ ...draft, photoState: 'none' as const, referenceMenu: null }),
+				// It opens again with what was asked, and focus stays on Redraw (REQ-447-4).
+				drawer: () => ({
+					...draft,
+					opener: REDRAW_ID,
+					takeFocus: false,
+					photoState: 'none' as const,
+					referenceMenu: null,
+				}),
 			}).run(focusGenerate);
 		},
 		// The photos are scaled down in the browser and kept only in the drawer (REQ-354-6, -8). A

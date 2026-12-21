@@ -1,4 +1,4 @@
-// Character references in the Generate drawer: a chip per character, each a menu of its crops
+// Character references in the Redraw box: a chip per character, each a menu of its crops
 // from other panels (REQ-100, REQ-323-4, REQ-354-4, REQ-411, REQ-412-1, REQ-439).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
@@ -76,7 +76,7 @@ const chip = (page: Page, name: string) =>
 
 const menuItems = (page: Page) => page.getByRole('menuitemradio');
 
-/** Opens the Generate drawer on the panel shown, unless it is open. */
+/** Opens the Redraw box on the panel shown, unless it is open. */
 export async function openDrawer(page: Page) {
 	const workspace = new WorkspacePage(page);
 	if (!(await workspace.send.isVisible())) {
@@ -191,12 +191,12 @@ Given('I removed the image of panel 1', async ({ page, ctx }) => {
 
 // REQ-100-1, REQ-323-4, REQ-439
 
-When(/^I open panel (\d+) and open Generate$/, async ({ page, ctx }, number: string) => {
+When(/^I open panel (\d+) and open (?:Draw|Redraw)$/, async ({ page, ctx }, number: string) => {
 	await openPanel(page, ctx, Number(number));
 	await openDrawer(page);
 });
 
-When('I open the panel that was panel 2 and open Generate', async ({ page, ctx }) => {
+When('I open the panel that was panel 2 and open Draw', async ({ page, ctx }) => {
 	const was = ctx.comic!.panels[1]!.id;
 	const now = (await stored(page, ctx)).panels.findIndex(({ id }) => id === was);
 	expect(now).toBeGreaterThanOrEqual(0);
@@ -316,13 +316,13 @@ When(
 );
 
 When(
-	"I replace panel 2's image, including the current image, with a shared speaker's reference from panel 1",
+	"I replace panel 2's image, keeping Redraw current on, with a shared speaker's reference from panel 1",
 	async ({ page, ctx }) => {
 		await makeImage(page, ctx, 2);
 		ctx.panelBefore = (await stored(page, ctx)).panels[1];
 		ctx.requests = await control(page, 'panelImage');
 		const workspace = await openDrawer(page);
-		await activate(page, workspace.useCurrentImage, 'Space');
+		// "Redraw current" starts on for a panel with an image (#802).
 		await expect(workspace.useCurrentImage).toHaveAttribute('aria-checked', 'true');
 		await chooseReference(page, ctx, speakerOf(await stored(page, ctx), 1, 2), 1);
 		await send(page, ctx, 2);
@@ -399,9 +399,9 @@ Then(
 
 // REQ-354-4
 
-When('I include the current image', async ({ page }) => {
+When('I keep Redraw current on', async ({ page }) => {
 	const workspace = await openDrawer(page);
-	await activate(page, workspace.useCurrentImage, 'Space');
+	// "Redraw current" starts on for a panel with an image (#802).
 	await expect(workspace.useCurrentImage).toHaveAttribute('aria-checked', 'true');
 });
 

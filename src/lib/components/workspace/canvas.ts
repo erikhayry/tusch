@@ -14,7 +14,7 @@ import { boxLookOf } from '../box-looks/box-looks';
 import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
-import { hrefOf, type Selection } from './selection';
+import { CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
 import { DragCanvas, FitCanvas, NearOnCanvas, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import styles from './canvas.module.css';
@@ -331,7 +331,12 @@ export const canvasView = <M>(
 			? null
 			: h.div
 					.class(styles.outArea)
-					.attrs({ role: 'group', 'aria-label': m.notInComic(), ...dropAttrs(outPlace) })
+					.attrs({
+						id: CANVAS_OUT_ID,
+						role: 'group',
+						'aria-label': m.notInComic(),
+						...dropAttrs(outPlace),
+					})
 					.on('pointerenter', () => entered(outPlace))
 					.on('pointerleave', () => left(outPlace))
 					.children(
@@ -401,7 +406,12 @@ export const canvasView = <M>(
 		const frame = h.div
 			.key(`page-${number}`)
 			.class(styles.page)
-			.attrs({ role: 'group', 'aria-label': label, 'data-page': String(number) })
+			.attrs({
+				id: canvasPageId(number),
+				role: 'group',
+				'aria-label': label,
+				'data-page': String(number),
+			})
 			.children(
 				// The page's own address opens the canvas there (#796, Decision 5).
 				// Its label selects the page, whose layout the right panel then shows (#798).

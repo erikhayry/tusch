@@ -67,6 +67,7 @@ import {
 	tabFor,
 	type ViewTab,
 	ViewTabSchema,
+	DRAW_BUTTON_ID,
 } from './selection';
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
@@ -1206,7 +1207,13 @@ export const WorkspaceNoDeps = Html.component({
 						panel
 							? [
 									Button(h, {
-										element: parts.button({ element: h.button.class(kit.primary), value: 'draw' }),
+										// Opens the Redraw box, which gives focus back here (#802).
+										element: parts.button({
+											element: h.button
+												.class(kit.primary)
+												.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' }),
+											value: 'draw',
+										}),
 										onPress: WorkspaceMessage.PressedDraw(),
 									}).children(panel.image === undefined ? m.draw() : m.redraw()),
 									Button(h, {

@@ -5,14 +5,14 @@ Feature: Removing and restoring a panel image
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1
     When I remove the image of panel 1
-    Then panel 1 has no image and offers "Add Image" and "Upload"
+    Then panel 1 has no image and offers "Draw" and "Upload"
 
   @REQ-176-2
-  Scenario: Focus moves to "Add Image" after removing a panel image
+  Scenario: Focus moves to "Draw" after removing a panel image
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1
     When I remove the image of panel 1
-    Then focus is on "Add Image", and pressing Enter there makes a new image
+    Then focus is on "Draw", and pressing Enter there makes a new image
 
   @REQ-048
   Scenario: A replaced panel image can be restored, one step back
@@ -27,11 +27,11 @@ Feature: Removing and restoring a panel image
     And the files of the other two images are deleted
 
   @REQ-176-1
-  Scenario: Focus moves to "Generate new image" after restoring a panel image
+  Scenario: Focus moves to "Redraw" after restoring a panel image
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1
     When I open panel 1, replace its image and restore the previous image
-    Then the first image is back and focus is on "Generate new image"
+    Then the first image is back and focus is on "Redraw"
 
   @REQ-049
   Scenario: Restoring a panel image drops the crops of the replaced image

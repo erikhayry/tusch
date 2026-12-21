@@ -208,12 +208,9 @@
 	"writeYourself": "Skriv en själv",
 	"writeYourselfHint": "Skriv rutorna och bildtexterna själv.",
 	"keyStepTitle": "Lägg till din OpenAI-nyckel",
-	"generateNewImage": "Skapa ny bild",
-	"addImage": "Lägg till bild",
 	"imageInstructions": "Instruktioner",
 	"lookNote": "Ändrar du någons utseende här uppdateras beskrivningen för senare bilder.",
 	"writtenLookNote": "Ritas precis efter din scen och dina utseenden.",
-	"useCurrentImage": "Utgå från den nuvarande bilden",
 	"generate": "Skapa",
 	"variantPortrait": "stående",
 	"variantLandscape": "liggande",
@@ -620,5 +617,10 @@
 	"putBackInComic": "Sätt tillbaka i serien",
 	"notInComicNote": "Rutan sparas, men läsarna ser den aldrig.",
 	"drawingOutPanelImage": "{title}: ritar bilden i {variants} format",
-	"deleteOutPanelTitle": "Ta bort ”{title}”?"
+	"deleteOutPanelTitle": "Ta bort ”{title}”?",
+	"redrawCurrent": "Rita om nuvarande",
+	"redrawCurrentHint": "Utgår från nuvarande bild. Av: AI:n ritar en ny bild utifrån scenen.",
+	"whatShouldChange": "Vad ska ändras?",
+	"redrawPanel": "Rita om ruta {number}",
+	"drawPanel": "Rita ruta {number}"
 }

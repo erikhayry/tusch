@@ -1,7 +1,7 @@
 // What the workspace shows: the cover, a panel or a character, from the address
 // (docs/v2/ux-proposal.md, "Comic workspace"). Pure, so each is tested on its own.
 import { Schema } from 'effect';
-import { isInComic } from '#lib/features/comics/client/comic-pages.ts';
+import { isInComic, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AppRoute } from '#lib/routes.ts';
 import { COVER_ID, type Comic, type Panel } from '#lib/types/comic.ts';
 
@@ -56,7 +56,22 @@ export function panelPlace(comic: Comic, panelId: string): PanelPlace | null {
 	};
 }
 
-/** The inspector's tabs, and which one a selection opens. */
+/** The canvas's "Not in comic" area, and each page, by its number from 1. */
+export const CANVAS_OUT_ID = 'canvas-out';
+export const canvasPageId = (number: number) => `canvas-page-${number}`;
+
+/**
+ * What the Redraw box opens beside on the canvas (#802): the panel's page, or "Not in comic"
+ * for a panel out of the comic.
+ */
+export const canvasAnchorId = (comic: Comic, panelId: string) => {
+	const place = isInComic(comic, panelId) ? placeOf(pagesOf(comic), panelId) : undefined;
+	return place === undefined ? CANVAS_OUT_ID : canvasPageId(place.page + 1);
+};
+
+/** The bottom bar's Draw or Redraw, which opens the Redraw box too (#802). */
+export const DRAW_BUTTON_ID = 'editor-draw';
+
 /** The left panel's tabs (#794): the pages and panels, or the cast. */
 export const LeftTabSchema = Schema.Literals(['pages', 'cast']);
 export type LeftTab = typeof LeftTabSchema.Type;

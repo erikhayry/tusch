@@ -129,5 +129,5 @@ Feature: The crop inspector
     Given I made a comic from the article "https://example.com/article"
     And its first two panels have an image
     When I say the first character's crop in panel 1 is not them and confirm with "Not this character"
-    And I open panel 3 and open Generate
+    And I open panel 3 and open Draw
     Then the first character's reference chip offers the crop from panel 2 but not panel 1

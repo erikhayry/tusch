@@ -14,8 +14,8 @@ export const FORMAT_LABELS: Record<ImageFormat, () => string> = {
 };
 
 /** A name written for photo number 0, as a pattern for any number. */
-const numbered = (zero: string) =>
-	new RegExp(`^${zero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0', '\\d+')}$`);
+const pattern = (zero: string) => zero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0', '\\d+');
+const numbered = (zero: string) => new RegExp(`^${pattern(zero)}$`);
 
 const CREATE_VARIANT: Record<ImageVariant, () => string> = {
 	portrait: m.createPortraitImage,
@@ -40,11 +40,13 @@ export class WorkspacePage {
 	readonly read: Locator;
 	readonly previous: Locator;
 	readonly next: Locator;
-	/** "Generate new image", or "Add Image" on a panel without one; it opens the drawer. */
+	/** "Redraw", or "Draw" on a panel without an image; it opens the Redraw box (#802). */
 	readonly generate: Locator;
+	/** The Redraw box: "Redraw panel 2", "Draw panel 2", or the cover's (#802). */
+	readonly box: Locator;
 	readonly instructions: Locator;
 	readonly useCurrentImage: Locator;
-	/** The drawer's own Generate, which sends the request. */
+	/** The box's own Redraw or Draw, which sends the request. */
 	readonly send: Locator;
 	/** The image on the stage, and the frame that takes focus when a new one comes. */
 	readonly image: Locator;
@@ -60,7 +62,7 @@ export class WorkspacePage {
 	readonly detailsButton: Locator;
 	readonly details: Locator;
 	readonly formatGroup: Locator;
-	/** Upload on the stage, and "Attach a photo" with its preview in the drawer (REQ-584, REQ-354). */
+	/** Upload on the stage, and "Attach a photo" with its preview in the box (REQ-584, REQ-354). */
 	readonly upload: Locator;
 	readonly attachPhoto: Locator;
 	/** Every attached photo's preview and Remove button, and the first of each. */
@@ -101,12 +103,26 @@ export class WorkspacePage {
 		this.read = page.getByRole('main').getByRole('link', { name: t(m.read), exact: true });
 		this.previous = page.getByRole('link', { name: t(m.previousPanel), exact: true });
 		this.next = page.getByRole('link', { name: t(m.nextPanel), exact: true });
-		this.generate = this.stage.getByRole('button', {
-			name: new RegExp(`^(${t(m.generateNewImage)}|${t(m.addImage)})$`),
+		// The box's own Draw or Redraw shares the name; only the one that opens it has a state.
+		const opens = new RegExp(`^(${t(m.redraw)}|${t(m.draw)})$`);
+		this.generate = this.stage
+			.getByRole('button', { name: opens, expanded: false })
+			.or(this.stage.getByRole('button', { name: opens, expanded: true }));
+		// The box is drawn in the top layer, out of the stage (#802).
+		this.box = page.getByRole('dialog', {
+			name: new RegExp(
+				`^(${pattern(m.redrawPanel({ number: 0 }, { locale }))}|${pattern(m.drawPanel({ number: 0 }, { locale }))}|${t(m.generateNewCover)}|${t(m.addCover)})$`,
+			),
 		});
-		this.instructions = this.stage.getByLabel(t(m.imageInstructions), { exact: true });
-		this.useCurrentImage = this.stage.getByRole('switch', { name: t(m.useCurrentImage) });
-		this.send = this.stage.getByRole('button', { name: t(m.generate), exact: true });
+		this.instructions = this.box.getByLabel(
+			new RegExp(`^(${t(m.whatShouldChange).replace('?', '\\?')}|${t(m.imageInstructions)})$`),
+		);
+		this.useCurrentImage = this.box.getByRole('switch', {
+			name: new RegExp(`^(${t(m.redrawCurrent)}|${t(m.useCurrentCover)})$`),
+		});
+		this.send = this.box.getByRole('button', {
+			name: new RegExp(`^(${t(m.redraw)}|${t(m.draw)}|${t(m.generate)})$`),
+		});
 		this.image = this.stage.locator('img').first();
 		this.imageFrame = this.stage.locator('[tabindex="-1"]').filter({ has: page.locator('img') });
 		this.variantTabs = this.stage
@@ -126,18 +142,18 @@ export class WorkspacePage {
 		this.details = page.getByRole('dialog', { name: t(m.comicDetails) });
 		this.formatGroup = this.details.getByRole('radiogroup', { name: t(m.imageFormat) });
 		this.upload = this.stage.getByRole('button', { name: t(m.uploadImage), exact: true });
-		this.attachPhoto = this.stage.getByRole('button', { name: t(m.attachPhoto), exact: true });
+		this.attachPhoto = this.box.getByRole('button', { name: t(m.attachPhoto), exact: true });
 		// Each photo is numbered: "Attached photo 2", "Remove photo 2" (REQ-551).
-		this.photoPreviews = this.stage.getByRole('img', {
+		this.photoPreviews = this.box.getByRole('img', {
 			name: numbered(m.attachedPhoto({ n: 0 }, { locale })),
 		});
 		this.photoPreview = this.photoPreviews.first();
-		this.removePhotos = this.stage.getByRole('button', {
+		this.removePhotos = this.box.getByRole('button', {
 			name: numbered(m.removePhoto({ n: 0 }, { locale })),
 		});
 		this.removePhoto = this.removePhotos.first();
-		this.photoLimit = this.stage.getByText(t(m.photoLimit), { exact: true });
-		this.chooseImage = this.stage.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
+		this.photoLimit = this.box.getByText(t(m.photoLimit), { exact: true });
+		this.chooseImage = page.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
 		this.removeImage = this.stage.getByRole('button', { name: t(m.removeImage), exact: true });
 		this.toasts = page.getByRole('region', { name: t(m.notifications), exact: true });
 		// The toast is drawn after the stage's own buttons, so the first one is the stage's.
@@ -148,7 +164,7 @@ export class WorkspacePage {
 
 	/** The Remove button of photo `n`, whose name carries its number (REQ-551). */
 	removePhotoNumber(n: number) {
-		return this.stage.getByRole('button', {
+		return this.box.getByRole('button', {
 			name: m.removePhoto({ n }, { locale: this.locale }),
 			exact: true,
 		});
@@ -279,7 +295,7 @@ export class WorkspacePage {
 	/** Makes the open panel's image and waits until it is on the stage. */
 	async makeImage(instructions = '') {
 		await this.startImage(instructions);
-		await expect(this.generate).toHaveText(m.generateNewImage());
+		await expect(this.generate).toHaveText(m.redraw());
 		await expect(this.image).toBeVisible();
 	}
 

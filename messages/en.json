@@ -208,12 +208,9 @@
 	"writeYourself": "Write one yourself",
 	"writeYourselfHint": "Write the panels and captions yourself.",
 	"keyStepTitle": "Add your OpenAI key",
-	"generateNewImage": "Generate new image",
-	"addImage": "Add Image",
 	"imageInstructions": "Instructions",
 	"lookNote": "Changing someone's look here updates their description for later images.",
 	"writtenLookNote": "Drawn exactly from your scene and looks.",
-	"useCurrentImage": "Use current image as a starting point",
 	"generate": "Generate",
 	"variantPortrait": "portrait",
 	"variantLandscape": "landscape",
@@ -620,5 +617,10 @@
 	"putBackInComic": "Put back in the comic",
 	"notInComicNote": "This panel is kept, but readers never see it.",
 	"drawingOutPanelImage": "{title}: drawing the {variants} image",
-	"deleteOutPanelTitle": "Delete “{title}”?"
+	"deleteOutPanelTitle": "Delete “{title}”?",
+	"redrawCurrent": "Redraw current",
+	"redrawCurrentHint": "Starts from the current image. Off: the AI draws a new picture from the scene.",
+	"whatShouldChange": "What should change?",
+	"redrawPanel": "Redraw panel {number}",
+	"drawPanel": "Draw panel {number}"
 }

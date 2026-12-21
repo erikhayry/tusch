@@ -18,13 +18,6 @@ Feature: Editing a page on the canvas
     And I edit line 1 in the right panel to "Over here!"
     Then the canvas shows "Over here!" as panel 1's first line
 
-  @REQ-720-3
-  Scenario: The selected panel's image is made from its image controls in the right panel
-    Given I made a comic from the article "https://example.com/article"
-    When I select panel 1 on the canvas
-    And I make its image from its image controls in the right panel
-    Then panel 1 on the canvas shows its new image
-
   @REQ-800-3
   Scenario: An image keeps being made while I select other panels and pages
     Given I made a comic from the article "https://example.com/article"

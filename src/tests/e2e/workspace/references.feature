@@ -1,17 +1,17 @@
-Feature: Character references in the Generate drawer
+Feature: Character references in the Redraw box
 
   @REQ-100-1
-  Scenario: Generate offers character references from other panels
+  Scenario: The box offers character references from other panels
     Given I made a comic from the article "https://example.com/article"
-    When I open panel 2 and open Generate
+    When I open panel 2 and open Draw
     Then it offers no character references
     Given I generated an image for panel 1
-    When I open panel 2 and open Generate
+    When I open panel 2 and open Draw
     Then a character who speaks in panel 2 has a reference chip, off, whose menu offers its head crop from panel 1
-    When I open panel 1 and open Generate
+    When I open panel 1 and open Redraw
     Then it offers no character references
     When I delete panel 1
-    And I open the panel that was panel 2 and open Generate
+    And I open the panel that was panel 2 and open Draw
     Then it offers no character references
 
   @REQ-100-2
@@ -25,13 +25,13 @@ Feature: Character references in the Generate drawer
       | action                                                                                               | sent                                                                                    |
       | add panel 2's image with a shared speaker's reference from panel 1 chosen                            | the AI gets that character's full-body crop and no other crop, and the image is saved   |
       | add panel 2's image with no reference chosen                                                         | the AI gets no character crop, and the image is saved                                   |
-      | replace panel 2's image, including the current image, with a shared speaker's reference from panel 1 | the AI gets the current image and that character's full-body crop, and the image is new |
+      | replace panel 2's image, keeping Redraw current on, with a shared speaker's reference from panel 1    | the AI gets the current image and that character's full-body crop, and the image is new |
 
   @REQ-323-4
   Scenario Outline: Character references are chips with a choice of crop
     Given I made a comic from the article "https://example.com/article"
     And its first and second panels have an image
-    When I open panel 3 and open Generate
+    When I open panel 3 and open Draw
     Then <check>
 
     Examples:
@@ -44,7 +44,7 @@ Feature: Character references in the Generate drawer
   Scenario: A silent character in the panel's image can be chosen as a reference
     Given I made a comic from the article "https://example.com/article"
     And I generated images for panels 1 and 2
-    When I open panel 2 and open Generate
+    When I open panel 2 and open Redraw
     Then a character who is in its image but doesn't speak in it has a reference chip, whose menu offers its crop from panel 1
 
   @REQ-439-2
@@ -59,7 +59,7 @@ Feature: Character references in the Generate drawer
   Scenario: Silent and speaking characters are listed in the comic's character order
     Given I made a comic from the article "https://example.com/article"
     And I generated images for panels 1 and 2
-    When I open panel 2 and open Generate
+    When I open panel 2 and open Redraw
     Then the reference chips follow the order of the comic's characters, whether or not they speak
 
   @REQ-439-4
@@ -82,7 +82,7 @@ Feature: Character references in the Generate drawer
     Given I made a comic from the article "https://example.com/article"
     And its first and second panels have an image
     When I open panel 2
-    And I include the current image
+    And I keep Redraw current on
     And I pick a character from the other panel
     And I attach a PNG photo
     And I generate a new image

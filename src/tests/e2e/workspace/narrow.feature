@@ -15,11 +15,3 @@ Feature: The workspace on a phone
     Given I made a comic from the article "https://example.com/article"
     When I start an image for its first panel on a phone and switch to the "Pages" tab while it runs
     Then the activity card with "Cancel generation" shows above the storyboard
-
-  @REQ-650-3
-  Scenario: Generate opens as a sheet and gives focus back when closed
-    Given I made a comic from the article "https://example.com/article"
-    When I open Generate on its first panel on a phone
-    Then it is a sheet along the bottom of the screen, below the image
-    When I close the sheet
-    Then focus is back on the button that opened it

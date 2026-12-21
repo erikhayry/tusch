@@ -1,5 +1,5 @@
 // Uploading one's own picture as a panel's image (REQ-584) and attaching a photo in the
-// Generate drawer (REQ-354, REQ-447-2).
+// Redraw box (REQ-354, REQ-447-2).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { ImageVariant } from '#lib/types/comic.ts';
@@ -153,7 +153,7 @@ Then('panel 1 still has its generated image and nothing to restore', async ({ pa
 
 // Attaching a photo (REQ-354)
 
-/** Opens the Generate drawer on the panel shown, unless it is open. */
+/** Opens the Redraw box on the panel shown, unless it is open. */
 async function openDrawer(page: Page) {
 	const workspace = new WorkspacePage(page);
 	if (!(await workspace.send.isVisible())) {

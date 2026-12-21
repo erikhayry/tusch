@@ -16,7 +16,7 @@ Feature: The editor's bottom bar, Export and hiding the side panels
     When I select panel 1
     Then the bottom bar offers "<action>" and "Add panel"
     When I press "<action>"
-    Then focus is on panel 1's image controls
+    Then panel 1's box opens, with focus in "What should change?"
 
     Examples:
       | state                            | action |

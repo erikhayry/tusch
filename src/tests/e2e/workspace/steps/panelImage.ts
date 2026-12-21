@@ -370,16 +370,13 @@ Then(
 	},
 );
 
-Then(
-	`its "Add Image" button is disabled, says why, and shows the default cursor`,
-	async ({ page }) => {
-		const { generate } = new WorkspacePage(page);
-		await expect(generate).toHaveText(m.addImage());
-		await expect(generate).toBeDisabled();
-		await expect(generate).toHaveAccessibleDescription(m.imageBusy());
-		await expect(generate).toHaveCSS('cursor', 'default');
-	},
-);
+Then(`its "Draw" button is disabled, says why, and shows the default cursor`, async ({ page }) => {
+	const { generate } = new WorkspacePage(page);
+	await expect(generate).toHaveText(m.draw());
+	await expect(generate).toBeDisabled();
+	await expect(generate).toHaveAccessibleDescription(m.imageBusy());
+	await expect(generate).toHaveCSS('cursor', 'default');
+});
 
 // REQ-447-1 to REQ-447-6
 
@@ -402,11 +399,11 @@ When(
 );
 
 Then(
-	'the card closes, focus is on "Generate new image" and the panel keeps its image',
+	'the card closes, focus is on "Redraw" and the panel keeps its image',
 	async ({ page, ctx }) => {
 		const workspace = new WorkspacePage(page);
 		await expect(anyActivityCard(page, 'panel')).toHaveCount(0);
-		await expect(workspace.generate).toHaveText(m.generateNewImage());
+		await expect(workspace.generate).toHaveText(m.redraw());
 		await expect(workspace.generate).toBeFocused();
 		await expect(workspace.image).toBeVisible();
 		expect(await panel1(page, ctx)).toEqual(ctx.panelBefore);

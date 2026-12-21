@@ -10,8 +10,8 @@ Feature: The activity card while a panel image is made
 
     Examples:
       | made as                | now                    | button                 | variants               |
-      | Portrait only          | Portrait only          | Generate new image     | portrait               |
-      | Portrait and landscape | Portrait and landscape | Generate new image     | portrait and landscape |
+      | Portrait only          | Portrait only          | Redraw     | portrait               |
+      | Portrait and landscape | Portrait and landscape | Redraw     | portrait and landscape |
       | Portrait only          | Portrait and landscape | Create landscape image | landscape              |
       | Landscape only         | Portrait and landscape | Create portrait image  | portrait               |
 
@@ -26,14 +26,14 @@ Feature: The activity card while a panel image is made
 
     Examples:
       | image    | button             |
-      | an image | Generate new image |
-      | no image | Add Image          |
+      | an image | Redraw |
+      | no image | Draw          |
 
   @REQ-301-3
   Scenario: Cancel generation aborts the request and keeps the panel as it was
     Given I made a comic from the article "https://example.com/article"
     And panel 1 has an image
-    When I open panel 1 and press "Generate new image" while the AI is still working
+    When I open panel 1 and press "Redraw" while the AI is still working
     And I press "Cancel generation" in the activity card
     Then the card closes and the browser aborted the request
     And panel 1 is as it was, with no error and nothing to restore, also after a reload
@@ -42,7 +42,7 @@ Feature: The activity card while a panel image is made
   Scenario: Leaving the comic aborts the generation, and moving between panels doesn't
     Given I made a comic from the article "https://example.com/article"
     And panel 1 has an image
-    When I open panel 1 and press "Generate new image" while the AI is still working
+    When I open panel 1 and press "Redraw" while the AI is still working
     And I move to panel 2
     Then the request is still running, and the storyboard marks panel 1 as being drawn
     When I go to my library
@@ -53,7 +53,7 @@ Feature: The activity card while a panel image is made
   Scenario: Screen readers hear one announcement, not the timer
     Given I made a comic from the article "https://example.com/article"
     And panel 1 has an image
-    When I open panel 1 and press "Generate new image" while the AI is still working
+    When I open panel 1 and press "Redraw" while the AI is still working
     Then "Generating image. This can take a couple of minutes." is in a live region once, and the timer ticks outside any live region
 
   @REQ-447-4
@@ -61,7 +61,7 @@ Feature: The activity card while a panel image is made
     Given I made a comic from the article "https://example.com/article"
     When I generate a new image for panel 1 and it fails
     And I choose "Close" in the activity card
-    Then the card closes, focus is on "Generate new image" and the panel keeps its image
+    Then the card closes, focus is on "Redraw" and the panel keeps its image
 
   @REQ-447-5
   Scenario: The error is announced and takes focus
@@ -80,4 +80,4 @@ Feature: The activity card while a panel image is made
     Given I made a comic from the article "https://example.com/article"
     And panel 1's image is being made
     When I move to panel 2
-    Then its "Add Image" button is disabled, says why, and shows the default cursor
+    Then its "Draw" button is disabled, says why, and shows the default cursor

@@ -74,10 +74,6 @@ Then("the canvas shows {string} as panel 1's first line", async ({ page }, text:
 	).toBeVisible();
 });
 
-When('I make its image from its image controls in the right panel', async ({ page }) => {
-	await new WorkspacePage(page).makeImage();
-});
-
 Then('panel 1 on the canvas shows its new image', async ({ page }) => {
 	const image = canvasPanel(page, 1).locator('img');
 	await expect(image).toBeVisible();

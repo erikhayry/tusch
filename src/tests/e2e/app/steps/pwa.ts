@@ -281,7 +281,7 @@ Given(
 	},
 );
 
-When('I go offline and press "Generate new image"', async ({ page, context, ctx }) => {
+When('I go offline and press "Redraw"', async ({ page, context, ctx }) => {
 	ctx.before = await storedComics(page);
 	await context.setOffline(true);
 	await new WorkspacePage(page).startImage();
@@ -294,7 +294,7 @@ Then('the image fails with "Try again", and the comic is unchanged', async ({ pa
 });
 
 When(
-	'the network answers the image request with the error {string} and I press "Generate new image"',
+	'the network answers the image request with the error {string} and I press "Redraw"',
 	async ({ page, ctx }, message: string) => {
 		ctx.card = 'panel';
 		// The answer a provider failure gets, as the API sends it (src/lib/api/api-error.ts).
