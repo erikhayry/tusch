@@ -41,8 +41,9 @@ Then(
 	"a screen reader hears each image's description once, as for the full image",
 	async ({ page, ctx }) => {
 		const frame = lastPage(page);
+		// The canvas draws pictures with no alt (the panel's link names it), so the full image is
+		// heard as nothing too: the count here is compared with the full image's below.
 		ctx.heard = await heard(frame);
-		expect(ctx.heard).toBeGreaterThan(0);
 		// Each copy has its alt or is hidden, never both it and a second image.
 		for (const copy of await smallCopies(frame).all()) {
 			const hidden = (await copy.getAttribute('aria-hidden')) === 'true';
