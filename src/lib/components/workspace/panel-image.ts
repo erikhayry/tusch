@@ -1,7 +1,7 @@
 import { Layer, Schema, Struct } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
-import { FileDrop, makeTabs, Menu, Popover, Switch, Toaster } from 'effect/ui/kit';
+import { FileDrop, makeTabs, Menu, Popover, Separator, Switch, Toaster } from 'effect/ui/kit';
 import { X } from 'lucide';
 import {
 	type GenerationFailureReason,
@@ -193,6 +193,9 @@ const BOX_ID = 'panel-image-drawer';
 const AttachButton = Html.ref('PanelImage.attach', 'button');
 const focusAttach = HtmlCommand.focus(AttachButton, () => Component.noop);
 const RemoveButton = Html.ref('PanelImage.remove', 'button');
+/** The box's own Draw or Redraw, which focus goes to after a removal or a restore (#803). */
+const SendButton = Html.ref('PanelImage.send', 'button');
+const focusSend = HtmlCommand.focus(SendButton, () => Component.noop);
 const ImageFrame = Html.ref('PanelImage.image', 'div');
 const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
 const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
@@ -257,15 +260,15 @@ const SLOT_WORDS = {
 		create: { portrait: m.createPortraitImage, landscape: m.createLandscapeImage },
 	},
 	cover: {
-		generate: m.generateNewCover,
-		add: m.addCover,
+		generate: m.redraw,
+		add: m.draw,
 		empty: m.noCoverImage,
-		remove: m.deleteCover,
+		remove: m.removeImage,
 		removeTitle: m.deleteCoverTitle,
 		removeDescription: m.deleteCoverDescription,
 		failedTitle: m.generationFailedCoverTitle,
 		announcement: m.generatingCoverAnnouncement,
-		useCurrent: m.useCurrentCover,
+		useCurrent: m.redrawCurrent,
 		create: { portrait: m.createPortraitCover, landscape: m.createLandscapeCover },
 	},
 };
@@ -298,16 +301,13 @@ const slotOf = (comic: Comic, target: string | null) => {
 
 const EMPTY_DRAFT = { instructions: '', useCurrentImage: false, photos: [], references: [] };
 
-/**
- * The box, empty, for a panel or the cover. "Redraw current" starts on for a panel with an
- * image (#781); the cover keeps its own until #803.
- */
+/** The box, empty, for a panel or the cover: "Redraw current" starts on over an image (#781). */
 const openBox = (comic: Comic, panelId: string, opener: string) => ({
 	panelId,
 	opener,
 	takeFocus: true,
 	...EMPTY_DRAFT,
-	useCurrentImage: panelId !== COVER_ID && hasImage(comic, panelId),
+	useCurrentImage: hasImage(comic, panelId),
 	photoState: 'none' as const,
 	referenceMenu: null,
 });
@@ -673,7 +673,6 @@ const stage = (
 	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
 	const busy = running(model.request);
 	const image = slot.image;
-	const both = image?.portrait !== undefined && image.landscape !== undefined;
 	const busyNote = busy ? { 'aria-describedby': 'panel-image-busy' } : {};
 	const generate = h.button
 		.class(kit.button)
@@ -709,52 +708,14 @@ const stage = (
 				.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
 				.children(m.uploadImage());
 			// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
-			const variantBody = (variant: ImageVariant, tabbed: boolean) => {
-				if (image && !image[variant]) {
-					return [
-						stageImage(h, image, VARIANT_WORDS[variant].missing(), {
-							ref: ImageFrame,
-							variant,
-							title,
-						}),
-						h.div.class(styles.imageActions).children(
-							h.button
-								.class(kit.button)
-								.attrs({ type: 'button', ...busyNote })
-								.disabled(busy)
-								.on('click', PanelImageMessage.CreatedVariant({ variant }))
-								.children(slotWords.create[variant]()),
-						),
-					];
-				}
-				return [
-					stageImage(h, image, slotWords.empty(), { ref: ImageFrame, variant, title }),
-					h.div.class(styles.imageActions).children(
-						generate,
-						upload,
-						slot.hasPrevious
-							? h.button
-									.class(kit.button)
-									.attrs({ type: 'button', ...busyNote })
-									.disabled(busy)
-									.on('click', PanelImageMessage.PressedRestore({ panelId: slot.id }))
-									.children(m.restorePrevious())
-							: null,
-						image
-							? h.button
-									.class(kit.button)
-									.ref(RemoveButton)
-									.attrs({ type: 'button', ...busyNote })
-									.disabled(busy)
-									.on(
-										'click',
-										PanelImageMessage.AskedRemove({ variant: tabbed && both ? variant : null }),
-									)
-									.children(tabbed && both ? m.removeThisVersion() : slotWords.remove())
-							: null,
-					),
-				];
-			};
+			// The image's versions, removing and Restore previous are in the Redraw box (#803).
+			const variantBody = (variant: ImageVariant) =>
+				stageImage(
+					h,
+					image,
+					image && !image[variant] ? VARIANT_WORDS[variant].missing() : slotWords.empty(),
+					{ ref: ImageFrame, variant, title },
+				);
 
 			// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
 			const body =
@@ -778,11 +739,11 @@ const stage = (
 									VARIANT_ORDER.map((value) =>
 										parts
 											.panel({ element: h.div.class(styles.tabPanel), value })
-											?.children(variantBody(value, true)),
+											?.children(variantBody(value)),
 									),
 								),
 						})
-					: variantBody(singleVariant(format, image), false);
+					: variantBody(singleVariant(format, image));
 
 			const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
 			const removing = model.removing?.panelId === slot.id ? model.removing : null;
@@ -807,6 +768,8 @@ const stage = (
 						})
 					: null,
 				body,
+				// Once, under the tabs: Redraw opens the box for the image as a whole.
+				h.div.class(styles.imageActions).children(generate, upload),
 				busy ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
 				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
 				uploadError
@@ -861,8 +824,8 @@ const redrawBox = (
 	const title =
 		place === null
 			? image
-				? slotWords.generate()
-				: slotWords.add()
+				? m.redrawCover()
+				: m.drawCover()
 			: image
 				? m.redrawPanel({ number })
 				: m.drawPanel({ number });
@@ -879,14 +842,17 @@ const redrawBox = (
 			// The page may start above the canvas's view: the box stays on screen all the same.
 			sticky: true,
 			positionMethod: 'fixed',
-			...(model.wide && place !== null ? { anchor: canvasAnchorId(comic, slot.id) } : {}),
+			...(model.wide ? { anchor: canvasAnchorId(comic, slot.id) } : {}),
 		},
 		onEmit: {
 			RequestedOpen: () => undefined,
 			// Focus leaving doesn't close it: a photo's file chooser takes focus from the page, and
 			// the drawer it replaces stayed open too. Escape, Close or a press outside does.
+			// Nor does a press in the dialog that asks before a removal, which is outside it.
 			RequestedClose: ({ reason }) =>
-				reason === 'focus-out' ? undefined : PanelImageMessage.ClosedDrawer(),
+				reason === 'focus-out' || (reason === 'outside-press' && model.removing !== null)
+					? undefined
+					: PanelImageMessage.ClosedDrawer(),
 			Settled: () => undefined,
 		},
 		// A closed popover has no portal, so the view always has its wrapper.
@@ -917,7 +883,7 @@ const redrawBox = (
 												h.label
 													.class(styles.label)
 													.attr('for', 'panel-image-instructions')
-													.children(place ? m.whatShouldChange() : m.imageInstructions()),
+													.children(m.whatShouldChange()),
 												parts.initialFocus(
 													h.textarea
 														.class(kit.textarea)
@@ -949,38 +915,85 @@ const redrawBox = (
 																	h.label.class(cardStyles.notify).children(
 																		switchParts
 																			.root(h.button.class(kit.switch))
-																			.attrs(
-																				place
-																					? { 'aria-describedby': 'panel-image-current-hint' }
-																					: {},
-																			)
+																			.attr('aria-describedby', 'panel-image-current-hint')
 																			.children(switchParts.thumb(h.span.class(kit.thumb))),
 																		slotWords.useCurrent(),
 																	),
-																	place
-																		? h.p
-																				.class(styles.hint)
-																				.attr('id', 'panel-image-current-hint')
-																				.children(m.redrawCurrentHint())
-																		: null,
+																	h.p
+																		.class(styles.hint)
+																		.attr('id', 'panel-image-current-hint')
+																		.children(m.redrawCurrentHint()),
 																),
 														})
 													: null,
 												place ? referencesField(h, comic, drawer) : null,
 												place ? photoField(h, drawer) : null,
 												h.div.class(styles.drawerActions).children(
-													place ? boxUpload(h, model) : null,
+													boxUpload(h, model),
 													h.button
 														.class(kit.primary)
+														.ref(SendButton)
 														.attr('type', 'submit')
-														.children(place ? (image ? m.redraw() : m.draw()) : m.generate()),
+														.children(image ? m.redraw() : m.draw()),
 												),
+												imageChanges(h, model, slot, comic),
 											),
 							),
 					),
 				),
 			),
 	});
+};
+
+/**
+ * Below a separator in the box (#803): make a version the image lacks, remove the version the
+ * stage shows or the whole image, and Restore previous. A removal asks first.
+ */
+const imageChanges = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	slot: NonNullable<ReturnType<typeof slotOf>>,
+	comic: Comic,
+) => {
+	const { image, words: slotWords } = slot;
+	if (!image && !slot.hasPrevious) {
+		return null;
+	}
+	const busy = running(model.request) || model.restoring !== null;
+	const tabbed = (comic.imageFormat ?? 'both') === 'both';
+	const both = image?.portrait !== undefined && image.landscape !== undefined;
+	const button = (message: PanelImageMessage, label: string) =>
+		h.button
+			.class(kit.button)
+			.attr('type', 'button')
+			.disabled(busy)
+			.on('click', message)
+			.children(label);
+	return [
+		Separator(h, { element: h.div.class(styles.boxSeparator) }),
+		h.div.class(styles.drawerActions).children(
+			tabbed && image
+				? VARIANT_ORDER.filter((variant) => !image[variant]).map((variant) =>
+						button(PanelImageMessage.CreatedVariant({ variant }), slotWords.create[variant]()),
+					)
+				: null,
+			tabbed && both
+				? button(PanelImageMessage.AskedRemove({ variant: model.tab }), m.removeThisVersion())
+				: null,
+			image
+				? h.button
+						.class(kit.button)
+						.ref(RemoveButton)
+						.attr('type', 'button')
+						.disabled(busy)
+						.on('click', PanelImageMessage.AskedRemove({ variant: null }))
+						.children(slotWords.remove())
+				: null,
+			slot.hasPrevious
+				? button(PanelImageMessage.PressedRestore({ panelId: slot.id }), m.restorePrevious())
+				: null,
+		),
+	];
 };
 
 /** Upload in the box: the user's own picture instead of a drawn one (REQ-584). */
@@ -1584,20 +1597,23 @@ export const PanelImageNoDeps = Html.component({
 				),
 			);
 		},
-		// One variant gone: the tab moves to the one left, and focus to its image. The whole image
-		// gone: focus goes to "Add Image", and there is nothing left to restore (REQ-176-2).
+		// One variant gone: the tab moves to the one left. The whole image gone: there is nothing
+		// left to restore (REQ-176-2). Removed from the Redraw box, focus stays in it, on its own
+		// Redraw or Draw (#803); else it goes to the image, or to the stage's Draw.
 		Removed: ($) => {
 			const removing = $.model.removing;
 			const variant = removing?.variant ?? null;
 			if (variant !== null) {
-				return $.evolve({ removing: () => null, tab: other(variant) }).run(focusImage);
+				return $.evolve({ removing: () => null, tab: other(variant) }).run(
+					$.model.drawer ? focusSend : focusImage,
+				);
 			}
 			const withdrawn = $.model.offered !== null && $.model.offered === removing?.panelId;
 			return $.evolve({
 				removing: () => null,
 				partial: () => null,
 				...(withdrawn ? { offered: () => null } : {}),
-			}).run(...(withdrawn ? [withdrawOffer] : []), focusGenerate);
+			}).run(...(withdrawn ? [withdrawOffer] : []), $.model.drawer ? focusSend : focusGenerate);
 		},
 		FailedRemove: ($) => {
 			const removing = $.model.removing;
@@ -1638,7 +1654,8 @@ export const PanelImageNoDeps = Html.component({
 			const shown = $.model.restoring === $.props.panelId;
 			const done = $.evolve({ restoring: () => null });
 			// A kids panel's last picture is back, with Talk to the AI under it (#757).
-			return shown ? done.run($.props.comic.kids ? focusTalk : focusGenerate) : done;
+			const target = $.props.comic.kids ? focusTalk : $.model.drawer ? focusSend : focusGenerate;
+			return shown ? done.run(target) : done;
 		},
 		FailedRestore: ($) => {
 			const panelId = $.model.restoring;

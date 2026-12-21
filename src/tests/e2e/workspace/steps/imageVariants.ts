@@ -114,6 +114,7 @@ Then(
 		await check();
 		// The missing variant is offered on its own tab.
 		await workspace.pickVariant(VARIANT_TABS[failed]());
+		await workspace.openBox();
 		await expect(workspace.createVariant).toBeVisible();
 	},
 );
@@ -204,21 +205,7 @@ Then(
 	},
 );
 
-Then('no "Create … image" button is offered', async ({ page }) => {
-	await expect(new WorkspacePage(page).createVariant).toHaveCount(0);
-});
-
 // REQ-279-2
-
-When(
-	'I open panel 1, choose the {string} tab and press "Remove this version"',
-	async ({ page, ctx }, tab: string) => {
-		await remember(page, ctx);
-		const workspace = await openPanel(page, ctx, 1);
-		await workspace.pickVariant(tab);
-		await workspace.removeShownVersion();
-	},
-);
 
 Then(
 	/^only the (portrait|landscape) image is left, the (portrait|landscape) file is deleted, and nothing is offered to restore$/,

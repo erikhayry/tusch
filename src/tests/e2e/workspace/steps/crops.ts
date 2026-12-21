@@ -321,6 +321,7 @@ When(
 		} else {
 			await page.keyboard.press('Escape');
 			const workspace = await openPanel(page, ctx, 1);
+			await workspace.openBox();
 			await activate(page, workspace.restore);
 			await expect(workspace.restore).toHaveCount(0);
 		}

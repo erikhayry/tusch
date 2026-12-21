@@ -13,6 +13,10 @@ export const FORMAT_LABELS: Record<ImageFormat, () => string> = {
 	landscape: m.imageFormatLandscape,
 };
 
+/** What is not in the Redraw box, which is drawn inside the stage, in the top layer. */
+export const outsideBox = (page: Page) =>
+	page.locator('xpath=//*[not(ancestor-or-self::*[@role="dialog"])]');
+
 /** A name written for photo number 0, as a pattern for any number. */
 const pattern = (zero: string) => zero.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('0', '\\d+');
 const numbered = (zero: string) => new RegExp(`^${pattern(zero)}$`);
@@ -111,27 +115,22 @@ export class WorkspacePage {
 		// The box is drawn in the top layer, out of the stage (#802).
 		this.box = page.getByRole('dialog', {
 			name: new RegExp(
-				`^(${pattern(m.redrawPanel({ number: 0 }, { locale }))}|${pattern(m.drawPanel({ number: 0 }, { locale }))}|${t(m.generateNewCover)}|${t(m.addCover)})$`,
+				`^(${pattern(m.redrawPanel({ number: 0 }, { locale }))}|${pattern(m.drawPanel({ number: 0 }, { locale }))}|${t(m.redrawCover)}|${t(m.drawCover)})$`,
 			),
 		});
-		this.instructions = this.box.getByLabel(
-			new RegExp(`^(${t(m.whatShouldChange).replace('?', '\\?')}|${t(m.imageInstructions)})$`),
-		);
-		this.useCurrentImage = this.box.getByRole('switch', {
-			name: new RegExp(`^(${t(m.redrawCurrent)}|${t(m.useCurrentCover)})$`),
-		});
-		this.send = this.box.getByRole('button', {
-			name: new RegExp(`^(${t(m.redraw)}|${t(m.draw)}|${t(m.generate)})$`),
-		});
+		this.instructions = this.box.getByLabel(t(m.whatShouldChange), { exact: true });
+		this.useCurrentImage = this.box.getByRole('switch', { name: t(m.redrawCurrent) });
+		this.send = this.box.getByRole('button', { name: opens });
 		this.image = this.stage.locator('img').first();
 		this.imageFrame = this.stage.locator('[tabindex="-1"]').filter({ has: page.locator('img') });
 		this.variantTabs = this.stage
 			.getByRole('tablist', { name: t(m.imageVersions) })
 			.getByRole('tab');
-		this.createVariant = this.stage.getByRole('button', {
+		// The image's versions, removing and Restore previous are in the Redraw box (#803).
+		this.createVariant = this.box.getByRole('button', {
 			name: new RegExp(`^(${t(m.createPortraitImage)}|${t(m.createLandscapeImage)})$`),
 		});
-		this.removeVersion = this.stage.getByRole('button', {
+		this.removeVersion = this.box.getByRole('button', {
 			name: t(m.removeThisVersion),
 			exact: true,
 		});
@@ -141,7 +140,9 @@ export class WorkspacePage {
 			.getByRole('button', { name: t(m.comicDetails), exact: true });
 		this.details = page.getByRole('dialog', { name: t(m.comicDetails) });
 		this.formatGroup = this.details.getByRole('radiogroup', { name: t(m.imageFormat) });
-		this.upload = this.stage.getByRole('button', { name: t(m.uploadImage), exact: true });
+		this.upload = this.stage
+			.getByRole('button', { name: t(m.uploadImage), exact: true })
+			.and(outsideBox(page));
 		this.attachPhoto = this.box.getByRole('button', { name: t(m.attachPhoto), exact: true });
 		// Each photo is numbered: "Attached photo 2", "Remove photo 2" (REQ-551).
 		this.photoPreviews = this.box.getByRole('img', {
@@ -154,12 +155,10 @@ export class WorkspacePage {
 		this.removePhoto = this.removePhotos.first();
 		this.photoLimit = this.box.getByText(t(m.photoLimit), { exact: true });
 		this.chooseImage = page.getByRole('alert').filter({ hasText: t(m.chooseImageFile) });
-		this.removeImage = this.stage.getByRole('button', { name: t(m.removeImage), exact: true });
+		this.removeImage = this.box.getByRole('button', { name: t(m.removeImage), exact: true });
 		this.toasts = page.getByRole('region', { name: t(m.notifications), exact: true });
-		// The toast is drawn after the stage's own buttons, so the first one is the stage's.
-		this.restore = this.stage
-			.getByRole('button', { name: t(m.restorePrevious), exact: true })
-			.first();
+		// The box's own, not the toast's of the same name.
+		this.restore = this.box.getByRole('button', { name: t(m.restorePrevious), exact: true });
 	}
 
 	/** The Remove button of photo `n`, whose name carries its number (REQ-551). */
@@ -240,16 +239,52 @@ export class WorkspacePage {
 		await expect(tab).toHaveAttribute('aria-selected', 'true');
 	}
 
-	/** Starts making the variant the image lacks, from its own tab; it doesn't wait. */
+	/** Opens the Redraw box from the stage's Draw or Redraw, unless it is open (#802). */
+	async openBox() {
+		const id = await this.generate.getAttribute('aria-controls');
+		// One read, as the box may be closing: open (not inert), and whether focus is inside it.
+		const state = () =>
+			this.page.evaluate((boxId) => {
+				const box = document.getElementById(boxId ?? '');
+				return {
+					present: box !== null,
+					open: box !== null && !box.closest('[inert]'),
+					focused: box?.contains(document.activeElement) ?? false,
+				};
+			}, id);
+		// A box opening or closing passes through states that settle within a few frames, so
+		// the loop acts only on a state seen twice in a row: closed, it opens the box; open with
+		// focus elsewhere (on a version tab, say), it closes it first, so that focus starts
+		// inside, where a keyboard user gets it.
+		let last = '';
+		await expect(async () => {
+			const now = await state();
+			const seen = JSON.stringify(now);
+			if (now.open && now.focused) {
+				return;
+			}
+			if (seen === last && (now.open || !now.present)) {
+				await activate(this.page, this.generate);
+			}
+			last = seen;
+			throw new Error('The Redraw box is not open with focus inside it yet');
+		}).toPass({ intervals: [100], timeout: 8_000 });
+		await expect(this.box).toBeVisible();
+		return this.box;
+	}
+
+	/** Starts making the variant the image lacks, from the Redraw box; it doesn't wait. */
 	async startVariant(variant: ImageVariant) {
+		await this.openBox();
 		await activate(
 			this.page,
-			this.stage.getByRole('button', { name: CREATE_VARIANT[variant](), exact: true }),
+			this.box.getByRole('button', { name: CREATE_VARIANT[variant](), exact: true }),
 		);
 	}
 
-	/** Removes the shown version, confirming in the dialog. */
+	/** Removes the version the stage shows from the Redraw box, confirming in the dialog. */
 	async removeShownVersion() {
+		await this.openBox();
 		await activate(this.page, this.removeVersion);
 		await expect(this.removeDialog).toBeVisible();
 		await activate(
@@ -259,8 +294,9 @@ export class WorkspacePage {
 		await expect(this.removeDialog).toHaveCount(0);
 	}
 
-	/** Presses Remove image and confirms it (REQ-017). */
+	/** Presses Remove image in the Redraw box and confirms it (REQ-017). */
 	async removeWholeImage() {
+		await this.openBox();
 		await activate(this.page, this.removeImage);
 		await expect(this.removeDialog).toBeVisible();
 		await activate(
@@ -282,10 +318,9 @@ export class WorkspacePage {
 		return this.stage.getByText(positionOf(number, this.locale));
 	}
 
-	/** Opens the drawer, types any instructions and sends the request; it doesn't wait. */
+	/** Opens the box, types any instructions and sends the request; it doesn't wait. */
 	async startImage(instructions = '') {
-		await activate(this.page, this.generate);
-		await expect(this.send).toBeVisible();
+		await this.openBox();
 		if (instructions !== '') {
 			await typeInto(this.page, this.instructions, instructions);
 		}

@@ -187,13 +187,15 @@ On narrow screens, page mode shows the page scaled to the screen width. The insp
 
 The panel is shown large, with its captions and speech boxes drawn in the comic's box looks, so the user edits on something close to the reader's view.
 
-- **Variant tabs**, Portrait and Landscape, appear only when the format asks for both. A missing variant shows an empty frame with "Make the landscape version", which keeps the existing one (REQ-279-1).
-- The **image actions** are Generate or Regenerate, Upload, Restore previous, Remove this version and Remove image (REQ-015 … REQ-017, REQ-279-2, REQ-584). Restore previous is shown only when a previous image exists, and it survives a reload (REQ-048).
+- **Variant tabs**, Portrait and Landscape, appear only when the format asks for both. A missing variant shows an empty frame; the Redraw box offers to make it, keeping the existing one (REQ-803-1).
+- The stage itself has only **Draw** or **Redraw** and **Upload**, once, under the tabs. The other image actions are in the Redraw box (#803).
 - **Previous and Next** move through panels in reading order (REQ-298-2). On a panel with no image, the stage offers Generate and Upload equally, and in a written comic Upload comes first.
 
 ### Generate drawer (the Redraw box)
 
 The right panel's Redraw and the bottom bar's open the Redraw box (#802), titled "Redraw panel n", or "Draw panel n" for a panel without an image. From 48em it opens beside the panel's page on the canvas and stays on screen, never over the panel when there is room; on a phone it is a sheet along the bottom with the image above it. Escape, its close button or a press outside closes it, and focus goes back to the button that opened it. Focus leaving doesn't close it, since a photo's file chooser takes focus from the page. Its primary button is "Redraw" or "Draw", and Upload sits beside it.
+
+- **Versions, removing and restoring** (#803) sit under a line at the foot of the box: "Create landscape image" or "Create portrait image" for a missing version, "Remove this version" (the version the stage shows) when both exist, **Remove image**, and **Restore previous** when a previous image exists, which survives a reload (REQ-803-2 … REQ-803-4, REQ-584). Removing asks first. The box stays open after removing or restoring, and focus goes to its own Redraw, or Draw once the image is gone.
 
 - **Instructions** ("What should change?") is a free text field. Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
 - **Redraw current** is a switch, on by default, with a hint: on, the current image goes along as the starting point; off, the AI draws a new picture from the scene. It is hidden when the panel has no image (REQ-354-2, #802).
@@ -232,8 +234,8 @@ A dashed crop is a preview that was never stored. The crop inspector opens over 
 ### Cover
 
 - Selecting the cover in the storyboard puts it on the stage with the title drawn over it, as the reader shows it (REQ-283-5). It has the same actions and variant tabs as a panel image.
-- The cover's Generate drawer has **Use current cover as reference** instead of character references (REQ-413-1, REQ-413-2).
-- Delete cover warns that Restore previous will no longer be available (REQ-413-7, REQ-413-9).
+- The cover is drawn from the same box, "Redraw cover" or "Draw cover", opened by the bottom bar's Redraw too and anchored beside the cover on the canvas. It has **Redraw current**, on by default, instead of character references, and the same versions, Remove image and Restore previous (REQ-803-5).
+- Removing the cover warns that Restore previous will no longer be available (REQ-413-7, REQ-413-9).
 
 ### Comic details and box looks
 
