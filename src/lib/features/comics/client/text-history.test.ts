@@ -1,4 +1,4 @@
-import { assert, describe, it } from '@effect/vitest';
+import { assert, describe, expect, it } from '@effect/vitest';
 import { Effect, Layer, Ref } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -105,15 +105,15 @@ describe('text history (#808)', () => {
 		const pages = pagesOf(example);
 		const laid = withPages(example, layoutPageIn(pages, 0, 'two-side-by-side') ?? pages);
 		const [layout] = comicSteps(example, laid);
-		assert.strictEqual(layout?.kind, 'layout');
-		assert.strictEqual(layout?.number, 1);
-		assert.deepStrictEqual(layout?.before, { _tag: 'Pages', pages });
+		expect(layout?.kind).toBe('layout');
+		expect(layout?.number).toBe(1);
+		expect(layout?.before).toEqual({ _tag: 'Pages', pages });
 		const moved = other
 			? withPages(laid, movePanelIn(pagesOf(laid), other.id, { page: 0, slot: 1 }) ?? [])
 			: laid;
-		assert.strictEqual(comicSteps(laid, moved)[0]?.kind, 'move');
+		expect(comicSteps(laid, moved)[0]?.kind).toBe('move');
 		const back = withPages(moved, layoutPageIn(pagesOf(moved), 0, 'one') ?? []);
-		assert.strictEqual(comicSteps(moved, back)[0]?.kind, 'layout');
+		expect(comicSteps(moved, back)[0]?.kind).toBe('layout');
 	});
 
 	it('looks and the image format are steps; adding a panel is none (#809)', () => {
@@ -122,20 +122,20 @@ describe('text history (#808)', () => {
 			boxLooks: { caption: 'classic-marvel', speech: 'anime', captionColour: '#FFB3C6' },
 		};
 		const [looks] = comicSteps(example, looked);
-		assert.strictEqual(looks?.kind, 'looks');
-		assert.deepStrictEqual(looks?.before, { _tag: 'Looks', boxLooks: example.boxLooks ?? null });
+		expect(looks?.kind).toBe('looks');
+		expect(looks?.before).toEqual({ _tag: 'Looks', boxLooks: example.boxLooks ?? null });
 		const format = comicSteps(example, { ...example, imageFormat: 'landscape' });
-		assert.deepStrictEqual(format[0]?.after, { _tag: 'ImageFormat', imageFormat: 'landscape' });
+		expect(format[0]?.after).toEqual({ _tag: 'ImageFormat', imageFormat: 'landscape' });
 		const added = { ...example, panels: [...example.panels, { ...panel, id: 'new' }] } as Comic;
-		assert.lengthOf(comicSteps(example, added), 0);
+		expect(comicSteps(example, added)).toHaveLength(0);
 	});
 
 	it('a step of the pages is dropped once a panel is added or deleted (#809)', () => {
 		const pages = pagesOf(example);
 		const laid = withPages(example, layoutPageIn(pages, 0, 'two-side-by-side') ?? pages);
 		const history = recorded(EMPTY_HISTORY, comicSteps(example, laid)[0] ?? null);
-		assert.lengthOf(liveHistory(history, laid).undo, 1);
+		expect(liveHistory(history, laid).undo).toHaveLength(1);
 		const fewer = { ...laid, panels: laid.panels.slice(1) };
-		assert.lengthOf(liveHistory(history, fewer).undo, 0);
+		expect(liveHistory(history, fewer).undo).toHaveLength(0);
 	});
 });

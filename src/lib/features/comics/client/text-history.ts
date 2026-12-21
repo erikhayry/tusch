@@ -95,11 +95,14 @@ export const sameState = Schema.toEquivalence(TextStateSchema);
 const samePages = Schema.toEquivalence(Schema.Array(ComicPageSchema));
 const sameLooks = Schema.toEquivalence(Schema.NullOr(BoxLooksSchema));
 
+/** Sorts ids by their text, the same way on every browser. */
+const byText = (a: string, b: string) => a.localeCompare(b);
+
 /** The panels on `pages`, in their slots or off to the side, sorted to compare. */
 const panelsOn = (pages: ReadonlyArray<ComicPage>) =>
 	pages
 		.flatMap(({ slots, side }) => [...slots.flatMap((id) => (id === null ? [] : [id])), ...side])
-		.toSorted();
+		.toSorted(byText);
 
 const sameIds = (a: ReadonlyArray<string>, b: ReadonlyArray<string>) =>
 	a.length === b.length && a.every((id, at) => id === b[at]);
@@ -129,13 +132,12 @@ const pagesStep = (
 	/** "page:slot", with "side" for a panel off to the side of its page. */
 	const placeOf = (pages: ReadonlyArray<ComicPage>, id: string) =>
 		pages
-			.flatMap(({ slots, side }, at) =>
-				slots.includes(id)
-					? [`${at}:${slots.indexOf(id)}`]
-					: side.includes(id)
-						? [`${at}:side`]
-						: [],
-			)
+			.flatMap(({ slots, side }, at) => {
+				if (slots.includes(id)) {
+					return [`${at}:${slots.indexOf(id)}`];
+				}
+				return side.includes(id) ? [`${at}:side`] : [];
+			})
 			.join();
 	const moved = ids.findIndex((id) => placeOf(was, id) !== placeOf(now, id));
 	return { kind: 'move', ...states, number: moved + 1 } as const;
@@ -150,8 +152,8 @@ export const comicSteps = (previous: Comic, next: Comic): ReadonlyArray<TextStep
 	const was = pagesOf(previous);
 	const now = pagesOf(next);
 	const samePanels = sameIds(
-		previous.panels.map(({ id }) => id).toSorted(),
-		next.panels.map(({ id }) => id).toSorted(),
+		previous.panels.map(({ id }) => id).toSorted(byText),
+		next.panels.map(({ id }) => id).toSorted(byText),
 	);
 	const looks = { before: previous.boxLooks ?? null, after: next.boxLooks ?? null };
 	const format = { before: previous.imageFormat ?? null, after: next.imageFormat ?? null };
@@ -189,7 +191,7 @@ export const recorded = (history: TextHistory, step: TextStep | null): TextHisto
  * and adding or deleting one drops the steps of the pages, which name every panel.
  */
 const live = (steps: ReadonlyArray<TextStep>, comic: Comic) => {
-	const ids = comic.panels.map(({ id }) => id).toSorted();
+	const ids = comic.panels.map(({ id }) => id).toSorted(byText);
 	return steps.filter(({ before }) => {
 		switch (before._tag) {
 			case 'Panel':

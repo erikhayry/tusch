@@ -656,13 +656,16 @@ const changePages = (
 			: Effect.succeed(withPages(comic, pages));
 	});
 
+/** Sorts ids by their text, the same way on every browser. */
+const byText = (a: string, b: string) => a.localeCompare(b);
+
 /** Both hold the same panels, wherever they are. */
 const samePanelsOn = (a: ReadonlyArray<ComicPage>, b: ReadonlyArray<ComicPage>) => {
 	const ids = (pages: ReadonlyArray<ComicPage>) =>
 		pages
 			.flatMap(({ slots, side }) => [...slots, ...side])
 			.filter((id) => id !== null)
-			.toSorted();
+			.toSorted(byText);
 	const [x, y] = [ids(a), ids(b)];
 	return x.length === y.length && x.every((id, at) => id === y[at]);
 };

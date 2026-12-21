@@ -259,11 +259,10 @@ const changeWords = (comic: Comic, { kind, before, number: at }: TextStep) => {
 		case 'ImageFormat':
 			return m.changeImageFormat();
 		case 'Pages':
-			return kind === 'layout'
-				? m.changeLayout({ number: at ?? 1 })
-				: kind === 'takeOut'
-					? m.changeTakeOut()
-					: m.changeMove({ number: at ?? 1 });
+			if (kind === 'layout') {
+				return m.changeLayout({ number: at ?? 1 });
+			}
+			return kind === 'takeOut' ? m.changeTakeOut() : m.changeMove({ number: at ?? 1 });
 	}
 	const number =
 		panelPlace(comic, before.panelId)?.number ??
