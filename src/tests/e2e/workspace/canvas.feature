@@ -25,7 +25,7 @@ Feature: The comic on the canvas
     Given I made a comic from the article "https://example.com/article"
     And I selected panel 2 on the canvas
     When I select the cover
-    Then the right panel shows the cover's image actions and "Comic details"
+    Then the right panel shows the cover's image actions and its settings
 
   @REQ-796-4
   Scenario: A page's address opens the canvas at that page

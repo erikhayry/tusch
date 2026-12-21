@@ -54,6 +54,8 @@ export type Ctx = {
 	pictureFiles?: string[];
 	/** The title a comic had before a scenario changed it. */
 	originalTitle?: string;
+	/** A box look a scenario checked on the canvas, to check again in the Reader (#806). */
+	boxLook?: { which: string; word: string; rest: string };
 	/** The language a scenario chose, when not English. */
 	locale?: Locale;
 	/** The widths "… on a 320 px wide screen, then on a … px wide screen" names. */

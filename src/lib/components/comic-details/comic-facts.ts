@@ -108,6 +108,7 @@ export const ComicFacts = Html.component({
 				.attr('aria-labelledby', 'comic-facts')
 				.children(
 					h.h3.class(styles.heading).attr('id', 'comic-facts').children(m.readOnly()),
+					h.p.class(styles.hint).children(m.setWhenMade()),
 					h.dl.class(styles.list).children(facts),
 					h.p.class(styles.hint).children(countsOf(comic)),
 				),

@@ -102,7 +102,7 @@ When(
 );
 
 Then(
-	'its Comic details show the {string} style and the {string} image format',
+	'its Cover and settings show the {string} style and the {string} image format',
 	async ({ page, ctx }, style: string, format: string) => {
 		const workspace = await openComic(page, ctx);
 		await workspace.openDetails();

@@ -179,7 +179,7 @@ Then(
 );
 
 Then(
-	'its Comic details show the style {string} with that description under it',
+	'its Cover and settings show the style {string} with that description under it',
 	async ({ page, ctx }, style: string) => {
 		await expectStyleFact(page, ctx, style, ctx.savedStyle!.description);
 	},

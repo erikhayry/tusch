@@ -121,28 +121,35 @@ const readerOf = (page: Page, ctx: Ctx) => new ReaderPage(page, comicOf(ctx));
 const boxesNamed = (reader: ReaderPage, which: string) =>
 	(which === 'captions' ? reader.captions() : reader.speech()).first();
 
+/** Checks a box drawn in a colour word's look, e.g. "white" and "ovals, thick border, bold". */
+export async function expectWordLook(page: Page, box: Locator, word: string, rest: string) {
+	expect(Object.keys(COLOURS), `the colour "${word}"`).toContain(word);
+	const [background, text] = COLOURS[word as ColourWord];
+	const actual = await expectShape(page, box, lookIn(rest));
+	expect(actual.background, 'background').toBe(await tokenColour(page, background));
+	expect(actual.color, 'text colour').toBe(await cssColour(page, `var(${text})`));
+}
+
+/** Checks a box in a user's own colour, which stays the same in dark mode (REQ-540). */
+export async function expectOwnColourLook(page: Page, box: Locator, hex: string, rest: string) {
+	const actual = await expectShape(page, box, lookIn(rest));
+	expect(actual.background, 'background').toBe(await cssColour(page, hex));
+	const text = rest.includes('black text') ? '#000000' : '#ffffff';
+	expect(actual.color, 'text colour').toBe(await cssColour(page, text));
+}
+
 // `[a-z]+` keeps these apart from the own-colour steps, whose colour is a quoted code.
 Then(
 	/^its (captions|speech bubbles) are ([a-z]+) (.+)$/,
 	async ({ page, ctx }, which: string, word: string, rest: string) => {
-		expect(Object.keys(COLOURS), `the colour "${word}"`).toContain(word);
-		const [background, text] = COLOURS[word as ColourWord];
-		const box = boxesNamed(readerOf(page, ctx), which);
-		const actual = await expectShape(page, box, lookIn(rest));
-		expect(actual.background, 'background').toBe(await tokenColour(page, background));
-		expect(actual.color, 'text colour').toBe(await cssColour(page, `var(${text})`));
+		await expectWordLook(page, boxesNamed(readerOf(page, ctx), which), word, rest);
 	},
 );
 
 Then(
 	/^its (captions|speech bubbles) are "(#[0-9A-Fa-f]{6})" (.+)$/,
 	async ({ page, ctx }, which: string, hex: string, rest: string) => {
-		const box = boxesNamed(readerOf(page, ctx), which);
-		const actual = await expectShape(page, box, lookIn(rest));
-		// A user's own colour stays the same in dark mode, with black or white text (REQ-540).
-		expect(actual.background, 'background').toBe(await cssColour(page, hex));
-		const text = rest.includes('black text') ? '#000000' : '#ffffff';
-		expect(actual.color, 'text colour').toBe(await cssColour(page, text));
+		await expectOwnColourLook(page, boxesNamed(readerOf(page, ctx), which), hex, rest);
 	},
 );
 

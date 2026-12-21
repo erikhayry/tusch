@@ -25,15 +25,19 @@ export async function expectFocusNamed(page: Page, name: string) {
 	await expect(page.locator('*:focus')).toHaveAccessibleName(name);
 }
 
+/** The cover's heading: "Cover", or from 48em "Cover and settings", the right panel it is (#806). */
+export const coverHeading = () =>
+	new RegExp(`^(${escapeRegExp(m.cover())}|${escapeRegExp(m.coverAndSettings())})$`);
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /** The comic's cover on the stage, opened from the storyboard when the page is elsewhere. */
 export async function openCover(page: Page, ctx: Ctx) {
 	const workspace = await openComic(page, ctx);
 	if (new URL(page.url()).pathname !== new URL(ctx.comicUrl!, page.url()).pathname) {
 		await workspace.open(workspace.cover);
 	}
-	await expect(
-		workspace.stage.getByRole('heading', { name: m.cover(), exact: true }),
-	).toBeVisible();
+	await expect(workspace.stage.getByRole('heading', { name: coverHeading() })).toBeVisible();
 	return workspace;
 }
 

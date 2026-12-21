@@ -6,6 +6,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
+import { coverHeading } from '../../covers';
 import { activate } from '../../keyboard';
 import { comicOf, filesOf, openComic, openPanel, stored } from '../../panelImages';
 import { control } from '../../requests';
@@ -282,7 +283,7 @@ Then(
 		const workspace = new WorkspacePage(page);
 		if (opens === 'the cover') {
 			await expect(page).not.toHaveURL(/\/panel\//);
-			await expect(workspace.stage.getByRole('heading', { level: 2 })).toHaveText(m.cover());
+			await expect(workspace.stage.getByRole('heading', { level: 2 })).toHaveText(coverHeading());
 		} else {
 			await expect(page).toHaveURL(new RegExp(`/panel/${(await panelIds(page, ctx))[0]}$`));
 			await expect(workspace.position(1)).toBeVisible();

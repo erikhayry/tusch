@@ -170,7 +170,7 @@ in parallel against one server.
 - A new view goes in the views registry (`src/tests/e2e/views.ts`), which gives it
   the checks and a screenshot. The proposal's new views (composer modes, the
   workspace on a panel, the cover and the cast, page mode, the crop inspector,
-  Comic details) each get an entry.
+  Cover and settings) each get an entry.
 - Views of a comic share one comic per scenario, made through the UI the first time
   a check needs it (`comicIds` in `src/tests/e2e/everyView.ts`), so a check only reads
   it. Each scenario starts from empty storage, so a worker can't share one. The font

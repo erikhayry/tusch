@@ -69,8 +69,9 @@ export class ComposerPage {
 		this.kidsComic = this.kind(t(m.kidsComic));
 		this.newEpisode = this.kind(t(m.newEpisode));
 		this.storyGroup = page.getByRole('radiogroup', { name: t(m.storyKind) });
-		this.title = page.getByLabel(t(m.titleLabel), { exact: true });
 		this.dialog = page.getByRole('dialog', { name: t(m.newComic) });
+		// Inside the dialog: a comic under it has a Title and an Image format of its own (#806).
+		this.title = this.dialog.getByLabel(t(m.titleLabel), { exact: true });
 		// The kids form stays mounted, hidden, under the other kinds (#792).
 		this.form = this.dialog.locator('form').filter({ visible: true });
 		this.source = page.getByLabel(t(m.source), { exact: true });
@@ -83,7 +84,7 @@ export class ComposerPage {
 		});
 		this.saveStyle = page.getByRole('button', { name: t(m.saveStyle), exact: true });
 		this.panelCount = page.getByLabel(t(m.createComicPanelCount), { exact: true });
-		this.formatGroup = page.getByRole('radiogroup', { name: t(m.imageFormat) });
+		this.formatGroup = this.dialog.getByRole('radiogroup', { name: t(m.imageFormat) });
 		this.instructions = page.getByLabel(t(m.comicInstructionsLabel), { exact: true });
 		this.submit = page.getByRole('button', { name: t(m.createComicSubmit), exact: true });
 	}

@@ -20,7 +20,7 @@ const BEFORE_FORMATS = readFileSync(
 	'utf8',
 );
 
-/** Opens the comic's Comic details, from its workspace. */
+/** Opens the comic's Cover and settings, from its workspace. */
 export async function openDetails(page: Page, ctx: Ctx) {
 	const workspace = await openComic(page, ctx);
 	await workspace.openDetails();
@@ -64,9 +64,12 @@ When('I open it', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
 });
 
-Then('its Comic details show the image format {string}', async ({ page, ctx }, name: string) => {
-	await expectFormat(page, ctx, formatNamed(name));
-});
+Then(
+	'its Cover and settings show the image format {string}',
+	async ({ page, ctx }, name: string) => {
+		await expectFormat(page, ctx, formatNamed(name));
+	},
+);
 
 Then(
 	/^its cover has (a portrait image and no landscape image|a portrait and a landscape image|a landscape image and no portrait one)$/,
@@ -81,27 +84,31 @@ Given('I set its image format to {string}', async ({ page, ctx }, name: string) 
 	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
 });
 
-When('I open its Comic details', async ({ page, ctx }) => {
+When('I open its Cover and settings', async ({ page, ctx }) => {
 	await openDetails(page, ctx);
 });
 
-Then(
-	'it offers "Image format": {string}, {string} or {string}',
-	async ({ page, ctx }, first: string, second: string, third: string) => {
-		const workspace = await openComic(page, ctx);
-		await expect(workspace.formatGroup.getByRole('radio')).toHaveText([first, second, third]);
-	},
-);
+/** Picks an image format in Cover and settings, where it applies at once, and reloads. */
+async function chooseFormatAndReload(page: Page, ctx: Ctx, name: string) {
+	const workspace = await openComic(page, ctx);
+	if (!(await workspace.details.isVisible())) {
+		await workspace.openDetails();
+	}
+	await workspace.chooseFormat(formatNamed(name));
+	await gotoHydrated(page, page.url());
+}
 
 When(
 	'I save {string} as its image format and reload the page',
 	async ({ page, ctx }, name: string) => {
-		const workspace = await openComic(page, ctx);
-		if (!(await workspace.details.isVisible())) {
-			await workspace.openDetails();
-		}
-		await workspace.chooseFormat(formatNamed(name));
-		await gotoHydrated(page, page.url());
+		await chooseFormatAndReload(page, ctx, name);
+	},
+);
+
+When(
+	'I choose {string} as its image format in Cover and settings and reload the page',
+	async ({ page, ctx }, name: string) => {
+		await chooseFormatAndReload(page, ctx, name);
 	},
 );
 
@@ -139,12 +146,25 @@ const OWN_COLOUR = {
 	speech: { switch: m.ownBubbleColour, code: m.speechColourCode },
 } as const;
 
-/** Turns on a box's own colour, types its code and saves the looks. */
+/** The comic's stored looks, as JSON, to see a write land. */
+const storedLooks = async (page: Page, ctx: Ctx) =>
+	JSON.stringify((await stored(page, ctx)).boxLooks ?? null);
+
+/** Runs a change to the looks and waits until it is written: each applies at once (#806). */
+async function written(page: Page, ctx: Ctx, change: () => Promise<void>) {
+	const before = await storedLooks(page, ctx);
+	await change();
+	await expect.poll(() => storedLooks(page, ctx)).not.toBe(before);
+}
+
+/** Turns on a box's own colour and types its code, written on Enter. */
 async function giveOwnColour(page: Page, ctx: Ctx, kind: BoxKind, code: string) {
 	const { details } = await openDetails(page, ctx);
-	await activate(page, details.getByRole('switch', { name: OWN_COLOUR[kind].switch() }), 'Space');
+	await written(page, ctx, () =>
+		activate(page, details.getByRole('switch', { name: OWN_COLOUR[kind].switch() }), 'Space'),
+	);
 	await typeInto(page, details.getByRole('textbox', { name: OWN_COLOUR[kind].code() }), code);
-	await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
+	await page.keyboard.press('Enter');
 	return details;
 }
 
@@ -165,7 +185,7 @@ When('I reload its workspace', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
 });
 
-When('I open "View raw data" in its Comic details', async ({ page, ctx }) => {
+When('I open "View raw data" in its Cover and settings', async ({ page, ctx }) => {
 	const workspace = await openDetails(page, ctx);
 	await activate(page, workspace.details.getByRole('button', { name: m.viewRawData() }));
 });
@@ -189,7 +209,7 @@ Then(
 );
 
 Then(
-	/^its Comic details show (the story and no source link|the link and the story)$/,
+	/^its Cover and settings show (the story and no source link|the link and the story)$/,
 	async ({ page, ctx }, shown: string) => {
 		const { details } = await openDetails(page, ctx);
 		await expect(fact(details, m.detailsStory())).toHaveText(STORY);
@@ -209,7 +229,7 @@ Then('they say {string}', async ({ page }, meta: string) => {
 });
 
 Then(
-	'its Comic details show {string} {string} with a lock, not as a field I can edit',
+	'its Cover and settings show {string} {string} with a lock, not as a field I can edit',
 	async ({ page, ctx }, label: string, value: string) => {
 		const { details } = await openDetails(page, ctx);
 		await expect(fact(details, label)).toHaveText(value);
@@ -238,17 +258,15 @@ Then(
 );
 
 When(
-	/^I choose the "([^"]*)" look for (captions|speech bubbles) in Comic details and save it$/,
+	/^I choose the "([^"]*)" look for (captions|speech bubbles) in Cover and settings$/,
 	async ({ page, ctx }, look: string, which: string) => {
 		const { details } = await openDetails(page, ctx);
-		await chooseOption(page, lookPicker(details, kindNamed(which)), look);
-		await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
-		await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+		await written(page, ctx, () => chooseOption(page, lookPicker(details, kindNamed(which)), look));
 	},
 );
 
 Then(
-	'Comic details show {string} as the look of captions and {string} as the look of speech bubbles',
+	'Cover and settings show {string} as the look of captions and {string} as the look of speech bubbles',
 	async ({ page, ctx }, caption: string, speech: string) => {
 		const { details } = await openDetails(page, ctx);
 		await expect(lookPicker(details, 'caption')).toHaveText(caption);
@@ -257,29 +275,31 @@ Then(
 );
 
 When(
-	/^I give the (captions|speech bubbles) my own colour "([^"]*)" in Comic details and save it$/,
+	/^I give the (captions|speech bubbles) my own colour "([^"]*)" in Cover and settings$/,
 	async ({ page, ctx }, which: string, code: string) => {
 		await giveOwnColour(page, ctx, kindNamed(which), code);
+		if (/^#[0-9a-f]{6}$/i.test(code.trim())) {
+			await expect
+				.poll(async () => JSON.stringify((await stored(page, ctx)).boxLooks))
+				.toContain(code.trim().toUpperCase());
+		}
 	},
 );
 
 Given('I gave the captions my own colour {string}', async ({ page, ctx }, code: string) => {
-	const details = await giveOwnColour(page, ctx, 'caption', code);
-	await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
+	await giveOwnColour(page, ctx, 'caption', code);
+	await expect
+		.poll(async () => (await stored(page, ctx)).boxLooks?.captionColour)
+		.toBe(code.toUpperCase());
 });
 
-When(
-	'I turn off my own colour for captions in Comic details and save it',
-	async ({ page, ctx }) => {
-		const { details } = await openDetails(page, ctx);
-		const own = details.getByRole('switch', { name: OWN_COLOUR.caption.switch() });
-		await expect(own).toBeChecked();
-		await activate(page, own, 'Space');
-		await expect(own).not.toBeChecked();
-		await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
-		await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
-	},
-);
+When('I turn off my own colour for captions in Cover and settings', async ({ page, ctx }) => {
+	const { details } = await openDetails(page, ctx);
+	const own = details.getByRole('switch', { name: OWN_COLOUR.caption.switch() });
+	await expect(own).toBeChecked();
+	await written(page, ctx, () => activate(page, own, 'Space'));
+	await expect(own).not.toBeChecked();
+});
 
 Then('I see {string} next to the caption colour', async ({ page, ctx }, text: string) => {
 	const field = new WorkspacePage(page).details.getByRole('textbox', {
@@ -287,7 +307,7 @@ Then('I see {string} next to the caption colour', async ({ page, ctx }, text: st
 	});
 	await expect(field).toHaveAccessibleDescription(new RegExp(text.replace(/[.#]/g, '\\$&')));
 	await expect(field).toHaveAttribute('aria-invalid', 'true');
-	expect((await stored(page, ctx)).boxLooks).toBeUndefined();
+	expect((await stored(page, ctx)).boxLooks?.captionColour).toBeUndefined();
 });
 
 // Corner radius (#786)
@@ -300,7 +320,7 @@ const radiusSlider = (details: Locator, kind: BoxKind) =>
 		name: kind === 'caption' ? m.captionRadius() : m.speechRadius(),
 	});
 
-/** Moves a box's radius slider to `px` by the arrow keys, 1 px a press, and saves the looks. */
+/** Moves a box's radius slider to `px` by the arrow keys, 1 px a press, each written at once. */
 async function setRadius(page: Page, ctx: Ctx, kind: BoxKind, px: number) {
 	const { details } = await openDetails(page, ctx);
 	const slider = radiusSlider(details, kind);
@@ -311,13 +331,8 @@ async function setRadius(page: Page, ctx: Ctx, kind: BoxKind, px: number) {
 		await page.keyboard.press(key);
 	}
 	await expect(slider).toHaveAttribute('aria-valuetext', m.radiusValue({ px: String(px) }));
-	await saveLooks(page, details);
+	await expect.poll(async () => (await stored(page, ctx)).boxLooks?.[`${kind}Radius`]).toBe(px);
 	return details;
-}
-
-async function saveLooks(page: Page, details: Locator) {
-	await activate(page, details.getByRole('button', { name: m.saveBoxLooks() }));
-	await expect(details.getByRole('status').filter({ hasText: m.boxLooksSaved() })).toBeVisible();
 }
 
 Then(
@@ -331,7 +346,7 @@ Then(
 );
 
 When(
-	/^I set the (captions?|speech bubbles?) corner radius to (\d+) px in Comic details and save it$/,
+	/^I set the (captions?|speech bubbles?) corner radius to (\d+) px in Cover and settings$/,
 	async ({ page, ctx }, which: string, px: string) => {
 		await setRadius(page, ctx, radiusKind(which), Number(px));
 	},
@@ -348,26 +363,27 @@ Given(
 	'I set the caption corner radius to {int} px and exported its data',
 	async ({ page, ctx }, px: number) => {
 		await setRadius(page, ctx, 'caption', px);
-		// Comic details is a dialog over the comic; the export is in the comic's own header.
+		// The export is in the comic's own header, on the cover.
 		await gotoHydrated(page, comicOf(ctx));
 		ctx.exported = await exportComicData(page, comicOf(ctx));
 	},
 );
 
 When(
-	/^I choose "Use the look's corners" for (captions|speech bubbles) in Comic details and save it$/,
+	/^I choose "Use the look's corners" for (captions|speech bubbles) in Cover and settings$/,
 	async ({ page, ctx }, which: string) => {
 		const { details } = await openDetails(page, ctx);
 		const corners = details.getByRole('group', {
 			name: radiusKind(which) === 'caption' ? m.captionRadius() : m.speechRadius(),
 		});
-		await activate(page, corners.getByRole('button', { name: m.useLookRadius() }));
-		await saveLooks(page, details);
+		await written(page, ctx, () =>
+			activate(page, corners.getByRole('button', { name: m.useLookRadius() })),
+		);
 	},
 );
 
 Then(
-	'Comic details show the caption corner radius as {int} px, set by me',
+	'Cover and settings show the caption corner radius as {int} px, set by me',
 	async ({ page, ctx }, px: number) => {
 		const { details } = await openDetails(page, ctx);
 		const slider = radiusSlider(details, 'caption');

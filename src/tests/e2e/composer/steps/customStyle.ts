@@ -451,14 +451,14 @@ export async function expectStyleFact(page: Page, ctx: Ctx, style: string, descr
 }
 
 Then(
-	'its Comic details show the style {string} with my description under it, locked',
+	'its Cover and settings show the style {string} with my description under it, locked',
 	async ({ page, ctx }, style: string) => {
 		await expectStyleFact(page, ctx, style, ctx.typed!);
 	},
 );
 
 Then(
-	'its Comic details show the style {string} with my edited description under it',
+	'its Cover and settings show the style {string} with my edited description under it',
 	async ({ page, ctx }, style: string) => {
 		await expectStyleFact(page, ctx, style, ctx.typed!);
 	},

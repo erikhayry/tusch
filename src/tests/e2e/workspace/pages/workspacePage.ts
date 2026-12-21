@@ -29,6 +29,9 @@ const CREATE_VARIANT: Record<ImageVariant, () => string> = {
 type Message = (inputs: object, options: { locale: Locale }) => string;
 
 /** A comic's workspace, found by its regions' names in the language it is shown in. */
+/** 48em, where the workspace shows its side panels (docs/rules/styling.md, "Layout"). */
+const WIDE_FROM = 768;
+
 export class WorkspacePage {
 	readonly title: Locator;
 	readonly storyboard: Locator;
@@ -39,7 +42,6 @@ export class WorkspacePage {
 	readonly characters: Locator;
 	readonly stage: Locator;
 	readonly inspector: Locator;
-	readonly editTitle: Locator;
 	readonly titleField: Locator;
 	readonly read: Locator;
 	readonly previous: Locator;
@@ -62,10 +64,8 @@ export class WorkspacePage {
 	readonly removeVersion: Locator;
 	/** The dialog that asks before a version goes, and its confirm button. */
 	readonly removeDialog: Locator;
-	/** The top bar's Comic details button, and the sheet it opens. */
+	/** The Pages list's "Cover and settings": a link to the cover from 48em, a phone's sheet's button. */
 	readonly detailsButton: Locator;
-	readonly details: Locator;
-	readonly formatGroup: Locator;
 	/** Upload on the stage, and "Attach a photo" with its preview in the box (REQ-584, REQ-354). */
 	readonly upload: Locator;
 	readonly attachPhoto: Locator;
@@ -102,7 +102,6 @@ export class WorkspacePage {
 		// canvas (a group, not a region), the right panel (#796).
 		this.stage = page.getByRole('main').getByRole('region').first();
 		this.inspector = page.getByRole('region', { name: t(m.inspector) });
-		this.editTitle = page.getByRole('button', { name: t(m.editTitle), exact: true });
 		this.titleField = page.getByLabel(t(m.titleLabel), { exact: true });
 		this.read = page.getByRole('main').getByRole('link', { name: t(m.read), exact: true });
 		this.previous = page.getByRole('link', { name: t(m.previousPanel), exact: true });
@@ -135,11 +134,9 @@ export class WorkspacePage {
 			exact: true,
 		});
 		this.removeDialog = page.getByRole('alertdialog');
-		this.detailsButton = page
-			.getByRole('main')
-			.getByRole('button', { name: t(m.comicDetails), exact: true });
-		this.details = page.getByRole('dialog', { name: t(m.comicDetails) });
-		this.formatGroup = this.details.getByRole('radiogroup', { name: t(m.imageFormat) });
+		const main = page.getByRole('main');
+		const name = { name: t(m.coverAndSettings), exact: true };
+		this.detailsButton = main.getByRole('button', name).or(main.getByRole('link', name));
 		this.upload = this.stage
 			.getByRole('button', { name: t(m.uploadImage), exact: true })
 			.and(outsideBox(page));
@@ -181,13 +178,39 @@ export class WorkspacePage {
 		return this.stage.getByRole('tab', { name, exact: true });
 	}
 
-	/** The radio for an image format in Comic details. */
+	/**
+	 * Cover and settings (#806): a phone's sheet, or from 48em the right panel while it shows them,
+	 * with the cover selected.
+	 */
+	get details() {
+		const name = m.coverAndSettings({}, { locale: this.locale });
+		return this.page
+			.getByRole('dialog', { name })
+			.or(this.inspector.filter({ has: this.page.getByRole('heading', { name, exact: true }) }));
+	}
+
+	get formatGroup() {
+		return this.details.getByRole('radiogroup', {
+			name: m.imageFormat({}, { locale: this.locale }),
+		});
+	}
+
+	/** The radio for an image format in Cover and settings. */
 	formatRadio(format: ImageFormat) {
 		return this.formatGroup.getByRole('radio', { name: FORMAT_LABELS[format](), exact: true });
 	}
 
-	/** Opens Comic details, unless an earlier step left it open. */
+	/** Opens Cover and settings, unless an earlier step left it open. */
 	async openDetails() {
+		// The workspace loads lazily: wait for the settings, or the way to them, before looking.
+		await expect(this.details.or(this.detailsButton).first()).toBeVisible();
+		// The first paint may come before the width is known, with a phone's sheet button: from
+		// 48em, wait for the zoom buttons, which only the wide layout draws, before choosing.
+		if ((this.page.viewportSize()?.width ?? 0) >= WIDE_FROM) {
+			await expect(
+				this.page.getByRole('button', { name: m.zoomIn({}, { locale: this.locale }) }),
+			).toBeVisible();
+		}
 		if (await this.details.isVisible()) {
 			return;
 		}
@@ -216,12 +239,17 @@ export class WorkspacePage {
 		).toBeVisible();
 	}
 
-	/** Sets the comic's image format in Comic details, then closes the sheet. */
+	/** Sets the comic's image format in Cover and settings, then closes a phone's sheet. */
 	async setImageFormat(format: ImageFormat) {
 		await this.openDetails();
 		await this.chooseFormat(format);
-		await activate(this.page, this.details.getByRole('button', { name: m.close(), exact: true }));
-		await expect(this.details).toHaveCount(0);
+		const close = this.page
+			.getByRole('dialog', { name: m.coverAndSettings() })
+			.getByRole('button', { name: m.close(), exact: true });
+		if (await close.isVisible()) {
+			await activate(this.page, close);
+			await expect(close).toHaveCount(0);
+		}
 	}
 
 	/**
@@ -334,10 +362,10 @@ export class WorkspacePage {
 		await expect(this.image).toBeVisible();
 	}
 
-	/** Edits the title in place and saves it with Enter (REQ-398). */
+	/** Changes "Title" in Cover and settings and saves it with Enter (REQ-398, #806). */
 	async rename(title: string) {
-		await activate(this.page, this.editTitle);
-		await expect(this.titleField).toBeFocused();
+		await this.openDetails();
+		await tabTo(this.page, this.titleField);
 		await this.page.keyboard.press('ControlOrMeta+A');
 		await this.page.keyboard.press('Backspace');
 		if (title !== '') {

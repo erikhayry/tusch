@@ -113,17 +113,12 @@ const VIEW_TABS: ReadonlyArray<{ value: ViewTab; label: () => string }> = [
 
 const Navigation = Router.navigable(AppRoute);
 
-const TitleField = Html.ref('Workspace.titleField', 'input');
 const DeletePanelButton = Html.ref('Workspace.deletePanel', 'button');
-const EditTitleButton = Html.ref('Workspace.editTitle', 'button');
-const focusTitleField = HtmlCommand.focus(TitleField, () => Component.noop);
-const focusEditTitle = HtmlCommand.focus(EditTitleButton, () => Component.noop);
 
 /** The workspace's Export menu: the file to read and the backup. */
 const SHARE_ACTIONS = ['file', 'backup'] as const;
 
 export const WorkspaceMessage = UiSchema.TaggedEnum({
-	StartedEditingTitle: {},
 	ChangedTitle: { text: Schema.String },
 	SubmittedTitle: {},
 	CancelledTitle: {},
@@ -241,8 +236,9 @@ const FormatStatusSchema = Schema.Literals(['saved', 'notSaved']);
 const TitleErrorSchema = Schema.Literals(['empty', 'notSaved']);
 
 const WorkspaceModel = Schema.Struct({
-	editingTitle: Schema.Boolean,
-	draftTitle: Schema.String,
+	/** The title as typed in Cover and settings, until it is saved or put back (#806). */
+	draftTitle: Schema.NullOr(Schema.String),
+	renaming: Schema.Boolean,
 	titleError: Schema.NullOr(TitleErrorSchema),
 	/** The tab picked here; a new selection opens its own (see `tabFor`). */
 	tab: ViewTabSchema,
@@ -401,8 +397,8 @@ export const WorkspaceNoDeps = Html.component({
 			? undefined
 			: WorkspaceMessage.PickedTab({ tab: tabFor(props.selection) }),
 	init: ($) => ({
-		editingTitle: false,
-		draftTitle: '',
+		draftTitle: null,
+		renaming: false,
 		titleError: null,
 		tab: tabFor($.props.selection),
 		details: false,
@@ -455,35 +451,37 @@ export const WorkspaceNoDeps = Html.component({
 			HtmlSubscription.onDocument('pointercancel', () => WorkspaceMessage.CancelledCanvasPointer()),
 	],
 	update: {
-		StartedEditingTitle: ($) =>
-			$.evolve({
-				editingTitle: true,
-				draftTitle: $.props.comic.title,
-				titleError: () => null,
-			}).run(focusTitleField),
-		ChangedTitle: ($, { text }) => $.evolve({ draftTitle: text, titleError: () => null }),
-		// Enter saves; spaces around the title go, and an empty one is refused (REQ-398).
+		ChangedTitle: ($, { text }) => $.evolve({ draftTitle: () => text, titleError: () => null }),
+		// Enter or leaving the field saves, at once (#806); spaces around the title go, and an empty
+		// one is refused next to the field, keeping the old title (REQ-398).
 		SubmittedTitle: ($) => {
-			const title = Schema.decodeUnknownOption(ComicTitleSchema)($.model.draftTitle);
-			if (title._tag === 'None') {
-				return $.evolve({ titleError: () => 'empty' as const }).run(focusTitleField);
+			const { draftTitle } = $.model;
+			if (draftTitle === null || $.model.renaming) {
+				return $.model;
 			}
-			return $.run(
+			const title = Schema.decodeUnknownOption(ComicTitleSchema)(draftTitle);
+			if (title._tag === 'None') {
+				return $.evolve({ titleError: () => 'empty' as const });
+			}
+			if (title.value === $.props.comic.title) {
+				return $.evolve({ draftTitle: () => null, titleError: () => null });
+			}
+			return $.evolve({ renaming: true }).run(
 				RenameComic.make({ comicId: $.props.comic.id, title: title.value }).pipe(
 					Command.match({
 						onSuccess: () => WorkspaceMessage.RenamedComic(),
 						onFailure: () => WorkspaceMessage.FailedRename(),
 					}),
-					// The new title is in the comic before the field closes, so it never flashes back.
+					// The new title is in the comic before the draft goes, so it never flashes back.
 					Command.afterRefetch('10 seconds'),
 				),
 			);
 		},
-		CancelledTitle: ($) =>
-			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
+		// Escape puts the title back, and nothing is saved (REQ-398-3).
+		CancelledTitle: ($) => $.evolve({ draftTitle: () => null, titleError: () => null }),
 		RenamedComic: ($) =>
-			$.evolve({ editingTitle: false, titleError: () => null }).run(focusEditTitle),
-		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
+			$.evolve({ draftTitle: () => null, renaming: false, titleError: () => null }),
+		FailedRename: ($) => $.evolve({ renaming: false, titleError: () => 'notSaved' as const }),
 		// A pending add is for the tab it switched to: a later visit doesn't open it again (#805).
 		PickedTab: ($, { tab }) => $.evolve({ tab, add: () => null }),
 		ShowedLibraryTip: ($, { open }) => $.evolve({ libraryTip: open }),
@@ -744,90 +742,100 @@ export const WorkspaceNoDeps = Html.component({
 				: model.titleError === 'notSaved'
 					? m.titleNotSaved()
 					: null;
-		const titleArea = model.editingTitle
-			? h.form
-					.class(styles.titleForm)
-					.attr('novalidate', '')
-					.on('submit', WorkspaceMessage.SubmittedTitle())
-					.children(
-						h.label.class(styles.label).attr('for', 'workspace-title').children(m.titleLabel()),
-						h.input
-							.class(styles.titleInput)
-							.attrs({
-								id: 'workspace-title',
-								type: 'text',
-								autocomplete: 'off',
-								'aria-invalid': titleError === null ? 'false' : 'true',
-								...(titleError !== null && { 'aria-describedby': 'workspace-title-error' }),
-							})
-							.ref(TitleField)
-							.value(model.draftTitle)
-							.on('input', ({ value }) => WorkspaceMessage.ChangedTitle({ text: value }))
-							// Escape abandons the change (REQ-398-3).
-							.on('keydown', ({ key }) =>
-								key === 'Escape' ? WorkspaceMessage.CancelledTitle() : undefined,
-							),
-						h.button.class(kit.button).attr('type', 'submit').children(m.saveTitle()),
-						h.button
-							.class(kit.button)
-							.attr('type', 'button')
-							.on('click', WorkspaceMessage.CancelledTitle())
-							.children(m.cancel()),
-						titleError === null
-							? null
-							: h.p.class(styles.error).attr('id', 'workspace-title-error').children(titleError),
-					)
-			: h.div
-					.class(styles.titleRow)
-					.children(
-						h.h1.class(styles.title).children(title),
-						h.button
-							.class(kit.button)
-							.attr('type', 'button')
-							.ref(EditTitleButton)
-							.on('click', WorkspaceMessage.StartedEditingTitle())
-							.children(m.editTitle()),
-					);
-
-		// Comic details: what was fixed when the comic was made, then what can still change: the
-		// image format (REQ-103-1) and the looks of its boxes (REQ-498).
-		const details = Drawer(h, {
-			props: { open: model.details, swipeDirection: 'down' },
-			onEmit: {
-				RequestedOpen: () => WorkspaceMessage.OpenedDetails(),
-				RequestedClose: () => WorkspaceMessage.ClosedDetails(),
-				Snapped: () => undefined,
-				Settled: () => undefined,
-			},
-			view: (drawer) =>
-				h.div.class(styles.detailsHost).children(
-					drawer.trigger(h.button.class(kit.button)).children(m.comicDetails()),
-					drawer.portal(h.div)?.children(
-						drawer.backdrop(h.div.class(kit.backdrop)),
-						drawer.viewport(h.div.class(styles.sheetViewport)).children(
-							drawer.popup(h.div.class(styles.sheet)).children(
-								drawer.title(h.h2.class(styles.heading)).children(m.comicDetails()),
-								drawer.content(h.div.class(styles.sheetContent)).children(
-									ComicFacts(h, { key: 'facts', props: { comic } }),
-									ChoiceGroup(h, {
-										id: 'image-format',
-										title: m.imageFormat(),
-										value: model.pickedFormat ?? comic.imageFormat ?? 'both',
-										choices: IMAGE_FORMATS.map(({ value, label }) => ({
-											value,
-											label: label(),
-										})),
-										onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
-									}),
-									formatStatus(h, model.formatStatus),
-									BoxLooksForm(h, { key: 'looks', props: { comic } }),
-								),
-								drawer.close(h.button.class(kit.button)).children(m.close()),
-							),
-						),
+		const titleArea = h.div
+			.class(styles.titleRow)
+			.children(h.h1.class(styles.title).children(title));
+		// The title, renamed in Cover and settings (#806): Enter or leaving the field saves it.
+		const titleField = h.form
+			.class(styles.titleForm)
+			.attr('novalidate', '')
+			.on('submit', WorkspaceMessage.SubmittedTitle())
+			.children(
+				h.label.class(styles.label).attr('for', 'workspace-title').children(m.titleLabel()),
+				h.input
+					.class(styles.titleInput)
+					.attrs({
+						id: 'workspace-title',
+						type: 'text',
+						autocomplete: 'off',
+						'aria-invalid': titleError === null ? 'false' : 'true',
+						...(titleError !== null && { 'aria-describedby': 'workspace-title-error' }),
+					})
+					.value(model.draftTitle ?? comic.title)
+					.on('input', ({ value }) => WorkspaceMessage.ChangedTitle({ text: value }))
+					.on('change', () => WorkspaceMessage.SubmittedTitle())
+					// Escape abandons the change (REQ-398-3).
+					.on('keydown', ({ key }) =>
+						key === 'Escape' ? WorkspaceMessage.CancelledTitle() : undefined,
 					),
-				),
-		});
+				titleError === null
+					? null
+					: h.p
+							.class(styles.error)
+							.attrs({ id: 'workspace-title-error', role: 'alert' })
+							.children(titleError),
+			);
+
+		// Cover and settings (#806): the title, the image format (REQ-103-1) and the looks of its
+		// boxes (REQ-498), each applied at once, then what was fixed when the comic was made.
+		const settings = [
+			titleField,
+			ChoiceGroup(h, {
+				id: 'image-format',
+				title: m.imageFormat(),
+				value: model.pickedFormat ?? comic.imageFormat ?? 'both',
+				choices: IMAGE_FORMATS.map(({ value, label }) => ({ value, label: label() })),
+				onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
+			}),
+			formatStatus(h, model.formatStatus),
+			BoxLooksForm(h, { key: 'looks', props: { comic } }),
+			ComicFacts(h, { key: 'facts', props: { comic } }),
+		];
+		// From 48em they are the cover's right panel, and the Pages list links to the cover; a
+		// phone opens them in a sheet, and so does a quick strip, which has no cover to select.
+		const details =
+			model.wide && comic.layout !== 'strip'
+				? selection._tag === 'Cover'
+					? null
+					: h.a
+							.class(kit.button)
+							.attr('href', hrefOf(comic.id, { _tag: 'Cover' }))
+							.children(m.coverAndSettings())
+				: Drawer(h, {
+						props: { open: model.details, swipeDirection: 'down' },
+						onEmit: {
+							RequestedOpen: () => WorkspaceMessage.OpenedDetails(),
+							RequestedClose: () => WorkspaceMessage.ClosedDetails(),
+							Snapped: () => undefined,
+							Settled: () => undefined,
+						},
+						view: (drawer) =>
+							h.div
+								.class(styles.detailsHost)
+								.children(
+									drawer.trigger(h.button.class(kit.button)).children(m.coverAndSettings()),
+									drawer
+										.portal(h.div)
+										?.children(
+											drawer.backdrop(h.div.class(kit.backdrop)),
+											drawer
+												.viewport(h.div.class(styles.sheetViewport))
+												.children(
+													drawer
+														.popup(h.div.class(styles.sheet))
+														.children(
+															drawer
+																.title(h.h2.class(styles.heading))
+																.children(m.coverAndSettings()),
+															drawer
+																.content(h.div.class(styles.sheetContent))
+																.children(...settings),
+															drawer.close(h.button.class(kit.button)).children(m.close()),
+														),
+												),
+										),
+								),
+					});
 
 		// The Library button: an icon, named in a tooltip (docs/canvas-editor/design.md, "Editor").
 		const libraryLink = Tooltip(h, {
@@ -916,8 +924,8 @@ export const WorkspaceNoDeps = Html.component({
 		const drawn = panel ? 'panel' : selection._tag === 'Cover' ? 'cover' : null;
 		const drawnImage = panel ? panel.image : comic.cover;
 		const selectedPage = selection._tag === 'Page' ? selection.page : null;
-		// On a wide screen the cover's right panel holds Comic details; else the Pages tab does.
-		const detailsInRight = model.wide && selection._tag === 'Cover';
+		// On a wide screen the cover's right panel holds Cover and settings; else the Pages tab does.
+		const detailsInRight = model.wide && selection._tag === 'Cover' && comic.layout !== 'strip';
 		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
 		// "Delete panel": a danger icon named in a tooltip, and it asks first (REQ-013, #801).
 		const deleteTitle = (place: NonNullable<typeof shown>) =>
@@ -982,7 +990,7 @@ export const WorkspaceNoDeps = Html.component({
 									(shown.number === null ? m.notInComic() : m.panelNumber({ number: shown.number }))
 							: selectedPage !== null
 								? m.pageNumber({ number: selectedPage })
-								: (character?.name ?? m.cover()),
+								: (character?.name ?? (detailsInRight ? m.coverAndSettings() : m.cover())),
 					),
 				// A panel's Delete sits beside its name, first of its settings (#801).
 				shown ? deletePanel(deleteTitle(shown)) : null,
@@ -1207,8 +1215,8 @@ export const WorkspaceNoDeps = Html.component({
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 				h.div.class(styles.widthSlot).children(
 					...(model.wide ? [...selectedHead, panel ? panelStage(panel) : null] : []),
-					// The cover, or nothing picked, shows the comic's own settings (#796).
-					detailsInRight ? details : null,
+					// The cover, or nothing picked, shows the comic's own settings (#796, #806).
+					...(detailsInRight ? settings : []),
 				),
 				// The panel's text, then its page's layout and "Take out of the comic" (#801).
 				detailsInRight ? null : panelTab,
