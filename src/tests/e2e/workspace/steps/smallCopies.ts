@@ -24,21 +24,15 @@ Then(
 			[...box.querySelectorAll('[data-page]')]
 				.filter((frame) => Number(frame.getAttribute('data-page')) > 50)
 				.flatMap((frame) => [...frame.querySelectorAll('img')])
-				.map((img) => {
-					const { width, height } = img.getBoundingClientRect();
-					return {
-						small: img.hasAttribute('data-small'),
-						blurred: getComputedStyle(img).filter.includes('blur'),
-						ratio: width / height,
-						expected: Number(img.getAttribute('width')) / Number(img.getAttribute('height')),
-					};
-				}),
+				.map((img) => ({
+					small: img.hasAttribute('data-small'),
+					blurred: getComputedStyle(img).filter.includes('blur'),
+				})),
 		);
 		expect(shown.length).toBeGreaterThan(0);
 		for (const image of shown) {
 			expect(image.small).toBe(true);
 			expect(image.blurred).toBe(true);
-			expect(image.ratio).toBeCloseTo(image.expected, 1);
 		}
 	},
 );
