@@ -6,6 +6,17 @@ section; the general rules are peppeli's protocol (`plugin/protocol.md` there), 
 the commands are in `peppeli.config.json`. Where this file and the protocol
 disagree, this file wins.
 
+## Every role
+
+- Scratch output (logs, JSON, downloaded artifacts, probes) goes under `.agent-tmp/` at
+  the repo root, which is gitignored. Write there and leave it: don't remove files one
+  by one (#876).
+- Read files with the Read tool and search with Grep, not `cat`, `sed`, `head` or
+  `grep` in Bash. A Bash call is for running something (#876).
+- Run each command from the repo root, one per Bash call, with paths from the root
+  and no `cd … &&` in front: a compound command or a `cd` is often refused, which
+  costs a turn and a retry (#875).
+
 ## Planner
 
 - Start from `architecture.md` to find the code an idea affects, and from
@@ -36,6 +47,11 @@ disagree, this file wins.
 
 ## Developer
 
+- **While you work, run the quick checks**, each in seconds: the scenario you are on
+  with `pnpm run test:one "<title>"`, `pnpm run check:changed` and
+  `pnpm run test:unit:changed` (`testing.md`, "Running"). Run the commands in
+  `commands.checks` and `commands.test` once, when the scenarios pass, not after every
+  edit: the typecheck alone is over a minute.
 - Follow the path for a user action (`forms.md`): contract → domain command and
   workflow → endpoint and handler for server work → Message, `update` and Command
   in the component.
@@ -77,9 +93,10 @@ Security items besides peppeli's list (blocking if high or critical;
   endpoint is added that the UI doesn't call (REQ-033)
 - no prompts in logs, errors, client bundles or Sentry
 
-The full suite is CI's job (`workflow.md`, "An agent's GitHub token lasts 60
-minutes"): run `pnpm test:affected` in the foreground with a 600000 ms timeout,
-and rely on the PR's CI run for the rest.
+The checks and the suite are CI's job (`workflow.md`, "An agent's GitHub token lasts
+60 minutes"): the developer ran them before handing off, CI runs all of them on the PR,
+and the pipeline sends a failure back to `/peppeli:develop`. Run only the
+issue's own scenarios, each with `pnpm run test:one "<title>"`, to see them pass.
 
 ## Tech lead
 

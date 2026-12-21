@@ -67,10 +67,14 @@ Specific to Tusch:
 - **An agent's GitHub token lasts 60 minutes.** `claude-code-action` mints it when
   the run starts, so a run that is still working after an hour can't push, comment
   or move its label, and the issue blocks after two such runs (#510, #511, #447).
-  That is why agents run `pnpm test:affected` (`test` in the config), not the full
-  suite: on a 4-CPU runner, with each command capped at 10 minutes, the full suite
-  took 30 to 60 minutes per run. CI runs everything on the PR in shards and sends a
+  That is why agents run `pnpm test:affected --fast` (`test` in the config), not the
+  full suite: on a 4-CPU runner, with each command capped at 10 minutes, the full suite
+  took 30 to 60 minutes per run. `--fast` never falls back to the whole suite
+  (`testing.md`, "Running"). CI runs everything on the PR in shards and sends a
   failure back to `/peppeli:develop`.
+- **The developer agent runs on Sonnet** (`roles.develop` in the config), not peppeli's
+  default Haiku: in December 2026 a develop run took 35 minutes (median), an issue
+  needed 2.7 of them and one in eight failed, which cost more time than the model saved.
 - **Approver:** the App's id and key are the secrets `APPROVER_CLIENT_ID` and
   `APPROVER_PRIVATE_KEY`; `approve` in the config names its bot and the files
   that always need you (screenshot baselines). `main` requires one approval and
@@ -112,7 +116,7 @@ only when they all did:
 | -------- | ---------------------------------------------------------------------------------------------------------- |
 | `scope`  | Decides full or light (below)                                                                              |
 | `checks` | Typecheck, lint, Effect tests, the requirement ids, changelog entries, knip and the pipeline script checks |
-| `e2e`    | The E2E suite in 3 shards, one runner each                                                                 |
+| `e2e`    | The E2E suite in 4 shards, one runner each                                                                 |
 | `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                                  |
 | `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots`               |
 
@@ -134,10 +138,16 @@ skipped that way would count as passed.
   branch, a newer run replaces the older one.
 - A failed run lists the failed tests on the summary page of its `test` job
   (`pnpm exec peppeli ci-failures`, from the merged report).
-- `e2e` deals the tests round-robin into its shards (`scripts/ci-shard.mjs`), so each
-  gets its share of the slow ones; Playwright's `--shard` gives each a contiguous slice,
-  and the slow comic and panel tests sort together. A test title must not contain `›`.
+- `e2e` deals the tests into its shards by how long each took (`scripts/ci-shard.mjs`),
+  slowest first, each to the shard with the least time so far: the slowest shard is how
+  long CI takes. Playwright's `--shard` gives each a contiguous slice, and the slow comic
+  and panel tests sort together. A run on `main` that passed saves the times in the
+  Actions cache (`test-durations-*`); `scope` restores the newest and hands it to every
+  shard as an artifact, so they all deal from the same file. With no times yet, the
+  tests are dealt one at a time. A test title must not contain `›`.
 - To add a shard, add it to `e2e`'s matrix and to its `SHARD` total.
+- `scope` installs nothing, since every other job waits for it: it runs peppeli's CLI
+  from a checkout of `erikhayry/peppeli@v2`.
 - Don't fix CI by making a check weaker or by retrying. A flaky test is a bug:
   file it.
 
@@ -149,6 +159,10 @@ Installed automatically by `pnpm install` (`simple-git-hooks`, configured in `pa
 | ---------- | -------------------------------------------------------------------------------------- |
 | pre-commit | Prettier + ESLint `--fix` on **staged files** (`lint-staged`)                          |
 | pre-push   | `pnpm run check`, `pnpm run test:unit`, `pnpm run lint`, `pnpm run check:requirements` |
+
+The pre-push hook does nothing on GitHub (`GITHUB_ACTIONS`): an agent there runs the same
+checks itself before it hands off, and CI runs them on the PR, so the hook only repeated
+them on every push.
 
 `pnpm run check` is the typecheck (`tsc`, strict, with the Effect language service).
 It, `pnpm run build` and `pnpm run dev` compile the messages first
@@ -226,6 +240,10 @@ pnpm run lint
 pnpm run test:unit
 pnpm run test:e2e
 ```
+
+While working, the quick versions (`testing.md`, "Running") answer in seconds:
+`pnpm run check:changed`, `pnpm run test:unit:changed` and `pnpm test:affected`.
+They are for speed, not proof: the four above still run before a push.
 
 Report results honestly in the PR, including skipped or flaky tests.
 
