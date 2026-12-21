@@ -756,8 +756,10 @@
 		outline-offset: var(--space-1);
 	}
 
+	/* Packed at the top: a short Cast list keeps its rows' own height (#807). */
 	.tabPanel {
 		display: grid;
+		align-content: start;
 		gap: var(--space-3);
 	}
 
