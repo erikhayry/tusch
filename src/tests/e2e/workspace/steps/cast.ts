@@ -15,6 +15,14 @@ import { storeComics, storedFiles } from '../../storage';
 /** Opens the Cast tab, where the character cards are. */
 export const castTab = (page: Page) => pickTab(page, m.inspectorCast);
 
+/** The characters the Cast tab lists, each a link to its own address (#900: not in Pages). */
+export async function castLinks(page: Page) {
+	const tab = await castTab(page);
+	return tab
+		.getByRole('link')
+		.filter({ hasNotText: new RegExp(`^(${m.newEpisode()}|${m.newEpisodeWithCast()})$`) });
+}
+
 /** Opens the Pages tab, where the cover and the panels are. */
 export const pagesTab = (page: Page) => pickTab(page, m.pagesTab);
 
@@ -247,15 +255,14 @@ Then('after a reload the images from panel 1 are still gone', async ({ page, ctx
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-/**
- * A Cast tab row's count (#900): "In 1 panel" or "In n panels" ("I 1 ruta", "I n rutor"). The
- * messages are new, so the text is here until `m.inPanelsOne` and `m.inPanelsMany` exist.
- */
-const inPanels = (count: number) => (count === 1 ? 'In 1 panel' : `In ${count} panels`);
+/** A Cast tab row's count (#900): "In 1 panel" or "In n panels" ("I 1 ruta", "I n rutor"). */
+const inPanels = (count: number) =>
+	count === 1 ? m.inPanelsOne() : m.inPanelsMany({ count: String(count) });
 
 /**
- * Says a character is in `count` panels, in whichever words its row has: "Appears in…" until
- * #900, "In…" after it. For steps whose scenarios are about something else (REQ-497).
+ * Says a character is in `count` panels, in the words of where it is shown: "In…" in a Cast tab
+ * row, "Appears in…" on the chosen character's card (#900). For steps whose scenarios are about
+ * something else (REQ-497).
  */
 export const panelCount = (count: number) =>
 	new RegExp(
@@ -263,7 +270,7 @@ export const panelCount = (count: number) =>
 	);
 
 /** "In 1 panel" or "In n panels", whatever n. */
-const COUNT = /^(In 1 panel|In \d+ panels)$/;
+const COUNT = new RegExp(`^(${m.inPanelsOne()}|${m.inPanelsMany({ count: '\\d+' })})$`);
 
 When('I open the Cast tab at 1280 px', async ({ page, ctx }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });

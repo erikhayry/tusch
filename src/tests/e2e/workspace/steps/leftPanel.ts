@@ -9,9 +9,7 @@ import { WorkspacePage } from '../pages/workspacePage';
 import { leftPanel } from '../tabs';
 import { castRow, castTab } from './cast';
 
-// Both are new messages: the text is here until they exist as `m.savedInBrowser` and the kind
-// label's key is deleted.
-const SAVED_IN_BROWSER = 'Saved in this browser';
+// The kind label the header no longer shows; its message is gone (#900).
 const GENERATED = 'Generated';
 
 const boxOf = async (locator: Locator) => {
@@ -36,7 +34,7 @@ Then(
 		const items = [
 			libraryLink(page),
 			page.getByRole('heading', { level: 1, name: title, exact: true }),
-			page.getByText(SAVED_IN_BROWSER, { exact: true }),
+			page.getByText(m.savedInBrowser(), { exact: true }),
 			page.getByRole('button', { name: m.hideSidePanels(), exact: true }),
 		];
 		for (const item of items) {
@@ -134,7 +132,6 @@ Then('the Pages tab lists the cover and the pages, and no characters', async ({ 
 	const { panels, characters } = await storedComic(page, ctx.comicUrl!);
 	await expect(workspace.panels).toHaveCount(panels.length);
 	await expect(pages.getByRole('heading', { name: m.inspectorCast(), exact: true })).toHaveCount(0);
-	await expect(workspace.characters).toHaveCount(0);
 	for (const { name } of characters) {
 		await expect(pages.getByText(name, { exact: true })).toHaveCount(0);
 	}

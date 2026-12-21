@@ -160,9 +160,6 @@
 	"generationFailedComicTitle": "Couldn't create the comic",
 	"generationFailedKeyTitle": "Couldn't check the API key",
 	"quickGenerationNote": "Usually takes less than a minute. Stay on this page.",
-	"comicKindGenerated": "Generated",
-	"comicKindStrip": "Strip",
-	"comicKindWritten": "Written",
 	"inspector": "Details",
 	"inspectorCast": "Cast",
 	"titleLabel": "Title",
@@ -462,7 +459,6 @@
 	"lookTooLong": "Keep the look under {max} characters",
 	"lookCount": "{count} of {max} characters",
 	"characterNotAdded": "Couldn't add the character. Check that this browser allows storage, then try again.",
-	"aiCastsNote": "The AI casts this comic from its story. Characters are added by hand only in a comic you write yourself.",
 	"newEpisode": "New episode",
 	"newEpisodeWithCast": "New episode with this cast",
 	"makeNextEpisode": "Make the next episode",
@@ -619,5 +615,8 @@
 	"redrawPanel": "Redraw panel {number}",
 	"drawPanel": "Draw panel {number}",
 	"redrawCover": "Redraw cover",
-	"drawCover": "Draw cover"
+	"drawCover": "Draw cover",
+	"savedInBrowser": "Saved in this browser",
+	"inPanelsOne": "In 1 panel",
+	"inPanelsMany": "In {count} panels"
 }

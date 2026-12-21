@@ -12,6 +12,7 @@ import { control } from '../../requests';
 import { STORY } from '../../steps/comics';
 import { storedComic, storedComics } from '../../storage';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
+import { castLinks } from '../../workspace/steps/cast';
 import { activityCard } from '../../activityCard';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { ComposerPage } from '../pages/composerPage';
@@ -394,7 +395,7 @@ Then(
 			earlier(ctx).characters.map(({ name, description, look }) => ({ name, description, look })),
 		);
 		expect(made.characters.every(({ images }) => images.length === 0)).toBe(true);
-		await expect(new WorkspacePage(page).characters).toHaveCount(made.characters.length);
+		await expect(await castLinks(page)).toHaveCount(made.characters.length);
 	},
 );
 

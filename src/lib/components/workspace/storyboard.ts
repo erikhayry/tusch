@@ -807,8 +807,9 @@ export const StoryboardNoDeps = Html.component({
 								: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
 							comic.panels.length === 0
 								? null
-								: h.button
-										.class(kit.button)
+								: // At the foot of the left panel, in view however far the list scrolls (#900).
+									h.button
+										.class(kit.button, styles.addPage)
 										.ref(AddPageButton)
 										.attr('type', 'button')
 										.on('click', StoryboardMessage.PressedAddPage())
@@ -818,29 +819,6 @@ export const StoryboardNoDeps = Html.component({
 								: null,
 							deletePageDialog,
 							popup,
-							// The cast as a strip under the panels; each opens its character.
-							h.h3
-								.class(styles.subheading)
-								.attr('id', 'workspace-cast')
-								.children(m.inspectorCast()),
-							h.ul
-								.class(styles.cast)
-								.attr('aria-labelledby', 'workspace-cast')
-								.children(
-									comic.characters.map((each) =>
-										h.li.key(each.id).children(
-											h.a
-												.class(styles.castLink)
-												.attr('href', hrefOf(comic.id, { _tag: 'Character', characterId: each.id }))
-												.attrs(
-													selection._tag === 'Character' && selection.characterId === each.id
-														? { 'aria-current': 'page' }
-														: {},
-												)
-												.children(each.name),
-										),
-									),
-								),
 						)
 				);
 			},

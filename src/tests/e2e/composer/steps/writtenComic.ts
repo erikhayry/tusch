@@ -6,6 +6,7 @@ import { Given, Then, When } from '../../bdd';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { storedComics } from '../../storage';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
+import { castLinks } from '../../workspace/steps/cast';
 import { writeComic } from '../../writtenComic';
 import { ComposerPage } from '../pages/composerPage';
 
@@ -58,7 +59,7 @@ Then(
 		await expect(workspace.title).toHaveText(title);
 		await expect(workspace.storyboard.getByText(empty, { exact: true })).toBeVisible();
 		await expect(workspace.panels).toHaveCount(0);
-		await expect(workspace.characters).toHaveCount(0);
+		await expect(await castLinks(page)).toHaveCount(0);
 	},
 );
 
