@@ -13,8 +13,9 @@ It works the way Tusch's own agent pipeline does: plan, ask, build, review. Text
 | Step         | What happens                                                                                                                                                                                           | Picture                                                                                  |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
 | 1. Brief     | As today: redraw the current image or start new, which characters to match, photos, an instruction. The button says "Next"                                                                             | [brief](screenshots/01-brief.png)                                                        |
+| 1b. Reading  | "Reading panel 2": a few seconds, text only                                                                                                                                                            | [reading](screenshots/12-reading-the-brief.png)                                          |
 | 2. Questions | The AI reads the brief, the scene, the cast, the current image and the panels around it. It says in one line what it will draw, and asks up to three questions, each with its recommended answer first | [questions](screenshots/02-questions.png)                                                |
-| 3. Drawing   | As today, in the status bar                                                                                                                                                                            |                                                                                          |
+| 3. Drawing   | As today, in the status bar                                                                                                                                                                            | [drawing](screenshots/13-drawing-portrait.png)                                           |
 | 4. Review    | The AI looks at the new image against the brief and the cast, and lists what matches and what doesn't                                                                                                  | [one thing off](screenshots/03-review-off.png), [right](screenshots/04-review-right.png) |
 | 5. Approve   | "Approve portrait". A miss offers "Redraw with that fixed", which writes the fix into the instruction                                                                                                  |                                                                                          |
 
@@ -35,7 +36,7 @@ For a comic set to both formats:
 1. **The portrait goes through the whole loop alone.** The landscape is not drawn yet.
 2. **"Approve portrait" starts the landscape**, drawn from the approved portrait so the people, colours and moment stay the same. Today the server already draws the landscape from the portrait, in the same request.
 3. **The landscape asks once at most,** about the framing only: [landscape question](screenshots/05-landscape-question.png).
-4. **It draws in the background.** The user can keep working: [drawing](screenshots/06-landscape-drawing.png). Its review compares it with the portrait.
+4. **It draws in the background.** The user can keep working: [drawing](screenshots/06-landscape-drawing.png). Its review compares it with the portrait: [both done](screenshots/14-both-done.png).
 5. **A rejected portrait never costs a landscape.**
 6. **Redrawing the portrait later** marks the landscape out of date, with "Redraw landscape to match". It is not redrawn by itself, since that costs a drawing: [out of date](screenshots/07-landscape-out-of-date.png).
 7. **Until the landscape exists,** the Reader shows the portrait in its place, as it does today when a version is missing.
@@ -45,13 +46,13 @@ The New comic hint for "Both" changes from "costs twice as much" to say that the
 
 ## A new comic
 
-| Step           | What happens                                                                                                       | Picture                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| 1. Read        | As today: "Reading the article" with the time                                                                      |                                                 |
-| 2. Questions   | One line on what it found, then up to three questions about the story: whose story, how it ends, what to leave out | [questions](screenshots/08-story-questions.png) |
-| 3. Outline     | One line per page, with its number of panels. Every line can be changed, moved or deleted, and pages added         | [outline](screenshots/09-outline.png)           |
-| 4. Writing     | As today, from the outline                                                                                         |                                                 |
-| 5. Story check | Up to three things to fix, each with a one-click fix and "Ignore"                                                  | [story check](screenshots/10-story-check.png)   |
+| Step           | What happens                                                                                                       | Picture                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| 1. Read        | As today: "Reading the article" with the time                                                                      | [reading](screenshots/15-reading-the-article.png) |
+| 2. Questions   | One line on what it found, then up to three questions about the story: whose story, how it ends, what to leave out | [questions](screenshots/08-story-questions.png)   |
+| 3. Outline     | One line per page, with its number of panels. Every line can be changed, moved or deleted, and pages added         | [outline](screenshots/09-outline.png)             |
+| 4. Writing     | As today, from the outline                                                                                         | [writing](screenshots/16-writing-panels.png)      |
+| 5. Story check | Up to three things to fix, each with a one-click fix and "Ignore"                                                  | [story check](screenshots/10-story-check.png)     |
 
 **Per panel,** a "Suggest" button next to a caption, speech or scene gives three alternatives, each with a few words on how it differs. Picking one replaces the text, and Undo takes it back: [suggestions](screenshots/11-suggestions.png).
 
