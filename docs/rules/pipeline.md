@@ -94,8 +94,8 @@ Security items besides peppeli's list (blocking if high or critical;
 - no prompts in logs, errors, client bundles or Sentry
 
 The checks and the suite are CI's job (`workflow.md`, "An agent's GitHub token lasts
-60 minutes"): the developer ran them before handing off, CI runs all of them on the PR
-you open, and the pipeline sends a failure back to `/peppeli:develop`. Run only the
+60 minutes"): the developer ran them before handing off, CI runs all of them on the PR,
+and the pipeline sends a failure back to `/peppeli:develop`. Run only the
 issue's own scenarios, each with `pnpm run test:one "<title>"`, to see them pass.
 
 ## Tech lead

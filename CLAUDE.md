@@ -31,7 +31,7 @@ BDD scenarios before tests are written; an approver App merges clean PRs, and th
 human sees a PR only when it needs them (`docs/rules/workflow.md`, "Where you come
 in"). Its role skills are
 `/peppeli:plan`, `/peppeli:test`, `/peppeli:develop`, `/peppeli:reviewer`,
-`/peppeli:triage`, `/peppeli:tech-lead` and `/peppeli:automate`; they follow peppeli's
+`/peppeli:triage` and `/peppeli:tech-lead`; they follow peppeli's
 protocol (`plugin/protocol.md` there), Tusch's commands and settings in
 `peppeli.config.json`, every file in `docs/rules/`, and Tusch's own steps per role
 in `docs/rules/pipeline.md`. On GitHub, `agents.yml`, `pipeline.yml` and
