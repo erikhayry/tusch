@@ -188,9 +188,16 @@ export function makeOpfsStore(
 		put: (blob) =>
 			Effect.gen(function* () {
 				const name = `${yield* ids.next}.webp`;
-				yield* writeFile(name, blob);
-				// Best effort: a stored image without its copy gets one when it is next read.
-				yield* ensureSmallCopy(name).pipe(Effect.ignore);
+				// The copy is made from the blob in hand while the full file is written: a drawing
+				// stores up to seven images, and reading each back to copy it made the drawing
+				// slower to end (#902). Best effort: an image without its copy gets one when shown.
+				const [, small] = yield* Effect.all(
+					[writeFile(name, blob), makeSmallCopy(blob).pipe(Effect.option)],
+					{ concurrency: 2 },
+				);
+				if (Option.isSome(small)) {
+					yield* writeFile(smallCopyOf(name), small.value).pipe(Effect.ignore);
+				}
 				return name;
 			}),
 		read: (assetId) =>
