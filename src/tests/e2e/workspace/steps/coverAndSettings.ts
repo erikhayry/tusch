@@ -67,7 +67,10 @@ async function canvasBox(page: Page, ctx: Ctx, which: string): Promise<Locator> 
 Then(
 	/^panel 1's (captions|speech bubbles) on the canvas are ([a-z]+) (.+), with no Save step$/,
 	async ({ page, ctx }, which: string, word: string, rest: string) => {
-		await expectWordLook(page, await canvasBox(page, ctx, which), word, rest);
+		// The canvas draws the new look once the written comic comes back.
+		await expect(async () => {
+			await expectWordLook(page, await canvasBox(page, ctx, which), word, rest);
+		}).toPass();
 		await expect(
 			new WorkspacePage(page).inspector.getByRole('button', { name: m.save(), exact: true }),
 		).toHaveCount(0);
@@ -78,7 +81,9 @@ Then(
 Then(
 	/^panel 1's (captions|speech bubbles) on the canvas are "(#[0-9A-Fa-f]{6})" (.+)$/,
 	async ({ page, ctx }, which: string, hex: string, rest: string) => {
-		await expectOwnColourLook(page, await canvasBox(page, ctx, which), hex, rest);
+		await expect(async () => {
+			await expectOwnColourLook(page, await canvasBox(page, ctx, which), hex, rest);
+		}).toPass();
 	},
 );
 

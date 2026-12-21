@@ -29,6 +29,9 @@ const CREATE_VARIANT: Record<ImageVariant, () => string> = {
 type Message = (inputs: object, options: { locale: Locale }) => string;
 
 /** A comic's workspace, found by its regions' names in the language it is shown in. */
+/** 48em, where the workspace shows its side panels (docs/rules/styling.md, "Layout"). */
+const WIDE_FROM = 768;
+
 export class WorkspacePage {
 	readonly title: Locator;
 	readonly storyboard: Locator;
@@ -201,6 +204,13 @@ export class WorkspacePage {
 	async openDetails() {
 		// The workspace loads lazily: wait for the settings, or the way to them, before looking.
 		await expect(this.details.or(this.detailsButton).first()).toBeVisible();
+		// The first paint may come before the width is known, with a phone's sheet button: from
+		// 48em, wait for the zoom buttons, which only the wide layout draws, before choosing.
+		if ((this.page.viewportSize()?.width ?? 0) >= WIDE_FROM) {
+			await expect(
+				this.page.getByRole('button', { name: m.zoomIn({}, { locale: this.locale }) }),
+			).toBeVisible();
+		}
 		if (await this.details.isVisible()) {
 			return;
 		}
