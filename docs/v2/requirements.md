@@ -1078,11 +1078,12 @@ Scenario Outline: Reduced motion stills the card
 
 ```gherkin
 @REQ-375-1
-Scenario: Making a comic shows the activity card
+Scenario: Making a comic shows its progress in the dialog's footer
   When I start making a comic from the article "https://example.com/article"
-  Then the composer gives way to an activity card that says "Creating comic", shows the time from 0:00, the note "Stay on this page. Leaving cancels it." and "Cancel generation"
+  Then the dialog's footer says "Creating comic", shows the time from 0:00, the note "Stay on this page. Leaving cancels it." and "Cancel generation"
+  And what I typed stays in view above it, and can't be changed until it ends
   And no other loading bar or seconds counter shows
-  And the card gives way to the new comic when it opens, and shows the error in place when making it fails
+  And the new comic opens when it is ready, and the error shows in the footer when making it fails
 ```
 
 ### REQ-375-2
@@ -1091,11 +1092,11 @@ Scenario: Making a comic shows the activity card
 
 ```gherkin
 @REQ-375-2
-Scenario: The card takes focus without trapping it, and is announced once
+Scenario: The footer takes focus without trapping it, and is announced once
   When I start making a comic from the article "https://example.com/article"
-  Then focus is on "Cancel generation" in the card, and Tab can leave the card
+  Then focus is on "Cancel generation" in the footer, and Tab can leave it
   And a screen reader hears "Creating comic. This can take a couple of minutes." once, and not the timer
-  And when making it fails, focus is on the card's "Try again"
+  And when making it fails, focus is on the footer's "Try again"
 ```
 
 ### REQ-375-3
