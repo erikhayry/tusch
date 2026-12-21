@@ -31,12 +31,18 @@ async function replacePanel1(page: Page, ctx: Ctx) {
 	ctx.imageFiles.push(await panel1Files(page, ctx));
 }
 
-/** Fails the second file write, after the first image file was written. */
+/**
+ * Fails the second write of a full image file, after the first was written. A small copy is
+ * written after its image and is best effort (#902), so it doesn't count.
+ */
 async function failSecondWrite(page: Page) {
 	await page.evaluate(() => {
 		let writes = 0;
 		const original = FileSystemFileHandle.prototype.createWritable;
-		FileSystemFileHandle.prototype.createWritable = function (...args) {
+		FileSystemFileHandle.prototype.createWritable = function (this: FileSystemFileHandle, ...args) {
+			if (this.name.endsWith('.small.webp')) {
+				return original.apply(this, args);
+			}
 			writes += 1;
 			if (writes === 2) {
 				return Promise.reject(new Error('Simulated disk failure'));
