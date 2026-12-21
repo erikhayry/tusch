@@ -13,6 +13,9 @@ disagree, this file wins.
   by one (#876).
 - Read files with the Read tool and search with Grep, not `cat`, `sed`, `head` or
   `grep` in Bash. A Bash call is for running something (#876).
+- Run each command from the repo root, one per Bash call, with paths from the root
+  and no `cd … &&` in front: a compound command or a `cd` is often refused, which
+  costs a turn and a retry (#875).
 
 ## Planner
 
