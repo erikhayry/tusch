@@ -7,6 +7,7 @@ Feature: Asking before a removal
     Then a dialog in the middle of the screen asks <question>, no wider than 384 px
     And its title is 16 px text
     And "Cancel" and <confirm> sit side by side at its bottom right
+    And the dialog looks as its baseline screenshot
 
     Examples:
       | place          | action                               | question          | confirm        |

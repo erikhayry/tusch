@@ -75,6 +75,25 @@ async function expectSmallCentred(page: Page, _ctx: Ctx, question: string, max: 
 	expect(Math.abs(box.y + box.height / 2 - view.height / 2)).toBeLessThanOrEqual(2);
 }
 
+// One baseline per question: the outline runs both removals, and each dialog is a different image.
+Then('the dialog looks as its baseline screenshot', async ({ page, $test }) => {
+	$test.skip(
+		process.env.PLAYWRIGHT_SCREENSHOTS !== '1',
+		'Screenshots run in CI (Linux container); see pnpm screenshots:update',
+	);
+	const dialog = dialogOf(page);
+	const question = await dialog.evaluate(
+		(el) => document.getElementById(el.getAttribute('aria-labelledby') ?? '')?.textContent ?? '',
+	);
+	const slug = question
+		.normalize('NFKD')
+		.replace(/[^a-zA-Z0-9]+/g, '-')
+		.replace(/^-|-$/g, '')
+		.toLowerCase();
+	await page.evaluate(() => document.fonts.ready);
+	await expect(dialog, slug).toHaveScreenshot(`removal-confirmation-${slug}.png`);
+});
+
 Then('its title is {int} px text', async ({ page }, size: number) => {
 	const fontSize = await dialogOf(page).evaluate((dialog) => {
 		const id = dialog.getAttribute('aria-labelledby') ?? '';
