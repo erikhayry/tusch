@@ -15,10 +15,13 @@ when a convention changes):
 
 @docs/rules/architecture.md
 @docs/rules/code-style.md
-@docs/rules/forms.md
-@docs/rules/styling.md
-@docs/rules/testing.md
 @docs/rules/workflow.md
+
+Read these before the work they cover (they are not loaded by default):
+
+- `docs/rules/forms.md`: before adding or changing a user action (Message, `update`, Command, workflow, domain command) or a form field.
+- `docs/rules/styling.md`: before touching CSS, tokens, a Kit component or anything visual. Never hand-build something the Kit has.
+- `docs/rules/testing.md`: before writing or running any test. Never call the real AI API; E2E is scenarios only and drives the UI by keyboard; never commit macOS screenshots.
 
 ## Agent pipeline
 
@@ -38,19 +41,6 @@ pipeline on GitHub"). A change to the pipeline itself is made in peppeli.
 Tusch's own subagents live in `.claude/agents/`: `a11y-reviewer` (accessibility),
 `ux-reviewer` (flow, states, copy; advisory) and `db-expert` (local storage, schemas and OPFS). `docs/rules/pipeline.md` says
 when the reviewer applies each one. peppeli brings `pipeline-expert`.
-
-## Commands
-
-| Task            | Command                             |
-| --------------- | ----------------------------------- |
-| Install         | `pnpm install`                      |
-| Dev server      | `pnpm run dev`                      |
-| Typecheck       | `pnpm run check`                    |
-| Effect tests    | `pnpm run test:unit`                |
-| Lint / format   | `pnpm run lint` / `pnpm run format` |
-| Lint CSS only   | `pnpm run lint:css`                 |
-| E2E (mocked AI) | `pnpm run test:e2e`                 |
-| One test        | `pnpm run test:one "<title>"`       |
 
 ## Plans
 
