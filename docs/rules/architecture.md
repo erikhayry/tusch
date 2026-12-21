@@ -134,7 +134,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   Settings instead, and draws its own `<main>` (#787). The editor (a comic, its panels, cast
   and pages) is a frame of side panels: the left one has the way back to the Library, the
   title, the Pages and Cast tabs and Settings, and the right one Read and Share above what is
-  selected; from 60rem only the panels' insides scroll (#794). From 48em the Cast tab lists the
+  selected; from 48em only the panels' insides scroll (#794, #811). From 48em the Cast tab lists the
   characters as rows, and the chosen one, at its own address, fills the right panel (#807,
   `workspace/cast-rows.ts`, `CastTab`'s `one` layout). A bottom bar under the stage
   has the selected panel's Draw or Redraw, Undo and Redo of the text, the title, layouts, moves, looks and the image format (#809), with Ctrl
@@ -142,7 +142,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   panel goes on: after the selected panel, first with the cover or nothing selected, or into a
   selected empty slot (#805), and from 48em a toggle that hides
   the side panels; the choice is kept in `localStorage` (`side_panels`,
-  `features/settings/client/side-panels.ts`) (#795). From 48em the stage is a canvas of the
+  `features/settings/client/side-panels.ts`) (#795). That choice holds from about 70em; between
+  48em and that the side panels start hidden, the toggle opens both over the canvas with focus in
+  the left one, a new selection opens the right one over it, and Escape closes them, giving focus
+  back (#811). From 48em the stage is a canvas of the
   whole comic, the cover and then every page, with what is selected, its image and its
   Previous and Next in the right panel (#796, `workspace/canvas.ts`). On a phone the canvas is the
   page itself: the cover and pages stack in one column under a sticky title bar with Read and More

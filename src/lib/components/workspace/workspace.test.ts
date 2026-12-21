@@ -306,6 +306,46 @@ describe('Workspace', () => {
 		}),
 	);
 
+	it.effect('on a medium screen the side panels open over the canvas, unstored (#811)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.ChangedWide({ wide: true }))
+				.send(WorkspaceMessage.ChangedLarge({ large: false }))
+				.send(WorkspaceMessage.ToggledSidePanels())
+				.expectExact(HtmlCommand.Focus);
+			assert.strictEqual(s.model.over, 'both');
+			assert.isNull(s.model.sidePanels);
+			// Escape closes them, and focus goes back to the toggle.
+			s.resolve(HtmlCommand.Focus, { found: true })
+				.send(WorkspaceMessage.ClosedOver())
+				.expectExact(HtmlCommand.Focus);
+			assert.isNull(s.model.over);
+			s.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
+	it.effect('on a medium screen a new selection opens the right panel over the canvas (#811)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			s.send(WorkspaceMessage.ChangedWide({ wide: true })).send(
+				WorkspaceMessage.ChangedLarge({ large: false }),
+			);
+			const [first] = comic.panels;
+			s.props({
+				title: comic.title,
+				comic,
+				selection: { _tag: 'Panel', panelId: first?.id ?? '' },
+				importedCopy: false,
+				drawing: null,
+				deletePage: null,
+			});
+			assert.strictEqual(s.model.over, 'right');
+			// From about 70em the panels sit beside the canvas again.
+			s.send(WorkspaceMessage.ChangedLarge({ large: true }));
+			assert.isNull(s.model.over);
+		}),
+	);
+
 	it.effect('hiding the side panels shows at once and is stored, and shows them again (#795)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();

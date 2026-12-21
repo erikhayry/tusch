@@ -276,8 +276,8 @@
 		white-space: nowrap;
 	}
 
-	/* From 60rem the editor fills the window and only the canvas moves (#794, #797). */
-	@container (min-width: 60rem) {
+	/* From 48em the editor fills the window and only the canvas moves (#794, #797). */
+	@container (min-width: 48em) {
 		.canvas {
 			block-size: 100%;
 		}

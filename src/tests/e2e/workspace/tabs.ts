@@ -52,6 +52,15 @@ export async function pickTab(page: Page, label: Label) {
 		await expect(sheet).toBeVisible();
 		return sheet;
 	}
+	// Between 48em and about 70em the side panels start hidden: open them over the canvas (#811).
+	const show = page
+		.getByRole('toolbar', { name: either(m.editorToolbar) })
+		.getByRole('button', { name: either(m.showSidePanels) });
+	await expect(tab.or(show).first()).toBeVisible();
+	if (!(await tab.isVisible())) {
+		await pressInBar(page, show);
+	}
+	await expect(tab).toBeVisible();
 	if ((await tab.getAttribute('aria-selected')) !== 'true') {
 		await tabToward(page, list.getByRole('tab', { selected: true }));
 		for (let presses = 0; presses < 3 && !(await isFocused(tab)); presses++) {
