@@ -4,8 +4,9 @@
 // does, and the address follows the selection. The pages sit in rows, the canvas moves and its
 // layer zooms (#797).
 import { Component, Mount } from 'effect/ui';
-import type { Html } from 'effect/ui/html';
-import { pagesOf } from '#lib/features/comics/client/comic-pages.ts';
+import { Html } from 'effect/ui/html';
+import { isInComic, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
+import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, Panel, ResponsivePanelImage } from '#lib/types/comic.ts';
 import { boxLookOf } from '../box-looks/box-looks';
@@ -14,7 +15,39 @@ import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
 import { hrefOf, type Selection } from './selection';
 import { DragCanvas, FitCanvas, NearOnCanvas, RevealOnCanvas } from './canvas-mounts';
+import { pickMenu } from './move-menu';
 import styles from './canvas.module.css';
+import kit from '../kit/controls.module.css';
+
+/** A panel's link on the canvas, which focus follows after the panel moves (#799). */
+export const canvasPanelRef = (panelId: string) => Html.ref(`Canvas.panel-${panelId}`, 'a');
+
+/**
+ * Where a panel dragged on the canvas would go: a page's slot, or "Not in comic" when `slot` is
+ * null, which puts it in its own page's tray (#798).
+ */
+export type CanvasDrag = {
+	readonly panelId: string;
+	readonly moved: boolean;
+	readonly over: PanelPlace | null;
+};
+
+/** Moving panels on the canvas (#799): dragging, and an empty slot's two ways to fill it. */
+export type CanvasMoves<M> = {
+	readonly drag: CanvasDrag | null;
+	/** The empty slot whose "Move a panel here" menu is open. */
+	readonly moveHere: PanelPlace | null;
+	readonly onPress: (panelId: string, x: number, y: number) => M;
+	readonly onMove: (x: number, y: number) => M;
+	readonly onEnter: (place: PanelPlace) => M;
+	readonly onLeave: (place: PanelPlace) => M;
+	readonly onAddHere: (place: PanelPlace) => M;
+	readonly onOpenMoveHere: (place: PanelPlace) => M;
+	readonly onCloseMoveHere: () => M;
+	readonly onMoveHere: (place: PanelPlace, panelId: string) => M;
+};
+
+const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
 /** The picture a cell shows: the variant its shape needs, as the Reader picks it. */
 const variantOf = (image: ResponsivePanelImage | undefined, tall: boolean) =>
@@ -31,6 +64,7 @@ export const canvasView = <M>(
 		onFitted,
 		near,
 		onNear,
+		moves,
 	}: {
 		readonly comic: Comic;
 		readonly selection: Selection;
@@ -43,8 +77,19 @@ export const canvasView = <M>(
 		/** The pages that came near the view, whose pictures are drawn. */
 		readonly near: ReadonlyArray<number>;
 		readonly onNear: (page: number) => M;
+		readonly moves: CanvasMoves<M>;
 	},
 ) => {
+	const { drag } = moves;
+	// A drag over a slot or "Not in comic" outlines it and says "Drop here"; the handlers send
+	// only once a press has become a drag, so hovering stays out of the log (REQ-713).
+	const isOver = (place: PanelPlace) =>
+		drag?.over !== null && drag?.over !== undefined && samePlace(drag.over, place);
+	const dropAttrs = (place: PanelPlace) => (isOver(place) ? { 'data-drop-target': '' } : {});
+	const entered = (place: PanelPlace) => (drag?.moved ? moves.onEnter(place) : undefined);
+	const left = (place: PanelPlace) => (drag?.moved ? moves.onLeave(place) : undefined);
+	const dropLabel = (place: PanelPlace) =>
+		isOver(place) ? h.span.class(styles.dropHere).children(m.dropHere()) : null;
 	const looks = { caption: boxLookOf(comic, 'caption'), speech: boxLookOf(comic, 'speech') };
 	const numbers = new Map(comic.panels.map((panel, index) => [panel.id, { panel, index }]));
 	const selectedId = selection._tag === 'Panel' ? selection.panelId : null;
@@ -105,10 +150,18 @@ export const canvasView = <M>(
 			// is chosen and each time the zoom changes (#797).
 			.key(`${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.panel)
+			.ref(canvasPanelRef(panelId))
 			.attrs({
 				href: hrefOf(comic.id, { _tag: 'Panel', panelId }),
+				draggable: 'false',
 				...(selected ? { 'aria-current': 'true' } : {}),
 			})
+			// A press is a drag once it moves (#799): mouse and pen only, as touch scrolls, and the
+			// browser's own drag of a link would take the pointer (REQ-713).
+			.on('pointerdown', ({ button, pointerType, x, y }) =>
+				button === 0 && pointerType !== 'touch' ? moves.onPress(panelId, x, y) : undefined,
+			)
+			.on('dragstart', () => undefined, { preventDefault: 'always' })
 			// Named by its own text, so its name and what it shows don't disagree: the boxes are
 			// hidden from screen readers, and the name is in the link, unseen.
 			.children(
@@ -151,27 +204,87 @@ export const canvasView = <M>(
 		const link = h.a
 			.key(`${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.outPanel)
+			.ref(canvasPanelRef(panelId))
 			.attrs({
 				href: hrefOf(comic.id, { _tag: 'Panel', panelId }),
+				draggable: 'false',
 				...(selected ? { 'aria-current': 'true' } : {}),
 			})
+			.on('pointerdown', ({ button, pointerType, x, y }) =>
+				button === 0 && pointerType !== 'touch' ? moves.onPress(panelId, x, y) : undefined,
+			)
+			.on('dragstart', () => undefined, { preventDefault: 'always' })
 			.children(name);
 		return h.li.key(panelId).children(selected ? link.onMount(RevealOnCanvas()) : link);
 	};
+	// "Not in comic" takes a drop while a panel is dragged, even with no panel out yet.
+	const outPlace: PanelPlace = { page: 0, slot: null };
 	const outArea =
-		outIds.length === 0
+		outIds.length === 0 && !drag?.moved
 			? null
 			: h.div
 					.class(styles.outArea)
-					.attrs({ role: 'group', 'aria-label': m.notInComic() })
+					.attrs({ role: 'group', 'aria-label': m.notInComic(), ...dropAttrs(outPlace) })
+					.on('pointerenter', () => entered(outPlace))
+					.on('pointerleave', () => left(outPlace))
 					.children(
 						h.p.class(styles.outHeading).attr('aria-hidden', 'true').children(m.notInComic()),
 						h.ul.class(styles.outList).children(outIds.map(outPanel)),
+						dropLabel(outPlace),
 					);
 	const first =
 		cover === null && outArea === null
 			? null
 			: h.div.class(styles.coverColumn).children(cover, outArea);
+
+	/**
+	 * An empty slot and its two ways to fill it (#799): a new panel written for it, or a panel
+	 * moved into it, numbered if it is in the comic and named by its title if not.
+	 */
+	const emptySlot = (place: PanelPlace & { readonly slot: number }) => {
+		const others = comic.panels.flatMap((panel) => {
+			const found = numbers.get(panel.id);
+			return found === undefined
+				? []
+				: [
+						{
+							value: panel.id,
+							label: isInComic(comic, panel.id)
+								? m.panelNumber({ number: found.index + 1 })
+								: panel.editorialTitle.trim() || m.notInComic(),
+						},
+					];
+		});
+		const open = moves.moveHere !== null && samePlace(moves.moveHere, place);
+		return h.div.class(styles.emptySlot).children(
+			h.span.children(m.emptySlot()),
+			h.button
+				.class(kit.button)
+				.attrs({ type: 'button', 'aria-label': m.addPanelHereSlot({ slot: place.slot + 1 }) })
+				.on('click', moves.onAddHere(place))
+				.children(m.addPanelHere()),
+			others.length === 0
+				? null
+				: pickMenu(h, {
+						key: `move-here-${place.page}-${place.slot}`,
+						label: m.movePanelHereSlot({ slot: place.slot + 1 }),
+						text: m.movePanelHere(),
+						open,
+						// Only the open menu lists the panels.
+						items: open ? others : [],
+						classes: {
+							root: styles.moveMenu,
+							trigger: kit.button,
+							positioner: styles.movePositioner,
+							popup: kit.popup,
+							item: kit.item,
+						},
+						onOpen: () => moves.onOpenMoveHere(place),
+						onClose: () => moves.onCloseMoveHere(),
+						onPick: (panelId) => moves.onMoveHere(place, panelId),
+					}),
+		);
+	};
 
 	const pages = pagesOf(comic).map((page, at) => {
 		const number = at + 1;
@@ -199,16 +312,21 @@ export const canvasView = <M>(
 				)
 					.attr('data-layout', page.layout)
 					.children(
-						page.slots.map((panelId, slot) =>
-							h.li
+						page.slots.map((panelId, slot) => {
+							const place = { page: at, slot };
+							return h.li
 								.key(panelId ?? `empty-${slot}`)
 								.class(styles.cell)
+								.attrs(dropAttrs(place))
+								.on('pointerenter', () => entered(place))
+								.on('pointerleave', () => left(place))
 								.children(
 									panelId === null
-										? h.span.class(styles.emptySlot).children(m.emptySlot())
+										? emptySlot(place)
 										: panelCell(panelId, isTallCell(page.layout, slot), shown),
-								),
-						),
+									dropLabel(place),
+								);
+						}),
 					),
 			);
 		return revealPage === number ? frame.onMount(RevealOnCanvas()) : frame;
@@ -221,6 +339,10 @@ export const canvasView = <M>(
 			.class(styles.canvas)
 			// A group, not a region: the selection's own region stays the first one in the main.
 			.attrs({ role: 'group', 'aria-label': m.canvasLabel() })
+			// Only a press that hasn't become a drag yet hears its moves (REQ-713).
+			.on('pointermove', ({ x, y }) =>
+				drag !== null && !drag.moved ? moves.onMove(x, y) : undefined,
+			)
 			.onMount(DragCanvas())
 			.children(
 				h.div

@@ -28,12 +28,20 @@ import kit from '../kit/controls.module.css';
 /** Asks the storyboard to focus a thumbnail; `seq` makes each ask new (REQ-225-4). */
 export const StoryboardFocusSchema = Schema.Struct({ target: Schema.String, seq: Schema.Number });
 
-/** The bottom bar's "Add panel": open the add popup at `index`, once per `seq` (#795). */
-export const StoryboardAddSchema = Schema.Struct({ index: Schema.Number, seq: Schema.Number });
+/**
+ * The bottom bar's "Add panel": open the add popup at `index`, once per `seq` (#795). From an
+ * empty slot on the canvas, `place` is that slot, which the new panel fills (#799).
+ */
+export const StoryboardAddSchema = Schema.Struct({
+	index: Schema.Number,
+	seq: Schema.Number,
+	place: Schema.optional(PanelPlaceSchema),
+});
 
 /** A new panel being written at `index`: running, or failed with why. */
 const RequestSchema = Schema.Struct({
 	index: Schema.Number,
+	place: Schema.optional(PanelPlaceSchema),
 	instruction: Schema.String,
 	failure: Schema.NullOr(
 		Schema.Struct({ reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) }),
@@ -46,7 +54,12 @@ const StoryboardModel = Schema.Struct({
 	 * for the AI, or in a written comic the scene, which can't be empty (REQ-524-3).
 	 */
 	adding: Schema.NullOr(
-		Schema.Struct({ index: Schema.Number, instruction: Schema.String, empty: Schema.Boolean }),
+		Schema.Struct({
+			index: Schema.Number,
+			place: Schema.optional(PanelPlaceSchema),
+			instruction: Schema.String,
+			empty: Schema.Boolean,
+		}),
 	),
 	/** The add button whose tooltip shows, by the place it adds at. */
 	tip: Schema.NullOr(Schema.Number),
@@ -78,7 +91,7 @@ const StoryboardModel = Schema.Struct({
 type StoryboardModel = typeof StoryboardModel.Type;
 
 export const StoryboardMessage = UiSchema.TaggedEnum({
-	OpenedAdd: { index: Schema.Number },
+	OpenedAdd: { index: Schema.Number, place: Schema.optional(PanelPlaceSchema) },
 	ClosedAdd: {},
 	ChangedInstruction: { text: Schema.String },
 	SubmittedAdd: {},
@@ -161,9 +174,13 @@ const running = (model: StoryboardModel) =>
 /** The request, with how it ends as this component's messages. */
 const requestPanel = (
 	comicId: string,
-	{ index, instruction }: { index: number; instruction: string },
+	{
+		index,
+		place,
+		instruction,
+	}: { index: number; place?: PanelPlace | undefined; instruction: string },
 ) =>
-	CreatePanel.make({ comicId, index, instruction }).pipe(
+	CreatePanel.make({ comicId, index, instruction, ...(place ? { place } : {}) }).pipe(
 		Command.match({
 			onSuccess: ({ panelId }) => StoryboardMessage.Added({ panelId }),
 			onFailure: ({ reason, details }) => StoryboardMessage.Failed({ reason, details }),
@@ -196,7 +213,10 @@ export const StoryboardNoDeps = Html.component({
 }).make({
 	onPropsChange: (props, previous) =>
 		props.add !== null && props.add.seq !== previous.add?.seq
-			? StoryboardMessage.OpenedAdd({ index: props.add.index })
+			? StoryboardMessage.OpenedAdd({
+					index: props.add.index,
+					...(props.add.place ? { place: props.add.place } : {}),
+				})
 			: props.focus !== null && props.focus.seq !== previous.focus?.seq
 				? StoryboardMessage.AskedFocus({ target: props.focus.target })
 				: undefined,
@@ -214,10 +234,13 @@ export const StoryboardNoDeps = Html.component({
 	}),
 	update: {
 		// One new panel at a time: while one is written, the buttons open nothing (REQ-032).
-		OpenedAdd: ($, { index }) =>
+		OpenedAdd: ($, { index, place }) =>
 			running($.model)
 				? $.model
-				: $.evolve({ adding: () => ({ index, instruction: '', empty: false }), tip: () => null }),
+				: $.evolve({
+						adding: () => ({ index, ...(place ? { place } : {}), instruction: '', empty: false }),
+						tip: () => null,
+					}),
 		ClosedAdd: ($) => $.evolve({ adding: () => null }),
 		ChangedInstruction: ($, { text }) =>
 			$.evolve({ adding: (adding) => adding && { ...adding, instruction: text, empty: false } }),
@@ -236,6 +259,7 @@ export const StoryboardNoDeps = Html.component({
 								comicId: $.props.comic.id,
 								index: adding.index,
 								scene: scene.value,
+								...(adding.place ? { place: adding.place } : {}),
 							}).pipe(
 								Command.match({
 									onSuccess: (panelId) => StoryboardMessage.Added({ panelId }),
@@ -247,7 +271,12 @@ export const StoryboardNoDeps = Html.component({
 			}
 			return $.evolve({
 				adding: () => null,
-				request: () => ({ index: adding.index, instruction: adding.instruction, failure: null }),
+				request: () => ({
+					index: adding.index,
+					...(adding.place ? { place: adding.place } : {}),
+					instruction: adding.instruction,
+					failure: null,
+				}),
 				runs: (n) => n + 1,
 			}).run(requestPanel($.props.comic.id, adding));
 		},
@@ -282,6 +311,7 @@ export const StoryboardNoDeps = Html.component({
 						request: () => null,
 						adding: () => ({
 							index: request.index,
+							...(request.place ? { place: request.place } : {}),
 							instruction: request.instruction,
 							empty: false,
 						}),

@@ -197,7 +197,8 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   tray takes `pointerenter` and `pointerleave`, and a document `pointerup` drops. The
   drop runs `MovePanel`, as "Move to…" does. The thumbnail cancels the browser's own
   `dragstart`, which would otherwise take the pointer. Touch and screens under 48em
-  don't drag. The target is marked with `data-drop-target`.
+  don't drag. The target is marked with `data-drop-target`. The canvas has the same layer, in the
+  workspace, for its slots and "Not in comic" (#799).
 - Nothing else so far: no other Kit module fell short.
 
 **Testing the Kit** (also `testing.md`, "Effect tests"):

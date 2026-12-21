@@ -26,7 +26,16 @@ import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { ComicSchema, type ImageFormat, ImageFormatSchema, type Panel } from '#lib/types/comic.ts';
+import { indexAt, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
+import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
+import {
+	type Comic,
+	ComicSchema,
+	type ImageFormat,
+	ImageFormatSchema,
+	type Panel,
+} from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
@@ -35,6 +44,7 @@ import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
+import { moveMenu, placeFrom } from './move-menu';
 import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
 import {
@@ -54,7 +64,7 @@ import {
 import { stageImage } from './stage-image';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
-import { canvasView } from './canvas';
+import { canvasPanelRef, canvasView } from './canvas';
 import { panelsNeedingImage } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
@@ -135,7 +145,28 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	FittedCanvas: { zoom: Schema.Number },
 	CameNear: { page: Schema.Number },
 	ShowedZoomTip: { tip: Schema.NullOr(Schema.Literals(['in', 'out'])) },
+	PressedCanvasPanel: { panelId: Schema.String, x: Schema.Number, y: Schema.Number },
+	MovedCanvasPointer: { x: Schema.Number, y: Schema.Number },
+	EnteredCanvasPlace: { place: PanelPlaceSchema },
+	LeftCanvasPlace: { place: PanelPlaceSchema },
+	ReleasedCanvasPointer: {},
+	CancelledCanvasPointer: {},
+	PressedAddHere: { place: PanelPlaceSchema },
+	OpenedMove: {},
+	ClosedMove: {},
+	PickedMove: { panelId: Schema.String, value: Schema.String },
+	OpenedMoveHere: { place: PanelPlaceSchema },
+	ClosedMoveHere: {},
+	PickedMoveHere: { place: PanelPlaceSchema, panelId: Schema.String },
+	MovedOnCanvas: { panelId: Schema.String },
+	FailedMoveOnCanvas: {},
 });
+
+/** How far a press on a canvas panel travels before it is a drag, as in the storyboard. */
+const DRAG_THRESHOLD = 6;
+
+/** Changes to the pages are redrawn before focus moves to the moved panel. */
+const REDRAWN = '10 seconds';
 
 /** The bottom bar's zoom (#797): steps of 25 %, from 25 % to 200 %. A fit may go smaller. */
 const ZOOM = { step: 25, min: 25, max: 200, fitMin: 10 } as const;
@@ -148,6 +179,31 @@ export const zoomStep = (zoom: number, direction: 1 | -1) => {
 			: Math.ceil(zoom / ZOOM.step) * ZOOM.step - ZOOM.step;
 	return Math.min(ZOOM.max, Math.max(ZOOM.min, next));
 };
+
+const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
+
+/**
+ * Where a drop on `place` puts the panel: the slot, or for "Not in comic" its own page's tray
+ * (#798). None for the place it is already in.
+ */
+const dropPlace = (comic: Comic, panelId: string, place: PanelPlace): PanelPlace | undefined => {
+	const here = placeOf(pagesOf(comic), panelId);
+	if (here === undefined) {
+		return undefined;
+	}
+	const to = place.slot === null ? { page: here.page, slot: null } : place;
+	return samePlace(here, to) ? undefined : to;
+};
+
+/** Moves a panel from the canvas, one write, then focus follows it there (#799). */
+const moveOnCanvas = (comicId: string, panelId: string, to: PanelPlace) =>
+	MovePanel.make({ comicId, panelId, to }).pipe(
+		Command.match({
+			onSuccess: () => WorkspaceMessage.MovedOnCanvas({ panelId }),
+			onFailure: () => WorkspaceMessage.FailedMoveOnCanvas(),
+		}),
+		Command.afterRefetch(REDRAWN),
+	);
 
 /** From the breakpoint the comic is drawn whole on a canvas; a phone keeps the stage (#796). */
 const WIDE = '(min-width: 48em)';
@@ -194,6 +250,26 @@ const WorkspaceModel = Schema.Struct({
 	near: Schema.Array(Schema.Number),
 	/** Which zoom button's name shows in its tooltip. */
 	zoomTip: Schema.NullOr(Schema.Literals(['in', 'out'])),
+	/**
+	 * A press on a panel on the canvas, a drag once it has moved, and where it would drop: a
+	 * slot, or "Not in comic" when `slot` is null (#799).
+	 */
+	drag: Schema.NullOr(
+		Schema.Struct({
+			panelId: Schema.String,
+			x: Schema.Number,
+			y: Schema.Number,
+			moved: Schema.Boolean,
+			over: Schema.NullOr(PanelPlaceSchema),
+		}),
+	),
+	/** The selected panel's "Move to…" menu, in the right panel, is open. */
+	moveOpen: Schema.Boolean,
+	/** The canvas's empty slot whose "Move a panel here" menu is open. */
+	moveHere: Schema.NullOr(PanelPlaceSchema),
+	/** A move on the canvas is being written, so another waits (REQ-032). */
+	moving: Schema.Boolean,
+	moveFailed: Schema.Boolean,
 });
 
 /** The side panels shown: as toggled here, else as stored, else shown. */
@@ -277,9 +353,19 @@ export const WorkspaceNoDeps = Html.component({
 		fit: 0,
 		near: [],
 		zoomTip: null,
+		drag: null,
+		moveOpen: false,
+		moveHere: null,
+		moving: false,
+		moveFailed: false,
 	}),
-	subscriptions: () => [
+	subscriptions: ({ model }) => [
 		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
+		// A drag ends wherever the pointer is released, so the listeners run only while one is held.
+		model.drag !== null &&
+			HtmlSubscription.onDocument('pointerup', () => WorkspaceMessage.ReleasedCanvasPointer()),
+		model.drag !== null &&
+			HtmlSubscription.onDocument('pointercancel', () => WorkspaceMessage.CancelledCanvasPointer()),
 	],
 	update: {
 		StartedEditingTitle: ($) =>
@@ -430,6 +516,84 @@ export const WorkspaceNoDeps = Html.component({
 		FittedCanvas: ($, { zoom }) =>
 			$.evolve({ zoom: Math.min(ZOOM.max, Math.max(ZOOM.fitMin, zoom)) }),
 		ShowedZoomTip: ($, { tip }) => $.evolve({ zoomTip: () => tip }),
+		// The press waits for the pointer to move: a click on the panel stays a click (#799).
+		PressedCanvasPanel: ($, { panelId, x, y }) =>
+			$.model.wide && !$.model.moving
+				? $.evolve({ drag: () => ({ panelId, x, y, moved: false, over: null }) })
+				: $.model,
+		MovedCanvasPointer: ($, { x, y }) => {
+			const { drag } = $.model;
+			return drag === null || Math.hypot(x - drag.x, y - drag.y) < DRAG_THRESHOLD
+				? $.model
+				: $.evolve({ drag: (current) => current && { ...current, moved: true } });
+		},
+		// The panel's own place is no drop target: moving it there changes nothing.
+		EnteredCanvasPlace: ($, { place }) => {
+			const { drag } = $.model;
+			if (drag === null || !drag.moved) {
+				return $.model;
+			}
+			const to = dropPlace($.props.comic, drag.panelId, place);
+			return $.evolve({
+				drag: (current) => current && { ...current, over: to === undefined ? null : place },
+			});
+		},
+		LeftCanvasPlace: ($, { place }) => {
+			const over = $.model.drag?.over;
+			return over === null || over === undefined || !samePlace(over, place)
+				? $.model
+				: $.evolve({ drag: (current) => current && { ...current, over: null } });
+		},
+		// A drop outside every slot (or a press that never moved) changes nothing (REQ-713-6).
+		ReleasedCanvasPointer: ($) => {
+			const { drag } = $.model;
+			const ended = $.evolve({ drag: () => null });
+			const to = drag?.over ? dropPlace($.props.comic, drag.panelId, drag.over) : undefined;
+			return drag === null || to === undefined || $.model.moving
+				? ended
+				: ended
+						.evolve({ moving: true, moveFailed: false })
+						.run(moveOnCanvas($.props.comic.id, drag.panelId, to));
+		},
+		CancelledCanvasPointer: ($) => $.evolve({ drag: () => null }),
+		// A new panel written for the slot, in the storyboard's popup (#799).
+		PressedAddHere: ($, { place }) =>
+			$.evolve({
+				tab: 'pages' as const,
+				add: (previous) => ({
+					index: indexAt($.props.comic, place),
+					place,
+					seq: (previous?.seq ?? 0) + 1,
+				}),
+			}),
+		OpenedMove: ($) => $.evolve({ moveOpen: true }),
+		ClosedMove: ($) => $.evolve({ moveOpen: false }),
+		// The keyboard path for dragging a panel on the canvas, as in the Pages list (REQ-594-4).
+		PickedMove: ($, { panelId, value }) => {
+			const closed = $.evolve({ moveOpen: false });
+			const to = placeFrom(value);
+			return to === undefined || $.model.moving
+				? closed
+				: closed
+						.evolve({ moving: true, moveFailed: false })
+						.run(moveOnCanvas($.props.comic.id, panelId, to));
+		},
+		OpenedMoveHere: ($, { place }) => $.evolve({ moveHere: () => place }),
+		ClosedMoveHere: ($) => $.evolve({ moveHere: () => null }),
+		PickedMoveHere: ($, { place, panelId }) => {
+			const closed = $.evolve({ moveHere: () => null });
+			return $.model.moving
+				? closed
+				: closed
+						.evolve({ moving: true, moveFailed: false })
+						.run(moveOnCanvas($.props.comic.id, panelId, place));
+		},
+		// Focus follows the moved panel to its place on the canvas.
+		MovedOnCanvas: ($, { panelId }) =>
+			$.evolve({ moving: false }).run(
+				HtmlCommand.focus(canvasPanelRef(panelId), () => Component.noop),
+			),
+		FailedMoveOnCanvas: ($) => $.evolve({ moving: false, moveFailed: true }),
 		CameNear: ($, { page }) =>
 			$.model.near.includes(page) ? $.model : $.evolve({ near: (near) => [...near, page] }),
 	},
@@ -652,7 +816,22 @@ export const WorkspaceNoDeps = Html.component({
 						onFitted: (zoom) => WorkspaceMessage.FittedCanvas({ zoom }),
 						near: model.near,
 						onNear: (page) => WorkspaceMessage.CameNear({ page }),
+						moves: {
+							drag: model.drag,
+							moveHere: model.moveHere,
+							onPress: (panelId, x, y) => WorkspaceMessage.PressedCanvasPanel({ panelId, x, y }),
+							onMove: (x, y) => WorkspaceMessage.MovedCanvasPointer({ x, y }),
+							onEnter: (place) => WorkspaceMessage.EnteredCanvasPlace({ place }),
+							onLeave: (place) => WorkspaceMessage.LeftCanvasPlace({ place }),
+							onAddHere: (place) => WorkspaceMessage.PressedAddHere({ place }),
+							onOpenMoveHere: (place) => WorkspaceMessage.OpenedMoveHere({ place }),
+							onCloseMoveHere: () => WorkspaceMessage.ClosedMoveHere(),
+							onMoveHere: (place, panelId) => WorkspaceMessage.PickedMoveHere({ place, panelId }),
+						},
 					}),
+					model.moveFailed
+						? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
+						: null,
 				)
 			: h.section
 					.class(styles.stage)
@@ -694,6 +873,27 @@ export const WorkspaceNoDeps = Html.component({
 				? PageTools(h, {
 						key: `page-tools-${selectionKey(selection)}`,
 						props: { comic, panelId: shown?.panel.id ?? null, page: selectedPage },
+					})
+				: null;
+		// On the canvas only: the storyboard has its own Move menus (#799). A panel out of the
+		// comic has "Put back in the comic" and a drag instead, as it has no number to name it by.
+		const moveTo =
+			shown && shown.number !== null && model.wide
+				? moveMenu(h, {
+						pages: pagesOf(comic),
+						panelId: shown.panel.id,
+						number: shown.number,
+						open: model.moveOpen,
+						classes: {
+							root: styles.moveMenu,
+							trigger: kit.button,
+							positioner: styles.movePositioner,
+							popup: kit.popup,
+							item: kit.item,
+						},
+						onOpen: () => WorkspaceMessage.OpenedMove(),
+						onClose: () => WorkspaceMessage.ClosedMove(),
+						onPick: (value) => WorkspaceMessage.PickedMove({ panelId: shown.panel.id, value }),
 					})
 				: null;
 		const panelTab = shown
@@ -833,6 +1033,7 @@ export const WorkspaceNoDeps = Html.component({
 					detailsInRight ? details : null,
 				),
 				pageTools,
+				moveTo,
 				detailsInRight ? null : panelTab,
 			);
 
@@ -942,6 +1143,7 @@ export const Workspace = WorkspaceNoDeps.pipe(
 			RenameComic.layer,
 			SetImageFormat.layer,
 			DeletePanel.layer,
+			MovePanel.layer,
 			DownloadComic.layer,
 			ExportComic.layer,
 			SidePanelsLive,
