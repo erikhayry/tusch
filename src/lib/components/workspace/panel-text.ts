@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Command, Component, UiSchema, type View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
-import { Collapsible, Select } from 'effect/ui/kit';
+import { Select } from 'effect/ui/kit';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
 import {
 	type PanelTextChange,
@@ -29,7 +29,7 @@ const FocusSchema = Schema.TaggedUnion({
 	NewCaption: {},
 	/** Focus stays in the new line's text field, which empties (REQ-524-4). */
 	NewLine: {},
-	/** Back on Edit scene once the scene is kept (REQ-524-5). */
+	/** Focus stays in the scene's field once it is kept (REQ-524-5, #801). */
 	Scene: {},
 });
 type Focus = typeof FocusSchema.Type;
@@ -45,13 +45,11 @@ export const PanelTextMessage = UiSchema.TaggedEnum({
 	Moved: { kind: PanelTextKindSchema, index: Schema.Number, by: Schema.Literals([-1, 1]) },
 	Kept: { focus: FocusSchema },
 	FailedChange: {},
-	ToggledScene: { open: Schema.Boolean },
 	OpenedSpeakers: {},
 	ClosedSpeakers: {},
 	PickedSpeaker: { characterId: Schema.String },
 	ChangedNewLine: { text: Schema.String },
 	SubmittedNewLine: {},
-	StartedScene: {},
 	ChangedScene: { text: Schema.String },
 	CancelledScene: {},
 	SubmittedScene: {},
@@ -74,7 +72,6 @@ const PanelTextModel = Schema.Struct({
 	saving: Schema.Boolean,
 	/** The last edit wasn't kept; it says so until the next one. */
 	failed: Schema.Boolean,
-	sceneOpen: Schema.Boolean,
 	/** A written comic's new line: who says it, what, and which part was refused (REQ-524-4). */
 	newLine: Schema.Struct({
 		characterId: Schema.NullOr(Schema.String),
@@ -98,7 +95,6 @@ const HEADINGS = {
 const EditField = Html.ref('PanelText.edit-field', 'input');
 const NewLineField = Html.ref('PanelText.new-line', 'input');
 const SceneField = Html.ref('PanelText.scene-field', 'textarea');
-const EditSceneButton = Html.ref('PanelText.edit-scene', 'button');
 
 const NO_LINE = { characterId: null, text: '', noSpeaker: false, empty: false };
 
@@ -114,7 +110,7 @@ const focus = (target: Focus) => {
 		case 'NewLine':
 			return HtmlCommand.focus(NewLineField, () => Component.noop);
 		case 'Scene':
-			return HtmlCommand.focus(EditSceneButton, () => Component.noop);
+			return HtmlCommand.focus(SceneField, () => Component.noop);
 		default:
 			return null;
 	}
@@ -190,7 +186,6 @@ export const PanelTextNoDeps = Html.component({
 		newCaptionEmpty: false,
 		saving: false,
 		failed: false,
-		sceneOpen: false,
 		newLine: NO_LINE,
 		speakersOpen: false,
 		scene: null,
@@ -297,7 +292,6 @@ export const PanelTextNoDeps = Html.component({
 				return command ? done.run(command) : done;
 			},
 			FailedChange: ($) => $.evolve({ saving: () => false, failed: () => true }),
-			ToggledScene: ($, { open }) => $.evolve({ sceneOpen: () => open }),
 			OpenedSpeakers: ($) => $.evolve({ speakersOpen: () => true }),
 			ClosedSpeakers: ($) => $.evolve({ speakersOpen: () => false }),
 			PickedSpeaker: ($, { characterId }) =>
@@ -323,20 +317,10 @@ export const PanelTextNoDeps = Html.component({
 					keep($, { _tag: 'AddLine', characterId, text: text.value }),
 				);
 			},
-			StartedScene: ($) => {
-				const panel = $.props.comic.panels.find(({ id }) => id === $.props.panelId);
-				return panel === undefined || $.model.saving
-					? $.model
-					: $.evolve({ scene: () => ({ text: panel.visualDescription, empty: false }) }).run(
-							HtmlCommand.focus(SceneField, () => Component.noop),
-						);
-			},
-			ChangedScene: ($, { text }) =>
-				$.evolve({ scene: (scene) => scene && { text, empty: false } }),
+			// The field holds the stored scene until it is changed (#801).
+			ChangedScene: ($, { text }) => $.evolve({ scene: () => ({ text, empty: false }) }),
 			CancelledScene: ($) =>
-				$.evolve({ scene: () => null }).run(
-					HtmlCommand.focus(EditSceneButton, () => Component.noop),
-				),
+				$.evolve({ scene: () => null }).run(HtmlCommand.focus(SceneField, () => Component.noop)),
 			SubmittedScene: ($) => {
 				const { scene } = $.model;
 				if (scene === null || $.model.saving) {
@@ -586,81 +570,62 @@ export const PanelTextNoDeps = Html.component({
 								.children(m.addLine()),
 						);
 
-		// A written comic's scene is the user's to edit (REQ-524-5); a generated one's is the AI's.
+		// A written comic's scene is the user's to edit, a field that holds it (REQ-524-5); a
+		// generated one's is how the AI described it, as text (#801).
 		const sceneView = !comic.written
-			? Collapsible(h, {
-					props: { open: model.sceneOpen },
-					onEmit: {
-						Toggled: ({ open }) => PanelTextMessage.ToggledScene({ open }),
-						Settled: () => undefined,
-					},
-					view: (parts) =>
-						parts
-							.root(h.div.class(styles.scene))
+			? h.section
+					.attr('aria-labelledby', 'panel-text-scene')
+					.children(
+						h.h2.class(styles.heading).attr('id', 'panel-text-scene').children(m.sceneByAi()),
+						h.p.class(styles.sceneText).children(panel.visualDescription),
+					)
+			: h.form
+					.class(styles.textEdit)
+					.attrs({ novalidate: '', 'aria-labelledby': 'panel-text-scene' })
+					.on('submit', PanelTextMessage.SubmittedScene())
+					.children(
+						h.h2
+							.class(styles.heading)
 							.children(
-								parts.trigger(h.button.class(kit.button)).children(m.sceneByAi()),
-								parts.panel(h.p.class(styles.sceneText))?.children(panel.visualDescription),
+								h.label
+									.attrs({ id: 'panel-text-scene', for: 'panel-text-scene-field' })
+									.children(m.scene()),
 							),
-				})
-			: h.section.attr('aria-labelledby', 'panel-text-scene').children(
-					h.h2.class(styles.heading).attr('id', 'panel-text-scene').children(m.scene()),
-					model.scene === null
-						? h.div
-								.class(styles.textRow)
-								.children(
-									h.p.class(styles.sceneText).children(panel.visualDescription),
-									h.button
-										.class(kit.button)
-										.ref(EditSceneButton)
-										.attr('type', 'button')
-										.on('click', PanelTextMessage.StartedScene())
-										.children(m.editScene()),
-								)
-						: h.form
-								.class(styles.textEdit)
-								.attr('novalidate', '')
-								.on('submit', PanelTextMessage.SubmittedScene())
-								.children(
-									h.label
-										.class(styles.label)
-										.attr('for', 'panel-text-scene-field')
-										.children(m.whatHappens()),
-									h.textarea
-										.class(kit.textarea)
-										.ref(SceneField)
-										.attrs({
-											id: 'panel-text-scene-field',
-											rows: '3',
-											...(model.scene.empty
-												? {
-														'aria-invalid': 'true',
-														'aria-describedby': 'panel-text-scene-error',
-													}
-												: {}),
-										})
-										.value(model.scene.text)
-										.on('input', ({ value }) => PanelTextMessage.ChangedScene({ text: value }))
-										.on('keydown', ({ key }) =>
-											key === 'Escape' ? PanelTextMessage.CancelledScene() : undefined,
-										),
-									model.scene.empty
-										? h.p
-												.class(styles.error)
-												.attr('id', 'panel-text-scene-error')
-												.children(m.sceneEmpty())
-										: null,
-									h.div
-										.class(styles.textActions)
-										.children(
-											h.button.class(kit.button).attr('type', 'submit').children(m.save()),
-											h.button
-												.class(kit.button)
-												.attr('type', 'button')
-												.on('click', PanelTextMessage.CancelledScene())
-												.children(m.cancel()),
-										),
-								),
-				);
+						h.textarea
+							.class(kit.textarea)
+							.ref(SceneField)
+							.attrs({
+								id: 'panel-text-scene-field',
+								rows: '3',
+								...(model.scene?.empty
+									? { 'aria-invalid': 'true', 'aria-describedby': 'panel-text-scene-error' }
+									: {}),
+							})
+							.value(model.scene?.text ?? panel.visualDescription)
+							.on('input', ({ value }) => PanelTextMessage.ChangedScene({ text: value }))
+							.on('keydown', ({ key }) =>
+								key === 'Escape' ? PanelTextMessage.CancelledScene() : undefined,
+							),
+						model.scene?.empty
+							? h.p
+									.class(styles.error)
+									.attr('id', 'panel-text-scene-error')
+									.children(m.sceneEmpty())
+							: null,
+						// Save and Cancel show once the scene has changed.
+						model.scene === null
+							? null
+							: h.div
+									.class(styles.textActions)
+									.children(
+										h.button.class(kit.button).attr('type', 'submit').children(m.save()),
+										h.button
+											.class(kit.button)
+											.attr('type', 'button')
+											.on('click', PanelTextMessage.CancelledScene())
+											.children(m.cancel()),
+									),
+					);
 
 		return h.div.class(styles.panelText).children(
 			heading('caption'),

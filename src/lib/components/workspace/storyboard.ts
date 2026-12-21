@@ -496,6 +496,9 @@ export const StoryboardNoDeps = Html.component({
 			props: {
 				open: model.adding !== null,
 				triggerId: model.adding === null ? null : addId(model.adding.index),
+				// Closed by its submit, focus is the request's: the card's "Try again" or the new
+				// panel. Handing it back to the trigger could land after them (REQ-449-3, REQ-375-2).
+				finalFocus: model.request === null && !model.pagesBusy,
 			},
 			onEmit: {
 				RequestedOpen: ({ triggerId }) => {

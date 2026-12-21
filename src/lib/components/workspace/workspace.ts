@@ -10,6 +10,7 @@ import {
 	PanelLeftOpen,
 	Plus,
 	Settings as SettingsIcon,
+	Trash2,
 } from 'lucide';
 import {
 	GetSidePanels,
@@ -126,6 +127,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	FailedRename: {},
 	PickedTab: { tab: ViewTabSchema },
 	ShowedLibraryTip: { open: Schema.Boolean },
+	ShowedDeleteTip: { open: Schema.Boolean },
 	OpenedDetails: {},
 	ClosedDetails: {},
 	OpenedShare: {},
@@ -252,6 +254,8 @@ const WorkspaceModel = Schema.Struct({
 	focus: Schema.NullOr(StoryboardFocusSchema),
 	/** The Library button's name shows in a tooltip (#794). */
 	libraryTip: Schema.Boolean,
+	/** "Delete panel", an icon beside the panel's heading, has its name in a tooltip (#801). */
+	deleteTip: Schema.Boolean,
 	/** The side panels as last toggled here, before the stored choice is read back (#795). */
 	sidePanels: Schema.NullOr(SidePanelsSchema),
 	/** The bottom bar's "Add panel", for the storyboard to open its popup (#795). */
@@ -373,6 +377,7 @@ export const WorkspaceNoDeps = Html.component({
 		deleteFailed: false,
 		focus: null,
 		libraryTip: false,
+		deleteTip: false,
 		sidePanels: null,
 		add: null,
 		wide: false,
@@ -429,6 +434,7 @@ export const WorkspaceNoDeps = Html.component({
 		FailedRename: ($) => $.evolve({ titleError: () => 'notSaved' as const }),
 		PickedTab: ($, { tab }) => $.evolve({ tab }),
 		ShowedLibraryTip: ($, { open }) => $.evolve({ libraryTip: open }),
+		ShowedDeleteTip: ($, { open }) => $.evolve({ deleteTip: open }),
 		OpenedDetails: ($) =>
 			$.evolve({ details: true, pickedFormat: () => null, formatStatus: () => null }),
 		ClosedDetails: ($) => $.evolve({ details: false }),
@@ -858,6 +864,46 @@ export const WorkspaceNoDeps = Html.component({
 		// On a wide screen the cover's right panel holds Comic details; else the Pages tab does.
 		const detailsInRight = model.wide && selection._tag === 'Cover';
 		const coverStage = selection._tag === 'Cover' && comic.layout !== 'strip';
+		// "Delete panel": a danger icon named in a tooltip, and it asks first (REQ-013, #801).
+		const deleteTitle = (place: NonNullable<typeof shown>) =>
+			place.number === null
+				? m.deleteOutPanelTitle({ title: place.panel.editorialTitle })
+				: m.deletePanelTitle({ number: place.number });
+		const deletePanel = (title: string) =>
+			h.span.class(styles.tipHost).children(
+				Tooltip(h, {
+					props: { open: model.deleteTip, delay: 300 },
+					onEmit: {
+						RequestedOpen: () => WorkspaceMessage.ShowedDeleteTip({ open: true }),
+						RequestedClose: () => WorkspaceMessage.ShowedDeleteTip({ open: false }),
+					},
+					view: (tip) =>
+						h.span
+							.class(styles.tipHost)
+							.children(
+								tip
+									.trigger(
+										h.button
+											.class(kit.iconButton, kit.danger)
+											.ref(DeletePanelButton)
+											.attrs({ type: 'button', 'aria-label': m.deletePanel() })
+											.on('click', WorkspaceMessage.AskedDeletePanel()),
+									)
+									.children(icon(h, Trash2)),
+								tip
+									.positioner(h.div.class(styles.tipPositioner))
+									.children(tip.popup(h.div.class(kit.tip)).children(m.deletePanel())),
+							),
+				}),
+				confirmDialog(h, {
+					open: model.deleting !== null,
+					title,
+					description: m.deletePanelDescription(),
+					confirm: m.deletePanel(),
+					onCancel: () => WorkspaceMessage.CancelledDeletePanel(),
+					onConfirm: WorkspaceMessage.ConfirmedDeletePanel(),
+				}),
+			);
 		// What is selected, above its image's controls: on a phone at the top of the stage, on a
 		// wide screen at the top of the right panel, beside the canvas (#796).
 		const selectedHead = [
@@ -871,17 +917,26 @@ export const WorkspaceNoDeps = Html.component({
 								: m.panelOfTotal({ number: shown.number, total: shown.total }),
 						)
 				: null,
-			h.h2
-				.class(styles.heading)
-				.attr('id', 'workspace-stage')
-				.children(
-					shown
-						? shown.panel.editorialTitle.trim() ||
-								(shown.number === null ? m.notInComic() : m.panelNumber({ number: shown.number }))
-						: selectedPage !== null
-							? m.pageNumber({ number: selectedPage })
-							: (character?.name ?? m.cover()),
-				),
+			h.div.class(styles.headRow).children(
+				h.h2
+					.class(styles.heading)
+					.attr('id', 'workspace-stage')
+					.children(
+						shown
+							? shown.panel.editorialTitle.trim() ||
+									(shown.number === null ? m.notInComic() : m.panelNumber({ number: shown.number }))
+							: selectedPage !== null
+								? m.pageNumber({ number: selectedPage })
+								: (character?.name ?? m.cover()),
+					),
+				// A panel's Delete sits beside its name, first of its settings (#801).
+				shown ? deletePanel(deleteTitle(shown)) : null,
+			),
+			shown && model.deleteFailed
+				? h.p.class(styles.error).attr('role', 'alert').children(m.panelNotDeleted())
+				: null,
+			// The panel's image and its controls, where the Redraw box comes (row 13).
+			shown ? h.h2.class(styles.heading).children(m.redraw()) : null,
 			h.slots.panelImage,
 		];
 		const stage = model.wide
@@ -938,27 +993,6 @@ export const WorkspaceNoDeps = Html.component({
 								: stageImage(h, comic.cover, m.noCoverImage()),
 					);
 
-		// Delete panel sits at the bottom, and asks first (docs/v2/ux-proposal.md, "Inspector").
-		const deletePanel = (title: string) =>
-			h.div.class(styles.deleteArea).children(
-				h.button
-					.class(kit.danger)
-					.ref(DeletePanelButton)
-					.attr('type', 'button')
-					.on('click', WorkspaceMessage.AskedDeletePanel())
-					.children(m.deletePanel()),
-				model.deleteFailed
-					? h.p.class(styles.error).attr('role', 'alert').children(m.panelNotDeleted())
-					: null,
-				confirmDialog(h, {
-					open: model.deleting !== null,
-					title,
-					description: m.deletePanelDescription(),
-					confirm: m.deletePanel(),
-					onCancel: () => WorkspaceMessage.CancelledDeletePanel(),
-					onConfirm: WorkspaceMessage.ConfirmedDeletePanel(),
-				}),
-			);
 		// The selected panel's page, or the selected page (#798).
 		const pageTools =
 			shown || selectedPage !== null
@@ -994,11 +1028,6 @@ export const WorkspaceNoDeps = Html.component({
 						key: `panel-text-${shown.panel.id}`,
 						props: { comic, panelId: shown.panel.id },
 					}),
-					deletePanel(
-						shown.number === null
-							? m.deleteOutPanelTitle({ title: shown.panel.editorialTitle })
-							: m.deletePanelTitle({ number: shown.number }),
-					),
 				]
 			: selectedPage !== null
 				? null
@@ -1124,9 +1153,10 @@ export const WorkspaceNoDeps = Html.component({
 					// The cover, or nothing picked, shows the comic's own settings (#796).
 					detailsInRight ? details : null,
 				),
+				// The panel's text, then its page's layout and "Take out of the comic" (#801).
+				detailsInRight ? null : panelTab,
 				pageTools,
 				moveTo,
-				detailsInRight ? null : panelTab,
 			);
 
 		// The bottom bar (#795): the selected panel's Draw or Redraw and Add panel, then the side
