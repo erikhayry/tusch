@@ -29,7 +29,7 @@ export async function pressInBar(page: Page, button: Locator) {
 /** Moves focus to `button`, one of the bar's: Tab to the bar, then the arrow keys along it. */
 export async function focusInBar(page: Page, button: Locator) {
 	await tabToward(page, bottomBar(page).locator('[tabindex="0"]'));
-	for (let presses = 0; presses < 6 && !(await isFocused(button)); presses++) {
+	for (let presses = 0; presses < 10 && !(await isFocused(button)); presses++) {
 		const from = await focusedItem(page);
 		await page.keyboard.press('ArrowRight');
 		// The toolbar moves focus with a Command: wait for it to land, as a person does before

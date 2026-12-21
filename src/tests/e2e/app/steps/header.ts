@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
+import { openWide } from '../../workspace/canvas';
 import { UPRIGHT } from '../../safeArea';
 import { VIEWS } from '../../views';
 import { LibraryPage } from '../../library/pages/libraryPage';
@@ -59,8 +60,8 @@ Then('every text field on it is at least 16 px', async ({ page }) => {
 // REQ-468-3 and REQ-539-1, on a comic's page, the longest page with the most controls.
 
 When("I open the comic's page on a wide screen", async ({ page, ctx }) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await gotoHydrated(page, ctx.comicUrl!);
+	// The workspace loads lazily: wait for its canvas, or the check below may count nothing.
+	await openWide(page, ctx.comicUrl!);
 });
 
 Then(
