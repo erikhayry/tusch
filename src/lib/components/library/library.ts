@@ -303,7 +303,10 @@ export const LibraryNoDeps = Html.component({
 									alt: '',
 									width: shown.width,
 									height: shown.height,
-									lazy: index >= EAGER_COVERS,
+									// Every cover is blurred until it comes into view (#902); only the later
+									// ones are left to the browser's lazy loading (REQ-235-3).
+									lazy: true,
+									loading: index >= EAGER_COVERS ? 'lazy' : 'eager',
 								},
 							})
 						: h.span.class(styles.coverTitle).children(titleOf(comic)),

@@ -214,6 +214,8 @@
 
 		--duration-fast: 120ms;
 		--duration-base: 200ms;
+		/* The blur of a small copy standing in for its full image (#902). */
+		--blur-copy: 12px;
 		--duration-slow: 400ms;
 		/* The AI activity card's pulse: slow, so it reads as "still working", not as progress. */
 		--duration-pulse: 1600ms;

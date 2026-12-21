@@ -2,7 +2,7 @@
 // the comic to the window, and moving it by dragging its empty space. The canvas is a scroll box
 // whose layer is zoomed, so moving it is scrolling it: Tab, "bring into view" and lazy images
 // all keep working at every zoom.
-import { Effect, Stream } from 'effect';
+import { Effect, Schema, Stream } from 'effect';
 import { Component, Mount } from 'effect/ui';
 
 /** After the next frame, once the canvas is laid out. */
@@ -180,25 +180,29 @@ export const FitCanvas = Mount.make('FitCanvas', {}, (node: HTMLElement) =>
 );
 
 /**
- * Ends once a page frame comes near the canvas's view: within a quarter of the view around it.
- * Its pictures load from then on, so a long comic loads only what is near (REQ-039, #796).
- * Native lazy loading reaches much further once the pages sit in rows.
+ * Ends once a frame comes within `margin` of the view around it: a page of the canvas, or a
+ * picture that waits for the view (#902). Its pictures load from then on, so a long comic loads
+ * only what is near (REQ-039, #796). Native lazy loading reaches much further once the pages sit
+ * in rows.
  */
-export const NearOnCanvas = Mount.make('NearOnCanvas', {}, (node: HTMLElement) =>
-	Effect.callback<void>((resume) => {
-		const root = scrollBoxOf(node);
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some(({ isIntersecting }) => isIntersecting)) {
-					observer.disconnect();
-					resume(Effect.void);
-				}
-			},
-			{ root: root === document.scrollingElement ? null : root, rootMargin: '25%' },
-		);
-		observer.observe(node);
-		return Effect.sync(() => observer.disconnect());
-	}),
+export const NearOnView = Mount.make(
+	'NearOnView',
+	{ args: { margin: Schema.String } },
+	(node: HTMLElement, { margin }) =>
+		Effect.callback<void>((resume) => {
+			const root = scrollBoxOf(node);
+			const observer = new IntersectionObserver(
+				(entries) => {
+					if (entries.some(({ isIntersecting }) => isIntersecting)) {
+						observer.disconnect();
+						resume(Effect.void);
+					}
+				},
+				{ root: root === document.scrollingElement ? null : root, rootMargin: margin },
+			);
+			observer.observe(node);
+			return Effect.sync(() => observer.disconnect());
+		}),
 );
 
 /** A press that starts on a link or button selects or acts; only the canvas's own space drags. */

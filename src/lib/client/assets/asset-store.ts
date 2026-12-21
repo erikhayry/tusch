@@ -3,8 +3,9 @@
 // name. v2 never copies or renames a file (docs/v2/ux-proposal.md, "Saved comics from
 // v1"). A name that starts with `/` is a file bundled with the app, such as v1's example
 // images; it is not in the store and is never deleted.
-import { Context, Effect, Layer, Ref, Schema } from 'effect';
+import { Context, Effect, Layer, Option, Ref, Schema } from 'effect';
 import { Ids } from '../ids';
+import { makeSmallCopy, smallCopyOf } from './small-copy';
 
 export class AssetNotFoundError extends Schema.TaggedError<AssetNotFoundError>()(
 	'AssetNotFoundError',
@@ -25,8 +26,16 @@ export class AssetStore extends Context.Service<
 		/** Stores the image and returns the name the comic refers to it by. */
 		readonly put: (blob: Blob) => Effect.Effect<string, AssetStorageError>;
 		readonly read: (assetId: string) => Effect.Effect<Blob, AssetNotFoundError | AssetStorageError>;
-		/** Deletes a stored image; one already gone, or a bundled one, is left alone. */
+		/**
+		 * Deletes a stored image and its small copy; one already gone, or a bundled one, is left
+		 * alone.
+		 */
 		readonly remove: (assetId: string) => Effect.Effect<void, AssetStorageError>;
+		/**
+		 * Makes the small copy of a stored image if it has none, as images stored before copies
+		 * existed don't. A copy that can't be made is logged, and the image still shows in full.
+		 */
+		readonly ensureSmallCopy: (assetId: string) => Effect.Effect<void, AssetStorageError>;
 		/** The names of every stored image. */
 		readonly list: Effect.Effect<ReadonlyArray<string>, AssetStorageError>;
 	}
@@ -62,8 +71,11 @@ export class AssetStore extends Context.Service<
 					Ref.update(files, (all) => {
 						const next = new Map(all);
 						next.delete(assetId);
+						next.delete(smallCopyOf(assetId));
 						return next;
 					}),
+				// Small copies need the browser's image decoder, so the memory store keeps none.
+				ensureSmallCopy: () => Effect.void,
 				list: Effect.map(Ref.get(files), (all) => [...all.keys()]),
 			});
 		}),
@@ -81,18 +93,94 @@ export function makeOpfsStore(
 	const directory = (operation: AssetStorageError['operation']) =>
 		Effect.tryPromise({ try: root, catch: () => new AssetStorageError({ operation }) });
 
+	/** Deletes one file; one already gone is left alone. */
+	const removeFile = (dir: FileSystemDirectoryHandle, name: string) =>
+		Effect.tryPromise({
+			try: () =>
+				dir.removeEntry(name).catch((error: unknown) => {
+					if (!isNotFound(error)) {
+						throw error;
+					}
+				}),
+			catch: () => new AssetStorageError({ operation: 'remove' }),
+		});
+
+	/** Writes a file, replacing any with the name. A failed write leaves no entry behind. */
+	const writeFile = (name: string, blob: Blob) =>
+		Effect.gen(function* () {
+			const dir = yield* directory('write');
+			yield* Effect.tryPromise({
+				try: async () => {
+					const handle = await dir.getFileHandle(name, { create: true });
+					const writable = await handle.createWritable();
+					await writable.write(blob);
+					await writable.close();
+				},
+				catch: () => new AssetStorageError({ operation: 'write' }),
+			}).pipe(
+				// The caller never learns the name, so nothing else would delete the empty entry.
+				Effect.tapError(() => Effect.ignore(removeFile(dir, name))),
+			);
+		});
+
+	/** Whether a file with the name is in the directory. */
+	const exists = (name: string) =>
+		Effect.flatMap(directory('read'), (dir) =>
+			Effect.tryPromise({
+				try: () =>
+					dir.getFileHandle(name).then(
+						() => true,
+						(error: unknown) => {
+							if (isNotFound(error)) {
+								return false;
+							}
+							throw error;
+						},
+					),
+				catch: () => new AssetStorageError({ operation: 'read' }),
+			}),
+		);
+
+	const readFile = (name: string) =>
+		Effect.flatMap(directory('read'), (dir) =>
+			Effect.tryPromise({
+				try: async () => (await dir.getFileHandle(name)).getFile(),
+				catch: (error) =>
+					isNotFound(error)
+						? new AssetNotFoundError({ assetId: name })
+						: new AssetStorageError({ operation: 'read' }),
+			}),
+		);
+
+	/** Makes the small copy of a stored image, from its full file, if the copy is missing. */
+	const ensureSmallCopy = (assetId: string) =>
+		isBundled(assetId)
+			? Effect.void
+			: Effect.gen(function* () {
+					const copy = smallCopyOf(assetId);
+					if (yield* exists(copy)) {
+						return;
+					}
+					const full = yield* readFile(assetId).pipe(Effect.option);
+					if (Option.isNone(full)) {
+						return;
+					}
+					const small = yield* makeSmallCopy(full.value).pipe(
+						Effect.catchTag('SmallCopyError', () =>
+							Effect.logWarning(`Could not make a small copy of ${assetId}`).pipe(Effect.as(null)),
+						),
+					);
+					if (small !== null) {
+						yield* writeFile(copy, small);
+					}
+				});
+
 	const remove = (assetId: string) =>
 		isBundled(assetId)
 			? Effect.void
 			: Effect.flatMap(directory('remove'), (dir) =>
-					Effect.tryPromise({
-						try: () =>
-							dir.removeEntry(assetId).catch((error: unknown) => {
-								if (!isNotFound(error)) {
-									throw error;
-								}
-							}),
-						catch: () => new AssetStorageError({ operation: 'remove' }),
+					Effect.all([removeFile(dir, assetId), removeFile(dir, smallCopyOf(assetId))], {
+						discard: true,
 					}),
 				);
 
@@ -100,34 +188,15 @@ export function makeOpfsStore(
 		put: (blob) =>
 			Effect.gen(function* () {
 				const name = `${yield* ids.next}.webp`;
-				const dir = yield* directory('write');
-				yield* Effect.tryPromise({
-					try: async () => {
-						const handle = await dir.getFileHandle(name, { create: true });
-						const writable = await handle.createWritable();
-						await writable.write(blob);
-						await writable.close();
-					},
-					catch: () => new AssetStorageError({ operation: 'write' }),
-				}).pipe(
-					// A failed write may leave an empty entry, and the caller never learns its name.
-					Effect.tapError(() => Effect.ignore(remove(name))),
-				);
+				yield* writeFile(name, blob);
+				// Best effort: a stored image without its copy gets one when it is next read.
+				yield* ensureSmallCopy(name).pipe(Effect.ignore);
 				return name;
 			}),
 		read: (assetId) =>
-			isBundled(assetId)
-				? Effect.fail(new AssetNotFoundError({ assetId }))
-				: Effect.flatMap(directory('read'), (dir) =>
-						Effect.tryPromise({
-							try: async () => (await dir.getFileHandle(assetId)).getFile(),
-							catch: (error) =>
-								isNotFound(error)
-									? new AssetNotFoundError({ assetId })
-									: new AssetStorageError({ operation: 'read' }),
-						}),
-					),
+			isBundled(assetId) ? Effect.fail(new AssetNotFoundError({ assetId })) : readFile(assetId),
 		remove,
+		ensureSmallCopy,
 		list: Effect.flatMap(directory('list'), (dir) =>
 			Effect.tryPromise({
 				try: async () => {

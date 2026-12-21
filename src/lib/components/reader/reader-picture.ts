@@ -26,8 +26,14 @@ const ReaderPictureNoDeps = Html.component({
 	model: Schema.Struct({}),
 	message: Schema.Never,
 	queries: {
-		portrait: { query: StoredImageUrl, args: ({ props }) => ({ src: props.portrait.src }) },
-		landscape: { query: StoredImageUrl, args: ({ props }) => ({ src: props.landscape.src }) },
+		portrait: {
+			query: StoredImageUrl,
+			args: ({ props }) => ({ src: props.portrait.src, small: false }),
+		},
+		landscape: {
+			query: StoredImageUrl,
+			args: ({ props }) => ({ src: props.landscape.src, small: false }),
+		},
 	},
 }).make({
 	init: () => ({}),
@@ -51,12 +57,12 @@ const ReaderPictureNoDeps = Html.component({
 			h.source.attrs({
 				// On screen only: printed pages are portrait, so print shows the portrait image (REQ-89-4).
 				media: 'screen and (orientation: landscape)',
-				srcset: landscapeUrl.value,
+				srcset: landscapeUrl.value.url,
 				width: String(landscape.width),
 				height: String(landscape.height),
 			}),
 			h.img.attrs({
-				src: portraitUrl.value,
+				src: portraitUrl.value.url,
 				alt,
 				width: String(portrait.width),
 				height: String(portrait.height),

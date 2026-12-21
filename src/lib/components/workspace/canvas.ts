@@ -15,7 +15,7 @@ import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
 import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
-import { DragCanvas, FitCanvas, NearOnCanvas, RevealOnCanvas } from './canvas-mounts';
+import { DragCanvas, FitCanvas, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import styles from './canvas.module.css';
 import boxStyles from './box-edit.module.css';
@@ -222,10 +222,12 @@ export const canvasView = <M>(
 			);
 	};
 
-	/** A picture, once its page is near the view; until then its empty frame. */
+	/**
+	 * A picture. Until its page is near the view it shows the picture's small copy, blurred
+	 * (#902), so a long comic's pages are not empty; only the full pictures load once near (REQ-039).
+	 */
 	const picture = (image: ResponsivePanelImage | undefined, tall: boolean, shown = true) => {
-		const variant = shown ? variantOf(image, tall) : undefined;
-		// Only the pictures near the view load, so a long comic opens fast (REQ-039).
+		const variant = variantOf(image, tall);
 		return variant === undefined
 			? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
 			: StoredImage(h, {
@@ -235,7 +237,7 @@ export const canvasView = <M>(
 						alt: '',
 						width: variant.width,
 						height: variant.height,
-						lazy: true,
+						copy: !shown,
 					},
 				});
 	};
@@ -454,7 +456,9 @@ export const canvasView = <M>(
 				(shown
 					? h.ol.class(styles.grid)
 					: // A page not yet near the view says when it comes near, then draws its pictures.
-						h.ol.class(styles.grid).onMount(NearOnCanvas().pipe(Mount.map(() => onNear(number))))
+						h.ol
+							.class(styles.grid)
+							.onMount(NearOnView({ margin: '25%' }).pipe(Mount.map(() => onNear(number))))
 				)
 					.attr('data-layout', page.layout)
 					.children(
