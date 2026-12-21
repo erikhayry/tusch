@@ -233,7 +233,7 @@ export const LAYOUTS_PER_FORMAT: Record<ImageFormat, ReadonlyArray<PageLayout>> 
  * an empty cell; its side holds panels that are kept but not read. The comic's panels are in
  * page order (each page's slots, then its side), so a panel's number follows its page.
  */
-const ComicPageSchema = Schema.Struct({
+export const ComicPageSchema = Schema.Struct({
 	layout: PageLayoutSchema,
 	slots: Schema.Array(Schema.NullOr(Uuid)),
 	side: Schema.Array(Uuid),

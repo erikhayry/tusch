@@ -5,7 +5,9 @@ import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
 import { ComicRepository, restoreText } from './comic-commands';
 import { ComicPersistence } from './comic-persistence';
+import { layoutPageIn, movePanelIn, pagesOf, withPages } from './comic-pages';
 import {
+	comicSteps,
 	EMPTY_HISTORY,
 	liveHistory,
 	nextStep,
@@ -98,4 +100,42 @@ describe('text history (#808)', () => {
 			assert.deepStrictEqual(saved[0]?.[0]?.panels[0]?.captions, panel?.captions);
 		}),
 	);
+
+	it('a new layout, a panel taken out and a move are steps of the pages (#809)', () => {
+		const pages = pagesOf(example);
+		const laid = withPages(example, layoutPageIn(pages, 0, 'two-side-by-side') ?? pages);
+		const [layout] = comicSteps(example, laid);
+		assert.strictEqual(layout?.kind, 'layout');
+		assert.strictEqual(layout?.number, 1);
+		assert.deepStrictEqual(layout?.before, { _tag: 'Pages', pages });
+		const moved = other
+			? withPages(laid, movePanelIn(pagesOf(laid), other.id, { page: 0, slot: 1 }) ?? [])
+			: laid;
+		assert.strictEqual(comicSteps(laid, moved)[0]?.kind, 'move');
+		const back = withPages(moved, layoutPageIn(pagesOf(moved), 0, 'one') ?? []);
+		assert.strictEqual(comicSteps(moved, back)[0]?.kind, 'layout');
+	});
+
+	it('looks and the image format are steps; adding a panel is none (#809)', () => {
+		const looked: Comic = {
+			...example,
+			boxLooks: { caption: 'classic-marvel', speech: 'anime', captionColour: '#FFB3C6' },
+		};
+		const [looks] = comicSteps(example, looked);
+		assert.strictEqual(looks?.kind, 'looks');
+		assert.deepStrictEqual(looks?.before, { _tag: 'Looks', boxLooks: example.boxLooks ?? null });
+		const format = comicSteps(example, { ...example, imageFormat: 'landscape' });
+		assert.deepStrictEqual(format[0]?.after, { _tag: 'ImageFormat', imageFormat: 'landscape' });
+		const added = { ...example, panels: [...example.panels, { ...panel, id: 'new' }] } as Comic;
+		assert.lengthOf(comicSteps(example, added), 0);
+	});
+
+	it('a step of the pages is dropped once a panel is added or deleted (#809)', () => {
+		const pages = pagesOf(example);
+		const laid = withPages(example, layoutPageIn(pages, 0, 'two-side-by-side') ?? pages);
+		const history = recorded(EMPTY_HISTORY, comicSteps(example, laid)[0] ?? null);
+		assert.lengthOf(liveHistory(history, laid).undo, 1);
+		const fewer = { ...laid, panels: laid.panels.slice(1) };
+		assert.lengthOf(liveHistory(history, fewer).undo, 0);
+	});
 });

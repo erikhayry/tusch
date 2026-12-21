@@ -656,6 +656,17 @@ const changePages = (
 			: Effect.succeed(withPages(comic, pages));
 	});
 
+/** Both hold the same panels, wherever they are. */
+const samePanelsOn = (a: ReadonlyArray<ComicPage>, b: ReadonlyArray<ComicPage>) => {
+	const ids = (pages: ReadonlyArray<ComicPage>) =>
+		pages
+			.flatMap(({ slots, side }) => [...slots, ...side])
+			.filter((id) => id !== null)
+			.toSorted();
+	const [x, y] = [ids(a), ids(b)];
+	return x.length === y.length && x.every((id, at) => id === y[at]);
+};
+
 /** Moves a panel to a slot or a tray; the panels' numbers follow their pages (REQ-593). */
 export const movePanel = Effect.fn('movePanel')(function* (
 	comicId: string,
@@ -903,8 +914,31 @@ export const keepPanelImage = Effect.fn('keepPanelImage')(function* (
  * write (#808). A panel that is gone fails, so its step is dropped.
  */
 export const restoreText = Effect.fn('restoreText')(function* (comicId: string, state: TextState) {
-	if (state._tag === 'Title') {
-		return yield* renameComic(comicId, state.title);
+	switch (state._tag) {
+		case 'Title':
+			return yield* renameComic(comicId, state.title);
+		// The panels as they were placed: a panel added or deleted since makes the step fail.
+		case 'Pages':
+			return yield* changePages(comicId, (pages) =>
+				samePanelsOn(pages, state.pages) ? state.pages : undefined,
+			);
+		// `null` was never chosen: the key goes, as before the first choice.
+		case 'Looks':
+			return yield* changeComic(comicId, (comic) =>
+				Effect.succeed(
+					state.boxLooks === null
+						? Struct.omit(comic, ['boxLooks'])
+						: { ...comic, boxLooks: state.boxLooks },
+				),
+			);
+		case 'ImageFormat':
+			return yield* changeComic(comicId, (comic) =>
+				Effect.succeed(
+					state.imageFormat === null
+						? Struct.omit(comic, ['imageFormat'])
+						: { ...comic, imageFormat: state.imageFormat },
+				),
+			);
 	}
 	const { captions, dialogue, visualDescription } = state;
 	yield* changePanel(comicId, state.panelId, (panel) =>
