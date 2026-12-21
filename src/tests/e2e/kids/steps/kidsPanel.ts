@@ -2,6 +2,7 @@
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
+import { gotoHydrated } from '../../gotoHydrated';
 import { activate, typeInto } from '../../keyboard';
 import { KIDS_COMIC, startKidsComic } from '../../kidsComic';
 import { setUpAi } from '../../createdComic';
@@ -253,3 +254,17 @@ Then(
 		await expect(kids.scene).toHaveValue(scene);
 	},
 );
+
+// REQ-907-1: a long name has no spaces to wrap at, so the chip must break it itself.
+When('I look at its first panel on a 320 px wide phone', async ({ page, ctx }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await gotoHydrated(page, ctx.comicUrl!);
+	await expect(new KidsPanelPage(page).scene).toBeVisible();
+});
+
+Then('nothing on the panel is wider than the phone', async ({ page }) => {
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+});
