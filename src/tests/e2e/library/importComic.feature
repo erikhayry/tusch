@@ -58,5 +58,5 @@ Feature: Importing a comic
     Given I have a Tusch comic file whose setting has every season and every time of day
     And I chose Swedish
     When I import that file from my library
-    Then its Comic details list the seasons "Vår", "Sommar", "Höst" and "Vinter" under "Årstider"
+    Then its Cover and settings list the seasons "Vår", "Sommar", "Höst" and "Vinter" under "Årstider"
     And the times "Gryning", "Morgon", "Mitt på dagen", "Eftermiddag", "Skymning" and "Natt" under "Tid på dygnet"

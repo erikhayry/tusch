@@ -20,7 +20,7 @@ Feature: My saved styles
     Given I saved a style from "moody 90s neon cyberpunk"
     When I choose its card and make a comic from the article "https://example.com/article"
     Then the comic's cover and panel images are made with the saved description in place of a preset style
-    And its Comic details show the style "Custom" with that description under it
+    And its Cover and settings show the style "Custom" with that description under it
 
   @REQ-604-4
   Scenario: Delete a saved style after confirming

@@ -39,64 +39,59 @@ const workspace = (selection: Selection = { _tag: 'Cover' }) =>
 	);
 
 describe('Workspace', () => {
-	it.effect('saves a trimmed title (REQ-398-5)', () =>
+	it.effect('saves a trimmed title once, on Enter or leaving the field (REQ-398-5, #806)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
-			s.send(WorkspaceMessage.StartedEditingTitle())
-				.resolve(HtmlCommand.Focus, { found: true })
-				.send(WorkspaceMessage.ChangedTitle({ text: '  Moon landing  ' }))
+			s.send(WorkspaceMessage.ChangedTitle({ text: '  Moon landing  ' }))
 				.send(WorkspaceMessage.SubmittedTitle())
-				.expectExact(RenameComic);
+				.expectExact(RenameComic)
+				// Enter also changes the field: the second save while the first runs is ignored.
+				.keepPending(RenameComic)
+				.send(WorkspaceMessage.SubmittedTitle());
+			assert.lengthOf(s.pending, 1);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				comicId: comic.id,
 				title: 'Moon landing',
 			});
-			s.resolve(RenameComic, Component.noop).resolve(HtmlCommand.Focus, { found: true });
-			assert.isFalse(s.model.editingTitle);
+			s.resolve(RenameComic, Component.noop);
+			assert.isNull(s.model.draftTitle);
+			assert.isFalse(s.model.renaming);
 		}),
 	);
 
-	it.effect('refuses an empty title and keeps the field open (REQ-398-4)', () =>
+	it.effect('refuses an empty title and keeps the old one (REQ-398-4)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
-			s.send(WorkspaceMessage.StartedEditingTitle())
-				.resolve(HtmlCommand.Focus, { found: true })
-				.send(WorkspaceMessage.ChangedTitle({ text: '   ' }))
+			s.send(WorkspaceMessage.ChangedTitle({ text: '   ' }))
 				.send(WorkspaceMessage.SubmittedTitle())
-				.expectExact(HtmlCommand.Focus)
-				.resolve(HtmlCommand.Focus, { found: true });
+				.expectExact();
 			assert.strictEqual(s.model.titleError, 'empty');
-			assert.isTrue(s.model.editingTitle);
 			// Typing again clears the mark.
 			s.send(WorkspaceMessage.ChangedTitle({ text: 'M' }));
 			assert.isNull(s.model.titleError);
 		}),
 	);
 
-	it.effect('Cancel leaves the title as it was (REQ-398-3)', () =>
+	it.effect('Escape puts the title back and saves nothing (REQ-398-3, #806)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
-			s.send(WorkspaceMessage.StartedEditingTitle())
-				.resolve(HtmlCommand.Focus, { found: true })
-				.send(WorkspaceMessage.ChangedTitle({ text: 'Moon landing' }))
+			s.send(WorkspaceMessage.ChangedTitle({ text: 'Draft' }))
 				.send(WorkspaceMessage.CancelledTitle())
-				.expectExact(HtmlCommand.Focus)
-				.resolve(HtmlCommand.Focus, { found: true });
-			assert.isFalse(s.model.editingTitle);
-			assert.strictEqual(s.model.draftTitle, 'Moon landing');
+				// Leaving the field afterwards saves nothing either.
+				.send(WorkspaceMessage.SubmittedTitle())
+				.expectExact();
+			assert.isNull(s.model.draftTitle);
 		}),
 	);
 
-	it.effect('keeps the field open and says so when the title can\u2019t be saved', () =>
+	it.effect('says so when the title can\u2019t be saved, keeping what was typed', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
-			s.send(WorkspaceMessage.StartedEditingTitle())
-				.resolve(HtmlCommand.Focus, { found: true })
-				.send(WorkspaceMessage.ChangedTitle({ text: 'Moon landing' }))
+			s.send(WorkspaceMessage.ChangedTitle({ text: 'Moon landing' }))
 				.send(WorkspaceMessage.SubmittedTitle())
 				.fail(RenameComic, new RenameComicFailure());
 			assert.strictEqual(s.model.titleError, 'notSaved');
-			assert.isTrue(s.model.editingTitle);
+			assert.strictEqual(s.model.draftTitle, 'Moon landing');
 		}),
 	);
 

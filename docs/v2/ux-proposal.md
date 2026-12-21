@@ -237,13 +237,19 @@ A dashed crop is a preview that was never stored. The crop inspector opens over 
 - The cover is drawn from the same box, "Redraw cover" or "Draw cover", opened by the bottom bar's Redraw too and anchored beside the cover on the canvas. It has **Redraw current**, on by default, instead of character references, and the same versions, Remove image and Restore previous (REQ-803-5).
 - Removing the cover warns that Restore previous will no longer be available (REQ-413-7, REQ-413-9).
 
-### Comic details and box looks
+### Cover and settings and box looks
 
-Comic details is a sheet opened from the top bar menu.
+Cover and settings (#806, once Comic details) is the right panel while the cover is selected,
+under the cover's own image actions; from 48em the Pages list links to it. A phone opens it as a
+sheet from the Pages list, and so does a quick strip, which has no cover to select. Each change
+applies at once: a text field (the title, a colour code) on Enter or when it is left, and Escape
+puts it back.
+
+- **Title**: a field; an empty title is refused next to it and the old one stays (REQ-398).
 
 - **Read-only facts**, each with a lock icon: style (and custom description), source link, story, instructions and setting (REQ-97-4, REQ-372-4, REQ-105-1, REQ-495-3). Panel and character counts appear here too (REQ-297-1).
 - **Image format** can be changed. The control warns when pages will no longer fit their layout and links to them (REQ-103-1, REQ-595-2).
-- **Caption and speech-bubble looks**: two pickers, each with a live sample box and an optional colour well that takes #RRGGBB, plus "Use the look's colour" (REQ-498, REQ-540). The sample also shows the title box, which uses the caption colours swapped (REQ-498-5).
+- **Caption and speech-bubble looks**: two pickers, each with a live sample box, a corner radius and an optional colour well that takes #RRGGBB, plus "Use the look's colour" (REQ-498, REQ-540, #786). The sample also shows the title box, which uses the caption colours swapped (REQ-498-5).
 - **View raw data** shows the comic's JSON (REQ-027).
 
 ![Comic details shows what is locked and what can still change](wireframes/cover-and-comic-details.png)

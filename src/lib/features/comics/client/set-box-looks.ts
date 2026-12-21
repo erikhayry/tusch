@@ -15,6 +15,8 @@ export class SetBoxLooksFailure extends Schema.TaggedError<SetBoxLooksFailure>()
 export class SetBoxLooks extends Command.Service<SetBoxLooks>()('tusch/comics/SetBoxLooks', {
 	args: SetBoxLooksInputSchema,
 	error: SetBoxLooksFailure,
+	// Each change is written at once (#806): in the order made, so the last one stays.
+	mode: 'queue',
 	invalidates: () => [ComicsTag],
 }) {
 	static readonly layer = this.toLayer(

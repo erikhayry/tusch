@@ -123,13 +123,13 @@ When('I select the cover', async ({ page, ctx }) => {
 	await expect(page).toHaveURL(new URL(ctx.comicUrl!, page.url()).href);
 });
 
-Then(`the right panel shows the cover's image actions and "Comic details"`, async ({ page }) => {
+Then(`the right panel shows the cover's image actions and its settings`, async ({ page }) => {
 	const { inspector } = new WorkspacePage(page);
-	await expect(inspector.getByRole('heading', { name: m.cover(), exact: true })).toBeVisible();
-	await expect(inspector.getByRole('button', { name: m.redraw(), exact: true })).toBeVisible();
 	await expect(
-		inspector.getByRole('button', { name: m.comicDetails(), exact: true }),
+		inspector.getByRole('heading', { name: m.coverAndSettings(), exact: true }),
 	).toBeVisible();
+	await expect(inspector.getByRole('button', { name: m.redraw(), exact: true })).toBeVisible();
+	await expect(inspector.getByLabel(m.titleLabel(), { exact: true })).toBeVisible();
 });
 
 // REQ-796-4

@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When } from '../../bdd';
 import { activePage, exportComicData, importFile, jsonFile, v1ComicFile } from '../../comicFile';
@@ -193,23 +194,22 @@ Then(
 // REQ-495-3: the setting in Comic details.
 
 Then(
-	/^its Comic details list the seasons (.*) under "([^"]*)"$/,
+	/^its Cover and settings list the seasons (.*) under "([^"]*)"$/,
 	async ({ page, ctx }, seasons: string, heading: string) => {
 		await expect(page).toHaveURL(COMIC_ADDRESS);
 		const workspace = new WorkspacePage(page, ctx.locale);
 		await workspace.openDetails();
-		await expect(factOf(page, heading)).toHaveText(listed(seasons));
+		await expect(factOf(page, heading, ctx.locale)).toHaveText(listed(seasons));
 	},
 );
 
-Then(/^the times (.*) under "([^"]*)"$/, async ({ page }, times: string, heading: string) => {
-	await expect(factOf(page, heading)).toHaveText(listed(times));
+Then(/^the times (.*) under "([^"]*)"$/, async ({ page, ctx }, times: string, heading: string) => {
+	await expect(factOf(page, heading, ctx.locale)).toHaveText(listed(times));
 });
 
-/** The value of the Comic details fact named `term`. */
-const factOf = (page: Page, term: string) =>
-	page
-		.getByRole('dialog')
+/** The value of the Cover and settings fact named `term`. */
+const factOf = (page: Page, term: string, locale: Locale | undefined) =>
+	new WorkspacePage(page, locale).details
 		.getByRole('term')
 		.filter({ hasText: new RegExp(`^${term}$`) })
 		.locator('xpath=following-sibling::dd[1]');

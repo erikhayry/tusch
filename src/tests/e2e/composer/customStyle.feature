@@ -24,7 +24,7 @@ Feature: Describing my own comic style
   Scenario: A custom comic shows "Custom" and its description
     Given I made a comic from the article "https://example.com/article" in the "Custom" style, described "Soft watercolour washes with loose pencil lines"
     Then its tile in my library shows the style "Custom"
-    And its Comic details show the style "Custom" with my description under it, locked
+    And its Cover and settings show the style "Custom" with my description under it, locked
 
   @REQ-602-1
   Scenario: Generate a style from a few words
@@ -51,7 +51,7 @@ Feature: Describing my own comic style
   Scenario: A comic made after generating uses the description as I left it
     Given I generated a style from "moody 90s neon cyberpunk" and edited the description
     When I make a comic from the article "https://example.com/article"
-    Then its Comic details show the style "Custom" with my edited description under it
+    Then its Cover and settings show the style "Custom" with my edited description under it
 
   @REQ-602-5
   Scenario: A failed generation keeps what I wrote

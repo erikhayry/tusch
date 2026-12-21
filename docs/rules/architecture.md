@@ -149,7 +149,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   (the App follows the breakpoint; page edit mode is a phone's until row 19, #800). The selected
   panel's captions and lines are edited in place on the canvas, and the canvas marks a panel being
   drawn
-  there. The right panel holds the selected panel's or page's layout, which applies at once, and
+  there. With the cover selected the right panel is "Cover and settings": the title, image format and
+  box looks, each applied at once, and what was fixed when the comic was made; a phone and a quick
+  strip open it as a sheet (#806, `comic-details/`). The right panel holds the selected panel's or page's layout, which applies at once, and
   "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
   page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,
   `workspace/page-tools.ts`). A panel on the canvas moves by dragging it onto a slot, which

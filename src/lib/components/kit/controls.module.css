@@ -99,6 +99,11 @@
 		resize: vertical;
 	}
 
+	/* A field that opens a list, a Select's trigger, is a button, so it points (REQ-468-3). */
+	.field[type='button'] {
+		cursor: pointer;
+	}
+
 	.field[aria-invalid='true'],
 	.textarea[aria-invalid='true'] {
 		border-color: var(--danger);

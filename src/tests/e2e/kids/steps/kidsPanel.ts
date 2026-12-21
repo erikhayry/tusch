@@ -49,7 +49,7 @@ Then(
 		const main = page.getByRole('main');
 		await expect(main.getByRole('link', { name: library, exact: true })).toBeVisible();
 		await expect(main.getByRole('link', { name: read, exact: true })).toBeVisible();
-		for (const name of [m.uploadImage(), m.comicDetails(), m.addCaption()]) {
+		for (const name of [m.uploadImage(), m.coverAndSettings(), m.addCaption()]) {
 			await expect(main.getByRole('button', { name, exact: true })).toHaveCount(0);
 		}
 		await expect(main.getByRole('tab')).toHaveCount(0);

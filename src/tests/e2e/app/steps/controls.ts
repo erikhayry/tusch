@@ -29,12 +29,14 @@ async function addressOf(page: Page, place: string, comicUrl: string): Promise<s
 
 /**
  * The names of the visible buttons that show only an icon: every word in them is hidden from a
- * screen reader, so the name comes from `aria-label` alone.
+ * screen reader, so the name comes from `aria-label` or the label it points to.
  */
 function iconButtonNames(page: Page): Promise<string[]> {
 	return page.evaluate(() =>
 		[...document.querySelectorAll<HTMLButtonElement>('button')]
 			.filter((button) => button.checkVisibility())
+			// A switch or other role is named by its own label; only a button's name is its icon's.
+			.filter((button) => (button.getAttribute('role') ?? 'button') === 'button')
 			.filter((button) => {
 				const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
 				for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -45,7 +47,16 @@ function iconButtonNames(page: Page): Promise<string[]> {
 				}
 				return true;
 			})
-			.map((button) => button.getAttribute('aria-label') ?? ''),
+			// A Kit Select's trigger is named by its label, through `aria-labelledby`.
+			.map(
+				(button) =>
+					button.getAttribute('aria-label') ??
+					(button.getAttribute('aria-labelledby') ?? '')
+						.split(' ')
+						.map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+						.filter((text) => text !== '')
+						.join(' '),
+			),
 	);
 }
 

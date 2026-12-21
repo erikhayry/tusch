@@ -34,7 +34,10 @@ export const BoxLooksFormMessage = UiSchema.TaggedEnum({
 	PickedLook: { kind: LookKindSchema, value: Schema.String },
 	ToggledOwn: { kind: LookKindSchema },
 	ChangedCode: { kind: LookKindSchema, code: Schema.String },
+	CommittedCode: { kind: LookKindSchema },
+	EscapedCode: { kind: LookKindSchema },
 	MovedRadius: { kind: LookKindSchema, value: Schema.Number },
+	CommittedRadius: { kind: LookKindSchema },
 	UsedLookRadius: { kind: LookKindSchema },
 	Submitted: {},
 	Saved: {},
@@ -42,18 +45,18 @@ export const BoxLooksFormMessage = UiSchema.TaggedEnum({
 });
 
 const BoxLooksFormModel = Schema.Struct({
-	/** What was changed here and not saved yet; the saved looks show until then. */
+	/** What was changed here, which shows over the saved looks; each change is written at once. */
 	picked: PerKind(Schema.NullOr(PresetStyleSchema)),
 	own: PerKind(Schema.NullOr(Schema.Boolean)),
 	codes: PerKind(Schema.NullOr(Schema.String)),
 	/** A radius moved here, or the look's own corners chosen again (#786). */
 	radii: PerKind(Schema.NullOr(BoxRadiusSchema)),
 	lookRadius: PerKind(Schema.Boolean),
-	/** Save was pressed with a code that isn't a colour (REQ-540-6). */
+	/** A code that isn't a colour was entered, so nothing was written (REQ-540-6). */
 	refused: PerKind(Schema.Boolean),
 	openPicker: Schema.NullOr(LookKindSchema),
-	saving: Schema.Boolean,
-	notice: Schema.NullOr(Schema.Literals(['saved', 'notSaved'])),
+	/** The last write failed: the looks show as chosen, and an Alert says they aren't kept. */
+	notSaved: Schema.Boolean,
 });
 type BoxLooksFormModel = typeof BoxLooksFormModel.Type;
 
@@ -123,19 +126,36 @@ const draftLooks = (model: BoxLooksFormModel, comic: Comic): BoxLooks => {
 	};
 };
 
-const cleared = {
-	picked: () => ({ caption: null, speech: null }),
-	own: () => ({ caption: null, speech: null }),
-	codes: () => ({ caption: null, speech: null }),
-	radii: () => ({ caption: null, speech: null }),
-	lookRadius: () => ({ caption: false, speech: false }),
-	refused: () => ({ caption: false, speech: false }),
-};
+/** The write of the looks as they show now: one domain command, its result as a message. */
+const write = (comic: Comic, model: BoxLooksFormModel) =>
+	Schema.decodeUnknownOption(SetBoxLooksInputSchema)({
+		comicId: comic.id,
+		boxLooks: draftLooks(model, comic),
+	}).pipe(
+		Option.map((input) =>
+			SetBoxLooks.make(input).pipe(
+				Command.match({
+					onSuccess: () => BoxLooksFormMessage.Saved(),
+					onFailure: () => BoxLooksFormMessage.Failed(),
+				}),
+				// The written looks are in the comic before the next change is written.
+				Command.afterRefetch('10 seconds'),
+			),
+		),
+	);
+
+/**
+ * The step `next` with the looks as they show written at once (#806): one write at a time, and a
+ * change made while one runs is written after it.
+ */
+/** The write of the looks as they show, if they decode: none or one Command, to `run`. */
+const writesOf = (comic: Comic, model: BoxLooksFormModel) => Option.toArray(write(comic, model));
 
 /**
  * The looks of a comic's captions and speech bubbles (REQ-498, REQ-540): a style's look for
- * each, with a live sample, and an own colour as `#RRGGBB`. Saved together with one button;
- * a code that isn't a colour is refused next to its field and nothing is saved.
+ * each, with a live sample, a corner radius and an own colour as `#RRGGBB`. Each change is
+ * written at once (#806); a code that isn't a colour is refused next to its field and nothing
+ * is written.
  */
 export const BoxLooksFormNoDeps = Html.component({
 	name: 'BoxLooksForm',
@@ -151,77 +171,83 @@ export const BoxLooksFormNoDeps = Html.component({
 		lookRadius: { caption: false, speech: false },
 		refused: { caption: false, speech: false },
 		openPicker: null,
-		saving: false,
-		notice: null,
+		notSaved: false,
 	}),
 	update: {
 		OpenedPicker: ($, { kind }) => $.evolve({ openPicker: () => kind }),
 		ClosedPicker: ($) => $.evolve({ openPicker: () => null }),
 		PickedLook: ($, { kind, value }) => {
 			const look = Schema.decodeUnknownOption(PresetStyleSchema)(value);
-			return $.evolve({
+			const next = $.evolve({
 				openPicker: () => null,
-				notice: () => null,
 				picked: (picked) => ({ ...picked, [kind]: Option.getOrElse(look, () => picked[kind]) }),
 			});
+			return next.run(...writesOf($.props.comic, next.model));
 		},
 		ToggledOwn: ($, { kind }) => {
 			const saved = boxLookStylesOf($.props.comic);
 			const on = draftOf($.model, saved, kind).own;
-			return $.evolve({ notice: () => null, own: (own) => ({ ...own, [kind]: !on }) });
+			const next = $.evolve({
+				own: (own) => ({ ...own, [kind]: !on }),
+				refused: (refused) => ({ ...refused, [kind]: false }),
+			});
+			return next.run(...writesOf($.props.comic, next.model));
 		},
 		ChangedCode: ($, { kind, code }) =>
-			$.evolve({ notice: () => null, codes: (codes) => ({ ...codes, [kind]: code }) }),
+			$.evolve({ codes: (codes) => ({ ...codes, [kind]: code }) }),
+		// Enter or leaving the field writes the code; one that isn't a colour is refused next to
+		// its field and nothing is written (REQ-540-6).
+		CommittedCode: ($, { kind }) => {
+			const draft = draftOf($.model, boxLookStylesOf($.props.comic), kind);
+			if ($.model.codes[kind] === null) {
+				return $.model;
+			}
+			if (draft.own && !isColourCode(draft.code)) {
+				return $.evolve({ refused: (refused) => ({ ...refused, [kind]: true }) });
+			}
+			const next = $.evolve({ refused: (refused) => ({ ...refused, [kind]: false }) });
+			return next.run(...writesOf($.props.comic, next.model));
+		},
+		// Escape puts the code back as it is saved.
+		EscapedCode: ($, { kind }) =>
+			$.evolve({
+				codes: (codes) => ({ ...codes, [kind]: null }),
+				refused: (refused) => ({ ...refused, [kind]: false }),
+			}),
 		MovedRadius: ($, { kind, value }) => {
 			const radius = Schema.decodeUnknownOption(BoxRadiusSchema)(Math.round(value));
 			if (radius._tag === 'None') {
 				return $.model;
 			}
 			return $.evolve({
-				notice: () => null,
 				radii: (radii) => ({ ...radii, [kind]: radius.value }),
 				lookRadius: (look) => ({ ...look, [kind]: false }),
 			});
 		},
-		UsedLookRadius: ($, { kind }) =>
-			$.evolve({
-				notice: () => null,
+		// The radius is written when the thumb is let go, not at every step of a drag.
+		CommittedRadius: ($) => $.run(...writesOf($.props.comic, $.model)),
+		UsedLookRadius: ($, { kind }) => {
+			const next = $.evolve({
 				radii: (radii) => ({ ...radii, [kind]: null }),
 				lookRadius: (look) => ({ ...look, [kind]: true }),
-			}),
+			});
+			return next.run(...writesOf($.props.comic, next.model));
+		},
+		// Enter in a colour code: both codes as they are typed.
 		Submitted: ($) => {
-			if ($.model.saving) {
-				return $.model;
-			}
 			const saved = boxLookStylesOf($.props.comic);
 			const refused = (kind: LookKind) => {
 				const draft = draftOf($.model, saved, kind);
 				return draft.own && !isColourCode(draft.code);
 			};
 			const refusal = { caption: refused('caption'), speech: refused('speech') };
-			if (refusal.caption || refusal.speech) {
-				return $.evolve({ refused: () => refusal, notice: () => null });
-			}
-			const input = Schema.decodeUnknownOption(SetBoxLooksInputSchema)({
-				comicId: $.props.comic.id,
-				boxLooks: draftLooks($.model, $.props.comic),
-			});
-			if (input._tag === 'None') {
-				return $.model;
-			}
-			return $.evolve({ saving: true, notice: () => null, refused: cleared.refused }).run(
-				SetBoxLooks.make(input.value).pipe(
-					Command.match({
-						onSuccess: () => BoxLooksFormMessage.Saved(),
-						onFailure: () => BoxLooksFormMessage.Failed(),
-					}),
-					// The saved looks show before the status says so.
-					Command.afterRefetch('10 seconds'),
-				),
-			);
+			const next = $.evolve({ refused: () => refusal });
+			return refusal.caption || refusal.speech
+				? next
+				: next.run(...writesOf($.props.comic, next.model));
 		},
-		Saved: ($) => $.evolve({ ...cleared, saving: false, notice: () => 'saved' as const }),
-		Failed: ($) => $.evolve({ saving: false, notice: () => 'notSaved' as const }),
+		Saved: ($) => $.evolve({ notSaved: false }),
+		Failed: ($) => $.evolve({ notSaved: true }),
 	},
 	view: (h, model) => {
 		const comic = h.props.comic;
@@ -287,7 +313,12 @@ export const BoxLooksFormNoDeps = Html.component({
 								.attrs({ type: 'text', autocomplete: 'off', spellcheck: 'false' })
 								.attr('placeholder', '#RRGGBB')
 								.value(code)
-								.on('input', ({ value }) => BoxLooksFormMessage.ChangedCode({ kind, code: value })),
+								.on('input', ({ value }) => BoxLooksFormMessage.ChangedCode({ kind, code: value }))
+								// Written on Enter or when the field is left; Escape puts it back (#806).
+								.on('change', () => BoxLooksFormMessage.CommittedCode({ kind }))
+								.on('keydown', ({ key }) =>
+									key === 'Escape' ? BoxLooksFormMessage.EscapedCode({ kind }) : undefined,
+								),
 						),
 						field.description(h.p.class(styles.hint)).children(m.ownColourHint()),
 						invalid ? field.error(h.p.class(styles.error))?.children(m.invalidColourCode()) : null,
@@ -315,7 +346,7 @@ export const BoxLooksFormNoDeps = Html.component({
 								typeof moved === 'number'
 									? BoxLooksFormMessage.MovedRadius({ kind, value: moved })
 									: undefined,
-							Committed: () => undefined,
+							Committed: () => BoxLooksFormMessage.CommittedRadius({ kind }),
 						},
 						view: (slider) =>
 							slider.root(h.div.class(styles.radiusRow)).children(
@@ -389,22 +420,10 @@ export const BoxLooksFormNoDeps = Html.component({
 						row('caption'),
 						row('speech'),
 					),
-				h.button
-					.class(kit.primary)
-					.attr('type', 'submit')
-					.disabled(model.saving)
-					.children(m.saveBoxLooks()),
-				// Always rendered, so a screen reader hears the change (forms.md, "Controls").
-				h.p
-					.attr('role', 'status')
-					.class(model.notice === 'notSaved' ? styles.error : styles.hint)
-					.children(
-						model.notice === 'saved'
-							? m.boxLooksSaved()
-							: model.notice === 'notSaved'
-								? m.boxLooksNotSaved()
-								: '',
-					),
+				// A failed write is an Alert until the next one is kept (forms.md, "Loading and errors").
+				model.notSaved
+					? h.p.attr('role', 'alert').class(styles.error).children(m.boxLooksNotSaved())
+					: null,
 			);
 	},
 });
