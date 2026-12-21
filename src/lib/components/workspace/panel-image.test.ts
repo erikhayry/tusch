@@ -156,9 +156,11 @@ describe('PanelImage', () => {
 			const s = yield* stage();
 			s.send(PanelImageMessage.ToggledDrawer());
 			assert.strictEqual(s.model.drawer?.opener, 'panel-image-redraw');
-			// The Popover gives focus back to that button: no focus Command of its own.
+			// The Popover gives focus back to that button, and the box focuses it again once its
+			// actions are drawn anew, as a phone's sheet would otherwise take it (#810).
 			s.send(PanelImageMessage.ClosedDrawer());
 			assert.isNull(s.model.drawer);
+			s.resolve(HtmlCommand.Focus, { found: true });
 			assert.strictEqual(s.pending.length, 0);
 		}),
 	);

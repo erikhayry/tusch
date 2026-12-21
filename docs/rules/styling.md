@@ -171,11 +171,11 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   `data-swipe-direction="down"`, focus moves in and back as for a dialog.
 - `ToggleGroup` (`makeToggleGroup({ value })` for typed values): one Tab stop, the pressed
   item or else the first, and the arrow keys move between items. Pressing the pressed item
-  emits `[]`, so a picker that must keep a choice ignores it. Page mode's layout and
-  "Preview as" pickers use it (#656).
+  emits `[]`, so a picker that must keep a choice ignores it. The page tools' layout picker
+  uses it (#656, `workspace/layout-picker.ts`).
 - `Router.blocked(key, f)` as a Subscription stops every navigation while it is returned, and
   sends the stopped one to `f`; releasing the block and running `Router.Retry` in the same
-  update goes on. Page mode asks before leaving with an unsaved layout this way (#656).
+  update goes on. Proved for page mode (#656), which #810 retired; nothing uses it now.
 - A Command is cancelled with `$.run(Command.interrupt(TheCommand))` from
   `update`: its answer never arrives, and `h.isRunning` turns false once its
   fiber exits.

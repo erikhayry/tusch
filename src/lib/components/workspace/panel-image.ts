@@ -240,11 +240,18 @@ export const SettleDrawing = Command.make(
  * above the bottom bar on a wide screen and at the foot of the screen on a phone (#804).
  */
 const TopLayer = Mount.make('PanelImage.topLayer', {}, (node: HTMLElement) =>
-	Effect.sync(() => {
-		if (!node.matches(':popover-open')) {
-			node.showPopover();
-		}
-		return Component.noop;
+	Effect.callback<never>(() => {
+		const show = () => {
+			if (node.isConnected && !node.matches(':popover-open')) {
+				node.showPopover();
+			}
+		};
+		show();
+		// Moving the image to another place, as a phone's sheet opens or closes (#810), takes the
+		// bar out of the page for a moment, which closes it: it shows again where it lands.
+		const observer = new MutationObserver(show);
+		observer.observe(node.ownerDocument.body, { childList: true, subtree: true });
+		return Effect.sync(() => observer.disconnect());
 	}),
 );
 
@@ -1233,6 +1240,8 @@ export const PanelImageNoDeps = Html.component({
 		panelId: Schema.NullOr(Schema.String),
 		/** Counts the editor's Draw and Redraw presses: each one opens the Redraw box (#802). */
 		focusControls: Schema.optional(Schema.Number),
+		/** What a phone's panel sheet said should change, which the box it opens starts with (#810). */
+		drawText: Schema.optional(Schema.String),
 	}),
 	model: PanelImageModel,
 	message: PanelImageMessage,
@@ -1274,16 +1283,26 @@ export const PanelImageNoDeps = Html.component({
 			if (panelId === null || running($.model.request)) {
 				return $.model;
 			}
+			const typed = $.props.drawText ?? '';
 			return $.evolve({
-				drawer: (drawer) =>
-					drawer?.panelId === panelId
-						? { ...drawer, opener: DRAW_BUTTON_ID }
-						: openBox($.props.comic, panelId, DRAW_BUTTON_ID),
+				drawer: (drawer) => {
+					const box =
+						drawer?.panelId === panelId
+							? { ...drawer, opener: DRAW_BUTTON_ID }
+							: openBox($.props.comic, panelId, DRAW_BUTTON_ID);
+					return typed === '' ? box : { ...box, instructions: typed };
+				},
 			});
 		},
 		ChangedWide: ($, { wide }) => $.evolve({ wide: () => wide }),
 		// Close, Escape or a press outside: the Popover gives focus back to the opener.
-		ClosedDrawer: ($) => $.evolve({ drawer: () => null }),
+		// The Kit gives focus back to the opener, but on a phone the image's actions are drawn
+		// anew as the box closes, inside the selected panel's sheet, which would then take it
+		// (#810): focus goes to Draw or Redraw again once they are drawn.
+		ClosedDrawer: ($) => {
+			const closed = $.evolve({ drawer: () => null });
+			return $.model.drawer?.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
+		},
 		ToggledDrawer: ($) => {
 			const panelId = $.props.panelId;
 			if (panelId === null || running($.model.request)) {

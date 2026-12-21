@@ -23,6 +23,8 @@ import kit from '../kit/controls.module.css';
 
 /** A panel's link on the canvas, which focus follows after the panel moves (#799). */
 export const canvasPanelRef = (panelId: string) => Html.ref(`Canvas.panel-${panelId}`, 'a');
+/** A page's label on the canvas, which focus goes to as it is chosen from a phone's Pages (#810). */
+export const canvasPageRef = (page: number) => Html.ref(`Canvas.page-${page}`, 'a');
 
 /**
  * Where a panel dragged on the canvas would go: a page's slot, or "Not in comic" when `slot` is
@@ -443,6 +445,7 @@ export const canvasView = <M>(
 				// Its label selects the page, whose layout the right panel then shows (#798).
 				h.a
 					.class(styles.pageLabel)
+					.ref(canvasPageRef(number))
 					.attrs({
 						href: hrefOf(comic.id, { _tag: 'Page', page: number }),
 						...(pageSelected ? { 'aria-current': 'true' } : {}),

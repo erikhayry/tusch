@@ -95,7 +95,13 @@ Then(
 async function expectWorkspaceIn(page: import('@playwright/test').Page, locale: 'en' | 'sv-se') {
 	const workspace = new WorkspacePage(page, locale);
 	await expect(page.locator('html')).toHaveAttribute('lang', locale);
-	await expect(workspace.panels.first()).toBeVisible();
+	// On a phone the storyboard is in the Pages list, and the canvas of pages is the page (#810).
+	const phone = (page.viewportSize()?.width ?? 0) < 768;
+	await expect(
+		phone
+			? page.getByRole('group', { name: m.canvasLabel({}, { locale }), exact: true })
+			: workspace.panels.first(),
+	).toBeVisible();
 	await expect(page).toHaveTitle(new RegExp(`· ${m.tusch({}, { locale })}$`));
 }
 

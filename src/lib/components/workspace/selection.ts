@@ -83,20 +83,9 @@ export const ADD_BUTTON_ID = 'editor-add-panel';
 export const LeftTabSchema = Schema.Literals(['pages', 'cast']);
 export type LeftTab = typeof LeftTabSchema.Type;
 
-/**
- * What a narrow workspace shows (docs/v2/ux-proposal.md, "Narrow screens"): the Pages, Panel
- * or Cast tab. A wide one shows the storyboard and the stage too, and its inspector the Panel
- * tab for Pages.
- */
-export const ViewTabSchema = Schema.Literals(['pages', 'panel', 'cast']);
-export type ViewTab = typeof ViewTabSchema.Type;
-
-/** The tab a selection opens: a character the Cast tab, a panel its own, the cover Pages. */
-export const tabFor = (selection: Selection): ViewTab =>
-	selection._tag === 'Character' ? 'cast' : selection._tag === 'Panel' ? 'panel' : 'pages';
-
-/** The left panel's tab for a view tab: the Panel tab is the right panel, so it keeps Pages. */
-export const leftTabOf = (tab: ViewTab): LeftTab => (tab === 'cast' ? 'cast' : 'pages');
+/** The left panel's tab a selection opens: a character the Cast tab, else Pages. */
+export const tabFor = (selection: Selection): LeftTab =>
+	selection._tag === 'Character' ? 'cast' : 'pages';
 
 /** What the workspace calls a comic: the badge that explains why some controls are missing. */
 export const ComicKindSchema = Schema.Literals(['generated', 'strip', 'written', 'kids']);

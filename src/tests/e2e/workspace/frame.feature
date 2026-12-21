@@ -46,15 +46,3 @@ Feature: The editor's frame
     And I added panels until it has 16
     When I open its first panel on a phone and on a wide screen and scroll to the bottom
     Then the comic's title and "Library" are still at the top of the screen
-
-  @REQ-539-3
-  Scenario: The tabs stick below the title bar on a phone
-    Given I made a comic from the article "https://example.com/article"
-    When I open its first panel on a phone and scroll down
-    Then the "Pages", "Panel" and "Cast" tabs stay just below the title bar, not hidden behind it
-
-  @REQ-539-4
-  Scenario: The title bar never hides what I tab to
-    Given I made a comic from the article "https://example.com/article"
-    When I open the comic's page on a phone, scroll to the bottom and tab back up through it
-    Then every control I reach is fully visible below the title bar

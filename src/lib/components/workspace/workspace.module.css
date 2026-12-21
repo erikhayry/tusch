@@ -315,6 +315,13 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* The heading's link opens the page on the canvas, and is a target of its own (#810). */
+	.pageHeading a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+	}
+
 	.pageLayout {
 		font-size: var(--text-sm);
 	}
@@ -551,11 +558,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-
-	/* The narrow workspace's Pages, Panel and Cast tabs; a wide one shows all three regions. */
-	.viewTabs {
-		display: none;
 	}
 
 	/* Edit look on a Cast card, with the status line that says a look was kept (#697). */
@@ -850,13 +852,6 @@
 		.inspectorBody {
 			grid-template-columns: 2fr 1fr;
 			align-items: start;
-		}
-	}
-
-	/* Until row 19 page edit mode is a phone's; from 48em the canvas edits a page (#800). */
-	@media (min-width: 48em) {
-		.editPage {
-			display: none;
 		}
 	}
 
@@ -1222,6 +1217,65 @@
 		inline-size: 100%;
 	}
 
+	/* A phone's Pages or Cast list: its title and Close in one row (#810). */
+	.sheetHead {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+		inline-size: 100%;
+	}
+
+	.listSheet {
+		max-block-size: var(--size-dialog-max);
+	}
+
+	/* A phone's selected panel or page: above the bottom bar, as high as leaves the panel in
+	   view above it (#810). */
+	.panelSheetViewport {
+		inset-block-end: var(--footer-height);
+	}
+
+	.panelSheet {
+		position: relative;
+		inline-size: 100%;
+		max-block-size: var(--size-sheet);
+	}
+
+	.sheetClose {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-end: var(--space-3);
+	}
+
+	/* What should change, and Redraw, first in a phone's panel sheet. */
+	.draftRow {
+		display: flex;
+		gap: var(--space-2);
+		inline-size: 100%;
+	}
+
+	.draftRow input {
+		flex: 1 1 auto;
+		min-inline-size: 0;
+	}
+
+	/* The panel image while a phone's sheet is closed: drawn, unseen, as it owns the status bar,
+	   which shows from the top layer all the same (#804). */
+	.slotHolder {
+		position: absolute;
+		inline-size: 0;
+		block-size: 0;
+		overflow: hidden;
+		visibility: hidden;
+	}
+
+	.barItem {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
 	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
 	   the window, each scrolling inside, so the title and the way back stay in view. */
 	@container (min-width: 60rem) {
@@ -1344,60 +1398,57 @@
 		}
 	}
 
-	/* From 48em the left panel has its own tabs; a phone has the bar's three instead. */
-	@container not (min-width: 48em) {
-		.leftTabs {
-			display: none;
-		}
-	}
-
-	/* Narrow (docs/v2/ux-proposal.md, "Narrow screens"): one region at a time, picked by the
-	   tabs, which stick just below the header (REQ-539-3). The regions stay drawn, so a
-	   request keeps running and its card stays pinned above whichever tab is open. */
+	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
+	   pages stacked between them. Sheets open over the comic. */
 	@container not (min-width: 48em) {
 		.bar {
 			position: sticky;
 			inset-block-start: 0;
 			z-index: 1;
+			flex-wrap: nowrap;
 			padding-block-start: calc(var(--space-2) + var(--safe-top));
 		}
 
-		.viewTabs {
-			display: block;
-			inline-size: 100%;
+		.barStart,
+		.barEnd {
+			flex-wrap: nowrap;
 		}
 
-		/* A phone keeps its panels (#795): no toggle. The bar is a panel's and the pages', where
-		   Add panel is (#805), and not the cast's. */
-		.panelsToggle,
-		.separator,
-		.regions[data-view='cast'] > .toolbar {
+		/* Read and More keep their size; the title wraps in what is left. */
+		.barEnd {
+			flex-shrink: 0;
+		}
+
+		.title {
+			font-size: var(--text-xl);
+		}
+
+		.badge {
 			display: none;
 		}
 
-		.regions[data-view='pages'] > .right,
-		.regions[data-view='cast'] > .right,
-		.regions[data-view='panel'] > .left {
-			display: none;
+		/* One column as wide as the screen, so a long title wraps instead of pushing Read and
+		   More off it. */
+		.regions {
+			grid-template-columns: minmax(0, 1fr);
+			padding-block-end: var(--footer-height);
 		}
 
-		.regions:not([data-view='panel']) > .stage {
-			order: -1;
+		.toolbar {
+			position: fixed;
+			inset-inline: 0;
+			inset-block-end: 0;
+			z-index: 1;
+			flex-wrap: nowrap;
+			justify-content: center;
+			padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+			background: var(--paper);
+			border-block-start: var(--border-thin) solid var(--border);
 		}
 
-		.regions:not([data-view='panel']) > .stage:not(:has([data-state='running'])),
-		.regions:not([data-view='panel']) > .stage > :not([data-state], :has([data-state])) {
-			display: none;
-		}
-
-		/* The status bar shows on every tab (#804): the stage holding it stays drawn, unseen. */
-		.regions:not([data-view='panel']) > .stage:has(.statusBar) {
-			position: absolute;
-			display: block;
-			inline-size: 0;
-			block-size: 0;
-			overflow: hidden;
-			visibility: hidden;
+		/* The status bar sits just above the bottom bar (#804). */
+		.statusBar {
+			inset-block-end: calc(var(--footer-height) + var(--space-2));
 		}
 	}
 }

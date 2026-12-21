@@ -227,7 +227,7 @@ export const StoryboardNoDeps = Html.component({
 		drawing: Schema.NullOr(Schema.String),
 		focus: Schema.NullOr(StoryboardFocusSchema),
 		add: Schema.NullOr(StoryboardAddSchema),
-		/** A page page mode asked to delete, counted from 1 (#721). */
+		/** A page the page tools asked to delete, counted from 1 (#721, #798). */
 		deletePage: Schema.NullOr(Schema.Number),
 	}),
 	model: StoryboardModel,
@@ -455,7 +455,7 @@ export const StoryboardNoDeps = Html.component({
 			);
 		},
 		CancelledPointer: ($) => $.evolve({ drag: () => null }),
-		// Page mode's Delete page, asked and confirmed there: the address loses its value at once,
+		// The page tools' Delete page, asked and confirmed there: the address loses its value at once,
 		// so a reload deletes nothing more, and only an empty page goes (REQ-593-8).
 		ArrivedToDelete: ($, { page }) => {
 			const { comic } = $.props;
@@ -639,25 +639,23 @@ export const StoryboardNoDeps = Html.component({
 						.class(styles.page)
 						.attrs({ 'aria-labelledby': `storyboard-page-${number}`, 'data-page': String(number) })
 						.children(
+							// The page's address, which selects it on the canvas; on a phone, the Pages list
+							// closes and the page comes into view (#810).
 							h.h3
 								.class(styles.pageHeading)
 								.attr('id', `storyboard-page-${number}`)
-								.children(m.pageNumber({ number })),
+								.children(
+									h.a
+										.attr(
+											'href',
+											AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
+										)
+										.children(m.pageNumber({ number })),
+								),
 							h.p
 								.class(styles.pageLayout)
 								.children(m.pageLayout({ layout: LAYOUT_NAMES[page.layout]() })),
 							misfitNote(h, comic, page.layout, styles.misfit),
-							// Page edit mode is a phone's: from 48em the canvas edits a page (#800).
-							h.a
-								.class(kit.button, styles.editPage)
-								.attrs({
-									href: AppRoute.Page.href({
-										params: { comicId: comic.id, page: number },
-										search: { mode: 'edit' },
-									}),
-									'aria-label': m.editPageNumber({ number }),
-								})
-								.children(m.editPage()),
 							h.ol
 								.class(styles.pageGrid)
 								.attrs({ 'data-layout': page.layout, 'aria-label': m.pageSlots({ number }) })

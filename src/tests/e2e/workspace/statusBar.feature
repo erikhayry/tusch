@@ -47,9 +47,3 @@ Feature: Drawing and failures in the status bar
     When I generate a new image for panel 1 and it fails
     And I choose "Close" in the status bar
     Then the status bar closes, focus is on "Redraw" and the panel keeps its image
-
-  @REQ-804-6
-  Scenario: A drawing shows on every tab on a phone
-    Given I made a comic from the article "https://example.com/article"
-    When I start an image for its first panel on a phone and switch to the "Pages" tab while it runs
-    Then the status bar with "Cancel generation" shows above the bottom of the screen
