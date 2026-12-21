@@ -8,7 +8,7 @@
 	}
 
 	/* The way back, the title, Read and Export (#794). On a phone it sticks to the top with the
-	   tabs, painted behind the notch; from 60rem its two ends head the side panels. */
+	   tabs, painted behind the notch; from 48em its two ends head the side panels. */
 	.bar {
 		display: flex;
 		flex-wrap: wrap;
@@ -184,6 +184,38 @@
 			border: 0;
 			visibility: hidden;
 		}
+
+		/* Between a phone and about 70em the side panels open over the canvas (#811): both from
+		   the bottom bar's toggle, or the right one with what is selected. They take the canvas's
+		   height, so the canvas keeps its room and its zoom. */
+		.regions[data-over] {
+			position: relative;
+		}
+
+		.regions[data-panels='hidden'][data-over='both'] > .left,
+		.regions[data-panels='hidden'][data-over] > .right {
+			position: absolute;
+			inset-block: 0;
+			z-index: 3;
+			display: grid;
+			block-size: auto;
+			padding: var(--space-3);
+			overflow-y: auto;
+			visibility: visible;
+			border: var(--border-thin) solid var(--border);
+			border-radius: var(--radius-lg);
+			box-shadow: var(--shadow-popover);
+		}
+
+		.regions[data-panels='hidden'][data-over='both'] > .left {
+			inset-inline-start: 0;
+			inline-size: var(--size-left-panel);
+		}
+
+		.regions[data-panels='hidden'][data-over] > .right {
+			inset-inline-end: 0;
+			inline-size: var(--size-right-panel);
+		}
 	}
 
 	/*
@@ -204,7 +236,7 @@
 		visibility: visible;
 	}
 
-	@container (min-width: 60rem) {
+	@container (min-width: 48em) {
 		.statusBar {
 			inset-block-end: calc(var(--space-3) * 3 + var(--size-control) + var(--safe-bottom));
 			inset-inline: calc(var(--space-3) + var(--size-left-panel) + var(--space-4))
@@ -1278,7 +1310,7 @@
 
 	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
 	   the window, each scrolling inside, so the title and the way back stay in view. */
-	@container (min-width: 60rem) {
+	@container (min-width: 48em) {
 		.regions {
 			grid-template-rows: auto minmax(0, 1fr) auto;
 			grid-template-columns: var(--size-left-panel) minmax(0, 1fr) var(--size-right-panel);
@@ -1371,6 +1403,29 @@
 		.regions[data-panels='hidden'] .barEnd {
 			border-block-end: var(--border-thin) solid var(--border);
 			border-radius: var(--radius-lg);
+		}
+
+		/* A medium screen (#811): the title bar across the top, and the canvas and the bottom bar
+		   the whole width under it; the side panels open over them. */
+		.regions[data-medium] {
+			grid-template-columns: minmax(0, 1fr) auto;
+			gap: var(--space-3);
+		}
+
+		.regions[data-medium] .barStart {
+			grid-area: 1 / 1;
+		}
+
+		.regions[data-medium] .barEnd {
+			grid-area: 1 / 2;
+		}
+
+		.regions[data-medium] .stage {
+			grid-area: 2 / 1 / 3 / 3;
+		}
+
+		.regions[data-medium] .toolbar {
+			grid-area: 3 / 1 / 4 / 3;
 		}
 
 		.title {

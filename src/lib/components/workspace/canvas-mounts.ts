@@ -71,6 +71,25 @@ const offsetFor = (start: number, end: number, from: number, to: number, scrolle
  * the scroll box and leaves focus alone: `scrollIntoView` would also move where the browser
  * starts Tab from.
  */
+/**
+ * The part of the canvas's box not under a side panel open over it on a medium screen (#811):
+ * what is selected comes into view beside it.
+ */
+const besideOverlays = (box: HTMLElement) => {
+	const rect = box.getBoundingClientRect();
+	let left = rect.left;
+	let right = rect.right;
+	for (const panel of document.querySelectorAll<HTMLElement>('[data-overlay]')) {
+		const over = panel.getBoundingClientRect();
+		if (panel.dataset.overlay === 'start') {
+			left = Math.max(left, over.right);
+		} else {
+			right = Math.min(right, over.left);
+		}
+	}
+	return { top: rect.top, bottom: rect.bottom, left, right: Math.max(left, right) };
+};
+
 /** Scrolls the box around `node` to show it, if it doesn't. */
 const reveal = (node: HTMLElement) => {
 	const box = scrollBoxOf(node);
@@ -82,7 +101,7 @@ const reveal = (node: HTMLElement) => {
 				bottom: Math.max(headerHeight() + MARGIN, innerHeight * PHONE_SHOWN),
 				right: innerWidth,
 			}
-		: box.getBoundingClientRect();
+		: besideOverlays(box);
 	const own = node.getBoundingClientRect();
 	const top = offsetFor(own.top, own.bottom, shown.top, shown.bottom, box.scrollTop);
 	const left = offsetFor(own.left, own.right, shown.left, shown.right, box.scrollLeft);
@@ -103,8 +122,8 @@ const HOLD_FRAMES = 20;
 
 /**
  * Brings what is selected into view. On a phone the page is the scroll box: it moves at once,
- * then keeps it in view for a moment, as a sheet that closes puts back the scroll it held when
- * it opened, after this has run (#810). The canvas's own box waits for its zoom first.
+ * and for a moment moves again if a closing sheet puts back the scroll it held when it opened,
+ * after this has run (#810). The canvas's own box waits for its zoom first.
  */
 export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElement) =>
 	Effect.gen(function* () {
@@ -112,10 +131,21 @@ export const RevealOnCanvas = Mount.make('RevealOnCanvas', {}, (node: HTMLElemen
 			yield* settled;
 			return reveal(node);
 		}
+		// A sheet holding the scroll moves the page as it lets go: reveal once it has.
+		if (scrollHeld()) {
+			yield* settled;
+		}
+		const page = document.scrollingElement ?? document.documentElement;
+		const before = page.scrollTop;
 		reveal(node);
+		if (page.scrollTop === before) {
+			return Component.noop;
+		}
+		// Only a sheet putting back the scroll from before this one is undone: any other place
+		// is the user's own scroll, which stays.
 		for (let frame = 0; frame < HOLD_FRAMES; frame++) {
 			yield* nextFrame;
-			if (!scrollHeld()) {
+			if (!scrollHeld() && page.scrollTop === before) {
 				reveal(node);
 			}
 		}

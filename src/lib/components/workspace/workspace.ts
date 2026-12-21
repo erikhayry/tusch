@@ -172,6 +172,8 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ToggledSidePanels: {},
 	SavedSidePanels: {},
 	ChangedWide: { wide: Schema.Boolean },
+	ChangedLarge: { large: Schema.Boolean },
+	ClosedOver: {},
 	/** A second more of the drawing the canvas marks (#804). */
 	TickedDrawing: { elapsed: Schema.Number },
 	PressedZoomIn: {},
@@ -238,6 +240,8 @@ const UNDO_SHORTCUTS = [
 		message: WorkspaceMessage.PressedStep({ direction: 'undo' }),
 	},
 ] as const;
+
+const CLOSE_OVER = { key: 'Escape', message: WorkspaceMessage.ClosedOver() } as const;
 
 /** `states` without one that holds the same data as `state`. */
 const withoutState = (states: ReadonlyArray<TextState>, state: TextState) => {
@@ -350,6 +354,20 @@ const moveOnCanvas = (comicId: string, panelId: string, to: PanelPlace) =>
 /** From the breakpoint the canvas moves and zooms, with side panels; a phone stacks it (#810). */
 const WIDE = '(min-width: 48em)';
 
+/**
+ * From about 70em the side panels sit beside the canvas, as stored (#795). Between a phone and
+ * that they start hidden and open over the canvas, which keeps its room (#811).
+ */
+const LARGE = '(min-width: 70em)';
+
+/** What a medium screen shows over the canvas: both side panels, or the right one alone. */
+const OverSchema = Schema.Literals(['both', 'right']);
+
+/** The left panel, which takes focus as the side panels open over the canvas (#811). */
+const LeftPanel = Html.ref('Workspace.leftPanel', 'div');
+/** The bottom bar's side panels toggle, which focus goes back to as they close. */
+const PanelsToggle = Html.ref('Workspace.panelsToggle', 'button');
+
 /** What the workspace tells the App: Draw or Redraw, for the panel image it holds (#795). */
 export const WorkspaceEvents = UiSchema.TaggedEnum({
 	/** With what the panel's sheet says should change, on a phone; else empty (#810). */
@@ -397,6 +415,10 @@ const WorkspaceModel = Schema.Struct({
 	add: Schema.NullOr(StoryboardAddSchema),
 	/** Wide enough for the canvas, with the stage's head in the right panel (#796). */
 	wide: Schema.Boolean,
+	/** From about 70em, where the side panels sit beside the canvas (#811). */
+	large: Schema.Boolean,
+	/** The side panels open over the canvas on a medium screen, if any (#811). */
+	over: Schema.NullOr(OverSchema),
 	/** The breakpoint has answered: a phone's sheets wait for it, so none opens on a wide screen. */
 	measured: Schema.Boolean,
 	/** The canvas's zoom, in percent, and how many times it was fitted to the window (#797). */
@@ -457,6 +479,10 @@ const WorkspaceModel = Schema.Struct({
 	/** The last step taken, for the screen reader to hear once. */
 	said: Schema.NullOr(Schema.Struct({ direction: DirectionSchema, step: TextStepSchema })),
 });
+
+/** Between a phone and about 70em, where the side panels open over the canvas (#811). */
+const isMedium = (model: { readonly wide: boolean; readonly large: boolean }) =>
+	model.wide && !model.large;
 
 /** The side panels shown: as toggled here, else as stored, else shown. */
 const sidePanelsOf = (
@@ -589,6 +615,8 @@ export const WorkspaceNoDeps = Html.component({
 		sidePanels: null,
 		add: null,
 		wide: false,
+		large: false,
+		over: null,
 		measured: false,
 		zoom: 100,
 		fit: 0,
@@ -611,8 +639,14 @@ export const WorkspaceNoDeps = Html.component({
 	}),
 	subscriptions: ({ model, props }) => [
 		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
+		HtmlSubscription.onMediaQuery(LARGE, (large) => WorkspaceMessage.ChangedLarge({ large })),
 		// Outside a text field, and with no dialog open; in a field the browser undoes the typing.
-		HtmlSubscription.shortcuts(UNDO_SHORTCUTS, { preventDefault: true }),
+		// While side panels are over the canvas, Escape closes them, unless a menu or dialog in
+		// them took it (#811). One table, as the document has one keydown listener per instance.
+		HtmlSubscription.shortcuts(
+			model.over === null ? UNDO_SHORTCUTS : [...UNDO_SHORTCUTS, CLOSE_OVER],
+			{ preventDefault: true },
+		),
 		// The canvas's clock on the panel being drawn: it starts at 0:00 with each drawing, as the
 		// drawing goes null between two (#804). Time comes from the Clock, for TestClock.
 		props.drawing !== null &&
@@ -812,6 +846,13 @@ export const WorkspaceNoDeps = Html.component({
 		// Shown at once; the stored choice follows for the next visit, and a failed write only
 		// leaves it unstored.
 		ToggledSidePanels: ($) => {
+			// On a medium screen the panels open over the canvas, with focus in the left one, and
+			// the stored choice is for wide screens (#811).
+			if (isMedium($.model)) {
+				return $.model.over === 'both'
+					? $.evolve({ over: () => null })
+					: $.evolve({ over: () => 'both' as const }).run(focusOn(LeftPanel));
+			}
 			const sidePanels =
 				sidePanelsOf($.model.sidePanels, $.queries.sidePanels) === 'hidden' ? 'shown' : 'hidden';
 			return $.evolve({ sidePanels: () => sidePanels }).run(
@@ -820,6 +861,18 @@ export const WorkspaceNoDeps = Html.component({
 		},
 		SavedSidePanels: ($) => $.model,
 		ChangedWide: ($, { wide }) => $.evolve({ wide, measured: true }),
+		ChangedLarge: ($, { large }) => $.evolve({ large, over: () => null }),
+		// Focus goes back to what opened them: the toggle, or the selection on the canvas.
+		ClosedOver: ($) => {
+			const closed = $.evolve({ over: () => null });
+			if ($.model.over === 'both') {
+				return closed.run(focusOn(PanelsToggle));
+			}
+			const { selection } = $.props;
+			return selection._tag === 'Panel'
+				? closed.run(focusOn(canvasPanelRef(selection.panelId)))
+				: closed;
+		},
 		TickedDrawing: ($, { elapsed }) => $.evolve({ drawingElapsed: () => elapsed }),
 		PressedZoomIn: ($) => $.evolve({ zoom: zoomStep($.model.zoom, 1) }),
 		PressedZoomOut: ($) => $.evolve({ zoom: zoomStep($.model.zoom, -1) }),
@@ -1011,6 +1064,8 @@ export const WorkspaceNoDeps = Html.component({
 				tab: () => tab,
 				add: () => null,
 				...phoneSheets($.model, selection),
+				// On a medium screen what is selected opens over the canvas, at the right (#811).
+				over: (over) => (isMedium($.model) && over === null ? 'right' : over),
 			});
 			// A page chosen from the Pages list: the list closes, and focus goes to its label.
 			return $.model.list !== null && selection._tag === 'Page'
@@ -1035,6 +1090,8 @@ export const WorkspaceNoDeps = Html.component({
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
 		const { comic, selection, title } = h.props;
+		// Between a phone and about 70em the side panels open over the canvas (#811).
+		const medium = isMedium(model);
 		// The top bar: the title, editable in place, what kind of comic it is, and Read.
 		const titleError =
 			model.titleError === 'empty'
@@ -1503,26 +1560,35 @@ export const WorkspaceNoDeps = Html.component({
 			props: { value: model.tab, tabs: LEFT_TABS.map(({ value }) => ({ value })) },
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
 			view: (parts) =>
-				parts.root(h.div.class(styles.left)).children(
-					parts
-						.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
-						.children(
-							LEFT_TABS.map(({ value, label }) =>
-								parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+				parts
+					.root(
+						h.div
+							.class(styles.left)
+							.ref(LeftPanel)
+							.attr('tabindex', '-1')
+							// What lies over the canvas, for bringing the selection into view (#811).
+							.attr('data-overlay', medium && model.over === 'both' ? 'start' : undefined),
+					)
+					.children(
+						parts
+							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
+							.children(
+								LEFT_TABS.map(({ value, label }) =>
+									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+								),
 							),
-						),
-					parts
-						.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })
-						?.children(...pagesContent),
-					parts
-						.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })
-						?.children(...castContent),
-					// Settings opens over the comic, which stays open under it (#793).
-					h.a
-						.class(styles.settingsLink)
-						.attr('href', AppRoute.Settings.href())
-						.children(icon(h, SettingsIcon), m.settings()),
-				),
+						parts
+							.panel({ element: h.div.class(styles.tabPanel), value: 'pages' })
+							?.children(...pagesContent),
+						parts
+							.panel({ element: h.div.class(styles.tabPanel), value: 'cast' })
+							?.children(...castContent),
+						// Settings opens over the comic, which stays open under it (#793).
+						h.a
+							.class(styles.settingsLink)
+							.attr('href', AppRoute.Settings.href())
+							.children(icon(h, SettingsIcon), m.settings()),
+					),
 		});
 
 		// On a phone the Pages and the Cast list open from the bottom bar, as sheets (#810).
@@ -1624,6 +1690,7 @@ export const WorkspaceNoDeps = Html.component({
 		const right = h.section
 			.class(styles.right)
 			.attr('aria-label', m.inspector())
+			.attr('data-overlay', medium && model.over !== null ? 'end' : undefined)
 			.children(
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
 				h.div.class(styles.widthSlot).children(
@@ -1645,7 +1712,12 @@ export const WorkspaceNoDeps = Html.component({
 
 		// The bottom bar (#795): the selected panel's Draw or Redraw and Add panel, then the side
 		// panels' toggle, which a phone doesn't have. One Tab stop, the arrows move along.
-		const sidePanels = sidePanelsOf(model.sidePanels, h.queries.sidePanels);
+		// On a medium screen the toggle says what it does with the panels over the canvas (#811).
+		const sidePanels = medium
+			? model.over === 'both'
+				? 'shown'
+				: 'hidden'
+			: sidePanelsOf(model.sidePanels, h.queries.sidePanels);
 		const steps = liveHistory(model.history, comic);
 		const can = { undo: steps.undo.length > 0, redo: steps.redo.length > 0 };
 		// What Undo or Redo just did, heard once; always here so the change is announced (#808).
@@ -1782,7 +1854,7 @@ export const WorkspaceNoDeps = Html.component({
 					parts.separator(h.div.class(styles.separator)),
 					Button(h, {
 						element: parts.button({
-							element: h.button.class(kit.button, styles.panelsToggle),
+							element: h.button.class(kit.button, styles.panelsToggle).ref(PanelsToggle),
 							value: 'panels',
 						}),
 						onPress: WorkspaceMessage.ToggledSidePanels(),
@@ -1815,7 +1887,9 @@ export const WorkspaceNoDeps = Html.component({
 		return h.div.class(styles.root).children(
 			h.div
 				.class(styles.regions)
-				.attr('data-panels', sidePanels)
+				.attr('data-panels', medium ? 'hidden' : sidePanels)
+				.attr('data-over', (medium ? model.over : null) ?? undefined)
+				.attr('data-medium', medium ? '' : undefined)
 				.children(
 					bar,
 					phone ? null : left,

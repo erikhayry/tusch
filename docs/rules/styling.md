@@ -202,6 +202,11 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
 - A cast row's face (#807): the Kit `Avatar`'s image takes a URL, but head crops are files in
   OPFS that `StoredImage` and `CropPreview` draw, so the face is drawn inside the Avatar's root,
   and its fallback gives the initials when there is no crop.
+- The side panels over the canvas on a medium screen (#811): not a Kit `Drawer` or `Popover`,
+  whose portal would draw them again and drop what they hold (the panel image and a drawing's
+  status bar). The panels stay where they are, and CSS lifts them over the canvas from a data
+  attribute; Escape is a row of the editor's document shortcuts, and focus moves with
+  `HtmlCommand.focus`.
 - Nothing else so far: no other Kit module fell short.
 
 **Testing the Kit** (also `testing.md`, "Effect tests"):
