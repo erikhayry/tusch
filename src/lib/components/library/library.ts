@@ -21,6 +21,7 @@ import { FirstRun } from '../first-run/first-run';
 import { HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { type ComposerMode, newComicDialogId } from '../composer/composer-input';
 import styles from './library.module.css';
 import { activeFilterOf, ALL_COMICS, filtersOf, shelfUnder } from './filters';
 import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
@@ -38,7 +39,12 @@ const tileActions = () => [
  * The ways to start a comic, as cards above the comics (#787): each opens the composer on
  * its tab. Built per draw, so the words follow the language.
  */
-const waysToStart = () => [
+const waysToStart = (): ReadonlyArray<{
+	readonly key: ComposerMode;
+	readonly title: string;
+	readonly hint: string;
+	readonly href: string;
+}> => [
 	{ key: 'full', title: m.fullComic(), hint: m.fullComicHint(), href: AppRoute.Composer.href() },
 	{
 		key: 'strip',
@@ -540,6 +546,8 @@ export const LibraryNoDeps = Html.component({
 						h.a
 							.class(styles.card)
 							.attr('href', href)
+							// Where focus goes when New comic on this kind closes (#838).
+							.attr('data-final-focus', newComicDialogId(key))
 							// Named by what it shows, both lines; the space keeps them apart in the name
 							// (WCAG 2.5.3, label in name). The grid doesn't draw it.
 							.children(

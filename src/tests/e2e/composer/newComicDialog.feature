@@ -47,3 +47,17 @@ Feature: The New comic dialog
       | kind              | line                            |
       | Quick strip       | Add a link or a story to start. |
       | Write it yourself | Add a title to start.           |
+
+  @REQ-838-1
+  Scenario Outline: Closing New comic after a reload puts focus on its way to start
+    Given I opened New comic on "<kind>" from my library
+    And I reload the page
+    When I close it with <how>
+    Then I see my library, with focus on "<kind>"
+
+    Examples:
+      | kind              | how     |
+      | Full comic        | "Close" |
+      | Quick strip       | Escape  |
+      | Write it yourself | "Close" |
+      | Kids comic        | Escape  |
