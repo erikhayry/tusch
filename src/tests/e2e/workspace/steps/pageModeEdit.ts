@@ -3,7 +3,12 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../../bdd';
 import { activate } from '../../keyboard';
-import { canvasPanel as panelOn, openPageMode, pickOnCanvas } from '../../pageLayouts';
+import {
+	canvasPanel as panelOn,
+	chooseLayout,
+	openPageMode,
+	pickOnCanvas,
+} from '../../pageLayouts';
 
 // Delete page and the narrow layout (#721).
 const PHONE = { width: 320, height: 700 };
@@ -73,3 +78,20 @@ Then('focus is back on panel 1 on the canvas', async ({ page }) => {
 	await expect(panelOn(page, 1)).toHaveAttribute('aria-pressed', 'false');
 	await expect(inspectorOf(page)).not.toHaveCSS('position', 'fixed');
 });
+
+// REQ-869-1: page mode's grid stays within a 320 px phone, whatever its captions hold.
+
+When(
+	'I open page {int} in page edit mode on a {int} px wide phone and choose {string} with "Preview as" {string}',
+	async ({ page, ctx }, number: number, width: number, layout: string, preview: string) => {
+		ctx.widths = [width];
+		await page.setViewportSize({ width, height: PHONE.height });
+		await openPageMode(page, ctx, number);
+		await chooseLayout(
+			page,
+			preview,
+			page.getByRole('group', { name: m.previewAs(), exact: true }),
+		);
+		await chooseLayout(page, layout);
+	},
+);
