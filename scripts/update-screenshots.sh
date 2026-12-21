@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 
 if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PLAYWRIGHT_SCREENSHOTS:-}" = 1 ]; then
 	pnpm exec bddgen
-	if ! pnpm exec playwright test screenshots --update-snapshots=all; then
+	if ! pnpm exec playwright test screenshots --update-snapshots=changed; then
 		echo "The screenshot run failed; the Playwright output above says which views differ." >&2
 		exit 1
 	fi

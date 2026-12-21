@@ -302,7 +302,7 @@ jobs:
       - run: pnpm run compile:messages
 
       - name: Regenerate all screenshot baselines
-        run: pnpm exec bddgen && pnpm exec playwright test screenshots --update-snapshots=all
+        run: pnpm exec bddgen && pnpm exec playwright test screenshots --update-snapshots=changed
 
       # Downloaded by `pnpm screenshots:update`.
       - name: Upload screenshot baselines

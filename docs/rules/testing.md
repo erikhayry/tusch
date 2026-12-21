@@ -234,7 +234,8 @@ and no sideways scrolling.
   screenshot scenarios are skipped unless `PLAYWRIGHT_SCREENSHOTS=1`; macOS images
   won't match, so never commit them.
 - Intended UI change: run `pnpm screenshots:update`, look at the images and commit
-  them. Locally it pushes the branch, runs CI with `update_screenshots` and
+  them. It rewrites only the baselines that no longer match (`--update-snapshots=changed`),
+  so anti-aliasing noise in an unchanged view doesn't turn up as a change (#819). Locally it pushes the branch, runs CI with `update_screenshots` and
   downloads the new baselines.
 - A missing baseline fails CI with a "commit these baselines" error; the images are
   in the run's `screenshots` artifact.

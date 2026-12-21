@@ -64,7 +64,7 @@ expect_no_call() {
 run_case in-place GITHUB_ACTIONS=true PLAYWRIGHT_SCREENSHOTS=1
 [[ $code -eq 0 ]] || fail in-place "exit $code: $(cat "$out")"
 expect_call in-place "pnpm exec bddgen"
-expect_call in-place "pnpm exec playwright test screenshots --update-snapshots=all"
+expect_call in-place "pnpm exec playwright test screenshots --update-snapshots=changed"
 gen_line=$(grep -n 'bddgen' "$calls" | cut -d: -f1)
 test_line=$(grep -n 'playwright test' "$calls" | cut -d: -f1)
 if [[ -n $gen_line && -n $test_line && $gen_line -gt $test_line ]]; then
