@@ -2,7 +2,7 @@
 // Cast, each opening its list as a sheet (#810).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { tabToward } from '../keyboard';
+import { tabTo, tabToward } from '../keyboard';
 import { pressInBar } from './toolbar';
 
 type Label = (inputs?: Record<string, never>, options?: { locale?: 'en' | 'sv-se' }) => string;
@@ -20,6 +20,32 @@ const workspaceTabs = (page: Page) => page.getByRole('tablist', { name: either(m
 
 const isFocused = (locator: Locator) =>
 	locator.evaluate((el) => el === document.activeElement).catch(() => false);
+
+/**
+ * "Hide side panels" in the left panel's header, or "Show side panels" beside the title when they
+ * are hidden (#900). Not in the bottom bar.
+ */
+export const sidePanelToggle = (page: Page, label: Label) =>
+	page.getByRole('button', { name: either(label) });
+
+/**
+ * Presses the toggle by keyboard. The bottom bar is a toolbar with its own arrow keys; until the
+ * toggle leaves it (#900) it is pressed there, and after that by Tab.
+ */
+export async function pressSidePanelToggle(page: Page, label: Label) {
+	const inToolbar = page
+		.getByRole('toolbar', { name: either(m.editorToolbar) })
+		.getByRole('button', { name: either(label) });
+	if (await inToolbar.isVisible()) {
+		await pressInBar(page, inToolbar);
+		return;
+	}
+	await tabTo(page, sidePanelToggle(page, label));
+	await page.keyboard.press('Enter');
+}
+
+/** The left side panel, which holds the Pages and Cast tabs. */
+export const leftPanel = (page: Page) => workspaceTabs(page).locator('xpath=..');
 
 /** The breakpoint, 48em: from there the left panel has the tabs (#794). */
 const WIDE_FROM = 768;
@@ -53,12 +79,10 @@ export async function pickTab(page: Page, label: Label) {
 		return sheet;
 	}
 	// Between 48em and about 70em the side panels start hidden: open them over the canvas (#811).
-	const show = page
-		.getByRole('toolbar', { name: either(m.editorToolbar) })
-		.getByRole('button', { name: either(m.showSidePanels) });
+	const show = sidePanelToggle(page, m.showSidePanels);
 	await expect(tab.or(show).first()).toBeVisible();
 	if (!(await tab.isVisible())) {
-		await pressInBar(page, show);
+		await pressSidePanelToggle(page, m.showSidePanels);
 	}
 	await expect(tab).toBeVisible();
 	if ((await tab.getAttribute('aria-selected')) !== 'true') {

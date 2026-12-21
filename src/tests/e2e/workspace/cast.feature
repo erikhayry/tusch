@@ -5,7 +5,7 @@ Feature: The Cast tab
     Given I made a comic from the article "https://example.com/article"
     And its first two panels have an image
     When I open the Cast tab at 1280 px
-    Then each character is a row with a small picture of its face, its name and "Appears in 2 panels" or its own count
+    Then each character is a row with a small picture of its face, its name and "In 2 panels" or its own count
     And a screen reader skips the picture
 
   @REQ-807-2
@@ -25,11 +25,11 @@ Feature: The Cast tab
   @REQ-297-3
   Scenario: A character shows how many panels it appears in
     Given I made a comic from the article "https://example.com/article"
-    Then on its comic page each character says "Appears in 0 panels", as many as its thumbnails
+    Then in the Cast tab at 1280 px each character's row says "In 0 panels", as many as its thumbnails
     Given I generated an image for panel 1
-    Then on its comic page each character says "Appears in 1 panel", as many as its thumbnails
+    Then in the Cast tab at 1280 px each character's row says "In 1 panel", as many as its thumbnails
     Given I generated an image for panel 2
-    Then on its comic page each character says "Appears in 2 panels", as many as its thumbnails
+    Then in the Cast tab at 1280 px each character's row says "In 2 panels", as many as its thumbnails
 
   @REQ-014
   Scenario: Characters show the panels they appear in, and preview a crop not stored yet

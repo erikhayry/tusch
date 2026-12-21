@@ -5,6 +5,7 @@ import { Then, When } from '../../bdd';
 import { openPanel } from '../../panelImages';
 import { panelDialog } from '../../writtenComic';
 import { WorkspacePage } from '../pages/workspacePage';
+import { pressSidePanelToggle, sidePanelToggle } from '../tabs';
 import { bottomBar, inBar, pressInBar } from '../toolbar';
 
 // The two side panels: the left one's tabs and the right one, named Inspector.
@@ -61,19 +62,25 @@ Then(
 // REQ-795-4
 
 When(
-	'I open its first panel on a 1280 px wide screen and press "Hide side panels"',
+	'I open its first panel on a 1280 px wide screen and press "Hide side panels" at the top of the left panel',
 	async ({ page, ctx }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await openPanel(page, ctx, 1);
-		await pressInBar(page, inBar(page, m.hideSidePanels()));
+		await pressSidePanelToggle(page, m.hideSidePanels);
 	},
 );
 
 Then(
-	'only the title, "Library", "Read", "Export" and the bottom bar stay around the stage',
+	'only the title with "Show side panels" beside it, "Library", "Read", "Export" and the bottom bar stay around the stage',
 	async ({ page }) => {
 		const workspace = new WorkspacePage(page);
 		await expect(workspace.title).toBeVisible();
+		// Beside the title, and no longer in the bottom bar (#900).
+		const show = sidePanelToggle(page, m.showSidePanels);
+		await expect(show).toBeVisible();
+		await expect(inBar(page, m.showSidePanels())).toHaveCount(0);
+		const [title, toggle] = [await workspace.title.boundingBox(), await show.boundingBox()];
+		expect(Math.abs((title?.y ?? 0) - (toggle?.y ?? 99_999))).toBeLessThan(60);
 		await expect(page.getByRole('link', { name: m.library(), exact: true })).toBeVisible();
 		await expect(workspace.read).toBeVisible();
 		await expect(page.getByRole('button', { name: m.export(), exact: true })).toBeVisible();
@@ -86,7 +93,7 @@ Then(
 
 Then('the side panels are still hidden', async ({ page }) => {
 	await expect(bottomBar(page)).toBeVisible();
-	await expect(inBar(page, m.showSidePanels())).toBeVisible();
+	await expect(sidePanelToggle(page, m.showSidePanels)).toBeVisible();
 	await expect(leftTabs(page)).toBeHidden();
 	await expect(rightPanel(page)).toBeHidden();
 });
@@ -94,5 +101,5 @@ Then('the side panels are still hidden', async ({ page }) => {
 Then('both side panels show again, with focus on "Hide side panels"', async ({ page }) => {
 	await expect(leftTabs(page)).toBeVisible();
 	await expect(rightPanel(page)).toBeVisible();
-	await expect(inBar(page, m.hideSidePanels())).toBeFocused();
+	await expect(sidePanelToggle(page, m.hideSidePanels)).toBeFocused();
 });

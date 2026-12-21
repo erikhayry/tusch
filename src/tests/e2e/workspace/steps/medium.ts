@@ -5,15 +5,10 @@ import { Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { canvas, canvasPanel, selectOnCanvas } from '../canvas';
 import { WorkspacePage } from '../pages/workspacePage';
-import { bottomBar, inBar, pressInBar } from '../toolbar';
+import { leftPanel, pressSidePanelToggle, sidePanelToggle } from '../tabs';
+import { bottomBar } from '../toolbar';
 
 const MEDIUM = { width: 900, height: 800 };
-
-const toggle = (page: Page, name: string) => inBar(page, name);
-
-/** The left side panel, which holds the Pages and Cast tabs. */
-const leftPanel = (page: Page) =>
-	page.getByRole('tablist', { name: m.workspaceTabs(), exact: true }).locator('xpath=..');
 
 const boxOf = async (locator: Locator) => {
 	const box = await locator.boundingBox();
@@ -25,7 +20,7 @@ async function openMedium(page: Page, ctx: Ctx) {
 	await page.setViewportSize(MEDIUM);
 	await gotoHydrated(page, ctx.comicUrl!);
 	await expect(canvas(page)).toBeVisible();
-	await expect(toggle(page, m.showSidePanels())).toBeVisible();
+	await expect(sidePanelToggle(page, m.showSidePanels)).toBeVisible();
 }
 
 Then(
@@ -37,7 +32,7 @@ Then(
 				main.getByRole(name === m.read() ? 'link' : 'button', { name, exact: true }),
 			).toBeVisible();
 		}
-		await expect(toggle(page, m.showSidePanels())).toBeVisible();
+		await expect(sidePanelToggle(page, m.showSidePanels)).toBeVisible();
 		await expect(leftPanel(page)).toBeHidden();
 		await expect(new WorkspacePage(page).inspector).toBeHidden();
 		// The canvas is about as wide as the window, between the title bar and the bottom bar.
@@ -55,7 +50,7 @@ When(
 	async ({ page, ctx }, width: number) => {
 		expect(width).toBe(MEDIUM.width);
 		await openMedium(page, ctx);
-		await pressInBar(page, toggle(page, m.showSidePanels()));
+		await pressSidePanelToggle(page, m.showSidePanels);
 	},
 );
 
@@ -72,13 +67,13 @@ Then('both side panels open over the canvas, with focus in the left one', async 
 	const rightBox = await boxOf(right);
 	expect(leftBox.x).toBeLessThan(area.x + area.width / 2);
 	expect(rightBox.x).toBeGreaterThan(area.x + area.width / 2);
-	await expect(toggle(page, m.hideSidePanels())).toBeVisible();
+	await expect(sidePanelToggle(page, m.hideSidePanels)).toBeVisible();
 });
 
 Then('they close and focus is back on "Show side panels"', async ({ page }) => {
 	await expect(leftPanel(page)).toBeHidden();
 	await expect(new WorkspacePage(page).inspector).toBeHidden();
-	await expect(toggle(page, m.showSidePanels())).toBeFocused();
+	await expect(sidePanelToggle(page, m.showSidePanels)).toBeFocused();
 });
 
 When(
