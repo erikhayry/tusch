@@ -1374,3 +1374,4 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-21,856,plan,856,claude-opus-5-5,22,26,5438,795647,64575,0.7846,64,success,https://github.com/erikhayry/tusch/actions/runs/50710544854
 2026-12-21,863,plan,863,claude-opus-5-5,17,24,3512,605974,46104,0.5604,41,success,https://github.com/erikhayry/tusch/actions/runs/50744368793
 2026-12-21,864,plan,864,claude-opus-5-5,19,22,3791,627447,53437,0.6289,47,success,https://github.com/erikhayry/tusch/actions/runs/50746329157
+2026-12-21,869,plan,869,claude-opus-5-5,21,30,4768,944445,63861,0.7953,47,success,https://github.com/erikhayry/tusch/actions/runs/50774676236
