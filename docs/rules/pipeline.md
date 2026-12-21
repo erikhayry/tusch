@@ -36,6 +36,11 @@ disagree, this file wins.
 
 ## Developer
 
+- **While you work, run the quick checks**, each in seconds: the scenario you are on
+  with `pnpm run test:one "<title>"`, `pnpm run check:changed` and
+  `pnpm run test:unit:changed` (`testing.md`, "Running"). Run the commands in
+  `commands.checks` and `commands.test` once, when the scenarios pass, not after every
+  edit: the typecheck alone is over a minute.
 - Follow the path for a user action (`forms.md`): contract → domain command and
   workflow → endpoint and handler for server work → Message, `update` and Command
   in the component.
@@ -77,9 +82,10 @@ Security items besides peppeli's list (blocking if high or critical;
   endpoint is added that the UI doesn't call (REQ-033)
 - no prompts in logs, errors, client bundles or Sentry
 
-The full suite is CI's job (`workflow.md`, "An agent's GitHub token lasts 60
-minutes"): run `pnpm test:affected` in the foreground with a 600000 ms timeout,
-and rely on the PR's CI run for the rest.
+The checks and the suite are CI's job (`workflow.md`, "An agent's GitHub token lasts
+60 minutes"): the developer ran them before handing off, CI runs all of them on the PR
+you open, and the pipeline sends a failure back to `/peppeli:develop`. Run only the
+issue's own scenarios, each with `pnpm run test:one "<title>"`, to see them pass.
 
 ## Tech lead
 

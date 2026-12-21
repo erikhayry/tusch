@@ -156,7 +156,14 @@ in parallel against one server.
 - One scenario by title: `pnpm run test:one "<title>"`.
 - While working: `pnpm test:affected` runs only the scenarios your change can
   reach since `origin/main` (`--dry-run` to see the list and why). It is a quick
-  check, not proof.
+  check, not proof. A file every page depends on (`messages/`, `src/styles/`, the
+  shared steps) runs the whole suite; with `--fast` it runs only the checks over every
+  view, and a file that reaches more than two areas does the same. Agents on GitHub
+  use `--fast`, and CI runs everything.
+- While working, for the rest: `pnpm run test:unit:changed` runs the Effect tests that
+  import a file changed since `origin/main`, and `pnpm run check:changed` runs `tsc`
+  and the Effect diagnostics on the changed files only (about 10 seconds, against 70
+  for `pnpm run check`).
 - Rerun what failed last time: `pnpm test:failed`.
 - Before pushing: `pnpm run check`, `pnpm run lint`, `pnpm run test:unit` and the
   full E2E suite. For flakiness, a cold build and `--repeat-each`.
