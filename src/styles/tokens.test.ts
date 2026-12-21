@@ -67,7 +67,6 @@ const ROLES = [
 	'border',
 	'print-paper',
 ] as const;
-const FRAMES = ['frame-1', 'frame-2', 'frame-3', 'frame-4', 'frame-5'] as const;
 const SCHEMES: Scheme[] = ['light', 'dark'];
 /** What a comic draws with (its boxes, title box, page and empty frames), apart from the app. */
 const COMIC_ROLES = [
@@ -98,11 +97,6 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 		it.each(['paper', 'surface'])('muted text is at least 4.5:1 on --%s', (background) => {
 			const value = ratio('on-muted', background, scheme);
 			assert.isAtLeast(value, 4.5, `--on-muted on --${background}: ${value.toFixed(2)}:1`);
-		});
-
-		it.each(FRAMES)('text on --%s is at least 4.5:1', (frame) => {
-			const value = ratio('on-paper', frame, scheme);
-			assert.isAtLeast(value, 4.5, `--on-paper on --${frame}: ${value.toFixed(2)}:1`);
 		});
 
 		it.each(['paper', 'surface', 'muted'])(

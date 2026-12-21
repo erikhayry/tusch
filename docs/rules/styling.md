@@ -58,10 +58,10 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   secondary (the current place), accent (blue: selection, checked states, the active
   tab), danger, focus and border (the control border, darker than Effect's greys so it
   passes 3:1), each with an `-on-` text pair. Accent text, positive and divider (lines
-  that carry no meaning) have none. `frame-1` … `frame-5` are placeholder frames.
+  that carry no meaning) have none. A comic's placeholder frames are its own (`--comic-frame-*`, below).
 - There are also space, size, type, radius, border, duration and easing tokens.
 - A comic has tokens of its own, `--comic-*`: the colours, type, radii, borders and
-  spacing its boxes, title box, page and empty frames are drawn with, on the stage, in the
+  spacing its boxes, title box, page and empty frames are drawn with, on the canvas, in the
   Reader, the downloaded file and print. Nothing a comic draws uses an app token, and
   nothing in the app's UI uses a `--comic-*` token, so restyling the app never changes a
   comic someone made or a file they download.
@@ -106,9 +106,9 @@ look's own corners; the title box takes the caption's.
 ## Layout
 
 - Mobile first, with one breakpoint, `min-width: 48em`. Use logical properties.
-- Inside the workspace, container queries decide when the three regions fit
-  side by side; below that, the inspector sits under the stage and narrow screens
-  get the Pages, Panel and Cast tabs (#650).
+- The editor's layout comes from container queries at the same 48em: under it the canvas is
+  the page, with a fixed bottom bar and sheets (#810); from it the side panels frame the
+  canvas, beside it from about 70em and over it between the two (#794, #811).
 - No view scrolls sideways at 320 px (REQ-040).
 
 ## Feedback and focus

@@ -25,8 +25,8 @@ const PHONE_RATIO = 9 / 16;
 const PICTURE_SHARE = 0.9;
 
 /** An empty panel's frame colour, cycled by its number, and the cover's (REQ-87-4). */
-const PANEL_TONES = ['--frame-1', '--frame-3', '--frame-5'];
-const COVER_TONE = '--frame-4';
+const PANEL_TONES = ['--comic-frame-1', '--comic-frame-3', '--comic-frame-5'];
+const COVER_TONE = '--comic-frame-4';
 
 const SCREENS = { landscape: LANDSCAPE, portrait: PORTRAIT } as const;
 
