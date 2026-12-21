@@ -2,16 +2,25 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard, announcements, anyActivityCard } from '../../activityCard';
-import { Then, When } from '../../bdd';
+import { type Ctx, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
 import { escapeRegExp, openPanel, startImage, stored } from '../../panelImages';
 import { expectAnnouncedOnce } from '../../steps/activity';
-import { canvasPanel, selectOnCanvas } from '../canvas';
+import { canvas, canvasPanel, selectOnCanvas } from '../canvas';
 import { WorkspacePage } from '../pages/workspacePage';
 import { fakeNotifications } from '../../app/steps/notifications';
 import { pressWhileWorking } from './panelImage';
 import { PanelTextPart } from './panelText';
+
+/** Panel `number`'s first caption on the canvas, a button once the panel is selected (#800). */
+async function firstCaptionOnCanvas(page: Page, ctx: Ctx, number: number) {
+	const [text] = (await stored(page, ctx)).panels[number - 1]!.captions;
+	return canvas(page).getByRole('button', {
+		name: m.editCaptionText({ number: 1, text: text! }),
+		exact: true,
+	});
+}
 
 const toolbar = (page: Page) => page.getByRole('toolbar', { name: m.editorToolbar() });
 
@@ -102,18 +111,22 @@ When(
 		await startImage(page, ctx, { hold: true });
 		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
 		await selectOnCanvas(page, 2);
-		// Then on into panel 2's text, where the user goes on working while it draws.
-		const edit = new PanelTextPart(page).button('caption', 'edit', 1);
-		await tabTo(page, edit);
+		// Then on into panel 2's text, where the user goes on working while it draws: its first
+		// caption on the canvas, a few Tabs on, rather than the right panel's, some 60 Tabs away
+		// on a slow runner (#904).
+		await tabTo(page, await firstCaptionOnCanvas(page, ctx, 2));
 		ctx.requests?.finish();
 		await expect(anyActivityCard(page, 'panel')).toHaveCount(0);
 	},
 );
 
-Then('focus stays in panel 2 and a screen reader hears that panel 1 is ready', async ({ page }) => {
-	await expect(new PanelTextPart(page).button('caption', 'edit', 1)).toBeFocused();
-	await expect(announcements(page, m.panelReady({ number: 1 }))).toHaveCount(1);
-});
+Then(
+	'focus stays in panel 2 and a screen reader hears that panel 1 is ready',
+	async ({ page, ctx }) => {
+		await expect(await firstCaptionOnCanvas(page, ctx, 2)).toBeFocused();
+		await expect(announcements(page, m.panelReady({ number: 1 }))).toHaveCount(1);
+	},
+);
 
 When(
 	'I select panel 2 and change its first caption to {string}',
