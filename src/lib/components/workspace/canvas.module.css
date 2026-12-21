@@ -213,6 +213,14 @@
 		border: var(--comic-border-thin) dashed var(--comic-dark);
 	}
 
+	/* The shared button keeps its label on one line, wider than half a page on a 320 px phone:
+	   an empty slot's Select and Move a panel here wrap inside it instead (#901). */
+	.emptySlot :is(button) {
+		max-inline-size: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
 	/* Captions over the top, speech over the bottom, as in the Reader. */
 	.boxes {
 		position: absolute;
