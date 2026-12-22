@@ -87,12 +87,12 @@ Feature: Pages in the storyboard
     Then page 1 holds panel 1 and the new panel
 
   @REQ-594-4
-  Scenario: Each thumbnail lets me move its panel
+  Scenario: Each panel's settings let me move it
     Given I made a Pages comic from the article "https://example.com/article"
     And I set page 1's layout to "2 side by side"
     And I moved panel 3 to "Page 1, slot 2"
     When I open its comic page
-    Then page 1's thumbnails are panels 1 and 3, in slot order, each with a "Move to…" menu that lists every page, slot and tray
+    Then page 1 lists panels 1 and 3, in slot order, and each one's settings have a "Move to…" menu that lists every page, slot and tray
 
   @REQ-595-1
   Scenario Outline: Each image format with pages offers the layouts its images fit
@@ -136,10 +136,10 @@ Feature: Pages in the storyboard
     Then page 1 holds the panel that was 3 and page 3 the panel that was 1
 
   @REQ-713-3
-  Scenario: Drag a panel to a page's tray
+  Scenario: Drag a panel out of the comic
     Given I made a Pages comic from the article "https://example.com/article"
-    When I drag panel 3 onto "Page 1, not in comic"
-    Then page 1 holds panel 1, with the panel that was 3 in its "Not in comic" tray
+    When I drag panel 3 onto "Not in comic"
+    Then the panel that was 3 waits in "Not in comic", in page 3's tray
     And page 3 has no panels
 
   @REQ-713-4

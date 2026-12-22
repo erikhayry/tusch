@@ -169,7 +169,8 @@ export const moveMenu = <M>(
 	options: {
 		readonly comic: Comic;
 		readonly panelId: string;
-		readonly number: number;
+		/** The panel's number, or null for one out of the comic, which has none (#798). */
+		readonly number: number | null;
 		readonly open: boolean;
 		readonly classes: MoveMenuClasses;
 		readonly onOpen: () => M;
@@ -192,7 +193,7 @@ export const moveMenu = <M>(
 						.map((place) => ({ value: placeValue(place), label: placeLabel(place) }));
 	return pickMenu(h, {
 		key: `move-${panelId}`,
-		label: m.movePanelTo({ number }),
+		label: number === null ? m.moveThisPanelTo() : m.movePanelTo({ number }),
 		text: m.move(),
 		open,
 		items,

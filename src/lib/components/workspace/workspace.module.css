@@ -276,65 +276,111 @@
 	}
 
 	.slots {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
+		display: grid;
+		gap: var(--space-1);
 		padding: 0;
 		list-style: none;
 	}
 
+	/*
+	 * A row of the Pages list (#892): a small picture, then the name on one line. It is as tall as
+	 * a control, so a finger finds it.
+	 */
 	.slot {
-		display: grid;
-		gap: var(--space-1);
-		inline-size: var(--size-thumb);
-		padding: var(--space-1);
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-control);
+		min-inline-size: 0;
+		padding-inline: var(--space-2);
 		color: inherit;
-		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-md);
 		text-decoration: none;
 		cursor: pointer;
-		/* A press that drags the thumbnail mustn't select its text (REQ-713). */
+		/* A press that drags the row mustn't select its text (REQ-713). */
 		user-select: none;
 	}
 
-	/*
-	 * The selected slot: a thicker frame in the primary colour, and aria-current says it too.
-	 * The padding gives up what the frame takes, so its image is as big as every other slot's.
-	 */
-	.slot[aria-current='page'] {
-		padding: calc(var(--space-1) - var(--border-thick) + var(--border-thin));
-		border: var(--border-thick) solid var(--primary);
+	.slot > :first-child {
+		flex: none;
+		inline-size: var(--size-row-picture);
 	}
 
-	/* The pages (REQ-594-1): each a heading, a grid in its layout's shape, its tray and Delete. */
+	.slot:hover {
+		background: var(--surface);
+	}
+
+	/* The selected row: a fill and a bar in the primary colour; aria-current says it too. */
+	.slot[aria-current='page'] {
+		background: var(--surface);
+		box-shadow: inset var(--border-thick) 0 0 var(--primary);
+		font-weight: var(--weight-bold);
+	}
+
+	/* The pages (REQ-594-1): each a row that folds, then its panels, one line each (#892). */
 	.pages {
 		display: grid;
-		gap: var(--space-4);
+		gap: var(--space-1);
 		padding: 0;
 		list-style: none;
 	}
 
 	.page {
 		display: grid;
+		gap: var(--space-1);
+	}
+
+	.pageRow {
+		display: flex;
 		gap: var(--space-2);
-		justify-items: start;
+		align-items: center;
 	}
 
 	.pageHeading {
+		flex: 1;
+		min-inline-size: 0;
 		font-family: var(--font-body);
 		font-size: var(--text-base);
 		font-weight: var(--weight-bold);
 	}
 
-	/* The heading's link opens the page on the canvas, and is a target of its own (#810). */
-	.pageHeading a {
-		display: inline-flex;
+	/* The fold button is the heading's whole width, a target of its own. */
+	.fold {
+		display: flex;
+		gap: var(--space-1);
 		align-items: center;
+		inline-size: 100%;
 		min-block-size: var(--size-control);
+		padding: 0;
+		background: none;
+		color: inherit;
+		border: 0;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
 	}
 
 	.pageLayout {
+		color: var(--on-muted);
 		font-size: var(--text-sm);
+		white-space: nowrap;
+	}
+
+	/* The page's settings: a sliders icon, not the gear of the app's Settings (#892). */
+	.pageSettings {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--size-control);
+		block-size: var(--size-control);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.pageSettings:hover,
+	.pageSettings[aria-current='page'] {
+		background: var(--surface);
+		color: inherit;
 	}
 
 	/* A layout the images no longer fit (REQ-595-2): an icon and text, not colour alone. */
@@ -343,35 +389,24 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* A page's panels, indented under its row, one line each in slot order. */
 	.pageGrid {
 		display: grid;
-		grid-template-columns: max-content;
-		gap: var(--space-2);
-		padding: var(--space-1);
-		border: var(--border-thin) solid var(--border);
-		border-radius: var(--radius-md);
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0 0 0 var(--space-4);
 		list-style: none;
 	}
 
-	.pageGrid[data-layout='two-side-by-side'],
-	.pageGrid[data-layout='four-grid'] {
-		grid-template-columns: repeat(2, max-content);
-	}
-
-	/* The big panel spans the left column; the two small ones stack beside it. */
-	.pageGrid[data-layout='big-and-two-small'] {
-		grid-template-columns: repeat(2, max-content);
-	}
-
-	.pageGrid[data-layout='big-and-two-small'] > .cell:first-child {
-		grid-row: span 2;
+	.pageGrid[hidden] {
+		display: none;
 	}
 
 	.cell {
 		display: grid;
 		gap: var(--space-1);
-		justify-items: start;
 		align-content: start;
+		min-inline-size: 0;
 	}
 
 	/* A panel dragged over this slot or tray is outlined and says "Drop here" (REQ-713). */
@@ -390,12 +425,12 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* An empty slot: a dashed row, for a drag to drop a panel in. */
 	.emptyCell {
-		display: grid;
-		place-items: center;
-		inline-size: var(--size-thumb);
-		aspect-ratio: 2 / 3;
-		background: var(--muted);
+		display: flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+		padding-inline: var(--space-2);
 		color: var(--on-muted);
 		border: var(--border-thin) dashed var(--border);
 		border-radius: var(--radius-md);
@@ -407,36 +442,29 @@
 		list-style: none;
 	}
 
-	/* A page's "Not in comic" tray: its panels wait here, off the page (REQ-593-5). */
-	/* A Panels comic's panels, in reading order, one under another (#896). */
+	/* A Panels comic's panels, in reading order, and those not in the comic, one per line. */
 	.panelList {
 		display: grid;
-		gap: var(--space-2);
+		gap: var(--space-1);
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
+	/* The one "Not in comic" area, under the pages: panels wait here, off the pages (REQ-593-5). */
 	.tray {
 		display: grid;
 		gap: var(--space-1);
-		padding: var(--space-2);
-		background: var(--surface);
-		color: var(--on-surface);
+		padding-block: var(--space-2);
 		border-radius: var(--radius-md);
 	}
 
 	.trayHeading {
+		padding-inline: var(--space-2);
+		color: var(--on-muted);
 		font-family: var(--font-body);
 		font-size: var(--text-sm);
-	}
-
-	.trayList {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		padding: 0;
-		list-style: none;
+		font-weight: var(--weight-regular);
 	}
 
 	.moveMenu {
@@ -452,11 +480,13 @@
 	}
 
 	.slotLabel {
+		flex: none;
 		font-size: var(--text-sm);
 	}
 
 	.slotTitle {
 		overflow: hidden;
+		color: var(--on-muted);
 		font-size: var(--text-sm);
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -1457,13 +1487,6 @@
 		.subheading {
 			font-family: var(--font-body);
 			font-size: var(--text-lg);
-		}
-
-		/* The panels scroll in their own box, so a long comic keeps the current one in view
-		   beside the stage (REQ-238-2). */
-		.slots {
-			flex-direction: column;
-			flex-wrap: nowrap;
 		}
 	}
 

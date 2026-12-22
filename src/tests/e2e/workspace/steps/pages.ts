@@ -8,12 +8,16 @@ import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import {
+	deletePageButton,
+	moveButton,
 	movePanel,
+	openPageSettings,
 	pageLayoutPicker,
 	Pages,
 	panelIds,
 	selectPage,
 	setPageLayout,
+	trayIds,
 	was,
 } from '../../pageLayouts';
 import { formatNamed, openComic, stored } from '../../panelImages';
@@ -32,11 +36,10 @@ When('I move panel {int} to {string}', async ({ page, ctx }, number: number, pla
 When(
 	/^I move the panel in page (\d+)'s tray to "([^"]*)"$/,
 	async ({ page, ctx }, pageNumber: string, place: string) => {
-		const pages = new Pages(page);
-		const thumb = pages.thumbs(pages.tray(Number(pageNumber)));
-		await expect(thumb).toHaveCount(1);
-		const name = (await thumb.getAttribute('aria-label')) ?? (await thumb.innerText());
-		const number = Number(/\d+/.exec(name)?.[0]);
+		await openComic(page, ctx);
+		const ids = await trayIds(page, ctx, Number(pageNumber));
+		expect(ids).toHaveLength(1);
+		const number = (await panelIds(page, ctx)).indexOf(ids[0]!) + 1;
 		await movePanel(page, ctx, number, place);
 	},
 );
@@ -46,10 +49,8 @@ When('I reload the comic page', async ({ page, ctx }) => {
 });
 
 When('I delete page {int} and confirm', async ({ page }, number: number) => {
-	await activate(
-		page,
-		page.getByRole('button', { name: m.deletePageNumber({ number }), exact: true }),
-	);
+	await openPageSettings(page, number);
+	await activate(page, deletePageButton(page, number));
 	const dialog = page.getByRole('alertdialog');
 	await expect(dialog).toBeVisible();
 	await activate(page, dialog.getByRole('button', { name: m.deletePage(), exact: true }));
@@ -68,7 +69,7 @@ Then("every page's layout is {string}", async ({ page }, layout: string) => {
 	const pages = new Pages(page);
 	await expect(pages.all.first()).toBeVisible();
 	for (const each of await pages.all.all()) {
-		await expect(each.getByText(m.pageLayout({ layout }), { exact: true })).toBeVisible();
+		await expect(each.getByText(layout, { exact: true })).toBeVisible();
 	}
 });
 
@@ -102,9 +103,18 @@ Then(
 	async ({ page, ctx }, at: string, panel: string) => {
 		const pages = new Pages(page);
 		await expect(pages.grid(Number(at)).locator(`a[href$="/panel/${was(ctx, 1)}"]`)).toHaveCount(1);
-		const tray = pages.tray(Number(at));
-		await expect(tray.getByText(m.notInComic(), { exact: true })).toBeVisible();
-		await expect(tray.locator(`a[href$="/panel/${was(ctx, Number(panel))}"]`)).toHaveCount(1);
+		await expect(pages.out.getByText(m.notInComic(), { exact: true })).toBeVisible();
+		await expect(pages.out.locator(`a[href$="/panel/${was(ctx, Number(panel))}"]`)).toHaveCount(1);
+		await expect.poll(() => trayIds(page, ctx, Number(at))).toContain(was(ctx, Number(panel)));
+	},
+);
+
+Then(
+	/^the panel that was (\d+) waits in "Not in comic", in page (\d+)'s tray$/,
+	async ({ page, ctx }, panel: string, at: string) => {
+		const id = was(ctx, Number(panel));
+		await expect(new Pages(page).out.locator(`a[href$="/panel/${id}"]`)).toHaveCount(1);
+		await expect.poll(() => trayIds(page, ctx, Number(at))).toEqual([id]);
 	},
 );
 
@@ -119,7 +129,8 @@ Then(
 	async ({ page, ctx }, at: string, trayPage: string) => {
 		const pages = new Pages(page);
 		await expect(pages.grid(Number(at)).locator(`a[href$="/panel/${was(ctx, 3)}"]`)).toHaveCount(1);
-		await expect(pages.thumbs(pages.tray(Number(trayPage)))).toHaveCount(0);
+		await expect(pages.out.locator(`a[href$="/panel/${was(ctx, 3)}"]`)).toHaveCount(0);
+		await expect.poll(() => trayIds(page, ctx, Number(trayPage))).toEqual([]);
 	},
 );
 
@@ -127,9 +138,7 @@ Then(
 	/^page (\d+)'s layout is "([^"]*)" and it has no panels$/,
 	async ({ page }, number: string, layout: string) => {
 		const pages = new Pages(page);
-		await expect(
-			pages.pageOf(Number(number)).getByText(m.pageLayout({ layout }), { exact: true }),
-		).toBeVisible();
+		await expect(pages.pageOf(Number(number)).getByText(layout, { exact: true })).toBeVisible();
 		await expect(pages.thumbs(pages.pageOf(Number(number)))).toHaveCount(0);
 		await expect(
 			pages.grid(Number(number)).getByText(m.emptySlot(), { exact: true }),
@@ -146,9 +155,8 @@ Then(
 	/^"Delete page" is disabled for pages (\d+) and (\d+), which hold panels$/,
 	async ({ page }, first: string, second: string) => {
 		for (const number of [first, second].map(Number)) {
-			await expect(
-				page.getByRole('button', { name: m.deletePageNumber({ number }), exact: true }),
-			).toBeDisabled();
+			await openPageSettings(page, number);
+			await expect(deletePageButton(page, number)).toBeDisabled();
 		}
 	},
 );
@@ -162,9 +170,7 @@ Then(
 		expect(added).toBeDefined();
 		await expect(pages.thumbs(pages.grid(Number(number)))).toHaveCount(1);
 		await expect(pages.grid(Number(number)).locator(`a[href$="/panel/${added}"]`)).toHaveCount(1);
-		await expect(
-			pages.pageOf(Number(number)).getByText(m.pageLayout({ layout }), { exact: true }),
-		).toBeVisible();
+		await expect(pages.pageOf(Number(number)).getByText(layout, { exact: true })).toBeVisible();
 	},
 );
 
@@ -204,9 +210,7 @@ Then(/^page 1 holds panels 1 and 2 and page 2 holds panel 3$/, async ({ page, ct
 	await expect(pages.thumbs(pages.grid(1))).toHaveCount(2);
 	await expect(pages.grid(1).locator(`a[href$="/panel/${was(ctx, 1)}"]`)).toHaveCount(1);
 	await expect(pages.grid(1).locator(`a[href$="/panel/${was(ctx, 2)}"]`)).toHaveCount(1);
-	await expect(
-		pages.pageOf(1).getByText(m.pageLayout({ layout: m.layoutTwoStacked() }), { exact: true }),
-	).toBeVisible();
+	await expect(pages.pageOf(1).getByText(m.layoutTwoStacked(), { exact: true })).toBeVisible();
 	await expect(pages.thumbs(pages.grid(2))).toHaveCount(1);
 	await expect(pages.grid(2).locator(`a[href$="/panel/${was(ctx, 3)}"]`)).toHaveCount(1);
 });
@@ -300,7 +304,7 @@ Then(
 
 Then(/^page (\d+)'s layout is "([^"]*)"$/, async ({ page }, number: string, layout: string) => {
 	await expect(
-		new Pages(page).pageOf(Number(number)).getByText(m.pageLayout({ layout }), { exact: true }),
+		new Pages(page).pageOf(Number(number)).getByText(layout, { exact: true }),
 	).toBeVisible();
 });
 
@@ -328,7 +332,7 @@ Then(
 // REQ-594-4
 
 Then(
-	/^page (\d+)'s thumbnails are panels (\d+) and (\d+), in slot order, each with a "Move to…" menu that lists every page, slot and tray$/,
+	/^page (\d+) lists panels (\d+) and (\d+), in slot order, and each one's settings have a "Move to…" menu that lists every page, slot and tray$/,
 	async ({ page, ctx }, number: string, first: string, second: string) => {
 		const at = Number(number);
 		await expect
@@ -336,12 +340,10 @@ Then(
 			.toEqual([was(ctx, Number(first)), was(ctx, Number(second))]);
 		const pages = (await stored(page, ctx)).pages ?? [];
 		const places = pages.reduce((sum, { slots }) => sum + slots.length + 1, 0);
-		const cells = new Pages(page).grid(at).locator(':scope > li');
-		for (let index = 0; index < 2; index++) {
-			const trigger = cells.nth(index).getByRole('button', {
-				name: new RegExp(`^${m.movePanelTo({ number: 0 }).replace('0', '\\d+')}$`),
-			});
-			await activate(page, trigger);
+		const list = new Pages(page);
+		for (const panel of [first, second]) {
+			await list.workspace.open(list.thumbOf(was(ctx, Number(panel))));
+			await activate(page, moveButton(page));
 			// Every place but the panel's own.
 			await expect(page.getByRole('menuitem')).toHaveCount(places - 1);
 			await page.keyboard.press('Escape');
@@ -368,9 +370,7 @@ Then(
 	/^page (\d+)'s layout is still "([^"]*)", with a warning icon and "([^"]*)"$/,
 	async ({ page, ctx }, number: string, layout: string, note: string) => {
 		const pages = new Pages(page);
-		await expect(
-			pages.pageOf(Number(number)).getByText(m.pageLayout({ layout }), { exact: true }),
-		).toBeVisible();
+		await expect(pages.pageOf(Number(number)).getByText(layout, { exact: true })).toBeVisible();
 		await selectPage(page, ctx, Number(number));
 		const shown = misfitIn(page);
 		await expect(shown).toHaveText(new RegExp(`${note}$`));
