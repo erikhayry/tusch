@@ -9,7 +9,7 @@ export const SelectionSchema = Schema.TaggedUnion({
 	Cover: {},
 	Panel: { panelId: Schema.String },
 	Character: { characterId: Schema.String },
-	/** A page, counted from 1 as its address has it: its label on the canvas picks it (#798). */
+	/** A page, counted from 1 as its address has it: its settings button picks it (#798, #890). */
 	Page: { page: Schema.Number },
 });
 export type Selection = typeof SelectionSchema.Type;

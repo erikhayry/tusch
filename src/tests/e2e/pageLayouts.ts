@@ -191,19 +191,22 @@ export const deletePageButton = (page: Page, number: number) =>
 		.getByRole('region', { name: m.inspector(), exact: true })
 		.getByRole('button', { name: m.deletePageNumber({ number }), exact: true });
 
-/** Page `number`'s label on the canvas, which selects the page (#798). */
-export const pageLabelOnCanvas = (page: Page, number: number) =>
-	page.getByRole('group', { name: m.canvasLabel(), exact: true }).getByRole('link', {
-		name: new RegExp(`^${escapeRegExp(m.pageLabel({ number, layout: '' }))}`),
-	});
+/** Page `number`'s settings button on the canvas, beside its label, which selects the page (#890). */
+export const pageSettingsOnCanvas = (page: Page, number: number) =>
+	page
+		.getByRole('group', { name: m.canvasLabel(), exact: true })
+		.getByRole('link', { name: m.pageSettings({ number }), exact: true });
 
-/** Selects page `number` with its label on the canvas, opening the comic first when elsewhere. */
+/**
+ * Selects page `number` with its settings button on the canvas, opening the comic first when
+ * elsewhere.
+ */
 export async function selectPage(page: Page, ctx: Ctx, number: number) {
 	await openComic(page, ctx);
 	ctx.panelsAsMade ??= await panelIds(page, ctx);
-	const label = pageLabelOnCanvas(page, number);
-	await activate(page, label);
-	await expect(label).toHaveAttribute('aria-current', 'true');
+	const button = pageSettingsOnCanvas(page, number);
+	await activate(page, button);
+	await expect(button).toHaveAttribute('aria-current', 'true');
 }
 
 /** The right panel's layout picker for page `number` (#798). */

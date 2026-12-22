@@ -141,7 +141,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   strip open it as a sheet (#806, `comic-details/`). The right panel holds the selected panel's or page's layout, which applies at once, and
   "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
   page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,
-  `workspace/page-tools.ts`). A panel on the canvas moves by dragging it onto a slot, which
+  `workspace/page-tools.ts`). Each page has a settings button, beside its label on the canvas and on
+  its row in the Pages list, which selects the page and opens its own settings in the right panel:
+  the layout, the panels on it with their places, how many places are empty, "Add panel to this
+  page", which opens Add panel's box for the first empty place, and Delete page (#890,
+  `workspace/page-summary.ts`). A panel on the canvas moves by dragging it onto a slot, which
   swaps a full one, or onto "Not in comic"; the right panel's "Move to…" is its keyboard path, and
   an empty slot can be selected, for Add panel to fill, and has "Move a panel here" (#799, #805, the workspace's drag layer). The Reader has its own bar, and reads a Panels comic one panel per page
   everywhere, its portraits in a phone's shape, the downloaded file and print too (`readPages`, #897). Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
