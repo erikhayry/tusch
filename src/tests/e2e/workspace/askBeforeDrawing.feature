@@ -1,0 +1,45 @@
+Feature: The AI asks before it draws
+
+  @REQ-880-1
+  Scenario: With nothing to ask, the drawing starts at once
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "At night" and press "Next"
+    Then the AI read the brief once, and panel 1 is drawn with the instruction "At night"
+
+  @REQ-880-2
+  Scenario: The AI asks, and Draw sends my answers
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "mock-ask" and press "Next"
+    Then a "Before I draw panel 1" box says what the AI will draw and asks 2 questions, each with its first answer picked and marked "Recommended", with focus on the first answer
+    When I pick the next answer, "Early morning", and press "Draw"
+    Then the image request's instruction has "What time of day is it? Early morning" and "How close is the camera? Close up"
+    And panel 1 is drawn, and its scene now ends with "It is early morning, with low light."
+
+  @REQ-880-3
+  Scenario: Skip questions draws with the recommendations
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "mock-ask" and press "Next"
+    And I pick the next answer, "Early morning", and press "Skip questions"
+    Then the image request's instruction has "What time of day is it? As in the scene" and "How close is the camera? Close up"
+    And panel 1 is drawn, and its scene is as it was
+
+  @REQ-880-4
+  Scenario: Cancel while the AI reads goes back to the brief
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "At night" and press "Next" while the AI is slow to read
+    Then the box says "Reading panel 1" with focus on "Cancel"
+    When I press "Cancel" in the box
+    Then the box has my instruction "At night" again with focus on "Next", and nothing was drawn
+
+  @REQ-880-5
+  Scenario: With "Ask before drawing" off, the box draws as before
+    Given I made a comic from the article "https://example.com/article"
+    And I switched off "Ask before drawing" in Settings, opened over the comic
+    When I open Draw on panel 1, write "At night" and press "Draw"
+    Then panel 1 is drawn with the instruction "At night", and the AI never read the brief
+
+  @REQ-880-6
+  Scenario: When the questions fail, the drawing starts anyway
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "At night" and press "Next" while the questions can't be reached
+    Then panel 1 is drawn with the instruction "At night", and no error shows

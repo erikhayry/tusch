@@ -31,6 +31,12 @@ import {
 	type CreatePanelImageInput,
 	CreatePanelImageResultSchema,
 } from '#lib/features/panels/contracts/create-panel-image.ts';
+import { askable } from '#lib/features/comics/contracts/questions.ts';
+import {
+	type PanelQuestionsInput,
+	type PanelQuestionsResult,
+	PanelQuestionsResultSchema,
+} from '#lib/features/panels/contracts/panel-questions.ts';
 import {
 	type FixCharacterCropInput,
 	FixCharacterCropResultSchema,
@@ -74,6 +80,7 @@ import {
 	buildInitialMessages,
 	buildPanelImageMessages,
 	buildPanelMessages,
+	buildPanelQuestionsMessages,
 	buildStyleDescriptionMessages,
 	buildStyleImageMessages,
 } from './messages';
@@ -421,6 +428,34 @@ export const createPanelImage = Effect.fn('createPanelImage')(function* (
 		...(failedVariant && { failedVariant }),
 		characterLooks,
 	});
+});
+
+const NOTHING_TO_ASK: PanelQuestionsResult = { plan: '', questions: [] };
+
+/**
+ * The questions before a drawing (#880). An answer that can't be read counts as nothing to
+ * ask, never as an error: the drawing then starts as it would have.
+ */
+export const askPanelQuestions = Effect.fn('askPanelQuestions')(function* (
+	input: PanelQuestionsInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.panelQuestions,
+				responseSchema: PanelQuestionsResultSchema,
+				messages: buildPanelQuestionsMessages(input),
+				...(input.image !== undefined && { imageUrls: [input.image] }),
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toGenerationError));
+	const { plan, questions } = yield* readAnswer(PanelQuestionsResultSchema, output).pipe(
+		Effect.orElseSucceed(() => NOTHING_TO_ASK),
+	);
+	return { plan, questions: askable(questions) };
 });
 
 type Box = {

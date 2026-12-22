@@ -70,6 +70,8 @@ export type Ctx = {
 	field?: 'story' | 'key';
 	/** The API request a scenario holds or fails, and what the browser sent through it. */
 	requests?: Controlled;
+	/** The requests that ask the AI what it would ask before a drawing (#880). */
+	questionRequests?: Controlled;
 	/** A panel's image files before it is redrawn (#802). */
 	panelFilesBefore?: string[];
 	/** The photo requests sent ahead of the panel image request (REQ-551). */

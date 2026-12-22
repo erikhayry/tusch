@@ -6,7 +6,7 @@ Feature: The Redraw box
     And I generated images for panels 1 and 2
     When I select panel 2 and press "Redraw" in the bottom bar
     Then a "Redraw panel 2" box opens beside the page without covering panel 2, with focus in "What should change?"
-    And it has "Redraw current" switched on, "Attach a photo", "Upload", the character references and a "Redraw" button
+    And it has "Redraw current" switched on, "Attach a photo", "Upload", the character references and a "Next" button
     When I press Escape
     Then the box closes and focus is back on "Redraw"
 
@@ -28,7 +28,7 @@ Feature: The Redraw box
   Scenario: A panel without an image is drawn, not redrawn
     Given I made a comic from the article "https://example.com/article"
     When I select panel 1, which has no image, and press "Draw" in the bottom bar
-    Then a "Draw panel 1" box opens with no "Redraw current" and a "Draw" button
+    Then a "Draw panel 1" box opens with no "Redraw current" and a "Next" button
 
   @REQ-802-5
   Scenario: On a phone the box is a sheet that gives focus back

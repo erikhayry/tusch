@@ -92,6 +92,13 @@ Both sides import the contract, and the contract imports neither side.
   focus moves to the new image only if it is still there, in the status bar, or gone
   with what held it; otherwise it stays, and a screen reader hears "Panel n is ready"
   (#804). A failure's card takes focus on "Try again".
+- Before a panel is drawn, the Redraw box's "Next" has the AI read the brief (#880): focus
+  goes to Cancel while it reads, to the first answer when it asks, and back to "Next" after
+  Cancel. A failed or unreadable answer is nothing to ask, so the drawing starts and reports
+  its own failure. The cover and kids comics are never asked about.
+- Buttons that replace one another inside a form get their own `key`. Without one the view
+  turns the pressed `type="button"` into the submit button in place, while its click is
+  still being handled, and the browser then submits the form with it (#880).
 
 ## Adding a feature
 

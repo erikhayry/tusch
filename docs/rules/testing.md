@@ -126,6 +126,12 @@ Drive failures from the UI with markers in submitted text:
 - `mock-error:no-portrait`, `mock-error:no-landscape`: that variant of a "Portrait
   and landscape" panel image gets no image; the other is still made (REQ-103-3)
 
+Before a panel is drawn the AI reads the brief and may ask (#880). The mock has nothing to
+ask, so a drawing starts as it always did; an instruction containing `mock-ask` gets two
+questions (`MOCK_PANEL_QUESTIONS` in `mock/responses.ts`), the first with an answer that
+adds a sentence to the scene. A scenario holds or fails that request as `panelQuestions`
+(`requests.ts`).
+
 A request's prompt isn't visible in the UI, so the mock also checks rules in it:
 an image request without the built-in "keep the text areas clear" rule gets no
 image, so a scenario that sees the image proves the prompt has it (REQ-423). A panel image

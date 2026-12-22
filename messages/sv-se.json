@@ -624,5 +624,15 @@
 	"needsLandscape": "Behöver liggande",
 	"landscapesNeeded": "Rutor som behöver en liggande bild: {count}. Tills dess visar läsaren deras stående bild.",
 	"drawAllLandscapes": "Rita alla liggande",
-	"drawingLandscapes": "Liggande {current} av {total}. {drawing}"
+	"drawingLandscapes": "Liggande {current} av {total}. {drawing}",
+	"next": "Nästa",
+	"readingPanel": "Läser ruta {number}",
+	"readingPanelHint": "Går igenom scenen, rollerna, din instruktion och rutorna runt omkring. Bara text, så det tar några sekunder.",
+	"beforeIDrawPanel": "Innan jag ritar ruta {number}",
+	"drawPlan": "Jag ritar:",
+	"recommended": "Rekommenderas",
+	"skipQuestions": "Hoppa över frågorna",
+	"aiLoopGroup": "När AI:n ritar",
+	"askBeforeDrawing": "Fråga innan den ritar",
+	"askBeforeDrawingHint": "AI:n läser först vad du bett om och ställer upp till tre frågor när något är oklart. En textförfrågan som tar några sekunder."
 }

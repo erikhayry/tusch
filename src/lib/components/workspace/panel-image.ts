@@ -1,13 +1,31 @@
 import { Effect, Layer, Schema, Struct } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Mount, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
-import { FileDrop, makeTabs, Menu, Popover, Separator, Switch, Toaster } from 'effect/ui/kit';
+import {
+	FileDrop,
+	makeTabs,
+	Menu,
+	Popover,
+	RadioGroup,
+	Separator,
+	Switch,
+	Toaster,
+} from 'effect/ui/kit';
 import { X } from 'lucide';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
+import { AskPanelQuestions } from '#lib/features/panels/client/ask-panel-questions.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
+import {
+	type PanelQuestion,
+	PanelQuestionSchema,
+	PanelQuestionsResultSchema,
+} from '#lib/features/panels/contracts/panel-questions.ts';
+import { GetAiLoop } from '#lib/features/settings/client/ai-loop.ts';
+import { AI_LOOP_DEFAULT, type AiLoop } from '#lib/features/settings/contracts/ai-loop.ts';
 import { PANEL_PHOTO_MAX } from '#lib/features/panels/contracts/create-panel-image.ts';
 import { PreparePhoto } from '#lib/features/panels/client/prepare-photo.ts';
 import { RemovePanelImage } from '#lib/features/panels/client/remove-panel-image.ts';
@@ -59,6 +77,22 @@ const DraftFields = {
 /** The file types Upload and "Attach a photo" take (REQ-584-7, REQ-354-7). */
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
+/**
+ * Where the box is on its way to a drawing (#880): the brief, the AI reading it, or the
+ * questions it asks, each with the answer picked. The first answer is its recommendation.
+ */
+const StepSchema = Schema.TaggedUnion({
+	Brief: {},
+	Reading: {},
+	Questions: {
+		plan: Schema.String,
+		questions: Schema.Array(PanelQuestionSchema),
+		picks: Schema.Array(Schema.Number),
+	},
+});
+type Step = typeof StepSchema.Type;
+const BRIEF: Step = { _tag: 'Brief' };
+
 const FailureSchema = Schema.Struct({
 	reason: GenerationFailureReasonSchema,
 	details: Schema.NullOr(Schema.String),
@@ -73,6 +107,8 @@ const RequestSchema = Schema.Struct({
 	/** Set when it replaces an image, which can then be restored (REQ-048). */
 	replaces: Schema.Boolean,
 	failure: Schema.NullOr(FailureSchema),
+	/** The scene as the answers to the AI's questions left it, kept as the drawing starts (#880). */
+	scene: Schema.optionalKey(Schema.String),
 });
 type Request = typeof RequestSchema.Type;
 
@@ -84,6 +120,12 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	ChangedInstructions: { text: Schema.String },
 	ToggledCurrentImage: {},
 	Submitted: {},
+	/** The AI read the brief (#880): its plan and what it asks, or nothing to ask. */
+	GotQuestions: PanelQuestionsResultSchema.fields,
+	BoxClosed: {},
+	PickedAnswer: { question: Schema.Number, answer: Schema.Number },
+	SkippedQuestions: {},
+	CancelledReading: {},
 	/** Draw my picture, in a kids comic: drawn from the child's words alone (#755). */
 	RequestedDrawing: {},
 	/** Talk to the AI, in a kids comic (#757): what the child types, a tip, Redraw my picture. */
@@ -149,6 +191,7 @@ const PanelImageModel = Schema.Struct({
 			photoState: Schema.Literals(['none', 'preparing', 'refused']),
 			/** The character whose reference menu is open. */
 			referenceMenu: Schema.NullOr(Schema.String),
+			step: StepSchema,
 		}),
 	),
 	/** An upload running on a panel, and the last one that failed and why (REQ-584). */
@@ -210,6 +253,11 @@ const RemoveButton = Html.ref('PanelImage.remove', 'button');
 /** The box's own Draw or Redraw, which focus goes to after a removal or a restore (#803). */
 const SendButton = Html.ref('PanelImage.send', 'button');
 const focusSend = HtmlCommand.focus(SendButton, () => Component.noop);
+/** Cancel while the AI reads the brief, and the first answer of its first question (#880). */
+const ReadingCancel = Html.ref('PanelImage.readingCancel', 'button');
+const focusReadingCancel = HtmlCommand.focus(ReadingCancel, () => Component.noop);
+const FirstAnswer = Html.ref('PanelImage.firstAnswer', 'button');
+const focusFirstAnswer = HtmlCommand.focus(FirstAnswer, () => Component.noop);
 const ImageFrame = Html.ref('PanelImage.image', 'div');
 const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
 const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
@@ -243,6 +291,16 @@ export const SettleDrawing = Command.make(
 				now.closest(`#${STATUS_ID}`) !== null;
 			return PanelImageMessage.SettledDrawing({ panelId, still });
 		}),
+);
+
+/**
+ * A beat between the box closing on its own, with nothing to ask (#880), and the image request.
+ * The box hands focus back to the button that opened it as it goes. A request that fails at
+ * once, as when offline, would otherwise show its failure before that, and the failure's card
+ * takes focus only from where it found it (#840).
+ */
+export const BoxClosing = Command.make('PanelImage.boxClosing', {}, () =>
+	Effect.as(Effect.sleep('50 millis'), PanelImageMessage.BoxClosed()),
 );
 
 /**
@@ -372,7 +430,55 @@ const openBox = (comic: Comic, panelId: string, opener: string) => ({
 	useCurrentImage: hasImage(comic, panelId),
 	photoState: 'none' as const,
 	referenceMenu: null,
+	step: BRIEF,
 });
+
+type Loop = AsyncResult.AsyncResult<AiLoop, unknown>;
+
+/**
+ * Whether the AI reads the brief and asks before it draws (#880): for a panel, never the cover
+ * or a kids comic, and only while "Ask before drawing" is on in Settings.
+ */
+const asksFirst = (loop: Loop, comic: Comic, panelId: string) =>
+	panelId !== COVER_ID &&
+	!comic.kids &&
+	(AsyncResult.isSuccess(loop) ? loop.value : AI_LOOP_DEFAULT).askBeforeDrawing;
+
+/** The answer picked for each question; a pick out of range is the recommendation. */
+const pickedAnswers = (questions: ReadonlyArray<PanelQuestion>, picks: ReadonlyArray<number>) =>
+	questions.flatMap(({ question, answers }, index) => {
+		const answer = answers[picks[index] ?? 0] ?? answers[0];
+		return answer ? [{ question, answer }] : [];
+	});
+
+/** The instruction as it is sent: what the user typed, then each question with its answer. */
+export const withAnswers = (
+	instructions: string,
+	questions: ReadonlyArray<PanelQuestion>,
+	picks: ReadonlyArray<number>,
+) =>
+	questions.length === 0
+		? instructions
+		: [
+				instructions.trim(),
+				...pickedAnswers(questions, picks).map(
+					({ question, answer }) => `${question} ${answer.text}`,
+				),
+			]
+				.filter((line) => line !== '')
+				.join('\n');
+
+/** The scene with what the picked answers add to it; `undefined` when they change nothing. */
+export const sceneWithAnswers = (
+	scene: string,
+	questions: ReadonlyArray<PanelQuestion>,
+	picks: ReadonlyArray<number>,
+) => {
+	const added = pickedAnswers(questions, picks).flatMap(({ answer }) =>
+		answer.scene === null || answer.scene.trim() === '' ? [] : [answer.scene.trim()],
+	);
+	return added.length === 0 ? undefined : [scene.trim(), ...added].join(' ').trim();
+};
 
 /** The reference menu's item that turns a chip off. */
 const NO_REFERENCE = 'none';
@@ -432,6 +538,40 @@ const KIDS_REFUSED = {
 
 const running = (request: Request | null) => request !== null && request.failure === null;
 
+/**
+ * What the box asks for: the brief, with the answers picked to the AI's questions written into
+ * the instruction, and into the scene where they change it (#880).
+ */
+const boxRequest = (comic: Comic, drawer: Drawer, picks: ReadonlyArray<number>): Request => {
+	const questions = drawer.step._tag === 'Questions' ? drawer.step.questions : [];
+	const scene = sceneWithAnswers(
+		panelPlace(comic, drawer.panelId)?.panel.visualDescription ?? '',
+		questions,
+		picks,
+	);
+	return {
+		...Struct.omit(drawer, ['photoState', 'referenceMenu', 'opener', 'takeFocus', 'step']),
+		instructions: withAnswers(drawer.instructions, questions, picks),
+		variant: null,
+		replaces: hasImage(comic, drawer.panelId),
+		failure: null,
+		...(scene !== undefined && { scene }),
+	};
+};
+
+/** How the model starts the box's request: the box closes and the status bar takes over. */
+const startDrawing = (request: Request) => ({
+	request: () => request,
+	drawer: () => null,
+	partial: () => null,
+	runs: (n: number) => n + 1,
+	ready: () => null,
+});
+
+/** Ends the AI's reading of the brief, when the box is at that step. */
+const stopReading = (drawer: Drawer | null) =>
+	drawer?.step._tag === 'Reading' ? [Command.interrupt(AskPanelQuestions)] : [];
+
 /** A request that makes only the variant an image lacks, from it as it is (REQ-279-1). */
 const variantRequest = (panelId: string, variant: ImageVariant): Request => ({
 	panelId,
@@ -462,6 +602,7 @@ const requestImage = (comicId: string, request: Request) =>
 			variant: request.variant,
 			photos: request.photos,
 			references: request.references,
+			...(request.scene !== undefined && { scene: request.scene }),
 		},
 	}).pipe(
 		Command.match({
@@ -777,6 +918,7 @@ const stage = (
 	h: Html.H<PanelImageMessage>,
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+	loop: Loop,
 ) => {
 	const slot = slotOf(comic, panelId);
 	if (slot === null) {
@@ -908,7 +1050,7 @@ const stage = (
 					onCancel: () => PanelImageMessage.CancelledRemove(),
 					onConfirm: PanelImageMessage.ConfirmedRemove(),
 				}),
-				redrawBox(h, model, slot, comic),
+				redrawBox(h, model, slot, comic, asksFirst(loop, comic, slot.id)),
 			);
 		},
 	});
@@ -923,6 +1065,17 @@ const stage = (
  */
 type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
 
+/** The box's name: what it draws, or "Before I draw" over the AI's questions (#880). */
+const boxTitle = (step: Step, cover: boolean, drawn: boolean, number: number | string) => {
+	if (step._tag === 'Questions') {
+		return m.beforeIDrawPanel({ number });
+	}
+	if (cover) {
+		return drawn ? m.redrawCover() : m.drawCover();
+	}
+	return drawn ? m.redrawPanel({ number }) : m.drawPanel({ number });
+};
+
 /**
  * The Redraw box (#802, design spec "Redraw box"): what should change, Redraw current, photos,
  * Upload and the character references, and one button that draws. From 48em it opens beside
@@ -934,18 +1087,13 @@ const redrawBox = (
 	model: typeof PanelImageModel.Type,
 	slot: NonNullable<ReturnType<typeof slotOf>>,
 	comic: Comic,
+	asks: boolean,
 ) => {
 	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
 	const { panel: place, words: slotWords, image } = slot;
 	const number = place?.number ?? '';
-	const title =
-		place === null
-			? image
-				? m.redrawCover()
-				: m.drawCover()
-			: image
-				? m.redrawPanel({ number })
-				: m.drawPanel({ number });
+	const step = drawer?.step ?? BRIEF;
+	const title = boxTitle(step, place === null, image !== undefined, number);
 	return Popover(h, {
 		props: {
 			open: drawer !== null,
@@ -998,63 +1146,69 @@ const redrawBox = (
 															.attrs({ type: 'button', 'aria-label': m.close() })
 															.children(icon(h, X)),
 													),
-												h.label
-													.class(styles.label)
-													.attr('for', 'panel-image-instructions')
-													.children(m.whatShouldChange()),
-												parts.initialFocus(
-													h.textarea
-														.class(kit.textarea)
-														.attrs({
-															id: 'panel-image-instructions',
-															rows: '3',
-															...(place && { 'aria-describedby': 'panel-image-look-note' }),
-														})
-														.value(drawer.instructions)
-														.on('input', ({ value }) =>
-															PanelImageMessage.ChangedInstructions({ text: value }),
-														),
-												),
-												// A cover changes no one's look and takes no references or photo: it
-												// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
-												place
-													? h.p
-															.class(styles.hint)
-															.attr('id', 'panel-image-look-note')
-															.children(comic.written ? m.writtenLookNote() : m.lookNote())
-													: null,
-												// Hidden when there is no image to start from (#781).
-												image
-													? Switch(h, {
-															props: { checked: drawer.useCurrentImage },
-															onToggle: () => PanelImageMessage.ToggledCurrentImage(),
-															view: (switchParts) =>
-																h.div.children(
-																	h.label.class(cardStyles.notify).children(
-																		switchParts
-																			.root(h.button.class(kit.switch))
-																			.attr('aria-describedby', 'panel-image-current-hint')
-																			.children(switchParts.thumb(h.span.class(kit.thumb))),
-																		slotWords.useCurrent(),
-																	),
-																	h.p
-																		.class(styles.hint)
-																		.attr('id', 'panel-image-current-hint')
-																		.children(m.redrawCurrentHint()),
+												...(step._tag === 'Reading'
+													? readingStep(h, number)
+													: step._tag === 'Questions'
+														? questionsStep(h, step, image !== undefined)
+														: [
+																h.label
+																	.class(styles.label)
+																	.attr('for', 'panel-image-instructions')
+																	.children(m.whatShouldChange()),
+																parts.initialFocus(
+																	h.textarea
+																		.class(kit.textarea)
+																		.attrs({
+																			id: 'panel-image-instructions',
+																			rows: '3',
+																			...(place && { 'aria-describedby': 'panel-image-look-note' }),
+																		})
+																		.value(drawer.instructions)
+																		.on('input', ({ value }) =>
+																			PanelImageMessage.ChangedInstructions({ text: value }),
+																		),
 																),
-														})
-													: null,
-												place ? referencesField(h, comic, drawer) : null,
-												place ? photoField(h, drawer) : null,
-												h.div.class(styles.drawerActions).children(
-													boxUpload(h, model),
-													h.button
-														.class(kit.primary)
-														.ref(SendButton)
-														.attr('type', 'submit')
-														.children(image ? m.redraw() : m.draw()),
-												),
-												imageChanges(h, model, slot, comic),
+																// A cover changes no one's look and takes no references or photo: it
+																// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
+																place
+																	? h.p
+																			.class(styles.hint)
+																			.attr('id', 'panel-image-look-note')
+																			.children(comic.written ? m.writtenLookNote() : m.lookNote())
+																	: null,
+																// Hidden when there is no image to start from (#781).
+																image
+																	? Switch(h, {
+																			props: { checked: drawer.useCurrentImage },
+																			onToggle: () => PanelImageMessage.ToggledCurrentImage(),
+																			view: (switchParts) =>
+																				h.div.children(
+																					h.label.class(cardStyles.notify).children(
+																						switchParts
+																							.root(h.button.class(kit.switch))
+																							.attr('aria-describedby', 'panel-image-current-hint')
+																							.children(switchParts.thumb(h.span.class(kit.thumb))),
+																						slotWords.useCurrent(),
+																					),
+																					h.p
+																						.class(styles.hint)
+																						.attr('id', 'panel-image-current-hint')
+																						.children(m.redrawCurrentHint()),
+																				),
+																		})
+																	: null,
+																place ? referencesField(h, comic, drawer) : null,
+																place ? photoField(h, drawer) : null,
+																h.div.class(styles.drawerActions).children(
+																	boxUpload(h, model),
+																	h.button
+																		.class(kit.primary)
+																		.ref(SendButton)
+																		.attr('type', 'submit')
+																		.children(asks ? m.next() : image ? m.redraw() : m.draw()),
+																),
+																imageChanges(h, model, slot, comic),
+															]),
 											),
 							),
 					),
@@ -1062,6 +1216,96 @@ const redrawBox = (
 			),
 	});
 };
+
+/** While the AI reads the brief (#880): what it is doing, and Cancel, which goes back to it. */
+const readingStep = (h: Html.H<PanelImageMessage>, number: number | string) => [
+	h.p.class(styles.reading).attr('role', 'status').children(m.readingPanel({ number })),
+	h.p.class(styles.hint).children(m.readingPanelHint()),
+	// Its own key: drawn in place of the brief's buttons, Cancel would become "Next" while its
+	// click is still being handled, and the browser would then submit the form with it.
+	h.div
+		.class(styles.drawerActions)
+		.key('reading-actions')
+		.children(
+			h.button
+				.class(kit.button)
+				.ref(ReadingCancel)
+				.attr('type', 'button')
+				.on('click', PanelImageMessage.CancelledReading())
+				.children(m.cancel()),
+		),
+];
+
+/**
+ * The AI's questions before it draws (#880): what it will draw in one line, then each question
+ * as a radio group with its recommendation first and picked. Draw sends the picks, and Skip
+ * questions the recommendations.
+ */
+const questionsStep = (
+	h: Html.H<PanelImageMessage>,
+	{ plan, questions, picks }: Extract<Step, { _tag: 'Questions' }>,
+	drawn: boolean,
+) => [
+	plan === '' ? null : h.p.class(styles.plan).children(h.strong.children(m.drawPlan()), ' ', plan),
+	...questions.map(({ question, answers }, index) => {
+		const labelId = `panel-image-question-${index}`;
+		return h.div
+			.class(styles.question)
+			.key(labelId)
+			.children(
+				h.p.class(styles.label).attr('id', labelId).children(question),
+				RadioGroup(h, {
+					key: labelId,
+					props: {
+						value: String(picks[index] ?? 0),
+						items: answers.map((_, answer) => ({ value: String(answer) })),
+					},
+					onEmit: {
+						Picked: ({ value }) =>
+							PanelImageMessage.PickedAnswer({ question: index, answer: Number(value) }),
+					},
+					view: (group) =>
+						group.root(h.div.class(styles.answers).attr('aria-labelledby', labelId)).children(
+							answers.map(({ text }, answer) => {
+								// A button in a form submits it unless it says otherwise.
+								const radio = h.button.class(kit.radio).attr('type', 'button').key(String(answer));
+								return group
+									.radio({
+										element: index === 0 && answer === 0 ? radio.ref(FirstAnswer) : radio,
+										value: String(answer),
+									})
+									.children(
+										group.indicator({
+											element: h.span.class(kit.dot),
+											value: String(answer),
+											keepMounted: true,
+										}),
+										text,
+										answer === 0
+											? h.span.class(styles.recommended).children(m.recommended())
+											: null,
+									);
+							}),
+						),
+				}),
+			);
+	}),
+	h.div
+		.class(styles.drawerActions)
+		.key('questions-actions')
+		.children(
+			h.button
+				.class(kit.button)
+				.attr('type', 'button')
+				.on('click', PanelImageMessage.SkippedQuestions())
+				.children(m.skipQuestions()),
+			h.button
+				.class(kit.primary)
+				.ref(SendButton)
+				.attr('type', 'submit')
+				.children(drawn ? m.redraw() : m.draw()),
+		),
+];
 
 /**
  * Below a separator in the box (#803): make a version the image lacks, remove the version the
@@ -1291,6 +1535,8 @@ export const PanelImageNoDeps = Html.component({
 	model: PanelImageModel,
 	message: PanelImageMessage,
 	events: PanelImageEvents,
+	// "Ask before drawing", from Settings (#880).
+	queries: { loop: { query: GetAiLoop, args: () => ({}) } },
 	// Read only so a language switch redraws it in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
@@ -1348,7 +1594,8 @@ export const PanelImageNoDeps = Html.component({
 		// anew as the box closes, inside the selected panel's sheet, which would then take it
 		// (#810): focus goes to Draw or Redraw again once they are drawn.
 		ClosedDrawer: ($) => {
-			const closed = $.evolve({ drawer: () => null });
+			// Closing while the AI reads the brief ends that too (#880).
+			const closed = $.evolve({ drawer: () => null }).run(...stopReading($.model.drawer));
 			return $.model.drawer?.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
 		},
 		ToggledDrawer: ($) => {
@@ -1359,7 +1606,7 @@ export const PanelImageNoDeps = Html.component({
 			return $.evolve({
 				drawer: (drawer) =>
 					drawer?.panelId === panelId ? null : openBox($.props.comic, panelId, REDRAW_ID),
-			});
+			}).run(...stopReading($.model.drawer));
 		},
 		ChangedInstructions: ($, { text }) =>
 			$.evolve({ drawer: (drawer) => drawer && { ...drawer, instructions: text } }),
@@ -1394,22 +1641,94 @@ export const PanelImageNoDeps = Html.component({
 			if (drawer.photoState === 'preparing') {
 				return $.model;
 			}
-			const request = {
-				...Struct.omit(drawer, ['photoState', 'referenceMenu', 'opener', 'takeFocus']),
-				variant: null,
-				replaces: hasImage($.props.comic, drawer.panelId),
-				failure: null,
-			};
-			return $.evolve({
-				request: () => request,
-				drawer: () => null,
-				partial: () => null,
-				runs: (n) => n + 1,
-				ready: () => null,
-			})
+			const { step } = drawer;
+			// The AI is reading the brief: a repeat starts nothing (REQ-032).
+			if (step._tag === 'Reading') {
+				return $.model;
+			}
+			// Next: the AI reads the brief first, and asks only about what is unclear (#880).
+			if (step._tag === 'Brief' && asksFirst($.queries.loop, $.props.comic, drawer.panelId)) {
+				return $.evolve({
+					drawer: () => ({ ...drawer, step: { _tag: 'Reading' as const } }),
+				}).run(
+					AskPanelQuestions.make({
+						comicId: $.props.comic.id,
+						panelId: drawer.panelId,
+						instructions: drawer.instructions,
+						useCurrentImage: drawer.useCurrentImage,
+						references: drawer.references.map(({ characterId }) => characterId),
+					}).pipe(Command.map((asked) => PanelImageMessage.GotQuestions(asked))),
+					focusReadingCancel,
+				);
+			}
+			const request = boxRequest(
+				$.props.comic,
+				drawer,
+				step._tag === 'Questions' ? step.picks : [],
+			);
+			return $.evolve(startDrawing(request))
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
+		// Nothing to ask: the drawing starts at once. Else the questions, the first answer focused.
+		GotQuestions: ($, { plan, questions }) => {
+			const { drawer } = $.model;
+			if (drawer?.step._tag !== 'Reading' || running($.model.request)) {
+				return $.model;
+			}
+			if (questions.length === 0) {
+				const request = boxRequest($.props.comic, drawer, []);
+				// The request waits for the box to close: see BoxClosed.
+				return $.evolve(startDrawing(request))
+					.run(BoxClosing.make({}))
+					.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+			}
+			return $.evolve({
+				drawer: () => ({
+					...drawer,
+					step: { _tag: 'Questions' as const, plan, questions, picks: questions.map(() => 0) },
+				}),
+			}).run(focusFirstAnswer);
+		},
+		BoxClosed: ($) => {
+			const { request } = $.model;
+			// Cancelled meanwhile: nothing is asked for.
+			return request !== null && running(request)
+				? $.run(requestImage($.props.comic.id, request))
+				: $.model;
+		},
+		PickedAnswer: ($, { question, answer }) =>
+			$.evolve({
+				drawer: (drawer) =>
+					drawer?.step._tag === 'Questions'
+						? {
+								...drawer,
+								step: {
+									...drawer.step,
+									picks: drawer.step.picks.map((pick, index) =>
+										index === question ? answer : pick,
+									),
+								},
+							}
+						: drawer,
+			}),
+		// Skip questions draws with the recommendations, whatever was picked.
+		SkippedQuestions: ($) => {
+			const { drawer } = $.model;
+			if (drawer?.step._tag !== 'Questions' || running($.model.request)) {
+				return $.model;
+			}
+			const request = boxRequest($.props.comic, drawer, []);
+			return $.evolve(startDrawing(request))
+				.run(requestImage($.props.comic.id, request))
+				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+		},
+		// Back to the brief as it was, with focus on the button that sent it.
+		CancelledReading: ($) =>
+			$.evolve({ drawer: (drawer) => drawer && { ...drawer, step: BRIEF } }).run(
+				...stopReading($.model.drawer),
+				focusSend,
+			),
 		// Draw my picture: the scene, speech and boxes of words, with the panel's characters
 		// and their latest crops, and no instruction (#755).
 		RequestedDrawing: ($) => {
@@ -1635,7 +1954,7 @@ export const PanelImageNoDeps = Html.component({
 			if (request === null || request.variant !== null) {
 				return $.evolve({ request: () => null, landscapes: () => null }).run(focusGenerate);
 			}
-			const draft = Struct.omit(request, ['variant', 'replaces', 'failure']);
+			const draft = Struct.omit(request, ['variant', 'replaces', 'failure', 'scene']);
 			return $.evolve({
 				request: () => null,
 				landscapes: () => null,
@@ -1646,6 +1965,7 @@ export const PanelImageNoDeps = Html.component({
 					takeFocus: false,
 					photoState: 'none' as const,
 					referenceMenu: null,
+					step: BRIEF,
 				}),
 			}).run(focusGenerate);
 		},
@@ -1847,7 +2167,7 @@ export const PanelImageNoDeps = Html.component({
 			body: h.props.comic.kids
 				? kidsStage(h, model, h.props)
 				: [
-						stage(h, model, h.props),
+						stage(h, model, h.props, h.queries.loop),
 						statusBar(h, model, h.props.comic),
 						// Always drawn, so a panel that is ready while focus is elsewhere is heard.
 						h.p
@@ -1867,6 +2187,8 @@ export const PanelImage = PanelImageNoDeps.pipe(
 			RemovePanelImage.layer,
 			RestorePanelImage.layer,
 			KeepPanelImage.layer,
+			AskPanelQuestions.layer,
+			GetAiLoop.layer,
 			OfferRestore.layer.pipe(Layer.provideMerge(Toaster.layer)),
 			UploadPanelImage.layer,
 			PreparePhoto.layer,

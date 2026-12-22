@@ -59,7 +59,9 @@ const kidsComic = (scene: string): Comic => ({
 
 const stage = (comic: Comic) =>
 	Story.make(PanelImageNoDeps, { comic, panelId: PANEL }).pipe(
-		Effect.map((s) => s.shared(PreferencesNoDeps, english)),
+		Effect.map((s) =>
+			s.shared(PreferencesNoDeps, english).loaded('loop', { askBeforeDrawing: false }),
+		),
 	);
 
 describe('PanelImage in a kids comic', () => {
@@ -199,7 +201,9 @@ describe('Talk to the AI (#757)', () => {
 describe('the kids cover (#758)', () => {
 	const coverStage = (comic: Comic) =>
 		Story.make(PanelImageNoDeps, { comic, panelId: COVER_ID }).pipe(
-			Effect.map((s) => s.shared(PreferencesNoDeps, english)),
+			Effect.map((s) =>
+				s.shared(PreferencesNoDeps, english).loaded('loop', { askBeforeDrawing: false }),
+			),
 		);
 
 	it.effect('REQ-758-2, REQ-032: Draw my cover asks once, with no instruction', () =>
