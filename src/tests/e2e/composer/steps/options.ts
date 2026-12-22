@@ -265,9 +265,9 @@ Then('each control I reach is fully in view', async ({ ctx }) => {
 // REQ-416-1
 
 Then(
-	'it shows an {string} choice with {string}, {string} and {string}',
-	async ({ page }, group: string, first: string, second: string, third: string) => {
-		const names = [first, second, third];
+	'it shows a {string} choice with {string} and {string}',
+	async ({ page }, group: string, first: string, second: string) => {
+		const names = [first, second];
 		const radios = page.getByRole('radiogroup', { name: group }).getByRole('radio');
 		await expect(radios).toHaveCount(names.length);
 		for (const [index, name] of names.entries()) {
@@ -283,14 +283,9 @@ Then('{string} is chosen', async ({ page }, name: string) => {
 	);
 });
 
-Then(
-	'{string} says it makes two images per panel, so it takes twice as long and costs twice as much',
-	async ({ page }, name: string) => {
-		await expect(page.getByRole('radio', { name, exact: true })).toHaveAccessibleDescription(
-			m.imageFormatBothHint(),
-		);
-	},
-);
+Then('{string} is described by {string}', async ({ page }, name: string, hint: string) => {
+	await expect(page.getByRole('radio', { name, exact: true })).toHaveAccessibleDescription(hint);
+});
 
 // REQ-372-1, REQ-372-2
 

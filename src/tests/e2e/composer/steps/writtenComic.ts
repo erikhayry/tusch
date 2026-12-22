@@ -8,7 +8,7 @@ import { storedComics } from '../../storage';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
 import { castLinks } from '../../workspace/steps/cast';
 import { writeComic } from '../../writtenComic';
-import { ComposerPage } from '../pages/composerPage';
+import { ComposerPage, modeNamed } from '../pages/composerPage';
 
 When('I open the "Create New Comic" page and choose "Write it yourself"', async ({ page }) => {
 	const composer = new ComposerPage(page);
@@ -42,12 +42,12 @@ Given('I have not saved an OpenAI key', async ({ page }) => {
 });
 
 When(
-	/^I write a comic myself titled "([^"]*)" in the "([^"]*)" style with "(Portrait|Landscape)" images$/,
+	/^I write a comic myself titled "([^"]*)" in the "([^"]*)" style in the format "([^"]*)"$/,
 	async ({ page, ctx }, title: string, style: string, format: string) => {
 		ctx.comicUrl = await writeComic(page, {
 			title,
 			style,
-			format: format === 'Portrait' ? 'portrait' : 'landscape',
+			format: modeNamed(format),
 		});
 	},
 );

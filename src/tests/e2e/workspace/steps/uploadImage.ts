@@ -2,12 +2,19 @@
 // Redraw box (REQ-354, REQ-447-2).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import type { ImageVariant } from '#lib/types/comic.ts';
+import { modeOf, type ImageVariant } from '#lib/types/comic.ts';
 import { activityCard, anyActivityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { createComic } from '../../createdComic';
 import { activate, typeInto } from '../../keyboard';
-import { comicOf, formatNamed, openPanel, stored, VARIANT_TABS } from '../../panelImages';
+import {
+	comicOf,
+	formatNamed,
+	openComic,
+	openPanel,
+	stored,
+	VARIANT_TABS,
+} from '../../panelImages';
 import { boxButton, openCover } from '../../covers';
 import { ReaderPage } from '../../reader/pages/readerPage';
 import { NOT_PICTURES, pngFile, sizeOf } from '../../pictures';
@@ -18,7 +25,12 @@ import { WorkspacePage } from '../pages/workspacePage';
 Given(
 	'I made a comic in {string} format from the article {string}',
 	async ({ page, ctx }, format: string, url: string) => {
-		ctx.comicUrl = await createComic(page, { source: url, format: formatNamed(format) });
+		// The composer offers Panels and Pages; "Landscape only" is still set in Cover and settings.
+		const chosen = formatNamed(format);
+		ctx.comicUrl = await createComic(page, { source: url, format: modeOf(chosen) });
+		if (chosen === 'landscape') {
+			await (await openComic(page, ctx)).setImageFormat(chosen);
+		}
 	},
 );
 

@@ -32,9 +32,10 @@ import {
 	ComicSchema,
 	ComicStyleSchema,
 	CUSTOM_STYLE_MAX_LENGTH,
-	ImageFormatSchema,
+	type ComicMode,
+	ComicModeSchema,
+	modeOf,
 	PresetStyleSchema,
-	type ImageFormat,
 } from '#lib/types/comic.ts';
 import { ActivityCard, type Activity } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
@@ -85,11 +86,12 @@ const CUSTOM_STYLE_ERRORS: Record<CustomStyleError, () => string> = {
 
 const STYLE_ACTIONS = [{ value: 'delete', label: () => m.deleteStyle() }] as const;
 
-const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> = [
-	{ value: 'both', label: m.imageFormatBoth },
-	{ value: 'portrait', label: m.imageFormatPortrait },
-	{ value: 'landscape', label: m.imageFormatLandscape },
+/** The two modes, each with a line on what it means (#895). */
+const COMIC_MODES: ReadonlyArray<{ value: ComicMode; label: () => string; hint: () => string }> = [
+	{ value: 'portrait', label: m.comicModePanels, hint: m.comicModePanelsHint },
+	{ value: 'both', label: m.comicModePages, hint: m.comicModePagesHint },
 ];
+const modeHintId = (mode: ComicMode) => `composer-format-${mode}`;
 
 // The modes, a Kit Tabs list at the top: the source the user typed stays when it switches.
 const ModeTabs = makeTabs({ value: ComposerModeSchema });
@@ -118,16 +120,15 @@ const STORY_KINDS: ReadonlyArray<{ value: StoryKind; label: () => string }> = [
 ];
 
 /**
- * A new episode starts in the earlier comic's style and image format (REQ-499-2), a custom
- * one with its description (REQ-499-3).
+ * A new episode starts in the earlier comic's style and mode (REQ-499-2), a custom one with
+ * its description (REQ-499-3). A new comic starts as Panels (REQ-416-1).
  */
 const startingLook = (earlier: Comic | null) => {
 	const style = Schema.decodeUnknownOption(ComicStyleSchema)(earlier?.style);
 	return {
 		style: style._tag === 'Some' ? style.value : ('anime' as const),
 		customStyle: earlier?.style === 'custom' ? (earlier.customStyle ?? '') : '',
-		// A comic stored without a format has both variants (REQ-103-1).
-		imageFormat: earlier ? (earlier.imageFormat ?? ('both' as const)) : ('portrait' as const),
+		imageFormat: earlier ? modeOf(earlier.imageFormat) : ('portrait' as const),
 	};
 };
 
@@ -196,7 +197,8 @@ const ComposerModel = Schema.Struct({
 	writing: Schema.Boolean,
 	writeFailed: Schema.Boolean,
 	panelCount: Schema.NullOr(Schema.Number),
-	imageFormat: ImageFormatSchema,
+	/** The mode, by the format it stores: Panels or Pages (#895). */
+	imageFormat: ComicModeSchema,
 	instructions: Schema.String,
 	storyKind: StoryKindSchema,
 	errors: FieldErrorsSchema,
@@ -550,7 +552,7 @@ export const ComposerNoDeps = Html.component({
 		UpdatedPanelCount: ($, { value }) =>
 			$.evolve({ panelCount: value, errors: clearError($.model, 'panelCount') }),
 		PickedImageFormat: ($, { value }) => {
-			const format = Schema.decodeUnknownOption(ImageFormatSchema)(value);
+			const format = Schema.decodeUnknownOption(ComicModeSchema)(value);
 			return format._tag === 'Some' ? $.evolve({ imageFormat: format.value }) : $.model;
 		},
 		PickedStoryKind: ($, { value }) => {
@@ -955,14 +957,15 @@ export const ComposerNoDeps = Html.component({
 			}),
 		);
 
-		// The image format: inside More options for a full comic, and on its own for a written one.
+		// The mode, Panels or Pages, with a line on what the chosen one means (#895). Each choice is
+		// described by its own line, so a screen reader hears it on the choice it reaches.
 		const formatField = h.div.class(styles.field).children(
-			h.span.class(styles.label).attr('id', 'composer-format-label').children(m.imageFormat()),
+			h.span.class(styles.label).attr('id', 'composer-format-label').children(m.comicMode()),
 			RadioGroup(h, {
 				key: 'image-format',
 				props: {
 					value: model.imageFormat,
-					items: IMAGE_FORMATS.map(({ value }) => ({ value })),
+					items: COMIC_MODES.map(({ value }) => ({ value })),
 				},
 				onEmit: {
 					Picked: ({ value }) => ComposerMessage.PickedImageFormat({ value }),
@@ -971,15 +974,13 @@ export const ComposerNoDeps = Html.component({
 					group
 						.root(h.div.class(styles.choices).attr('aria-labelledby', 'composer-format-label'))
 						.children(
-							IMAGE_FORMATS.map(({ value, label }) =>
+							COMIC_MODES.map(({ value, label }) =>
 								group
 									.radio({
 										element: h.button
 											.class(kit.radio)
 											.key(value)
-											.attrs(
-												value === 'both' ? { 'aria-describedby': 'composer-format-both' } : {},
-											),
+											.attr('aria-describedby', modeHintId(value)),
 										value,
 									})
 									.children(
@@ -993,7 +994,13 @@ export const ComposerNoDeps = Html.component({
 							),
 						),
 			}),
-			h.p.class(styles.hint).attr('id', 'composer-format-both').children(m.imageFormatBothHint()),
+			COMIC_MODES.map(({ value, hint }) =>
+				h.p
+					.class(styles.hint)
+					.key(value)
+					.attrs({ id: modeHintId(value), ...(value !== model.imageFormat && { hidden: '' }) })
+					.children(hint()),
+			),
 		);
 
 		// The source: a link, a story or both, in one field.

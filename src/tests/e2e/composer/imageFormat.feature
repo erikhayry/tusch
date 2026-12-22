@@ -1,28 +1,24 @@
 Feature: Creating a comic
 
   @REQ-416-1
-  Scenario: New comic asks for the image format, preset to "Portrait only"
+  Scenario: New comic asks for the format, Panels or Pages, preset to Panels
     When I open the "Create New Comic" page
-    Then it shows an "Image format" choice with "Portrait and landscape", "Portrait only" and "Landscape only"
-    And "Portrait only" is chosen
-    And "Portrait and landscape" says it makes two images per panel, so it takes twice as long and costs twice as much
+    Then it shows a "Format" choice with "Panels" and "Pages"
+    And "Panels" is chosen
+    And "Panels" is described by "One portrait image per panel, read one after another. Best on phones."
+    And "Pages" is described by "Panels on pages, read as pages on wide screens. Two images per panel, so it takes twice as long and costs twice as much."
 
   @REQ-006
-  Scenario: A new comic is "Portrait only" and gets only a portrait cover
-    When I make a comic from the article "https://example.com/article" without changing the image format
+  Scenario: A new comic is Panels and gets only a portrait cover
+    When I make a comic from the article "https://example.com/article" without changing the format
     Then its Cover and settings show the image format "Portrait only"
     And its cover has a portrait image and no landscape image
 
   @REQ-416-2
-  Scenario Outline: A new comic gets the image format I chose and a cover to match
-    When I make a comic from the article "https://example.com/article" with the image format "<format>"
-    Then its Cover and settings show the image format "<format>"
-    And its cover has <cover>
-
-    Examples:
-      | format                 | cover                                 |
-      | Portrait and landscape | a portrait and a landscape image      |
-      | Landscape only         | a landscape image and no portrait one |
+  Scenario: A Pages comic gets a portrait and a landscape cover
+    When I make a comic from the article "https://example.com/article" in the format "Pages"
+    Then its Cover and settings show the image format "Portrait and landscape"
+    And its cover has a portrait and a landscape image
 
   @REQ-416-3
   Scenario: Comics saved before image formats keep "Portrait and landscape"

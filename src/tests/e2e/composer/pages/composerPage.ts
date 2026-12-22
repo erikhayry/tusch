@@ -1,18 +1,28 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
-import type { ImageFormat } from '#lib/types/comic.ts';
+import type { ComicMode } from '#lib/types/comic.ts';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo, typeInto } from '../../keyboard';
 import { VIEWS } from '../../views';
 
 type Message = (inputs: object, options: { locale: Locale }) => string;
 
-/** The image formats, by the names the scenarios use. */
-export const FORMAT_NAMES: Record<ImageFormat, Message> = {
-	both: m.imageFormatBoth,
-	portrait: m.imageFormatPortrait,
-	landscape: m.imageFormatLandscape,
+/** The two modes, by the names the composer gives them (#895). */
+const MODE_NAMES: Record<ComicMode, Message> = {
+	portrait: m.comicModePanels,
+	both: m.comicModePages,
+};
+
+/** A mode, by the name a scenario gives it. */
+export const modeNamed = (name: string): ComicMode => {
+	const mode = (Object.keys(MODE_NAMES) as ComicMode[]).find(
+		(each) => MODE_NAMES[each]({}, { locale: 'en' }) === name,
+	);
+	if (!mode) {
+		throw new Error(`No format "${name}"`);
+	}
+	return mode;
 };
 
 /** What a scenario fills in; left out, a field keeps what it holds. */
@@ -25,7 +35,7 @@ export type ComicFields = {
 	readonly storyKind?: 'continue' | 'new';
 	readonly source?: string;
 	readonly panels?: string;
-	readonly format?: ImageFormat;
+	readonly format?: ComicMode;
 	readonly instructions?: string;
 	/** A style, by the name its card shows. */
 	readonly style?: string;
@@ -84,7 +94,7 @@ export class ComposerPage {
 		});
 		this.saveStyle = page.getByRole('button', { name: t(m.saveStyle), exact: true });
 		this.panelCount = page.getByLabel(t(m.createComicPanelCount), { exact: true });
-		this.formatGroup = this.dialog.getByRole('radiogroup', { name: t(m.imageFormat) });
+		this.formatGroup = this.dialog.getByRole('radiogroup', { name: t(m.comicMode) });
 		this.instructions = page.getByLabel(t(m.comicInstructionsLabel), { exact: true });
 		this.submit = page.getByRole('button', { name: t(m.createComicSubmit), exact: true });
 	}
@@ -115,9 +125,9 @@ export class ComposerPage {
 		}
 	}
 
-	/** Picks an image format: Tab reaches the chosen one, the arrows move and pick. */
-	async chooseFormat(format: ImageFormat) {
-		const target = this.formatGroup.getByRole('radio', { name: this.t(FORMAT_NAMES[format]) });
+	/** Picks Panels or Pages: Tab reaches the chosen one, the arrows move and pick. */
+	async chooseFormat(format: ComicMode) {
+		const target = this.formatGroup.getByRole('radio', { name: this.t(MODE_NAMES[format]) });
 		await tabTo(this.page, this.formatGroup.locator('[role="radio"][aria-checked="true"]'));
 		for (let step = 0; step < 3 && (await target.getAttribute('aria-checked')) !== 'true'; step++) {
 			await this.page.keyboard.press('ArrowRight');

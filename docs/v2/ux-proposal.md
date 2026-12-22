@@ -110,7 +110,7 @@ All four ways to make a comic go through one **New comic composer**. A mode swit
 
 - **Number of panels**: a stepper from 1 to 100, empty by default, labelled "Let the AI decide (up to 30)" (REQ-289).
 - **Instructions for this comic**: up to 500 characters, with a lock icon and the note "Sent with every generation for this comic. Can't be changed later." (REQ-372).
-- **Image format**, worded by where the comic will be read: "Phones (portrait)", "Wide screens (landscape)" or "Both, two images per panel". The "Both" option says plainly that it takes twice as long and costs twice as much (REQ-416, REQ-103-2).
+- **Format**: **Panels**, one portrait image per panel read one after another, or **Pages**, portrait and landscape images on pages. Pages says plainly that it takes twice as long and costs twice as much (REQ-416, REQ-103-2, #894, `docs/canvas-editor/panels-and-pages/design.md`).
 
 ### Style picker
 

@@ -131,6 +131,17 @@ export const ImageVariantSchema = Schema.Literals(['portrait', 'landscape']);
 export type ImageVariant = typeof ImageVariantSchema.Type;
 export type ImageFormat = typeof ImageFormatSchema.Type;
 
+/**
+ * The two modes a comic is made in (#894), named by the format each stores: Panels keeps one
+ * portrait image per panel, Pages a portrait and a landscape one, on pages. "Landscape only" is
+ * no longer offered; a stored `landscape` comic, or one saved with no format, is in Pages mode
+ * (REQ-416-3).
+ */
+export const ComicModeSchema = Schema.Literals(['portrait', 'both']);
+export type ComicMode = typeof ComicModeSchema.Type;
+export const modeOf = (format: ImageFormat | undefined): ComicMode =>
+	format === 'portrait' ? 'portrait' : 'both';
+
 export const CharacterDescriptionSchema = Schema.Struct({
 	apparentAge: Schema.String,
 	gender: Schema.String,

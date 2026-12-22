@@ -6,6 +6,7 @@ import { Story } from 'effect/ui/testing';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
+import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ComposerMessage, ComposerNoDeps } from './composer';
 
@@ -134,14 +135,16 @@ describe('Composer', () => {
 		}),
 	);
 
-	it.effect('ignores a style or format it doesn\u2019t know', () =>
-		Effect.gen(function* () {
-			const s = yield* composer();
-			s.send(ComposerMessage.PickedStyle({ value: 'not-a-style' })).send(
-				ComposerMessage.PickedImageFormat({ value: 'square' }),
-			);
-			assert.deepStrictEqual([s.model.style, s.model.imageFormat], ['anime', 'portrait']);
-		}),
+	it.effect(
+		'ignores a style or format it doesn\u2019t know, and no longer offers Landscape only',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* composer();
+				s.send(ComposerMessage.PickedStyle({ value: 'not-a-style' }))
+					.send(ComposerMessage.PickedImageFormat({ value: 'square' }))
+					.send(ComposerMessage.PickedImageFormat({ value: 'landscape' }));
+				assert.deepStrictEqual([s.model.style, s.model.imageFormat], ['anime', 'portrait']);
+			}),
 	);
 
 	it.effect('Cancel stops the request and shows the form again with what was typed', () =>
@@ -243,16 +246,7 @@ describe('Composer', () => {
 					panels: [],
 					characters: [],
 				};
-				const s = yield* Story.make(ComposerNoDeps, {
-					title: 'New comic',
-					mode: 'episode',
-					episodeOf: earlier,
-					picking: false,
-					choices: [],
-					returnTo: LIBRARY,
-				}).pipe(
-					Effect.map((story) => story.shared(PreferencesNoDeps, english).loaded('savedStyles', [])),
-				);
+				const s = yield* episodeComposer(earlier);
 				assert.strictEqual(s.model.style, 'noir');
 				assert.strictEqual(s.model.imageFormat, 'both');
 				assert.strictEqual(s.model.storyKind, 'continue');
@@ -266,4 +260,34 @@ describe('Composer', () => {
 					.resolve(HtmlCommand.Focus, { found: true });
 			}),
 	);
+
+	it.effect(
+		'REQ-416-3: an episode of a Landscape only comic, or one with no format, is Pages',
+		() =>
+			Effect.gen(function* () {
+				const wide: Comic = {
+					id: 'aaaaaaaa-0000-4000-8000-0000000000e2',
+					title: 'Wide',
+					style: 'noir',
+					panels: [],
+					characters: [],
+				};
+				for (const earlier of [{ ...wide, imageFormat: 'landscape' as const }, wide]) {
+					const s = yield* episodeComposer(earlier);
+					assert.strictEqual(s.model.imageFormat, 'both');
+				}
+			}),
+	);
 });
+
+const episodeComposer = (earlier: Comic) =>
+	Story.make(ComposerNoDeps, {
+		title: 'New comic',
+		mode: 'episode',
+		episodeOf: earlier,
+		picking: false,
+		choices: [],
+		returnTo: LIBRARY,
+	}).pipe(
+		Effect.map((story) => story.shared(PreferencesNoDeps, english).loaded('savedStyles', [])),
+	);
