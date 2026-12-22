@@ -1,9 +1,17 @@
-import { Layer, Schema } from 'effect';
+import { Layer, Option, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema, View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { AsyncResult } from 'effect/reactivity';
 import { Dialog, makeTabs, Menu, NumberField, RadioGroup, Select } from 'effect/ui/kit';
-import { AskStoryQuestions } from '#lib/features/comics/client/ask-story-questions.ts';
+import {
+	AskStoryQuestions,
+	OutlineStory,
+} from '#lib/features/comics/client/ask-story-questions.ts';
+import {
+	OUTLINE_LINE_MAX_LENGTH,
+	OutlinePanelsSchema,
+	StoryOutlineResultSchema,
+} from '#lib/features/comics/contracts/story-outline.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import {
 	type CreateComicInput,
@@ -50,6 +58,17 @@ import { ActivityCard, type Activity } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
 import { KidsComposer } from '../kids-composer/kids-composer';
 import { QuestionList } from '../questions/question-list';
+import {
+	addRow,
+	canAddRow,
+	changeRow,
+	deleteRow,
+	moveRow,
+	type OutlineRow,
+	OutlineRowSchema,
+	outlineFrom,
+	rowsOf,
+} from './outline';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
 	ComposerModeSchema,
@@ -226,6 +245,14 @@ const ComposerModel = Schema.Struct({
 			picks: Schema.Array(Schema.Number),
 		}),
 	),
+	/** The AI writes the outline: the card says so (#885). */
+	outlining: Schema.Boolean,
+	/** The outline as the user changes it; kept while they go back to the questions. */
+	outline: Schema.NullOr(Schema.Array(OutlineRowSchema)),
+	/** The outline is what shows, in the form's place. */
+	onOutline: Schema.Boolean,
+	/** "Write the panels" was pressed with no line on any page. */
+	outlineEmpty: Schema.Boolean,
 });
 type ComposerModel = typeof ComposerModel.Type;
 
@@ -274,6 +301,15 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	PickedStoryAnswer: { question: Schema.Number, answer: Schema.Number },
 	/** Write the comic with the picked answers, or with the recommended ones. */
 	AnsweredStory: { skipped: Schema.Boolean },
+	GotOutline: StoryOutlineResultSchema.fields,
+	ChangedOutlineLine: { id: Schema.Number, text: Schema.String },
+	PickedOutlinePanels: { id: Schema.Number, value: Schema.String },
+	MovedOutlinePage: { id: Schema.Number, by: Schema.Literals([-1, 1]) },
+	DeletedOutlinePage: { id: Schema.Number },
+	AddedOutlinePage: {},
+	/** Back, to the questions that were asked. */
+	LeftOutline: {},
+	WroteOutline: {},
 });
 
 /** A card's picture: a bundled example, or a stored or generated one, or none yet. */
@@ -328,6 +364,27 @@ const asksAboutStory = (input: CreateComicInput) =>
 	input.url !== undefined && input.layout !== 'strip';
 
 const cut = (text: string) => text.slice(0, STORY_ANSWER_MAX_LENGTH);
+
+const FirstOutlineLine = Html.ref('Composer.firstOutlineLine', 'input');
+const LastOutlineLine = Html.ref('Composer.lastOutlineLine', 'input');
+const AddOutlinePage = Html.ref('Composer.addOutlinePage', 'button');
+const focusOutline = HtmlCommand.focus(FirstOutlineLine, () => Component.noop);
+
+/** The outline the AI proposes for the comic this request makes (#885). */
+const askOutline = (input: CreateComicInput, props: { readonly episodeOf: Comic | null }) =>
+	OutlineStory.make({ input, ...episodeArgs(props) }).pipe(
+		Command.map((outline) => ComposerMessage.GotOutline(outline)),
+	);
+
+/** Which of the AI's steps shows in the form's place, if any (#884, #885). */
+const stepOf = (model: ComposerModel): 'questions' | 'outline' | null =>
+	model.running
+		? null
+		: model.onOutline && model.outline !== null
+			? 'outline'
+			: model.story !== null
+				? 'questions'
+				: null;
 
 /** The earlier comic a request names, when this is its next episode. */
 const episodeArgs = ({ episodeOf }: { readonly episodeOf: Comic | null }) =>
@@ -396,6 +453,10 @@ export const ComposerNoDeps = Html.component({
 		failure: null,
 		pending: null,
 		story: null,
+		outlining: false,
+		outline: null,
+		onOutline: false,
+		outlineEmpty: false,
 		runs: 0,
 	}),
 	update: {
@@ -692,8 +753,9 @@ export const ComposerNoDeps = Html.component({
 			if (pending === null || !$.model.running) {
 				return $.model;
 			}
+			// Nothing to ask: on to the outline (#885).
 			return questions.length === 0
-				? $.evolve({ pending: null }).run(createComic(pending, $.props))
+				? $.evolve({ outlining: true }).run(askOutline(pending, $.props))
 				: $.evolve({
 						running: false,
 						story: { found, questions, picks: questions.map(() => 0) },
@@ -710,27 +772,102 @@ export const ComposerNoDeps = Html.component({
 					}),
 		AnsweredStory: ($, { skipped }) => {
 			const { pending, story } = $.model;
-			if (pending === null || story === null) {
+			if (pending === null || story === null || stepOf($.model) !== 'questions') {
 				return $.model;
 			}
-			// "Skip questions" writes with the recommendations, each question's first answer.
+			// "Skip questions" goes on with the recommendations, each question's first answer.
 			const answers = story.questions.flatMap(({ question, answers: [first, ...rest] }, index) => {
 				const answer = skipped ? first : ([first, ...rest][story.picks[index] ?? 0] ?? first);
 				return answer === undefined ? [] : [{ question: cut(question), answer: cut(answer) }];
 			});
-			return $.evolve({
-				running: true,
-				runs: (runs) => runs + 1,
-				pending: null,
-				story: null,
-			}).run(createComic({ ...pending, answers }, $.props));
+			const answered = { ...pending, answers };
+			// Back from the outline and on again: it is as the user left it (#885).
+			return $.model.outline !== null
+				? $.evolve({ pending: answered, onOutline: true }).run(focusOutline)
+				: $.evolve({
+						running: true,
+						outlining: true,
+						runs: (runs) => runs + 1,
+						pending: answered,
+					}).run(askOutline(answered, $.props));
+		},
+		// No outline: the comic is written at once. Else it takes the form's place.
+		GotOutline: ($, { pages }) => {
+			const { pending } = $.model;
+			if (pending === null || !$.model.running || !$.model.outlining) {
+				return $.model;
+			}
+			return pages.length === 0
+				? $.evolve({ pending: null, story: null, outlining: false }).run(
+						createComic(pending, $.props),
+					)
+				: $.evolve({
+						running: false,
+						outlining: false,
+						outline: rowsOf(pages),
+						onOutline: true,
+					}).run(focusOutline);
+		},
+		ChangedOutlineLine: ($, { id, text }) =>
+			$.evolve({
+				outline: (rows) => rows && changeRow(rows, id, { line: text }),
+				outlineEmpty: false,
+			}),
+		PickedOutlinePanels: ($, { id, value }) =>
+			Option.match(Schema.decodeUnknownOption(OutlinePanelsSchema)(Number(value)), {
+				onNone: () => $.model,
+				onSome: (panels) =>
+					$.evolve({ outline: (rows) => rows && changeRow(rows, id, { panels }) }),
+			}),
+		MovedOutlinePage: ($, { id, by }) =>
+			$.evolve({ outline: (rows) => rows && moveRow(rows, id, by) }),
+		// The row goes, and its button with it: focus goes to Add page.
+		DeletedOutlinePage: ($, { id }) =>
+			$.evolve({ outline: (rows) => rows && deleteRow(rows, id) }).run(
+				HtmlCommand.focus(AddOutlinePage, () => Component.noop),
+			),
+		AddedOutlinePage: ($) =>
+			$.evolve({ outline: (rows) => rows && addRow(rows) }).run(
+				HtmlCommand.focus(LastOutlineLine, () => Component.noop),
+			),
+		LeftOutline: ($) =>
+			$.model.story === null
+				? $.model
+				: $.evolve({ onOutline: false, outlineEmpty: false }).run(
+						HtmlCommand.focus(FirstStoryAnswer, () => Component.noop),
+					),
+		WroteOutline: ($) => {
+			const { pending, outline } = $.model;
+			if (pending === null || outline === null || stepOf($.model) !== 'outline') {
+				return $.model;
+			}
+			const pages = outlineFrom(outline);
+			return pages.length === 0
+				? $.evolve({ outlineEmpty: true }).run(focusOutline)
+				: $.evolve({
+						running: true,
+						runs: (runs) => runs + 1,
+						pending: null,
+						story: null,
+						outline: null,
+						onOutline: false,
+					}).run(createComic({ ...pending, outline: pages }, $.props));
 		},
 		// The card goes, so focus goes back to the button that started it (forms.md). The
 		// questions go the same way: Back and Escape leave them for the form (#884).
 		CancelledCreate: ($) =>
-			$.evolve({ running: false, pending: null, story: null }).run(
+			$.evolve({
+				running: false,
+				pending: null,
+				story: null,
+				outlining: false,
+				outline: null,
+				onOutline: false,
+				outlineEmpty: false,
+			}).run(
 				Command.interrupt(CreateComic),
 				Command.interrupt(AskStoryQuestions),
+				Command.interrupt(OutlineStory),
 				focusSubmit,
 			),
 		ClosedFailure: ($) => $.evolve({ failure: null }).run(focusSubmit),
@@ -745,7 +882,7 @@ export const ComposerNoDeps = Html.component({
 		const card = (activity: Activity) =>
 			ActivityCard(h, {
 				// Reading the article and writing the comic are two cards, each announced (#884).
-				key: `${model.pending === null ? 'create' : 'read'}-${model.runs}-${activity._tag}`,
+				key: `${model.pending === null ? 'create' : model.outlining ? 'outline' : 'read'}-${model.runs}-${activity._tag}`,
 				props: { activity },
 				onEmit: {
 					Cancelled: () => ComposerMessage.CancelledCreate(),
@@ -768,7 +905,7 @@ export const ComposerNoDeps = Html.component({
 					// While a comic is being made, Escape stops it here rather than leaving; the
 					// card says to stay (forms.md, "Loading and errors").
 					RequestedClose: () =>
-						model.running || model.story !== null
+						model.running || model.story !== null || model.outline !== null
 							? ComposerMessage.CancelledCreate()
 							: ComposerMessage.Closed(),
 					Settled: () => undefined,
@@ -1359,11 +1496,17 @@ export const ComposerNoDeps = Html.component({
 							? card({
 									_tag: 'Running',
 									description:
-										model.pending === null ? m.creatingComicProgress() : m.readingArticle(),
+										model.pending === null
+											? m.creatingComicProgress()
+											: model.outlining
+												? m.writingOutline()
+												: m.readingArticle(),
 									announcement:
 										model.pending === null
 											? m.creatingComicAnnouncement()
-											: m.readingArticleAnnouncement(),
+											: model.outlining
+												? m.writingOutlineAnnouncement()
+												: m.readingArticleAnnouncement(),
 									note: m.stayOnPage(),
 									notify: true,
 								})
@@ -1454,6 +1597,146 @@ export const ComposerNoDeps = Html.component({
 								),
 					});
 
+		const step = stepOf(model);
+		// The outline (#885): a row per page, with its line, its number of panels and its moves.
+		const outlineStep = (rows: ReadonlyArray<OutlineRow>) =>
+			h.form
+				.class(styles.story)
+				.attrs({ 'aria-labelledby': 'composer-outline-title', novalidate: '' })
+				.on('submit', ComposerMessage.WroteOutline())
+				.children(
+					h.h3
+						.class(styles.sectionTitle)
+						.attr('id', 'composer-outline-title')
+						.children(m.outlineTitle()),
+					h.p.class(styles.hint).children(m.outlineHint()),
+					h.ol.class(styles.outline).children(
+						rows.map(({ id, line, panels }, at) => {
+							const number = at + 1;
+							const lineId = `composer-outline-line-${id}`;
+							const input = h.input.class(kit.field);
+							const mover = (by: -1 | 1, label: string, text: string) =>
+								h.button
+									.class(kit.button)
+									.key(`move-${by}`)
+									.attrs({
+										type: 'button',
+										'aria-label': label,
+										...(rows[at + by] === undefined ? { disabled: '' } : {}),
+									})
+									.on('click', ComposerMessage.MovedOutlinePage({ id, by }))
+									.children(text);
+							return h.li
+								.class(styles.outlineRow)
+								.key(String(id))
+								.children(
+									h.label
+										.class(styles.label)
+										.attr('for', lineId)
+										.children(m.pageNumber({ number })),
+									(at === 0
+										? input.ref(FirstOutlineLine)
+										: at === rows.length - 1
+											? input.ref(LastOutlineLine)
+											: input
+									)
+										.attrs({
+											id: lineId,
+											type: 'text',
+											maxlength: String(OUTLINE_LINE_MAX_LENGTH),
+											...(model.outlineEmpty
+												? { 'aria-invalid': 'true', 'aria-describedby': 'composer-outline-error' }
+												: {}),
+										})
+										.value(line)
+										.on('input', ({ value }) =>
+											ComposerMessage.ChangedOutlineLine({ id, text: value }),
+										),
+									RadioGroup(h, {
+										key: `panels-${id}`,
+										props: {
+											value: String(panels),
+											items: OutlinePanelsSchema.literals.map((count) => ({
+												value: String(count),
+											})),
+										},
+										onEmit: {
+											Picked: ({ value }) => ComposerMessage.PickedOutlinePanels({ id, value }),
+										},
+										view: (group) =>
+											group
+												.root(
+													h.div
+														.class(styles.outlinePanels)
+														.attr('aria-label', m.outlinePanels({ number })),
+												)
+												.children(
+													h.span.attr('aria-hidden', 'true').children(m.outlinePanelsLabel()),
+													OutlinePanelsSchema.literals.map((count) =>
+														group
+															.radio({
+																element: h.button
+																	.class(kit.radio)
+																	.attr('type', 'button')
+																	.key(String(count)),
+																value: String(count),
+															})
+															.children(
+																group.indicator({
+																	element: h.span.class(kit.dot),
+																	value: String(count),
+																	keepMounted: true,
+																}),
+																String(count),
+															),
+													),
+												),
+									}),
+									h.div.class(styles.outlineMoves).children(
+										mover(-1, m.movePageUp({ number }), m.moveUp()),
+										mover(1, m.movePageDown({ number }), m.moveDown()),
+										h.button
+											.class(kit.button)
+											.attrs({
+												type: 'button',
+												'aria-label': m.deleteOutlinePage({ number }),
+												...(rows.length <= 1 ? { disabled: '' } : {}),
+											})
+											.on('click', ComposerMessage.DeletedOutlinePage({ id }))
+											.children(m.delete()),
+									),
+								);
+						}),
+					),
+					model.outlineEmpty
+						? h.p
+								.class(styles.error)
+								.attrs({ id: 'composer-outline-error', role: 'alert' })
+								.children(m.outlineEmpty())
+						: null,
+					h.div.children(
+						h.button
+							.class(kit.button)
+							.ref(AddOutlinePage)
+							.attrs({ type: 'button', ...(canAddRow(rows) ? {} : { disabled: '' }) })
+							.on('click', ComposerMessage.AddedOutlinePage())
+							.children(m.addPage()),
+					),
+					h.div.class(styles.storyActions).children(
+						h.button
+							.class(kit.button)
+							.attr('type', 'button')
+							.on(
+								'click',
+								model.story === null
+									? ComposerMessage.CancelledCreate()
+									: ComposerMessage.LeftOutline(),
+							)
+							.children(m.backToForm()),
+						h.button.class(kit.primary).attr('type', 'submit').children(m.writePanels()),
+					),
+				);
+
 		return shell((initial) => [
 			// The closed dialog still draws its wrapper; this keeps it out of the grid's gaps.
 			h.div.class(styles.dialogHost).children(styleDialog),
@@ -1479,7 +1762,8 @@ export const ComposerNoDeps = Html.component({
 						.attr('aria-label', m.charactersFromTitle({ title: titleOf(episodeOf) }))
 						.children(episodeOf.characters.map(({ id, name }) => h.li.key(id).children(name)))
 				: null,
-			model.story === null
+			step === 'outline' && model.outline !== null ? outlineStep(model.outline) : null,
+			step !== 'questions' || model.story === null
 				? null
 				: h.form
 						.class(styles.story)
@@ -1516,7 +1800,7 @@ export const ComposerNoDeps = Html.component({
 									.attr('type', 'button')
 									.on('click', ComposerMessage.AnsweredStory({ skipped: true }))
 									.children(m.skipQuestions()),
-								h.button.class(kit.primary).attr('type', 'submit').children(m.writeComic()),
+								h.button.class(kit.primary).attr('type', 'submit').children(m.makeOutline()),
 							),
 						),
 			ModeTabs(h, {
@@ -1525,35 +1809,31 @@ export const ComposerNoDeps = Html.component({
 				onEmit: { Selected: ({ value }) => ComposerMessage.PickedMode({ mode: value }) },
 				view: (parts) =>
 					// The form stays as it is under the questions (#884).
-					parts
-						.root(h.div.class(styles.modes).attrs(model.story === null ? {} : { hidden: '' }))
-						.children(
-							parts
-								.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode()))
-								.children(
-									// Named by what it shows: the kind, and from the breakpoint its hint (WCAG 2.5.3).
-									modes.map(({ value, label, hint }) =>
-										parts
-											.tab({ element: h.button.class(styles.mode), value })
-											.children(
-												h.span.children(label()),
-												hint ? [' ', h.span.class(styles.modeHint).children(hint())] : null,
-											),
+					parts.root(h.div.class(styles.modes).attrs(step === null ? {} : { hidden: '' })).children(
+						parts.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode())).children(
+							// Named by what it shows: the kind, and from the breakpoint its hint (WCAG 2.5.3).
+							modes.map(({ value, label, hint }) =>
+								parts
+									.tab({ element: h.button.class(styles.mode), value })
+									.children(
+										h.span.children(label()),
+										hint ? [' ', h.span.class(styles.modeHint).children(hint())] : null,
 									),
-								),
-							parts
-								.panel({ element: h.div.class(styles.modePanel), value: model.mode })
-								// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode"). It
-								// stays mounted, hidden, under the other kinds, so what the child typed is kept
-								// when switching kind (#792).
-								?.children(
-									model.mode === 'kids' ? null : form(initial),
-									h.div
-										.class(styles.kidsForm)
-										.attrs(model.mode === 'kids' ? {} : { hidden: '' })
-										.children(KidsComposer(h, { key: 'kids' })),
-								),
+							),
 						),
+						parts
+							.panel({ element: h.div.class(styles.modePanel), value: model.mode })
+							// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode"). It
+							// stays mounted, hidden, under the other kinds, so what the child typed is kept
+							// when switching kind (#792).
+							?.children(
+								model.mode === 'kids' ? null : form(initial),
+								h.div
+									.class(styles.kidsForm)
+									.attrs(model.mode === 'kids' ? {} : { hidden: '' })
+									.children(KidsComposer(h, { key: 'kids' })),
+							),
+					),
 			}),
 		]);
 	},
@@ -1564,6 +1844,7 @@ export const Composer = ComposerNoDeps.pipe(
 		Layer.mergeAll(
 			CreateComic.layer,
 			AskStoryQuestions.layer,
+			OutlineStory.layer,
 			CreateWrittenComic.layer,
 			GenerateStyle.layer,
 			SaveStyle.layer,

@@ -29,6 +29,8 @@ import {
 	MOCK_MODELS,
 	NO_QUESTIONS_RESPONSE,
 	NO_STORY_QUESTIONS_RESPONSE,
+	NO_OUTLINE_RESPONSE,
+	OUTLINE_RESPONSE,
 	STORY_QUESTIONS_RESPONSE,
 	FRAMING_QUESTION_RESPONSE,
 	NO_REVIEW_RESPONSE,
@@ -88,6 +90,8 @@ const ONE_CHARACTER = 'mock-error:one-character';
 const NO_PANELS = 'mock-error:no-panels';
 /** A questions request with this in what it sends is answered with questions (#880). */
 const ASK = 'mock-ask';
+/** An outline request with this in what it sends is answered with an outline (#885). */
+const OUTLINE = 'mock-outline';
 /**
  * A review request with one of these in what it sends reports: every check a match, or one
  * miss (#881). With neither there is nothing to report, so no card shows.
@@ -272,6 +276,9 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 	}
 	if (schemaName === TEXT_SCHEMA.storyQuestions) {
 		return text.includes(ASK) ? STORY_QUESTIONS_RESPONSE : NO_STORY_QUESTIONS_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.storyOutline) {
+		return text.includes(OUTLINE) ? OUTLINE_RESPONSE : NO_OUTLINE_RESPONSE;
 	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
 		if (text.includes(FRAMING_REQUEST)) {

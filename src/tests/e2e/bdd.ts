@@ -74,6 +74,8 @@ export type Ctx = {
 	questionRequests?: Controlled;
 	/** The requests that ask the AI about a story before it writes the comic (#884). */
 	storyRequests?: Controlled;
+	/** The requests that ask the AI for a comic's outline (#885). */
+	outlineRequests?: Controlled;
 	/** The requests that ask the AI to check an image it drew (#881). */
 	reviewRequests?: Controlled;
 	/** A panel's image files before it is redrawn (#802). */

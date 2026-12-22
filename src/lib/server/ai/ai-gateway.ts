@@ -17,6 +17,7 @@ export const TEXT_SCHEMA = {
 	panelQuestions: 'panelQuestions',
 	panelReview: 'panelReview',
 	storyQuestions: 'storyQuestions',
+	storyOutline: 'storyOutline',
 } as const;
 export const IMAGE_SCHEMA = 'createImage';
 

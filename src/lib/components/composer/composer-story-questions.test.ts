@@ -2,7 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
-import { AskStoryQuestions } from '#lib/features/comics/client/ask-story-questions.ts';
+import {
+	AskStoryQuestions,
+	OutlineStory,
+} from '#lib/features/comics/client/ask-story-questions.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { STORY_ANSWER_MAX_LENGTH } from '#lib/features/comics/contracts/story-questions.ts';
@@ -19,6 +22,8 @@ const ASKED = {
 	],
 };
 const INPUT = { url: ARTICLE, style: 'anime', imageFormat: 'portrait' };
+/** The AI gave no outline, so the comic is written at once (#885). */
+const NO_OUTLINE = { pages: [] };
 const failed = new GenerationFailure({ reason: 'connection', details: null });
 
 const composer = (mode: 'full' | 'strip' = 'full') =>
@@ -59,9 +64,9 @@ describe('Composer story questions (#884)', () => {
 			// REQ-032: a repeat while the article is read asks nothing twice.
 			s.keepPending(AskStoryQuestions).send(ComposerMessage.Submitted());
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(AskStoryQuestions, { found: 'A plain story.', questions: [] }).expectExact(
-				CreateComic,
-			);
+			s.resolve(AskStoryQuestions, { found: 'A plain story.', questions: [] })
+				.resolve(OutlineStory, NO_OUTLINE)
+				.expectExact(CreateComic);
 			assert.deepStrictEqual(s.pending[0]?.command.args, { input: INPUT });
 			assert.isNull(s.model.story);
 			s.fail(CreateComic, failed);
@@ -75,6 +80,7 @@ describe('Composer story questions (#884)', () => {
 			assert.deepStrictEqual(s.model.story, { ...ASKED, picks: [0, 0] });
 			s.send(ComposerMessage.PickedStoryAnswer({ question: 1, answer: 1 }))
 				.send(ComposerMessage.AnsweredStory({ skipped: false }))
+				.resolve(OutlineStory, NO_OUTLINE)
 				.expectExact(CreateComic);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				input: {
@@ -99,6 +105,7 @@ describe('Composer story questions (#884)', () => {
 			const s = yield* asked;
 			s.send(ComposerMessage.PickedStoryAnswer({ question: 0, answer: 2 }))
 				.send(ComposerMessage.AnsweredStory({ skipped: true }))
+				.resolve(OutlineStory, NO_OUTLINE)
 				.expectExact(CreateComic);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				input: {
@@ -168,6 +175,7 @@ describe('Composer story questions (#884)', () => {
 				})
 				.resolve(HtmlCommand.Focus, { found: true })
 				.send(ComposerMessage.AnsweredStory({ skipped: false }))
+				.resolve(OutlineStory, NO_OUTLINE)
 				.expectExact(CreateComic);
 			const cut = 'a'.repeat(STORY_ANSWER_MAX_LENGTH);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
@@ -176,4 +184,157 @@ describe('Composer story questions (#884)', () => {
 			s.fail(CreateComic, failed);
 		}),
 	);
+
+	describe('the outline (#885)', () => {
+		const PAGES = [
+			{ line: 'They set out.', panels: 2 as const },
+			{ line: 'Soldiers wait.', panels: 1 as const },
+			{ line: 'The shots.', panels: 4 as const },
+		];
+		const ANSWERS = [
+			{ question: 'Whose story is it?', answer: 'The marchers' },
+			{ question: 'How does it end?', answer: 'With the shots' },
+		];
+		/** The questions answered, with the AI's outline on screen. */
+		const outlined = Effect.map(asked, (s) => {
+			s.send(ComposerMessage.AnsweredStory({ skipped: false }))
+				.expectExact(OutlineStory)
+				.resolve(OutlineStory, { pages: PAGES })
+				.resolve(HtmlCommand.Focus, { found: true });
+			return s;
+		});
+		const lines = (s: {
+			readonly model: { readonly outline: ReadonlyArray<{ line: string }> | null };
+		}) => s.model.outline?.map(({ line }) => line);
+
+		it.effect('the outline is asked for with the answers, and shows in the form\u2019s place', () =>
+			Effect.gen(function* () {
+				const s = yield* asked;
+				s.send(ComposerMessage.AnsweredStory({ skipped: false })).expectExact(OutlineStory);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					input: { ...INPUT, answers: ANSWERS },
+				});
+				assert.isTrue(s.model.running && s.model.outlining);
+				s.resolve(OutlineStory, { pages: PAGES }).resolve(HtmlCommand.Focus, { found: true });
+				assert.isFalse(s.model.running);
+				assert.isTrue(s.model.onOutline);
+				assert.deepStrictEqual(
+					lines(s),
+					PAGES.map(({ line }) => line),
+				);
+			}),
+		);
+
+		it.effect('with nothing to ask, the outline comes straight after the reading', () =>
+			Effect.gen(function* () {
+				const s = yield* composer();
+				s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
+					.send(ComposerMessage.Submitted())
+					.resolve(AskStoryQuestions, { found: '', questions: [] })
+					.expectExact(OutlineStory)
+					.resolve(OutlineStory, { pages: PAGES })
+					.resolve(HtmlCommand.Focus, { found: true });
+				assert.isNull(s.model.story);
+				assert.isTrue(s.model.onOutline);
+				// No questions to go back to: Back there is the form's.
+				s.send(ComposerMessage.LeftOutline()).expectNone();
+				assert.isTrue(s.model.onOutline);
+				s.send(ComposerMessage.CancelledCreate()).resolve(HtmlCommand.Focus, { found: true });
+				assert.isNull(s.model.outline);
+			}),
+		);
+
+		it.effect('lines, counts, order and pages change, and the comic is written from them', () =>
+			Effect.gen(function* () {
+				const s = yield* outlined;
+				s.send(ComposerMessage.ChangedOutlineLine({ id: 0, text: '  They march.  ' }))
+					.send(ComposerMessage.PickedOutlinePanels({ id: 0, value: '4' }))
+					// A count a page can't have changes nothing.
+					.send(ComposerMessage.PickedOutlinePanels({ id: 0, value: '3' }))
+					.send(ComposerMessage.MovedOutlinePage({ id: 2, by: -1 }))
+					.send(ComposerMessage.DeletedOutlinePage({ id: 1 }))
+					.resolve(HtmlCommand.Focus, { found: true })
+					.send(ComposerMessage.AddedOutlinePage())
+					.resolve(HtmlCommand.Focus, { found: true })
+					.send(ComposerMessage.ChangedOutlineLine({ id: 3, text: 'After.' }))
+					// A page left without a line is left out.
+					.send(ComposerMessage.AddedOutlinePage())
+					.resolve(HtmlCommand.Focus, { found: true })
+					.send(ComposerMessage.WroteOutline())
+					.expectExact(CreateComic);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					input: {
+						...INPUT,
+						answers: ANSWERS,
+						outline: [
+							{ line: 'They march.', panels: 4 },
+							{ line: 'The shots.', panels: 4 },
+							{ line: 'After.', panels: 2 },
+						],
+					},
+				});
+				assert.isNull(s.model.outline);
+				// The outline is gone, so a second press writes nothing twice.
+				s.keepPending(CreateComic).send(ComposerMessage.WroteOutline());
+				assert.strictEqual(s.pending.length, 1);
+				s.fail(CreateComic, failed);
+			}),
+		);
+
+		it.effect('Back goes to the questions, and the outline keeps its changes', () =>
+			Effect.gen(function* () {
+				const s = yield* outlined;
+				s.send(ComposerMessage.ChangedOutlineLine({ id: 1, text: 'A long wait.' }))
+					.send(ComposerMessage.LeftOutline())
+					.resolve(HtmlCommand.Focus, { found: true });
+				assert.isFalse(s.model.onOutline);
+				assert.isNotNull(s.model.story);
+				// On again asks for no new outline, and sends the answers as they now are.
+				s.send(ComposerMessage.PickedStoryAnswer({ question: 0, answer: 1 }))
+					.send(ComposerMessage.AnsweredStory({ skipped: false }))
+					.expectExact(HtmlCommand.Focus)
+					.resolve(HtmlCommand.Focus, { found: true });
+				assert.strictEqual(lines(s)?.[1], 'A long wait.');
+				s.send(ComposerMessage.WroteOutline()).expectExact(CreateComic);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					input: {
+						...INPUT,
+						answers: [{ question: 'Whose story is it?', answer: 'A soldier' }, ANSWERS[1]],
+						outline: [PAGES[0], { line: 'A long wait.', panels: 1 }, PAGES[2]],
+					},
+				});
+				s.fail(CreateComic, failed);
+			}),
+		);
+
+		it.effect('an outline with no line on any page says so and writes nothing', () =>
+			Effect.gen(function* () {
+				const s = yield* outlined;
+				for (const id of [0, 1, 2]) {
+					s.send(ComposerMessage.ChangedOutlineLine({ id, text: ' ' }));
+				}
+				s.send(ComposerMessage.WroteOutline())
+					.expectExact(HtmlCommand.Focus)
+					.resolve(HtmlCommand.Focus, { found: true });
+				assert.isTrue(s.model.outlineEmpty);
+				s.send(ComposerMessage.ChangedOutlineLine({ id: 0, text: 'They march.' }));
+				assert.isFalse(s.model.outlineEmpty);
+			}),
+		);
+
+		it.effect(
+			'Cancel while the outline is written stops it, and a late outline changes nothing',
+			() =>
+				Effect.gen(function* () {
+					const s = yield* asked;
+					s.send(ComposerMessage.AnsweredStory({ skipped: true }))
+						.keepPending(OutlineStory)
+						.send(ComposerMessage.CancelledCreate())
+						.resolve(HtmlCommand.Focus, { found: true });
+					assert.isFalse(s.model.running || s.model.outlining);
+					s.send(ComposerMessage.GotOutline({ pages: PAGES })).expectNone();
+					assert.isNull(s.model.outline);
+				}),
+		);
+	});
 });

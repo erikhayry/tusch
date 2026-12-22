@@ -5,6 +5,8 @@ export const API_PATHS = {
 	comic: '/api/comics',
 	/** What the AI asks about a story before it writes the comic (#884). */
 	storyQuestions: '/api/comics/story-questions',
+	/** The outline the AI proposes before it writes the comic (#885). */
+	storyOutline: '/api/comics/story-outline',
 	panel: '/api/comics/panel',
 	panelImage: '/api/comics/panel-image',
 	/** What the AI asks before it draws a panel (#880). */

@@ -2,7 +2,10 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
-import { AskStoryQuestions } from '#lib/features/comics/client/ask-story-questions.ts';
+import {
+	AskStoryQuestions,
+	OutlineStory,
+} from '#lib/features/comics/client/ask-story-questions.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { GenerateStyle } from '#lib/features/comics/client/generate-style.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
@@ -49,6 +52,7 @@ describe('Composer styles', () => {
 				.send(ComposerMessage.ChangedCustomStyle({ text: DESCRIPTION }))
 				.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic);
 			assert.deepInclude(s.pending[0]?.command.args, {
 				input: {
@@ -64,6 +68,7 @@ describe('Composer styles', () => {
 				.send(ComposerMessage.PickedStyle({ value: 'anime' }))
 				.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic);
 			assert.deepInclude(s.pending[0]?.command.args, {
 				input: { url: ARTICLE, style: 'anime', imageFormat: 'portrait' },
@@ -167,6 +172,7 @@ describe('Composer styles', () => {
 				.send(ComposerMessage.PickedStyle({ value: NEON.id }))
 				.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic);
 			assert.deepInclude(s.pending[0]?.command.args, {
 				input: { url: ARTICLE, style: 'custom', customStyle: DESCRIPTION, imageFormat: 'portrait' },

@@ -49,6 +49,11 @@ export type InitialComic = typeof InitialComicSchema.Type;
  * instruction changed their look (REQ-412-2); strict mode needs the key either way.
  */
 /** A custom style the model writes from the user's words (REQ-602-1); checked by the use case. */
+/** The outline as the model writes it (#885); `outlineOf` keeps what a page may have. */
+export const OutlineAnswerSchema = Schema.Struct({
+	pages: Schema.Array(Schema.Struct({ line: Schema.String, panels: Schema.Finite })),
+});
+
 export const StyleAnswerSchema = Schema.Struct({ name: Schema.String, description: Schema.String });
 
 export const CreateImageSchema = Schema.Struct({

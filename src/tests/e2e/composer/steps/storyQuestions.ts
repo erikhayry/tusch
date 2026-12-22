@@ -12,15 +12,22 @@ import { switchOff } from '../../workspace/steps/askBeforeDrawing';
 import { type ComicFields, ComposerPage } from '../pages/composerPage';
 
 /** The questions, in New comic, in the form's place. */
-const questions = (page: Page) =>
+export const questions = (page: Page) =>
 	new ComposerPage(page).dialog.getByRole('form', { name: m.storyQuestionsTitle(), exact: true });
 
 const reading = (page: Page) => page.getByRole('region', { name: m.readingArticle(), exact: true });
 
-/** Fills in New comic and presses Create comic, with both of its requests recorded. */
-async function ask(page: Page, ctx: Ctx, fields: ComicFields, plan: Plan = {}) {
+/** Fills in New comic and presses Create comic, with each of its requests recorded. */
+export async function ask(
+	page: Page,
+	ctx: Ctx,
+	fields: ComicFields,
+	plan: Plan = {},
+	outlinePlan: Plan = {},
+) {
 	await setUpAi(page);
 	ctx.storyRequests = await control(page, 'storyQuestions', plan);
+	ctx.outlineRequests = await control(page, 'storyOutline', outlinePlan);
 	ctx.requests = await control(page, 'comic');
 	ctx.typed = fields.source ?? '';
 	const composer = new ComposerPage(page);
@@ -104,7 +111,7 @@ When('I press "Cancel generation" in the footer', async ({ page }) => {
 });
 
 /** The form again, as it was typed, with nothing made. */
-async function expectFormBack(page: Page, ctx: Ctx) {
+export async function expectFormBack(page: Page, ctx: Ctx) {
 	const composer = new ComposerPage(page);
 	await expect(questions(page)).toHaveCount(0);
 	await expect(composer.source).toHaveValue(ctx.typed!);
@@ -125,7 +132,7 @@ Then(
 );
 
 When(
-	/^I pick the next answer about the story, "([^"]*)", and press "(Write the comic|Skip questions)"$/,
+	/^I pick the next answer about the story, "([^"]*)", and press "(Make the outline|Skip questions)"$/,
 	async ({ page }, answer: string, button: string) => {
 		const form = questions(page);
 		const picked = form.getByRole('radio', { name: answer, exact: true });
@@ -136,7 +143,7 @@ When(
 		await activate(
 			page,
 			form.getByRole('button', {
-				name: button === 'Skip questions' ? m.skipQuestions() : m.writeComic(),
+				name: button === 'Skip questions' ? m.skipQuestions() : m.makeOutline(),
 				exact: true,
 			}),
 		);
@@ -144,10 +151,13 @@ When(
 );
 
 /** The answers the request that writes the comic was sent with. */
-const sentAnswers = async (ctx: Ctx): Promise<unknown> => {
+const sentAnswers = async (ctx: Ctx): Promise<unknown> => (await sentComic(ctx)).answers;
+
+/** What the request that writes the comic was sent with. */
+export async function sentComic(ctx: Ctx) {
 	await expect.poll(() => ctx.requests!.bodies.length).toBe(1);
-	return (JSON.parse(ctx.requests!.bodies[0]!) as { answers?: unknown }).answers;
-};
+	return JSON.parse(ctx.requests!.bodies[0]!) as { answers?: unknown; outline?: unknown };
+}
 
 Then(
 	'the comic is written with {string} answered {string} and {string} answered {string}',
@@ -184,6 +194,7 @@ Then(
 
 Then('the AI never read the article first', async ({ ctx }) => {
 	expect(ctx.storyRequests!.bodies).toHaveLength(0);
+	expect(ctx.outlineRequests!.bodies).toHaveLength(0);
 	expect(await sentAnswers(ctx)).toBeUndefined();
 });
 

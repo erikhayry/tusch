@@ -321,6 +321,37 @@
 		gap: var(--space-4);
 	}
 
+	/* The outline (#885): a row per page; its line takes the room, its controls wrap under it
+	   on a phone. */
+	.outline {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.outlineRow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding-block-end: var(--space-3);
+		border-block-end: var(--border-thin) solid var(--border);
+	}
+
+	.outlineRow > input {
+		flex: 1 1 var(--size-left-panel);
+		inline-size: auto;
+	}
+
+	.outlinePanels,
+	.outlineMoves {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
 	.storyActions {
 		display: flex;
 		flex-wrap: wrap;

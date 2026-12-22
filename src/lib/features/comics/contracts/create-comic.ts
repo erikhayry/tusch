@@ -11,6 +11,7 @@ import {
 	ImageVariantSchema,
 } from '#lib/types/comic.ts';
 import { CharacterPromptSchema, GlobalInstructionsSchema, PanelPromptSchema } from './prompts';
+import { StoryOutlineSchema } from './story-outline';
 import { StoryAnswersSchema } from './story-questions';
 
 export const STORY_MIN_LENGTH = 20;
@@ -80,6 +81,8 @@ export const CreateComicInputSchema = Schema.Struct({
 	previousPanels: Schema.optionalKey(Schema.Array(PanelPromptSchema)),
 	/** What the user answered when the AI asked about the story first (#884). */
 	answers: Schema.optionalKey(StoryAnswersSchema),
+	/** The outline the comic is written from: its pages and their panel counts (#885). */
+	outline: Schema.optionalKey(StoryOutlineSchema),
 }).check(
 	Schema.makeFilter((input) =>
 		input.url !== undefined || input.story !== undefined || input.storyKind === 'continue'

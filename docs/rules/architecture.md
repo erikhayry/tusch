@@ -196,6 +196,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   made with, reads the source and answers with what it found and up to three questions about
   the story (#884, `askStoryQuestions`); the answers picked go back as `answers` in the
   request that writes the comic, and the browser treats any failure as nothing to ask.
+  `POST /api/comics/story-outline` gets the same request with those answers and returns an
+  outline, one line per page with 1, 2 or 4 panels (#885, `outlineStory`). The outline the
+  user leaves goes back as `outline` in the request that writes the comic: the comic then
+  has the sum of its panels, and the server gives it those pages (`pagesFromOutline`). Any
+  failure is no outline.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
   browser treats any failure as nothing to ask.

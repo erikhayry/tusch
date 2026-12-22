@@ -33,6 +33,12 @@ import {
 } from '#lib/features/panels/contracts/create-panel-image.ts';
 import { askable } from '#lib/features/comics/contracts/questions.ts';
 import {
+	OUTLINE_LAYOUTS,
+	outlineOf,
+	type StoryOutline,
+	type StoryOutlineResult,
+} from '#lib/features/comics/contracts/story-outline.ts';
+import {
 	type StoryQuestionsResult,
 	StoryQuestionsResultSchema,
 } from '#lib/features/comics/contracts/story-questions.ts';
@@ -61,6 +67,7 @@ import {
 } from '#lib/features/panels/contracts/upload-photo.ts';
 import {
 	type Comic,
+	type ComicPage,
 	CharacterBoxesSchema,
 	type ImageFormat,
 	type ImageVariant,
@@ -81,6 +88,7 @@ import {
 	CreateImageSchema,
 	imageOf,
 	InitialComicSchema,
+	OutlineAnswerSchema,
 	readAnswer,
 	StyleAnswerSchema,
 } from './ai-output';
@@ -92,6 +100,7 @@ import {
 	buildPanelMessages,
 	buildPanelQuestionsMessages,
 	buildStoryQuestionsMessages,
+	buildStoryOutlineMessages,
 	buildPanelReviewMessages,
 	buildStyleDescriptionMessages,
 	buildStyleImageMessages,
@@ -299,6 +308,9 @@ export const createComic = Effect.fn('createComic')(function* (
 	// A quick strip keeps at most 4 panels, whatever the model returned (REQ-583).
 	const panels =
 		input.layout === 'strip' ? initial.panels.slice(0, STRIP_PANEL_MAX) : initial.panels;
+	const withIds = yield* Effect.forEach(panels, (panel) =>
+		Effect.map(ids.next, (id) => ({ ...panel, id })),
+	);
 	const comic: Comic = {
 		id: yield* ids.next,
 		title: initial.title,
@@ -311,9 +323,13 @@ export const createComic = Effect.fn('createComic')(function* (
 		imageFormat,
 		...(input.layout && { layout: input.layout }),
 		characters: keepCharacters(input.previousCharacters ?? [], initial.characters),
-		panels: yield* Effect.forEach(panels, (panel) =>
-			Effect.map(ids.next, (id) => ({ ...panel, id })),
-		),
+		panels: withIds,
+		...(input.outline !== undefined && {
+			pages: pagesFromOutline(
+				input.outline,
+				withIds.map(({ id }) => id),
+			),
+		}),
 	};
 	// A quick strip has no cover: its panel images are made one request each (REQ-583).
 	if (input.layout === 'strip') {
@@ -499,6 +515,50 @@ export const askStoryQuestions = Effect.fn('askStoryQuestions')(function* (
 	);
 	return { found, questions: askable(questions) };
 });
+
+/**
+ * The outline before a comic is written (#885): one line per page with its number of panels.
+ * An answer that can't be read is no outline, never a failure the user sees.
+ */
+export const outlineStory = Effect.fn('outlineStory')(function* (
+	input: CreateComicInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.storyOutline,
+				responseSchema: OutlineAnswerSchema,
+				messages: buildStoryOutlineMessages(input),
+				webSearch: input.url !== undefined,
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toGenerationError));
+	const { pages } = yield* readAnswer(OutlineAnswerSchema, output).pipe(
+		Effect.orElseSucceed(() => ({ pages: [] })),
+	);
+	return { pages: outlineOf(pages) } satisfies StoryOutlineResult;
+});
+
+/**
+ * The pages an outline gives a comic (#885): each page's layout by its count, filled with the
+ * panels in order. Panels the model wrote beyond the outline get a page each, and a page it
+ * wrote too few for keeps empty places.
+ */
+const pagesFromOutline = (outline: StoryOutline, panelIds: ReadonlyArray<string>): ComicPage[] => {
+	let next = 0;
+	const pages = outline.map(({ panels }): ComicPage => {
+		const slots = Array.from({ length: panels }, (_, at) => panelIds[next + at] ?? null);
+		next += panels;
+		return { layout: OUTLINE_LAYOUTS[panels], slots, side: [] };
+	});
+	return [
+		...pages.filter(({ slots }) => slots.some((id) => id !== null)),
+		...panelIds.slice(next).map((id): ComicPage => ({ layout: 'one', slots: [id], side: [] })),
+	];
+};
 
 const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };
 

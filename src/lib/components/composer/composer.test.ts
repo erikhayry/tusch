@@ -3,7 +3,10 @@ import { Effect } from 'effect';
 import { Router } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
-import { AskStoryQuestions } from '#lib/features/comics/client/ask-story-questions.ts';
+import {
+	AskStoryQuestions,
+	OutlineStory,
+} from '#lib/features/comics/client/ask-story-questions.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
@@ -128,6 +131,7 @@ describe('Composer', () => {
 				.send(ComposerMessage.UpdatedPanelCount({ value: 3 }))
 				.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				input: { url: ARTICLE, style: 'noir', panelCount: 3, imageFormat: 'both' },
@@ -157,6 +161,7 @@ describe('Composer', () => {
 			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
 				.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic)
 				.keepPending(CreateComic)
 				.send(ComposerMessage.CancelledCreate())
@@ -173,6 +178,7 @@ describe('Composer', () => {
 			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
 				.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic)
 				.fail(
 					CreateComic,
@@ -182,6 +188,7 @@ describe('Composer', () => {
 			assert.strictEqual(s.model.source, ARTICLE);
 			s.send(ComposerMessage.Submitted())
 				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.resolve(OutlineStory, { pages: [] })
 				.expectExact(CreateComic);
 			assert.isNull(s.model.failure);
 			assert.strictEqual(s.model.runs, 2);
