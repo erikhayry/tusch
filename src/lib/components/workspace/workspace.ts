@@ -1204,19 +1204,15 @@ export const WorkspaceNoDeps = Html.component({
 								),
 						),
 			});
-		// From 48em they are the cover's right panel, and the Pages list links to the cover.
+		// A quick strip has no cover, so its Pages list has a button for them: from 48em a sheet,
+		// on a phone one outside the list, which closes as it opens. Any other comic's list starts
+		// with its "Cover and settings" row, which selects the cover (#806, #892).
 		const details =
-			model.wide && comic.layout !== 'strip'
-				? selection._tag === 'Cover'
-					? null
-					: h.a
-							.class(kit.button)
-							.attr('href', hrefOf(comic.id, { _tag: 'Cover' }))
-							.children(m.coverAndSettings())
+			comic.layout !== 'strip'
+				? null
 				: model.wide
 					? detailsSheet(true)
-					: // A phone's sheet sits outside the Pages list, which closes as it opens.
-						h.button
+					: h.button
 							.class(kit.button)
 							.attr('type', 'button')
 							.on('click', WorkspaceMessage.OpenedDetails())
@@ -1312,6 +1308,9 @@ export const WorkspaceNoDeps = Html.component({
 				add: model.add,
 				deletePage: h.props.deletePage,
 			},
+			// On a phone the cover's row opens Cover and settings, even with the cover already
+			// chosen (#892); from 48em they are the cover's right panel.
+			onEmit: { ChoseCover: () => (model.wide ? undefined : WorkspaceMessage.OpenedDetails()) },
 		});
 
 		const panelStage = (panel: Panel) => {
@@ -1477,27 +1476,26 @@ export const WorkspaceNoDeps = Html.component({
 						props: { comic, panelId: shown?.panel.id ?? null, page: selectedPage },
 					})
 				: null;
-		// On the canvas only: the storyboard has its own Move menus (#799). A panel out of the
-		// comic has "Put back in the comic" and a drag instead, as it has no number to name it by.
-		const moveTo =
-			shown && shown.number !== null && model.wide
-				? moveMenu(h, {
-						comic,
-						panelId: shown.panel.id,
-						number: shown.number,
-						open: model.moveOpen,
-						classes: {
-							root: styles.moveMenu,
-							trigger: kit.button,
-							positioner: styles.movePositioner,
-							popup: kit.popup,
-							item: kit.item,
-						},
-						onOpen: () => WorkspaceMessage.OpenedMove(),
-						onClose: () => WorkspaceMessage.ClosedMove(),
-						onPick: (value) => WorkspaceMessage.PickedMove({ panelId: shown.panel.id, value }),
-					})
-				: null;
+		// The panel's Move to…, its keyboard path on every screen and for a panel out of the comic
+		// too: the Pages list has no Move menus (#799, #892).
+		const moveTo = shown
+			? moveMenu(h, {
+					comic,
+					panelId: shown.panel.id,
+					number: shown.number,
+					open: model.moveOpen,
+					classes: {
+						root: styles.moveMenu,
+						trigger: kit.button,
+						positioner: styles.movePositioner,
+						popup: kit.popup,
+						item: kit.item,
+					},
+					onOpen: () => WorkspaceMessage.OpenedMove(),
+					onClose: () => WorkspaceMessage.ClosedMove(),
+					onPick: (value) => WorkspaceMessage.PickedMove({ panelId: shown.panel.id, value }),
+				})
+			: null;
 		const panelTab = shown
 			? [
 					PanelText(h, {
@@ -1701,6 +1699,7 @@ export const WorkspaceNoDeps = Html.component({
 									panel ? panelStage(panel) : null,
 									panelTab,
 									pageTools,
+									moveTo,
 								),
 						),
 					),

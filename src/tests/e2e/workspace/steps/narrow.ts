@@ -436,7 +436,11 @@ Then("panel 2's sheet is still open", async ({ page }) => {
 When('I open its comic page on a phone and choose page 3 from "Pages"', async ({ page, ctx }) => {
 	await openOnPhone(page, ctx);
 	const list = await pickTab(page, m.pagesTab);
-	await activate(page, list.getByRole('link', { name: m.pageNumber({ number: 3 }), exact: true }));
+	// The page's settings button chooses it (#892).
+	await activate(
+		page,
+		list.getByRole('link', { name: m.pageSettings({ number: 3 }), exact: true }),
+	);
 });
 
 Then('the sheet closes and page 3 is in view, with focus on its label', async ({ page }) => {

@@ -1,4 +1,6 @@
 import { Effect, Layer, Schema, Stream } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
+import { ChevronDown, ChevronRight, SlidersHorizontal } from 'lucide';
 import { Command, Component, Router, Subscription, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Popover } from 'effect/ui/kit';
@@ -8,6 +10,11 @@ import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-
 import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
+import {
+	FoldedPagesLive,
+	GetFoldedPages,
+	SaveFoldedPages,
+} from '#lib/features/settings/client/folded-pages.ts';
 import { PanelTextSchema } from '#lib/features/panels/contracts/panel-text.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
@@ -19,12 +26,12 @@ import {
 	isPanelsComic,
 } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
-import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { icon } from '../icon/icon';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
 import { addPanelActivity } from './add-panel-activity';
-import { moveFrom, moveMenu, moveOf } from './move-menu';
+import { moveOf } from './move-menu';
 import { panelsNeedingImage } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import {
@@ -78,10 +85,10 @@ const StoryboardModel = Schema.Struct({
 	request: Schema.NullOr(RequestSchema),
 	/** Counts requests, so each card starts its clock at 0:00. */
 	runs: Schema.Number,
-	/** The panel whose Move menu is open. */
-	moveFor: Schema.NullOr(Schema.String),
-	/** The page "Delete page" asks about. */
+	/** The page the page tools' Delete page is deleting, for focus to go to Add page after. */
 	deletingPage: Schema.NullOr(Schema.Number),
+	/** The pages folded shut since the list opened; until one is, what this browser kept (#892). */
+	folded: Schema.NullOr(Schema.Array(Schema.Int)),
 	/** A page change is being written, so another waits (REQ-032). */
 	pagesBusy: Schema.Boolean,
 	/** The last page change wasn't saved. */
@@ -114,14 +121,11 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 	TriedAgain: {},
 	ClosedFailure: {},
 	AskedFocus: { target: Schema.String },
-	OpenedMove: { panelId: Schema.String },
-	ClosedMove: {},
-	PickedMove: { panelId: Schema.String, value: Schema.String },
+	ToggledPage: { page: Schema.Int },
+	ChoseCover: {},
+	SavedFolded: {},
 	Moved: { panelId: Schema.String },
 	PressedAddPage: {},
-	AskedDeletePage: { page: Schema.Number },
-	CancelledDeletePage: {},
-	ConfirmedDeletePage: {},
 	ChangedPages: {},
 	FailedPages: {},
 	ArrivedToDelete: { page: Schema.Number },
@@ -134,6 +138,11 @@ export const StoryboardMessage = UiSchema.TaggedEnum({
 	CancelledPointer: {},
 });
 type StoryboardMessage = typeof StoryboardMessage.Type;
+
+export const StoryboardEvents = UiSchema.TaggedEnum({
+	/** Its "Cover and settings" row was chosen: on a phone, they open in a sheet (#892). */
+	ChoseCover: {},
+});
 
 const thumbRef = (target: string) => Html.ref(`Storyboard.thumb-${target}`, 'a');
 
@@ -164,7 +173,6 @@ const addAnchor = (comic: Comic, index: number, place: PanelPlace | undefined) =
 
 const InstructionField = Html.ref('Storyboard.instruction', 'textarea');
 const AddPageButton = Html.ref('Storyboard.addPage', 'button');
-const deletePageRef = (page: number) => Html.ref(`Storyboard.deletePage-${page}`, 'button');
 
 /** How a page change ends: a move answers with the panel it moved, for focus to follow. */
 const pageEnds = (panelId: string | null) =>
@@ -180,6 +188,12 @@ const Navigation = Router.navigable(AppRoute);
 const WIDE = '(min-width: 48em)';
 /** How far a press travels before it is a drag, in CSS pixels; short of it, a click (REQ-713). */
 const DRAG_THRESHOLD = 6;
+
+/** The folded pages: those folded since the list opened, else what this browser kept (#892). */
+const foldedOf = (
+	toggled: ReadonlyArray<number> | null,
+	stored: AsyncResult.AsyncResult<ReadonlyArray<number>, unknown>,
+): ReadonlyArray<number> => toggled ?? (AsyncResult.isSuccess(stored) ? stored.value : []);
 
 const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
@@ -238,6 +252,10 @@ export const StoryboardNoDeps = Html.component({
 	}),
 	model: StoryboardModel,
 	message: StoryboardMessage,
+	events: StoryboardEvents,
+	queries: {
+		folded: { query: GetFoldedPages, args: ({ props }) => ({ comicId: props.comic.id }) },
+	},
 	// Read only so a language switch redraws it in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
@@ -263,8 +281,8 @@ export const StoryboardNoDeps = Html.component({
 					},
 		request: null,
 		runs: 0,
-		moveFor: null,
 		deletingPage: null,
+		folded: null,
 		pagesBusy: false,
 		pagesFailed: false,
 		wide: false,
@@ -359,23 +377,20 @@ export const StoryboardNoDeps = Html.component({
 					});
 		},
 		AskedFocus: ($, { target }) => $.run(focusOn(thumbRef(target))),
-		OpenedMove: ($, { panelId }) => $.evolve({ moveFor: () => panelId }),
-		ClosedMove: ($) => $.evolve({ moveFor: () => null }),
-		PickedMove: ($, { panelId, value }) => {
-			const closed = $.evolve({ moveFor: () => null });
-			const move = moveFrom(value);
-			if (move === undefined || $.model.pagesBusy) {
-				return closed;
-			}
-			return closed
-				.evolve({ pagesBusy: true, pagesFailed: false })
-				.run(
-					MovePanel.make({ comicId: $.props.comic.id, panelId, move }).pipe(
-						pageEnds(panelId),
-						Command.afterRefetch(REDRAWN),
-					),
-				);
+		// A page folds open or shut, and the list keeps it for this comic (#892).
+		ToggledPage: ($, { page }) => {
+			const was = foldedOf($.model.folded, $.queries.folded);
+			const pages = was.includes(page)
+				? was.filter((at) => at !== page)
+				: [...was, page].toSorted((a, b) => a - b);
+			return $.evolve({ folded: () => pages }).run(
+				SaveFoldedPages.make({ comicId: $.props.comic.id, pages }).pipe(
+					Command.as(StoryboardMessage.SavedFolded()),
+				),
+			);
 		},
+		SavedFolded: ($) => $.model,
+		ChoseCover: ($) => $.emit(StoryboardEvents.ChoseCover()),
 		// Focus follows the moved panel to its new place.
 		Moved: ($, { panelId }) => $.evolve({ pagesBusy: false }).run(focusOn(thumbRef(panelId))),
 		PressedAddPage: ($) =>
@@ -387,24 +402,6 @@ export const StoryboardNoDeps = Html.component({
 							Command.afterRefetch(REDRAWN),
 						),
 					),
-		AskedDeletePage: ($, { page }) => $.evolve({ deletingPage: () => page }),
-		CancelledDeletePage: ($) => {
-			const page = $.model.deletingPage;
-			const closed = $.evolve({ deletingPage: () => null });
-			return page === null ? closed : closed.run(focusOn(deletePageRef(page)));
-		},
-		ConfirmedDeletePage: ($) => {
-			const page = $.model.deletingPage;
-			if (page === null || $.model.pagesBusy) {
-				return $.model;
-			}
-			return $.evolve({ pagesBusy: true, pagesFailed: false }).run(
-				DeletePage.make({ comicId: $.props.comic.id, page }).pipe(
-					pageEnds(null),
-					Command.afterRefetch(REDRAWN),
-				),
-			);
-		},
 		// The page's own button is gone: focus goes to Add page, at the end of the pages.
 		ChangedPages: ($) => {
 			const deleted = $.model.deletingPage !== null;
@@ -433,7 +430,7 @@ export const StoryboardNoDeps = Html.component({
 			if (drag === null || !drag.moved) {
 				return $.model;
 			}
-			const over = moveOf($.props.comic, drag.panelId, place) === undefined ? null : place;
+			const over = moveOf($.props.comic, drag.panelId, place, true) === undefined ? null : place;
 			return $.evolve({ drag: (current) => current && { ...current, over } });
 		},
 		LeftPlace: ($, { place }) => {
@@ -448,7 +445,7 @@ export const StoryboardNoDeps = Html.component({
 		ReleasedPointer: ($) => {
 			const { drag } = $.model;
 			const ended = $.evolve({ drag: () => null });
-			const move = drag?.over ? moveOf($.props.comic, drag.panelId, drag.over) : undefined;
+			const move = drag?.over ? moveOf($.props.comic, drag.panelId, drag.over, true) : undefined;
 			if (drag === null || move === undefined || $.model.pagesBusy) {
 				return ended;
 			}
@@ -505,14 +502,15 @@ export const StoryboardNoDeps = Html.component({
 				.attr('href', hrefOf(comic.id, target))
 				.attrs(current ? { 'aria-current': 'page' } : {});
 
-		const thumbnail = (image: Comic['cover'], label: string) => {
+		/** A row's small picture, or an empty square in its place. */
+		const thumbnail = (image: Comic['cover']) => {
 			const shown = shownVariant(image);
 			return shown && image
 				? StoredImage(h, {
 						key: shown.src,
 						props: { src: shown.src, alt: '', width: shown.width, height: shown.height },
 					})
-				: h.span.class(styles.emptyThumb).attr('aria-hidden', 'true').children(label);
+				: h.span.class(styles.emptyThumb).attr('aria-hidden', 'true');
 		};
 
 		const card = (index: number) =>
@@ -561,21 +559,15 @@ export const StoryboardNoDeps = Html.component({
 				Settled: () => undefined,
 			},
 			view: (parts) => {
-				// The pages (REQ-594-1): each a grid in its layout's shape, then its "Not in comic" tray.
+				// The pages as a compact tree (#892): each page a row that folds, its panels one line each.
 				const pages = pagesOf(comic);
 				const numbers = new Map(comic.panels.map((panel, index) => [panel.id, index + 1]));
 				const panelsById = new Map(comic.panels.map((panel) => [panel.id, panel]));
 				const needImage = new Set(panelsNeedingImage(comic).map(({ panel }) => panel.id));
-				const moveClasses = {
-					root: styles.moveMenu,
-					trigger: kit.button,
-					positioner: styles.movePositioner,
-					popup: kit.popup,
-					item: kit.item,
-				};
+				const folded = new Set(foldedOf(model.folded, h.queries.folded));
 
-				// A drag over a slot or tray outlines it and says "Drop here" (REQ-713). The
-				// handlers send only while a drag has moved, so hovering stays out of the log.
+				// A drag over a slot or the "Not in comic" area outlines it and says "Drop here" (REQ-713).
+				// The handlers send only while a drag has moved, so hovering stays out of the log.
 				const overPlace = (place: PanelPlace) => {
 					const over = model.drag?.over;
 					return over !== null && over !== undefined && samePlace(over, place);
@@ -589,7 +581,10 @@ export const StoryboardNoDeps = Html.component({
 				const leftPlace = (place: PanelPlace) =>
 					model.drag?.moved ? StoryboardMessage.LeftPlace({ place }) : undefined;
 
-				/** A panel's thumbnail with its Move menu, and the add button after it. */
+				/**
+				 * A panel's row: its small picture and name, which select it, and the add card after it.
+				 * Its Move to… is in its settings (#892).
+				 */
 				const panelView = (panelId: string) => {
 					const panel = panelsById.get(panelId);
 					const number = numbers.get(panelId);
@@ -612,7 +607,7 @@ export const StoryboardNoDeps = Html.component({
 							.on('dragstart', () => undefined, { preventDefault: 'always' })
 							.attr('draggable', 'false')
 							.children(
-								thumbnail(panel.image, String(number)),
+								thumbnail(panel.image),
 								h.span.class(styles.slotLabel).children(m.panelNumber({ number })),
 								h.span.class(styles.slotTitle).children(panel.editorialTitle),
 								drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
@@ -623,158 +618,127 @@ export const StoryboardNoDeps = Html.component({
 											.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.needsImage())
 									: null,
 							),
-						moveMenu(h, {
-							comic,
-							panelId,
-							number,
-							open: model.moveFor === panelId,
-							classes: moveClasses,
-							onOpen: () => StoryboardMessage.OpenedMove({ panelId }),
-							onClose: () => StoryboardMessage.ClosedMove(),
-							onPick: (value) => StoryboardMessage.PickedMove({ panelId, value }),
-						}),
 						card(number) === null ? null : h.ul.class(styles.cellAdd).children(card(number)),
 					];
 				};
 
+				/** A row in a page or the Panels list: a panel, or an empty slot to drop one in. */
+				const placeRow = (panelId: string | null, key: string, place: PanelPlace) =>
+					h.li
+						.key(key)
+						.class(styles.cell)
+						.attrs(dropAttrs(place))
+						.on('pointerenter', () => enteredPlace(place))
+						.on('pointerleave', () => leftPlace(place))
+						.children(
+							panelId === null
+								? h.span.class(styles.emptyCell).children(m.emptySlot())
+								: panelView(panelId),
+							dropLabel(place),
+						);
+
 				const pageView = (page: ComicPage, at: number) => {
 					const number = at + 1;
-					const empty = isEmptyPage(page);
-					const trayPlace: PanelPlace = { page: at, slot: null };
+					const open = !folded.has(at);
+					const slotsId = `storyboard-page-${number}-slots`;
+					const current = selection._tag === 'Page' && selection.page === number;
 					return h.li
 						.key(`page-${at}`)
 						.class(styles.page)
 						.attrs({ 'aria-labelledby': `storyboard-page-${number}`, 'data-page': String(number) })
 						.children(
-							// The page's address, which selects it on the canvas; on a phone, the Pages list
-							// closes and the page comes into view (#810).
-							h.h3
-								.class(styles.pageHeading)
-								.attr('id', `storyboard-page-${number}`)
-								.children(
-									h.a
-										.attr(
-											'href',
-											AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
-										)
-										.children(m.pageNumber({ number })),
-								),
-							h.p
-								.class(styles.pageLayout)
-								.children(m.pageLayout({ layout: LAYOUT_NAMES[page.layout]() })),
-							misfitNote(h, comic, page.layout, styles.misfit),
+							h.div.class(styles.pageRow).children(
+								h.h3
+									.class(styles.pageHeading)
+									.attr('id', `storyboard-page-${number}`)
+									.children(
+										h.button
+											.class(styles.fold)
+											.attrs({
+												type: 'button',
+												'aria-expanded': open ? 'true' : 'false',
+												'aria-controls': slotsId,
+											})
+											.on('click', StoryboardMessage.ToggledPage({ page: at }))
+											.children(
+												icon(h, open ? ChevronDown : ChevronRight),
+												m.pageNumber({ number }),
+											),
+									),
+								h.span.class(styles.pageLayout).children(LAYOUT_NAMES[page.layout]()),
+								// The page's address, which selects it and opens its settings; on a phone, the
+								// Pages list closes and the page comes into view (#810, #892).
+								h.a
+									.class(styles.pageSettings)
+									.attrs({
+										href: AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
+										'aria-label': m.pageSettings({ number }),
+										...(current ? { 'aria-current': 'page' } : {}),
+									})
+									.children(icon(h, SlidersHorizontal)),
+							),
+							open ? misfitNote(h, comic, page.layout, styles.misfit) : null,
 							h.ol
 								.class(styles.pageGrid)
-								.attrs({ 'data-layout': page.layout, 'aria-label': m.pageSlots({ number }) })
-								.children(
-									page.slots.map((panelId, slot) => {
-										const place = { page: at, slot };
-										return h.li
-											.key(panelId ?? `empty-${slot}`)
-											.class(styles.cell)
-											.attrs(dropAttrs(place))
-											.on('pointerenter', () => enteredPlace(place))
-											.on('pointerleave', () => leftPlace(place))
-											.children(
-												panelId === null
-													? h.span.class(styles.emptyCell).children(m.emptySlot())
-													: panelView(panelId),
-												dropLabel(place),
-											);
-									}),
-								),
-							h.div
-								.class(styles.tray)
 								.attrs({
-									role: 'group',
-									'aria-label': m.pageTray({ number }),
-									...dropAttrs(trayPlace),
+									id: slotsId,
+									'aria-label': m.pageSlots({ number }),
+									...(open ? {} : { hidden: '' }),
 								})
-								.on('pointerenter', () => enteredPlace(trayPlace))
-								.on('pointerleave', () => leftPlace(trayPlace))
 								.children(
-									h.h4
-										.class(styles.trayHeading)
-										.attr('aria-hidden', 'true')
-										.children(m.notInComic()),
-									h.ol
-										.class(styles.trayList)
-										.children(
-											page.side.map((panelId) =>
-												h.li.key(panelId).class(styles.cell).children(panelView(panelId)),
-											),
-										),
-									dropLabel(trayPlace),
+									page.slots.map((panelId, slot) =>
+										placeRow(panelId, panelId ?? `empty-${slot}`, { page: at, slot }),
+									),
 								),
-							// Only an empty page can go, so no panel is lost with it (REQ-593-8).
-							h.button
-								.class(kit.button)
-								.ref(deletePageRef(at))
-								.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
-								.disabled(!empty)
-								.on('click', StoryboardMessage.AskedDeletePage({ page: at }))
-								.children(m.deletePage()),
 						);
 				};
 
 				/**
-				 * A Panels comic's list (#896): its panels in reading order, then those out of the
-				 * comic, with no pages. A drop on a panel puts the dragged one in its place in the
-				 * order; on "Not in comic", in its own page's tray.
+				 * The one "Not in comic" area, under the pages (#892) or a Panels comic's panels (#896):
+				 * every panel kept out of the comic. A drop on it puts the dragged panel in its own page's
+				 * tray, so it stays near where it was.
 				 */
-				const panelsList = () => {
-					const inComic = pages.flatMap((page, at) =>
-						page.slots.flatMap((panelId, slot) =>
-							panelId === null ? [] : [{ panelId, place: { page: at, slot } }],
-						),
-					);
+				const outArea = () => {
 					const out = pages.flatMap(({ side }) => side);
 					const outPlace: PanelPlace = { page: 0, slot: null };
-					return [
-						h.ol.class(styles.panelList).children(
-							inComic.map(({ panelId, place }) =>
-								h.li
-									.key(panelId)
-									.class(styles.cell)
-									.attrs(dropAttrs(place))
-									.on('pointerenter', () => enteredPlace(place))
-									.on('pointerleave', () => leftPlace(place))
-									.children(panelView(panelId), dropLabel(place)),
-							),
-						),
-						out.length === 0 && !model.drag?.moved
-							? null
-							: h.div
-									.class(styles.tray)
-									.attrs({ role: 'group', 'aria-label': m.notInComic(), ...dropAttrs(outPlace) })
-									.on('pointerenter', () => enteredPlace(outPlace))
-									.on('pointerleave', () => leftPlace(outPlace))
-									.children(
-										h.h3
-											.class(styles.trayHeading)
-											.attr('aria-hidden', 'true')
-											.children(m.notInComic()),
-										h.ol
-											.class(styles.panelList)
-											.children(
-												out.map((panelId) =>
-													h.li.key(panelId).class(styles.cell).children(panelView(panelId)),
-												),
+					return out.length === 0 && !model.drag?.moved
+						? null
+						: h.div
+								.class(styles.tray)
+								.attrs({ role: 'group', 'aria-label': m.notInComic(), ...dropAttrs(outPlace) })
+								.on('pointerenter', () => enteredPlace(outPlace))
+								.on('pointerleave', () => leftPlace(outPlace))
+								.children(
+									h.h3
+										.class(styles.trayHeading)
+										.attr('aria-hidden', 'true')
+										.children(m.notInComic()),
+									h.ol
+										.class(styles.panelList)
+										.children(
+											out.map((panelId) =>
+												h.li.key(panelId).class(styles.cell).children(panelView(panelId)),
 											),
-										dropLabel(outPlace),
-									),
-					];
+										),
+									dropLabel(outPlace),
+								);
 				};
-				const panels = isPanelsComic(comic);
 
-				const deletePageDialog = confirmDialog(h, {
-					open: model.deletingPage !== null,
-					title: m.deletePageTitle({ number: (model.deletingPage ?? 0) + 1 }),
-					description: m.deletePageDescription(),
-					confirm: m.deletePage(),
-					onCancel: () => StoryboardMessage.CancelledDeletePage(),
-					onConfirm: StoryboardMessage.ConfirmedDeletePage(),
-				});
+				/**
+				 * A Panels comic's list (#896): its panels in reading order, with no pages. A drop on a
+				 * panel puts the dragged one in its place in the order.
+				 */
+				const panelsList = () =>
+					h.ol
+						.class(styles.panelList)
+						.children(
+							pages.flatMap((page, at) =>
+								page.slots.flatMap((panelId, slot) =>
+									panelId === null ? [] : [placeRow(panelId, panelId, { page: at, slot })],
+								),
+							),
+						);
+				const panels = isPanelsComic(comic);
 
 				// A closed popover has no portal.
 				const popup = parts.portal(h.div)?.children(
@@ -841,29 +805,35 @@ export const StoryboardNoDeps = Html.component({
 								: undefined,
 						)
 						.children(
+							// The tab names the list on screen; the heading names it to a screen reader (#892).
 							h.h2
-								.class(styles.heading)
+								.class(styles.visuallyHidden)
 								.attr('id', 'workspace-storyboard')
 								.children(m.storyboard()),
 							h.ol.class(styles.slots).children(
 								// A quick strip has no cover, so it offers none (#723).
 								comic.layout === 'strip'
 									? null
-									: h.li
-											.key(COVER_ID)
-											.children(
-												link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover').children(
-													thumbnail(comic.cover, m.cover()),
-													h.span.class(styles.slotLabel).children(m.cover()),
+									: h.li.key(COVER_ID).children(
+											link({ _tag: 'Cover' }, COVER_ID, selection._tag === 'Cover')
+												.on('click', StoryboardMessage.ChoseCover())
+												.children(
+													thumbnail(comic.cover),
+													h.span.class(styles.slotLabel).children(m.coverAndSettings()),
 												),
-											),
+										),
 								card(0),
 							),
 							comic.panels.length === 0
 								? h.p.class(styles.emptyNote).children(m.noPanelsYet())
-								: panels
-									? panelsList()
-									: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
+								: [
+										panels
+											? panelsList()
+											: h.ol
+													.class(styles.pages)
+													.children(pages.map((page, at) => pageView(page, at))),
+										outArea(),
+									],
 							// A Panels comic has no pages to add (#896).
 							comic.panels.length === 0 || panels
 								? null
@@ -877,7 +847,6 @@ export const StoryboardNoDeps = Html.component({
 							model.pagesFailed
 								? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
 								: null,
-							deletePageDialog,
 							popup,
 						)
 				);
@@ -894,6 +863,7 @@ export const Storyboard = StoryboardNoDeps.pipe(
 			MovePanel.layer,
 			AddPage.layer,
 			DeletePage.layer,
+			FoldedPagesLive,
 		),
 	),
 );

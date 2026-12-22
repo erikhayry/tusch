@@ -31,8 +31,9 @@ export class Pages {
 		return this.pageOf(number).getByRole('list', { name: m.pageSlots({ number }), exact: true });
 	}
 
-	tray(number: number) {
-		return this.pageOf(number).getByRole('group', { name: m.pageTray({ number }), exact: true });
+	/** The one "Not in comic" area under the pages, which holds every page's tray (#892). */
+	get out() {
+		return this.workspace.storyboard.getByRole('group', { name: m.notInComic(), exact: true });
 	}
 
 	/** The panel thumbnails in a page's slots, or in its tray. */
@@ -47,6 +48,13 @@ export class Pages {
 		return this.workspace.storyboard.locator(`a[href$="/panel/${panelId}"]`);
 	}
 }
+
+/**
+ * The panels in page `number`'s tray, as stored: the Pages list shows every page's tray in its one
+ * "Not in comic" area (#892).
+ */
+export const trayIds = async (page: Page, ctx: Ctx, number: number) =>
+	(await stored(page, ctx)).pages?.[number - 1]?.side ?? [];
 
 /** The panel ids in reading order, as stored. */
 export const panelIds = async (page: Page, ctx: Ctx) =>
@@ -112,16 +120,19 @@ export async function pickMenuItem(page: Page, trigger: Locator, name: string) {
 	throw new Error(`Could not reach the menu item "${name}"`);
 }
 
-/** Picks `place` in panel `number`'s Move menu by keyboard, and waits for the write. */
+/**
+ * Selects panel `number` in the Pages list, picks `place` in its settings' Move to… by keyboard
+ * (#892), and waits for the write.
+ */
 export async function movePanel(page: Page, ctx: Ctx, number: number, place: string) {
 	await openComic(page, ctx);
 	ctx.panelsAsMade ??= await panelIds(page, ctx);
 	const before = JSON.stringify((await stored(page, ctx)).pages ?? null);
-	await pickMenuItem(
-		page,
-		page.getByRole('button', { name: m.movePanelTo({ number }), exact: true }),
-		placeItem(place),
-	);
+	const id = (await panelIds(page, ctx))[number - 1]!;
+	const workspace = new WorkspacePage(page);
+	await workspace.open(new Pages(page).thumbOf(id));
+	await expect(page).toHaveURL(new RegExp(`/panel/${id}$`));
+	await pickMenuItem(page, moveButton(page), placeItem(place));
 	await expect
 		.poll(async () => JSON.stringify((await stored(page, ctx)).pages ?? null))
 		.not.toBe(before);
@@ -155,6 +166,30 @@ export async function chooseLayout(page: Page, layout: string, picker = layoutPi
 	await page.keyboard.press('Enter');
 	await expect(target).toHaveAttribute('aria-pressed', 'true');
 }
+
+/** The selected panel's Move to… in its settings, named by its number or, out of the comic, not. */
+export const moveButton = (page: Page) =>
+	page.getByRole('region', { name: m.inspector(), exact: true }).getByRole('button', {
+		name: new RegExp(
+			`^(${escapeRegExp(m.movePanelTo({ number: 0 })).replace('0', '\\d+')}|${escapeRegExp(m.moveThisPanelTo())})$`,
+		),
+	});
+
+/** Opens page `number`'s settings with its button in the Pages list (#892). */
+export async function openPageSettings(page: Page, number: number) {
+	const button = new WorkspacePage(page).storyboard.getByRole('link', {
+		name: m.pageSettings({ number }),
+		exact: true,
+	});
+	await activate(page, button);
+	await expect(button).toHaveAttribute('aria-current', 'page');
+}
+
+/** Page `number`'s Delete page, in its settings in the right panel (#798, #892). */
+export const deletePageButton = (page: Page, number: number) =>
+	page
+		.getByRole('region', { name: m.inspector(), exact: true })
+		.getByRole('button', { name: m.deletePageNumber({ number }), exact: true });
 
 /** Page `number`'s label on the canvas, which selects the page (#798). */
 export const pageLabelOnCanvas = (page: Page, number: number) =>

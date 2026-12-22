@@ -56,16 +56,13 @@ Then(
 // REQ-794-1
 
 Then(
-	'the left panel has the tabs "Pages" and "Cast", with "Pages" chosen and listing "Cover and settings", the cover and every panel',
+	'the left panel has the tabs "Pages" and "Cast", with "Pages" chosen and listing "Cover and settings" and every panel',
 	async ({ page, ctx }) => {
 		const tabs = page.getByRole('tablist', { name: m.workspaceTabs() }).getByRole('tab');
 		await expect(tabs).toHaveText([m.pagesTab(), m.inspectorCast()]);
 		await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
 		const pages = page.getByRole('tabpanel', { name: m.pagesTab(), exact: true });
-		// A link to the cover from 48em, where Cover and settings is the cover's right panel (#806).
-		await expect(
-			pages.getByRole('link', { name: m.coverAndSettings(), exact: true }),
-		).toBeVisible();
+		// The list's first row, the cover, whose right panel is Cover and settings (#806, #892).
 		const workspace = new WorkspacePage(page);
 		await expect(pages.getByRole('navigation', { name: m.storyboard() })).toBeVisible();
 		await expect(workspace.cover).toBeVisible();

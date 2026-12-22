@@ -137,6 +137,8 @@
 		--size-canvas-view: 75dvh;
 		/* A storyboard thumbnail's width. */
 		--size-thumb: 5rem;
+		/* A Pages list row's small picture, beside its name on one line (#892). */
+		--size-row-picture: 1.25rem;
 		/* A crop on a reference chip, small enough to keep the chip one line. */
 		--size-chip-thumb: 1.75rem;
 		/* How far across the cover its title box may reach, leaving the rest to the picture. */
