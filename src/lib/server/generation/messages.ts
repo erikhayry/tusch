@@ -3,6 +3,7 @@
 // change to a marked constant changes what E2E proves.
 import type { CoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
+import type { StoryOutline } from '#lib/features/comics/contracts/story-outline.ts';
 import type { StoryAnswers } from '#lib/features/comics/contracts/story-questions.ts';
 import type { CharacterBoxes, ComicStyle, Panel } from '#lib/types/comic.ts';
 import { STYLES } from './comic-styles';
@@ -36,6 +37,10 @@ export const LOOK_UPDATE_RULE =
 export const SOURCE_URL_PREFIX = 'Source URL: ';
 
 /** Start of the line with what the user answered about the story (#884); the mock reads it. */
+/** Start of the line with the outline a comic is written from (#885). */
+export const OUTLINE_PREFIX =
+	"OUTLINE, FOLLOW IT PAGE BY PAGE, WITH EACH PAGE'S NUMBER OF PANELS: ";
+
 export const STORY_ANSWERS_PREFIX = 'THE USER DECIDED THIS ABOUT THE STORY, FOLLOW IT: ';
 
 const INIT = {
@@ -214,7 +219,10 @@ export function buildInitialMessages(
 		previousCharacters,
 		previousPanels,
 		answers,
+		outline,
 	}: {
+		/** The outline the comic follows (#885). */
+		outline?: StoryOutline | undefined;
 		/** What the user answered about the story first (#884). */
 		answers?: StoryAnswers | undefined;
 		url?: string | undefined;
@@ -238,10 +246,54 @@ export function buildInitialMessages(
 		...buildEarlierCharacters(previousCharacters),
 		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
-		...panelCountRule(panelCount, layout),
+		// The outline's counts decide how many panels there are (#885).
+		...panelCountRule(outline === undefined ? panelCount : outlinePanels(outline), layout),
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
+		...buildStoryAnswers(answers),
+		...buildOutline(outline),
+	];
+}
+
+const outlinePanels = (outline: StoryOutline) =>
+	outline.reduce((sum, { panels }) => sum + panels, 0);
+
+/** The outline the user settled on (#885): the panels follow it, page by page, in order. */
+const buildOutline = (outline: StoryOutline | undefined): string[] =>
+	outline === undefined
+		? []
+		: [
+				`${OUTLINE_PREFIX}${outline
+					.map(({ line, panels }, at) => `Page ${at + 1} (${panels} panels): ${line}`)
+					.join(' | ')}`,
+			];
+
+const STORY_OUTLINE = {
+	WHAT: 'Before a comic is written from the source below, read the source and outline the comic. You write no panels in this step.',
+	HOWS: [
+		'PAGES: In "pages", return one entry per page of the comic, in reading order. In "line", say in one short sentence what happens on that page. In "panels", say how many panels the page has: 1, 2 or 4.',
+		'A WHOLE STORY: The pages together tell the story from its start to its end.',
+		'OUTPUT LANGUAGE: Write the lines in the language of the source.',
+	],
+};
+
+/** The source and what the user answered, for the outline before writing (#885). */
+export function buildStoryOutlineMessages({
+	panelCount,
+	answers,
+	...source
+}: Parameters<typeof buildStoryQuestionsMessages>[0] & {
+	panelCount?: number | undefined;
+	answers?: StoryAnswers | undefined;
+}): string[] {
+	const [, ...rest] = buildStoryQuestionsMessages(source, STORY_OUTLINE.HOWS);
+	return [
+		STORY_OUTLINE.WHAT,
+		...rest,
+		...(panelCount === undefined
+			? []
+			: [`PANELS IN ALL: The pages have about ${panelCount} panels together.`]),
 		...buildStoryAnswers(answers),
 	];
 }
@@ -267,28 +319,31 @@ const STORY_QUESTIONS = {
 };
 
 /** The source as the comic's request will have it, for the questions before writing (#884). */
-export function buildStoryQuestionsMessages({
-	url,
-	story,
-	globalInstructions = '',
-	comicInstructions = '',
-	previousCharacters,
-	previousPanels,
-}: {
-	url?: string | undefined;
-	story?: string | undefined;
-	globalInstructions?: string | undefined;
-	comicInstructions?: string | undefined;
-	previousCharacters?: ReadonlyArray<CharacterPrompt> | undefined;
-	previousPanels?: ReadonlyArray<PanelPrompt> | undefined;
-}): string[] {
+export function buildStoryQuestionsMessages(
+	{
+		url,
+		story,
+		globalInstructions = '',
+		comicInstructions = '',
+		previousCharacters,
+		previousPanels,
+	}: {
+		url?: string | undefined;
+		story?: string | undefined;
+		globalInstructions?: string | undefined;
+		comicInstructions?: string | undefined;
+		previousCharacters?: ReadonlyArray<CharacterPrompt> | undefined;
+		previousPanels?: ReadonlyArray<PanelPrompt> | undefined;
+	},
+	hows: ReadonlyArray<string> = STORY_QUESTIONS.HOWS,
+): string[] {
 	return [
 		STORY_QUESTIONS.WHAT,
 		...(url ? [`${SOURCE_URL_PREFIX}${url}`] : []),
 		...(story ? [`USER STORY: ${story}`] : []),
 		...buildEarlierCharacters(previousCharacters),
 		...buildEarlierPanels(previousPanels),
-		...STORY_QUESTIONS.HOWS,
+		...hows,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
 	];

@@ -400,6 +400,18 @@ export const NO_STORY_QUESTIONS_RESPONSE = textResponse({
 	questions: [],
 });
 
+/** The outline the mock proposes when asked for one (#885); the 3 becomes 4 panels. */
+export const MOCK_OUTLINE = {
+	pages: [
+		{ line: 'The marchers set out for Lunde.', panels: 2 },
+		{ line: 'Soldiers wait by the road.', panels: 1 },
+		{ line: 'The shots, and the silence after.', panels: 3 },
+	],
+};
+export const OUTLINE_RESPONSE = textResponse(MOCK_OUTLINE);
+/** No outline: the comic is written at once. */
+export const NO_OUTLINE_RESPONSE = textResponse({ pages: [] });
+
 /** Nothing is unclear: the drawing starts at once. */
 export const NO_QUESTIONS_RESPONSE = textResponse({
 	plan: 'The scene as it is written.',

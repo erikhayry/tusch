@@ -138,6 +138,10 @@ for this comic" containing `mock-ask` get two questions (`MOCK_STORY_QUESTIONS`)
 holds or fails that request as `storyQuestions`, and reads the answers from the body of the
 `comic` request.
 
+The outline (#885) works the same way: the mock gives none unless the instructions contain
+`mock-outline`, which gets three pages (`MOCK_OUTLINE`). The request is `storyOutline`, and
+a comic made with an `outline` gets the sum of its pages' panels.
+
 After a panel is drawn the AI checks the image (#881). The mock has nothing to report, so
 no check shows and a drawing ends as it always did. An instruction containing `mock-review`
 gets a check where everything matches, and one containing `mock-miss` gets one miss

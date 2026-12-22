@@ -677,6 +677,17 @@
 	"readingArticleAnnouncement": "Läser artikeln. Det kan komma frågor om berättelsen.",
 	"storyQuestionsTitle": "Några frågor först",
 	"storyFound": "Det här hittade jag:",
-	"writeComic": "Skriv serien",
-	"backToForm": "Tillbaka"
+	"backToForm": "Tillbaka",
+	"makeOutline": "Gör upplägget",
+	"outlineTitle": "Upplägget",
+	"outlineHint": "En rad per sida. Ändra vad du vill: inget är skrivet eller ritat än.",
+	"outlinePanels": "Rutor på sida {number}",
+	"outlinePanelsLabel": "Rutor",
+	"movePageUp": "Flytta upp sida {number}",
+	"movePageDown": "Flytta ner sida {number}",
+	"deleteOutlinePage": "Ta bort sida {number}",
+	"writePanels": "Skriv rutorna",
+	"writingOutline": "Skriver upplägget",
+	"writingOutlineAnnouncement": "Skriver upplägget. Du kan ändra det innan rutorna skrivs.",
+	"outlineEmpty": "Skriv en rad för minst en sida."
 }

@@ -677,6 +677,17 @@
 	"readingArticleAnnouncement": "Reading the article. Questions about the story may follow.",
 	"storyQuestionsTitle": "A few questions first",
 	"storyFound": "What I found:",
-	"writeComic": "Write the comic",
-	"backToForm": "Back"
+	"backToForm": "Back",
+	"makeOutline": "Make the outline",
+	"outlineTitle": "The outline",
+	"outlineHint": "One line per page. Change anything: nothing is written or drawn yet.",
+	"outlinePanels": "Panels on page {number}",
+	"outlinePanelsLabel": "Panels",
+	"movePageUp": "Move page {number} up",
+	"movePageDown": "Move page {number} down",
+	"deleteOutlinePage": "Delete page {number}",
+	"writePanels": "Write the panels",
+	"writingOutline": "Writing the outline",
+	"writingOutlineAnnouncement": "Writing the outline. You can change it before the panels are written.",
+	"outlineEmpty": "Write a line for at least one page."
 }

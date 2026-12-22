@@ -16,7 +16,7 @@ Feature: The AI asks about the story before it writes a comic
   @REQ-884-3
   Scenario: My answers go into the request that writes the comic
     When I ask for a comic from the article "https://example.com/article" with the instructions "mock-ask"
-    And I pick the next answer about the story, "A soldier", and press "Write the comic"
+    And I pick the next answer about the story, "A soldier", and press "Make the outline"
     Then the comic is written with "Whose story is it?" answered "A soldier" and "How does it end?" answered "With the shots"
     And its comic page opens
 

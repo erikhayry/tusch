@@ -104,6 +104,13 @@ Both sides import the contract, and the contract imports neither side.
   or "Ask before drawing" off writes the comic at once. A typed story, a quick strip, a
   written comic and a kids comic are never asked about. The questions' list is the shared
   `QuestionList` (`components/questions/`), which the Redraw box uses too.
+- Then the AI writes an outline (#885): the card says "Writing the outline", and "The
+  outline" takes the form's place, with focus on the first page's line. Its rows are changed
+  by pure helpers (`composer/outline.ts`); each keeps an id, so a moved row keeps its field.
+  Deleting a page moves focus to Add page, and adding one to the new line. "Write the panels"
+  sends the pages that have a line; with none it says why and sends nothing. Back goes to the
+  questions and keeps the outline, and going on from them asks for no new one; with no
+  questions Back is the form's. No outline or a failed request writes the comic at once.
 - After a panel is drawn the AI checks the image (#881), and its check opens in the Redraw
   box's place a few seconds later, unasked. It takes focus, on Keep it or Approve, only if
   focus is still where the drawing left it (the new image, Redraw, Draw or the status bar);

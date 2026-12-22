@@ -8,14 +8,18 @@ import { AiGateway, type AiTextRequest } from '../ai/ai-gateway';
 import {
 	MOCK_FRAMING_QUESTION,
 	MOCK_PANEL_QUESTIONS,
+	MOCK_OUTLINE,
 	MOCK_STORY_QUESTIONS,
 } from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
-import { askPanelQuestions, askStoryQuestions } from './generation';
+import { ServerIds } from '../ids';
+import { askPanelQuestions, askStoryQuestions, createComic, outlineStory } from './generation';
 import {
 	buildInitialMessages,
 	buildPanelQuestionsMessages,
+	buildStoryOutlineMessages,
 	buildStoryQuestionsMessages,
+	OUTLINE_PREFIX,
 	STORY_ANSWERS_PREFIX,
 } from './messages';
 
@@ -217,4 +221,78 @@ describe('story questions (#884)', () => {
 		assert.isFalse(without.some((line) => line.startsWith(STORY_ANSWERS_PREFIX)));
 		assert.deepStrictEqual(without, buildInitialMessages({ url: ARTICLE }, 'noir', undefined));
 	});
+});
+
+describe('the outline (#885)', () => {
+	const OUTLINE = [
+		{ line: 'They set out.', panels: 2 as const },
+		{ line: 'Soldiers wait.', panels: 1 as const },
+		{ line: 'The shots.', panels: 4 as const },
+	];
+
+	it.effect('REQ-885-1: returns one line per page, each with a panel count a page can have', () =>
+		Effect.gen(function* () {
+			const { pages } = yield* outlineStory(comic('mock-outline'), CREDENTIALS);
+			assert.deepStrictEqual(
+				pages.map(({ line }) => line),
+				MOCK_OUTLINE.pages.map(({ line }) => line),
+			);
+			assert.deepStrictEqual(
+				pages.map(({ panels }) => panels),
+				[2, 1, 4],
+			);
+			const none = yield* outlineStory(comic(), CREDENTIALS);
+			assert.deepStrictEqual(none, { pages: [] });
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it.effect('an answer the app can\u2019t read is no outline, not a failure', () =>
+		Effect.gen(function* () {
+			assert.deepStrictEqual(yield* outlineStory(comic(), CREDENTIALS), { pages: [] });
+		}).pipe(Effect.provide(answering({ data: { pages: 'none' } }))),
+	);
+
+	it('the request has the source, the answers and the panels asked for', () => {
+		const messages = buildStoryOutlineMessages({
+			url: ARTICLE,
+			panelCount: 6,
+			answers: [{ question: 'Whose story is it?', answer: 'The marchers' }],
+		});
+		assert.include(messages.join('\n'), ARTICLE);
+		assert.include(messages.join('\n'), 'about 6 panels');
+		assert.isTrue(messages.some((line) => line.startsWith(STORY_ANSWERS_PREFIX)));
+		assert.include(messages[0], 'You write no panels in this step');
+		assert.isFalse(messages.join('\n').includes('WHAT TO ASK'));
+	});
+
+	it('REQ-885-2: the comic\u2019s request follows the outline and its number of panels', () => {
+		const messages = buildInitialMessages(
+			{ url: ARTICLE, panelCount: 3, outline: OUTLINE },
+			'noir',
+			undefined,
+		);
+		assert.include(
+			messages,
+			`${OUTLINE_PREFIX}Page 1 (2 panels): They set out. | Page 2 (1 panels): Soldiers wait. | Page 3 (4 panels): The shots.`,
+		);
+		// The outline's counts win over the form's number of panels.
+		assert.isTrue(messages.some((line) => line.includes('exactly 7 sequential panels')));
+	});
+
+	it.effect(
+		'REQ-885-2: the comic gets the outline\u2019s pages, filled with its panels in order',
+		() =>
+			Effect.gen(function* () {
+				const { comic: made } = yield* createComic({ ...comic(), outline: OUTLINE }, CREDENTIALS);
+				const ids = made.panels.map(({ id }) => id);
+				assert.strictEqual(ids.length, 7);
+				assert.deepStrictEqual(made.pages, [
+					{ layout: 'two-side-by-side', slots: ids.slice(0, 2), side: [] },
+					{ layout: 'one', slots: ids.slice(2, 3), side: [] },
+					{ layout: 'four-grid', slots: ids.slice(3, 7), side: [] },
+				]);
+				const plain = yield* createComic(comic(), CREDENTIALS);
+				assert.isUndefined(plain.comic.pages);
+			}).pipe(Effect.provide(Layer.merge(MockGatewayLive, ServerIds.layer))),
+	);
 });
