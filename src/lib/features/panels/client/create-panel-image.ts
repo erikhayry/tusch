@@ -4,11 +4,12 @@ import { Effect, Schema } from 'effect';
 import type { KeyValueStore } from 'effect/persistence';
 import { Command } from 'effect/ui';
 import { toCoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
-import { AssetStore } from '#lib/client/assets/asset-store.ts';
+import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
 import { notifyIfHidden } from '#lib/client/notifications.ts';
 import {
+	changePanelText,
 	type ComicRepository,
 	PanelNotFoundError,
 } from '#lib/features/comics/client/comic-commands.ts';
@@ -20,14 +21,8 @@ import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { readGlobalInstructions } from '#lib/features/settings/client/preferences.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import {
-	COVER_ID,
-	type ImageVariant,
-	ImageVariantSchema,
-	type PanelImageAsset,
-	type ResponsivePanelImage,
-} from '#lib/types/comic.ts';
-import { comicsApi, panelImagePayload } from './panel-image-request';
+import { COVER_ID, type ImageVariant, ImageVariantSchema } from '#lib/types/comic.ts';
+import { asDataUrl, comicsApi, currentImage, panelImagePayload } from './panel-image-request';
 import { findComic, saveCoverImage, saveCoverVariant } from './workflows/save-cover-image';
 import { savePanelImage, savePanelVariant } from './workflows/save-panel-image';
 
@@ -45,6 +40,11 @@ const PanelImageRequestSchema = Schema.Struct({
 	photos: Schema.Array(Schema.String),
 	/** The crop chosen for each character's reference (REQ-100-2). */
 	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
+	/**
+	 * The scene as the answers to the AI's questions left it (#880): kept before the image is
+	 * asked for, so this drawing and the next start from it.
+	 */
+	scene: Schema.optionalKey(Schema.String),
 });
 
 type PanelImageRequest = typeof PanelImageRequestSchema.Type;
@@ -52,27 +52,8 @@ type PanelImageRequest = typeof PanelImageRequestSchema.Type;
 /** What came back: everything asked for, or all but `failedVariant` (REQ-103-3). */
 const PanelImageMadeSchema = Schema.Struct({ failedVariant: Schema.NullOr(ImageVariantSchema) });
 
-/** A stored image as the AI gets it: the file, as a data URL. */
-const asDataUrl = Effect.fn('asDataUrl')(function* (
-	asset: Pick<PanelImageAsset, 'src'> | undefined,
-) {
-	const src = asset?.src;
-	// A bundled picture has no stored file to send.
-	if (!src || src.startsWith('/')) {
-		return undefined;
-	}
-	const blob = yield* (yield* AssetStore).read(src);
-	const bytes = new Uint8Array(yield* Effect.promise(() => blob.arrayBuffer()));
-	const base64 = yield* Schema.encodeEffect(Schema.Uint8ArrayFromBase64)(bytes);
-	return `data:${blob.type || 'image/webp'};base64,${base64}`;
-});
-
 const other = (variant: ImageVariant): ImageVariant =>
 	variant === 'portrait' ? 'landscape' : 'portrait';
-
-/** The current image, for "Use current image as a starting point". */
-const currentImage = (image: ResponsivePanelImage | undefined) =>
-	asDataUrl(image?.portrait ?? image?.landscape);
 
 /** Makes a panel's image or the cover and keeps it; the comic's request runs until it answers. */
 export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
@@ -142,8 +123,12 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				variant,
 				photos,
 				references,
+				scene,
 			}: PanelImageRequest) =>
 				Effect.gen(function* () {
+					if (scene !== undefined) {
+						yield* changePanelText(comicId, panelId, { _tag: 'SetScene', text: scene });
+					}
 					const comic = yield* findComic(comicId);
 					const index = comic.panels.findIndex(({ id }) => id === panelId);
 					const panel = comic.panels[index];

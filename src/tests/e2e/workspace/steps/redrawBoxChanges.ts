@@ -62,9 +62,9 @@ When('I open Redraw on panel 1 and press "Remove image" and confirm', async ({ p
 	await workspace.removeWholeImage();
 });
 
-Then('panel 1 has no image, and focus is on "Draw"', async ({ page, ctx }) => {
+Then('panel 1 has no image, and focus is on "Next"', async ({ page, ctx }) => {
 	await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeUndefined();
-	await expectFocusNamed(page, m.draw());
+	await expectFocusNamed(page, m.next());
 });
 
 When('I open Redraw on panel 1 and press "Restore previous"', async ({ page, ctx }) => {
@@ -72,10 +72,10 @@ When('I open Redraw on panel 1 and press "Restore previous"', async ({ page, ctx
 	await activate(page, workspace.restore);
 });
 
-Then('panel 1 shows its earlier image, and focus is on "Redraw"', async ({ page, ctx }) => {
+Then('panel 1 shows its earlier image, and focus is on "Next"', async ({ page, ctx }) => {
 	await expect.poll(() => panelFiles(page, ctx, 0)).toEqual(ctx.panelFilesBefore);
 	await expect(new WorkspacePage(page).image).toBeVisible();
-	await expectFocusNamed(page, m.redraw());
+	await expectFocusNamed(page, m.next());
 });
 
 When('I select the cover and press "Redraw" in the bottom bar', async ({ page, ctx }) => {

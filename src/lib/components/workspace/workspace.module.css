@@ -621,6 +621,35 @@
 		gap: var(--space-2);
 	}
 
+	/* The AI's questions before a drawing (#880): what it reads, its plan, a group per question. */
+	.reading {
+		margin: 0;
+		font-weight: var(--weight-semibold);
+	}
+
+	.plan {
+		margin: 0;
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.question,
+	.answers {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.recommended {
+		margin-inline-start: var(--space-2);
+		padding-inline: var(--space-2);
+		border-radius: var(--radius-full);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		font-size: var(--text-sm);
+	}
+
 	/* Edit look on a Cast card, with the status line that says a look was kept (#697). */
 	.editLook {
 		display: grid;

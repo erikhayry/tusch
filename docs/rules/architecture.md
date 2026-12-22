@@ -192,6 +192,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   those cookies on the server (`SavedAccess`, `src/lib/server/api/comics.ts`), so the key
   never reaches the page. The `/api/generate/*` endpoints run the same use cases for
   scripts, which send the key as `Authorization: Bearer` and never the cookie (REQ-71-2).
+  `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
+  with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
+  browser treats any failure as nothing to ask.
   `POST /api/comics/style` makes a custom style from a few words, its name, description
   and example picture, for the composer's Custom card only (REQ-602).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
@@ -221,6 +224,9 @@ Critical and serious review findings here block a PR (`db-expert`).
 - `AssetStore` (`src/lib/client/assets/`) keeps images as v1 did: `<uuid>.webp` at
   the OPFS root, referred to by that name. A name starting with `/` is a bundled
   file, never stored or deleted.
+- "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
+  `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
+  writes it, and the Redraw box reads it through the `GetAiLoop` query.
 - Saved styles are kept as v1 kept them: a JSON list under `saved_styles_db` in
   `localStorage`, each style's example picture a file in OPFS
   (`features/comics/client/saved-style-store.ts`, REQ-604). A style that doesn't decode is

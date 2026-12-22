@@ -50,7 +50,7 @@ Then(
 );
 
 Then(
-	'it has "Redraw current" switched on, "Attach a photo", "Upload", the character references and a "Redraw" button',
+	'it has "Redraw current" switched on, "Attach a photo", "Upload", the character references and a "Next" button',
 	async ({ page }) => {
 		const workspace = new WorkspacePage(page);
 		await expect(workspace.useCurrentImage).toHaveAttribute('aria-checked', 'true');
@@ -62,7 +62,7 @@ Then(
 		).toBeVisible();
 		const references = workspace.box.getByRole('group', { name: m.characterReferences() });
 		await expect(references.getByRole('button').first()).toBeVisible();
-		await expect(workspace.send).toHaveText(m.redraw());
+		await expect(workspace.send).toHaveText(m.next());
 	},
 );
 
@@ -143,7 +143,7 @@ Then(
 );
 
 Then(
-	'a "Draw panel 1" box opens with no "Redraw current" and a "Draw" button',
+	'a "Draw panel 1" box opens with no "Redraw current" and a "Next" button',
 	async ({ page }) => {
 		const workspace = new WorkspacePage(page);
 		await expect(
@@ -151,6 +151,6 @@ Then(
 		).toBeVisible();
 		await expect(workspace.instructions).toBeFocused();
 		await expect(workspace.useCurrentImage).toHaveCount(0);
-		await expect(workspace.send).toHaveText(m.draw());
+		await expect(workspace.send).toHaveText(m.next());
 	},
 );
