@@ -1,4 +1,4 @@
-import type { Comic, Panel } from '#lib/types/comic.ts';
+import { isPanelsComic, type Comic, type Panel } from '#lib/types/comic.ts';
 
 /**
  * A quick strip's panels whose image couldn't be made, with their numbers in the comic
@@ -13,3 +13,15 @@ export const panelsNeedingImage = (
 				panel.image === undefined ? [{ panel, number: index + 1 }] : [],
 			)
 		: [];
+
+/**
+ * The panels of a Pages comic that have a portrait but no landscape image yet (#898): a Panels
+ * comic drew only portraits, and switching to Pages never draws by itself, since each landscape
+ * costs a drawing. Until one is drawn the Reader shows the portrait.
+ */
+export const panelsNeedingLandscape = (comic: Comic): ReadonlyArray<Panel> =>
+	isPanelsComic(comic) || comic.kids
+		? []
+		: comic.panels.filter(
+				({ image }) => image?.portrait !== undefined && image.landscape === undefined,
+			);

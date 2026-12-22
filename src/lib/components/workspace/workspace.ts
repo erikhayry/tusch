@@ -66,9 +66,11 @@ import {
 import {
 	type Comic,
 	ComicSchema,
-	type ImageFormat,
+	type ComicMode,
+	ComicModeSchema,
 	ImageFormatSchema,
 	isPanelsComic,
+	modeOf,
 	type Panel,
 } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -98,15 +100,14 @@ import {
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
 import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView } from './canvas';
-import { panelsNeedingImage } from './needs-image';
+import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
 
-/** The image formats, by the names the composer gives them (REQ-103-1). */
-const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> = [
-	{ value: 'both', label: m.imageFormatBoth },
-	{ value: 'portrait', label: m.imageFormatPortrait },
-	{ value: 'landscape', label: m.imageFormatLandscape },
+/** The two modes, as the composer offers them, each with a line on what it means (#898). */
+const COMIC_MODES: ReadonlyArray<{ value: ComicMode; label: () => string; hint: () => string }> = [
+	{ value: 'portrait', label: m.comicModePanels, hint: m.comicModePanelsHint },
+	{ value: 'both', label: m.comicModePages, hint: m.comicModePagesHint },
 ];
 
 // The left panel's tabs on a wide screen (#794): the pages and panels, or the cast.
@@ -156,6 +157,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ClosedShare: {},
 	PickedShare: { value: Schema.String },
 	PickedImageFormat: { value: Schema.String },
+	PressedDrawLandscapes: {},
 	SavedImageFormat: {},
 	FailedImageFormat: {},
 	AskedDeletePanel: {},
@@ -363,6 +365,8 @@ const PanelsToggle = Html.ref('Workspace.panelsToggle', 'button');
 export const WorkspaceEvents = UiSchema.TaggedEnum({
 	/** With what the panel's sheet says should change, on a phone; else empty (#810). */
 	AskedDraw: { instructions: Schema.String },
+	/** Draw all landscapes, in Cover and settings: every one a Pages comic lacks (#898). */
+	AskedLandscapes: {},
 });
 
 /** What the image format's status line says after a pick. */
@@ -766,8 +770,9 @@ export const WorkspaceNoDeps = Html.component({
 		},
 		// A pick applies at once, with no Save button, as Settings' choices do (REQ-103-1).
 		PickedImageFormat: ($, { value }) => {
-			const format = Schema.decodeUnknownOption(ImageFormatSchema)(value);
-			const shown = $.model.pickedFormat ?? $.props.comic.imageFormat ?? 'both';
+			// A stored "Landscape only" comic is in Pages mode, so picking Pages leaves it be.
+			const format = Schema.decodeUnknownOption(ComicModeSchema)(value);
+			const shown = modeOf($.model.pickedFormat ?? $.props.comic.imageFormat);
 			if (format._tag === 'None' || format.value === shown) {
 				return $.model;
 			}
@@ -834,6 +839,9 @@ export const WorkspaceNoDeps = Html.component({
 		FailedDeletePanel: ($) => $.evolve({ deleteFailed: () => true }),
 		// The panel image's controls take focus; the App holds it, so it is asked (#795).
 		PressedDraw: ($) => $.emit(WorkspaceEvents.AskedDraw({ instructions: '' })),
+		// The panel image draws them, one after another in the status bar; the App holds it (#898).
+		PressedDrawLandscapes: ($) =>
+			$.props.drawing === null ? $.emit(WorkspaceEvents.AskedLandscapes()) : $.model,
 		// The storyboard's add box, for where the selection says the new panel goes (#805). The
 		// Pages list holds the request's card, so it is the tab shown.
 		PressedAddPanel: ($) => {
@@ -1167,18 +1175,40 @@ export const WorkspaceNoDeps = Html.component({
 						.attrs({ type: 'submit', id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' })
 						.children(image === undefined ? m.draw() : m.redraw()),
 				);
+		// Panels with a portrait and no landscape, after a switch to Pages (#898): how many, and a
+		// way to draw them all. Nothing draws by itself, since each landscape costs a drawing.
+		const needLandscape = panelsNeedingLandscape(comic).length;
+		const landscapes =
+			needLandscape === 0
+				? null
+				: h.div.class(styles.landscapes).children(
+						h.p.class(styles.hint).children(m.landscapesNeeded({ count: needLandscape })),
+						h.button
+							.class(kit.button)
+							.attrs({
+								type: 'button',
+								...(h.props.drawing !== null && { 'aria-disabled': 'true' }),
+							})
+							.on('click', WorkspaceMessage.PressedDrawLandscapes())
+							.children(m.drawAllLandscapes()),
+					);
 		const settings = [
 			// On a phone the cover's sheet starts with its drawing, as a panel's does.
 			phone && comic.layout !== 'strip' ? draftRow(comic.cover) : null,
 			titleField,
 			ChoiceGroup(h, {
 				id: 'image-format',
-				title: m.imageFormat(),
-				value: model.pickedFormat ?? comic.imageFormat ?? 'both',
-				choices: IMAGE_FORMATS.map(({ value, label }) => ({ value, label: label() })),
+				title: m.comicMode(),
+				value: modeOf(model.pickedFormat ?? comic.imageFormat),
+				choices: COMIC_MODES.map(({ value, label, hint }) => ({
+					value,
+					label: label(),
+					hint: hint(),
+				})),
 				onPick: (value) => WorkspaceMessage.PickedImageFormat({ value }),
 			}),
 			formatStatus(h, model.formatStatus),
+			landscapes,
 			BoxLooksForm(h, { key: `looks-${model.looksRestored}`, props: { comic } }),
 			ComicFacts(h, { key: 'facts', props: { comic } }),
 		];

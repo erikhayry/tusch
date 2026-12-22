@@ -6,7 +6,7 @@ import type { Ctx } from './bdd';
 import { gotoHydrated } from './gotoHydrated';
 import { control, type Plan } from './requests';
 import { storedComic } from './storage';
-import { FORMAT_LABELS, WorkspacePage } from './workspace/pages/workspacePage';
+import { FORMAT_NAMES, WorkspacePage } from './workspace/pages/workspacePage';
 
 export const comicOf = (ctx: Ctx) => {
 	if (!ctx.comicUrl) {
@@ -24,11 +24,9 @@ export const filesOf = (image?: Comic['cover']) =>
 export const panelFiles = async (page: Page, ctx: Ctx, index = 0) =>
 	filesOf((await stored(page, ctx)).panels[index]?.image);
 
-/** The image format a scenario names, by its words in Comic details. */
+/** The image format a scenario names (FORMAT_NAMES). */
 export const formatNamed = (name: string): ImageFormat => {
-	const format = (Object.keys(FORMAT_LABELS) as ImageFormat[]).find(
-		(each) => FORMAT_LABELS[each]() === name,
-	);
+	const format = FORMAT_NAMES[name];
 	if (!format) {
 		throw new Error(`No image format "${name}"`);
 	}

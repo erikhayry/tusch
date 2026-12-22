@@ -50,6 +50,7 @@ export const AppMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: AppRoute },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	AskedDraw: { instructions: Schema.String },
+	AskedLandscapes: {},
 });
 
 /** The comic a route opens in the workspace, which holds its panel image. */
@@ -135,6 +136,8 @@ export const AppNoDeps = Html.component({
 		drawing: Schema.NullOr(Schema.String),
 		/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
 		draws: Schema.Number,
+		/** Counts Draw all landscapes presses, which the panel image answers (#898). */
+		landscapes: Schema.Number,
 		/** What a phone's panel sheet said should change, for the Redraw box Draw opens (#810). */
 		drawText: Schema.String,
 	}),
@@ -160,6 +163,7 @@ export const AppNoDeps = Html.component({
 						comic,
 						panelId: selection ? panelImageTarget(comic, selection) : null,
 						focusControls: model.draws,
+						drawLandscapes: model.landscapes,
 						drawText: model.drawText,
 					},
 					onEmit: { Drawing: ({ panelId }) => AppMessage.Drawing({ panelId }) },
@@ -172,6 +176,7 @@ export const AppNoDeps = Html.component({
 		under: null,
 		drawing: null,
 		draws: 0,
+		landscapes: 0,
 		drawText: '',
 	}),
 	update: {
@@ -189,6 +194,7 @@ export const AppNoDeps = Html.component({
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 		AskedDraw: ($, { instructions }) =>
 			$.evolve({ draws: (draws) => draws + 1, drawText: () => instructions }),
+		AskedLandscapes: ($) => $.evolve({ landscapes: (landscapes) => landscapes + 1 }),
 	},
 	subscriptions: ({ model }) => [
 		Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
@@ -280,7 +286,10 @@ export const AppNoDeps = Html.component({
 						drawing,
 					},
 					slots: { panelImage },
-					onEmit: { AskedDraw: ({ instructions }) => AppMessage.AskedDraw({ instructions }) },
+					onEmit: {
+						AskedDraw: ({ instructions }) => AppMessage.AskedDraw({ instructions }),
+						AskedLandscapes: () => AppMessage.AskedLandscapes(),
+					},
 					fallback,
 				});
 			};
