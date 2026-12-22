@@ -7,7 +7,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-4);
-		padding: var(--space-4);
+		/* The dialog's padding, which a dressed top bar reaches across. */
+		--dialog-pad: var(--space-4);
+
+		padding: var(--dialog-pad);
 		overflow-y: auto;
 		pointer-events: auto;
 		background: var(--paper);
@@ -26,6 +29,83 @@
 
 	.title {
 		font-size: var(--text-2xl);
+	}
+
+	/*
+	 * A style with a pack dresses the whole dialog (#822): the app's colour roles, lines and
+	 * corners take the pack's values for everything inside, the backdrop too. The main button
+	 * and what is chosen take the accent. Only colours, lines and fonts change, so what was
+	 * typed, focus and each scroll place stay as they were.
+	 */
+	.portal[data-pack] {
+		color-scheme: var(--pack-scheme);
+
+		--paper: var(--pack-paper);
+		--on-paper: var(--pack-text);
+		--surface: var(--pack-paper);
+		--on-surface: var(--pack-text);
+		--card: var(--pack-paper);
+		--on-card: var(--pack-text);
+		--ink: var(--pack-text);
+		--on-ink: var(--pack-paper);
+		--muted: var(--pack-muted);
+		--on-muted: var(--pack-text);
+		--secondary: var(--pack-muted);
+		--on-secondary: var(--pack-text);
+		--primary: var(--pack-accent);
+		--on-primary: var(--pack-on-accent);
+		--accent: var(--pack-accent);
+		--on-accent: var(--pack-on-accent);
+		--accent-text: var(--pack-accent-text);
+		--focus: var(--pack-accent-text);
+		--border: var(--pack-border);
+		--divider: var(--pack-line);
+		--border-thin: var(--pack-line-width);
+		--border-thick: max(var(--pack-line-width), var(--focus-ring-offset));
+		--radius-sm: min(var(--pack-radius), var(--space-2));
+		--radius-md: min(var(--pack-radius), var(--space-2));
+		--radius-card: min(var(--pack-radius), var(--space-3));
+		--radius-lg: var(--pack-radius);
+		--backdrop: var(--pack-backdrop);
+	}
+
+	/* The top bar runs to the dialog's edges under its texture, and takes no more room than
+	   the plain one, so nothing below it moves. */
+	.portal[data-pack] .top {
+		flex-wrap: nowrap;
+		margin: calc(-1 * var(--dialog-pad)) calc(-1 * var(--dialog-pad)) calc(-1 * var(--space-2));
+		padding: var(--dialog-pad) var(--dialog-pad) var(--space-2);
+		background: var(--pack-top);
+		border-block-end: var(--border-thin) solid var(--divider);
+	}
+
+	.portal[data-pack] .title,
+	.portal[data-pack] .line,
+	.portal[data-pack] .submitBar button {
+		font-family: var(--pack-font);
+		font-weight: var(--weight-regular);
+		text-transform: var(--pack-case, none);
+	}
+
+	/* The title keeps the paper behind it, whatever the bar's texture. */
+	.portal[data-pack] .title {
+		background: var(--paper);
+		box-shadow: 0 0 0 var(--space-1) var(--paper);
+	}
+
+	.portal[data-pack] .dialog::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--pack-accent);
+		opacity: 0;
+		pointer-events: none;
+		animation: var(--pack-sweep) var(--duration-slow) var(--ease-out);
+	}
+
+	/* Blot peeks over the top bar's line and says its line; a phone has no room for it. */
+	.peek {
+		display: none;
 	}
 
 	/* Neither the host nor the dialog's own wrapper is a grid item; the open dialog sits in
@@ -314,12 +394,50 @@
 		.dialog {
 			inline-size: min(var(--size-content), calc(100% - 2 * var(--gutter)));
 			block-size: var(--size-dialog-max);
+			--dialog-pad: var(--space-5);
+
 			margin: auto;
-			padding: var(--space-5);
 			overflow: hidden;
 			border: var(--border-thin) solid var(--divider);
 			border-radius: var(--radius-lg);
 			box-shadow: var(--shadow-popover);
+		}
+
+		.peek {
+			display: flex;
+			flex: 0 1 auto;
+			align-items: center;
+			align-self: flex-end;
+			gap: var(--space-2);
+			min-inline-size: 0;
+			margin-inline-start: auto;
+		}
+
+		/* Only Blot's head shows: the rest is under the bar's line. */
+		.blot {
+			flex: none;
+			block-size: var(--size-blot-peek);
+			margin-block-end: calc(-1 * var(--space-2));
+			overflow: hidden;
+		}
+
+		.blot > img {
+			display: block;
+			block-size: var(--size-blot);
+			filter: var(--pack-blot, none);
+		}
+
+		.line {
+			min-inline-size: 0;
+			padding: var(--space-1) var(--space-3);
+			overflow: hidden;
+			background: var(--paper);
+			color: var(--on-paper);
+			border: var(--border-thin) solid var(--divider);
+			border-radius: var(--radius-lg);
+			font-size: var(--text-lg);
+			text-overflow: ellipsis;
+			white-space: nowrap;
 		}
 
 		.modes {

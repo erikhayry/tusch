@@ -1,11 +1,18 @@
 /* The cascade layers, declared once and in this order (docs/rules/styling.md). */
 @layer reset, tokens, base, kit, components, utilities;
 
-/* Inter, Bangers and JetBrains Mono, bundled so they are served from the app's origin (REQ-294-5). */
+/* Inter, Bangers and JetBrains Mono, bundled so they are served from the app's origin (REQ-294-5).
+   The style packs' heading fonts too, in Latin letters only; a browser fetches one when a pack
+   that names it is first worn (#822). */
 @import '@fontsource-variable/inter' layer(base);
 @import '@fontsource/bangers' layer(base);
 @import '@fontsource-variable/jetbrains-mono' layer(base);
+@import '@fontsource/reggae-one/latin.css' layer(base);
+@import '@fontsource/special-elite/latin.css' layer(base);
+@import '@fontsource/caveat-brush/latin.css' layer(base);
+@import '@fontsource/abril-fatface/latin.css' layer(base);
 @import './reset.css';
 @import './tokens.css';
+@import './packs.css';
 @import './base.css';
 @import './print.css';
