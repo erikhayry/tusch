@@ -23,7 +23,10 @@ const SETTINGS: ReadonlyArray<{
 	readonly setting: AiLoopSetting;
 	readonly label: () => string;
 	readonly hint: () => string;
-}> = [{ setting: 'askBeforeDrawing', label: m.askBeforeDrawing, hint: m.askBeforeDrawingHint }];
+}> = [
+	{ setting: 'askBeforeDrawing', label: m.askBeforeDrawing, hint: m.askBeforeDrawingHint },
+	{ setting: 'checkAfterDrawing', label: m.checkAfterDrawing, hint: m.checkAfterDrawingHint },
+];
 
 /**
  * "When the AI draws" in Settings (docs/canvas-editor/ai-loop/design.md): a switch per step of

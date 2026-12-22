@@ -119,6 +119,12 @@ export const ResponsivePanelImageSchema = Schema.Struct({
 	portrait: Schema.optionalKey(PanelImageAssetSchema),
 	landscape: Schema.optionalKey(PanelImageAssetSchema),
 	alt: Schema.String,
+	/**
+	 * The file of the picture the user approved after the AI's check (#881): the portrait, or
+	 * the landscape of an image with no portrait. It counts only while the image still has
+	 * that file, so a redraw or an upload needs no write to take the approval back.
+	 */
+	approved: Schema.optionalKey(Schema.String),
 }).check(
 	Schema.makeFilter((image) => image.portrait !== undefined || image.landscape !== undefined, {
 		message: 'A panel image has at least one variant',

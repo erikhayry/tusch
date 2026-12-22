@@ -195,6 +195,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
   browser treats any failure as nothing to ask.
+  `POST /api/comics/panel-review` gets the image a drawing made, with its brief, and answers
+  with what matches and what doesn't, each miss with the sentence a redraw is asked with
+  (#881, `reviewPanelImage`); any failure is nothing to report.
   `POST /api/comics/style` makes a custom style from a few words, its name, description
   and example picture, for the composer's Custom card only (REQ-602).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
@@ -226,7 +229,12 @@ Critical and serious review findings here block a PR (`db-expert`).
   file, never stored or deleted.
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
-  writes it, and the Redraw box reads it through the `GetAiLoop` query.
+  writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
+  drawing" (#881) is kept the same way, as `check_after_drawing`.
+- A panel image's `approved` (#881) names the file of the picture the user approved: the
+  portrait, or the landscape of an image with no portrait. It counts only while the image
+  still has that file, so no workflow that replaces a picture has to clear it. Old comics
+  have none.
 - Saved styles are kept as v1 kept them: a JSON list under `saved_styles_db` in
   `localStorage`, each style's example picture a file in OPFS
   (`features/comics/client/saved-style-store.ts`, REQ-604). A style that doesn't decode is

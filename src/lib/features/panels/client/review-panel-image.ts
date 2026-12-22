@@ -1,0 +1,67 @@
+// The check after a drawing (#881): the AI looks at the new image against the brief it was
+// drawn from, the characters' looks and the panels around it.
+import { Effect, Schema, Struct } from 'effect';
+import { Command } from 'effect/ui';
+import type { AssetStore } from '#lib/client/assets/asset-store.ts';
+import type { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
+import { type PanelReviewResult, PanelReviewResultSchema } from '../contracts/panel-review';
+import { comicsApi, currentImage, panelPrompt } from './panel-image-request';
+import { findComic } from './workflows/save-cover-image';
+
+const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };
+
+/**
+ * Asks the AI what it sees. It never fails: a review that can't be sent or answered is
+ * nothing to report, and the image stays as it is. A newer drawing's review replaces one
+ * still on its way.
+ */
+export class ReviewPanelImage extends Command.Service<ReviewPanelImage>()(
+	'tusch/panels/ReviewPanelImage',
+	{
+		args: {
+			comicId: Schema.String,
+			panelId: Schema.String,
+			/** What the drawing was asked with. */
+			instructions: Schema.String,
+			/** The characters whose look was attached. */
+			references: Schema.Array(Schema.String),
+		},
+		success: PanelReviewResultSchema,
+		mode: 'switch',
+	},
+) {
+	static readonly layer = this.toLayer(
+		Effect.gen(function* () {
+			const services = yield* Effect.context<AssetStore | ComicRepository>();
+			const api = yield* comicsApi;
+			return ({ comicId, panelId, instructions, references }) =>
+				Effect.gen(function* () {
+					const comic = yield* findComic(comicId);
+					const index = comic.panels.findIndex(({ id }) => id === panelId);
+					const panel = comic.panels[index];
+					const image = yield* currentImage(panel?.image);
+					if (!panel || !image) {
+						return NOTHING_TO_REPORT;
+					}
+					const before = comic.panels[index - 1];
+					const after = comic.panels[index + 1];
+					return yield* api.panelReview({
+						payload: {
+							panel: panelPrompt(panel),
+							...(before && { before: panelPrompt(before) }),
+							...(after && { after: panelPrompt(after) }),
+							characters: comic.characters.map((character) => Struct.omit(character, ['images'])),
+							attached: comic.characters
+								.filter(({ id }) => references.includes(id))
+								.map(({ name }) => name),
+							instructions,
+							image,
+						},
+					});
+				}).pipe(
+					Effect.orElseSucceed(() => NOTHING_TO_REPORT),
+					Effect.provideContext(services),
+				);
+		}),
+	);
+}

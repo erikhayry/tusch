@@ -24,6 +24,10 @@ import {
 	PanelQuestionsResultSchema,
 } from '../features/panels/contracts/panel-questions';
 import {
+	PanelReviewInputSchema,
+	PanelReviewResultSchema,
+} from '../features/panels/contracts/panel-review';
+import {
 	CreatePanelInputSchema,
 	CreatePanelResultSchema,
 } from '../features/panels/contracts/create-panel';
@@ -117,6 +121,12 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('panelQuestions', '/panel-questions', {
 			payload: PanelQuestionsInputSchema,
 			success: PanelQuestionsResultSchema,
+			error: GenerationErrors,
+		}),
+		// What the AI says of the image it drew (#881).
+		HttpApiEndpoint.post('panelReview', '/panel-review', {
+			payload: PanelReviewInputSchema,
+			success: PanelReviewResultSchema,
 			error: GenerationErrors,
 		}),
 		HttpApiEndpoint.post('cropFix', '/crop-fix', {

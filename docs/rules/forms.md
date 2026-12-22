@@ -96,6 +96,14 @@ Both sides import the contract, and the contract imports neither side.
   goes to Cancel while it reads, to the first answer when it asks, and back to "Next" after
   Cancel. A failed or unreadable answer is nothing to ask, so the drawing starts and reports
   its own failure. The cover and kids comics are never asked about.
+- After a panel is drawn the AI checks the image (#881), and its check opens in the Redraw
+  box's place a few seconds later, unasked. It takes focus, on Keep it or Approve, only if
+  focus is still where the drawing left it (the new image, Redraw, Draw or the status bar);
+  otherwise focus stays and a screen reader hears "The check of panel n is ready". That is
+  decided before the box opens: a Kit `Popover` opened with `initialFocus: false` puts focus
+  back where it was, so a focus Command sent after it opens doesn't hold. A press outside
+  closes the check and leaves focus where the press put it; Close, Escape and Keep it give
+  it back to Redraw. A failed, unreadable or empty check shows nothing.
 - Buttons that replace one another inside a form get their own `key`. Without one the view
   turns the pressed `type="button"` into the submit button in place, while its click is
   still being handled, and the browser then submits the form with it (#880).

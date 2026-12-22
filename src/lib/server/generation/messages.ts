@@ -389,6 +389,45 @@ export function buildPanelQuestionsMessages({
 	];
 }
 
+const PANEL_REVIEW = {
+	WHAT: 'A comic panel image was just drawn. Look at the attached image and check it against its brief. You draw nothing in this step.',
+	HOWS: [
+		"WHAT TO CHECK: The USER INSTRUCTION, the scene, each character's look as described (clothes, colours, hair, who is there), and continuity with the panel before and the panel after (time of day, clothes, who is there).",
+		'CHECKS: Return 2 to 5 checks in "checks", each one short sentence in "text" about one thing you looked for. Set "ok" to true when the image matches it and false when it does not.',
+		'ONLY WHAT A READER WOULD NOTICE: Report a miss only for something plainly visible and plainly different from what was asked for. When in doubt, it matches.',
+		'FIX: For a miss, set "fix" to one short sentence that tells the artist what to change. For a match, set "fix" to null.',
+		"OUTPUT LANGUAGE: Write the checks and the fixes in the language of the panel's text.",
+	],
+};
+
+/** The brief as the image request had it, for the check of the image it made (#881). */
+export function buildPanelReviewMessages({
+	panel,
+	before,
+	after,
+	characters,
+	attached,
+	instructions,
+}: {
+	panel: PanelMeta;
+	before?: PanelMeta | undefined;
+	after?: PanelMeta | undefined;
+	characters: ReadonlyArray<CharacterPrompt>;
+	attached: ReadonlyArray<string>;
+	instructions: string;
+}): string[] {
+	return [
+		PANEL_REVIEW.WHAT,
+		...panelMeta(panel),
+		...(before ? [`Panel before: ${panelMeta(before).join(' | ')}`] : []),
+		...(after ? [`Panel after: ${panelMeta(after).join(' | ')}`] : []),
+		`Characters in comic: ${JSON.stringify(characters)}`,
+		`Looks attached as reference images: ${attached.length > 0 ? attached.join(', ') : 'none'}`,
+		...PANEL_REVIEW.HOWS,
+		`USER INSTRUCTION: ${instructions}`,
+	];
+}
+
 export function buildPanelMessages(
 	index: number,
 	panels: ReadonlyArray<PanelPrompt>,

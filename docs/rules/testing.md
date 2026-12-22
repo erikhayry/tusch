@@ -132,6 +132,12 @@ questions (`MOCK_PANEL_QUESTIONS` in `mock/responses.ts`), the first with an ans
 adds a sentence to the scene. A scenario holds or fails that request as `panelQuestions`
 (`requests.ts`).
 
+After a panel is drawn the AI checks the image (#881). The mock has nothing to report, so
+no check shows and a drawing ends as it always did. An instruction containing `mock-review`
+gets a check where everything matches, and one containing `mock-miss` gets one miss
+(`MOCK_MISS`), whose fix has no marker, so the redraw it asks for reports nothing. A
+scenario holds or fails that request as `panelReview`.
+
 A request's prompt isn't visible in the UI, so the mock also checks rules in it:
 an image request without the built-in "keep the text areas clear" rule gets no
 image, so a scenario that sees the image proves the prompt has it (REQ-423). A panel image

@@ -15,6 +15,7 @@ export const TEXT_SCHEMA = {
 	fixCharacterCrop: 'fixCharacterCrop',
 	styleDescription: 'styleDescription',
 	panelQuestions: 'panelQuestions',
+	panelReview: 'panelReview',
 } as const;
 export const IMAGE_SCHEMA = 'createImage';
 

@@ -50,7 +50,11 @@ const ASKED = { plan: 'Ida on the pier at night.', questions: QUESTIONS };
 
 const stage = (askBeforeDrawing = true, panelId = PANEL) =>
 	Story.make(PanelImageNoDeps, { comic: comic as Comic, panelId }).pipe(
-		Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('loop', { askBeforeDrawing })),
+		Effect.map((s) =>
+			s
+				.shared(PreferencesNoDeps, english)
+				.loaded('loop', { askBeforeDrawing, checkAfterDrawing: false }),
+		),
 	);
 
 /** The box on panel 1 with a brief typed, sent with Next: the AI is reading it. */

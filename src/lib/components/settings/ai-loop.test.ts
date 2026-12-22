@@ -12,7 +12,7 @@ describe('AiLoop (#880)', () => {
 				Effect.map((made) =>
 					made
 						.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' })
-						.loaded('saved', { askBeforeDrawing: true }),
+						.loaded('saved', { askBeforeDrawing: true, checkAfterDrawing: true }),
 				),
 			);
 			const toggled = AiLoopMessage.Toggled({ setting: 'askBeforeDrawing' });

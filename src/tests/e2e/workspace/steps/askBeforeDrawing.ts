@@ -2,47 +2,19 @@
 // "Ask before drawing" setting.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { Given, Then, When, type Ctx } from '../../bdd';
-import { activate, typeInto } from '../../keyboard';
+import { Given, Then, When } from '../../bdd';
+import { activate } from '../../keyboard';
 import { panelFiles, stored } from '../../panelImages';
-import { control, type Plan } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
-import { canvasPanel, openWide, selectOnCanvas } from '../canvas';
-import { inBar, pressInBar } from '../toolbar';
-
-const BUTTONS = { Next: m.next, Draw: m.draw } as const;
+import { openWide } from '../canvas';
+import { type BriefButton, expectDrawn, sendBrief, sentInstruction } from '../drawBrief';
 
 const questionsBox = (page: Page) =>
 	page.getByRole('dialog', { name: m.beforeIDrawPanel({ number: 1 }), exact: true });
 
-/** Opens Draw on panel 1 from the bottom bar, writes the instruction and presses the box's button. */
-async function sendBrief(
-	page: Page,
-	ctx: Ctx,
-	text: string,
-	button: keyof typeof BUTTONS,
-	questions: Plan = {},
-) {
-	const workspace = new WorkspacePage(page);
-	ctx.questionRequests = await control(page, 'panelQuestions', questions);
-	ctx.requests = await control(page, 'panelImage');
-	// A scenario that opened Settings over the comic is already there, and a reload would
-	// hide whether the switch counts at once.
-	if (!(await inBar(page, m.draw()).isVisible())) {
-		await openWide(page, ctx.comicUrl!);
-	}
-	ctx.panelFilesBefore = await panelFiles(page, ctx, 0);
-	ctx.panelBefore = (await stored(page, ctx)).panels[0];
-	await selectOnCanvas(page, 1);
-	await pressInBar(page, inBar(page, m.draw()));
-	await typeInto(page, workspace.instructions, text);
-	await expect(workspace.send).toHaveText(BUTTONS[button]());
-	await activate(page, workspace.send);
-}
-
 When(
 	/^I open Draw on panel 1, write "([^"]*)" and press "(Next|Draw)"$/,
-	async ({ page, ctx }, text: string, button: keyof typeof BUTTONS) => {
+	async ({ page, ctx }, text: string, button: BriefButton) => {
 		await sendBrief(page, ctx, text, button);
 	},
 );
@@ -60,20 +32,6 @@ When(
 		await sendBrief(page, ctx, text, 'Next', { failFirst: 1 });
 	},
 );
-
-/** The instruction of the image request the browser sent. */
-async function sentInstruction(ctx: Ctx) {
-	await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
-	return (JSON.parse(ctx.requests!.bodies.at(-1)!) as { instructions: string }).instructions;
-}
-
-/** Panel 1 has a new image, on the canvas too. */
-async function expectDrawn(page: Page, ctx: Ctx) {
-	await expect
-		.poll(() => panelFiles(page, ctx, 0), { timeout: 30_000 })
-		.not.toEqual(ctx.panelFilesBefore);
-	await expect(canvasPanel(page, 1).locator('img')).toBeVisible();
-}
 
 Then(
 	'the AI read the brief once, and panel 1 is drawn with the instruction {string}',
@@ -171,17 +129,23 @@ Then(
 	},
 );
 
+const SWITCHES = {
+	'Ask before drawing': [m.askBeforeDrawing, m.askBeforeDrawingHint],
+	'Check after drawing': [m.checkAfterDrawing, m.checkAfterDrawingHint],
+} as const;
+
 Given(
-	'I switched off "Ask before drawing" in Settings, opened over the comic',
-	async ({ page, ctx }) => {
+	/^I switched off "(Ask before drawing|Check after drawing)" in Settings, opened over the comic$/,
+	async ({ page, ctx }, name: keyof typeof SWITCHES) => {
+		const [label, hint] = SWITCHES[name];
 		await openWide(page, ctx.comicUrl!);
 		await activate(page, page.getByRole('link', { name: m.settings(), exact: true }));
 		const settings = page.getByRole('dialog', { name: m.settings() });
-		const ask = settings.getByRole('switch', { name: m.askBeforeDrawing(), exact: true });
-		await expect(ask).toHaveAttribute('aria-checked', 'true');
-		await expect(ask).toHaveAccessibleDescription(m.askBeforeDrawingHint());
-		await activate(page, ask, 'Space');
-		await expect(ask).toHaveAttribute('aria-checked', 'false');
+		const toggle = settings.getByRole('switch', { name: label(), exact: true });
+		await expect(toggle).toHaveAttribute('aria-checked', 'true');
+		await expect(toggle).toHaveAccessibleDescription(hint());
+		await activate(page, toggle, 'Space');
+		await expect(toggle).toHaveAttribute('aria-checked', 'false');
 		await activate(page, settings.getByRole('button', { name: m.close(), exact: true }));
 		await expect(settings).toHaveCount(0);
 	},
