@@ -9,6 +9,7 @@ import { setPageLayout } from '../../pageLayouts';
 import { formatNamed, makeImage, openComic, stored } from '../../panelImages';
 import { dragAndDrop } from '../../pointer';
 import { expectWordLook } from '../../reader/steps/boxLooks';
+import { expectFocus } from '../../keyboard';
 import { canvasPage, canvasPanel } from '../canvas';
 import { WorkspacePage } from '../pages/workspacePage';
 import { inBar, pressInBar } from '../toolbar';
@@ -76,6 +77,15 @@ When(
 		await changingPages(page, ctx, () =>
 			dragAndDrop(page, canvasPanel(page, panel), canvasPanel(page, onto)),
 		);
+		// Storing the move comes first; then the editor redraws the pages and gives focus to the
+		// moved panel under its new number. A person sees that before the next key: pressed
+		// sooner, the Tab toward Undo is pulled back to the panel (#936).
+		const moved = canvasPanel(page, onto);
+		await expect(moved).toHaveAttribute(
+			'href',
+			new RegExp(`/panel/${before(ctx).panels[panel - 1]!.id}$`),
+		);
+		await expectFocus(page, moved);
 		await pressUndo(page);
 	},
 );

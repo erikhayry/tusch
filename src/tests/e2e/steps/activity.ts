@@ -327,6 +327,17 @@ When('I start making a comic from the article {string}', async ({ page, ctx }, u
 	await expect(card(page, ctx, 'running')).toBeVisible();
 });
 
+// Long enough for the fields' column to run past a 700 px high window (#943).
+const LONG_STORY = Array.from({ length: 12 }, () => STORY).join('\n\n');
+
+When(
+	'I start making a comic from the article {string} with a long story',
+	async ({ page, ctx }, url: string) => {
+		await startComic(page, ctx, `${url}\n\n${LONG_STORY}`, { hold: true });
+		await expect(card(page, ctx, 'running')).toBeVisible();
+	},
+);
+
 When(
 	'I start making a comic from the article {string} and press "Cancel generation"',
 	async ({ page, ctx }, url: string) => {
