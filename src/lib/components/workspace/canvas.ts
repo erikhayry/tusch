@@ -22,7 +22,7 @@ import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
 import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
-import { DragCanvas, FitCanvas, NearOnView, RevealOnCanvas } from './canvas-mounts';
+import { DragCanvas, FitCanvas, LiftDragged, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import { hasOutOfDateLandscape } from './needs-image';
 import styles from './canvas.module.css';
@@ -50,6 +50,9 @@ export type CanvasDrag = {
 /** Moving panels on the canvas (#799): dragging, and an empty slot's two ways to fill it. */
 export type CanvasMoves<M> = {
 	readonly drag: CanvasDrag | null;
+	/** The panel whose drop is being written, and the one that has just landed (#829). */
+	readonly landing: string | null;
+	readonly snapped: string | null;
 	/** The empty slot whose "Move a panel here" menu is open. */
 	readonly moveHere: PanelPlace | null;
 	readonly onPress: (panelId: string, x: number, y: number) => M;
@@ -135,6 +138,23 @@ export const canvasView = <M>(
 	const dropAttrs = (place: PanelPlace) => (isOver(place) ? { 'data-drop-target': '' } : {});
 	const entered = (place: PanelPlace) => (drag?.moved ? moves.onEnter(place) : undefined);
 	const left = (place: PanelPlace) => (drag?.moved ? moves.onLeave(place) : undefined);
+	/** A dragged panel is loose: it follows the pointer, and waits unseen while its drop is written (#829). */
+	const loose = (panelId: string) => ({
+		'data-dragged': drag?.moved && drag.panelId === panelId ? '' : undefined,
+		'data-landing': moves.landing === panelId ? '' : undefined,
+	});
+	/**
+	 * The landing is its slot's, not the panel's own frame: the frame is drawn again as the panel
+	 * is selected, and would land twice.
+	 */
+	const landed = (panelId: string | null) => ({
+		'data-snapped': panelId !== null && moves.snapped === panelId ? '' : undefined,
+	});
+	/** The landed panel's word: decoration, so screen readers hear only where focus went. */
+	const snap = (panelId: string | null) =>
+		panelId !== null && moves.snapped === panelId
+			? h.span.key('snap').class(styles.snap).attr('aria-hidden', 'true').children(m.snapped())
+			: null;
 	const dropLabel = (place: PanelPlace) =>
 		isOver(place) ? h.span.class(styles.dropHere).children(m.dropHere()) : null;
 	const looks = { caption: boxLookOf(comic, 'caption'), speech: boxLookOf(comic, 'speech') };
@@ -291,6 +311,7 @@ export const canvasView = <M>(
 			.key(`frame-${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.panelFrame)
 			.attr('data-drawing', drawing ? '' : undefined)
+			.attrs(loose(panelId))
 			.children(
 				link,
 				selected ? editableBoxes(found.panel) : null,
@@ -359,7 +380,11 @@ export const canvasView = <M>(
 			)
 			.on('dragstart', () => undefined, { preventDefault: 'always' })
 			.children(name);
-		return h.li.key(panelId).children(selected ? link.onMount(RevealOnCanvas()) : link);
+		return h.li
+			.key(panelId)
+			.class(styles.outItem)
+			.attrs({ ...loose(panelId), ...landed(panelId) })
+			.children(selected ? link.onMount(RevealOnCanvas()) : link, snap(panelId));
 	};
 	// "Not in comic" takes a drop while a panel is dragged, even with no panel out yet.
 	const outPlace: PanelPlace = { page: 0, slot: null };
@@ -458,10 +483,10 @@ export const canvasView = <M>(
 			const place = { page: at, slot };
 			const cell = h.div
 				.class(styles.cell, styles.panelCell)
-				.attrs(dropAttrs(place))
+				.attrs({ ...dropAttrs(place), ...landed(panelId) })
 				.on('pointerenter', () => entered(place))
 				.on('pointerleave', () => left(place))
-				.children(panelCell(panelId, true, near.includes(number)), dropLabel(place));
+				.children(panelCell(panelId, true, near.includes(number)), dropLabel(place), snap(panelId));
 			return [
 				h.div
 					.key(`panel-${panelId}`)
@@ -526,7 +551,7 @@ export const canvasView = <M>(
 									return h.li
 										.key(panelId ?? `empty-${slot}`)
 										.class(styles.cell)
-										.attrs(dropAttrs(place))
+										.attrs({ ...dropAttrs(place), ...landed(panelId) })
 										.on('pointerenter', () => entered(place))
 										.on('pointerleave', () => left(place))
 										.children(
@@ -534,6 +559,7 @@ export const canvasView = <M>(
 												? emptySlot(place)
 												: panelCell(panelId, isTallCell(page.layout, slot), shown),
 											dropLabel(place),
+											snap(panelId),
 										);
 								}),
 							),
@@ -556,6 +582,7 @@ export const canvasView = <M>(
 			.children(
 				h.div
 					.class(styles.layer)
+					.onMount(LiftDragged())
 					.attrs({
 						style: `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`,
 						...(isPanelsComic(comic) ? { 'data-panels': '' } : {}),
