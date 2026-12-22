@@ -25,23 +25,26 @@ export type StoryFix = typeof StoryFixSchema.Type;
 const StoryReportSchema = Schema.Struct({ checks: Schema.Array(StoryFixSchema) });
 const NOTHING_TO_REPORT: typeof StoryReportSchema.Type = { checks: [] };
 
-/** The comic's text as the check reads it: its panels in order, each line with its speaker's name. */
-export const storyCheckInput = (comic: Comic): StoryCheckInput => {
+/** The comic's panels as the AI reads their text: in order, each line with its speaker's name. */
+export const storyPanels = (comic: Comic): StoryCheckInput['panels'] => {
 	const names = new Map(comic.characters.map(({ id, name }) => [id, name]));
-	return {
-		title: comic.title,
-		characters: comic.characters.map(({ name }) => name),
-		panels: comic.panels.map(({ captions, dialogue, visualDescription }) => ({
-			captions,
-			dialogue: dialogue.map(({ characterId, text }) => ({
-				speaker: names.get(characterId) ?? '',
-				text,
-			})),
-			scene: visualDescription,
+	return comic.panels.map(({ captions, dialogue, visualDescription }) => ({
+		captions,
+		dialogue: dialogue.map(({ characterId, text }) => ({
+			speaker: names.get(characterId) ?? '',
+			text,
 		})),
-		...(comic.instructions !== undefined && { instructions: comic.instructions }),
-	};
+		scene: visualDescription,
+	}));
 };
+
+/** The comic's text as the check reads it. */
+export const storyCheckInput = (comic: Comic): StoryCheckInput => ({
+	title: comic.title,
+	characters: comic.characters.map(({ name }) => name),
+	panels: storyPanels(comic),
+	...(comic.instructions !== undefined && { instructions: comic.instructions }),
+});
 
 /**
  * The checks as fixes of `comic`: each names its panel by number and its speakers by name, so

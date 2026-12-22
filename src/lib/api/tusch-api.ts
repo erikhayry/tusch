@@ -20,6 +20,10 @@ import {
 	CreatePanelImageResultSchema,
 } from '../features/panels/contracts/create-panel-image';
 import {
+	TextSuggestionsInputSchema,
+	TextSuggestionsResultSchema,
+} from '../features/panels/contracts/text-suggestions';
+import {
 	StoryCheckInputSchema,
 	StoryCheckResultSchema,
 } from '../features/comics/contracts/story-check';
@@ -139,6 +143,12 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('storyCheck', '/story-check', {
 			payload: StoryCheckInputSchema,
 			success: StoryCheckResultSchema,
+			error: GenerationErrors,
+		}),
+		// Other ways to say a caption, a line or a scene (#887).
+		HttpApiEndpoint.post('textSuggestions', '/text-suggestions', {
+			payload: TextSuggestionsInputSchema,
+			success: TextSuggestionsResultSchema,
 			error: GenerationErrors,
 		}),
 		// What the AI asks before it draws a panel (#880).

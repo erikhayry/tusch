@@ -2,7 +2,9 @@ import { Schema } from 'effect';
 import { Command, Component, UiSchema, type View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Select } from 'effect/ui/kit';
+import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
+import { SuggestTexts } from '#lib/features/panels/client/suggest-texts.ts';
 import { panelTextStep, TextStepSchema } from '#lib/features/comics/client/text-history.ts';
 import {
 	type PanelTextChange,
@@ -10,8 +12,14 @@ import {
 	PanelTextKindSchema,
 	PanelTextSchema,
 } from '#lib/features/panels/contracts/panel-text.ts';
+import {
+	type SuggestedText,
+	SuggestedTextSchema,
+	TextSuggestionSchema,
+} from '#lib/features/panels/contracts/text-suggestions.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
+import { FAILURES } from '../activity-card/failures';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { settingOf } from './setting';
@@ -19,7 +27,7 @@ import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
 
 /** The button a text's row has: each is named for its text, as "Delete caption 2". */
-const ButtonSchema = Schema.Literals(['edit', 'delete', 'up', 'down']);
+const ButtonSchema = Schema.Literals(['edit', 'delete', 'up', 'down', 'suggest']);
 type Button = typeof ButtonSchema.Type;
 
 /** Where focus goes once an edit is kept (docs/rules/forms.md, REQ-225). */
@@ -34,6 +42,10 @@ const FocusSchema = Schema.TaggedUnion({
 	Scene: {},
 });
 type Focus = typeof FocusSchema.Type;
+
+/** The text suggestions are for: a caption or a line by its place; the scene's place is 0. */
+const SuggestedPlaceSchema = Schema.Struct({ kind: SuggestedTextSchema, index: Schema.Number });
+type SuggestedPlace = typeof SuggestedPlaceSchema.Type;
 
 export const PanelTextMessage = UiSchema.TaggedEnum({
 	StartedEdit: { kind: PanelTextKindSchema, index: Schema.Number },
@@ -54,6 +66,11 @@ export const PanelTextMessage = UiSchema.TaggedEnum({
 	ChangedScene: { text: Schema.String },
 	CancelledScene: {},
 	SubmittedScene: {},
+	PressedSuggest: SuggestedPlaceSchema.fields,
+	GotSuggestions: { suggestions: Schema.Array(TextSuggestionSchema) },
+	FailedSuggestions: { reason: GenerationFailureReasonSchema },
+	PickedSuggestion: { at: Schema.Number },
+	ClosedSuggestions: {},
 });
 type PanelTextMessage = typeof PanelTextMessage.Type;
 
@@ -88,6 +105,18 @@ const PanelTextModel = Schema.Struct({
 	speakersOpen: Schema.Boolean,
 	/** A written comic's scene being edited, and whether it was refused (REQ-524-5). */
 	scene: Schema.NullOr(Schema.Struct({ text: Schema.String, empty: Schema.Boolean })),
+	/**
+	 * The text the AI was asked for other ways to say (#887): being asked, answered (with none,
+	 * when it had none) or failed.
+	 */
+	suggesting: Schema.NullOr(
+		Schema.Struct({
+			place: SuggestedPlaceSchema,
+			asking: Schema.Boolean,
+			suggestions: Schema.Array(TextSuggestionSchema),
+			failure: Schema.NullOr(GenerationFailureReasonSchema),
+		}),
+	),
 });
 type PanelTextModel = typeof PanelTextModel.Type;
 
@@ -101,6 +130,10 @@ const HEADINGS = {
 const EditField = Html.ref('PanelText.edit-field', 'input');
 const NewLineField = Html.ref('PanelText.new-line', 'input');
 const SceneField = Html.ref('PanelText.scene-field', 'textarea');
+const SceneSuggestButton = Html.ref('PanelText.scene-suggest', 'button');
+const SuggestionButton = Html.ref('PanelText.suggestion', 'button');
+const suggestRef = ({ kind, index }: SuggestedPlace) =>
+	kind === 'scene' ? SceneSuggestButton : buttonRef(kind, 'suggest', index);
 
 const NO_LINE = { characterId: null, text: '', noSpeaker: false, empty: false };
 
@@ -127,6 +160,7 @@ const WORDS = {
 	caption: {
 		label: m.captionNumber,
 		edit: m.editCaption,
+		suggest: m.suggestForCaption,
 		remove: m.deleteCaption,
 		up: m.moveCaptionUp,
 		down: m.moveCaptionDown,
@@ -134,11 +168,18 @@ const WORDS = {
 	line: {
 		label: m.lineNumber,
 		edit: m.editLine,
+		suggest: m.suggestForLine,
 		remove: m.deleteLine,
 		up: m.moveLineUp,
 		down: m.moveLineDown,
 	},
 } as const;
+
+const SUGGESTION_HINTS = {
+	caption: m.suggestionHintCaption,
+	line: m.suggestionHintLine,
+	scene: m.suggestionHintScene,
+};
 
 const countOf = (panel: Panel, kind: PanelTextKind) =>
 	kind === 'caption' ? panel.captions.length : panel.dialogue.length;
@@ -196,6 +237,7 @@ export const PanelTextNoDeps = Html.component({
 		newLine: NO_LINE,
 		speakersOpen: false,
 		scene: null,
+		suggesting: null,
 	}),
 	update: (() => {
 		/** Keeps one edit, unless one is being kept; focus moves once it is. */
@@ -223,6 +265,9 @@ export const PanelTextNoDeps = Html.component({
 				Command.afterRefetch('10 seconds'),
 			);
 		};
+		/** A text that moves or goes takes what was asked about it along (#887). */
+		const stopAsking = ({ suggesting }: PanelTextModel) =>
+			suggesting === null ? [] : [Command.interrupt(SuggestTexts)];
 		return {
 			StartedEdit: ($, { kind, index }) => {
 				const panel = $.props.comic.panels.find(({ id }) => id === $.props.panelId);
@@ -277,15 +322,21 @@ export const PanelTextNoDeps = Html.component({
 			Removed: ($, { kind, index }) =>
 				$.model.saving
 					? $.model
-					: $.evolve({ saving: () => true, failed: () => false, editing: () => null }).run(
-							keep($, { _tag: 'Remove', kind, index }),
-						),
+					: $.evolve({
+							saving: () => true,
+							failed: () => false,
+							editing: () => null,
+							suggesting: () => null,
+						}).run(...stopAsking($.model), keep($, { _tag: 'Remove', kind, index })),
 			Moved: ($, { kind, index, by }) =>
 				$.model.saving
 					? $.model
-					: $.evolve({ saving: () => true, failed: () => false, editing: () => null }).run(
-							keep($, { _tag: 'Move', kind, index, by }),
-						),
+					: $.evolve({
+							saving: () => true,
+							failed: () => false,
+							editing: () => null,
+							suggesting: () => null,
+						}).run(...stopAsking($.model), keep($, { _tag: 'Move', kind, index, by })),
 			Kept: ($, { focus: target, step }) => {
 				const done = $.evolve({
 					saving: () => false,
@@ -341,6 +392,71 @@ export const PanelTextNoDeps = Html.component({
 					? $.evolve({ scene: () => ({ ...scene, empty: true }) })
 					: $.evolve({ saving: () => true, failed: () => false }).run(
 							keep($, { _tag: 'SetScene', text: text.value }),
+						);
+			},
+			// One text at a time: asking about another drops what the first was asked (#887).
+			PressedSuggest: ($, { kind, index }) => {
+				const place = { kind, index };
+				return $.model.saving || $.model.suggesting?.asking
+					? $.model
+					: $.evolve({
+							suggesting: () => ({ place, asking: true, suggestions: [], failure: null }),
+						}).run(
+							SuggestTexts.make({
+								comicId: $.props.comic.id,
+								panelId: $.props.panelId,
+								place,
+							}).pipe(
+								Command.match({
+									onSuccess: (suggestions) => PanelTextMessage.GotSuggestions({ suggestions }),
+									onFailure: ({ reason }) => PanelTextMessage.FailedSuggestions({ reason }),
+								}),
+							),
+						);
+			},
+			// Focus goes to the result, the first suggestion; with none it stays on Suggest.
+			GotSuggestions: ($, { suggestions }) => {
+				const asked = $.model.suggesting;
+				if (asked === null || !asked.asking) {
+					return $.model;
+				}
+				const got = $.evolve({ suggesting: () => ({ ...asked, asking: false, suggestions }) });
+				return suggestions.length === 0
+					? got
+					: got.run(HtmlCommand.focus(SuggestionButton.at('0'), () => Component.noop));
+			},
+			FailedSuggestions: ($, { reason }) =>
+				$.evolve({
+					suggesting: (asked) => asked && { ...asked, asking: false, failure: reason },
+				}),
+			// A picked suggestion is an edit like any other: one write, and a step of Undo.
+			PickedSuggestion: ($, { at }) => {
+				const asked = $.model.suggesting;
+				const text = Schema.decodeUnknownOption(PanelTextSchema)(asked?.suggestions[at]?.text);
+				if (asked === null || $.model.saving || text._tag === 'None') {
+					return $.model;
+				}
+				const { kind, index } = asked.place;
+				return $.evolve({
+					saving: () => true,
+					failed: () => false,
+					suggesting: () => null,
+				}).run(
+					keep(
+						$,
+						kind === 'scene'
+							? { _tag: 'SetScene', text: text.value }
+							: { _tag: 'Edit', kind, index, text: text.value },
+					),
+				);
+			},
+			ClosedSuggestions: ($) => {
+				const asked = $.model.suggesting;
+				return asked === null
+					? $.model
+					: $.evolve({ suggesting: () => null }).run(
+							Command.interrupt(SuggestTexts),
+							HtmlCommand.focus(suggestRef(asked.place), () => Component.noop),
 						);
 			},
 		};
@@ -469,8 +585,68 @@ export const PanelTextNoDeps = Html.component({
 								m.delete(),
 								PanelTextMessage.Removed({ kind, index }),
 							),
+							button(
+								'suggest',
+								words.suggest({ number }),
+								m.suggest(),
+								PanelTextMessage.PressedSuggest({ kind, index }),
+							),
 						),
 				);
+		};
+
+		/** What the AI was asked about this text: it is thinking, its ways to say it, or why not. */
+		const suggestionsFor = (kind: SuggestedText, index: number) => {
+			const asked = model.suggesting;
+			if (asked === null || asked.place.kind !== kind || asked.place.index !== index) {
+				return null;
+			}
+			const titleId = 'panel-text-suggestions';
+			const close = (label: string) =>
+				h.button
+					.class(kit.button)
+					.attr('type', 'button')
+					.on('click', PanelTextMessage.ClosedSuggestions())
+					.children(label);
+			const body = asked.asking
+				? [h.p.attr('role', 'status').children(m.thinkingOfOtherWays()), close(m.cancel())]
+				: asked.failure !== null
+					? [
+							h.p
+								.class(styles.error)
+								.attr('role', 'alert')
+								.children(FAILURES[asked.failure].message(), ' ', FAILURES[asked.failure].next()),
+							close(m.close()),
+						]
+					: asked.suggestions.length === 0
+						? [h.p.attr('role', 'status').children(m.noSuggestions()), close(m.close())]
+						: [
+								h.ul
+									.class(styles.lines)
+									.attr('aria-labelledby', titleId)
+									.children(
+										asked.suggestions.map(({ text, note }, at) =>
+											h.li.key(`suggestion-${at}`).children(
+												h.button
+													.class(styles.suggestion)
+													.ref(SuggestionButton.at(String(at)))
+													.attr('type', 'button')
+													.on('click', PanelTextMessage.PickedSuggestion({ at }))
+													.children(
+														h.span.children(text),
+														// The note reads after the text, apart from it.
+														h.span.class(styles.suggestionNote).children(note),
+													),
+											),
+										),
+									),
+								h.p.class(styles.suggestionHint).children(SUGGESTION_HINTS[kind]()),
+								close(m.close()),
+							];
+			return h.div
+				.class(styles.suggestions)
+				.attrs({ role: 'group', 'aria-labelledby': titleId })
+				.children(h.p.class(styles.label).attr('id', titleId).children(m.otherWays()), ...body);
 		};
 
 		const heading = (kind: PanelTextKind) =>
@@ -622,6 +798,18 @@ export const PanelTextNoDeps = Html.component({
 									.attr('id', 'panel-text-scene-error')
 									.children(m.sceneEmpty())
 							: null,
+						// Suggestions are for the scene as it is kept, so the button waits for Save or Cancel.
+						model.scene === null
+							? h.div.class(styles.textActions).children(
+									h.button
+										.class(kit.button)
+										.ref(SceneSuggestButton)
+										.attrs({ type: 'button', 'aria-label': m.suggestForScene() })
+										.on('click', PanelTextMessage.PressedSuggest({ kind: 'scene', index: 0 }))
+										.children(m.suggest()),
+								)
+							: null,
+						suggestionsFor('scene', 0),
 						// Save and Cancel show once the scene has changed.
 						model.scene === null
 							? null
@@ -648,7 +836,10 @@ export const PanelTextNoDeps = Html.component({
 							panel.captions.map((caption, index) =>
 								h.li
 									.key(`caption-${index}`)
-									.children(row('caption', index, panel.captions.length, h.span.children(caption))),
+									.children(
+										row('caption', index, panel.captions.length, h.span.children(caption)),
+										suggestionsFor('caption', index),
+									),
 							),
 						),
 			h.form
@@ -689,16 +880,23 @@ export const PanelTextNoDeps = Html.component({
 									.class(styles.line)
 									.children(
 										headOf(line.characterId),
-										row(
-											'line',
-											index,
-											panel.dialogue.length,
-											h.span.children(
-												h.span.class(styles.speaker).children(names.get(line.characterId) ?? ''),
-												' ',
-												line.text,
+										h.div
+											.class(styles.textRow)
+											.children(
+												row(
+													'line',
+													index,
+													panel.dialogue.length,
+													h.span.children(
+														h.span
+															.class(styles.speaker)
+															.children(names.get(line.characterId) ?? ''),
+														' ',
+														line.text,
+													),
+												),
+												suggestionsFor('line', index),
 											),
-										),
 									),
 							),
 						),
@@ -729,4 +927,7 @@ export const PanelTextNoDeps = Html.component({
 	},
 });
 
-export const PanelText = PanelTextNoDeps.pipe(Component.provide(ChangePanelText.layer));
+export const PanelText = PanelTextNoDeps.pipe(
+	Component.provide(ChangePanelText.layer),
+	Component.provide(SuggestTexts.layer),
+);

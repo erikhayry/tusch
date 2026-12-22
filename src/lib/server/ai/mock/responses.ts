@@ -449,6 +449,19 @@ export const ONE_STORY_CHECK_RESPONSE = textResponse({
 	checks: MOCK_STORY_CHECK.checks.slice(0, 1),
 });
 export const NO_STORY_CHECK_RESPONSE = textResponse({ checks: [] });
+/**
+ * The other ways to say a text that the mock gives (#887), whatever the text is.
+ * `mock-no-suggestions` in the text gives none.
+ */
+export const MOCK_TEXT_SUGGESTIONS = {
+	suggestions: [
+		{ text: 'Lunde, 1931.', note: 'Shorter' },
+		{ text: 'Lunde in 1931: the workers have had enough.', note: 'Says why' },
+		{ text: 'A cold spring morning in Lunde.', note: 'Sets the mood' },
+	],
+};
+export const TEXT_SUGGESTIONS_RESPONSE = textResponse(MOCK_TEXT_SUGGESTIONS);
+export const NO_TEXT_SUGGESTIONS_RESPONSE = textResponse({ suggestions: [] });
 /** No outline: the comic is written at once. */
 export const NO_OUTLINE_RESPONSE = textResponse({ pages: [] });
 

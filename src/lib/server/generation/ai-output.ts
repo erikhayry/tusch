@@ -70,6 +70,11 @@ export const StoryCheckAnswerSchema = Schema.Struct({
 	),
 });
 
+/** Other ways to say a text as the model writes them (#887); `textSuggestions` keeps what can be shown. */
+export const TextSuggestionsAnswerSchema = Schema.Struct({
+	suggestions: Schema.Array(Schema.Struct({ text: Schema.String, note: Schema.String })),
+});
+
 export const StyleAnswerSchema = Schema.Struct({ name: Schema.String, description: Schema.String });
 
 export const CreateImageSchema = Schema.Struct({

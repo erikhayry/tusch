@@ -120,6 +120,14 @@ Both sides import the contract, and the contract imports neither side.
   long as their text is still in place. Cancel while the story is checked opens the comic.
   Nothing to report, a failed request or "Check after drawing" off opens it at once. A quick
   strip, a written comic and a kids comic are never checked.
+- "Suggest" beside a caption, a line or a written comic's scene, in the right panel, asks
+  the AI for other ways to say it (#887): "Other ways to say it" opens under the text, with
+  Cancel while it is asked, and focus goes to the first suggestion. Picking one is the same
+  `ChangePanelText` as an edit, so it is one write and one step of Undo, and focus goes where
+  an edit leaves it. No suggestions and a failed request say so there, with the failure's own
+  words, and Close gives focus back to "Suggest". One text is asked about at a time, and a
+  text that moves or is removed takes its list along. A generated comic's scene is the AI's
+  own, shown as text, and has no "Suggest".
 - After a panel is drawn the AI checks the image (#881), and its check opens in the Redraw
   box's place a few seconds later, unasked. It takes focus, on Keep it or Approve, only if
   focus is still where the drawing left it (the new image, Redraw, Draw or the status bar);

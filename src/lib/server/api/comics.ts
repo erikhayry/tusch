@@ -13,6 +13,7 @@ import {
 	askPanelQuestions,
 	askStoryQuestions,
 	checkStory,
+	suggestTexts,
 	outlineStory,
 	createComic,
 	createCoverImage,
@@ -96,6 +97,11 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('storyCheck', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					checkStory(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('textSuggestions', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					suggestTexts(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('panelQuestions', ({ payload }) =>

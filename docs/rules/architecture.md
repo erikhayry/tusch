@@ -205,6 +205,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   answers with up to three things a reader would notice, each with one panel's new text
   (#886, `checkStory`); it never adds, removes or moves a panel. Any failure is nothing to
   report.
+  `POST /api/comics/text-suggestions` gets one caption, line or scene with its panel, the
+  panels before and after it and the line's speaker, and answers with up to three other ways
+  to say it, each with a few words on how it differs (#887, `suggestTexts`). An answer that
+  can't be read is no suggestions; a failed request is an error, since the user asked.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
   browser treats any failure as nothing to ask.
