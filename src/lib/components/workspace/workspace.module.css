@@ -729,13 +729,12 @@
 		color: var(--on-secondary);
 	}
 
+	/* A row's picture before the panel has an image: an outlined frame in its shape. */
 	.emptyThumb {
-		display: grid;
-		place-items: center;
 		aspect-ratio: 2 / 3;
 		background: var(--surface);
-		color: var(--on-surface);
-		font-weight: var(--weight-bold);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-sm);
 	}
 
 	.frame {

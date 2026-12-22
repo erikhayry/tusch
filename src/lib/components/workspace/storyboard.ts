@@ -805,8 +805,9 @@ export const StoryboardNoDeps = Html.component({
 								: undefined,
 						)
 						.children(
+							// The tab names the list on screen; the heading names it to a screen reader (#892).
 							h.h2
-								.class(styles.heading)
+								.class(styles.visuallyHidden)
 								.attr('id', 'workspace-storyboard')
 								.children(m.storyboard()),
 							h.ol.class(styles.slots).children(
