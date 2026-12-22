@@ -22,7 +22,7 @@ Feature: The editor's frame
   Scenario: The left panel has the Pages and Cast tabs
     Given I made a Pages comic from the article "https://example.com/article"
     When I open its first panel on a 1280 px wide screen
-    Then the left panel has the tabs "Pages" and "Cast", with "Pages" chosen and listing "Cover and settings", the cover and every panel
+    Then the left panel has the tabs "Pages" and "Cast", with "Pages" chosen and listing "Cover and settings" and every panel
     And "Cast" lists the characters and offers "New episode"
 
   @REQ-298-3

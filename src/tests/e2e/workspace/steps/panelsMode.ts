@@ -57,7 +57,7 @@ Then(
 	'"Panels" lists the cover and panels 1, 2 and 3, with no page, layout, "Delete page" or "Add page"',
 	async ({ page }) => {
 		const list = new WorkspacePage(page).storyboard;
-		const names = [m.cover(), 1, 2, 3].map((name) =>
+		const names = [m.coverAndSettings(), 1, 2, 3].map((name) =>
 			typeof name === 'string' ? name : m.panelNumber({ number: name }),
 		);
 		const links = list.getByRole('link');
@@ -66,7 +66,8 @@ Then(
 			await expect(links.nth(index)).toHaveAccessibleName(new RegExp(`^${name}\\b`));
 		}
 		await expect(list.locator('a[href*="/page/"]')).toHaveCount(0);
-		await expect(list.getByText(m.pageLayout({ layout: '' }).trim())).toHaveCount(0);
+		// No page row, so nothing folds (#892).
+		await expect(list.locator('[aria-expanded]')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: m.deletePage(), exact: true })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: m.addPage(), exact: true })).toHaveCount(0);
 	},

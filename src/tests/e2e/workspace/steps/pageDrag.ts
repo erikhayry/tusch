@@ -3,18 +3,22 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
-import { movePanel, Pages, panelIds, parsePlace, was } from '../../pageLayouts';
+import { stored } from '../../panelImages';
+import { movePanel, Pages, panelIds, parsePlace, trayIds, was } from '../../pageLayouts';
 import { dragAndDrop, dragOver } from '../../pointer';
 import { UPRIGHT } from '../../safeArea';
 import { WorkspacePage } from '../pages/workspacePage';
 import { pickTab } from '../tabs';
 
-/** The slot or tray a place names: the cell of a grid, or the tray's group. */
+/** The slot or tray a place names: the cell of a grid, or the one "Not in comic" area (#892). */
 function placeOf(page: Page, place: string): Locator {
 	const pages = new Pages(page);
+	if (place === 'Not in comic') {
+		return pages.out;
+	}
 	const { page: number, slot } = parsePlace(place);
 	return slot === undefined
-		? pages.tray(number)
+		? pages.out
 		: pages
 				.grid(number)
 				.locator(':scope > li')
@@ -42,9 +46,9 @@ When(
 	async ({ page, ctx }, pageNumber: string, place: string) => {
 		const pages = new Pages(page);
 		ctx.panelsAsMade ??= await panelIds(page, ctx);
-		const thumb = pages.thumbs(pages.tray(Number(pageNumber)));
-		await expect(thumb).toHaveCount(1);
-		await dragAndDrop(page, thumb, placeOf(page, place));
+		const ids = await trayIds(page, ctx, Number(pageNumber));
+		expect(ids).toHaveLength(1);
+		await dragAndDrop(page, pages.thumbOf(ids[0]!), placeOf(page, place));
 	},
 );
 
@@ -107,7 +111,10 @@ Then(
 	async ({ page, ctx }, number: number, place: string) => {
 		await movePanel(page, ctx, number, place);
 		const { page: at } = parsePlace(place);
-		const pages = new Pages(page);
-		await expect(pages.grid(at).locator(`a[href$="/panel/${was(ctx, number)}"]`)).toHaveCount(1);
+		// On a phone the Pages list is a closed sheet by now, so the stored pages say where it went.
+		const { slot } = parsePlace(place);
+		await expect
+			.poll(async () => (await stored(page, ctx)).pages?.[at - 1]?.slots[(slot ?? 1) - 1])
+			.toBe(was(ctx, number));
 	},
 );

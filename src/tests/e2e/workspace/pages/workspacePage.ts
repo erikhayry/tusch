@@ -93,7 +93,7 @@ export class WorkspacePage {
 		const panelName = m.panelNumber({ number: 0 }, { locale }).replace('0', '\\d+');
 		// A panel's slot is named by its number, then its title (REQ-238-1).
 		this.panels = this.storyboard.getByRole('link', { name: new RegExp(`^${panelName}\\b`) });
-		this.cover = this.storyboard.getByRole('link', { name: t(m.cover), exact: true });
+		this.cover = this.storyboard.getByRole('link', { name: t(m.coverAndSettings), exact: true });
 		// What is selected, with its image's controls: the stage on a phone, and beside the
 		// canvas (a group, not a region), the right panel (#796).
 		this.stage = page.getByRole('main').getByRole('region').first();
