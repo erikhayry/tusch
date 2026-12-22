@@ -650,6 +650,21 @@
 		font-size: var(--text-sm);
 	}
 
+	/* Portraits that wait for approval (#882), in the status bar's place: the frame of a
+	   drawing's card, with its words beside its buttons where there is room. */
+	.waiting {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-4);
+		color: var(--on-surface);
+		background: var(--surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
 	/* The AI's check of a new image (#881): a line per thing it looked for, marked by an icon. */
 	.checks {
 		display: grid;

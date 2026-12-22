@@ -23,6 +23,11 @@ export const PanelQuestionsInputSchema = Schema.Struct({
 	comicInstructions: OptionalComicInstructionsSchema,
 	/** The panel's current image, when it has one. */
 	image: Schema.optionalKey(DataUrlSchema),
+	/**
+	 * Set before a landscape is drawn from an approved portrait (#882): `image` is that
+	 * portrait, and the one question at most is about what the wider frame shows.
+	 */
+	framing: Schema.optionalKey(Schema.Literal(true)),
 });
 export type PanelQuestionsInput = typeof PanelQuestionsInputSchema.Type;
 

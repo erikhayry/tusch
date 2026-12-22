@@ -96,7 +96,7 @@ Given(
 	async ({ page, ctx }) => {
 		// The comic asks for both, and the mock makes no landscape image (docs/rules/testing.md).
 		await addLandscapeCover(page, ctx);
-		await makeImage(page, ctx, 1, 'mock-error:no-landscape');
+		await makeImage(page, ctx, 1, 'mock-error:no-landscape', false);
 		const image = (await stored(page, ctx)).panels[0]?.image;
 		expect([image?.portrait !== undefined, image?.landscape !== undefined]).toEqual([true, false]);
 	},

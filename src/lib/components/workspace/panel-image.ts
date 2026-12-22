@@ -81,19 +81,28 @@ const DraftFields = {
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 /**
+ * What a check is of (#882): a whole image, the portrait a comic in both formats draws alone,
+ * or the landscape drawn from that portrait once it is approved.
+ */
+const ReviewPartSchema = Schema.Literals(['image', 'portrait', 'landscape']);
+type ReviewPart = typeof ReviewPartSchema.Type;
+
+/**
  * Where the box is on its way to a drawing (#880): the brief, the AI reading it, or the
  * questions it asks, each with the answer picked. The first answer is its recommendation.
  * After a drawing it comes back as the AI's check of the new image (#881).
  */
 const StepSchema = Schema.TaggedUnion({
 	Brief: {},
-	Reading: {},
+	/** `framing`: it reads the approved portrait, for the one question before its landscape (#882). */
+	Reading: { framing: Schema.Boolean },
 	Questions: {
 		plan: Schema.String,
 		questions: Schema.Array(PanelQuestionSchema),
 		picks: Schema.Array(Schema.Number),
+		framing: Schema.Boolean,
 	},
-	Review: { checks: Schema.Array(PanelCheckSchema) },
+	Review: { checks: Schema.Array(PanelCheckSchema), part: ReviewPartSchema },
 });
 type Step = typeof StepSchema.Type;
 const BRIEF: Step = { _tag: 'Brief' };
@@ -114,6 +123,10 @@ const RequestSchema = Schema.Struct({
 	failure: Schema.NullOr(FailureSchema),
 	/** The scene as the answers to the AI's questions left it, kept as the drawing starts (#880). */
 	scene: Schema.optionalKey(Schema.String),
+	/** A comic in both formats draws the portrait alone; its landscape waits for approval (#882). */
+	portraitOnly: Schema.optionalKey(Schema.Boolean),
+	/** What the portrait was asked with, for the check of the landscape drawn from it (#882). */
+	brief: Schema.optionalKey(Schema.String),
 });
 type Request = typeof RequestSchema.Type;
 
@@ -122,6 +135,9 @@ const ReviewFields = {
 	panelId: Schema.String,
 	references: DraftFields.references,
 	checks: Schema.Array(PanelCheckSchema),
+	/** What the image, or the portrait a landscape came from, was asked with (#882). */
+	instructions: Schema.String,
+	part: ReviewPartSchema,
 };
 
 export const PanelImageMessage = UiSchema.TaggedEnum({
@@ -149,6 +165,9 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	Approved: {},
 	FailedApprove: { panelId: Schema.String },
 	PressedRedrawInstead: {},
+	/** Approve all, in the status bar: every portrait that waits gets its landscape (#882). */
+	PressedApproveAll: {},
+	DismissedWaiting: {},
 	/** Draw my picture, in a kids comic: drawn from the child's words alone (#755). */
 	RequestedDrawing: {},
 	/** Talk to the AI, in a kids comic (#757): what the child types, a tip, Redraw my picture. */
@@ -266,6 +285,8 @@ const PanelImageModel = Schema.Struct({
 	landscapes: Schema.NullOr(
 		Schema.Struct({ next: Schema.Array(Schema.String), total: Schema.Number }),
 	),
+	/** The panels whose portrait was drawn alone here and isn't approved yet (#882). */
+	waiting: Schema.Array(Schema.String),
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
@@ -506,15 +527,55 @@ const checksAfter = (loop: Loop, comic: Comic, request: Request) =>
 	(AsyncResult.isSuccess(loop) ? loop.value : AI_LOOP_DEFAULT).checkAfterDrawing;
 
 /**
- * Whether a check still has its place: it says something, its panel is the one selected and
- * still has an image, and no box or drawing has started meanwhile.
+ * A comic in both formats draws the portrait alone while the AI checks (#882): the landscape
+ * is drawn from it once the user approves it, so a portrait they turn down never costs one.
+ * With "Check after drawing" off, both are drawn in one request, as before.
+ */
+const portraitFirst = (loop: Loop, comic: Comic, request: Request): Request =>
+	(comic.imageFormat ?? 'both') === 'both' && checksAfter(loop, comic, request)
+		? { ...request, portraitOnly: true }
+		: request;
+
+/** What the check after a request is of, or `null` when the request gets none (#881, #882). */
+const reviewPart = (loop: Loop, comic: Comic, request: Request): ReviewPart | null => {
+	if (request.variant === 'landscape') {
+		// A landscape is drawn from the portrait, and checked against it.
+		return checksAfter(loop, comic, { ...request, variant: null }) ? 'landscape' : null;
+	}
+	if (!checksAfter(loop, comic, request)) {
+		return null;
+	}
+	return request.portraitOnly ? 'portrait' : 'image';
+};
+
+/** The landscape of an approved portrait, drawn from it; `brief` is what the portrait was asked with. */
+const landscapeRequest = (panelId: string, brief: string, instructions = ''): Request => ({
+	...variantRequest(panelId, 'landscape'),
+	instructions,
+	...(brief !== '' && { brief }),
+});
+
+/** The panels whose portrait, drawn alone here, still waits for approval and its landscape. */
+const waitingPortraits = (model: typeof PanelImageModel.Type, comic: Comic) =>
+	panelsNeedingLandscape(comic)
+		.map(({ id }) => id)
+		.filter((id) => model.waiting.includes(id));
+
+/**
+ * Whether a check still has its place: it says something, or is of a portrait that waits for
+ * approval; its panel is the one selected and still has an image, and no box or drawing has
+ * started meanwhile.
  */
 const showsReview = (
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
-	review: { readonly panelId: string; readonly checks: ReadonlyArray<PanelCheck> },
+	review: {
+		readonly panelId: string;
+		readonly checks: ReadonlyArray<PanelCheck>;
+		readonly part: ReviewPart;
+	},
 ) =>
-	review.checks.length > 0 &&
+	(review.checks.length > 0 || review.part === 'portrait') &&
 	review.panelId === panelId &&
 	model.drawer === null &&
 	model.request === null &&
@@ -685,6 +746,7 @@ const requestImage = (comicId: string, request: Request) =>
 			photos: request.photos,
 			references: request.references,
 			...(request.scene !== undefined && { scene: request.scene }),
+			...(request.portraitOnly && { portraitOnly: true }),
 		},
 	}).pipe(
 		Command.match({
@@ -763,6 +825,47 @@ const requestCard = (
 };
 
 /**
+ * Several portraits drawn alone wait for approval (#882): "Approve all" approves them and draws
+ * their landscapes one after another. Only while nothing draws and no box is open.
+ */
+const waitingBar = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	comic: Comic,
+) => {
+	const count = waitingPortraits(model, comic).length;
+	if (count < 2 || model.drawer !== null) {
+		return null;
+	}
+	return h.div
+		.key('status-waiting')
+		.class(styles.statusBar)
+		.attrs({ id: STATUS_ID, popover: 'manual' })
+		.onMount(TopLayer())
+		.children(
+			h.div
+				.class(styles.waiting)
+				.children(
+					h.p.attr('role', 'status').children(m.portraitsWaiting({ count })),
+					h.div
+						.class(styles.drawerActions)
+						.children(
+							h.button
+								.class(kit.button)
+								.attr('type', 'button')
+								.on('click', PanelImageMessage.DismissedWaiting())
+								.children(m.notNow()),
+							h.button
+								.class(kit.primary)
+								.attr('type', 'button')
+								.on('click', PanelImageMessage.PressedApproveAll())
+								.children(m.approveAll()),
+						),
+				),
+		);
+};
+
+/**
  * The status bar above the bottom bar (#804): the drawing's activity card, for whichever panel
  * or the cover it is, so the rest of the comic stays usable and a failure stays until the user
  * tries again or closes it. It doesn't take focus while it draws; a failure's card does.
@@ -775,7 +878,7 @@ const statusBar = (
 	const request = model.request;
 	const slot = request === null ? null : slotOf(comic, request.panelId);
 	if (request === null || slot === null) {
-		return null;
+		return waitingBar(h, model, comic);
 	}
 	return h.div
 		.key(`status-${model.runs}`)
@@ -1149,13 +1252,17 @@ type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
 
 /** The box's name: what it draws, or "Before I draw" over the AI's questions (#880). */
 const boxTitle = (step: Step, cover: boolean, drawn: boolean, number: number | string) => {
+	if ((step._tag === 'Questions' || step._tag === 'Reading') && step.framing) {
+		return m.landscapeForPanel({ number });
+	}
 	if (step._tag === 'Questions') {
 		return m.beforeIDrawPanel({ number });
 	}
 	if (step._tag === 'Review') {
 		const count = step.checks.filter(({ ok }) => !ok).length;
 		if (count === 0) {
-			return m.reviewLooksRight();
+			// A portrait waits for approval whether or not the AI had anything to say (#882).
+			return step.checks.length === 0 ? m.portraitDrawn() : m.reviewLooksRight();
 		}
 		return count === 1 ? m.reviewOneOff() : m.reviewSeveralOff({ count });
 	}
@@ -1240,11 +1347,11 @@ const redrawBox = (
 															.children(icon(h, X)),
 													),
 												...(step._tag === 'Reading'
-													? readingStep(h, number)
+													? readingStep(h, number, step.framing)
 													: step._tag === 'Questions'
 														? questionsStep(h, step, image !== undefined)
 														: step._tag === 'Review'
-															? reviewStep(h, step.checks, number, parts.initialFocus)
+															? reviewStep(h, step, number, parts.initialFocus)
 															: [
 																	h.label
 																		.class(styles.label)
@@ -1329,7 +1436,7 @@ const redrawBox = (
  */
 const reviewStep = (
 	h: Html.H<PanelImageMessage>,
-	checks: ReadonlyArray<PanelCheck>,
+	{ checks, part }: Extract<Step, { _tag: 'Review' }>,
 	number: number | string,
 	initialFocus: View.Part<string, [], never>,
 ) => {
@@ -1337,7 +1444,19 @@ const reviewStep = (
 	// The safe answer has focus as the check opens: a stray Enter then costs no drawing.
 	const answer = (look: string) => initialFocus(h.button.class(look).attr('type', 'button'));
 	return [
-		h.p.class(styles.hint).children(m.reviewCheckedAgainst({ number })),
+		checks.length === 0
+			? null
+			: h.p
+					.class(styles.hint)
+					.children(
+						part === 'landscape'
+							? m.reviewLandscapeAgainst({ number })
+							: m.reviewCheckedAgainst({ number }),
+					),
+		// A portrait drawn alone: what approving it starts (#882).
+		part === 'portrait' && !missed
+			? h.p.class(styles.hint).children(m.landscapeAfterApproval())
+			: null,
 		h.ul.class(styles.checks).children(
 			checks.map(({ text, ok }, index) =>
 				h.li
@@ -1371,24 +1490,27 @@ const reviewStep = (
 								.on('click', PanelImageMessage.PressedFix())
 								.children(m.redrawWithThatFixed()),
 						]
-					: [
-							h.button
-								.class(kit.button)
-								.attr('type', 'button')
-								.on('click', PanelImageMessage.PressedRedrawInstead())
-								.children(m.redraw()),
-							answer(kit.primary)
-								.on('click', PanelImageMessage.PressedApprove())
-								.children(m.approve()),
-						],
+					: part === 'landscape'
+						? // Its portrait is approved already: there is nothing more to decide.
+							[answer(kit.primary).on('click', PanelImageMessage.ClosedDrawer()).children(m.done())]
+						: [
+								h.button
+									.class(kit.button)
+									.attr('type', 'button')
+									.on('click', PanelImageMessage.PressedRedrawInstead())
+									.children(m.redraw()),
+								answer(kit.primary)
+									.on('click', PanelImageMessage.PressedApprove())
+									.children(part === 'portrait' ? m.approvePortrait() : m.approve()),
+							],
 			),
 	];
 };
 
 /** While the AI reads the brief (#880): what it is doing, and Cancel, which goes back to it. */
-const readingStep = (h: Html.H<PanelImageMessage>, number: number | string) => [
+const readingStep = (h: Html.H<PanelImageMessage>, number: number | string, framing: boolean) => [
 	h.p.class(styles.reading).attr('role', 'status').children(m.readingPanel({ number })),
-	h.p.class(styles.hint).children(m.readingPanelHint()),
+	h.p.class(styles.hint).children(framing ? m.readingFramingHint() : m.readingPanelHint()),
 	// Its own key: drawn in place of the brief's buttons, Cancel would become "Next" while its
 	// click is still being handled, and the browser would then submit the form with it.
 	h.div
@@ -1411,10 +1533,15 @@ const readingStep = (h: Html.H<PanelImageMessage>, number: number | string) => [
  */
 const questionsStep = (
 	h: Html.H<PanelImageMessage>,
-	{ plan, questions, picks }: Extract<Step, { _tag: 'Questions' }>,
+	{ plan, questions, picks, framing }: Extract<Step, { _tag: 'Questions' }>,
 	drawn: boolean,
 ) => [
-	plan === '' ? null : h.p.class(styles.plan).children(h.strong.children(m.drawPlan()), ' ', plan),
+	// Before a landscape (#882): only the framing is open, and "Not now" draws nothing.
+	framing
+		? h.p.class(styles.hint).children(m.landscapeFramingHint())
+		: plan === ''
+			? null
+			: h.p.class(styles.plan).children(h.strong.children(m.drawPlan()), ' ', plan),
 	...questions.map(({ question, answers }, index) => {
 		const labelId = `panel-image-question-${index}`;
 		return h.div
@@ -1465,13 +1592,16 @@ const questionsStep = (
 			h.button
 				.class(kit.button)
 				.attr('type', 'button')
-				.on('click', PanelImageMessage.SkippedQuestions())
-				.children(m.skipQuestions()),
+				.on(
+					'click',
+					framing ? PanelImageMessage.ClosedDrawer() : PanelImageMessage.SkippedQuestions(),
+				)
+				.children(framing ? m.notNow() : m.skipQuestions()),
 			h.button
 				.class(kit.primary)
 				.ref(SendButton)
 				.attr('type', 'submit')
-				.children(drawn ? m.redraw() : m.draw()),
+				.children(framing ? m.drawLandscape() : drawn ? m.redraw() : m.draw()),
 		),
 ];
 
@@ -1733,6 +1863,7 @@ export const PanelImageNoDeps = Html.component({
 		ready: null,
 		checked: null,
 		landscapes: null,
+		waiting: [],
 	}),
 	subscriptions: () => [
 		HtmlSubscription.onMediaQuery('(min-width: 48em)', (wide) =>
@@ -1823,7 +1954,7 @@ export const PanelImageNoDeps = Html.component({
 			// Next: the AI reads the brief first, and asks only about what is unclear (#880).
 			if (step._tag === 'Brief' && asksFirst($.queries.loop, $.props.comic, drawer.panelId)) {
 				return $.evolve({
-					drawer: () => ({ ...drawer, step: { _tag: 'Reading' as const } }),
+					drawer: () => ({ ...drawer, step: { _tag: 'Reading' as const, framing: false } }),
 				}).run(
 					AskPanelQuestions.make({
 						comicId: $.props.comic.id,
@@ -1835,10 +1966,21 @@ export const PanelImageNoDeps = Html.component({
 					focusReadingCancel,
 				);
 			}
-			const request = boxRequest(
+			// Draw landscape, with the framing picked: from the approved portrait (#882).
+			if (step._tag === 'Questions' && step.framing) {
+				const landscape = landscapeRequest(
+					drawer.panelId,
+					drawer.instructions,
+					withAnswers('', step.questions, step.picks),
+				);
+				return $.evolve(startVariant(landscape))
+					.run(requestImage($.props.comic.id, landscape))
+					.emit(PanelImageEvents.Drawing({ panelId: landscape.panelId }));
+			}
+			const request = portraitFirst(
+				$.queries.loop,
 				$.props.comic,
-				drawer,
-				step._tag === 'Questions' ? step.picks : [],
+				boxRequest($.props.comic, drawer, step._tag === 'Questions' ? step.picks : []),
 			);
 			return $.evolve(startDrawing(request))
 				.run(requestImage($.props.comic.id, request))
@@ -1850,17 +1992,26 @@ export const PanelImageNoDeps = Html.component({
 			if (drawer?.step._tag !== 'Reading' || running($.model.request)) {
 				return $.model;
 			}
+			const { framing } = drawer.step;
 			if (questions.length === 0) {
-				const request = boxRequest($.props.comic, drawer, []);
+				const request = framing
+					? landscapeRequest(drawer.panelId, drawer.instructions)
+					: portraitFirst($.queries.loop, $.props.comic, boxRequest($.props.comic, drawer, []));
 				// The request waits for the box to close: see BoxClosed.
-				return $.evolve(startDrawing(request))
+				return $.evolve(framing ? startVariant(request) : startDrawing(request))
 					.run(BoxClosing.make({}))
 					.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 			}
 			return $.evolve({
 				drawer: () => ({
 					...drawer,
-					step: { _tag: 'Questions' as const, plan, questions, picks: questions.map(() => 0) },
+					step: {
+						_tag: 'Questions' as const,
+						plan,
+						questions,
+						picks: questions.map(() => 0),
+						framing,
+					},
 				}),
 			}).run(focusFirstAnswer);
 		},
@@ -1889,20 +2040,31 @@ export const PanelImageNoDeps = Html.component({
 		// Skip questions draws with the recommendations, whatever was picked.
 		SkippedQuestions: ($) => {
 			const { drawer } = $.model;
-			if (drawer?.step._tag !== 'Questions' || running($.model.request)) {
+			if (drawer?.step._tag !== 'Questions' || drawer.step.framing || running($.model.request)) {
 				return $.model;
 			}
-			const request = boxRequest($.props.comic, drawer, []);
+			const request = portraitFirst(
+				$.queries.loop,
+				$.props.comic,
+				boxRequest($.props.comic, drawer, []),
+			);
 			return $.evolve(startDrawing(request))
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
-		// Back to the brief as it was, with focus on the button that sent it.
-		CancelledReading: ($) =>
-			$.evolve({ drawer: (drawer) => drawer && { ...drawer, step: BRIEF } }).run(
-				...stopReading($.model.drawer),
+		// Back to the brief as it was, with focus on the button that sent it. Before a landscape
+		// there is no brief to go back to: the box closes, and the portrait stays approved (#882).
+		CancelledReading: ($) => {
+			const { drawer } = $.model;
+			if (drawer?.step._tag === 'Reading' && drawer.step.framing) {
+				const closed = $.evolve({ drawer: () => null }).run(...stopReading(drawer));
+				return drawer.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
+			}
+			return $.evolve({ drawer: (open) => open && { ...open, step: BRIEF } }).run(
+				...stopReading(drawer),
 				focusSend,
-			),
+			);
+		},
 		// The check opens in the Redraw box's place, beside the panel it is about, if that panel
 		// is still the one selected and nothing else has started meanwhile (#881).
 		GotReview: ($, review) =>
@@ -1911,14 +2073,16 @@ export const PanelImageNoDeps = Html.component({
 			if (!showsReview($.model, $.props, review)) {
 				return $.model;
 			}
-			const { panelId, references, checks } = review;
+			const { panelId, references, checks, instructions, part } = review;
 			const number = panelPlace($.props.comic, panelId)?.number ?? null;
 			return $.evolve({
 				drawer: () => ({
 					...openBox($.props.comic, panelId, REDRAW_ID),
 					takeFocus: still,
 					references,
-					step: { _tag: 'Review' as const, checks },
+					// Kept for what follows the check: the landscape's question and its own check.
+					instructions,
+					step: { _tag: 'Review' as const, checks, part },
 				}),
 				ready: () => null,
 				checked: () => (still ? null : number),
@@ -1931,16 +2095,24 @@ export const PanelImageNoDeps = Html.component({
 			if (drawer?.step._tag !== 'Review' || running($.model.request)) {
 				return $.model;
 			}
-			const request: Request = {
+			const fixes = fixesOf(drawer.step.checks);
+			// A landscape is drawn again from its portrait, which stays as approved (#882).
+			if (drawer.step.part === 'landscape') {
+				const landscape = landscapeRequest(drawer.panelId, drawer.instructions, fixes);
+				return $.evolve(startVariant(landscape))
+					.run(requestImage($.props.comic.id, landscape))
+					.emit(PanelImageEvents.Drawing({ panelId: landscape.panelId }));
+			}
+			const request = portraitFirst($.queries.loop, $.props.comic, {
 				panelId: drawer.panelId,
-				instructions: fixesOf(drawer.step.checks),
+				instructions: fixes,
 				useCurrentImage: true,
 				photos: [],
 				references: drawer.references,
 				variant: null,
 				replaces: true,
 				failure: null,
-			};
+			});
 			return $.evolve(startDrawing(request))
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
@@ -1951,16 +2123,74 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			const { panelId } = drawer;
-			const closed = $.evolve({ drawer: () => null, changeFailed: () => null }).run(
-				ApprovePanelImage.make({ comicId: $.props.comic.id, panelId }).pipe(
-					Command.match({
-						onSuccess: () => PanelImageMessage.Approved(),
-						onFailure: () => PanelImageMessage.FailedApprove({ panelId }),
-					}),
-				),
+			const approve = ApprovePanelImage.make({
+				comicId: $.props.comic.id,
+				panelIds: [panelId],
+			}).pipe(
+				Command.match({
+					onSuccess: () => PanelImageMessage.Approved(),
+					onFailure: () => PanelImageMessage.FailedApprove({ panelId }),
+				}),
 			);
-			return drawer.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
+			const approved = {
+				changeFailed: () => null,
+				waiting: (waiting: ReadonlyArray<string>) => waiting.filter((id) => id !== panelId),
+			};
+			if (drawer.step.part !== 'portrait' || running($.model.request)) {
+				const closed = $.evolve({ drawer: () => null, ...approved }).run(approve);
+				return drawer.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
+			}
+			// Approve portrait: its landscape is drawn from it (#882), after one question at most,
+			// about the framing, while "Ask before drawing" is on.
+			if (asksFirst($.queries.loop, $.props.comic, panelId)) {
+				return $.evolve({
+					drawer: () => ({ ...drawer, step: { _tag: 'Reading' as const, framing: true } }),
+					...approved,
+				}).run(
+					approve,
+					AskPanelQuestions.make({
+						comicId: $.props.comic.id,
+						panelId,
+						instructions: drawer.instructions,
+						useCurrentImage: false,
+						references: [],
+						framing: true,
+					}).pipe(Command.map((asked) => PanelImageMessage.GotQuestions(asked))),
+					focusReadingCancel,
+				);
+			}
+			const landscape = landscapeRequest(panelId, drawer.instructions);
+			return $.evolve({ ...startVariant(landscape), ...approved })
+				.run(approve, requestImage($.props.comic.id, landscape))
+				.emit(PanelImageEvents.Drawing({ panelId }));
 		},
+		// Every portrait that waits is approved in one write, and their landscapes are drawn one
+		// after another, with no question or check each: the user has looked at them all (#882).
+		PressedApproveAll: ($) => {
+			const panelIds = waitingPortraits($.model, $.props.comic);
+			const [first, ...next] = panelIds;
+			if (first === undefined || running($.model.request)) {
+				return $.model;
+			}
+			const request = variantRequest(first, 'landscape');
+			return $.evolve({
+				...startVariant(request),
+				landscapes: () => ({ next, total: panelIds.length }),
+				waiting: () => [],
+				changeFailed: () => null,
+			})
+				.run(
+					ApprovePanelImage.make({ comicId: $.props.comic.id, panelIds }).pipe(
+						Command.match({
+							onSuccess: () => PanelImageMessage.Approved(),
+							onFailure: () => PanelImageMessage.FailedApprove({ panelId: first }),
+						}),
+					),
+					requestImage($.props.comic.id, request),
+				)
+				.emit(PanelImageEvents.Drawing({ panelId: first }));
+		},
+		DismissedWaiting: ($) => $.evolve({ waiting: () => [] }),
 		Approved: ($) => $.model,
 		FailedApprove: ($, { panelId }) =>
 			$.evolve({ changeFailed: () => ({ panelId, change: 'approve' as const }) }),
@@ -2138,9 +2368,23 @@ export const PanelImageNoDeps = Html.component({
 			const made = failedVariant === 'portrait' ? 'landscape' : 'portrait';
 			// A kids redraw shows both pictures to choose from instead of the toast (#757).
 			const replaced = request?.replaces && !$.props.comic.kids ? request.panelId : null;
+			// The AI looks at what it drew (#881): not at a version that failed, nor during a run.
+			const part =
+				request && failedVariant === null && landscapes === null
+					? reviewPart($.queries.loop, $.props.comic, request)
+					: null;
 			const done = $.evolve({
 				request: () => null,
 				landscapes: () => null,
+				// A portrait drawn alone waits for approval, and then for its landscape (#882).
+				...(request && part === 'portrait'
+					? {
+							waiting: (waiting: ReadonlyArray<string>) => [
+								...waiting.filter((id) => id !== request.panelId),
+								request.panelId,
+							],
+						}
+					: {}),
 				...(replaced === null ? {} : { offered: () => replaced }),
 				// The tab shows what came; a variant that didn't come is offered again (REQ-103-3).
 				...(failedVariant && request
@@ -2160,27 +2404,34 @@ export const PanelImageNoDeps = Html.component({
 				return done;
 			}
 			const settled = done.run(SettleDrawing.make({ panelId: request.panelId }));
-			// The AI looks at what it drew; its answer comes as a check beside the panel (#881).
-			return failedVariant === null &&
-				landscapes === null &&
-				checksAfter($.queries.loop, $.props.comic, request)
-				? settled.run(
-						ReviewPanelImage.make({
-							comicId: $.props.comic.id,
+			if (part === null) {
+				return settled;
+			}
+			// Its answer comes as a check beside the panel. A landscape is checked against the
+			// portrait it was drawn from, with what both were asked with (#882).
+			const brief = request.brief ?? '';
+			return settled.run(
+				ReviewPanelImage.make({
+					comicId: $.props.comic.id,
+					panelId: request.panelId,
+					instructions:
+						part === 'landscape'
+							? [brief, request.instructions].filter((line) => line !== '').join('\n')
+							: request.instructions,
+					references: request.references.map(({ characterId }) => characterId),
+					...(part === 'landscape' && { fromPortrait: true }),
+				}).pipe(
+					Command.map(({ checks }) =>
+						PanelImageMessage.GotReview({
 							panelId: request.panelId,
-							instructions: request.instructions,
-							references: request.references.map(({ characterId }) => characterId),
-						}).pipe(
-							Command.map(({ checks }) =>
-								PanelImageMessage.GotReview({
-									panelId: request.panelId,
-									references: request.references,
-									checks,
-								}),
-							),
-						),
-					)
-				: settled;
+							references: request.references,
+							checks,
+							instructions: part === 'landscape' ? brief : request.instructions,
+							part,
+						}),
+					),
+				),
+			);
 		},
 		SettledDrawing: ($, { panelId, still }) => {
 			if (still && panelId === $.props.panelId) {
@@ -2223,7 +2474,14 @@ export const PanelImageNoDeps = Html.component({
 			if (request === null || request.variant !== null) {
 				return $.evolve({ request: () => null, landscapes: () => null }).run(focusGenerate);
 			}
-			const draft = Struct.omit(request, ['variant', 'replaces', 'failure', 'scene']);
+			const draft = Struct.omit(request, [
+				'variant',
+				'replaces',
+				'failure',
+				'scene',
+				'portraitOnly',
+				'brief',
+			]);
 			return $.evolve({
 				request: () => null,
 				landscapes: () => null,

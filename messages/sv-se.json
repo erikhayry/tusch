@@ -133,7 +133,7 @@
 	"comicModePanels": "Rutor",
 	"comicModePages": "Sidor",
 	"comicModePanelsHint": "En stående bild per ruta, som läses en efter en. Bäst på mobilen.",
-	"comicModePagesHint": "Rutor på sidor, som läses som sidor på breda skärmar. Två bilder per ruta, så det tar dubbelt så lång tid och kostar dubbelt så mycket.",
+	"comicModePagesHint": "Rutor på sidor, som läses som sidor på breda skärmar. Två bilder per ruta: den liggande ritas när du har godkänt den stående.",
 	"comicInstructionsLabel": "Instruktioner för den här serien",
 	"comicInstructionsHint": "Skickas med varje generering för den här serien. Kan inte ändras senare.",
 	"failedNotSetUp": "OpenAI godtog inte nyckeln, eller så finns ingen nyckel och inga modeller sparade.",
@@ -656,5 +656,17 @@
 	"keepIt": "Behåll den",
 	"approve": "Godkänn",
 	"panelChecked": "Kontrollen av ruta {number} är klar.",
-	"approvalNotSaved": "Godkännandet kunde inte sparas. Försök igen."
+	"approvalNotSaved": "Godkännandet kunde inte sparas. Försök igen.",
+	"portraitDrawn": "Stående bild ritad",
+	"landscapeAfterApproval": "Den liggande bilden ritas från den stående när du har godkänt den.",
+	"approvePortrait": "Godkänn stående bild",
+	"landscapeForPanel": "Liggande bild för ruta {number}",
+	"landscapeFramingHint": "Ritas från den godkända stående bilden, så bara utsnittet är nytt.",
+	"readingFramingHint": "Tittar på den stående bilden för att se vad den bredare bilden kan visa. Bara text, så det tar några sekunder.",
+	"notNow": "Inte nu",
+	"drawLandscape": "Rita liggande bild",
+	"reviewLandscapeAgainst": "Ruta {number}, den liggande bilden jämförd med den godkända stående.",
+	"done": "Klar",
+	"portraitsWaiting": "{count} stående bilder väntar på att du godkänner dem.",
+	"approveAll": "Godkänn alla"
 }

@@ -372,6 +372,19 @@ export const MOCK_PANEL_QUESTIONS = {
 };
 export const PANEL_QUESTIONS_RESPONSE = textResponse(MOCK_PANEL_QUESTIONS);
 
+/** What is asked before a landscape is drawn from its portrait, when asked to (#882). */
+export const MOCK_FRAMING_QUESTION = {
+	question: 'The wider frame has room on both sides. What goes there?',
+	answers: [
+		{ text: 'More of the place', scene: null },
+		{ text: 'Keep it close', scene: null },
+	],
+};
+export const FRAMING_QUESTION_RESPONSE = textResponse({
+	plan: 'The same moment, with more of the place on both sides.',
+	questions: [MOCK_FRAMING_QUESTION],
+});
+
 /** Nothing is unclear: the drawing starts at once. */
 export const NO_QUESTIONS_RESPONSE = textResponse({
 	plan: 'The scene as it is written.',

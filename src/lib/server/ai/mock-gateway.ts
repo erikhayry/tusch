@@ -28,6 +28,7 @@ import {
 	INVALID_TEXT_RESPONSE,
 	MOCK_MODELS,
 	NO_QUESTIONS_RESPONSE,
+	FRAMING_QUESTION_RESPONSE,
 	NO_REVIEW_RESPONSE,
 	PANEL_QUESTIONS_RESPONSE,
 	REVIEW_MISS_RESPONSE,
@@ -90,6 +91,10 @@ const ASK = 'mock-ask';
  * miss (#881). With neither there is nothing to report, so no card shows.
  */
 const REVIEW = 'mock-review';
+/** A question about a landscape's framing is asked only with this in what is sent (#882). */
+const FRAME = 'mock-frame';
+/** The prompt's own words for that request, which `mock-ask` alone never answers. */
+const FRAMING_REQUEST = 'A landscape version will be drawn from it';
 const MISS = 'mock-miss';
 /** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
 const NO_VARIANT_IMAGE = [
@@ -264,6 +269,9 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 		);
 	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
+		if (text.includes(FRAMING_REQUEST)) {
+			return text.includes(FRAME) ? FRAMING_QUESTION_RESPONSE : NO_QUESTIONS_RESPONSE;
+		}
 		return text.includes(ASK) ? PANEL_QUESTIONS_RESPONSE : NO_QUESTIONS_RESPONSE;
 	}
 	if (schemaName === TEXT_SCHEMA.panelReview) {

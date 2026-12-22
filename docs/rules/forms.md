@@ -104,6 +104,13 @@ Both sides import the contract, and the contract imports neither side.
   back where it was, so a focus Command sent after it opens doesn't hold. A press outside
   closes the check and leaves focus where the press put it; Close, Escape and Keep it give
   it back to Redraw. A failed, unreadable or empty check shows nothing.
+- In a Pages comic with "Check after drawing" on, Redraw draws the portrait only (#882,
+  `portraitFirst` in `workspace/panel-image.ts`), and its box always opens, as "Portrait drawn"
+  when the AI reports nothing. "Approve portrait" saves the approval, asks about the framing
+  once if "Ask before drawing" is on, and draws the landscape from the portrait; "Not now"
+  draws nothing. The landscape's check compares it with the portrait and ends in "Done".
+  Two or more portraits drawn this way and left unapproved show "Approve all" in the status
+  bar, which approves them in one write and draws their landscapes one after another.
 - Buttons that replace one another inside a form get their own `key`. Without one the view
   turns the pressed `type="button"` into the submit button in place, while its click is
   still being handled, and the browser then submits the form with it (#880).

@@ -15,6 +15,11 @@ export const PanelReviewInputSchema = Schema.Struct({
 	]),
 	/** The image that was just drawn. */
 	image: DataUrlSchema,
+	/**
+	 * The approved portrait `image`, a landscape, was drawn from (#882): the check then says
+	 * whether the two show the same picture.
+	 */
+	portrait: Schema.optionalKey(DataUrlSchema),
 });
 export type PanelReviewInput = typeof PanelReviewInputSchema.Type;
 
