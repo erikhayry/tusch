@@ -228,9 +228,19 @@ Then('it says {string}', async ({ page }, words: string) => {
 	await expect(new KidsPanelPage(page).words).toHaveText(words);
 });
 
-When('I add a new panel', async ({ page }) => {
-	await activate(page, new KidsPanelPage(page).newPanel);
-	await expect(page).toHaveURL(/\/panel\/[0-9a-f-]{36}$/);
+// The panel that was open has an address of the same shape, so the step waits for another
+// panel's address and for its screen: typing before that lands in the one that closes (#933).
+When('I add a new panel', async ({ page, ctx }) => {
+	const kids = new KidsPanelPage(page);
+	const before = page.url();
+	const { title, panels } = await storedComic(page, ctx.comicUrl!);
+	const count = panels.length + 1;
+	await activate(page, kids.newPanel);
+	await expect(page).toHaveURL(
+		(url) => url.href !== before && /\/panel\/[0-9a-f-]{36}$/.test(url.pathname),
+	);
+	await expect(kids.heading).toHaveText(m.kidsPanelHeading({ title, number: count, count }));
+	await expect(kids.scene).toHaveValue('');
 });
 
 Then(
