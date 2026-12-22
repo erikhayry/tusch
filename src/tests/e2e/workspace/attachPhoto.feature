@@ -41,6 +41,7 @@ Feature: Attach photos to a panel image
   @REQ-354-5
   Scenario: Both formats get the photo
     Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    And I switched off "Check after drawing" in Settings, opened over the comic
     When I open panel 1
     And I attach a PNG photo
     And I add the image

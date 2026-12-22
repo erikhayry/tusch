@@ -6,6 +6,7 @@ import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { TextStepSchema } from '#lib/features/comics/client/text-history.ts';
 import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/language.ts';
 import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
@@ -51,6 +52,7 @@ export const AppMessage = UiSchema.TaggedEnum({
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
 	AskedDraw: { instructions: Schema.String },
 	AskedLandscapes: {},
+	FixedStory: { comicId: Schema.String, steps: Schema.Array(TextStepSchema) },
 });
 
 /** The comic a route opens in the workspace, which holds its panel image. */
@@ -132,6 +134,13 @@ export const AppNoDeps = Html.component({
 		route: AppRoute,
 		/** The route an overlay was opened over, which stays open under it (#791, #793). */
 		under: Schema.NullOr(AppRoute),
+		/**
+		 * The fixes the story check made to a comic New comic just wrote (#886): its editor
+		 * opens with them to undo. Another comic's are dropped.
+		 */
+		fixed: Schema.NullOr(
+			Schema.Struct({ comicId: Schema.String, steps: Schema.Array(TextStepSchema) }),
+		),
 		/** The panel whose image is being made, marked in the storyboard and on the canvas. */
 		drawing: Schema.NullOr(Schema.String),
 		/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
@@ -174,6 +183,7 @@ export const AppNoDeps = Html.component({
 	init: ($) => ({
 		route: $.props.route,
 		under: null,
+		fixed: null,
 		drawing: null,
 		draws: 0,
 		landscapes: 0,
@@ -189,8 +199,10 @@ export const AppNoDeps = Html.component({
 				under: () => under,
 				drawing: (drawing) =>
 					editedComicId(open) === editedComicId(openRoute($.model)) ? drawing : null,
+				fixed: (fixed) => (fixed?.comicId === editedComicId(open) ? fixed : null),
 			});
 		},
+		FixedStory: ($, fixed) => $.evolve({ fixed: () => fixed }),
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
 		AskedDraw: ($, { instructions }) =>
 			$.evolve({ draws: (draws) => draws + 1, drawText: () => instructions }),
@@ -217,7 +229,7 @@ export const AppNoDeps = Html.component({
 					]),
 		];
 	},
-	view: (h, { route, under, drawing }) => {
+	view: (h, { route, under, drawing, fixed }) => {
 		const key = AppRoute.printPath(route);
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
 		// While a lazy screen's chunk loads there is nothing to show yet.
@@ -284,6 +296,7 @@ export const AppNoDeps = Html.component({
 						deletePage,
 						revealPage,
 						drawing,
+						undoable: fixed?.comicId === comic.id ? fixed.steps : [],
 					},
 					slots: { panelImage },
 					onEmit: {
@@ -317,6 +330,7 @@ export const AppNoDeps = Html.component({
 								// Close goes back to what New comic was opened over.
 								returnTo: under ?? LIBRARY,
 							},
+							onEmit: { FixedStory: (fixed) => AppMessage.FixedStory(fixed) },
 						});
 					const { episodeOf } = r.search;
 					if (episodeOf === undefined) {

@@ -635,19 +635,26 @@
 		border-radius: var(--radius-md);
 	}
 
-	.question,
-	.answers {
-		display: grid;
-		gap: var(--space-1);
+	/* Portraits that wait for approval (#882), in the status bar's place: the frame of a
+	   drawing's card, with its words beside its buttons where there is room. */
+	.outOfDate {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-2);
 	}
 
-	.recommended {
-		margin-inline-start: var(--space-2);
-		padding-inline: var(--space-2);
-		border-radius: var(--radius-full);
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-size: var(--text-sm);
+	.waiting {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-4);
+		color: var(--on-surface);
+		background: var(--surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
 	}
 
 	/* The AI's check of a new image (#881): a line per thing it looked for, marked by an icon. */
@@ -913,6 +920,42 @@
 
 	.speaker {
 		font-weight: var(--weight-bold);
+	}
+
+	/* Other ways to say a text, under it (#887). */
+	.suggestions {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		padding: var(--space-3);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	/* One suggestion: its text, then how it differs, the whole of it the button. */
+	.suggestion {
+		display: grid;
+		gap: var(--space-1);
+		inline-size: 100%;
+		min-block-size: var(--size-target);
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		font: inherit;
+		text-align: start;
+		overflow-wrap: anywhere;
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		cursor: pointer;
+	}
+
+	.suggestion:hover {
+		background: var(--muted);
+	}
+
+	.suggestionNote,
+	.suggestionHint {
+		color: var(--on-muted);
 	}
 
 	.line {

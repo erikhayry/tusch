@@ -132,11 +132,35 @@ questions (`MOCK_PANEL_QUESTIONS` in `mock/responses.ts`), the first with an ans
 adds a sentence to the scene. A scenario holds or fails that request as `panelQuestions`
 (`requests.ts`).
 
+Before a comic is written from a link the AI reads the article and may ask about the story
+(#884). The mock has nothing to ask, so the comic is written as it always was; "Instructions
+for this comic" containing `mock-ask` get two questions (`MOCK_STORY_QUESTIONS`). A scenario
+holds or fails that request as `storyQuestions`, and reads the answers from the body of the
+`comic` request.
+
+The outline (#885) works the same way: the mock gives none unless the instructions contain
+`mock-outline`, which gets three pages (`MOCK_OUTLINE`). The request is `storyOutline`, and
+a comic made with an `outline` gets the sum of its pages' panels.
+
+The story check after writing (#886) reports nothing unless the comic's instructions contain
+`mock-story-check`, which gets three things (`MOCK_STORY_CHECK`: a caption for panel 1, a
+scene for panel 2, a caption for panel 3), or `mock-story-check-one`, which gets the first.
+The request is `storyCheck`.
+
+"Suggest" for a text (#887) always gets the same three (`MOCK_TEXT_SUGGESTIONS`), unless the
+text contains `mock-no-suggestions`, which gets none. The request is `textSuggestions`.
+
 After a panel is drawn the AI checks the image (#881). The mock has nothing to report, so
 no check shows and a drawing ends as it always did. An instruction containing `mock-review`
 gets a check where everything matches, and one containing `mock-miss` gets one miss
 (`MOCK_MISS`), whose fix has no marker, so the redraw it asks for reports nothing. A
 scenario holds or fails that request as `panelReview`.
+
+A Pages comic draws the portrait alone while "Check after drawing" is on (#882): the
+"Portrait drawn" box opens after every such drawing, and the landscape is a request of its
+own after "Approve portrait". A scenario that needs both images from one request switches
+the check off first. Before that landscape the mock has nothing to ask about the framing;
+an instruction containing `mock-frame` gets one question (`MOCK_FRAMING_QUESTION`).
 
 A request's prompt isn't visible in the UI, so the mock also checks rules in it:
 an image request without the built-in "keep the text areas clear" rule gets no

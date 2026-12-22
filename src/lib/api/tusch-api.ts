@@ -20,6 +20,16 @@ import {
 	CreatePanelImageResultSchema,
 } from '../features/panels/contracts/create-panel-image';
 import {
+	TextSuggestionsInputSchema,
+	TextSuggestionsResultSchema,
+} from '../features/panels/contracts/text-suggestions';
+import {
+	StoryCheckInputSchema,
+	StoryCheckResultSchema,
+} from '../features/comics/contracts/story-check';
+import { StoryOutlineResultSchema } from '../features/comics/contracts/story-outline';
+import { StoryQuestionsResultSchema } from '../features/comics/contracts/story-questions';
+import {
 	PanelQuestionsInputSchema,
 	PanelQuestionsResultSchema,
 } from '../features/panels/contracts/panel-questions';
@@ -115,6 +125,30 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('coverImage', '/cover-image', {
 			payload: CreateCoverImageInputSchema,
 			success: CreateCoverImageResultSchema,
+			error: GenerationErrors,
+		}),
+		// What the AI asks before it writes a comic (#884): the request the comic is made with.
+		HttpApiEndpoint.post('storyQuestions', '/story-questions', {
+			payload: CreateComicInputSchema,
+			success: StoryQuestionsResultSchema,
+			error: GenerationErrors,
+		}),
+		// The outline the AI proposes before it writes a comic (#885), from the same request.
+		HttpApiEndpoint.post('storyOutline', '/story-outline', {
+			payload: CreateComicInputSchema,
+			success: StoryOutlineResultSchema,
+			error: GenerationErrors,
+		}),
+		// What the AI says of a comic's story once it is written (#886).
+		HttpApiEndpoint.post('storyCheck', '/story-check', {
+			payload: StoryCheckInputSchema,
+			success: StoryCheckResultSchema,
+			error: GenerationErrors,
+		}),
+		// Other ways to say a caption, a line or a scene (#887).
+		HttpApiEndpoint.post('textSuggestions', '/text-suggestions', {
+			payload: TextSuggestionsInputSchema,
+			success: TextSuggestionsResultSchema,
 			error: GenerationErrors,
 		}),
 		// What the AI asks before it draws a panel (#880).

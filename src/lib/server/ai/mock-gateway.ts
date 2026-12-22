@@ -28,6 +28,16 @@ import {
 	INVALID_TEXT_RESPONSE,
 	MOCK_MODELS,
 	NO_QUESTIONS_RESPONSE,
+	NO_STORY_QUESTIONS_RESPONSE,
+	NO_OUTLINE_RESPONSE,
+	NO_STORY_CHECK_RESPONSE,
+	NO_TEXT_SUGGESTIONS_RESPONSE,
+	ONE_STORY_CHECK_RESPONSE,
+	OUTLINE_RESPONSE,
+	STORY_CHECK_RESPONSE,
+	TEXT_SUGGESTIONS_RESPONSE,
+	STORY_QUESTIONS_RESPONSE,
+	FRAMING_QUESTION_RESPONSE,
 	NO_REVIEW_RESPONSE,
 	PANEL_QUESTIONS_RESPONSE,
 	REVIEW_MISS_RESPONSE,
@@ -85,11 +95,23 @@ const ONE_CHARACTER = 'mock-error:one-character';
 const NO_PANELS = 'mock-error:no-panels';
 /** A questions request with this in what it sends is answered with questions (#880). */
 const ASK = 'mock-ask';
+/** A story check with this in the comic's instructions reports three things (#886). */
+const STORY_CHECK = 'mock-story-check';
+/** And with this, one. */
+const ONE_STORY_CHECK = 'mock-story-check-one';
+/** A suggestions request for a text with this in it gets none (#887). */
+const NO_SUGGESTIONS = 'mock-no-suggestions';
+/** An outline request with this in what it sends is answered with an outline (#885). */
+const OUTLINE = 'mock-outline';
 /**
  * A review request with one of these in what it sends reports: every check a match, or one
  * miss (#881). With neither there is nothing to report, so no card shows.
  */
 const REVIEW = 'mock-review';
+/** A question about a landscape's framing is asked only with this in what is sent (#882). */
+const FRAME = 'mock-frame';
+/** The prompt's own words for that request, which `mock-ask` alone never answers. */
+const FRAMING_REQUEST = 'A landscape version will be drawn from it';
 const MISS = 'mock-miss';
 /** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
 const NO_VARIANT_IMAGE = [
@@ -263,7 +285,25 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 			charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX) ?? [],
 		);
 	}
+	if (schemaName === TEXT_SCHEMA.storyQuestions) {
+		return text.includes(ASK) ? STORY_QUESTIONS_RESPONSE : NO_STORY_QUESTIONS_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.storyOutline) {
+		return text.includes(OUTLINE) ? OUTLINE_RESPONSE : NO_OUTLINE_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.storyCheck) {
+		if (text.includes(ONE_STORY_CHECK)) {
+			return ONE_STORY_CHECK_RESPONSE;
+		}
+		return text.includes(STORY_CHECK) ? STORY_CHECK_RESPONSE : NO_STORY_CHECK_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.textSuggestions) {
+		return text.includes(NO_SUGGESTIONS) ? NO_TEXT_SUGGESTIONS_RESPONSE : TEXT_SUGGESTIONS_RESPONSE;
+	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
+		if (text.includes(FRAMING_REQUEST)) {
+			return text.includes(FRAME) ? FRAMING_QUESTION_RESPONSE : NO_QUESTIONS_RESPONSE;
+		}
 		return text.includes(ASK) ? PANEL_QUESTIONS_RESPONSE : NO_QUESTIONS_RESPONSE;
 	}
 	if (schemaName === TEXT_SCHEMA.panelReview) {

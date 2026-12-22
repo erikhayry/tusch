@@ -77,17 +77,32 @@ const cropCharacters = Effect.fn('cropCharacters')(function* (
  * Keeps a panel image the server made (REQ-015, REQ-025): its variants go into OPFS, each
  * character the comic has is cropped from it, and one write commits it all. If the write
  * fails, every file it stored is deleted again.
+ *
+ * With `keepLandscape`, a portrait drawn alone keeps the landscape the panel had (#883), which
+ * is out of date from then on: `landscapeOf` names the picture it was drawn to match.
  */
 export const savePanelImage = (
 	comicId: string,
 	panelId: string,
 	image: ResponsivePanelImage,
 	looks: ReadonlyArray<CharacterLook>,
+	keepLandscape = false,
 ) =>
 	runAssetWorkflow((stage) =>
 		Effect.gen(function* () {
-			const { comic } = yield* findPanel(comicId, panelId);
-			const stored = yield* storeImage(image, stage);
+			const { comic, panel } = yield* findPanel(comicId, panelId);
+			const made = yield* storeImage(image, stage);
+			const old = panel.image;
+			const stored: ResponsivePanelImage =
+				keepLandscape && old?.landscape && made.portrait && !made.landscape
+					? {
+							...made,
+							landscape: old.landscape,
+							// One made in the same request as its portrait matched that portrait; one with
+							// no portrait matched only itself.
+							landscapeOf: old.landscapeOf ?? old.portrait?.src ?? old.landscape.src,
+						}
+					: made;
 			const source = cropSource(image);
 			const crops = source
 				? yield* cropCharacters(comic, panelId, source, yield* imageBlob(source.src), stage)
@@ -118,8 +133,15 @@ export const savePanelVariant = (
 				// The server answered with a variant other than the one asked for: nothing to add.
 				return yield* setPanelVariants(comicId, panelId, panel.image ?? stored, null);
 			}
-			const image: ResponsivePanelImage = panel.image
-				? { ...panel.image, [variant]: asset }
+			// A variant drawn from the other one matches it (#883): a new landscape names the
+			// portrait it was drawn from, and a portrait drawn from the landscape leaves no mark.
+			const kept = panel.image && Struct.omit(panel.image, ['landscapeOf']);
+			const image: ResponsivePanelImage = kept
+				? {
+						...kept,
+						[variant]: asset,
+						...(variant === 'landscape' && kept.portrait && { landscapeOf: kept.portrait.src }),
+					}
 				: stored;
 			const recrop = cropSource(image)?.src === asset.src;
 			const crops = recrop

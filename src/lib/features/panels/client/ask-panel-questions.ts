@@ -10,7 +10,7 @@ import {
 	type PanelQuestionsResult,
 	PanelQuestionsResultSchema,
 } from '../contracts/panel-questions';
-import { comicsApi, currentImage, panelPrompt } from './panel-image-request';
+import { asDataUrl, comicsApi, currentImage, panelPrompt } from './panel-image-request';
 import { findComic } from './workflows/save-cover-image';
 
 const NOTHING_TO_ASK: PanelQuestionsResult = { plan: '', questions: [] };
@@ -30,6 +30,8 @@ export class AskPanelQuestions extends Command.Service<AskPanelQuestions>()(
 			useCurrentImage: Schema.Boolean,
 			/** The characters whose look is attached. */
 			references: Schema.Array(Schema.String),
+			/** Before a landscape is drawn from the approved portrait: only its framing (#882). */
+			framing: Schema.optionalKey(Schema.Boolean),
 		},
 		success: PanelQuestionsResultSchema,
 	},
@@ -40,7 +42,7 @@ export class AskPanelQuestions extends Command.Service<AskPanelQuestions>()(
 				AssetStore | ComicRepository | KeyValueStore.KeyValueStore
 			>();
 			const api = yield* comicsApi;
-			return ({ comicId, panelId, instructions, useCurrentImage, references }) =>
+			return ({ comicId, panelId, instructions, useCurrentImage, references, framing }) =>
 				Effect.gen(function* () {
 					const comic = yield* findComic(comicId);
 					const index = comic.panels.findIndex(({ id }) => id === panelId);
@@ -51,7 +53,15 @@ export class AskPanelQuestions extends Command.Service<AskPanelQuestions>()(
 					const before = comic.panels[index - 1];
 					const after = comic.panels[index + 1];
 					const globalInstructions = yield* readGlobalInstructions;
-					const image = useCurrentImage ? yield* currentImage(panel.image) : undefined;
+					const image = framing
+						? yield* asDataUrl(panel.image?.portrait)
+						: useCurrentImage
+							? yield* currentImage(panel.image)
+							: undefined;
+					// No portrait to look at: nothing to ask about its landscape.
+					if (framing && !image) {
+						return NOTHING_TO_ASK;
+					}
 					return yield* api.panelQuestions({
 						payload: {
 							panel: panelPrompt(panel),
@@ -65,6 +75,7 @@ export class AskPanelQuestions extends Command.Service<AskPanelQuestions>()(
 							...(globalInstructions !== '' && { globalInstructions }),
 							...(comic.instructions && { comicInstructions: comic.instructions }),
 							...(image && { image }),
+							...(framing && { framing: true as const }),
 						},
 					});
 				}).pipe(

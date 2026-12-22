@@ -3,11 +3,19 @@ import type { Page, Request } from '@playwright/test';
 /** The API requests a scenario holds or fails, by the names its steps use. */
 export const API_PATHS = {
 	comic: '/api/comics',
+	/** What the AI asks about a story before it writes the comic (#884). */
+	storyQuestions: '/api/comics/story-questions',
+	/** The outline the AI proposes before it writes the comic (#885). */
+	storyOutline: '/api/comics/story-outline',
+	/** What the AI says of a comic's story once it is written (#886). */
+	storyCheck: '/api/comics/story-check',
 	panel: '/api/comics/panel',
 	panelImage: '/api/comics/panel-image',
 	/** What the AI asks before it draws a panel (#880). */
 	panelQuestions: '/api/comics/panel-questions',
 	panelReview: '/api/comics/panel-review',
+	/** Other ways to say a caption, a line or a scene (#887). */
+	textSuggestions: '/api/comics/text-suggestions',
 	/** One attached photo, sent ahead of the panel image request (REQ-551). */
 	photo: '/api/comics/photo',
 	coverImage: '/api/comics/cover-image',

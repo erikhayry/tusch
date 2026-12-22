@@ -901,25 +901,31 @@ export class NoPanelImageError extends Schema.TaggedError<NoPanelImageError>()(
 /** The file an approval names: the portrait, or the landscape of an image with no portrait. */
 const approvable = (image: ResponsivePanelImage) => (image.portrait ?? image.landscape)?.src;
 
-/** Marks a panel's image as approved by the user, in one write (#881). */
-export const approvePanelImage = Effect.fn('approvePanelImage')(function* (
+/**
+ * Marks panels' images as approved by the user, in one write (#881): one from its check, or
+ * with "Approve all" every portrait that waits (#882).
+ */
+export const approvePanelImages = Effect.fn('approvePanelImages')(function* (
 	comicId: string,
-	panelId: string,
+	panelIds: ReadonlyArray<string>,
 ) {
 	yield* changeComic(comicId, (comic) =>
 		Effect.gen(function* () {
-			const panel = comic.panels.find(({ id }) => id === panelId);
-			if (!panel) {
-				return yield* new PanelNotFoundError({ comicId, panelId });
+			const approvals = new Map<string, Panel>();
+			for (const panelId of panelIds) {
+				const panel = comic.panels.find(({ id }) => id === panelId);
+				if (!panel) {
+					return yield* new PanelNotFoundError({ comicId, panelId });
+				}
+				const approved = panel.image && approvable(panel.image);
+				if (!panel.image || approved === undefined) {
+					return yield* new NoPanelImageError({ comicId, panelId });
+				}
+				approvals.set(panelId, { ...panel, image: { ...panel.image, approved } });
 			}
-			const approved = panel.image && approvable(panel.image);
-			if (!panel.image || approved === undefined) {
-				return yield* new NoPanelImageError({ comicId, panelId });
-			}
-			const next: Panel = { ...panel, image: { ...panel.image, approved } };
 			return {
 				...comic,
-				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+				panels: comic.panels.map((existing) => approvals.get(existing.id) ?? existing),
 			};
 		}),
 	);

@@ -1,0 +1,166 @@
+/*
+ * The style packs' plain names (docs/canvas-editor/playful/design.md, "Style packs"). An
+ * element with `data-pack` set to a style gets that pack's values as `--pack-*`, for itself and
+ * all it holds; a screen then takes what it dresses in from those, the New comic dialog all of
+ * it. The raw values are in tokens.css. A style with no pack sets nothing, so it stays neutral.
+ */
+@layer tokens {
+	[data-pack='manga'] {
+		--pack-scheme: light;
+		--pack-paper: var(--pack-manga-paper);
+		--pack-text: var(--pack-manga-text);
+		--pack-line: var(--pack-manga-line);
+		--pack-border: var(--pack-manga-border);
+		--pack-accent: var(--pack-manga-accent);
+		--pack-on-accent: var(--pack-manga-on-accent);
+		--pack-accent-text: var(--pack-manga-accent-text);
+		--pack-muted: var(--pack-manga-muted);
+		--pack-font: var(--pack-manga-font);
+		--pack-line-width: var(--pack-manga-line-width);
+		--pack-radius: var(--pack-manga-radius);
+		--pack-backdrop: var(--pack-manga-backdrop);
+		--pack-top: var(--pack-manga-top);
+		--pack-sweep: pack-sweep-manga;
+	}
+
+	/* Noir is dark whatever the appearance setting is. */
+	[data-pack='noir'] {
+		--pack-scheme: dark;
+		--pack-paper: var(--pack-noir-paper);
+		--pack-text: var(--pack-noir-text);
+		--pack-line: var(--pack-noir-line);
+		--pack-border: var(--pack-noir-border);
+		--pack-accent: var(--pack-noir-accent);
+		--pack-on-accent: var(--pack-noir-on-accent);
+		--pack-accent-text: var(--pack-noir-accent-text);
+		--pack-muted: var(--pack-noir-muted);
+		--pack-font: var(--pack-noir-font);
+		--pack-line-width: var(--pack-noir-line-width);
+		--pack-radius: var(--pack-noir-radius);
+		--pack-backdrop: var(--pack-noir-backdrop);
+		--pack-top: var(--pack-noir-top);
+		--pack-blot: var(--pack-blot-light);
+		--pack-sweep: pack-sweep-noir;
+	}
+
+	/* Pop art's headings are in capitals. */
+	[data-pack='pop-art'] {
+		--pack-scheme: light;
+		--pack-paper: var(--pack-pop-art-paper);
+		--pack-text: var(--pack-pop-art-text);
+		--pack-line: var(--pack-pop-art-line);
+		--pack-border: var(--pack-pop-art-border);
+		--pack-accent: var(--pack-pop-art-accent);
+		--pack-on-accent: var(--pack-pop-art-on-accent);
+		--pack-accent-text: var(--pack-pop-art-accent-text);
+		--pack-muted: var(--pack-pop-art-muted);
+		--pack-font: var(--pack-pop-art-font);
+		--pack-line-width: var(--pack-pop-art-line-width);
+		--pack-radius: var(--pack-pop-art-radius);
+		--pack-backdrop: var(--pack-pop-art-backdrop);
+		--pack-top: var(--pack-pop-art-top);
+		--pack-case: uppercase;
+		--pack-sweep: pack-sweep-pop-art;
+	}
+
+	[data-pack='watercolour'] {
+		--pack-scheme: light;
+		--pack-paper: var(--pack-watercolour-paper);
+		--pack-text: var(--pack-watercolour-text);
+		--pack-line: var(--pack-watercolour-line);
+		--pack-border: var(--pack-watercolour-border);
+		--pack-accent: var(--pack-watercolour-accent);
+		--pack-on-accent: var(--pack-watercolour-on-accent);
+		--pack-accent-text: var(--pack-watercolour-accent-text);
+		--pack-muted: var(--pack-watercolour-muted);
+		--pack-font: var(--pack-watercolour-font);
+		--pack-line-width: var(--pack-watercolour-line-width);
+		--pack-radius: var(--pack-watercolour-radius);
+		--pack-backdrop: var(--pack-watercolour-backdrop);
+		--pack-top: var(--pack-watercolour-top);
+		--pack-sweep: pack-sweep-watercolour;
+	}
+
+	[data-pack='newspaper-strip'] {
+		--pack-scheme: light;
+		--pack-paper: var(--pack-newspaper-strip-paper);
+		--pack-text: var(--pack-newspaper-strip-text);
+		--pack-line: var(--pack-newspaper-strip-line);
+		--pack-border: var(--pack-newspaper-strip-border);
+		--pack-accent: var(--pack-newspaper-strip-accent);
+		--pack-on-accent: var(--pack-newspaper-strip-on-accent);
+		--pack-accent-text: var(--pack-newspaper-strip-accent-text);
+		--pack-muted: var(--pack-newspaper-strip-muted);
+		--pack-font: var(--pack-newspaper-strip-font);
+		--pack-line-width: var(--pack-newspaper-strip-line-width);
+		--pack-radius: var(--pack-newspaper-strip-radius);
+		--pack-backdrop: var(--pack-newspaper-strip-backdrop);
+		--pack-top: var(--pack-newspaper-strip-top);
+		--pack-sweep: pack-sweep-newspaper-strip;
+	}
+
+	/*
+	 * One quick sweep of the accent across what is dressed. An animation starts again only when
+	 * its name changes, so each pack has a name of its own. Under reduced motion the duration
+	 * tokens are 0, and nothing is seen.
+	 */
+	@keyframes pack-sweep-manga {
+		from {
+			opacity: var(--opacity-sweep);
+			translate: -100% 0;
+		}
+
+		to {
+			opacity: var(--opacity-sweep);
+			translate: 100% 0;
+		}
+	}
+
+	@keyframes pack-sweep-noir {
+		from {
+			opacity: var(--opacity-sweep);
+			translate: -100% 0;
+		}
+
+		to {
+			opacity: var(--opacity-sweep);
+			translate: 100% 0;
+		}
+	}
+
+	@keyframes pack-sweep-pop-art {
+		from {
+			opacity: var(--opacity-sweep);
+			translate: -100% 0;
+		}
+
+		to {
+			opacity: var(--opacity-sweep);
+			translate: 100% 0;
+		}
+	}
+
+	@keyframes pack-sweep-watercolour {
+		from {
+			opacity: var(--opacity-sweep);
+			translate: -100% 0;
+		}
+
+		to {
+			opacity: var(--opacity-sweep);
+			translate: 100% 0;
+		}
+	}
+
+	@keyframes pack-sweep-newspaper-strip {
+		from {
+			opacity: var(--opacity-sweep);
+			translate: -100% 0;
+		}
+
+		to {
+			opacity: var(--opacity-sweep);
+			translate: 100% 0;
+		}
+	}
+}

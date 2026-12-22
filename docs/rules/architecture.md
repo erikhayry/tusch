@@ -192,12 +192,31 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   those cookies on the server (`SavedAccess`, `src/lib/server/api/comics.ts`), so the key
   never reaches the page. The `/api/generate/*` endpoints run the same use cases for
   scripts, which send the key as `Authorization: Bearer` and never the cookie (REQ-71-2).
+  `POST /api/comics/story-questions` gets the request a comic from a link is about to be
+  made with, reads the source and answers with what it found and up to three questions about
+  the story (#884, `askStoryQuestions`); the answers picked go back as `answers` in the
+  request that writes the comic, and the browser treats any failure as nothing to ask.
+  `POST /api/comics/story-outline` gets the same request with those answers and returns an
+  outline, one line per page with 1, 2 or 4 panels (#885, `outlineStory`). The outline the
+  user leaves goes back as `outline` in the request that writes the comic: the comic then
+  has the sum of its panels, and the server gives it those pages (`pagesFromOutline`). Any
+  failure is no outline.
+  `POST /api/comics/story-check` gets a written comic's text, its panels in order, and
+  answers with up to three things a reader would notice, each with one panel's new text
+  (#886, `checkStory`); it never adds, removes or moves a panel. Any failure is nothing to
+  report.
+  `POST /api/comics/text-suggestions` gets one caption, line or scene with its panel, the
+  panels before and after it and the line's speaker, and answers with up to three other ways
+  to say it, each with a few words on how it differs (#887, `suggestTexts`). An answer that
+  can't be read is no suggestions; a failed request is an error, since the user asked.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
   browser treats any failure as nothing to ask.
   `POST /api/comics/panel-review` gets the image a drawing made, with its brief, and answers
   with what matches and what doesn't, each miss with the sentence a redraw is asked with
-  (#881, `reviewPanelImage`); any failure is nothing to report.
+  (#881, `reviewPanelImage`); any failure is nothing to report. With `framing`, panel-questions
+  gets an approved portrait and asks one question at most, about how its landscape is framed;
+  with `portrait`, panel-review compares a landscape with the portrait it was drawn from (#882).
   `POST /api/comics/style` makes a custom style from a few words, its name, description
   and example picture, for the composer's Custom card only (REQ-602).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which
@@ -230,11 +249,18 @@ Critical and serious review findings here block a PR (`db-expert`).
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
-  drawing" (#881) is kept the same way, as `check_after_drawing`.
+  drawing" (#881) is kept the same way, as `check_after_drawing`; it also turns a new
+  comic's story check on and off (#886).
 - A panel image's `approved` (#881) names the file of the picture the user approved: the
   portrait, or the landscape of an image with no portrait. It counts only while the image
   still has that file, so no workflow that replaces a picture has to clear it. Old comics
   have none.
+- A panel image's `landscapeOf` (#883) names the file of the picture its landscape was drawn
+  to match: the portrait as it then was. The landscape is out of date while the image has
+  another portrait (`landscapeOutOfDate`, `src/lib/types/comic.ts`), so only the two writers
+  set it: a portrait redrawn alone keeps the landscape and what it named (`savePanelImage`
+  with `keepLandscape`), and a landscape drawn from the portrait names that one
+  (`savePanelVariant`). Old comics have none, and none is ever marked.
 - Saved styles are kept as v1 kept them: a JSON list under `saved_styles_db` in
   `localStorage`, each style's example picture a file in OPFS
   (`features/comics/client/saved-style-store.ts`, REQ-604). A style that doesn't decode is

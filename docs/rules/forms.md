@@ -96,6 +96,38 @@ Both sides import the contract, and the contract imports neither side.
   goes to Cancel while it reads, to the first answer when it asks, and back to "Next" after
   Cancel. A failed or unreadable answer is nothing to ask, so the drawing starts and reports
   its own failure. The cover and kids comics are never asked about.
+- Before a comic is written from a link, Create comic has the AI read the article (#884):
+  the footer's card says "Reading the article", and when it asks, "A few questions first"
+  takes the form's place in New comic, with focus on the first answer. The form stays mounted
+  under it, so Back, Escape and Close bring it back as it was typed, with focus on Create
+  comic. "Skip questions" writes with the recommendations. Nothing to ask, a failed request
+  or "Ask before drawing" off writes the comic at once. A typed story, a quick strip, a
+  written comic and a kids comic are never asked about. The questions' list is the shared
+  `QuestionList` (`components/questions/`), which the Redraw box uses too.
+- Then the AI writes an outline (#885): the card says "Writing the outline", and "The
+  outline" takes the form's place, with focus on the first page's line. Its rows are changed
+  by pure helpers (`composer/outline.ts`); each keeps an id, so a moved row keeps its field.
+  Deleting a page moves focus to Add page, and adding one to the new line. "Write the panels"
+  sends the pages that have a line; with none it says why and sends nothing. Back goes to the
+  questions and keeps the outline, and going on from them asks for no new one; with no
+  questions Back is the form's. No outline or a failed request writes the comic at once.
+- Once the AI has written a comic, its story is checked before it opens (#886): the card
+  says "Checking the story", and "Story check" takes the form's place, with focus on the
+  first fix. A fix is one `RestoreText` of its panel's new text; then it says "Fixed" and
+  focus goes to the next fix, or to "Open the comic". Ignore takes a thing away, and the last
+  one opens the comic. "Open the comic" emits the fixes' steps (`ComposerEvents.FixedStory`)
+  to the App, which gives them to the editor as `undoable`: its Undo starts with them, as
+  long as their text is still in place. Cancel while the story is checked opens the comic.
+  Nothing to report, a failed request or "Check after drawing" off opens it at once. A quick
+  strip, a written comic and a kids comic are never checked.
+- "Suggest" beside a caption, a line or a written comic's scene, in the right panel, asks
+  the AI for other ways to say it (#887): "Other ways to say it" opens under the text, with
+  Cancel while it is asked, and focus goes to the first suggestion. Picking one is the same
+  `ChangePanelText` as an edit, so it is one write and one step of Undo, and focus goes where
+  an edit leaves it. No suggestions and a failed request say so there, with the failure's own
+  words, and Close gives focus back to "Suggest". One text is asked about at a time, and a
+  text that moves or is removed takes its list along. A generated comic's scene is the AI's
+  own, shown as text, and has no "Suggest".
 - After a panel is drawn the AI checks the image (#881), and its check opens in the Redraw
   box's place a few seconds later, unasked. It takes focus, on Keep it or Approve, only if
   focus is still where the drawing left it (the new image, Redraw, Draw or the status bar);
@@ -104,6 +136,17 @@ Both sides import the contract, and the contract imports neither side.
   back where it was, so a focus Command sent after it opens doesn't hold. A press outside
   closes the check and leaves focus where the press put it; Close, Escape and Keep it give
   it back to Redraw. A failed, unreadable or empty check shows nothing.
+- In a Pages comic with "Check after drawing" on, Redraw draws the portrait only (#882,
+  `portraitFirst` in `workspace/panel-image.ts`), and its box always opens, as "Portrait drawn"
+  when the AI reports nothing. "Approve portrait" saves the approval, asks about the framing
+  once if "Ask before drawing" is on, and draws the landscape from the portrait; "Not now"
+  draws nothing. The landscape's check compares it with the portrait and ends in "Done".
+  Two or more portraits drawn this way and left unapproved show "Approve all" in the status
+  bar, which approves them in one write and draws their landscapes one after another.
+- A portrait redrawn alone keeps the landscape the panel had, marked "Landscape out of date"
+  on the canvas, in the Pages list and under the image (#883, `hasOutOfDateLandscape`).
+  Nothing redraws it but "Redraw landscape to match" there: "Approve portrait" then only
+  approves, and "Approve all" leaves it out. The Reader shows it until it is redrawn.
 - Buttons that replace one another inside a form get their own `key`. Without one the view
   turns the pressed `type="button"` into the submit button in place, while its click is
   still being handled, and the browser then submits the form with it (#880).

@@ -83,6 +83,36 @@ export const panelTextStep = (
 	return sameState(step.before, step.after) ? null : step;
 };
 
+/**
+ * The step that gives a panel new text in one go, as a fix of the story check does (#886), or
+ * `null` when it would change nothing. It is named for the first thing it changes.
+ */
+export const rewriteStep = (
+	panel: Panel,
+	text: Pick<Panel, 'captions' | 'dialogue' | 'visualDescription'>,
+): TextStep | null => {
+	const before = panelState(panel);
+	const after = panelState({ ...panel, ...text });
+	if (sameState(before, after)) {
+		return null;
+	}
+	const kind = sameState(before, panelState({ ...panel, dialogue: text.dialogue }))
+		? sameState(before, panelState({ ...panel, captions: text.captions }))
+			? 'scene'
+			: 'caption'
+		: 'line';
+	return { kind, before, after };
+};
+
+/** The steps whose change is still in `comic`: each panel has the text the step gave it. */
+export const stepsInPlace = (steps: ReadonlyArray<TextStep>, comic: Comic) =>
+	steps.filter(({ after }) =>
+		comic.panels.some(
+			(panel) =>
+				after._tag === 'Panel' && panel.id === after.panelId && sameState(panelState(panel), after),
+		),
+	);
+
 /** The step a new title makes. */
 export const titleStep = (before: string, after: string): TextStep => ({
 	kind: 'title',

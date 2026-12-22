@@ -45,6 +45,11 @@ const PanelImageRequestSchema = Schema.Struct({
 	 * asked for, so this drawing and the next start from it.
 	 */
 	scene: Schema.optionalKey(Schema.String),
+	/**
+	 * Set when a comic in both formats draws the portrait alone (#882): its landscape is drawn
+	 * from it once the user approves it.
+	 */
+	portraitOnly: Schema.optionalKey(Schema.Boolean),
 });
 
 type PanelImageRequest = typeof PanelImageRequestSchema.Type;
@@ -124,6 +129,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				photos,
 				references,
 				scene,
+				portraitOnly,
 			}: PanelImageRequest) =>
 				Effect.gen(function* () {
 					if (scene !== undefined) {
@@ -172,7 +178,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 								...panelImagePayload(comic, panel, globalInstructions),
 								instructions,
 								...(image && { image, includeImage: true }),
-								imageFormat: variant ?? comic.imageFormat ?? 'both',
+								imageFormat: variant ?? (portraitOnly ? 'portrait' : (comic.imageFormat ?? 'both')),
 								...(existingImage && { existingImage }),
 								...(photoIds.length > 0 && { photoIds }),
 								...(characterReferences.length > 0 && { characterReferences }),
@@ -188,6 +194,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 											panelId,
 											made.image,
 											comic.written ? [] : made.characterLooks,
+											portraitOnly === true,
 										),
 							),
 							// A failure tells a hidden tab too; a cancel isn't one (REQ-92-2).

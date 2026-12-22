@@ -49,6 +49,32 @@ export type InitialComic = typeof InitialComicSchema.Type;
  * instruction changed their look (REQ-412-2); strict mode needs the key either way.
  */
 /** A custom style the model writes from the user's words (REQ-602-1); checked by the use case. */
+/** The outline as the model writes it (#885); `outlineOf` keeps what a page may have. */
+export const OutlineAnswerSchema = Schema.Struct({
+	pages: Schema.Array(Schema.Struct({ line: Schema.String, panels: Schema.Finite })),
+});
+
+/** The story check as the model writes it (#886); `storyChecks` keeps what can be shown. */
+const SpokenAnswerSchema = Schema.Struct({ speaker: Schema.String, text: Schema.String });
+export const StoryCheckAnswerSchema = Schema.Struct({
+	checks: Schema.Array(
+		Schema.Struct({
+			problem: Schema.String,
+			why: Schema.String,
+			fix: Schema.String,
+			panel: Schema.Finite,
+			captions: Schema.NullOr(Schema.Array(Schema.String)),
+			dialogue: Schema.NullOr(Schema.Array(SpokenAnswerSchema)),
+			scene: Schema.NullOr(Schema.String),
+		}),
+	),
+});
+
+/** Other ways to say a text as the model writes them (#887); `textSuggestions` keeps what can be shown. */
+export const TextSuggestionsAnswerSchema = Schema.Struct({
+	suggestions: Schema.Array(Schema.Struct({ text: Schema.String, note: Schema.String })),
+});
+
 export const StyleAnswerSchema = Schema.Struct({ name: Schema.String, description: Schema.String });
 
 export const CreateImageSchema = Schema.Struct({

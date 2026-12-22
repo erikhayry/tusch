@@ -32,7 +32,7 @@ import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
 import { addPanelActivity } from './add-panel-activity';
 import { moveOf } from './move-menu';
-import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
+import { hasOutOfDateLandscape, panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import {
 	ADD_BUTTON_ID,
@@ -621,6 +621,10 @@ export const StoryboardNoDeps = Html.component({
 								// A Pages comic's panel with a portrait and no landscape yet (#898).
 								drawing !== panelId && needLandscape.has(panelId)
 									? h.span.class(styles.badge).children(m.needsLandscape())
+									: null,
+								// Its portrait was redrawn after its landscape was made (#883).
+								drawing !== panelId && hasOutOfDateLandscape(comic, panel)
+									? h.span.class(styles.badge).children(m.landscapeOutOfDate())
 									: null,
 							),
 						card(number) === null ? null : h.ul.class(styles.cellAdd).children(card(number)),

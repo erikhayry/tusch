@@ -92,6 +92,25 @@ describe('panel review (#881)', () => {
 			}).pipe(Effect.provide(recording([], { checks: 'fine' }))),
 	);
 
+	it.effect(
+		'REQ-882-5: a landscape is checked against the portrait it was drawn from, both sent',
+		() => {
+			const requests: AiTextRequest[] = [];
+			const portrait = 'data:image/webp;base64,BBBB';
+			return Effect.gen(function* () {
+				const { checks } = yield* reviewPanelImage(
+					{ ...input('mock-review'), portrait },
+					CREDENTIALS,
+				);
+				assert.isAbove(checks.length, 0);
+				assert.deepStrictEqual(requests[0]?.imageUrls, [IMAGE, portrait]);
+				assert.include(requests[0]?.messages[0], 'approved portrait');
+				// A whole image's check says nothing of a portrait.
+				assert.notInclude(buildPanelReviewMessages(input('')).join('\n'), 'approved portrait');
+			}).pipe(Effect.provide(recording(requests)));
+		},
+	);
+
 	it('the request names the panel, the one after it, the attached looks and the instruction', () => {
 		const messages = buildPanelReviewMessages(input('Make it rain')).join('\n');
 		for (const part of [

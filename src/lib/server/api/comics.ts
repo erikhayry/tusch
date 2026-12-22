@@ -11,6 +11,10 @@ import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
 import {
 	askPanelQuestions,
+	askStoryQuestions,
+	checkStory,
+	suggestTexts,
+	outlineStory,
 	createComic,
 	createCoverImage,
 	createPanel,
@@ -78,6 +82,26 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('panelImage', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					createPanelImage(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('storyQuestions', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					askStoryQuestions(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('storyOutline', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					outlineStory(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('storyCheck', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					checkStory(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('textSuggestions', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					suggestTexts(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('panelQuestions', ({ payload }) =>

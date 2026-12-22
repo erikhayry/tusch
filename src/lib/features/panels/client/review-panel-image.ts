@@ -5,7 +5,7 @@ import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
 import { type PanelReviewResult, PanelReviewResultSchema } from '../contracts/panel-review';
-import { comicsApi, currentImage, panelPrompt } from './panel-image-request';
+import { asDataUrl, comicsApi, currentImage, panelPrompt } from './panel-image-request';
 import { findComic } from './workflows/save-cover-image';
 
 const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };
@@ -25,6 +25,8 @@ export class ReviewPanelImage extends Command.Service<ReviewPanelImage>()(
 			instructions: Schema.String,
 			/** The characters whose look was attached. */
 			references: Schema.Array(Schema.String),
+			/** A landscape drawn from the approved portrait: it is checked against it (#882). */
+			fromPortrait: Schema.optionalKey(Schema.Boolean),
 		},
 		success: PanelReviewResultSchema,
 		mode: 'switch',
@@ -34,13 +36,17 @@ export class ReviewPanelImage extends Command.Service<ReviewPanelImage>()(
 		Effect.gen(function* () {
 			const services = yield* Effect.context<AssetStore | ComicRepository>();
 			const api = yield* comicsApi;
-			return ({ comicId, panelId, instructions, references }) =>
+			return ({ comicId, panelId, instructions, references, fromPortrait }) =>
 				Effect.gen(function* () {
 					const comic = yield* findComic(comicId);
 					const index = comic.panels.findIndex(({ id }) => id === panelId);
 					const panel = comic.panels[index];
-					const image = yield* currentImage(panel?.image);
-					if (!panel || !image) {
+					const portrait = fromPortrait ? yield* asDataUrl(panel?.image?.portrait) : undefined;
+					const image = fromPortrait
+						? yield* asDataUrl(panel?.image?.landscape)
+						: yield* currentImage(panel?.image);
+					// Without both there is nothing to compare.
+					if (!panel || !image || (fromPortrait && !portrait)) {
 						return NOTHING_TO_REPORT;
 					}
 					const before = comic.panels[index - 1];
@@ -56,6 +62,7 @@ export class ReviewPanelImage extends Command.Service<ReviewPanelImage>()(
 								.map(({ name }) => name),
 							instructions,
 							image,
+							...(portrait && { portrait }),
 						},
 					});
 				}).pipe(
