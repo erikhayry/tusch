@@ -162,7 +162,7 @@ describe('Workspace', () => {
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				comicId: comic.id,
 				panelId: thirdId,
-				to: { page: 0, slot: 0 },
+				move: { _tag: 'Place', to: { page: 0, slot: 0 } },
 			});
 			// A second drop while the first is written is ignored (REQ-032).
 			s.keepPending(MovePanel).send(
@@ -192,7 +192,7 @@ describe('Workspace', () => {
 				assert.deepStrictEqual(s.pending[0]?.command.args, {
 					comicId: comic.id,
 					panelId: thirdId,
-					to: { page: 2, slot: null },
+					move: { _tag: 'Place', to: { page: 2, slot: null } },
 				});
 				s.resolve(MovePanel, Component.noop)
 					.expectExact(HtmlCommand.Focus)

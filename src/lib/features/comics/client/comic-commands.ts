@@ -14,6 +14,7 @@ import type {
 	Panel,
 	ResponsivePanelImage,
 } from '#lib/types/comic.ts';
+import { isPanelsComic } from '#lib/types/comic.ts';
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import type { LookChange } from '#lib/features/comics/contracts/character-look.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
@@ -26,6 +27,7 @@ import {
 	insertPanelIn,
 	layoutPageIn,
 	movePanelIn,
+	movePanelInOrder,
 	putBackIn,
 	neighbourOf,
 	pagesOf,
@@ -609,7 +611,8 @@ export const insertPanel = Effect.fn('insertPanel')(function* (
 			const filled = place === undefined ? undefined : fillSlotIn(comic.pages, panel.id, place);
 			return withPages(
 				added,
-				filled ?? insertPanelIn(comic.pages, panel.id, neighbourOf(comic, index)),
+				filled ??
+					insertPanelIn(comic.pages, panel.id, neighbourOf(comic, index), isPanelsComic(comic)),
 			);
 		}),
 	);
@@ -677,6 +680,15 @@ export const movePanel = Effect.fn('movePanel')(function* (
 	to: PanelPlace,
 ) {
 	yield* changePages(comicId, (pages) => movePanelIn(pages, panelId, to));
+});
+
+/** Puts a panel at `index` in a Panels comic's order; its pages stay as they are (#896). */
+export const reorderPanel = Effect.fn('reorderPanel')(function* (
+	comicId: string,
+	panelId: string,
+	index: number,
+) {
+	yield* changePages(comicId, (pages) => movePanelInOrder(pages, panelId, index));
 });
 
 /** Puts a panel kept out of the comic back in, on its own page (#798). */

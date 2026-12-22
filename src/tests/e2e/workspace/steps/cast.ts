@@ -7,7 +7,7 @@ import { Given, Then, When, type Ctx } from '../../bdd';
 import { storedExamples } from '../../examples';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
-import { pickTab } from '../tabs';
+import { PANELS_OR_PAGES, pickTab } from '../tabs';
 import { WorkspacePage } from '../pages/workspacePage';
 import { filesOf, makeImage, stored } from '../../panelImages';
 import { storeComics, storedFiles } from '../../storage';
@@ -24,7 +24,7 @@ export async function castLinks(page: Page) {
 }
 
 /** Opens the Pages tab, where the cover and the panels are. */
-export const pagesTab = (page: Page) => pickTab(page, m.pagesTab);
+export const pagesTab = (page: Page) => pickTab(page, PANELS_OR_PAGES);
 
 /** A character's card, found by its name. */
 const card = (panel: ReturnType<Page['locator']>, name: string) =>

@@ -20,7 +20,7 @@ Feature: The editor's frame
 
   @REQ-794-1
   Scenario: The left panel has the Pages and Cast tabs
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I open its first panel on a 1280 px wide screen
     Then the left panel has the tabs "Pages" and "Cast", with "Pages" chosen and listing "Cover and settings", the cover and every panel
     And "Cast" lists the characters and offers "New episode"
@@ -68,7 +68,7 @@ Feature: The editor's frame
 
   @REQ-900-4
   Scenario: The arrow keys move between the Pages and Cast tabs
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I open its comic page on a 1280 px wide screen, move focus to "Pages" and press the Right arrow
     Then "Cast" is chosen and lists the characters
 
@@ -80,7 +80,7 @@ Feature: The editor's frame
 
   @REQ-900-6 @slow
   Scenario: "Add page" and "Settings" stay at the foot of the left panel
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     And I added panels until it has 16
     When I open its comic page on a 1280 px wide screen and scroll the Pages tab to the top
     Then "Add page" and "Settings" are in view at the bottom of the left panel, below the list

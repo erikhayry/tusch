@@ -10,7 +10,12 @@ import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/lang
 import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import { openingSelection, panelImageTarget, type Selection } from '../workspace/selection';
+import {
+	openingSelection,
+	pageSelection,
+	panelImageTarget,
+	type Selection,
+} from '../workspace/selection';
 import { titleOf } from '../library/tiles';
 import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
@@ -110,7 +115,7 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 				? { _tag: 'Character', characterId: route.params.characterId }
 				: // A page's address opens the canvas there, with the page selected (#796, #798).
 					route._tag === 'Page'
-					? { _tag: 'Page', page: route.params.page }
+					? pageSelection(comic, route.params.page)
 					: null;
 
 /**
@@ -332,7 +337,10 @@ export const AppNoDeps = Html.component({
 					ofComic(r, workspace({ _tag: 'Character', characterId: r.params.characterId })),
 				// A page's address opens the canvas there, with the page selected (#796, #810).
 				Page: (r) =>
-					ofComic(r, workspace({ _tag: 'Page', page: r.params.page }, false, null, r.params.page)),
+					ofComic(
+						r,
+						workspace((comic) => pageSelection(comic, r.params.page), false, null, r.params.page),
+					),
 				Reader: (r) =>
 					ofComic(r, (title, comic) => Reader(h, { key, props: { title, comic }, fallback })),
 				NotFound: () => NotFound(h, { key, props: { missing: 'address', comicId: null } }),

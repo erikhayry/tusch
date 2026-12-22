@@ -3,7 +3,7 @@
 import { Schema } from 'effect';
 import { isInComic, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AppRoute } from '#lib/routes.ts';
-import { COVER_ID, type Comic, type Panel } from '#lib/types/comic.ts';
+import { COVER_ID, type Comic, isPanelsComic, type Panel } from '#lib/types/comic.ts';
 
 export const SelectionSchema = Schema.TaggedUnion({
 	Cover: {},
@@ -13,6 +13,18 @@ export const SelectionSchema = Schema.TaggedUnion({
 	Page: { page: Schema.Number },
 });
 export type Selection = typeof SelectionSchema.Type;
+
+/**
+ * What a page's address selects: the page, or in a Panels comic, which shows no pages, its first
+ * panel; the cover when it shows none (#896).
+ */
+export const pageSelection = (comic: Comic, page: number): Selection => {
+	if (!isPanelsComic(comic)) {
+		return { _tag: 'Page', page };
+	}
+	const panelId = pagesOf(comic)[page - 1]?.slots.find((id) => id !== null);
+	return panelId ? { _tag: 'Panel', panelId } : { _tag: 'Cover' };
+};
 
 /** One string per selection, to tell whether it changed. */
 export const selectionKey = (selection: Selection) =>

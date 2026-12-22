@@ -10,10 +10,16 @@ type Label = (inputs?: Record<string, never>, options?: { locale?: 'en' | 'sv-se
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** A tab's name in either language, since a scenario may have switched to Swedish. */
-const either = (label: Label) =>
+const either = (label: Label | ReadonlyArray<Label>) =>
 	new RegExp(
-		`^(${escape(label({}, { locale: 'en' }))}|${escape(label({}, { locale: 'sv-se' }))})$`,
+		`^(${(Array.isArray(label) ? label : [label])
+			.flatMap((each: Label) => [each({}, { locale: 'en' }), each({}, { locale: 'sv-se' })])
+			.map(escape)
+			.join('|')})$`,
 	);
+
+/** The first list's name: "Pages", or "Panels" in a Panels comic, which shows no pages (#896). */
+export const PANELS_OR_PAGES: ReadonlyArray<Label> = [m.pagesTab, m.panelsTab];
 
 /** The workspace's own tabs: a panel image has tabs of its own for its variants. */
 const workspaceTabs = (page: Page) => page.getByRole('tablist', { name: either(m.workspaceTabs) });
@@ -51,7 +57,7 @@ export const leftPanel = (page: Page) => workspaceTabs(page).locator('xpath=..')
 const WIDE_FROM = 768;
 
 /** A phone's Pages or Cast list, a sheet that the bottom bar opens (#810). */
-export const listSheet = (page: Page, label: Label) =>
+export const listSheet = (page: Page, label: Label | ReadonlyArray<Label>) =>
 	page.getByRole('dialog', { name: either(label) });
 
 /**
@@ -59,7 +65,7 @@ export const listSheet = (page: Page, label: Label) =>
  * keep one Tab stop), the arrows move to the one wanted, and Enter picks it. On a phone the
  * bottom bar opens that list as a sheet instead, unless it is open.
  */
-export async function pickTab(page: Page, label: Label) {
+export async function pickTab(page: Page, label: Label | ReadonlyArray<Label>) {
 	const list = workspaceTabs(page);
 	const name = either(label);
 	const tab = list.getByRole('tab', { name });
@@ -106,5 +112,5 @@ export async function pickTab(page: Page, label: Label) {
 
 /** Opens the Pages tab, unless it shows already: the cover, the panels and Comic details. */
 export async function showPages(page: Page) {
-	await pickTab(page, m.pagesTab);
+	await pickTab(page, PANELS_OR_PAGES);
 }

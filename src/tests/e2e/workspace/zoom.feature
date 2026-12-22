@@ -6,13 +6,13 @@ Feature: Moving and zooming the canvas
 
   @REQ-797-1
   Scenario: Dragging the empty canvas moves the comic
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I open its comic page on a 1280 px wide screen and drag the empty canvas to the left
     Then the pages move left with it, the page itself doesn't scroll, and no panel is selected or moved
 
   @REQ-797-2
   Scenario: Minus and plus zoom the canvas
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I open its comic page on a 1280 px wide screen
     Then the bottom bar shows "100%"
     When I press "Zoom in"

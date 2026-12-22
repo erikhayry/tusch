@@ -408,6 +408,15 @@
 	}
 
 	/* A page's "Not in comic" tray: its panels wait here, off the page (REQ-593-5). */
+	/* A Panels comic's panels, in reading order, one under another (#896). */
+	.panelList {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
 	.tray {
 		display: grid;
 		gap: var(--space-1);

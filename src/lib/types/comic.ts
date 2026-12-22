@@ -141,6 +141,12 @@ export const ComicModeSchema = Schema.Literals(['portrait', 'both']);
 export type ComicMode = typeof ComicModeSchema.Type;
 export const modeOf = (format: ImageFormat | undefined): ComicMode =>
 	format === 'portrait' ? 'portrait' : 'both';
+/** A Panels comic shows no pages anywhere; it keeps them, only hidden (#896). */
+export const isPanelsComic = ({
+	imageFormat,
+}: {
+	readonly imageFormat?: ImageFormat | undefined;
+}) => modeOf(imageFormat) === 'portrait';
 
 export const CharacterDescriptionSchema = Schema.Struct({
 	apparentAge: Schema.String,

@@ -2724,7 +2724,7 @@ Scenario: Each thumbnail lets me move its panel
 
 ### REQ-595-1
 
-#656. v2 changes a layout only in page edit mode, whose picker offers the layouts that fit ("Page edit mode").
+#656. v2 changes a layout only in page edit mode, whose picker offers the layouts that fit ("Page edit mode"). Since #896 a Panels ("Portrait only") comic has no layouts, so only the formats with pages offer them.
 
 ```gherkin
 @REQ-595-1
@@ -2741,7 +2741,7 @@ Scenario Outline: Each image format offers the layouts its images fit
 
 ### REQ-595-2
 
-#656. v2 marks such a page with a warning icon and a shorter note ("Storyboard").
+#656. v2 marks such a page with a warning icon and a shorter note ("Storyboard"). Since #896 a Panels comic shows no layouts, so the scenario switches to "Landscape only" with "2 side by side" instead, and REQ-595-3 picks "2 stacked".
 
 ```gherkin
 @REQ-595-2

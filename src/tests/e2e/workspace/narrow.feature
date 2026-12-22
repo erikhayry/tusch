@@ -5,7 +5,7 @@ Feature: The editor on a phone
 
   @REQ-810-1
   Scenario: The pages stack and scroll on a phone
-    Given I made a comic with 3 panels from the article "https://example.com/article"
+    Given I made a Pages comic with 3 panels from the article "https://example.com/article"
     When I open its comic page on a phone
     Then the cover and pages 1 to 3 are stacked, each labelled with its name and layout, and scroll with no sideways scrolling
     And the bar at the bottom has "Pages", "Cast" and "Add panel"
@@ -20,14 +20,14 @@ Feature: The editor on a phone
 
   @REQ-810-3
   Scenario: The sheet keeps the panel I picked
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I open its second panel on a phone
     And I open "Pages", then "Cast", then close them
     Then panel 2's sheet is still open
 
   @REQ-810-4
   Scenario: Pages opens the list and jumps to a page
-    Given I made a comic with 3 panels from the article "https://example.com/article"
+    Given I made a Pages comic with 3 panels from the article "https://example.com/article"
     When I open its comic page on a phone and choose page 3 from "Pages"
     Then the sheet closes and page 3 is in view, with focus on its label
 
@@ -51,7 +51,7 @@ Feature: The editor on a phone
 
   @REQ-901-1
   Scenario: A page with an empty slot fits the narrowest phone
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     And I put panels 1 on page 1 as "2 side by side"
     When I open its comic page on a 320 px wide phone
     Then nothing on the comic page is wider than the phone

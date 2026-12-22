@@ -11,9 +11,18 @@ import { castLinks } from '../workspace/steps/cast';
 export const STORY =
 	'A small fox finds a lantern in the woods and lights the way home for her friends.';
 
-Given('I made a comic from the article {string}', async ({ page, ctx }, url: string) => {
-	ctx.comicUrl = await createComic(page, { source: url });
-});
+// A comic is Panels unless a scenario about pages makes it a Pages comic (#895, #896).
+Given(
+	/^I made a (Pages )?comic (?:with (\d+) panels )?from the article "([^"]*)"$/,
+	async ({ page, ctx }, pages: unknown, panels: unknown, url: string) => {
+		ctx.comicUrl = await createComic(page, {
+			source: url,
+			...(pages ? { format: 'both' as const } : {}),
+			// A number capture arrives as a number.
+			...(panels === undefined || panels === null ? {} : { panels: String(panels) }),
+		});
+	},
+);
 
 When('I make a comic from a story', async ({ page, ctx }) => {
 	ctx.comicUrl = await createComic(page, { source: STORY });

@@ -119,6 +119,12 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   above it stays usable, with "What should change?" and Draw first; closing it keeps the selection
   and gives focus back to it on the canvas. A drawing's status bar sits just above the bottom bar
   (#810).
+  A Panels comic (`isPanelsComic`, stored as `portrait`) shows no pages (#896): the canvas has the
+  cover, then each panel in reading order with its number, the left tab is "Panels" and lists them
+  with "Not in comic" and no pages, layouts or Add page, and Move to… and dragging move a panel in
+  that order (`movePanelInOrder`: the panels refill the slots they filled, so the stored pages and
+  layouts stay for Pages). Add panel gives the new panel a page of its own, and a page's address
+  selects that page's first panel.
   The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
   zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
   page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).
