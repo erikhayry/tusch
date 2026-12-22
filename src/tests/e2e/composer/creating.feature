@@ -42,6 +42,26 @@ Feature: Creating a comic
     Then focus is on "Cancel generation" in the footer, and Tab can leave it
     And a screen reader hears "Creating comic. This can take a couple of minutes." once, and not the timer
     And when making it fails, focus is on the footer's "Try again"
+  @REQ-943-1
+  Scenario: The dialog passes an axe scan while a comic is made
+    Given I open New comic on a 1024 by 700 px screen
+    When I start making a comic from the article "https://example.com/article" with a long story
+    Then the dialog has no accessibility violations
+
+  @REQ-943-2
+  Scenario: The keyboard scrolls what I typed while a comic is made
+    Given I open New comic on a 1024 by 700 px screen
+    When I start making a comic from the article "https://example.com/article" with a long story
+    And I press Shift+Tab from "Cancel generation" until focus is on the column named "Your comic's details"
+    And I press End
+    Then the column has scrolled to "Instructions for this comic"
+
+  @REQ-943-3
+  Scenario: The columns are no extra Tab stops when nothing is being made
+    Given I open New comic on a 1024 by 700 px screen
+    When I press Tab through the dialog
+    Then focus never lands on a column itself, only on its fields
+
   @REQ-375-3
   Scenario: "Cancel generation" stops making the comic
     When I start making a comic from the article "https://example.com/article" and press "Cancel generation"
