@@ -6,7 +6,7 @@ import { Then, When } from '../../bdd';
 import { setUpAi, submitComic } from '../../createdComic';
 import { activate } from '../../keyboard';
 import { LibraryPage } from '../../library/pages/libraryPage';
-import { openComic, stored } from '../../panelImages';
+import { formatNamed, openComic, stored } from '../../panelImages';
 import { makeQuickStrip, STRIP_STORY } from '../../quickStrip';
 import { control } from '../../requests';
 import { storedComics } from '../../storage';
@@ -109,7 +109,7 @@ Then(
 		await expect(
 			workspace.details.locator('dt', { hasText: m.detailsStyle() }).locator('+ dd'),
 		).toHaveText(new RegExp(String.raw`^\s*${style}`));
-		await expect(workspace.formatGroup.getByRole('radio', { name: format })).toHaveAttribute(
+		await expect(workspace.formatRadio(formatNamed(format))).toHaveAttribute(
 			'aria-checked',
 			'true',
 		);

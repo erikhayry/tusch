@@ -32,7 +32,7 @@ import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
 import { addPanelActivity } from './add-panel-activity';
 import { moveOf } from './move-menu';
-import { panelsNeedingImage } from './needs-image';
+import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import {
 	ADD_BUTTON_ID,
@@ -564,6 +564,7 @@ export const StoryboardNoDeps = Html.component({
 				const numbers = new Map(comic.panels.map((panel, index) => [panel.id, index + 1]));
 				const panelsById = new Map(comic.panels.map((panel) => [panel.id, panel]));
 				const needImage = new Set(panelsNeedingImage(comic).map(({ panel }) => panel.id));
+				const needLandscape = new Set(panelsNeedingLandscape(comic).map(({ id }) => id));
 				const folded = new Set(foldedOf(model.folded, h.queries.folded));
 
 				// A drag over a slot or the "Not in comic" area outlines it and says "Drop here" (REQ-713).
@@ -616,6 +617,10 @@ export const StoryboardNoDeps = Html.component({
 									? h.span
 											.class(styles.badge)
 											.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.needsImage())
+									: null,
+								// A Pages comic's panel with a portrait and no landscape yet (#898).
+								drawing !== panelId && needLandscape.has(panelId)
+									? h.span.class(styles.badge).children(m.needsLandscape())
 									: null,
 							),
 						card(number) === null ? null : h.ul.class(styles.cellAdd).children(card(number)),
