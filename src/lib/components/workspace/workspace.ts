@@ -82,7 +82,7 @@ import { shareActionOf, shareMenu } from '../share-menu/share-menu';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
-import { castRows } from './cast-rows';
+import { castPeek, castRows } from './cast-rows';
 import { moveFrom, moveMenu, moveOf } from './move-menu';
 import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
@@ -1776,8 +1776,8 @@ export const WorkspaceNoDeps = Html.component({
 				h.div.class(styles.widthSlot).children(
 					// The panel image slot stays drawn: it owns a drawing's status bar, which a panel
 					// being drawn keeps while a character is chosen (#804).
-					...(castInRight
-						? [castTabView, h.slots.panelImage]
+					...(castInRight && currentId !== null
+						? [castPeek(h, comic, currentId), castTabView, h.slots.panelImage]
 						: model.wide
 							? [...selectedHead, panel ? panelStage(panel) : null]
 							: []),

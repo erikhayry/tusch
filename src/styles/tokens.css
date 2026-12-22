@@ -321,6 +321,10 @@
 		--shadow-popover: 0 6px 16px -8px rgb(0 0 0 / 0.5);
 		--backdrop: rgb(0 0 0 / 0.3);
 
+		/* A face that peeks over the right panel's edge, and how far it is lowered (#831). */
+		--size-peek: 3.5rem;
+		--peek-lowered: 40%;
+
 		--border-thin: 1px;
 		--border-thick: 2px;
 		--focus-ring-width: 3px;

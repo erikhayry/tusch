@@ -322,6 +322,7 @@
 	"cropPreview": "Preview",
 	"panelPreview": "Panel {number}, preview",
 	"noCharacters": "This comic has no characters yet.",
+	"castPeek": "Characters in this comic",
 	"characterReferences": "Character references",
 	"noReference": "No reference",
 	"noImagesYet": "No images yet",
