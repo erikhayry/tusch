@@ -1202,6 +1202,8 @@
 
 	.castPeekLink {
 		display: block;
+		/* The initials of a face with no crop are not link text. */
+		text-decoration: none;
 		border-radius: var(--radius-sm);
 		translate: 0 var(--peek-lowered);
 		transition: translate var(--duration-base) var(--ease-standard);
