@@ -206,6 +206,50 @@
 		--pack-newspaper-strip-top:
 			linear-gradient(0deg, #221f1a 0 1px, transparent 1px 4px, #221f1a 4px 6px, transparent 6px),
 			#f2eee2;
+		/* A failure's speech bubble (#828): a burst whose spikes keep their depth however wide or
+		   tall it grows, so its padding always clears them. */
+		--size-spike: 0.875rem;
+		--size-splat: 4.5rem;
+		--shape-burst: polygon(
+			0% var(--size-spike),
+			7% 0,
+			13% var(--size-spike),
+			22% 0,
+			30% var(--size-spike),
+			41% 0,
+			50% var(--size-spike),
+			58% 0,
+			68% var(--size-spike),
+			77% 0,
+			86% var(--size-spike),
+			94% 0,
+			100% var(--size-spike),
+			100% 18%,
+			calc(100% - var(--size-spike)) 30%,
+			100% 44%,
+			calc(100% - var(--size-spike)) 58%,
+			100% 72%,
+			calc(100% - var(--size-spike)) 86%,
+			100% calc(100% - var(--size-spike)),
+			93% 100%,
+			84% calc(100% - var(--size-spike)),
+			75% 100%,
+			66% calc(100% - var(--size-spike)),
+			56% 100%,
+			47% calc(100% - var(--size-spike)),
+			38% 100%,
+			28% calc(100% - var(--size-spike)),
+			19% 100%,
+			11% calc(100% - var(--size-spike)),
+			5% 100%,
+			0% calc(100% - var(--size-spike)),
+			0 84%,
+			var(--size-spike) 70%,
+			0 57%,
+			var(--size-spike) 43%,
+			0 29%,
+			var(--size-spike) 16%
+		);
 		/* Blot on a pack's top bar: a drop of ink, turned light where the bar is dark. */
 		--pack-blot-light: invert(1);
 		/* The sweep of colour when a pack is put on. */
