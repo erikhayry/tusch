@@ -160,7 +160,9 @@ When(
 		test.info().setTimeout(test.info().timeout + comic.panels.length * 1_000);
 		const reached: string[] = [];
 		const issues: string[] = [];
-		const expected = 1 + comic.panels.length * 2;
+		// A panel with no image has "Draw" after it (#830).
+		const expected =
+			1 + comic.panels.length * 2 + comic.panels.filter(({ image }) => image === undefined).length;
 		// Tab from before the canvas until every item on it was reached.
 		await canvasCover(page).evaluate((el) => {
 			const before = document.createElement('span');
@@ -235,9 +237,10 @@ Then(
 		const comic = await storedComic(page, ctx.comicUrl!);
 		const expected = [
 			m.cover(),
-			...comic.panels.flatMap((_, at) => [
+			...comic.panels.flatMap(({ image }, at) => [
 				m.pageSettings({ number: at + 1 }),
 				m.panelNumber({ number: at + 1 }),
+				...(image === undefined ? [m.drawPanelNoImage({ number: at + 1 })] : []),
 			]),
 		];
 		expect(ctx.canvasWalk!.reached).toEqual(expected);
@@ -246,6 +249,10 @@ Then(
 );
 
 Then('pressing Enter on a panel selects it', async ({ page }) => {
+	// The walk ends on the last panel's "Draw" when it has no image (#830): its panel is before it.
+	if (await page.locator(':focus').evaluate((el) => el.tagName !== 'A')) {
+		await page.keyboard.press('Shift+Tab');
+	}
 	const last = page.locator(':focus');
 	const name = await last.evaluate((el) => el.firstElementChild?.textContent ?? '');
 	await expect(last).toBeFocused();

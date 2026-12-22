@@ -67,6 +67,9 @@
 		--on-comic-dark: light-dark(oklch(0.985 0.014 90), oklch(0.21 0.04 265));
 		--comic-border: light-dark(oklch(0.3 0.03 265), oklch(0.62 0.04 265));
 		/* A comic's empty frames, where a picture isn't made yet; text on them is on-comic-paper. */
+		/* The thin blue pencil of a panel not drawn yet, and its scene's words (#830). */
+		--comic-sketch: light-dark(oklch(0.72 0.07 255), oklch(0.56 0.08 255));
+		--comic-sketch-text: light-dark(oklch(0.42 0.09 255), oklch(0.82 0.07 255));
 		--comic-frame-1: light-dark(oklch(0.92 0.05 28), oklch(0.34 0.07 28));
 		--comic-frame-3: light-dark(oklch(0.92 0.05 210), oklch(0.34 0.06 210));
 		--comic-frame-4: light-dark(oklch(0.91 0.04 290), oklch(0.34 0.07 290));

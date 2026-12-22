@@ -64,6 +64,7 @@ const Host = Html.component({
 				drawing: null,
 				drawingTime: '0:00',
 				boxEdit: null,
+				onDraw: () => HostMessage.Moved(),
 				onStartBox: () => HostMessage.Moved(),
 				onChangeBox: () => HostMessage.Moved(),
 				onCancelBox: () => HostMessage.Moved(),

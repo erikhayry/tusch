@@ -625,6 +625,7 @@
 	"whatShouldChange": "Vad ska ändras?",
 	"redrawPanel": "Rita om ruta {number}",
 	"drawPanel": "Rita ruta {number}",
+	"drawPanelNoImage": "Rita ruta {number}, som inte har någon bild än",
 	"redrawCover": "Rita om omslaget",
 	"drawCover": "Rita omslaget",
 	"savedInBrowser": "Sparad i den här webbläsaren",

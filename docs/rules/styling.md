@@ -127,6 +127,12 @@ look's own corners; the title box takes the caption's.
 
 - Errors persist as an Alert until the next submission; field errors sit next to
   their field (`forms.md`).
+- A panel with no image shows a sketch on the canvas (#830, `workspace/sketch.ts`): one of three
+  ready-made drawings (`static/sketch-*.svg`: a place, one person, people together), picked by
+  how many characters the panel has, drawn through a CSS mask in `--comic-sketch`. The start of
+  its scene sits between its captions and lines, three lines at most, and "Draw" is a button
+  beside the panel's link, named with the panel's number and that it has no image. The sketch
+  and scene are hidden from screen readers. The Reader, print and exports don't show it.
 - Long AI work shows the AI activity card in place of the thing being made. Its
   elapsed time is the progress signal; any animation respects reduced motion.
 - While a comic is written, New comic shows a four-panel strip about Blot where the styles

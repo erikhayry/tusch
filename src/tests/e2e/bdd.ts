@@ -9,6 +9,8 @@ import type { Controlled } from './requests';
 export type Ctx = {
 	/** The panel ids as they were before the first page change, for "the panel that was n". */
 	panelsAsMade?: string[];
+	/** The sketch each panel showed, to see that it keeps it (#830). */
+	sketches?: string[];
 	/** The views "I open each view" opened, by their name in the views registry. */
 	views?: string[];
 	/** What a check over every view found, by view: an empty list is a pass. */
