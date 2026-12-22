@@ -36,7 +36,7 @@ Feature: Undo and redo pages and looks
   Scenario: Undo the image format
     Given I made a Pages comic from the article "https://example.com/article"
     When I choose "Landscape only" as its image format and press "Undo"
-    Then its image format is "Portrait only" again, and no image was made or removed
+    Then its image format is "Portrait and landscape" again, and no image was made or removed
 
   @REQ-809-7
   Scenario: Images are not undone
