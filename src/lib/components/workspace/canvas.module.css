@@ -92,7 +92,39 @@
 		border-color: var(--accent);
 	}
 
-	.pageLabel[aria-current='true'] {
+	/* A page's label with its settings button beside it (#890). */
+	.pageHead {
+		display: flex;
+		gap: var(--space-1);
+		align-items: center;
+		justify-self: start;
+	}
+
+	/* A sliders icon, not the gear of the app's Settings; always shown, for touch and keyboards. */
+	.pageSettings {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--size-control);
+		block-size: var(--size-control);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.pageSettings:hover {
+		background: var(--muted);
+	}
+
+	.pageSettings[aria-current='true'] {
+		color: var(--accent-text);
+	}
+
+	/* The selected page is outlined in the accent, by its settings button's state. */
+	.page:has(.pageSettings[aria-current='true']) .grid {
+		box-shadow: 0 0 0 var(--border-thick) var(--accent);
+	}
+
+	.page:has(.pageSettings[aria-current='true']) .pageLabel {
 		color: var(--accent-text);
 	}
 

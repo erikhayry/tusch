@@ -5,6 +5,7 @@
 // layer zooms (#797).
 import { Component, Mount } from 'effect/ui';
 import { Html } from 'effect/ui/html';
+import { SlidersHorizontal } from 'lucide';
 import { isInComic, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -16,6 +17,7 @@ import {
 } from '#lib/types/comic.ts';
 import type { PanelTextKind } from '#lib/features/panels/contracts/panel-text.ts';
 import { boxLookOf } from '../box-looks/box-looks';
+import { icon } from '../icon/icon';
 import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
@@ -28,7 +30,10 @@ import kit from '../kit/controls.module.css';
 
 /** A panel's link on the canvas, which focus follows after the panel moves (#799). */
 export const canvasPanelRef = (panelId: string) => Html.ref(`Canvas.panel-${panelId}`, 'a');
-/** A page's label on the canvas, which focus goes to as it is chosen from a phone's Pages (#810). */
+/**
+ * A page's settings button on the canvas, which focus goes to as it is chosen from a phone's
+ * Pages (#810, #890).
+ */
 export const canvasPageRef = (page: number) => Html.ref(`Canvas.page-${page}`, 'a');
 
 /**
@@ -487,16 +492,21 @@ export const canvasView = <M>(
 						'data-page': String(number),
 					})
 					.children(
-						// The page's own address opens the canvas there (#796, Decision 5).
-						// Its label selects the page, whose layout the right panel then shows (#798).
-						h.a
-							.class(styles.pageLabel)
-							.ref(canvasPageRef(number))
-							.attrs({
-								href: hrefOf(comic.id, { _tag: 'Page', page: number }),
-								...(pageSelected ? { 'aria-current': 'true' } : {}),
-							})
-							.children(label),
+						// The page's own address opens the canvas there (#796, Decision 5). Its settings
+						// button, beside its label, selects the page and opens its settings (#890); the
+						// frame is named by the label, so the text itself is not read twice.
+						h.div.class(styles.pageHead).children(
+							h.span.class(styles.pageLabel).attr('aria-hidden', 'true').children(label),
+							h.a
+								.class(styles.pageSettings)
+								.ref(canvasPageRef(number))
+								.attrs({
+									href: hrefOf(comic.id, { _tag: 'Page', page: number }),
+									'aria-label': m.pageSettings({ number }),
+									...(pageSelected ? { 'aria-current': 'true' } : {}),
+								})
+								.children(icon(h, SlidersHorizontal)),
+						),
 						(shown
 							? h.ol.class(styles.grid)
 							: // A page not yet near the view says when it comes near, then draws its pictures.

@@ -38,7 +38,11 @@ Then(
 		await expect(frames).toHaveCount(labels.length);
 		for (const [at, label] of labels.entries()) {
 			await expect(frames.nth(at)).toHaveAccessibleName(label);
-			await expect(frames.nth(at).getByRole('link', { name: label, exact: true })).toBeAttached();
+			// Its label is read as the frame's name; its settings button is beside it (#890).
+			await expect(frames.nth(at).getByText(label, { exact: true })).toBeVisible();
+			await expect(
+				frames.nth(at).getByRole('link', { name: m.pageSettings({ number: at + 1 }), exact: true }),
+			).toBeAttached();
 		}
 		// The cover comes before the first page, in the order the canvas reads in (#797 sets the
 		// pages in rows).
@@ -201,8 +205,10 @@ When(
 					seen(box.top, box.bottom, shown.top, shown.bottom) &&
 					seen(box.left, box.right, shown.left, shown.right);
 				const ring = getComputedStyle(el).outlineStyle !== 'none';
-				// A panel's name is its first child, unseen; a page's label is the link's text.
-				const name = (el.firstElementChild ?? el).textContent ?? '';
+				// A panel's name is its first child, unseen; a page's settings button is named by
+				// its label (#890).
+				const name =
+					el.getAttribute('aria-label') ?? (el.firstElementChild ?? el).textContent ?? '';
 				return {
 					name,
 					inView: inView
@@ -230,7 +236,7 @@ Then(
 		const expected = [
 			m.cover(),
 			...comic.panels.flatMap((_, at) => [
-				m.pageLabel({ number: at + 1, layout: LAYOUT_NAMES.one() }),
+				m.pageSettings({ number: at + 1 }),
 				m.panelNumber({ number: at + 1 }),
 			]),
 		];

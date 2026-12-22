@@ -1,21 +1,26 @@
 // What the right panel offers for a page (#798): the selected panel's page layout, which applies
 // at once, and taking the panel out of the comic or putting it back; for a selected page, its
-// layout and "Delete page". Each change is one domain command, which writes once.
+// own settings (#890): its layout, the panels on it with their places, how full it is, "Add panel
+// to this page" and "Delete page". Each change is one domain command, which writes once.
 import { Layer, Schema } from 'effect';
 import { Command, Component, Router, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
+import { Plus } from 'lucide';
 import { isEmptyPage, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import {
 	MovePanel,
 	PutPanelBack,
 	SetPageLayout,
 } from '#lib/features/pages/client/page-commands.ts';
+import { PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { ComicSchema, isPanelsComic, type PageLayout, PageLayoutSchema } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { icon } from '../icon/icon';
 import { layoutPicker } from './layout-picker';
 import { misfitNote } from './page-layouts';
+import { pageSummary } from './page-summary';
 import styles from './page-tools.module.css';
 import kit from '../kit/controls.module.css';
 
@@ -41,6 +46,12 @@ export const PageToolsMessage = UiSchema.TaggedEnum({
 	AskedDeletePage: {},
 	CancelledDeletePage: {},
 	ConfirmedDeletePage: {},
+	PressedAddPanel: {},
+});
+
+/** "Add panel to this page": the editor opens its add box for the page's first empty place. */
+export const PageToolsEvents = UiSchema.TaggedEnum({
+	AskedAddPanel: { place: PanelPlaceSchema },
 });
 
 /** Changes to the pages are redrawn before focus moves. */
@@ -85,6 +96,7 @@ export const PageToolsNoDeps = Html.component({
 	props: Props,
 	model: PageToolsModel,
 	message: PageToolsMessage,
+	events: PageToolsEvents,
 }).make({
 	init: (): PageToolsModel => ({ busy: false, failed: null, deletingPage: false }),
 	update: {
@@ -162,6 +174,14 @@ export const PageToolsNoDeps = Html.component({
 				),
 			);
 		},
+		// The new panel fills the page's first empty place (#890); the editor holds the add box.
+		PressedAddPanel: ($) => {
+			const { comic, page } = $.props;
+			const slot = page === null ? null : (pageSummary(comic, page - 1)?.firstEmpty ?? null);
+			return page === null || slot === null
+				? $.model
+				: $.emit(PageToolsEvents.AskedAddPanel({ place: { page: page - 1, slot } }));
+		},
 	},
 	view: (h, model) => {
 		const { comic, panelId, page: selectedPage } = h.props;
@@ -207,6 +227,8 @@ export const PageToolsNoDeps = Html.component({
 						onPick: (layout: PageLayout | undefined) =>
 							PageToolsMessage.PickedLayout({ page: at, layout }),
 					}),
+					// Said with the page's own settings; a panel's keep to the panel (#890).
+					panelId === null ? h.p.class(styles.help).children(m.layoutAppliesNote()) : null,
 					misfitNote(h, comic, shown.layout, styles.misfit),
 				);
 
@@ -225,16 +247,75 @@ export const PageToolsNoDeps = Html.component({
 				);
 		}
 
+		const summary = pageSummary(comic, at);
+		const empty = summary?.empty ?? 0;
+		const reasonId = `page-tools-delete-reason-${number}`;
+		const panelsId = `page-tools-panels-${number}`;
 		return h.div.class(styles.root).children(
 			layout,
-			// Only an empty page can go, so no panel is lost with it (REQ-593-8).
+			// The panels on the page, each with its place; choosing one opens its settings (#890).
+			h.div.class(styles.layout, styles.wide).children(
+				h.span.class(styles.label).attr('id', panelsId).children(m.panelsOnPage()),
+				summary === null || summary.panels.length === 0
+					? null
+					: h.ul
+							.class(styles.panels)
+							.attr('aria-labelledby', panelsId)
+							.children(
+								summary.panels.map(({ panel, number: panelNumber, place }) =>
+									h.li
+										.key(panel.id)
+										.class(styles.panelRow)
+										.children(
+											h.a
+												.attr(
+													'href',
+													AppRoute.Panel.href({
+														params: { comicId: comic.id, panelId: panel.id },
+													}),
+												)
+												.children(
+													panelNumber === null
+														? panel.editorialTitle.trim() || m.notInComic()
+														: m.panelNumber({ number: panelNumber }),
+												),
+											h.span.class(styles.place).children(m.placeOnPage({ number: place })),
+										),
+								),
+							),
+				h.p
+					.class(styles.help)
+					.children(
+						empty === 0
+							? m.everyPlaceFilled()
+							: empty === 1
+								? m.emptyPlacesOne()
+								: m.emptyPlaces({ count: empty }),
+					),
+				empty === 0
+					? null
+					: h.button
+							.class(kit.button)
+							.attr('type', 'button')
+							.on('click', PageToolsMessage.PressedAddPanel())
+							.children(icon(h, Plus), m.addPanelToPage()),
+			),
+			// Only an empty page can go, so no panel is lost with it (REQ-593-8), and a page that
+			// can't says why (REQ-798-7).
 			h.button
 				.class(kit.button)
 				.ref(DeletePageButton)
-				.attrs({ type: 'button', 'aria-label': m.deletePageNumber({ number }) })
+				.attrs({
+					type: 'button',
+					'aria-label': m.deletePageNumber({ number }),
+					...(isEmptyPage(shown) ? {} : { 'aria-describedby': reasonId }),
+				})
 				.disabled(!isEmptyPage(shown))
 				.on('click', PageToolsMessage.AskedDeletePage())
 				.children(m.deletePage()),
+			isEmptyPage(shown)
+				? null
+				: h.p.class(styles.help).attr('id', reasonId).children(m.onlyEmptyPageDeleted()),
 			failure,
 			confirmDialog(h, {
 				open: model.deletingPage,
