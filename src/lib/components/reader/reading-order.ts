@@ -40,12 +40,16 @@ export type ReadPage = { readonly layout: PageLayout; readonly cells: ReadonlyAr
  * order (#897).
  */
 export const readPages = (comic: Comic): ReadonlyArray<ReadPage> => {
-	if (isPanelsComic(comic)) {
-		return readPanels(comic).map((read) => ({
-			layout: 'one' as const,
-			cells: [{ ...read, slot: 0 }],
-		}));
-	}
+	const pages = pagesInLayout(comic);
+	return isPanelsComic(comic)
+		? pages.flatMap(({ cells }) =>
+				cells.map((cell) => ({ layout: 'one' as const, cells: [{ ...cell, slot: 0 }] })),
+			)
+		: pages;
+};
+
+/** The pages as stored, each with the panels in its slots, and none that holds no panel. */
+const pagesInLayout = (comic: Comic): ReadonlyArray<ReadPage> => {
 	const numbered = new Map(
 		comic.panels.map((panel, index) => [panel.id, { panel, number: index + 1 }]),
 	);
