@@ -89,6 +89,7 @@ import {
 } from './composer-input';
 import { STYLES } from '../comic-styles/comic-styles';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { PACK_LINES, stylePackOf } from '../style-pack/style-pack';
 import { StoredImage } from '../stored-image/stored-image';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
@@ -109,6 +110,9 @@ const StyleMenuButton = Html.ref('Composer.styleMenu', 'button');
 
 /** The Custom card's value; a saved style's value is its id, a UUID (REQ-604-1). */
 const CUSTOM = 'custom';
+
+/** Blot, Tusch's drop of ink: a bundled drawing (docs/canvas-editor/playful/design.md). */
+const BLOT = '/blot.svg';
 
 const CUSTOM_STYLE_ERRORS: Record<CustomStyleError, () => string> = {
 	tooShort: () => m.customStyleTooShort(),
@@ -1022,6 +1026,8 @@ export const ComposerNoDeps = Html.component({
 				},
 			});
 
+		// The dialog wears the chosen style's pack (#822); the kids form keeps its own look.
+		const pack = model.mode === 'kids' ? null : stylePackOf(chosenCard(model));
 		// New comic is a dialog over the library (#789): Close and Escape go back to it, and a
 		// press outside asks nothing, so a slip never loses what was typed.
 		const shell = <R>(
@@ -1044,20 +1050,26 @@ export const ComposerNoDeps = Html.component({
 				view: (dialog) =>
 					h.div(
 						dialog
-							.portal(h.div)
+							.portal(h.div.class(styles.portal).attr('data-pack', pack ?? undefined))
 							?.children(
 								dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
-								dialog
-									.popup(h.div.class(styles.dialog))
-									.children(
-										h.div
-											.class(styles.top)
-											.children(
-												dialog.title(h.h2.class(styles.title)).children(h.props.title),
-												dialog.close(h.button.class(kit.button)).children(m.close()),
-											),
-										...content(dialog.initialFocus),
+								dialog.popup(h.div.class(styles.dialog)).children(
+									h.div.class(styles.top).children(
+										dialog.title(h.h2.class(styles.title)).children(h.props.title),
+										// Blot and its line are decoration: silent, and never in the way (#822).
+										pack === null
+											? null
+											: h.div
+													.class(styles.peek)
+													.attr('aria-hidden', 'true')
+													.children(
+														h.span.class(styles.blot).children(h.img.attrs({ src: BLOT, alt: '' })),
+														h.span.class(styles.line).children(PACK_LINES[pack]()),
+													),
+										dialog.close(h.button.class(kit.button)).children(m.close()),
 									),
+									...content(dialog.initialFocus),
+								),
 							),
 					),
 			});
