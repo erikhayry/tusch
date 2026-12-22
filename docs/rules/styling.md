@@ -117,6 +117,10 @@ look's own corners; the title box takes the caption's.
   their field (`forms.md`).
 - Long AI work shows the AI activity card in place of the thing being made. Its
   elapsed time is the progress signal; any animation respects reduced motion.
+- While a comic is written, New comic shows a four-panel strip about Blot where the styles
+  were (#823, `waiting-strip/`, drawings in `static/strip/`). It is decoration: hidden from
+  screen readers, never the progress signal, and its panels appear in turn only without
+  reduced motion (`--duration-strip`).
 - Removals ask first with an AlertDialog. Icon-only buttons get a Tooltip with
   their name.
 - Every focusable control shows a visible focus ring in the focus colour.

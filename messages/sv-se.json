@@ -656,5 +656,9 @@
 	"keepIt": "Behåll den",
 	"approve": "Godkänn",
 	"panelChecked": "Kontrollen av ruta {number} är klar.",
-	"approvalNotSaved": "Godkännandet kunde inte sparas. Försök igen."
+	"approvalNotSaved": "Godkännandet kunde inte sparas. Försök igen.",
+	"waitingStripCaption1": "Under tiden, vid ritbordet",
+	"waitingStripCaption2": "Slut på bläck. Blot var bläcket.",
+	"waitingStripCaption3": "Kaffe funkar också.",
+	"waitingStripCaption4": "Ingen sover i natt!"
 }

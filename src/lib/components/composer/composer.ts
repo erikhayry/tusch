@@ -58,6 +58,7 @@ import {
 import { STYLES } from '../comic-styles/comic-styles';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { StoredImage } from '../stored-image/stored-image';
+import { waitingStrip } from '../waiting-strip/waiting-strip';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
 import kit from '../kit/controls.module.css';
@@ -1063,6 +1064,71 @@ export const ComposerNoDeps = Html.component({
 					: null,
 			);
 
+		// The style column: the cards, and Custom's description under them.
+		const styleChoice = () => [
+			// The style: a grid of pictures, one stop for Tab, the arrows pick (REQ-306-1).
+			h.section
+				.class(styles.styles)
+				.attr('aria-labelledby', 'composer-style-title')
+				.children(
+					h.h3
+						.class(styles.sectionTitle)
+						.attr('id', 'composer-style-title')
+						.children(m.comicStyles()),
+					model.styleStorageFailed
+						? h.p.class(styles.error).attr('role', 'alert').children(m.styleNotKept())
+						: null,
+					RadioGroup(h, {
+						key: 'style',
+						props: {
+							value: chosenCard(model),
+							required: true,
+							items: styleValues.map((value) => ({ value })),
+						},
+						onEmit: { Picked: ({ value }) => ComposerMessage.PickedStyle({ value }) },
+						view: (group) =>
+							group
+								.root(
+									h.div.class(styles.styleGrid).attrs({
+										'aria-labelledby': 'composer-style-title',
+										'aria-required': 'true',
+									}),
+								)
+								.children(
+									PresetStyleSchema.literals.map((value) =>
+										styleCard(group, {
+											value,
+											name: STYLES[value].name(),
+											description: STYLES[value].description(),
+											picture: { bundled: `/styles/${value}.webp` },
+										}),
+									),
+									ownStyles && saved.length > 0
+										? h.h4
+												.class(styles.ownStyles)
+												.attr('id', 'composer-own-styles')
+												.children(m.yourStyles())
+										: null,
+									ownStyles ? saved.map((style) => savedCard(group, style)) : [],
+									ownStyles
+										? styleCard(group, {
+												value: CUSTOM,
+												name: m.styleCustomName(),
+												description: m.styleCustomDescription(),
+												picture: {
+													key: `custom-${model.styleRuns}`,
+													src: model.generated?.picture
+														? `data:image/webp;base64,${model.generated.picture}`
+														: null,
+												},
+											})
+										: null,
+								),
+					}),
+				),
+			describing ? customField : null,
+		];
+
 		// Two columns from the breakpoint: the styles, then the rest, ending with Create comic (#789).
 		const form = (initial: View.Part<string, [], never>) =>
 			h.form
@@ -1075,69 +1141,13 @@ export const ComposerNoDeps = Html.component({
 						.class(styles.fields)
 						.attrs(model.running ? { disabled: '' } : {})
 						.children(
-							h.div.class(styles.styleColumn).children(
-								// The style: a grid of pictures, one stop for Tab, the arrows pick (REQ-306-1).
-								h.section
-									.class(styles.styles)
-									.attr('aria-labelledby', 'composer-style-title')
-									.children(
-										h.h3
-											.class(styles.sectionTitle)
-											.attr('id', 'composer-style-title')
-											.children(m.comicStyles()),
-										model.styleStorageFailed
-											? h.p.class(styles.error).attr('role', 'alert').children(m.styleNotKept())
-											: null,
-										RadioGroup(h, {
-											key: 'style',
-											props: {
-												value: chosenCard(model),
-												required: true,
-												items: styleValues.map((value) => ({ value })),
-											},
-											onEmit: { Picked: ({ value }) => ComposerMessage.PickedStyle({ value }) },
-											view: (group) =>
-												group
-													.root(
-														h.div.class(styles.styleGrid).attrs({
-															'aria-labelledby': 'composer-style-title',
-															'aria-required': 'true',
-														}),
-													)
-													.children(
-														PresetStyleSchema.literals.map((value) =>
-															styleCard(group, {
-																value,
-																name: STYLES[value].name(),
-																description: STYLES[value].description(),
-																picture: { bundled: `/styles/${value}.webp` },
-															}),
-														),
-														ownStyles && saved.length > 0
-															? h.h4
-																	.class(styles.ownStyles)
-																	.attr('id', 'composer-own-styles')
-																	.children(m.yourStyles())
-															: null,
-														ownStyles ? saved.map((style) => savedCard(group, style)) : [],
-														ownStyles
-															? styleCard(group, {
-																	value: CUSTOM,
-																	name: m.styleCustomName(),
-																	description: m.styleCustomDescription(),
-																	picture: {
-																		key: `custom-${model.styleRuns}`,
-																		src: model.generated?.picture
-																			? `data:image/webp;base64,${model.generated.picture}`
-																			: null,
-																	},
-																})
-															: null,
-													),
-										}),
-									),
-								describing ? customField : null,
-							),
+							h.div
+								.class(styles.styleColumn)
+								.attr('data-waiting', model.running ? '' : undefined)
+								.children(
+									// While the comic is written, a strip to read takes the styles' place (#823).
+									...(model.running ? [waitingStrip(h)] : styleChoice()),
+								),
 							h.div.class(styles.rest).children(
 								model.mode === 'strip' ? h.p.class(styles.hint).children(m.quickStripHint()) : null,
 								model.mode === 'written'
