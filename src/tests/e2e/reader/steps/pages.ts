@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, type Ctx } from '../../bdd';
 import { movePanel, setPageLayout } from '../../pageLayouts';
-import { comicOf } from '../../panelImages';
+import { comicOf, openComic, stored } from '../../panelImages';
 import { type Box, boxOf, expectInside, ReaderPage } from '../pages/readerPage';
 
 Then(
@@ -176,3 +176,43 @@ Then(
 Then('the third printed page holds panel {int}', async ({ page, ctx }, number: number) => {
 	expect((await printed(page, ctx))[2]?.panels).toEqual([number]);
 });
+
+// A Panels comic (#897): its pages give only which panels it reads and their order.
+
+// Cover and settings' "Portrait only" is the Panels mode until #898 names it so.
+Given('I switched it to Panels', async ({ page, ctx }) => {
+	const workspace = await openComic(page, ctx);
+	await workspace.openDetails();
+	await workspace.chooseFormat('portrait');
+	await expect.poll(async () => (await stored(page, ctx)).imageFormat).toBe('portrait');
+	ctx.comic = await stored(page, ctx);
+});
+
+Then(
+	"each panel is a page of its own, one under the other, in a phone's shape",
+	async ({ page, ctx }) => {
+		const reader = readerIn(page, ctx);
+		const count = ctx.comic?.panels.length ?? 0;
+		await expect(reader.panelHeadings).toHaveCount(count);
+		let below = -Infinity;
+		for (let number = 1; number <= count; number++) {
+			const section = await pageBoxOf(reader.panelSection(number));
+			const frame = await boxOf(reader.panelFrame(number));
+			// Each starts below the one before: none shares a row, as panels on a page would.
+			expect(section.y).toBeGreaterThanOrEqual(below - 1);
+			below = section.y + section.height;
+			expect(frame.height).toBeGreaterThan(frame.width);
+		}
+	},
+);
+
+Then(
+	'each printed page after the cover holds one panel, in reading order',
+	async ({ page, ctx }) => {
+		const pages = await printed(page, ctx);
+		const count = ctx.comic?.panels.length ?? 0;
+		expect(pages.slice(1).map(({ panels }) => panels)).toEqual(
+			Array.from({ length: count }, (_, index) => [index + 1]),
+		);
+	},
+);

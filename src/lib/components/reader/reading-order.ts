@@ -1,11 +1,12 @@
 import { storyWords } from '#lib/features/comics/story-words.ts';
 import { m } from '#lib/paraglide/messages.js';
-import type {
-	Comic,
-	ImageFormat,
-	PageLayout,
-	Panel,
-	ResponsivePanelImage,
+import {
+	isPanelsComic,
+	type Comic,
+	type ImageFormat,
+	type PageLayout,
+	type Panel,
+	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
 
 /** A panel the Reader shows, with its number in the comic. */
@@ -34,9 +35,21 @@ export type ReadPage = { readonly layout: PageLayout; readonly cells: ReadonlyAr
 
 /**
  * The pages a reader reads, in order (REQ-496-5, REQ-496-7): each with the panels in its slots,
- * and none that holds no panel. Before the user set up pages, every panel is a page of its own.
+ * and none that holds no panel. Before the user set up pages, every panel is a page of its own,
+ * and so is every panel of a Panels comic, whose pages give only which panels it reads and their
+ * order (#897).
  */
 export const readPages = (comic: Comic): ReadonlyArray<ReadPage> => {
+	const pages = pagesInLayout(comic);
+	return isPanelsComic(comic)
+		? pages.flatMap(({ cells }) =>
+				cells.map((cell) => ({ layout: 'one' as const, cells: [{ ...cell, slot: 0 }] })),
+			)
+		: pages;
+};
+
+/** The pages as stored, each with the panels in its slots, and none that holds no panel. */
+const pagesInLayout = (comic: Comic): ReadonlyArray<ReadPage> => {
 	const numbered = new Map(
 		comic.panels.map((panel, index) => [panel.id, { panel, number: index + 1 }]),
 	);
@@ -70,6 +83,14 @@ export const imageFormatOf = (comic: Pick<Comic, 'imageFormat'>): ImageFormat =>
  */
 export const isPhoneShaped = (image: ResponsivePanelImage | undefined, format: ImageFormat) =>
 	image === undefined ? format === 'portrait' : image.landscape === undefined;
+
+/**
+ * Whether a panel shows its portrait image on every screen, in a phone's shape on a landscape
+ * one: always in a Panels comic, which reads one panel after another even on a wide screen and
+ * keeps any landscape image it has for Pages (#897), else in a tall cell of its page.
+ */
+export const isPortraitPanel = (comic: Comic, layout: PageLayout, slot: number) =>
+	isPanelsComic(comic) || isTallCell(layout, slot);
 
 /**
  * "1 panel" or "n panels": the end card's count of the panels read (REQ-299-2), so a panel

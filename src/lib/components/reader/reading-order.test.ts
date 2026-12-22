@@ -5,6 +5,7 @@ import {
 	endCount,
 	imageFormatOf,
 	isPhoneShaped,
+	isPortraitPanel,
 	isTallCell,
 	readPages,
 	readPanels,
@@ -85,6 +86,22 @@ describe('readPages', () => {
 				],
 			],
 		]);
+	});
+
+	it('#897: reads a Panels comic one panel per page, in the order its pages give, without its trays', () => {
+		const pages: Comic['pages'] = [{ layout: 'two-side-by-side', slots: ['c', 'a'], side: ['b'] }];
+		const panels = { ...comic(pages), imageFormat: 'portrait' } as Comic;
+		assert.deepStrictEqual(cellsOf(readPages(panels)), [
+			['one', [['c', 0]]],
+			['one', [['a', 0]]],
+		]);
+	});
+
+	it("#897: shows a Panels comic's portrait image in every cell, a Pages comic's only in tall ones", () => {
+		const panels = { ...comic(), imageFormat: 'portrait' } as Comic;
+		assert.isTrue(isPortraitPanel(panels, 'one', 0));
+		assert.isFalse(isPortraitPanel(comic(), 'one', 0));
+		assert.isTrue(isPortraitPanel(comic(), 'two-side-by-side', 1));
 	});
 
 	it('shows the portrait image in the cells taller than wide', () => {

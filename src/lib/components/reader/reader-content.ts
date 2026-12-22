@@ -2,11 +2,22 @@ import { Schema } from 'effect';
 import type { View } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { m } from '#lib/paraglide/messages.js';
-import { ComicSchema, type Panel, type ResponsivePanelImage } from '#lib/types/comic.ts';
+import {
+	ComicSchema,
+	isPanelsComic,
+	type Panel,
+	type ResponsivePanelImage,
+} from '#lib/types/comic.ts';
 import { boxLookOf } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { ReaderPicture } from './reader-picture';
-import { imageFormatOf, isPhoneShaped, isTallCell, readPages, readPanels } from './reading-order';
+import {
+	imageFormatOf,
+	isPhoneShaped,
+	isPortraitPanel,
+	readPages,
+	readPanels,
+} from './reading-order';
 import styles from './reader.module.css';
 
 /** Adds a box look's inline style (a user's own colour), when it has one. */
@@ -37,6 +48,7 @@ export const ReaderContent = Html.component({
 	view: (h) => {
 		const { comic, title } = h.props;
 		const format = imageFormatOf(comic);
+		const panelsOnly = isPanelsComic(comic);
 
 		const looks = {
 			caption: boxLookOf(comic, 'caption'),
@@ -70,7 +82,10 @@ export const ReaderContent = Html.component({
 			...over: View.Children<never, never>
 		) =>
 			h.div
-				.class(styles.frame, isPhoneShaped(picture, format) && styles.phone)
+				.class(
+					styles.frame,
+					(isPhoneShaped(picture, format) || (tall && panelsOnly)) && styles.phone,
+				)
 				.children(
 					picture === undefined
 						? h.div.class(styles.empty, tone).attr('aria-hidden', 'true')
@@ -164,7 +179,12 @@ export const ReaderContent = Html.component({
 								.attr('data-slot', String(slot))
 								.children(
 									h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),
-									frame(panel.image, tone(number), isTallCell(layout, slot), boxes(panel)),
+									frame(
+										panel.image,
+										tone(number),
+										isPortraitPanel(comic, layout, slot),
+										boxes(panel),
+									),
 								),
 						),
 					),
