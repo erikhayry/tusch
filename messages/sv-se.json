@@ -717,5 +717,6 @@
 	"noSuggestions": "Det kom inga andra sätt den här gången. Tryck på Föreslå för att fråga igen.",
 	"suggestionHintCaption": "Väljer du ett hamnar det i bildtexten. Ångra tar tillbaka det.",
 	"suggestionHintLine": "Väljer du ett hamnar det i repliken. Ångra tar tillbaka det.",
-	"suggestionHintScene": "Väljer du ett hamnar det i scenen. Ångra tar tillbaka det."
+	"suggestionHintScene": "Väljer du ett hamnar det i scenen. Ångra tar tillbaka det.",
+	"composerDetailsLabel": "Uppgifter om serien"
 }
