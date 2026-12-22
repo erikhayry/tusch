@@ -142,6 +142,11 @@ The outline (#885) works the same way: the mock gives none unless the instructio
 `mock-outline`, which gets three pages (`MOCK_OUTLINE`). The request is `storyOutline`, and
 a comic made with an `outline` gets the sum of its pages' panels.
 
+The story check after writing (#886) reports nothing unless the comic's instructions contain
+`mock-story-check`, which gets three things (`MOCK_STORY_CHECK`: a caption for panel 1, a
+scene for panel 2, a caption for panel 3), or `mock-story-check-one`, which gets the first.
+The request is `storyCheck`.
+
 After a panel is drawn the AI checks the image (#881). The mock has nothing to report, so
 no check shows and a drawing ends as it always did. An instruction containing `mock-review`
 gets a check where everything matches, and one containing `mock-miss` gets one miss

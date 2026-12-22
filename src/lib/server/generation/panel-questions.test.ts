@@ -9,14 +9,22 @@ import {
 	MOCK_FRAMING_QUESTION,
 	MOCK_PANEL_QUESTIONS,
 	MOCK_OUTLINE,
+	MOCK_STORY_CHECK,
 	MOCK_STORY_QUESTIONS,
 } from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { ServerIds } from '../ids';
-import { askPanelQuestions, askStoryQuestions, createComic, outlineStory } from './generation';
+import {
+	askPanelQuestions,
+	askStoryQuestions,
+	checkStory,
+	createComic,
+	outlineStory,
+} from './generation';
 import {
 	buildInitialMessages,
 	buildPanelQuestionsMessages,
+	buildStoryCheckMessages,
 	buildStoryOutlineMessages,
 	buildStoryQuestionsMessages,
 	OUTLINE_PREFIX,
@@ -295,4 +303,100 @@ describe('the outline (#885)', () => {
 				assert.isUndefined(plain.comic.pages);
 			}).pipe(Effect.provide(Layer.merge(MockGatewayLive, ServerIds.layer))),
 	);
+});
+
+describe('the story check (#886)', () => {
+	const WRITTEN = {
+		title: 'The march',
+		characters: ['Ida', 'Olav'],
+		panels: [
+			{ captions: [], dialogue: [{ speaker: 'Ida', text: 'We walk.' }], scene: 'A road.' },
+			{ captions: ['Later.'], dialogue: [], scene: 'A road.' },
+			{ captions: [], dialogue: [], scene: 'A field.' },
+		],
+	};
+	const check = (change: object) => ({
+		problem: 'Panel 1 is unclear.',
+		why: 'Who is she?',
+		fix: 'Say who',
+		panel: 1,
+		captions: null,
+		dialogue: null,
+		scene: null,
+		...change,
+	});
+
+	it.effect('REQ-886-1: reports up to three things, each with one panel\u2019s new text', () =>
+		Effect.gen(function* () {
+			const { checks } = yield* checkStory(
+				{ ...WRITTEN, instructions: 'mock-story-check' },
+				CREDENTIALS,
+			);
+			assert.deepStrictEqual(
+				checks.map(({ problem, fix, panel }) => ({ problem, fix, panel })),
+				MOCK_STORY_CHECK.checks.map(({ problem, fix, panel }) => ({ problem, fix, panel })),
+			);
+			// Only what a fix changes is in its text.
+			assert.deepStrictEqual(checks[0]?.text, { captions: ['Lunde, 1931.'] });
+			assert.deepStrictEqual(checks[1]?.text, {
+				scene: 'Soldiers wait by the road, rifles at rest.',
+			});
+			const one = yield* checkStory(
+				{ ...WRITTEN, instructions: 'mock-story-check-one' },
+				CREDENTIALS,
+			);
+			assert.strictEqual(one.checks.length, 1);
+			assert.deepStrictEqual(yield* checkStory(WRITTEN, CREDENTIALS), { checks: [] });
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it.effect('an answer the app can\u2019t read is nothing to report, not a failure', () =>
+		Effect.gen(function* () {
+			assert.deepStrictEqual(yield* checkStory(WRITTEN, CREDENTIALS), { checks: [] });
+		}).pipe(Effect.provide(answering({ data: { checks: 'none' } }))),
+	);
+
+	it.effect('a check that names no panel, an unknown speaker or no change is left out', () =>
+		Effect.gen(function* () {
+			const { checks } = yield* checkStory(WRITTEN, CREDENTIALS);
+			assert.deepStrictEqual(
+				checks.map(({ panel, text }) => ({ panel, text })),
+				[
+					{ panel: 2, text: { dialogue: [{ speaker: 'Olav', text: 'Halt!' }] } },
+					{ panel: 3, text: { captions: ['Dawn.'] } },
+					{ panel: 1, text: { scene: 'A road at dawn.' } },
+				],
+			);
+		}).pipe(
+			Effect.provide(
+				answering({
+					data: {
+						checks: [
+							check({ panel: 9, captions: ['x'] }),
+							check({ panel: 1.5, captions: ['x'] }),
+							check({ dialogue: [{ speaker: 'A stranger', text: 'Hi' }] }),
+							check({ scene: 'A road.' }),
+							check({ problem: ' ', captions: ['x'] }),
+							check({ fix: '', captions: ['x'] }),
+							check({ panel: 2, dialogue: [{ speaker: 'Olav', text: 'Halt!' }] }),
+							check({ panel: 3, captions: ['Dawn.'], scene: 'A field.' }),
+							check({ scene: 'A road at dawn.' }),
+							// More than a check lists.
+							check({ panel: 3, captions: ['Dusk.'] }),
+						],
+					},
+				}),
+			),
+		),
+	);
+
+	it('the request has the comic\u2019s text by panel number, and the user\u2019s instructions', () => {
+		const messages = buildStoryCheckMessages({ ...WRITTEN, instructions: 'Keep it short.' });
+		assert.include(messages[0], 'You write no comic in this step');
+		assert.include(messages, 'TITLE: The march');
+		assert.include(messages, 'CHARACTERS: Ida, Olav');
+		assert.isTrue(messages.some((line) => line.startsWith('PANEL 3: ')));
+		assert.include(messages.at(-1), 'Keep it short.');
+		assert.isFalse(buildStoryCheckMessages(WRITTEN).some((line) => line.includes('USER')));
+	});
 });

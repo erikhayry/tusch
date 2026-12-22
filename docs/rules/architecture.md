@@ -201,6 +201,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   user leaves goes back as `outline` in the request that writes the comic: the comic then
   has the sum of its panels, and the server gives it those pages (`pagesFromOutline`). Any
   failure is no outline.
+  `POST /api/comics/story-check` gets a written comic's text, its panels in order, and
+  answers with up to three things a reader would notice, each with one panel's new text
+  (#886, `checkStory`); it never adds, removes or moves a panel. Any failure is nothing to
+  report.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
   browser treats any failure as nothing to ask.
@@ -241,7 +245,8 @@ Critical and serious review findings here block a PR (`db-expert`).
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
-  drawing" (#881) is kept the same way, as `check_after_drawing`.
+  drawing" (#881) is kept the same way, as `check_after_drawing`; it also turns a new
+  comic's story check on and off (#886).
 - A panel image's `approved` (#881) names the file of the picture the user approved: the
   portrait, or the landscape of an image with no portrait. It counts only while the image
   still has that file, so no workflow that replaces a picture has to clear it. Old comics

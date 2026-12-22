@@ -111,6 +111,15 @@ Both sides import the contract, and the contract imports neither side.
   sends the pages that have a line; with none it says why and sends nothing. Back goes to the
   questions and keeps the outline, and going on from them asks for no new one; with no
   questions Back is the form's. No outline or a failed request writes the comic at once.
+- Once the AI has written a comic, its story is checked before it opens (#886): the card
+  says "Checking the story", and "Story check" takes the form's place, with focus on the
+  first fix. A fix is one `RestoreText` of its panel's new text; then it says "Fixed" and
+  focus goes to the next fix, or to "Open the comic". Ignore takes a thing away, and the last
+  one opens the comic. "Open the comic" emits the fixes' steps (`ComposerEvents.FixedStory`)
+  to the App, which gives them to the editor as `undoable`: its Undo starts with them, as
+  long as their text is still in place. Cancel while the story is checked opens the comic.
+  Nothing to report, a failed request or "Check after drawing" off opens it at once. A quick
+  strip, a written comic and a kids comic are never checked.
 - After a panel is drawn the AI checks the image (#881), and its check opens in the Redraw
   box's place a few seconds later, unasked. It takes focus, on Keep it or Approve, only if
   focus is still where the drawing left it (the new image, Redraw, Draw or the status bar);

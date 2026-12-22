@@ -19,6 +19,10 @@ import {
 	CreatePanelImageInputSchema,
 	CreatePanelImageResultSchema,
 } from '../features/panels/contracts/create-panel-image';
+import {
+	StoryCheckInputSchema,
+	StoryCheckResultSchema,
+} from '../features/comics/contracts/story-check';
 import { StoryOutlineResultSchema } from '../features/comics/contracts/story-outline';
 import { StoryQuestionsResultSchema } from '../features/comics/contracts/story-questions';
 import {
@@ -129,6 +133,12 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('storyOutline', '/story-outline', {
 			payload: CreateComicInputSchema,
 			success: StoryOutlineResultSchema,
+			error: GenerationErrors,
+		}),
+		// What the AI says of a comic's story once it is written (#886).
+		HttpApiEndpoint.post('storyCheck', '/story-check', {
+			payload: StoryCheckInputSchema,
+			success: StoryCheckResultSchema,
 			error: GenerationErrors,
 		}),
 		// What the AI asks before it draws a panel (#880).

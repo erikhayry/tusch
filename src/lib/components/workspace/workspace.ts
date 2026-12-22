@@ -40,6 +40,7 @@ import {
 	panelTextStep,
 	recorded,
 	sameState,
+	stepsInPlace,
 	TextHistorySchema,
 	type TextStep,
 	TextStepSchema,
@@ -580,6 +581,8 @@ export const WorkspaceNoDeps = Html.component({
 		deletePage: Schema.NullOr(Schema.Number),
 		/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
+		/** Changes made to the comic just before it opened, for Undo: the story check's fixes (#886). */
+		undoable: Schema.optional(Schema.Array(TextStepSchema)),
 		/** A page's address names this page: the canvas opens there (#796). */
 		revealPage: Schema.optional(Schema.NullOr(Schema.Number)),
 	}),
@@ -642,7 +645,8 @@ export const WorkspaceNoDeps = Html.component({
 		boxEdit: null,
 		boxSaving: false,
 		boxFailed: false,
-		history: EMPTY_HISTORY,
+		// Only the fixes still in place: one undone before the editor was left isn't undone twice.
+		history: { ...EMPTY_HISTORY, undo: stepsInPlace($.props.undoable ?? [], $.props.comic) },
 		looksRestored: 0,
 		expecting: [],
 		said: null,

@@ -30,7 +30,10 @@ import {
 	NO_QUESTIONS_RESPONSE,
 	NO_STORY_QUESTIONS_RESPONSE,
 	NO_OUTLINE_RESPONSE,
+	NO_STORY_CHECK_RESPONSE,
+	ONE_STORY_CHECK_RESPONSE,
 	OUTLINE_RESPONSE,
+	STORY_CHECK_RESPONSE,
 	STORY_QUESTIONS_RESPONSE,
 	FRAMING_QUESTION_RESPONSE,
 	NO_REVIEW_RESPONSE,
@@ -90,6 +93,10 @@ const ONE_CHARACTER = 'mock-error:one-character';
 const NO_PANELS = 'mock-error:no-panels';
 /** A questions request with this in what it sends is answered with questions (#880). */
 const ASK = 'mock-ask';
+/** A story check with this in the comic's instructions reports three things (#886). */
+const STORY_CHECK = 'mock-story-check';
+/** And with this, one. */
+const ONE_STORY_CHECK = 'mock-story-check-one';
 /** An outline request with this in what it sends is answered with an outline (#885). */
 const OUTLINE = 'mock-outline';
 /**
@@ -279,6 +286,12 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 	}
 	if (schemaName === TEXT_SCHEMA.storyOutline) {
 		return text.includes(OUTLINE) ? OUTLINE_RESPONSE : NO_OUTLINE_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.storyCheck) {
+		if (text.includes(ONE_STORY_CHECK)) {
+			return ONE_STORY_CHECK_RESPONSE;
+		}
+		return text.includes(STORY_CHECK) ? STORY_CHECK_RESPONSE : NO_STORY_CHECK_RESPONSE;
 	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
 		if (text.includes(FRAMING_REQUEST)) {
