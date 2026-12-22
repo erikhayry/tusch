@@ -601,5 +601,11 @@
 			overflow-y: auto;
 			scroll-padding-block-end: calc(var(--size-target) * 2 + var(--space-3) * 3);
 		}
+
+		/* The waiting strip fits its column, which then has nothing to scroll (#823). */
+		.styleColumn[data-waiting] {
+			block-size: 100%;
+			overflow: hidden;
+		}
 	}
 }
