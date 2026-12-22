@@ -324,6 +324,7 @@
 		/* The Library's banner slants its panels; a cover fans its panels in and flicks through
 		   them, one round in this time (#826). */
 		--tilt-banner: 2deg;
+		--size-banner-picture: 6.5rem;
 		--tilt-fan: 8deg;
 		--duration-flick: 4800ms;
 
