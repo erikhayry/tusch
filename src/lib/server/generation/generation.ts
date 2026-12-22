@@ -38,6 +38,11 @@ import {
 	storyChecks,
 } from '#lib/features/comics/contracts/story-check.ts';
 import {
+	type TextSuggestionsInput,
+	type TextSuggestionsResult,
+	textSuggestions,
+} from '#lib/features/panels/contracts/text-suggestions.ts';
+import {
 	OUTLINE_LAYOUTS,
 	outlineOf,
 	type StoryOutline,
@@ -97,6 +102,7 @@ import {
 	StoryCheckAnswerSchema,
 	readAnswer,
 	StyleAnswerSchema,
+	TextSuggestionsAnswerSchema,
 } from './ai-output';
 import {
 	buildCoverImageMessages,
@@ -108,6 +114,7 @@ import {
 	buildStoryQuestionsMessages,
 	buildStoryCheckMessages,
 	buildStoryOutlineMessages,
+	buildTextSuggestionsMessages,
 	buildPanelReviewMessages,
 	buildStyleDescriptionMessages,
 	buildStyleImageMessages,
@@ -591,6 +598,33 @@ export const checkStory = Effect.fn('checkStory')(function* (
 		Effect.orElseSucceed(() => ({ checks: [] })),
 	);
 	return { checks: storyChecks(checks, input) } satisfies StoryCheckResult;
+});
+
+/**
+ * Other ways to say a caption, a line or a scene (#887). An answer that can't be read counts
+ * as no suggestions, never as a failure the user sees.
+ */
+export const suggestTexts = Effect.fn('suggestTexts')(function* (
+	input: TextSuggestionsInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.textSuggestions,
+				responseSchema: TextSuggestionsAnswerSchema,
+				messages: buildTextSuggestionsMessages(input),
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toGenerationError));
+	const { suggestions } = yield* readAnswer(TextSuggestionsAnswerSchema, output).pipe(
+		Effect.orElseSucceed(() => ({ suggestions: [] })),
+	);
+	return {
+		suggestions: textSuggestions(suggestions, input.text),
+	} satisfies TextSuggestionsResult;
 });
 
 const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };

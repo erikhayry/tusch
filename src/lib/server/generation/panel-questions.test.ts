@@ -11,6 +11,7 @@ import {
 	MOCK_OUTLINE,
 	MOCK_STORY_CHECK,
 	MOCK_STORY_QUESTIONS,
+	MOCK_TEXT_SUGGESTIONS,
 } from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { ServerIds } from '../ids';
@@ -20,6 +21,7 @@ import {
 	checkStory,
 	createComic,
 	outlineStory,
+	suggestTexts,
 } from './generation';
 import {
 	buildInitialMessages,
@@ -27,6 +29,7 @@ import {
 	buildStoryCheckMessages,
 	buildStoryOutlineMessages,
 	buildStoryQuestionsMessages,
+	buildTextSuggestionsMessages,
 	OUTLINE_PREFIX,
 	STORY_ANSWERS_PREFIX,
 } from './messages';
@@ -399,4 +402,90 @@ describe('the story check (#886)', () => {
 		assert.include(messages.at(-1), 'Keep it short.');
 		assert.isFalse(buildStoryCheckMessages(WRITTEN).some((line) => line.includes('USER')));
 	});
+});
+
+describe('other ways to say a text (#887)', () => {
+	const ROAD = { captions: ['Later.'], dialogue: [], scene: 'A road.' };
+	const ASKED = {
+		kind: 'line',
+		text: 'We walk.',
+		speaker: 'Ida',
+		title: 'The march',
+		panel: { captions: [], dialogue: [{ speaker: 'Ida', text: 'We walk.' }], scene: 'A gate.' },
+		before: { captions: ['Dawn.'], dialogue: [], scene: 'A yard.' },
+		after: ROAD,
+	} as const;
+
+	it.effect('REQ-887-1: gives three, each with how it differs, and none when asked for none', () =>
+		Effect.gen(function* () {
+			assert.deepStrictEqual(yield* suggestTexts(ASKED, CREDENTIALS), MOCK_TEXT_SUGGESTIONS);
+			assert.deepStrictEqual(
+				yield* suggestTexts({ ...ASKED, text: 'mock-no-suggestions' }, CREDENTIALS),
+				{ suggestions: [] },
+			);
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it('REQ-887-7: the request has the text, who says it and the panels around it', () => {
+		const messages = buildTextSuggestionsMessages({
+			...ASKED,
+			globalInstructions: 'Plain words.',
+			comicInstructions: 'No slang.',
+		});
+		for (const part of [
+			'TITLE: The march',
+			`PANEL BEFORE: ${JSON.stringify(ASKED.before)}`,
+			`PANEL: ${JSON.stringify(ASKED.panel)}`,
+			`PANEL AFTER: ${JSON.stringify(ROAD)}`,
+			'SPEAKER: Ida',
+			'LINE: We walk.',
+		]) {
+			assert.include(messages, part);
+		}
+		const text = messages.join('\n');
+		assert.include(text, 'Plain words.');
+		assert.include(text, 'No slang.');
+		// A caption has no speaker, and the first panel none before it.
+		const caption = buildTextSuggestionsMessages({
+			kind: 'caption',
+			text: 'Later.',
+			title: 'The march',
+			panel: ROAD,
+		});
+		assert.include(caption, 'CAPTION: Later.');
+		assert.isFalse(caption.some((line) => /^(SPEAKER|PANEL BEFORE|PANEL AFTER):/.test(line)));
+	});
+
+	it.effect('an answer the app can\u2019t read is no suggestions, not a failure', () =>
+		Effect.gen(function* () {
+			assert.deepStrictEqual(yield* suggestTexts(ASKED, CREDENTIALS), { suggestions: [] });
+		}).pipe(Effect.provide(answering({ data: { suggestions: 'none' } }))),
+	);
+
+	it.effect('an empty one, the text as it is and a repeat are left out, and three are kept', () =>
+		Effect.gen(function* () {
+			const { suggestions } = yield* suggestTexts(ASKED, CREDENTIALS);
+			assert.deepStrictEqual(suggestions, [
+				{ text: 'We go.', note: 'Shorter' },
+				{ text: 'On we walk.', note: '' },
+				{ text: 'Walk!', note: 'An order' },
+			]);
+		}).pipe(
+			Effect.provide(
+				answering({
+					data: {
+						suggestions: [
+							{ text: '  ', note: 'Empty' },
+							{ text: ' We walk. ', note: 'The same' },
+							{ text: ' We go. ', note: ' Shorter ' },
+							{ text: 'We go.', note: 'Again' },
+							{ text: 'On we walk.', note: ' ' },
+							{ text: 'Walk!', note: 'An order' },
+							{ text: 'One more.', note: 'Too many' },
+						],
+					},
+				}),
+			),
+		),
+	);
 });

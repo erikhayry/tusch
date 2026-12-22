@@ -698,5 +698,15 @@
 	"ignoreProblem": "Ignore: {problem}",
 	"openTheComic": "Open the comic",
 	"checkingStory": "Checking the story",
-	"checkingStoryAnnouncement": "The comic is written. Checking the story before it opens."
+	"checkingStoryAnnouncement": "The comic is written. Checking the story before it opens.",
+	"suggest": "Suggest",
+	"suggestForCaption": "Suggest other ways to say caption {number}",
+	"suggestForLine": "Suggest other ways to say line {number}",
+	"suggestForScene": "Suggest other ways to describe the scene",
+	"otherWays": "Other ways to say it",
+	"thinkingOfOtherWays": "Thinking of other ways to say it",
+	"noSuggestions": "No other ways came up this time. Press Suggest to ask again.",
+	"suggestionHintCaption": "Picking one puts it in the caption. Undo takes it back.",
+	"suggestionHintLine": "Picking one puts it in the line. Undo takes it back.",
+	"suggestionHintScene": "Picking one puts it in the scene. Undo takes it back."
 }

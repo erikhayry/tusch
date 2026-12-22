@@ -31,9 +31,11 @@ import {
 	NO_STORY_QUESTIONS_RESPONSE,
 	NO_OUTLINE_RESPONSE,
 	NO_STORY_CHECK_RESPONSE,
+	NO_TEXT_SUGGESTIONS_RESPONSE,
 	ONE_STORY_CHECK_RESPONSE,
 	OUTLINE_RESPONSE,
 	STORY_CHECK_RESPONSE,
+	TEXT_SUGGESTIONS_RESPONSE,
 	STORY_QUESTIONS_RESPONSE,
 	FRAMING_QUESTION_RESPONSE,
 	NO_REVIEW_RESPONSE,
@@ -97,6 +99,8 @@ const ASK = 'mock-ask';
 const STORY_CHECK = 'mock-story-check';
 /** And with this, one. */
 const ONE_STORY_CHECK = 'mock-story-check-one';
+/** A suggestions request for a text with this in it gets none (#887). */
+const NO_SUGGESTIONS = 'mock-no-suggestions';
 /** An outline request with this in what it sends is answered with an outline (#885). */
 const OUTLINE = 'mock-outline';
 /**
@@ -292,6 +296,9 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 			return ONE_STORY_CHECK_RESPONSE;
 		}
 		return text.includes(STORY_CHECK) ? STORY_CHECK_RESPONSE : NO_STORY_CHECK_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.textSuggestions) {
+		return text.includes(NO_SUGGESTIONS) ? NO_TEXT_SUGGESTIONS_RESPONSE : TEXT_SUGGESTIONS_RESPONSE;
 	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
 		if (text.includes(FRAMING_REQUEST)) {

@@ -698,5 +698,15 @@
 	"ignoreProblem": "Ignorera: {problem}",
 	"openTheComic": "Öppna serien",
 	"checkingStory": "Kontrollerar berättelsen",
-	"checkingStoryAnnouncement": "Serien är skriven. Kontrollerar berättelsen innan den öppnas."
+	"checkingStoryAnnouncement": "Serien är skriven. Kontrollerar berättelsen innan den öppnas.",
+	"suggest": "Föreslå",
+	"suggestForCaption": "Föreslå andra sätt att säga bildtext {number}",
+	"suggestForLine": "Föreslå andra sätt att säga replik {number}",
+	"suggestForScene": "Föreslå andra sätt att beskriva scenen",
+	"otherWays": "Andra sätt att säga det",
+	"thinkingOfOtherWays": "Tänker ut andra sätt att säga det",
+	"noSuggestions": "Det kom inga andra sätt den här gången. Tryck på Föreslå för att fråga igen.",
+	"suggestionHintCaption": "Väljer du ett hamnar det i bildtexten. Ångra tar tillbaka det.",
+	"suggestionHintLine": "Väljer du ett hamnar det i repliken. Ångra tar tillbaka det.",
+	"suggestionHintScene": "Väljer du ett hamnar det i scenen. Ångra tar tillbaka det."
 }

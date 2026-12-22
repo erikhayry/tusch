@@ -14,6 +14,8 @@ export const API_PATHS = {
 	/** What the AI asks before it draws a panel (#880). */
 	panelQuestions: '/api/comics/panel-questions',
 	panelReview: '/api/comics/panel-review',
+	/** Other ways to say a caption, a line or a scene (#887). */
+	textSuggestions: '/api/comics/text-suggestions',
 	/** One attached photo, sent ahead of the panel image request (REQ-551). */
 	photo: '/api/comics/photo',
 	coverImage: '/api/comics/cover-image',

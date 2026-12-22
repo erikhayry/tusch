@@ -10,6 +10,8 @@ import {
 	ChangePanelText,
 	ChangePanelTextFailure,
 } from '#lib/features/panels/client/change-panel-text.ts';
+import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
+import { SuggestTexts } from '#lib/features/panels/client/suggest-texts.ts';
 import type { Comic, Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { panelTextStep } from '#lib/features/comics/client/text-history.ts';
@@ -207,6 +209,120 @@ describe('PanelText', () => {
 			assert.isFalse(s.model.failed);
 			s.resolve(ChangePanelText, Component.noop)
 				.emitted(changed({ _tag: 'Move', kind: 'line', index: 0, by: 1 }))
+				.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
+	const SUGGESTED = [
+		{ text: 'Go.', note: 'Shorter' },
+		{ text: ' On we go. ', note: 'Warmer' },
+		{ text: '   ', note: 'Empty' },
+	];
+	const suggestFor = (place: { kind: 'caption' | 'line' | 'scene'; index: number }) =>
+		Effect.map(make(), (s) => {
+			s.send(PanelTextMessage.PressedSuggest(place)).expectExact(SuggestTexts);
+			return s;
+		});
+
+	it.effect('REQ-887-1: Suggest asks once, and focus goes to the first of what came', () =>
+		Effect.gen(function* () {
+			const s = yield* suggestFor({ kind: 'line', index: 1 });
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: panel.id,
+				place: { kind: 'line', index: 1 },
+			});
+			assert.isTrue(s.model.suggesting?.asking);
+			// A second press, on this text or another, asks nothing while the first is out.
+			s.keepPending(SuggestTexts).send(
+				PanelTextMessage.PressedSuggest({ kind: 'caption', index: 0 }),
+			);
+			assert.strictEqual(s.pending.length, 1);
+			s.resolve(SuggestTexts, SUGGESTED)
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual(s.model.suggesting, {
+				place: { kind: 'line', index: 1 },
+				asking: false,
+				suggestions: SUGGESTED,
+				failure: null,
+			});
+		}),
+	);
+
+	it.effect('REQ-887-2: a picked one is kept like an edit, trimmed, with its step of Undo', () =>
+		Effect.gen(function* () {
+			const s = yield* suggestFor({ kind: 'line', index: 1 });
+			s.resolve(SuggestTexts, SUGGESTED).resolve(HtmlCommand.Focus, { found: true });
+			// One with no text is never kept.
+			s.send(PanelTextMessage.PickedSuggestion({ at: 2 })).expectExact();
+			s.send(PanelTextMessage.PickedSuggestion({ at: 1 })).expectExact(ChangePanelText);
+			const change = { _tag: 'Edit', kind: 'line', index: 1, text: 'On we go.' } as const;
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: panel.id,
+				change,
+			});
+			assert.isNull(s.model.suggesting);
+			s.resolve(ChangePanelText, Component.noop)
+				.emitted(changed(change))
+				.expectExact(HtmlCommand.Focus)
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isFalse(s.model.saving);
+		}),
+	);
+
+	it.effect('REQ-887-4: a picked scene replaces the scene', () =>
+		Effect.gen(function* () {
+			const s = yield* suggestFor({ kind: 'scene', index: 0 });
+			s.resolve(SuggestTexts, SUGGESTED)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelTextMessage.PickedSuggestion({ at: 0 }))
+				.expectExact(ChangePanelText);
+			const change = { _tag: 'SetScene', text: 'Go.' } as const;
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: panel.id,
+				change,
+			});
+			s.resolve(ChangePanelText, Component.noop)
+				.emitted(changed(change))
+				.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
+	it.effect('REQ-887-5: none, or a failure, says so and leaves the text as it is', () =>
+		Effect.gen(function* () {
+			const s = yield* suggestFor({ kind: 'caption', index: 0 });
+			s.resolve(SuggestTexts, []).expectExact();
+			assert.deepStrictEqual(
+				[s.model.suggesting?.asking, s.model.suggesting?.suggestions, s.model.suggesting?.failure],
+				[false, [], null],
+			);
+			// Asking again is one more request.
+			s.send(PanelTextMessage.PressedSuggest({ kind: 'caption', index: 0 }))
+				.fail(SuggestTexts, new GenerationFailure({ reason: 'rateLimited', details: null }))
+				.expectExact();
+			assert.strictEqual(s.model.suggesting?.failure, 'rateLimited');
+			assert.isFalse(s.model.suggesting?.asking);
+		}),
+	);
+
+	it.effect('REQ-887-6: Close and Cancel put the list away, and focus goes back to Suggest', () =>
+		Effect.gen(function* () {
+			const s = yield* suggestFor({ kind: 'caption', index: 0 });
+			// Cancel while it is asked: the answer never comes.
+			s.keepPending(SuggestTexts).send(PanelTextMessage.ClosedSuggestions());
+			assert.isNull(s.model.suggesting);
+			s.resolve(HtmlCommand.Focus, { found: true }).expectExact();
+			// A text that moves or goes takes its list along.
+			s.send(PanelTextMessage.PressedSuggest({ kind: 'line', index: 0 }))
+				.resolve(SuggestTexts, SUGGESTED)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelTextMessage.Removed({ kind: 'line', index: 0 }));
+			assert.isNull(s.model.suggesting);
+			s.resolve(ChangePanelText, Component.noop)
+				.emitted(changed({ _tag: 'Remove', kind: 'line', index: 0 }))
 				.resolve(HtmlCommand.Focus, { found: true });
 		}),
 	);

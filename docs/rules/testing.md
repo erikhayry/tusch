@@ -147,6 +147,9 @@ The story check after writing (#886) reports nothing unless the comic's instruct
 scene for panel 2, a caption for panel 3), or `mock-story-check-one`, which gets the first.
 The request is `storyCheck`.
 
+"Suggest" for a text (#887) always gets the same three (`MOCK_TEXT_SUGGESTIONS`), unless the
+text contains `mock-no-suggestions`, which gets none. The request is `textSuggestions`.
+
 After a panel is drawn the AI checks the image (#881). The mock has nothing to report, so
 no check shows and a drawing ends as it always did. An instruction containing `mock-review`
 gets a check where everything matches, and one containing `mock-miss` gets one miss

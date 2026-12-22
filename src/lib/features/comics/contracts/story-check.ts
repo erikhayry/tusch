@@ -12,7 +12,7 @@ const STORY_PANELS_MAX = 200;
 const SpokenLineSchema = Schema.Struct({ speaker: Schema.String, text: Schema.String });
 
 /** A panel's text as the check reads it; a line names its speaker, not an id. */
-const StoryPanelSchema = Schema.Struct({
+export const StoryPanelSchema = Schema.Struct({
 	captions: Schema.Array(Schema.String),
 	dialogue: Schema.Array(SpokenLineSchema),
 	scene: Schema.String,

@@ -4,6 +4,7 @@
 import type { CoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import type { StoryCheckInput } from '#lib/features/comics/contracts/story-check.ts';
+import type { TextSuggestionsInput } from '#lib/features/panels/contracts/text-suggestions.ts';
 import type { StoryOutline } from '#lib/features/comics/contracts/story-outline.ts';
 import type { StoryAnswers } from '#lib/features/comics/contracts/story-questions.ts';
 import type { CharacterBoxes, ComicStyle, Panel } from '#lib/types/comic.ts';
@@ -324,6 +325,59 @@ export function buildStoryCheckMessages({
 		...panels.map((panel, at) => `PANEL ${at + 1}: ${JSON.stringify(panel)}`),
 		...STORY_CHECK.HOWS,
 		...(instructions === '' ? [] : [`USER INSTRUCTION: ${instructions}`]),
+	];
+}
+
+/** What the text is called in its request; the three differ in what fits them. */
+const SUGGESTED = {
+	caption: {
+		name: 'CAPTION',
+		fits: 'A caption is the narrator: it says when, where or what the picture can not show, in one or two short sentences.',
+	},
+	line: {
+		name: 'LINE',
+		fits: 'A line is what the SPEAKER says in a speech bubble: keep their voice as it is in their other lines, and keep it short enough to fit a bubble.',
+	},
+	scene: {
+		name: 'SCENE',
+		fits: 'A scene says what the picture shows, for the artist who draws it: who is there, what they do and where, with no speech in it.',
+	},
+} as const;
+
+const TEXT_SUGGESTIONS = {
+	WHAT: 'One text of a comic panel is to be rewritten. Read it with the panel it is in and the panels around it, and suggest other ways to say it. You write no comic in this step.',
+	HOWS: [
+		'THREE WAYS: Return 3 suggestions in "suggestions", each a different way to say the same thing in the same place of the story: nothing in a suggestion contradicts the panels around it.',
+		'EACH SUGGESTION: In "text", the new text alone, with no quotes around it and no speaker\'s name before it. In "note", one to three words on how it differs from the text as it is: "Shorter", "Sets the mood".',
+		'OUTPUT LANGUAGE: Write the suggestions and the notes in the language of the text.',
+	],
+};
+
+/** One text with its panel and the ones around it, for other ways to say it (#887). */
+export function buildTextSuggestionsMessages({
+	kind,
+	text,
+	speaker,
+	title,
+	panel,
+	before,
+	after,
+	globalInstructions = '',
+	comicInstructions = '',
+}: TextSuggestionsInput): string[] {
+	const { name, fits } = SUGGESTED[kind];
+	return [
+		TEXT_SUGGESTIONS.WHAT,
+		`TITLE: ${title}`,
+		...(before ? [`PANEL BEFORE: ${JSON.stringify(before)}`] : []),
+		`PANEL: ${JSON.stringify(panel)}`,
+		...(after ? [`PANEL AFTER: ${JSON.stringify(after)}`] : []),
+		...(speaker === undefined ? [] : [`SPEAKER: ${speaker}`]),
+		`${name}: ${text}`,
+		fits,
+		...TEXT_SUGGESTIONS.HOWS,
+		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
 	];
 }
 
