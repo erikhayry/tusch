@@ -13,7 +13,7 @@ import { ON_ITS_SIDE, setSafeArea, UPRIGHT } from '../../safeArea';
 import { VIEWS } from '../../views';
 import { WorkspacePage } from '../pages/workspacePage';
 import { canvas, canvasCover, canvasPage, canvasPanel } from '../canvas';
-import { listSheet, pickTab } from '../tabs';
+import { focusWithin, listSheet, pickTab } from '../tabs';
 import { bottomBar, inBar } from '../toolbar';
 
 /** What a When step found, for its Then step: kept per page, as scenarios run in parallel. */
@@ -49,6 +49,9 @@ async function openPanelOnPhone(page: Page, ctx: Ctx, number: number) {
 	await gotoHydrated(page, ctx.comicUrl!);
 	const workspace = new WorkspacePage(page);
 	await workspace.openPanel(number);
+	// A person presses the next key once the panel's sheet has focus. Sooner, focus is still on
+	// the page: Tab then starts at its top and walks the comic, which scrolls it away (#947).
+	await focusWithin(panelSheet(page));
 	return workspace;
 }
 
@@ -103,12 +106,45 @@ When('I open its second panel on a phone', async ({ page, ctx }) => {
 	await openPanelOnPhone(page, ctx, 2);
 });
 
-When('I open Draw on its first panel on a phone', async ({ page, ctx }) => {
+/** Opens panel 1 on a phone and waits until it is in view, as a user sees it before Draw (#810). */
+async function openFirstPanelInView(page: Page, ctx: Ctx) {
 	const workspace = await openPanelOnPhone(page, ctx, 1);
-	// The panel comes into view first, as a user sees it before reaching Draw (#810).
 	await expectAbove(canvasPanel(page, 1), UPRIGHT.viewport.height / 2);
+	return workspace;
+}
+
+async function openDraw(page: Page, workspace: WorkspacePage) {
 	await activate(page, workspace.generate);
 	await expect(sheet(page)).toBeVisible();
+}
+
+When('I open Draw on its first panel on a phone', async ({ page, ctx }) => {
+	await openDraw(page, await openFirstPanelInView(page, ctx));
+});
+
+/** How far down the page was when Draw was pressed (#947). */
+const scrolledAt = new WeakMap<Page, number>();
+const scrolled = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+When('I open its first panel on a phone and it is in view', async ({ page, ctx }) => {
+	await openFirstPanelInView(page, ctx);
+});
+
+When('I open Draw on it', async ({ page }) => {
+	scrolledAt.set(page, await scrolled(page));
+	await openDraw(page, new WorkspacePage(page));
+});
+
+Then('the page has not moved', async ({ page }) => {
+	const before = scrolledAt.get(page);
+	expect(await scrolled(page)).toBe(before);
+	// And not once the box has settled either, with focus in its field.
+	await expect(new WorkspacePage(page).instructions).toBeFocused();
+	expect(await scrolled(page)).toBe(before);
+});
+
+Then("panel 1's picture is above the sheet", async ({ page }) => {
+	await expectAbove(canvasPanel(page, 1), (await boxOf(sheet(page))).y);
 });
 
 Then('it is a sheet along the bottom of the screen, below the image', async ({ page }) => {
