@@ -168,6 +168,8 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	FailedDeletePanel: {},
 	PressedDraw: {},
 	PressedAddPanel: {},
+	/** A page's "Add panel to this page", for its first empty place (#890). */
+	AskedAddPanelAt: { place: PanelPlaceSchema },
 	ToggledSidePanels: {},
 	SavedSidePanels: {},
 	ChangedWide: { wide: Schema.Boolean },
@@ -513,6 +515,22 @@ const wideItems = (
 	{ value: 'zoomIn' },
 ];
 
+/**
+ * Opens the storyboard's add box for `target`. The Pages list holds the request's card, so it is
+ * the tab shown; on a phone the list opens, with the box in it (#810).
+ */
+const openAddBox = (
+	model: { readonly wide: boolean },
+	target: { readonly index: number; readonly place?: typeof PanelPlaceSchema.Type },
+) => ({
+	tab: 'pages' as const,
+	list: (list: (typeof WorkspaceModel.Type)['list']) => (model.wide ? list : ('pages' as const)),
+	add: (previous: (typeof WorkspaceModel.Type)['add']) => ({
+		...target,
+		seq: (previous?.seq ?? 0) + 1,
+	}),
+});
+
 /** The selected empty slot, while the selection it was picked under is still the one. */
 const selectedSlot = (
 	model: { readonly slot: (typeof WorkspaceModel.Type)['slot'] },
@@ -832,13 +850,10 @@ export const WorkspaceNoDeps = Html.component({
 			const target = slot
 				? { index: indexAt(comic, slot), place: slot }
 				: { index: addIndex(comic, selection) };
-			// On a phone the Pages list opens, with the box in it (#810).
-			return $.evolve({
-				tab: 'pages' as const,
-				list: (list) => ($.model.wide ? list : 'pages'),
-				add: (previous) => ({ ...target, seq: (previous?.seq ?? 0) + 1 }),
-			});
+			return $.evolve(openAddBox($.model, target));
 		},
+		AskedAddPanelAt: ($, { place }) =>
+			$.evolve(openAddBox($.model, { index: indexAt($.props.comic, place), place })),
 		// Shown at once; the stored choice follows for the next visit, and a failed write only
 		// leaves it unstored.
 		ToggledSidePanels: ($) => {
@@ -1504,6 +1519,9 @@ export const WorkspaceNoDeps = Html.component({
 				? PageTools(h, {
 						key: `page-tools-${selectionKey(selection)}`,
 						props: { comic, panelId: shown?.panel.id ?? null, page: selectedPage },
+						onEmit: {
+							AskedAddPanel: ({ place }) => WorkspaceMessage.AskedAddPanelAt({ place }),
+						},
 					})
 				: null;
 		// The panel's Move to…, its keyboard path on every screen and for a panel out of the comic

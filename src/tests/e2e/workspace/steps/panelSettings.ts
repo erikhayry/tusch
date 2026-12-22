@@ -21,7 +21,7 @@ async function inOrder(items: Locator[]) {
 }
 
 Then(
-	'the right panel shows, in this order: "Panel 1 of" the panel count and its heading with "Delete panel", "Redraw", "Captions", "Dialogue", "How the AI described this scene", its setting, "Layout of page 1" and "Take out of the comic"',
+	'the right panel shows, in this order: "Panel 1 of" the panel count and its heading with "Delete panel", "Redraw", "Captions", "Dialogue", "How the AI described this scene", its setting and "Take out of the comic"',
 	async ({ page, ctx }) => {
 		const { inspector } = new WorkspacePage(page);
 		const { panels } = await stored(page, ctx);
@@ -35,7 +35,6 @@ Then(
 			heading(m.dialogue()),
 			heading(m.sceneByAi()),
 			heading(m.setting()),
-			inspector.getByRole('group', { name: m.pageLayoutOf({ number: 1 }), exact: true }),
 			inspector.getByRole('button', { name: m.takeOutOfComic(), exact: true }),
 		];
 		for (const item of items) {
@@ -44,6 +43,26 @@ Then(
 		await inOrder(items);
 	},
 );
+
+// REQ-891-1, REQ-891-2
+
+Then('the right panel has no layout to choose', async ({ page }) => {
+	const { inspector } = new WorkspacePage(page);
+	await expect(
+		inspector.getByRole('button', { name: m.takeOutOfComic(), exact: true }),
+	).toBeVisible();
+	await expect(
+		inspector.getByRole('group', { name: m.pageLayoutOf({ number: 1 }), exact: true }),
+	).toHaveCount(0);
+});
+
+Then('"Take out of the comic" says {string}', async ({ page }, note: string) => {
+	const { inspector } = new WorkspacePage(page);
+	await expect(
+		inspector.getByRole('button', { name: m.takeOutOfComic(), exact: true }),
+	).toHaveAccessibleDescription(note);
+	await expect(inspector.getByText(note, { exact: true })).toBeVisible();
+});
 
 Then(
 	`"How the AI described this scene" shows the scene as text I can't edit`,
