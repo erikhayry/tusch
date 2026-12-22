@@ -15,7 +15,7 @@ import { WorkspacePage } from '../../workspace/pages/workspacePage';
 import { castLinks } from '../../workspace/steps/cast';
 import { activityCard } from '../../activityCard';
 import { LibraryPage } from '../../library/pages/libraryPage';
-import { ComposerPage } from '../pages/composerPage';
+import { ComposerPage, modeNamed } from '../pages/composerPage';
 
 /** The earlier comic, as it was before the scenario made its next episode. */
 const earlier = (ctx: Ctx) => ctx.before as Comic;
@@ -27,12 +27,6 @@ const lastRequest = (ctx: Ctx) =>
 		previousPanels?: unknown[];
 		previousCharacters?: unknown[];
 	};
-
-const FORMATS = {
-	'Portrait and landscape': 'both',
-	Portrait: 'portrait',
-	Landscape: 'landscape',
-} as const;
 
 /** "Characters from" and the earlier comic's title, above the composer's tabs. */
 const charactersFrom = (page: Page) =>
@@ -191,12 +185,12 @@ Then(
 // REQ-499-2
 
 Given(
-	/^I made a comic in the "([^"]*)" style with "(Portrait and landscape|Portrait|Landscape)" images$/,
-	async ({ page, ctx }, style: string, format: keyof typeof FORMATS) => {
+	/^I made a comic in the "([^"]*)" style in the format "([^"]*)"$/,
+	async ({ page, ctx }, style: string, format: string) => {
 		ctx.comicUrl = await createComic(page, {
 			source: 'https://example.com/article',
 			style,
-			format: FORMATS[format],
+			format: modeNamed(format),
 		});
 	},
 );

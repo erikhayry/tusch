@@ -12,6 +12,7 @@ import { activate, chooseOption, tabTo, typeInto } from '../../keyboard';
 import { comicOf, formatNamed, openComic, stored } from '../../panelImages';
 import { LANDSCAPE, ReaderPage } from '../../reader/pages/readerPage';
 import { STORY } from '../../steps/comics';
+import { modeNamed } from '../../composer/pages/composerPage';
 import { WorkspacePage } from '../pages/workspacePage';
 
 /** A `comics_db` snapshot v1 saved before comics had an image format (src/tests/fixtures). */
@@ -33,11 +34,11 @@ async function expectFormat(page: Page, ctx: Ctx, format: ImageFormat) {
 }
 
 When(
-	/^I make a comic from the article "([^"]*)" (?:without changing the image format|with the image format "([^"]*)")$/,
+	/^I make a comic from the article "([^"]*)" (?:without changing the format|in the format "([^"]*)")$/,
 	async ({ page, ctx }, url: string, format: string | null) => {
 		ctx.comicUrl = await createComic(
 			page,
-			format ? { source: url, format: formatNamed(format) } : { source: url },
+			format ? { source: url, format: modeNamed(format) } : { source: url },
 		);
 	},
 );

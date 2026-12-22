@@ -9,7 +9,7 @@ Feature: Writing a comic myself
   @REQ-494-2
   Scenario: A written comic starts empty, without the AI
     Given I have not saved an OpenAI key
-    When I write a comic myself titled "The Lost Map" in the "Noir" style with "Portrait" images
+    When I write a comic myself titled "The Lost Map" in the "Noir" style in the format "Panels"
     Then its comic page opens with the title "The Lost Map", "No panels yet." and no characters
     And my library lists "The Lost Map"
 
