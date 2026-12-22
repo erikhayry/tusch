@@ -4,7 +4,7 @@ Feature: Cover and settings
   Scenario: Cover and settings shows the comic's settings in order
     Given I made a comic from the article "https://example.com/article"
     When I select the cover
-    Then the right panel shows "Cover and settings": the cover's "Redraw", "Title", "Image format", "Caption look" with its corner radius and own colour, the same three for speech bubbles, then the read-only facts and "View raw data"
+    Then the right panel shows "Cover and settings": the cover's "Redraw", "Title", "Format", "Caption look" with its corner radius and own colour, the same three for speech bubbles, then the read-only facts and "View raw data"
 
   @REQ-806-2
   Scenario: A look applies at once
@@ -20,10 +20,10 @@ Feature: Cover and settings
     Then panel 1's captions on the canvas are "#FFB3C6" square boxes with black text and a thick border
 
   @REQ-806-4
-  Scenario: The image format applies at once
-    Given I made a comic from the article "https://example.com/article"
-    When I choose "Landscape only" as its image format in Cover and settings and reload the page
-    Then its image format is "Landscape only"
+  Scenario: The format applies at once
+    Given I made a Pages comic from the article "https://example.com/article"
+    When I choose "Panels" as its image format in Cover and settings and reload the page
+    Then its image format is "Panels"
 
   @REQ-806-5
   Scenario: Rename a comic in Cover and settings

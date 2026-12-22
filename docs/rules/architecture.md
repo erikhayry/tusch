@@ -129,6 +129,11 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   that order (`movePanelInOrder`: the panels refill the slots they filled, so the stored pages and
   layouts stay for Pages). Add panel gives the new panel a page of its own, and a page's address
   selects that page's first panel.
+  Cover and settings switches a comic between Panels and Pages at once, with Undo (#898): Pages
+  keeps its pages and images while hidden, so switching back loses nothing. A Pages panel with a
+  portrait and no landscape says "Needs landscape" (`panelsNeedingLandscape`), and Cover and
+  settings' "Draw all landscapes" asks the panel image, through the App, to draw them one after
+  another from their portraits, in the status bar; Cancel or closing a failure ends the run.
   The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
   zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
   page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).

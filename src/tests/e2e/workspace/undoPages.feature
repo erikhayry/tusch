@@ -33,10 +33,10 @@ Feature: Undo and redo pages and looks
     Then panel 1's captions are yellow square boxes with a thick border again
 
   @REQ-809-6
-  Scenario: Undo the image format
+  Scenario: Undo the format
     Given I made a Pages comic from the article "https://example.com/article"
-    When I choose "Portrait only" as its image format and press "Undo"
-    Then its image format is "Portrait and landscape" again, and no image was made or removed
+    When I choose "Panels" as its image format and press "Undo"
+    Then its image format is "Pages" again, and no image was made or removed
 
   @REQ-809-7
   Scenario: Images are not undone

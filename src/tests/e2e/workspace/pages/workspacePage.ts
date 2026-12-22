@@ -1,16 +1,29 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
-import type { ImageFormat, ImageVariant } from '#lib/types/comic.ts';
+import { type ComicMode, type ImageFormat, type ImageVariant, modeOf } from '#lib/types/comic.ts';
 import { activate, tabTo, typeInto } from '../../keyboard';
 import { showPages } from '../tabs';
+import { gotoHydrated } from '../../gotoHydrated';
+import { storeComics, storedComics } from '../../storage';
 import type { FilePayload } from '../../pictures';
 
-/** The image formats by the names Comic details and the composer give them. */
-export const FORMAT_LABELS: Record<ImageFormat, () => string> = {
-	both: m.imageFormatBoth,
-	portrait: m.imageFormatPortrait,
-	landscape: m.imageFormatLandscape,
+/**
+ * The image formats by the names scenarios give them. Cover and settings and the composer offer
+ * only the two modes (#898); "Landscape only" is a comic stored that way.
+ */
+export const FORMAT_NAMES: Readonly<Record<string, ImageFormat>> = {
+	'Portrait and landscape': 'both',
+	Pages: 'both',
+	'Portrait only': 'portrait',
+	Panels: 'portrait',
+	'Landscape only': 'landscape',
+};
+
+/** The modes by the names Cover and settings gives them. */
+const MODE_LABELS: Record<ComicMode, () => string> = {
+	portrait: m.comicModePanels,
+	both: m.comicModePages,
 };
 
 /** What is not in the Redraw box, which is drawn inside the stage, in the top layer. */
@@ -187,13 +200,16 @@ export class WorkspacePage {
 
 	get formatGroup() {
 		return this.details.getByRole('radiogroup', {
-			name: m.imageFormat({}, { locale: this.locale }),
+			name: m.comicMode({}, { locale: this.locale }),
 		});
 	}
 
-	/** The radio for an image format in Cover and settings. */
+	/** The radio for an image format's mode in Cover and settings: "Landscape only" is Pages. */
 	formatRadio(format: ImageFormat) {
-		return this.formatGroup.getByRole('radio', { name: FORMAT_LABELS[format](), exact: true });
+		return this.formatGroup.getByRole('radio', {
+			name: MODE_LABELS[modeOf(format)](),
+			exact: true,
+		});
 	}
 
 	/** Opens Cover and settings, unless an earlier step left it open. */
@@ -227,6 +243,10 @@ export class WorkspacePage {
 	 * the chosen one, and the arrows move and pick, each pick saved at once.
 	 */
 	async chooseFormat(format: ImageFormat) {
+		if (await this.outsideModes(format)) {
+			await this.storeFormat(format);
+			return;
+		}
 		const target = this.formatRadio(format);
 		if ((await target.getAttribute('aria-checked')) === 'true') {
 			return;
@@ -242,8 +262,40 @@ export class WorkspacePage {
 		).toBeVisible();
 	}
 
+	/** The comic's stored format, as an earlier step left it. */
+	private async storedFormat() {
+		const id = new URL(this.page.url()).pathname.split('/')[2];
+		return (await storedComics(this.page)).find((comic) => comic.id === id)?.imageFormat;
+	}
+
+	/**
+	 * Whether `format` can't be picked in Cover and settings: "Landscape only" is no longer
+	 * offered (#898), and from it, Pages is already chosen, so "Portrait and landscape" can't be.
+	 */
+	private async outsideModes(format: ImageFormat) {
+		return format === 'landscape' || (await this.storedFormat()) === 'landscape';
+	}
+
+	/**
+	 * Gives the open comic a format as a comic saved before #898 could have it: it is written to
+	 * storage, and the page loads again with it.
+	 */
+	private async storeFormat(format: ImageFormat) {
+		const id = new URL(this.page.url()).pathname.split('/')[2];
+		const comics = await storedComics(this.page);
+		await storeComics(
+			this.page,
+			comics.map((comic) => (comic.id === id ? { ...comic, imageFormat: format } : comic)),
+		);
+		await gotoHydrated(this.page, this.page.url());
+	}
+
 	/** Sets the comic's image format in Cover and settings, then closes a phone's sheet. */
 	async setImageFormat(format: ImageFormat) {
+		if (await this.outsideModes(format)) {
+			await this.storeFormat(format);
+			return;
+		}
 		await this.openDetails();
 		await this.chooseFormat(format);
 		const close = this.page

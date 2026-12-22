@@ -38,6 +38,7 @@ import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import { StoredImage } from '../stored-image/stored-image';
 import { referenceChoices } from './cast';
 import { canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
+import { panelsNeedingLandscape } from './needs-image';
 import { icon } from '../icon/icon';
 import { stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
@@ -108,6 +109,8 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	FailedUpload: { reason: UploadFailureReasonSchema },
 	PickedVariant: { variant: ImageVariantSchema },
 	CreatedVariant: { variant: ImageVariantSchema },
+	/** Draw all landscapes, from Cover and settings (#898). */
+	AskedLandscapes: {},
 	Drew: { failedVariant: Schema.NullOr(ImageVariantSchema) },
 	/** A drawing ended; `still` says focus is where the drawing left it (#804). */
 	SettledDrawing: { panelId: Schema.String, still: Schema.Boolean },
@@ -188,6 +191,13 @@ const PanelImageModel = Schema.Struct({
 	wide: Schema.Boolean,
 	/** The panel whose new image came while focus was elsewhere, as a screen reader hears it. */
 	ready: Schema.NullOr(Schema.Number),
+	/**
+	 * Draw all landscapes (#898): the panels still to draw after the one drawing, and how many
+	 * there were, for the status bar's "2 of 5". `null` when no such run is going.
+	 */
+	landscapes: Schema.NullOr(
+		Schema.Struct({ next: Schema.Array(Schema.String), total: Schema.Number }),
+	),
 });
 
 const GenerateButton = Html.ref('PanelImage.generate', 'button');
@@ -422,6 +432,25 @@ const KIDS_REFUSED = {
 
 const running = (request: Request | null) => request !== null && request.failure === null;
 
+/** A request that makes only the variant an image lacks, from it as it is (REQ-279-1). */
+const variantRequest = (panelId: string, variant: ImageVariant): Request => ({
+	panelId,
+	...EMPTY_DRAFT,
+	variant,
+	replaces: false,
+	failure: null,
+});
+
+/** How the model starts a variant's request: the box closes and the tab shows the variant. */
+const startVariant = (request: Request) => ({
+	request: () => request,
+	drawer: () => null,
+	partial: () => null,
+	tab: () => request.variant ?? ('portrait' as const),
+	runs: (n: number) => n + 1,
+	ready: () => null,
+});
+
 /** The request, with how it ends as this component's messages. */
 const requestImage = (comicId: string, request: Request) =>
 	CreatePanelImage.make({
@@ -442,6 +471,16 @@ const requestImage = (comicId: string, request: Request) =>
 		// The new image is in the comic before the card goes, so focus can move to it.
 		Command.afterRefetch('10 seconds'),
 	);
+
+/** A drawing's words, after "Landscape 2 of 5" while Draw all landscapes runs (#898). */
+const inLandscapes = (model: typeof PanelImageModel.Type, drawing: string) =>
+	model.landscapes === null
+		? drawing
+		: m.drawingLandscapes({
+				current: model.landscapes.total - model.landscapes.next.length,
+				total: model.landscapes.total,
+				drawing,
+			});
 
 /** The activity card while the image is made, or why it wasn't. */
 const requestCard = (
@@ -466,16 +505,20 @@ const requestCard = (
 				failure === null || words === null
 					? {
 							_tag: 'Running',
-							// A panel out of the comic has no number (#798).
-							description: place
-								? place.number === null
-									? m.drawingOutPanelImage({ title: place.panel.editorialTitle, variants })
-									: m.drawingPanelImage({
-											number: place.number,
-											title: place.panel.editorialTitle,
-											variants,
-										})
-								: m.generatingCover({ variants }),
+							// A panel out of the comic has no number (#798); Draw all landscapes says how
+							// far it has come (#898).
+							description: inLandscapes(
+								model,
+								place
+									? place.number === null
+										? m.drawingOutPanelImage({ title: place.panel.editorialTitle, variants })
+										: m.drawingPanelImage({
+												number: place.number,
+												title: place.panel.editorialTitle,
+												variants,
+											})
+									: m.generatingCover({ variants }),
+							),
 							announcement: slotWords.announcement(),
 							note: m.stayInComic(),
 							notify: true,
@@ -1242,6 +1285,8 @@ export const PanelImageNoDeps = Html.component({
 		focusControls: Schema.optional(Schema.Number),
 		/** What a phone's panel sheet said should change, which the box it opens starts with (#810). */
 		drawText: Schema.optional(Schema.String),
+		/** Counts Draw all landscapes presses in Cover and settings (#898). */
+		drawLandscapes: Schema.optional(Schema.Number),
 	}),
 	model: PanelImageModel,
 	message: PanelImageMessage,
@@ -1250,9 +1295,11 @@ export const PanelImageNoDeps = Html.component({
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	onPropsChange: (props, previous) =>
-		(props.focusControls ?? 0) > (previous.focusControls ?? 0)
-			? PanelImageMessage.AskedFocusControls()
-			: undefined,
+		(props.drawLandscapes ?? 0) > (previous.drawLandscapes ?? 0)
+			? PanelImageMessage.AskedLandscapes()
+			: (props.focusControls ?? 0) > (previous.focusControls ?? 0)
+				? PanelImageMessage.AskedFocusControls()
+				: undefined,
 	init: () => ({
 		drawer: null,
 		request: null,
@@ -1270,6 +1317,7 @@ export const PanelImageNoDeps = Html.component({
 		keeping: null,
 		wide: false,
 		ready: null,
+		landscapes: null,
 	}),
 	subscriptions: () => [
 		HtmlSubscription.onMediaQuery('(min-width: 48em)', (wide) =>
@@ -1487,27 +1535,48 @@ export const PanelImageNoDeps = Html.component({
 			if (panelId === null || running($.model.request)) {
 				return $.model;
 			}
-			const request = { panelId, ...EMPTY_DRAFT, variant, replaces: false, failure: null };
-			return $.evolve({
-				request: () => request,
-				drawer: () => null,
-				partial: () => null,
-				tab: variant,
-				runs: (n) => n + 1,
-				ready: () => null,
-			})
+			const request = variantRequest(panelId, variant);
+			return $.evolve(startVariant(request))
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId }));
+		},
+		// Each landscape a Pages comic lacks, drawn from its portrait as it is, one after another
+		// (#898): no questions or review, since the portrait was approved already.
+		AskedLandscapes: ($) => {
+			const [first, ...next] = panelsNeedingLandscape($.props.comic).map(({ id }) => id);
+			if (first === undefined || running($.model.request)) {
+				return $.model;
+			}
+			const request = variantRequest(first, 'landscape');
+			return $.evolve({
+				...startVariant(request),
+				landscapes: () => ({ next, total: next.length + 1 }),
+			})
+				.run(requestImage($.props.comic.id, request))
+				.emit(PanelImageEvents.Drawing({ panelId: first }));
 		},
 		// Focus goes to the new image only where it shows: the user may be on another panel.
 		Drew: ($, { failedVariant }) => {
 			const request = $.model.request;
+			const landscapes = $.model.landscapes;
+			// Draw all landscapes goes on to the next panel; the last one ends it as any drawing.
+			const [following, ...rest] = landscapes?.next ?? [];
+			if (landscapes !== null && following !== undefined && failedVariant === null) {
+				const next = variantRequest(following, 'landscape');
+				return $.evolve({
+					...startVariant(next),
+					landscapes: () => ({ next: rest, total: landscapes.total }),
+				})
+					.run(requestImage($.props.comic.id, next))
+					.emit(PanelImageEvents.Drawing({ panelId: following }));
+			}
 			const drawn = request?.panelId === $.props.panelId;
 			const made = failedVariant === 'portrait' ? 'landscape' : 'portrait';
 			// A kids redraw shows both pictures to choose from instead of the toast (#757).
 			const replaced = request?.replaces && !$.props.comic.kids ? request.panelId : null;
 			const done = $.evolve({
 				request: () => null,
+				landscapes: () => null,
 				...(replaced === null ? {} : { offered: () => replaced }),
 				// The tab shows what came; a variant that didn't come is offered again (REQ-103-3).
 				...(failedVariant && request
@@ -1536,8 +1605,9 @@ export const PanelImageNoDeps = Html.component({
 			$.evolve({
 				request: (request) => request && { ...request, failure: { reason, details } },
 			}).emit(PanelImageEvents.Drawing({ panelId: null })),
+		// Cancel ends Draw all landscapes too: what was drawn stays, the rest still need theirs.
 		Cancelled: ($) =>
-			$.evolve({ request: () => null })
+			$.evolve({ request: () => null, landscapes: () => null })
 				.run(Command.interrupt(CreatePanelImage), focusGenerate)
 				.emit(PanelImageEvents.Drawing({ panelId: null })),
 		TriedAgain: ($) => {
@@ -1550,6 +1620,7 @@ export const PanelImageNoDeps = Html.component({
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
 		// The drawer opens again with everything asked, the photo too (REQ-354-9).
+		// Closing a failure ends Draw all landscapes: the panels left still say they need one.
 		ClosedFailure: ($) => {
 			const request = $.model.request;
 			// A child's words go back into Talk to the AI, ready to say differently (#757).
@@ -1557,15 +1628,17 @@ export const PanelImageNoDeps = Html.component({
 				const { panelId, instructions } = request;
 				return $.evolve({
 					request: () => null,
+					landscapes: () => null,
 					talk: (talk) => ({ ...talk, [panelId]: instructions }),
 				}).run(focusTalk);
 			}
 			if (request === null || request.variant !== null) {
-				return $.evolve({ request: () => null }).run(focusGenerate);
+				return $.evolve({ request: () => null, landscapes: () => null }).run(focusGenerate);
 			}
 			const draft = Struct.omit(request, ['variant', 'replaces', 'failure']);
 			return $.evolve({
 				request: () => null,
+				landscapes: () => null,
 				// It opens again with what was asked, and focus stays on Redraw (REQ-447-4).
 				drawer: () => ({
 					...draft,

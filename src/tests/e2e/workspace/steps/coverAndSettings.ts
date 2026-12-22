@@ -13,7 +13,7 @@ import { WorkspacePage } from '../pages/workspacePage';
 import { openDetails } from './comicDetails';
 
 Then(
-	`the right panel shows "Cover and settings": the cover's "Redraw", "Title", "Image format", "Caption look" with its corner radius and own colour, the same three for speech bubbles, then the read-only facts and "View raw data"`,
+	`the right panel shows "Cover and settings": the cover's "Redraw", "Title", "Format", "Caption look" with its corner radius and own colour, the same three for speech bubbles, then the read-only facts and "View raw data"`,
 	async ({ page }) => {
 		const { inspector } = new WorkspacePage(page);
 		await expect(
@@ -23,7 +23,7 @@ Then(
 		const groups = [
 			[inspector.getByRole('button', { name: m.redraw(), exact: true })],
 			[inspector.getByLabel(m.titleLabel(), { exact: true })],
-			[inspector.getByRole('radiogroup', { name: m.imageFormat() })],
+			[inspector.getByRole('radiogroup', { name: m.comicMode() })],
 			[inspector.getByRole('combobox', { name: m.captionLook(), exact: true })],
 			[
 				inspector.getByRole('slider', { name: m.captionRadius() }),

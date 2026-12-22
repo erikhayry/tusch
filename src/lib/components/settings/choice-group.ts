@@ -14,11 +14,17 @@ export const ChoiceGroup = <M>(
 		readonly id: string;
 		readonly title: string;
 		readonly value: string;
-		readonly choices: ReadonlyArray<{ readonly value: string; readonly label: string }>;
+		/** A choice's `hint` says what it means, shown and read out for the chosen one (#898). */
+		readonly choices: ReadonlyArray<{
+			readonly value: string;
+			readonly label: string;
+			readonly hint?: string;
+		}>;
 		readonly onPick: (value: string) => M;
 	},
 ) => {
 	const titleId = `settings-${options.id}-title`;
+	const hintId = (value: string) => `settings-${options.id}-${value}`;
 	return h.section
 		.class(styles.group)
 		.attr('aria-labelledby', titleId)
@@ -30,17 +36,34 @@ export const ChoiceGroup = <M>(
 				onEmit: { Picked: ({ value }) => options.onPick(value) },
 				view: (group) =>
 					group.root(h.div.class(styles.choices).attr('aria-labelledby', titleId)).children(
-						options.choices.map(({ value, label }) =>
-							group.radio({ element: h.button.class(kit.radio).key(value), value }).children(
-								group.indicator({
-									element: h.span.class(kit.dot),
+						options.choices.map(({ value, label, hint }) =>
+							group
+								.radio({
+									element: h.button
+										.class(kit.radio)
+										.key(value)
+										.attrs(hint === undefined ? {} : { 'aria-describedby': hintId(value) }),
 									value,
-									keepMounted: true,
-								}),
-								label,
-							),
+								})
+								.children(
+									group.indicator({
+										element: h.span.class(kit.dot),
+										value,
+										keepMounted: true,
+									}),
+									label,
+								),
 						),
 					),
 			}),
+			options.choices.map(({ value, hint }) =>
+				hint === undefined
+					? null
+					: h.p
+							.class(styles.hint)
+							.key(value)
+							.attrs({ id: hintId(value), ...(value !== options.value && { hidden: '' }) })
+							.children(hint),
+			),
 		);
 };
