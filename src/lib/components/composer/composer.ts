@@ -1508,140 +1508,159 @@ export const ComposerNoDeps = Html.component({
 				.attr('novalidate', '')
 				.on('submit', ComposerMessage.Submitted())
 				.children(
-					// What was typed stays in view while the AI works, and can't be changed (#790).
-					h.fieldset
-						.class(styles.fields)
-						.attrs(model.running ? { disabled: '' } : {})
-						.children(
-							h.div
-								.class(styles.styleColumn)
-								.attr('data-waiting', model.running ? '' : undefined)
-								.children(
-									// While the comic is written, a strip to read takes the styles' place (#823).
-									...(model.running ? [waitingStrip(h)] : styleChoice()),
-								),
-							h.div.class(styles.rest).children(
-								model.mode === 'strip' ? h.p.class(styles.hint).children(m.quickStripHint()) : null,
-								model.mode === 'written'
-									? h.p.class(styles.hint).children(m.writeMyOwnHint())
-									: null,
-								model.mode === 'episode' ? storyKindField : null,
-								// A written comic starts from its title (REQ-494-1); a continued episode from the
-								// earlier panels (REQ-499-4); the others from a source.
-								model.mode === 'written'
-									? titleField(initial)
-									: model.mode === 'episode' && model.storyKind === 'continue'
-										? null
-										: sourceField(initial),
-								// The panel count, image format and instructions, always shown (#789). A quick strip
-								// has none: no title, instructions, panel count or image format (REQ-583-1).
-								model.mode === 'strip'
-									? null
-									: model.mode === 'written'
-										? formatField
-										: [
-												h.div.class(styles.field).children(
-													h.span
-														.class(styles.label)
-														.attr('id', 'composer-panels-label')
-														.children(m.createComicPanelCount()),
-													NumberField(h, {
-														key: 'panel-count',
-														props: {
-															value: model.panelCount,
-															min: 1,
-															max: 100,
-															// Out of range or a fraction still reaches the contract, to say why (REQ-289-2).
-															allowOutOfRange: true,
-															step: 'any',
-															locale: getLocale(),
-														},
-														onEmit: {
-															Updated: ({ value }) => ComposerMessage.UpdatedPanelCount({ value }),
-															Committed: ({ value }) =>
-																ComposerMessage.UpdatedPanelCount({ value }),
-														},
-														view: (field) =>
-															field.root(h.div).children(
-																field.input(
-																	h.input.class(kit.field).attrs({
-																		'aria-labelledby': 'composer-panels-label',
-																		'aria-describedby': model.errors.panelCount
-																			? 'composer-panels-hint composer-panels-error'
-																			: 'composer-panels-hint',
-																		'aria-invalid': model.errors.panelCount ? 'true' : 'false',
-																		placeholder: '',
+					h.div.class(styles.fields).children(
+						h.div
+							.class(styles.styleColumn)
+							.attr('data-waiting', model.running ? '' : undefined)
+							.children(
+								// While the comic is written, a strip to read takes the styles' place (#823).
+								...(model.running ? [waitingStrip(h)] : styleChoice()),
+							),
+						h.div
+							.class(styles.rest)
+							// Its fields are disabled while the comic is made, so nothing in this scroll
+							// box takes focus: the box does, for the keyboard to scroll it (#943).
+							.attrs(
+								model.running
+									? { tabindex: '0', role: 'group', 'aria-label': m.composerDetailsLabel() }
+									: {},
+							)
+							.children(
+								// What was typed stays in view while the AI works, and can't be changed
+								// (#790). The scroll box is outside it: axe counts nothing inside a disabled
+								// fieldset as able to take focus.
+								h.fieldset
+									.class(styles.fields)
+									.attrs(model.running ? { disabled: '' } : {})
+									.children(
+										model.mode === 'strip'
+											? h.p.class(styles.hint).children(m.quickStripHint())
+											: null,
+										model.mode === 'written'
+											? h.p.class(styles.hint).children(m.writeMyOwnHint())
+											: null,
+										model.mode === 'episode' ? storyKindField : null,
+										// A written comic starts from its title (REQ-494-1); a continued episode from the
+										// earlier panels (REQ-499-4); the others from a source.
+										model.mode === 'written'
+											? titleField(initial)
+											: model.mode === 'episode' && model.storyKind === 'continue'
+												? null
+												: sourceField(initial),
+										// The panel count, image format and instructions, always shown (#789). A quick strip
+										// has none: no title, instructions, panel count or image format (REQ-583-1).
+										model.mode === 'strip'
+											? null
+											: model.mode === 'written'
+												? formatField
+												: [
+														h.div.class(styles.field).children(
+															h.span
+																.class(styles.label)
+																.attr('id', 'composer-panels-label')
+																.children(m.createComicPanelCount()),
+															NumberField(h, {
+																key: 'panel-count',
+																props: {
+																	value: model.panelCount,
+																	min: 1,
+																	max: 100,
+																	// Out of range or a fraction still reaches the contract, to say why (REQ-289-2).
+																	allowOutOfRange: true,
+																	step: 'any',
+																	locale: getLocale(),
+																},
+																onEmit: {
+																	Updated: ({ value }) =>
+																		ComposerMessage.UpdatedPanelCount({ value }),
+																	Committed: ({ value }) =>
+																		ComposerMessage.UpdatedPanelCount({ value }),
+																},
+																view: (field) =>
+																	field.root(h.div).children(
+																		field.input(
+																			h.input.class(kit.field).attrs({
+																				'aria-labelledby': 'composer-panels-label',
+																				'aria-describedby': model.errors.panelCount
+																					? 'composer-panels-hint composer-panels-error'
+																					: 'composer-panels-hint',
+																				'aria-invalid': model.errors.panelCount ? 'true' : 'false',
+																				placeholder: '',
+																			}),
+																		),
+																	),
+															}),
+															h.p
+																.class(styles.hint)
+																.attr('id', 'composer-panels-hint')
+																.children(m.composerPanelCountHint()),
+															model.errors.panelCount
+																? h.p
+																		.class(styles.error)
+																		.attr('id', 'composer-panels-error')
+																		.children(m.createComicPanelCountError())
+																: null,
+														),
+														formatField,
+														h.div.class(styles.field).children(
+															h.label
+																.class(styles.label)
+																.attr('for', 'composer-instructions')
+																.children(m.comicInstructionsLabel()),
+															h.textarea
+																.ref(FIELD_REFS.instructions)
+																.on(
+																	'focus',
+																	ComposerMessage.FocusedField({ field: 'instructions' }),
+																)
+																.class(kit.textarea)
+																.attrs({
+																	id: 'composer-instructions',
+																	rows: '3',
+																	'aria-describedby': model.errors.instructions
+																		? 'composer-instructions-hint composer-instructions-count composer-instructions-error'
+																		: 'composer-instructions-hint composer-instructions-count',
+																	'aria-invalid': model.errors.instructions ? 'true' : 'false',
+																})
+																.value(model.instructions)
+																.on('input', ({ value }) =>
+																	ComposerMessage.ChangedInstructions({ text: value }),
+																),
+															h.p
+																.class(styles.hint)
+																.attr('id', 'composer-instructions-hint')
+																.children(
+																	h.span.class(styles.lock).attr('aria-hidden', 'true'),
+																	m.comicInstructionsHint(),
+																),
+															h.p
+																.class(
+																	instructionsLength > COMIC_INSTRUCTIONS_MAX_LENGTH
+																		? styles.countOver
+																		: styles.hint,
+																)
+																.attr('id', 'composer-instructions-count')
+																.children(
+																	m.createComicStoryCount({
+																		count: number.format(instructionsLength),
+																		max: number.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
 																	}),
 																),
-															),
-													}),
-													h.p
-														.class(styles.hint)
-														.attr('id', 'composer-panels-hint')
-														.children(m.composerPanelCountHint()),
-													model.errors.panelCount
-														? h.p
-																.class(styles.error)
-																.attr('id', 'composer-panels-error')
-																.children(m.createComicPanelCountError())
-														: null,
-												),
-												formatField,
-												h.div.class(styles.field).children(
-													h.label
-														.class(styles.label)
-														.attr('for', 'composer-instructions')
-														.children(m.comicInstructionsLabel()),
-													h.textarea
-														.ref(FIELD_REFS.instructions)
-														.on('focus', ComposerMessage.FocusedField({ field: 'instructions' }))
-														.class(kit.textarea)
-														.attrs({
-															id: 'composer-instructions',
-															rows: '3',
-															'aria-describedby': model.errors.instructions
-																? 'composer-instructions-hint composer-instructions-count composer-instructions-error'
-																: 'composer-instructions-hint composer-instructions-count',
-															'aria-invalid': model.errors.instructions ? 'true' : 'false',
-														})
-														.value(model.instructions)
-														.on('input', ({ value }) =>
-															ComposerMessage.ChangedInstructions({ text: value }),
+															model.errors.instructions
+																? h.p
+																		.class(styles.error)
+																		.attr('id', 'composer-instructions-error')
+																		.children(
+																			m.createComicInstructionsTooLong({
+																				max: COMIC_INSTRUCTIONS_MAX_LENGTH,
+																			}),
+																		)
+																: null,
 														),
-													h.p
-														.class(styles.hint)
-														.attr('id', 'composer-instructions-hint')
-														.children(
-															h.span.class(styles.lock).attr('aria-hidden', 'true'),
-															m.comicInstructionsHint(),
-														),
-													h.p
-														.class(
-															instructionsLength > COMIC_INSTRUCTIONS_MAX_LENGTH
-																? styles.countOver
-																: styles.hint,
-														)
-														.attr('id', 'composer-instructions-count')
-														.children(
-															m.createComicStoryCount({
-																count: number.format(instructionsLength),
-																max: number.format(COMIC_INSTRUCTIONS_MAX_LENGTH),
-															}),
-														),
-													model.errors.instructions
-														? h.p
-																.class(styles.error)
-																.attr('id', 'composer-instructions-error')
-																.children(
-																	m.createComicInstructionsTooLong({
-																		max: COMIC_INSTRUCTIONS_MAX_LENGTH,
-																	}),
-																)
-														: null,
-												),
-											],
+													],
+									),
 							),
-						),
+					),
 					// The footer, pinned so a phone sees it without scrolling past the styles
 					// (REQ-296-2): Create comic, or the AI's progress or failure in its place (#790).
 					h.div.class(styles.submitBar).children(
