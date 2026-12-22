@@ -1,5 +1,5 @@
-// What the right panel offers for a page (#798): the selected panel's page layout, which applies
-// at once, and taking the panel out of the comic or putting it back; for a selected page, its
+// What the right panel offers for a page (#798): for a selected panel, taking it out of the comic
+// or putting it back, and nothing else about its page (#891); for a selected page, its
 // own settings (#890): its layout, the panels on it with their places, how full it is, "Add panel
 // to this page" and "Delete page". Each change is one domain command, which writes once.
 import { Layer, Schema } from 'effect';
@@ -227,22 +227,22 @@ export const PageToolsNoDeps = Html.component({
 						onPick: (layout: PageLayout | undefined) =>
 							PageToolsMessage.PickedLayout({ page: at, layout }),
 					}),
-					// Said with the page's own settings; a panel's keep to the panel (#890).
-					panelId === null ? h.p.class(styles.help).children(m.layoutAppliesNote()) : null,
+					h.p.class(styles.help).children(m.layoutAppliesNote()),
 					misfitNote(h, comic, shown.layout, styles.misfit),
 				);
 
+		// A panel's settings hold only the panel: its page's layout is in the page's own (#891).
 		if (panelId !== null) {
 			return h.div
 				.class(styles.root)
 				.children(
-					layout,
 					h.button
 						.class(kit.button)
 						.ref(TakeOutButton)
-						.attr('type', 'button')
+						.attrs({ type: 'button', 'aria-describedby': 'page-tools-take-out-note' })
 						.on('click', PageToolsMessage.PressedTakeOut())
 						.children(m.takeOutOfComic()),
+					h.p.class(styles.help).attr('id', 'page-tools-take-out-note').children(m.takeOutNote()),
 					failure,
 				);
 		}

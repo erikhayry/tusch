@@ -615,6 +615,7 @@
 	"zoomFit": "Anpassa serien till fönstret, nu {percent}",
 	"pageLayoutOf": "Layout för sida {number}",
 	"takeOutOfComic": "Ta ut ur serien",
+	"takeOutNote": "Den väntar under omslaget, och läsarna ser den aldrig.",
 	"putBackInComic": "Sätt tillbaka i serien",
 	"notInComicNote": "Rutan sparas, men läsarna ser den aldrig.",
 	"drawingOutPanelImage": "{title}: ritar bilden i {variants} format",

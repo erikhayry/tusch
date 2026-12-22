@@ -143,8 +143,8 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   drawn
   there. With the cover selected the right panel is "Cover and settings": the title, image format and
   box looks, each applied at once, and what was fixed when the comic was made; a phone and a quick
-  strip open it as a sheet (#806, `comic-details/`). The right panel holds the selected panel's or page's layout, which applies at once, and
-  "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
+  strip open it as a sheet (#806, `comic-details/`). For a selected panel the right panel holds only the panel's
+  own settings (#891), ending with "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
   page's tray, has no number, and shows in one "Not in comic" area under the cover (#798,
   `workspace/page-tools.ts`). Each page has a settings button, beside its label on the canvas and on
   its row in the Pages list, which selects the page and opens its own settings in the right panel:

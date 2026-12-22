@@ -615,6 +615,7 @@
 	"zoomFit": "Fit the comic to the window, now {percent}",
 	"pageLayoutOf": "Layout of page {number}",
 	"takeOutOfComic": "Take out of the comic",
+	"takeOutNote": "It waits under the cover, and readers never see it.",
 	"putBackInComic": "Put back in the comic",
 	"notInComicNote": "This panel is kept, but readers never see it.",
 	"drawingOutPanelImage": "{title}: drawing the {variants} image",
