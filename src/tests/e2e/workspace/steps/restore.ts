@@ -41,11 +41,11 @@ Then(
 	},
 );
 
-Then('focus is on "Draw", and pressing Enter there makes a new image', async ({ page, ctx }) => {
+Then('focus is on "Next", and pressing Enter there makes a new image', async ({ page, ctx }) => {
 	const workspace = new WorkspacePage(page);
-	// The box stays open, its own Redraw now Draw (#803): Enter there draws.
+	// The box stays open (#803), its button "Next" since #880: Enter there draws.
 	await expect(workspace.send).toBeFocused();
-	await expect(workspace.send).toHaveText(m.draw());
+	await expect(workspace.send).toHaveText(m.next());
 	await page.keyboard.press('Enter');
 	await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
 	await expect(workspace.image).toBeVisible();
@@ -85,10 +85,10 @@ When('I open panel 1, replace its image and restore the previous image', async (
 	await restore(page);
 });
 
-Then('the first image is back and focus is on "Redraw"', async ({ page, ctx }) => {
+Then('the first image is back and focus is on "Next"', async ({ page, ctx }) => {
 	// The box's own Redraw: Restore previous was pressed there (#803).
 	await expect(new WorkspacePage(page).send).toBeFocused();
-	await expect(new WorkspacePage(page).send).toHaveText(m.redraw());
+	await expect(new WorkspacePage(page).send).toHaveText(m.next());
 	expect((await stored(page, ctx)).panels[0]?.image).toEqual(ctx.panelBefore?.image);
 });
 

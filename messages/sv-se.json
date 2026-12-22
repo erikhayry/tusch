@@ -638,5 +638,15 @@
 	"packLineNoir": "Det regnade. Det gör det alltid.",
 	"packLinePopArt": "Pang! Nu blir det färg!",
 	"packLineWatercolour": "Ingen brådska. Färgen är fortfarande blöt.",
-	"packLineNewspaperStrip": "Extra! Extra! Rita allt om det!"
+	"packLineNewspaperStrip": "Extra! Extra! Rita allt om det!",
+	"next": "Nästa",
+	"readingPanel": "Läser ruta {number}",
+	"readingPanelHint": "Går igenom scenen, rollerna, din instruktion och rutorna runt omkring. Bara text, så det tar några sekunder.",
+	"beforeIDrawPanel": "Innan jag ritar ruta {number}",
+	"drawPlan": "Jag ritar:",
+	"recommended": "Rekommenderas",
+	"skipQuestions": "Hoppa över frågorna",
+	"aiLoopGroup": "När AI:n ritar",
+	"askBeforeDrawing": "Fråga innan den ritar",
+	"askBeforeDrawingHint": "AI:n läser först vad du bett om och ställer upp till tre frågor när något är oklart. En textförfrågan som tar några sekunder."
 }

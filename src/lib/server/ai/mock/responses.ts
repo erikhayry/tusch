@@ -345,4 +345,37 @@ export function createStyleResponse(words: string): OpenAiOutput {
 	return { output: [{ type: 'message', content: [{ type: 'output_text', text }] }] };
 }
 
+const textResponse = (data: unknown): OpenAiOutput => ({
+	output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ data }) }] }],
+});
+
+/** What the questions before a drawing answer when asked to ask (#880). */
+export const MOCK_PANEL_QUESTIONS = {
+	plan: 'The scene as it is written, seen from close up.',
+	questions: [
+		{
+			question: 'What time of day is it?',
+			answers: [
+				{ text: 'As in the scene', scene: null },
+				{ text: 'Early morning', scene: 'It is early morning, with low light.' },
+			],
+		},
+		{
+			question: 'How close is the camera?',
+			answers: [
+				{ text: 'Close up', scene: null },
+				{ text: 'Half figure', scene: null },
+				{ text: 'Wide shot', scene: null },
+			],
+		},
+	],
+};
+export const PANEL_QUESTIONS_RESPONSE = textResponse(MOCK_PANEL_QUESTIONS);
+
+/** Nothing is unclear: the drawing starts at once. */
+export const NO_QUESTIONS_RESPONSE = textResponse({
+	plan: 'The scene as it is written.',
+	questions: [],
+});
+
 export const MOCK_MODELS = ['gpt-6-luna', 'gpt-image-2.5-flare'] as const;

@@ -638,5 +638,15 @@
 	"packLineNoir": "It was raining. It always is.",
 	"packLinePopArt": "Wham! Let's get loud!",
 	"packLineWatercolour": "No hurry. The paint is still wet.",
-	"packLineNewspaperStrip": "Extra! Extra! Draw all about it!"
+	"packLineNewspaperStrip": "Extra! Extra! Draw all about it!",
+	"next": "Next",
+	"readingPanel": "Reading panel {number}",
+	"readingPanelHint": "Checking the scene, the cast, your instruction and the panels around it. Text only, so it takes a few seconds.",
+	"beforeIDrawPanel": "Before I draw panel {number}",
+	"drawPlan": "I'll draw:",
+	"recommended": "Recommended",
+	"skipQuestions": "Skip questions",
+	"aiLoopGroup": "When the AI draws",
+	"askBeforeDrawing": "Ask before drawing",
+	"askBeforeDrawingHint": "The AI reads the brief first and asks up to three questions when something is unclear. A text request that takes a few seconds."
 }

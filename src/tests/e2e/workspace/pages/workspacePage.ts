@@ -128,7 +128,10 @@ export class WorkspacePage {
 		});
 		this.instructions = this.box.getByLabel(t(m.whatShouldChange), { exact: true });
 		this.useCurrentImage = this.box.getByRole('switch', { name: t(m.redrawCurrent) });
-		this.send = this.box.getByRole('button', { name: opens });
+		// "Next" while the AI asks before it draws (#880).
+		this.send = this.box.getByRole('button', {
+			name: new RegExp(`^(${t(m.redraw)}|${t(m.draw)}|${t(m.next)})$`),
+		});
 		this.image = this.stage.locator('img').first();
 		this.imageFrame = this.stage.locator('[tabindex="-1"]').filter({ has: page.locator('img') });
 		this.variantTabs = this.stage

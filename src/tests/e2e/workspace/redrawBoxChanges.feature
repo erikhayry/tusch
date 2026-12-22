@@ -26,14 +26,14 @@ Feature: Versions, removing and restoring in the Redraw box
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1
     When I open Redraw on panel 1 and press "Remove image" and confirm
-    Then panel 1 has no image, and focus is on "Draw"
+    Then panel 1 has no image, and focus is on "Next"
 
   @REQ-803-4
   Scenario: Restore previous is in the Redraw box
     Given I made a comic from the article "https://example.com/article"
     And I generated an image for panel 1 twice
     When I open Redraw on panel 1 and press "Restore previous"
-    Then panel 1 shows its earlier image, and focus is on "Redraw"
+    Then panel 1 shows its earlier image, and focus is on "Next"
 
   @REQ-803-5
   Scenario: The cover is redrawn from the same box

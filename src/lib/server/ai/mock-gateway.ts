@@ -27,6 +27,8 @@ import {
 	IMAGE_WITHOUT_IMAGE_RESPONSE,
 	INVALID_TEXT_RESPONSE,
 	MOCK_MODELS,
+	NO_QUESTIONS_RESPONSE,
+	PANEL_QUESTIONS_RESPONSE,
 } from './mock/responses';
 import { strictTextFormat } from './strict-text-format';
 import {
@@ -78,6 +80,8 @@ const NO_CHARACTERS = 'mock-error:no-characters';
 const ONE_CHARACTER = 'mock-error:one-character';
 /** A create-comic request answered with no panels (REQ-762-2). */
 const NO_PANELS = 'mock-error:no-panels';
+/** A questions request with this in what it sends is answered with questions (#880). */
+const ASK = 'mock-ask';
 /** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
 const NO_VARIANT_IMAGE = [
 	{ marker: 'mock-error:no-portrait', size: IMAGE_SIZE.portrait },
@@ -249,6 +253,9 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 			requestedCharacterCount(text),
 			charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX) ?? [],
 		);
+	}
+	if (schemaName === TEXT_SCHEMA.panelQuestions) {
+		return text.includes(ASK) ? PANEL_QUESTIONS_RESPONSE : NO_QUESTIONS_RESPONSE;
 	}
 	return createPanelResponse();
 }

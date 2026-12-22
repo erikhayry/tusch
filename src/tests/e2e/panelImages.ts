@@ -78,6 +78,11 @@ export async function startImage(page: Page, ctx: Ctx, plan: Plan, number = 1, t
 	const workspace = await openPanel(page, ctx, number);
 	ctx.panelBefore = (await stored(page, ctx)).panels[number - 1];
 	await workspace.startImage(text);
+	if (plan.hold) {
+		// The request leaves a beat after the box closes (#880): a step that cancels it, or looks
+		// at what shows meanwhile, starts from the request being held, not on its way.
+		await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
+	}
 	return workspace;
 }
 

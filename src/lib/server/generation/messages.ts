@@ -263,31 +263,13 @@ export function buildCoverImageMessages({
 	];
 }
 
-export function buildPanelImageMessages({
-	panel,
-	instructions,
-	characters,
-	characterReferences = [],
-	style,
-	customStyle,
-	globalInstructions = '',
-	comicInstructions = '',
-	kids = false,
-}: {
-	panel: Pick<
-		Panel,
-		'visualDescription' | 'dialogue' | 'captions' | 'place' | 'year' | 'season' | 'timeOfDay'
-	>;
-	instructions: string;
-	characters: ReadonlyArray<CharacterPrompt>;
-	characterReferences?: ReadonlyArray<{ characterId: string; characterName: string }> | undefined;
-	style: ComicStyle;
-	customStyle?: string | undefined;
-	globalInstructions?: string | undefined;
-	comicInstructions?: string | undefined;
-	/** A kids comic: kid-safe, and the child's looks are never rewritten (#756). */
-	kids?: boolean | undefined;
-}): string[] {
+type PanelMeta = Pick<
+	Panel,
+	'visualDescription' | 'dialogue' | 'captions' | 'place' | 'year' | 'season' | 'timeOfDay'
+>;
+
+/** What a panel shows and where and when it is set, one line each; a missing part has no line. */
+function panelMeta(panel: PanelMeta): string[] {
 	const meta: string[] = [];
 
 	if (panel.visualDescription) {
@@ -312,6 +294,32 @@ export function buildPanelImageMessages({
 	if (panel.timeOfDay) {
 		meta.push(`Time of day: ${panel.timeOfDay}`);
 	}
+	return meta;
+}
+
+export function buildPanelImageMessages({
+	panel,
+	instructions,
+	characters,
+	characterReferences = [],
+	style,
+	customStyle,
+	globalInstructions = '',
+	comicInstructions = '',
+	kids = false,
+}: {
+	panel: PanelMeta;
+	instructions: string;
+	characters: ReadonlyArray<CharacterPrompt>;
+	characterReferences?: ReadonlyArray<{ characterId: string; characterName: string }> | undefined;
+	style: ComicStyle;
+	customStyle?: string | undefined;
+	globalInstructions?: string | undefined;
+	comicInstructions?: string | undefined;
+	/** A kids comic: kid-safe, and the child's looks are never rewritten (#756). */
+	kids?: boolean | undefined;
+}): string[] {
+	const meta = panelMeta(panel);
 
 	meta.push(`Characters in comic: ${JSON.stringify(characters)}`);
 	// Each reference image is one attached in the same order; the name says whose look it shows.
@@ -327,6 +335,54 @@ export function buildPanelImageMessages({
 		...IMAGE.HOWS,
 		...(kids ? [KIDS_SAFE_RULE] : [LOOK_UPDATE_RULE]),
 		...buildStyleInstruction(style, customStyle),
+		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
+		`USER INSTRUCTION: ${instructions}`,
+	];
+}
+
+const PANEL_QUESTIONS = {
+	WHAT: 'Before a comic panel image is drawn, read its brief and decide whether anything is unclear enough to ask the user about. You draw nothing in this step.',
+	HOWS: [
+		'PLAN: In "plan", say in one short sentence what you will draw: who, where, when and how it is framed.',
+		'ONLY ASK WHEN UNCLEAR: Ask only about what is unclear in what you can see: the scene against a character\'s look, continuity with the panel before and the panel after (time of day, clothes, who is there), a character in the scene whose look is not attached, or a vague USER INSTRUCTION. When nothing is unclear, return an empty "questions" array.',
+		'FEW QUESTIONS: Ask at most 3 questions, each short, with 2 or 3 short answers. Put the answer you recommend first.',
+		'SCENE: For each answer, set "scene" to one short sentence to add to the scene description when the answer changes what the scene says. Set it to null when the scene stands as it is.',
+		"OUTPUT LANGUAGE: Write the plan, the questions and the answers in the language of the panel's text.",
+	],
+};
+
+/**
+ * The brief as the image request will have it, with the panels around it, for the questions
+ * before a drawing (#880). The current image, when there is one, is attached.
+ */
+export function buildPanelQuestionsMessages({
+	panel,
+	before,
+	after,
+	characters,
+	attached,
+	instructions,
+	globalInstructions = '',
+	comicInstructions = '',
+}: {
+	panel: PanelMeta;
+	before?: PanelMeta | undefined;
+	after?: PanelMeta | undefined;
+	characters: ReadonlyArray<CharacterPrompt>;
+	attached: ReadonlyArray<string>;
+	instructions: string;
+	globalInstructions?: string | undefined;
+	comicInstructions?: string | undefined;
+}): string[] {
+	return [
+		PANEL_QUESTIONS.WHAT,
+		...panelMeta(panel),
+		...(before ? [`Panel before: ${panelMeta(before).join(' | ')}`] : []),
+		...(after ? [`Panel after: ${panelMeta(after).join(' | ')}`] : []),
+		`Characters in comic: ${JSON.stringify(characters)}`,
+		`Looks attached as reference images: ${attached.length > 0 ? attached.join(', ') : 'none'}`,
+		...PANEL_QUESTIONS.HOWS,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
 		`USER INSTRUCTION: ${instructions}`,
