@@ -61,6 +61,17 @@ export const listSheet = (page: Page, label: Label | ReadonlyArray<Label>) =>
 	page.getByRole('dialog', { name: either(label) });
 
 /**
+ * Waits until focus is inside `sheet`. A sheet takes focus a frame or two after it shows: a Tab
+ * before that starts from the page behind it, and walking that scrolls the page (#904, #947).
+ */
+export const focusWithin = (sheet: Locator) =>
+	expect
+		.poll(() => sheet.evaluate((el) => el.contains(document.activeElement)), {
+			message: 'focus to move into the sheet',
+		})
+		.toBe(true);
+
+/**
  * Picks a tab of the left panel (#794): Tab, or Shift+Tab, reaches the chosen tab (the tabs
  * keep one Tab stop), the arrows move to the one wanted, and Enter picks it. On a phone the
  * bottom bar opens that list as a sheet instead, unless it is open.
@@ -82,13 +93,7 @@ export async function pickTab(page: Page, label: Label | ReadonlyArray<Label>) {
 			await pressInBar(page, button);
 		}
 		await expect(sheet).toBeVisible();
-		// The sheet takes focus a moment after it shows: a Tab before that walks the page behind
-		// it instead (#904).
-		await expect
-			.poll(() => sheet.evaluate((el) => el.contains(document.activeElement)), {
-				message: 'focus to move into the sheet',
-			})
-			.toBe(true);
+		await focusWithin(sheet);
 		return sheet;
 	}
 	// Between 48em and about 70em the side panels start hidden: open them over the canvas (#811).

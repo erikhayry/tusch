@@ -37,3 +37,11 @@ Feature: The Redraw box
     Then it is a sheet along the bottom of the screen, below the image
     When I close the sheet
     Then focus is back on the button that opened it
+
+  @REQ-947-1
+  Scenario: On a phone, opening Draw leaves the page where it was
+    Given I made a comic from the article "https://example.com/article"
+    When I open its first panel on a phone and it is in view
+    And I open Draw on it
+    Then the page has not moved
+    And panel 1's picture is above the sheet
