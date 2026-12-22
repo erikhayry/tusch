@@ -23,7 +23,11 @@ Feature: Drawing and failures in the status bar
     Then focus is where it was, and a screen reader hears "Generating image. This can take a couple of minutes." once
     When the AI answers
     Then the new image shows with no error, and focus is on panel 1's new image
-    When I redraw panel 1 again and select panel 2 while it draws, and the AI answers
+
+  @REQ-804-6
+  Scenario: Focus stays in another panel I went on to while it draws
+    Given I made a comic from the article "https://example.com/article"
+    When I draw panel 1 and select panel 2 while it draws, and the AI answers
     Then focus stays in panel 2 and a screen reader hears that panel 1 is ready
 
   @REQ-804-3
