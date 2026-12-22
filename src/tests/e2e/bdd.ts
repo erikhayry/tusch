@@ -72,6 +72,8 @@ export type Ctx = {
 	requests?: Controlled;
 	/** The requests that ask the AI what it would ask before a drawing (#880). */
 	questionRequests?: Controlled;
+	/** The requests that ask the AI to check an image it drew (#881). */
+	reviewRequests?: Controlled;
 	/** A panel's image files before it is redrawn (#802). */
 	panelFilesBefore?: string[];
 	/** The photo requests sent ahead of the panel image request (REQ-551). */

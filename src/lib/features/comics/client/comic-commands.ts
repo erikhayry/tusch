@@ -892,6 +892,39 @@ export const addCastCharacter = Effect.fn('addCastCharacter')(function* (
 	);
 });
 
+/** The panel has no image to approve. */
+export class NoPanelImageError extends Schema.TaggedError<NoPanelImageError>()(
+	'NoPanelImageError',
+	{ comicId: Schema.String, panelId: Schema.String },
+) {}
+
+/** The file an approval names: the portrait, or the landscape of an image with no portrait. */
+const approvable = (image: ResponsivePanelImage) => (image.portrait ?? image.landscape)?.src;
+
+/** Marks a panel's image as approved by the user, in one write (#881). */
+export const approvePanelImage = Effect.fn('approvePanelImage')(function* (
+	comicId: string,
+	panelId: string,
+) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.gen(function* () {
+			const panel = comic.panels.find(({ id }) => id === panelId);
+			if (!panel) {
+				return yield* new PanelNotFoundError({ comicId, panelId });
+			}
+			const approved = panel.image && approvable(panel.image);
+			if (!panel.image || approved === undefined) {
+				return yield* new NoPanelImageError({ comicId, panelId });
+			}
+			const next: Panel = { ...panel, image: { ...panel.image, approved } };
+			return {
+				...comic,
+				panels: comic.panels.map((existing) => (existing.id === panelId ? next : existing)),
+			};
+		}),
+	);
+});
+
 /**
  * Keeps a panel's new image and lets the previous one go, crops and all, in one write: a kids
  * comic's "Keep the new one" after a redraw (#757).

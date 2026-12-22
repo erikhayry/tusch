@@ -378,4 +378,22 @@ export const NO_QUESTIONS_RESPONSE = textResponse({
 	questions: [],
 });
 
+/** What the check after a drawing reports when asked to (#881): all right, or one thing off. */
+const MOCK_MATCHES = [
+	{ text: 'The scene is as it is written', ok: true, fix: null },
+	{ text: 'Everyone in the scene is there', ok: true, fix: null },
+];
+export const MOCK_MISS = {
+	text: 'The coat came out orange. The look says yellow.',
+	ok: false,
+	fix: 'Make the coat yellow, as the look says.',
+};
+export const REVIEW_RIGHT_RESPONSE = textResponse({
+	checks: [...MOCK_MATCHES, { text: 'The colours follow the looks', ok: true, fix: null }],
+});
+export const REVIEW_MISS_RESPONSE = textResponse({ checks: [...MOCK_MATCHES, MOCK_MISS] });
+
+/** Nothing to report: no card shows. */
+export const NO_REVIEW_RESPONSE = textResponse({ checks: [] });
+
 export const MOCK_MODELS = ['gpt-6-luna', 'gpt-image-2.5-flare'] as const;

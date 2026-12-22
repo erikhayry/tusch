@@ -650,6 +650,30 @@
 		font-size: var(--text-sm);
 	}
 
+	/* The AI's check of a new image (#881): a line per thing it looked for, marked by an icon. */
+	.checks {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.check {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--space-2);
+		align-items: start;
+	}
+
+	.checkOk {
+		color: var(--positive);
+	}
+
+	.checkOff {
+		color: var(--danger);
+	}
+
 	/* Edit look on a Cast card, with the status line that says a look was kept (#697). */
 	.editLook {
 		display: grid;

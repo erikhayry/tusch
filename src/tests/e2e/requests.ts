@@ -7,6 +7,7 @@ export const API_PATHS = {
 	panelImage: '/api/comics/panel-image',
 	/** What the AI asks before it draws a panel (#880). */
 	panelQuestions: '/api/comics/panel-questions',
+	panelReview: '/api/comics/panel-review',
 	/** One attached photo, sent ahead of the panel image request (REQ-551). */
 	photo: '/api/comics/photo',
 	coverImage: '/api/comics/cover-image',

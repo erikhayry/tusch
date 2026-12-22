@@ -44,7 +44,9 @@ const stage = (panelId = first?.id ?? '') =>
 	Story.make(PanelImageNoDeps, { comic: comic as Comic, panelId }).pipe(
 		// "Ask before drawing" off: these draw at once; panel-image-questions.test.ts has it on.
 		Effect.map((s) =>
-			s.shared(PreferencesNoDeps, english).loaded('loop', { askBeforeDrawing: false }),
+			s
+				.shared(PreferencesNoDeps, english)
+				.loaded('loop', { askBeforeDrawing: false, checkAfterDrawing: false }),
 		),
 	);
 
@@ -424,7 +426,9 @@ describe('PanelImage', () => {
 			panelId: first?.id ?? '',
 		}).pipe(
 			Effect.map((s) =>
-				s.shared(PreferencesNoDeps, english).loaded('loop', { askBeforeDrawing: false }),
+				s
+					.shared(PreferencesNoDeps, english)
+					.loaded('loop', { askBeforeDrawing: false, checkAfterDrawing: false }),
 			),
 		);
 	/** An upload that replaces the image, and the offer to restore it. */
@@ -463,7 +467,9 @@ describe('PanelImage', () => {
 				panelId: first?.id ?? '',
 			}).pipe(
 				Effect.map((made) =>
-					made.shared(PreferencesNoDeps, english).loaded('loop', { askBeforeDrawing: false }),
+					made
+						.shared(PreferencesNoDeps, english)
+						.loaded('loop', { askBeforeDrawing: false, checkAfterDrawing: false }),
 				),
 			);
 			s.send(PanelImageMessage.PickedUpload({ file: file() }))

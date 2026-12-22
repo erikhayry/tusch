@@ -17,6 +17,7 @@ import {
 	createPanelImage,
 	fixCharacterCrop,
 	generateStyle,
+	reviewPanelImage,
 	uploadPhoto,
 } from '../generation/generation';
 import type { ServerIds } from '../ids';
@@ -82,6 +83,11 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('panelQuestions', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					askPanelQuestions(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('panelReview', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					reviewPanelImage(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('coverImage', ({ payload }) =>

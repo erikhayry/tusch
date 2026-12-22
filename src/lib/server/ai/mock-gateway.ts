@@ -28,7 +28,10 @@ import {
 	INVALID_TEXT_RESPONSE,
 	MOCK_MODELS,
 	NO_QUESTIONS_RESPONSE,
+	NO_REVIEW_RESPONSE,
 	PANEL_QUESTIONS_RESPONSE,
+	REVIEW_MISS_RESPONSE,
+	REVIEW_RIGHT_RESPONSE,
 } from './mock/responses';
 import { strictTextFormat } from './strict-text-format';
 import {
@@ -82,6 +85,12 @@ const ONE_CHARACTER = 'mock-error:one-character';
 const NO_PANELS = 'mock-error:no-panels';
 /** A questions request with this in what it sends is answered with questions (#880). */
 const ASK = 'mock-ask';
+/**
+ * A review request with one of these in what it sends reports: every check a match, or one
+ * miss (#881). With neither there is nothing to report, so no card shows.
+ */
+const REVIEW = 'mock-review';
+const MISS = 'mock-miss';
 /** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
 const NO_VARIANT_IMAGE = [
 	{ marker: 'mock-error:no-portrait', size: IMAGE_SIZE.portrait },
@@ -256,6 +265,12 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
 		return text.includes(ASK) ? PANEL_QUESTIONS_RESPONSE : NO_QUESTIONS_RESPONSE;
+	}
+	if (schemaName === TEXT_SCHEMA.panelReview) {
+		if (text.includes(MISS)) {
+			return REVIEW_MISS_RESPONSE;
+		}
+		return text.includes(REVIEW) ? REVIEW_RIGHT_RESPONSE : NO_REVIEW_RESPONSE;
 	}
 	return createPanelResponse();
 }

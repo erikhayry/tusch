@@ -1,6 +1,6 @@
 import { Effect, Layer, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Command, Component, Mount, UiSchema } from 'effect/ui';
+import { Command, Component, Mount, UiSchema, type View } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import {
 	FileDrop,
@@ -12,12 +12,15 @@ import {
 	Switch,
 	Toaster,
 } from 'effect/ui/kit';
-import { X } from 'lucide';
+import { Check, X } from 'lucide';
 import {
 	type GenerationFailureReason,
 	GenerationFailureReasonSchema,
 } from '#lib/features/comics/client/generation-failure.ts';
+import { ApprovePanelImage } from '#lib/features/panels/client/approve-panel-image.ts';
 import { AskPanelQuestions } from '#lib/features/panels/client/ask-panel-questions.ts';
+import { ReviewPanelImage } from '#lib/features/panels/client/review-panel-image.ts';
+import { type PanelCheck, PanelCheckSchema } from '#lib/features/panels/contracts/panel-review.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import {
 	type PanelQuestion,
@@ -58,7 +61,7 @@ import { referenceChoices } from './cast';
 import { canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
 import { panelsNeedingLandscape } from './needs-image';
 import { icon } from '../icon/icon';
-import { stageImage } from './stage-image';
+import { STAGE_IMAGE, stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
 import { RevealStage } from './reveal-stage';
 import styles from './workspace.module.css';
@@ -80,6 +83,7 @@ const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 /**
  * Where the box is on its way to a drawing (#880): the brief, the AI reading it, or the
  * questions it asks, each with the answer picked. The first answer is its recommendation.
+ * After a drawing it comes back as the AI's check of the new image (#881).
  */
 const StepSchema = Schema.TaggedUnion({
 	Brief: {},
@@ -89,6 +93,7 @@ const StepSchema = Schema.TaggedUnion({
 		questions: Schema.Array(PanelQuestionSchema),
 		picks: Schema.Array(Schema.Number),
 	},
+	Review: { checks: Schema.Array(PanelCheckSchema) },
 });
 type Step = typeof StepSchema.Type;
 const BRIEF: Step = { _tag: 'Brief' };
@@ -112,6 +117,13 @@ const RequestSchema = Schema.Struct({
 });
 type Request = typeof RequestSchema.Type;
 
+/** The AI's check of a panel's new image, with the references the image was drawn with (#881). */
+const ReviewFields = {
+	panelId: Schema.String,
+	references: DraftFields.references,
+	checks: Schema.Array(PanelCheckSchema),
+};
+
 export const PanelImageMessage = UiSchema.TaggedEnum({
 	AskedFocusControls: {},
 	ChangedWide: { wide: Schema.Boolean },
@@ -126,6 +138,17 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	PickedAnswer: { question: Schema.Number, answer: Schema.Number },
 	SkippedQuestions: {},
 	CancelledReading: {},
+	/** The AI looked at the image a drawing made (#881); no checks is nothing to report. */
+	GotReview: ReviewFields,
+	/** The check opens; `still` says focus is where the drawing left it, so the check takes it. */
+	SettledReview: { ...ReviewFields, still: Schema.Boolean },
+	/** A press outside the check: it goes, and focus stays where the press put it. */
+	DismissedReview: {},
+	PressedFix: {},
+	PressedApprove: {},
+	Approved: {},
+	FailedApprove: { panelId: Schema.String },
+	PressedRedrawInstead: {},
 	/** Draw my picture, in a kids comic: drawn from the child's words alone (#755). */
 	RequestedDrawing: {},
 	/** Talk to the AI, in a kids comic (#757): what the child types, a tip, Redraw my picture. */
@@ -222,7 +245,7 @@ const PanelImageModel = Schema.Struct({
 	changeFailed: Schema.NullOr(
 		Schema.Struct({
 			panelId: Schema.String,
-			change: Schema.Literals(['version', 'image', 'restore', 'keep']),
+			change: Schema.Literals(['version', 'image', 'restore', 'keep', 'approve']),
 		}),
 	),
 	/** What a child is typing to the AI, and last asked, by panel (#757); never stored. */
@@ -234,6 +257,8 @@ const PanelImageModel = Schema.Struct({
 	wide: Schema.Boolean,
 	/** The panel whose new image came while focus was elsewhere, as a screen reader hears it. */
 	ready: Schema.NullOr(Schema.Number),
+	/** The panel whose check came while focus was elsewhere, said the same way (#881). */
+	checked: Schema.NullOr(Schema.Number),
 	/**
 	 * Draw all landscapes (#898): the panels still to draw after the one drawing, and how many
 	 * there were, for the status bar's "2 of 5". `null` when no such run is going.
@@ -258,6 +283,9 @@ const ReadingCancel = Html.ref('PanelImage.readingCancel', 'button');
 const focusReadingCancel = HtmlCommand.focus(ReadingCancel, () => Component.noop);
 const FirstAnswer = Html.ref('PanelImage.firstAnswer', 'button');
 const focusFirstAnswer = HtmlCommand.focus(FirstAnswer, () => Component.noop);
+/** The brief's field, which a check with nothing off can lead back to (#881). */
+const Instructions = Html.ref('PanelImage.instructions', 'textarea');
+const focusInstructions = HtmlCommand.focus(Instructions, () => Component.noop);
 const ImageFrame = Html.ref('PanelImage.image', 'div');
 const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
 const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
@@ -270,6 +298,15 @@ const STATUS_ID = 'panel-image-status';
 /** What has focus now, or nothing outside a browser. */
 const focusedNow = () => (typeof document === 'undefined' ? null : document.activeElement);
 
+/** Whether focus is where a drawing started it: on what opened the box, in the status bar, or gone. */
+const stillWithDrawing = (now: Element | null) =>
+	now === null ||
+	!now.isConnected ||
+	now === now.ownerDocument.body ||
+	now.id === REDRAW_ID ||
+	now.id === DRAW_BUTTON_ID ||
+	now.closest(`#${STATUS_ID}`) !== null;
+
 /**
  * Where a drawing leaves focus as it ends (#804). Focus stays with the user while it draws, and
  * moves to the new image only if it is still where the drawing started it: on the Redraw that
@@ -280,16 +317,28 @@ export const SettleDrawing = Command.make(
 	'PanelImage.settleDrawing',
 	{ args: { panelId: Schema.String } },
 	({ panelId }) =>
+		Effect.sync(() =>
+			PanelImageMessage.SettledDrawing({ panelId, still: stillWithDrawing(focusedNow()) }),
+		),
+);
+
+/**
+ * The check of a new image comes a few seconds after it (#881), unasked. It takes focus only
+ * if focus is still where the drawing left it, which now includes the new image itself;
+ * anywhere else the user is doing something, and hears that the check is ready instead.
+ * Asked before the check opens: the box takes focus as it opens or not at all, since a box
+ * opened without it puts focus back where it was.
+ */
+export const SettleReview = Command.make(
+	'PanelImage.settleReview',
+	{ args: ReviewFields },
+	(review) =>
 		Effect.sync(() => {
 			const now = focusedNow();
-			const still =
-				now === null ||
-				!now.isConnected ||
-				now === now.ownerDocument.body ||
-				now.id === REDRAW_ID ||
-				now.id === DRAW_BUTTON_ID ||
-				now.closest(`#${STATUS_ID}`) !== null;
-			return PanelImageMessage.SettledDrawing({ panelId, still });
+			return PanelImageMessage.SettledReview({
+				...review,
+				still: stillWithDrawing(now) || now?.hasAttribute(STAGE_IMAGE) === true,
+			});
 		}),
 );
 
@@ -349,6 +398,7 @@ const CHANGE_ERRORS = {
 	image: m.imageNotRemoved,
 	restore: m.imageNotRestored,
 	keep: m.kidsKeepFailed,
+	approve: m.approvalNotSaved,
 };
 
 /** The toast that offers to restore goes: the offer was taken, or no longer holds. */
@@ -443,6 +493,36 @@ const asksFirst = (loop: Loop, comic: Comic, panelId: string) =>
 	panelId !== COVER_ID &&
 	!comic.kids &&
 	(AsyncResult.isSuccess(loop) ? loop.value : AI_LOOP_DEFAULT).askBeforeDrawing;
+
+/**
+ * Whether the AI checks the image a request made (#881): a whole new image of a panel, never
+ * the cover, a kids comic or a version added to an image, and only while "Check after
+ * drawing" is on in Settings.
+ */
+const checksAfter = (loop: Loop, comic: Comic, request: Request) =>
+	request.panelId !== COVER_ID &&
+	!comic.kids &&
+	request.variant === null &&
+	(AsyncResult.isSuccess(loop) ? loop.value : AI_LOOP_DEFAULT).checkAfterDrawing;
+
+/**
+ * Whether a check still has its place: it says something, its panel is the one selected and
+ * still has an image, and no box or drawing has started meanwhile.
+ */
+const showsReview = (
+	model: typeof PanelImageModel.Type,
+	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+	review: { readonly panelId: string; readonly checks: ReadonlyArray<PanelCheck> },
+) =>
+	review.checks.length > 0 &&
+	review.panelId === panelId &&
+	model.drawer === null &&
+	model.request === null &&
+	hasImage(comic, review.panelId);
+
+/** What a redraw is asked with after the check: each miss's fix, one a line. */
+export const fixesOf = (checks: ReadonlyArray<PanelCheck>) =>
+	checks.flatMap(({ ok, fix }) => (ok || fix === null ? [] : [fix])).join('\n');
 
 /** The answer picked for each question; a pick out of range is the recommendation. */
 const pickedAnswers = (questions: ReadonlyArray<PanelQuestion>, picks: ReadonlyArray<number>) =>
@@ -566,6 +646,7 @@ const startDrawing = (request: Request) => ({
 	partial: () => null,
 	runs: (n: number) => n + 1,
 	ready: () => null,
+	checked: () => null,
 });
 
 /** Ends the AI's reading of the brief, when the box is at that step. */
@@ -589,6 +670,7 @@ const startVariant = (request: Request) => ({
 	tab: () => request.variant ?? ('portrait' as const),
 	runs: (n: number) => n + 1,
 	ready: () => null,
+	checked: () => null,
 });
 
 /** The request, with how it ends as this component's messages. */
@@ -1070,6 +1152,13 @@ const boxTitle = (step: Step, cover: boolean, drawn: boolean, number: number | s
 	if (step._tag === 'Questions') {
 		return m.beforeIDrawPanel({ number });
 	}
+	if (step._tag === 'Review') {
+		const count = step.checks.filter(({ ok }) => !ok).length;
+		if (count === 0) {
+			return m.reviewLooksRight();
+		}
+		return count === 1 ? m.reviewOneOff() : m.reviewSeveralOff({ count });
+	}
 	if (cover) {
 		return drawn ? m.redrawCover() : m.drawCover();
 	}
@@ -1115,10 +1204,14 @@ const redrawBox = (
 			// Focus leaving doesn't close it: a photo's file chooser takes focus from the page, and
 			// the drawer it replaces stayed open too. Escape, Close or a press outside does.
 			// Nor does a press in the dialog that asks before a removal, which is outside it.
-			RequestedClose: ({ reason }) =>
-				reason === 'focus-out' || (reason === 'outside-press' && model.removing !== null)
-					? undefined
-					: PanelImageMessage.ClosedDrawer(),
+			RequestedClose: ({ reason }) => {
+				if (reason === 'focus-out' || (reason === 'outside-press' && model.removing !== null)) {
+					return undefined;
+				}
+				return reason === 'outside-press' && step._tag === 'Review'
+					? PanelImageMessage.DismissedReview()
+					: PanelImageMessage.ClosedDrawer();
+			},
 			Settled: () => undefined,
 		},
 		// A closed popover has no portal, so the view always has its wrapper.
@@ -1150,71 +1243,146 @@ const redrawBox = (
 													? readingStep(h, number)
 													: step._tag === 'Questions'
 														? questionsStep(h, step, image !== undefined)
-														: [
-																h.label
-																	.class(styles.label)
-																	.attr('for', 'panel-image-instructions')
-																	.children(m.whatShouldChange()),
-																parts.initialFocus(
-																	h.textarea
-																		.class(kit.textarea)
-																		.attrs({
-																			id: 'panel-image-instructions',
-																			rows: '3',
-																			...(place && { 'aria-describedby': 'panel-image-look-note' }),
-																		})
-																		.value(drawer.instructions)
-																		.on('input', ({ value }) =>
-																			PanelImageMessage.ChangedInstructions({ text: value }),
-																		),
-																),
-																// A cover changes no one's look and takes no references or photo: it
-																// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
-																place
-																	? h.p
-																			.class(styles.hint)
-																			.attr('id', 'panel-image-look-note')
-																			.children(comic.written ? m.writtenLookNote() : m.lookNote())
-																	: null,
-																// Hidden when there is no image to start from (#781).
-																image
-																	? Switch(h, {
-																			props: { checked: drawer.useCurrentImage },
-																			onToggle: () => PanelImageMessage.ToggledCurrentImage(),
-																			view: (switchParts) =>
-																				h.div.children(
-																					h.label.class(cardStyles.notify).children(
-																						switchParts
-																							.root(h.button.class(kit.switch))
-																							.attr('aria-describedby', 'panel-image-current-hint')
-																							.children(switchParts.thumb(h.span.class(kit.thumb))),
-																						slotWords.useCurrent(),
+														: step._tag === 'Review'
+															? reviewStep(h, step.checks, number, parts.initialFocus)
+															: [
+																	h.label
+																		.class(styles.label)
+																		.attr('for', 'panel-image-instructions')
+																		.children(m.whatShouldChange()),
+																	parts.initialFocus(
+																		h.textarea
+																			.class(kit.textarea)
+																			.ref(Instructions)
+																			.attrs({
+																				id: 'panel-image-instructions',
+																				rows: '3',
+																				...(place && {
+																					'aria-describedby': 'panel-image-look-note',
+																				}),
+																			})
+																			.value(drawer.instructions)
+																			.on('input', ({ value }) =>
+																				PanelImageMessage.ChangedInstructions({ text: value }),
+																			),
+																	),
+																	// A cover changes no one's look and takes no references or photo: it
+																	// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
+																	place
+																		? h.p
+																				.class(styles.hint)
+																				.attr('id', 'panel-image-look-note')
+																				.children(
+																					comic.written ? m.writtenLookNote() : m.lookNote(),
+																				)
+																		: null,
+																	// Hidden when there is no image to start from (#781).
+																	image
+																		? Switch(h, {
+																				props: { checked: drawer.useCurrentImage },
+																				onToggle: () => PanelImageMessage.ToggledCurrentImage(),
+																				view: (switchParts) =>
+																					h.div.children(
+																						h.label.class(cardStyles.notify).children(
+																							switchParts
+																								.root(h.button.class(kit.switch))
+																								.attr(
+																									'aria-describedby',
+																									'panel-image-current-hint',
+																								)
+																								.children(
+																									switchParts.thumb(h.span.class(kit.thumb)),
+																								),
+																							slotWords.useCurrent(),
+																						),
+																						h.p
+																							.class(styles.hint)
+																							.attr('id', 'panel-image-current-hint')
+																							.children(m.redrawCurrentHint()),
 																					),
-																					h.p
-																						.class(styles.hint)
-																						.attr('id', 'panel-image-current-hint')
-																						.children(m.redrawCurrentHint()),
-																				),
-																		})
-																	: null,
-																place ? referencesField(h, comic, drawer) : null,
-																place ? photoField(h, drawer) : null,
-																h.div.class(styles.drawerActions).children(
-																	boxUpload(h, model),
-																	h.button
-																		.class(kit.primary)
-																		.ref(SendButton)
-																		.attr('type', 'submit')
-																		.children(asks ? m.next() : image ? m.redraw() : m.draw()),
-																),
-																imageChanges(h, model, slot, comic),
-															]),
+																			})
+																		: null,
+																	place ? referencesField(h, comic, drawer) : null,
+																	place ? photoField(h, drawer) : null,
+																	h.div.class(styles.drawerActions).children(
+																		boxUpload(h, model),
+																		h.button
+																			.class(kit.primary)
+																			.ref(SendButton)
+																			.attr('type', 'submit')
+																			.children(asks ? m.next() : image ? m.redraw() : m.draw()),
+																	),
+																	imageChanges(h, model, slot, comic),
+																]),
 											),
 							),
 					),
 				),
 			),
 	});
+};
+
+/**
+ * The AI's check of a new image (#881): what matches and what doesn't. With a miss it offers a
+ * redraw asked with the fixes, or keeping the image; with none, Approve or a redraw of the
+ * user's own. It never blocks: closing it keeps the image.
+ */
+const reviewStep = (
+	h: Html.H<PanelImageMessage>,
+	checks: ReadonlyArray<PanelCheck>,
+	number: number | string,
+	initialFocus: View.Part<string, [], never>,
+) => {
+	const missed = checks.some(({ ok }) => !ok);
+	// The safe answer has focus as the check opens: a stray Enter then costs no drawing.
+	const answer = (look: string) => initialFocus(h.button.class(look).attr('type', 'button'));
+	return [
+		h.p.class(styles.hint).children(m.reviewCheckedAgainst({ number })),
+		h.ul.class(styles.checks).children(
+			checks.map(({ text, ok }, index) =>
+				h.li
+					.class(styles.check)
+					.key(String(index))
+					.children(
+						h.span
+							.class(ok ? styles.checkOk : styles.checkOff)
+							.attr('aria-hidden', 'true')
+							.children(icon(h, ok ? Check : X)),
+						h.span.children(
+							h.span
+								.class(cardStyles.visuallyHidden)
+								.children(ok ? m.reviewMatches() : m.reviewOff(), ' '),
+							text,
+						),
+					),
+			),
+		),
+		// Its own key, as the other steps' buttons have: see readingStep.
+		h.div
+			.class(styles.drawerActions)
+			.key('review-actions')
+			.children(
+				missed
+					? [
+							answer(kit.button).on('click', PanelImageMessage.ClosedDrawer()).children(m.keepIt()),
+							h.button
+								.class(kit.primary)
+								.attr('type', 'button')
+								.on('click', PanelImageMessage.PressedFix())
+								.children(m.redrawWithThatFixed()),
+						]
+					: [
+							h.button
+								.class(kit.button)
+								.attr('type', 'button')
+								.on('click', PanelImageMessage.PressedRedrawInstead())
+								.children(m.redraw()),
+							answer(kit.primary)
+								.on('click', PanelImageMessage.PressedApprove())
+								.children(m.approve()),
+						],
+			),
+	];
 };
 
 /** While the AI reads the brief (#880): what it is doing, and Cancel, which goes back to it. */
@@ -1563,6 +1731,7 @@ export const PanelImageNoDeps = Html.component({
 		keeping: null,
 		wide: false,
 		ready: null,
+		checked: null,
 		landscapes: null,
 	}),
 	subscriptions: () => [
@@ -1580,8 +1749,9 @@ export const PanelImageNoDeps = Html.component({
 			const typed = $.props.drawText ?? '';
 			return $.evolve({
 				drawer: (drawer) => {
+					// Draw asks for the brief: the box keeps what is typed, and the check makes way.
 					const box =
-						drawer?.panelId === panelId
+						drawer?.panelId === panelId && drawer.step._tag !== 'Review'
 							? { ...drawer, opener: DRAW_BUTTON_ID }
 							: openBox($.props.comic, panelId, DRAW_BUTTON_ID);
 					return typed === '' ? box : { ...box, instructions: typed };
@@ -1604,8 +1774,11 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			return $.evolve({
+				// Over the check of the image, Redraw opens its box in the check's place (#881).
 				drawer: (drawer) =>
-					drawer?.panelId === panelId ? null : openBox($.props.comic, panelId, REDRAW_ID),
+					drawer?.panelId === panelId && drawer.step._tag !== 'Review'
+						? null
+						: openBox($.props.comic, panelId, REDRAW_ID),
 			}).run(...stopReading($.model.drawer));
 		},
 		ChangedInstructions: ($, { text }) =>
@@ -1642,8 +1815,9 @@ export const PanelImageNoDeps = Html.component({
 				return $.model;
 			}
 			const { step } = drawer;
-			// The AI is reading the brief: a repeat starts nothing (REQ-032).
-			if (step._tag === 'Reading') {
+			// The AI is reading the brief: a repeat starts nothing (REQ-032). The check has buttons
+			// of its own, and nothing to submit.
+			if (step._tag === 'Reading' || step._tag === 'Review') {
 				return $.model;
 			}
 			// Next: the AI reads the brief first, and asks only about what is unclear (#880).
@@ -1729,6 +1903,77 @@ export const PanelImageNoDeps = Html.component({
 				...stopReading($.model.drawer),
 				focusSend,
 			),
+		// The check opens in the Redraw box's place, beside the panel it is about, if that panel
+		// is still the one selected and nothing else has started meanwhile (#881).
+		GotReview: ($, review) =>
+			showsReview($.model, $.props, review) ? $.run(SettleReview.make(review)) : $.model,
+		SettledReview: ($, { still, ...review }) => {
+			if (!showsReview($.model, $.props, review)) {
+				return $.model;
+			}
+			const { panelId, references, checks } = review;
+			const number = panelPlace($.props.comic, panelId)?.number ?? null;
+			return $.evolve({
+				drawer: () => ({
+					...openBox($.props.comic, panelId, REDRAW_ID),
+					takeFocus: still,
+					references,
+					step: { _tag: 'Review' as const, checks },
+				}),
+				ready: () => null,
+				checked: () => (still ? null : number),
+			});
+		},
+		DismissedReview: ($) => $.evolve({ drawer: () => null }),
+		// Redraw with that fixed: the image as it is, asked with each miss's fix (#881).
+		PressedFix: ($) => {
+			const { drawer } = $.model;
+			if (drawer?.step._tag !== 'Review' || running($.model.request)) {
+				return $.model;
+			}
+			const request: Request = {
+				panelId: drawer.panelId,
+				instructions: fixesOf(drawer.step.checks),
+				useCurrentImage: true,
+				photos: [],
+				references: drawer.references,
+				variant: null,
+				replaces: true,
+				failure: null,
+			};
+			return $.evolve(startDrawing(request))
+				.run(requestImage($.props.comic.id, request))
+				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+		},
+		PressedApprove: ($) => {
+			const { drawer } = $.model;
+			if (drawer?.step._tag !== 'Review') {
+				return $.model;
+			}
+			const { panelId } = drawer;
+			const closed = $.evolve({ drawer: () => null, changeFailed: () => null }).run(
+				ApprovePanelImage.make({ comicId: $.props.comic.id, panelId }).pipe(
+					Command.match({
+						onSuccess: () => PanelImageMessage.Approved(),
+						onFailure: () => PanelImageMessage.FailedApprove({ panelId }),
+					}),
+				),
+			);
+			return drawer.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
+		},
+		Approved: ($) => $.model,
+		FailedApprove: ($, { panelId }) =>
+			$.evolve({ changeFailed: () => ({ panelId, change: 'approve' as const }) }),
+		// Redraw, on a check with nothing off: the box as Redraw opens it, with focus in its field.
+		PressedRedrawInstead: ($) => {
+			const { drawer } = $.model;
+			if (drawer?.step._tag !== 'Review') {
+				return $.model;
+			}
+			return $.evolve({
+				drawer: () => ({ ...openBox($.props.comic, drawer.panelId, drawer.opener) }),
+			}).run(focusInstructions);
+		},
 		// Draw my picture: the scene, speech and boxes of words, with the panel's characters
 		// and their latest crops, and no instruction (#755).
 		RequestedDrawing: ($) => {
@@ -1911,7 +2156,31 @@ export const PanelImageNoDeps = Html.component({
 			if ($.props.comic.kids) {
 				return drawn ? done.run(focusImage) : done;
 			}
-			return request ? done.run(SettleDrawing.make({ panelId: request.panelId })) : done;
+			if (!request) {
+				return done;
+			}
+			const settled = done.run(SettleDrawing.make({ panelId: request.panelId }));
+			// The AI looks at what it drew; its answer comes as a check beside the panel (#881).
+			return failedVariant === null &&
+				landscapes === null &&
+				checksAfter($.queries.loop, $.props.comic, request)
+				? settled.run(
+						ReviewPanelImage.make({
+							comicId: $.props.comic.id,
+							panelId: request.panelId,
+							instructions: request.instructions,
+							references: request.references.map(({ characterId }) => characterId),
+						}).pipe(
+							Command.map(({ checks }) =>
+								PanelImageMessage.GotReview({
+									panelId: request.panelId,
+									references: request.references,
+									checks,
+								}),
+							),
+						),
+					)
+				: settled;
 		},
 		SettledDrawing: ($, { panelId, still }) => {
 			if (still && panelId === $.props.panelId) {
@@ -2173,7 +2442,13 @@ export const PanelImageNoDeps = Html.component({
 						h.p
 							.class(cardStyles.visuallyHidden)
 							.attr('role', 'status')
-							.children(model.ready === null ? '' : m.panelReady({ number: model.ready })),
+							.children(
+								model.checked !== null
+									? m.panelChecked({ number: model.checked })
+									: model.ready === null
+										? ''
+										: m.panelReady({ number: model.ready }),
+							),
 					],
 			onRestore: PanelImageMessage.PressedRestore({ panelId: model.offered ?? '' }),
 			onDismissed: () => PanelImageMessage.DismissedOffer(),
@@ -2188,6 +2463,8 @@ export const PanelImage = PanelImageNoDeps.pipe(
 			RestorePanelImage.layer,
 			KeepPanelImage.layer,
 			AskPanelQuestions.layer,
+			ReviewPanelImage.layer,
+			ApprovePanelImage.layer,
 			GetAiLoop.layer,
 			OfferRestore.layer.pipe(Layer.provideMerge(Toaster.layer)),
 			UploadPanelImage.layer,

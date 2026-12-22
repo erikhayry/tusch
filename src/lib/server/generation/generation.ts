@@ -38,6 +38,12 @@ import {
 	PanelQuestionsResultSchema,
 } from '#lib/features/panels/contracts/panel-questions.ts';
 import {
+	type PanelReviewInput,
+	type PanelReviewResult,
+	PanelReviewResultSchema,
+	reportable,
+} from '#lib/features/panels/contracts/panel-review.ts';
+import {
 	type FixCharacterCropInput,
 	FixCharacterCropResultSchema,
 } from '#lib/features/panels/contracts/fix-character-crop.ts';
@@ -81,6 +87,7 @@ import {
 	buildPanelImageMessages,
 	buildPanelMessages,
 	buildPanelQuestionsMessages,
+	buildPanelReviewMessages,
 	buildStyleDescriptionMessages,
 	buildStyleImageMessages,
 } from './messages';
@@ -456,6 +463,34 @@ export const askPanelQuestions = Effect.fn('askPanelQuestions')(function* (
 		Effect.orElseSucceed(() => NOTHING_TO_ASK),
 	);
 	return { plan, questions: askable(questions) };
+});
+
+const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };
+
+/**
+ * The check after a drawing (#881): the model looks at the new image against its brief. An
+ * answer that can't be read counts as nothing to report, never as a failure the user sees.
+ */
+export const reviewPanelImage = Effect.fn('reviewPanelImage')(function* (
+	input: PanelReviewInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.panelReview,
+				responseSchema: PanelReviewResultSchema,
+				messages: buildPanelReviewMessages(input),
+				imageUrls: [input.image],
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toGenerationError));
+	const { checks } = yield* readAnswer(PanelReviewResultSchema, output).pipe(
+		Effect.orElseSucceed(() => NOTHING_TO_REPORT),
+	);
+	return { checks: reportable(checks) };
 });
 
 type Box = {

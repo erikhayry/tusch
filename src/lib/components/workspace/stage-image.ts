@@ -11,6 +11,9 @@ import styles from './workspace.module.css';
  * none yet. The frame can take focus, so focus can go to a new image (REQ-301-2). With a
  * `variant`, it shows that one, and an empty frame in its shape when the image lacks it.
  */
+/** Marks the frame a new image takes focus in, so a later check knows focus is still there (#881). */
+export const STAGE_IMAGE = 'data-stage-image';
+
 export const stageImage = <M>(
 	h: Html.H<M>,
 	image: Comic['cover'],
@@ -23,7 +26,7 @@ export const stageImage = <M>(
 	} = {},
 ) => {
 	const shown = options.variant ? image?.[options.variant] : shownVariant(image);
-	const frame = h.div.class(styles.frame).attr('tabindex', '-1');
+	const frame = h.div.class(styles.frame).attrs({ tabindex: '-1', [STAGE_IMAGE]: '' });
 	return (options.ref ? frame.ref(options.ref) : frame).children(
 		options.title
 			? h.div

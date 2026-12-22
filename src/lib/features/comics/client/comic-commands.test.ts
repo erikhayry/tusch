@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer, Ref, Schema, Struct } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { type Comic, ComicSchema } from '#lib/types/comic.ts';
+import { type Comic, ComicSchema, type ResponsivePanelImage } from '#lib/types/comic.ts';
 import {
 	ComicRepository,
 	addCastCharacter,
@@ -17,6 +17,7 @@ import {
 	deletePanel,
 	insertPanel,
 	keepCover,
+	approvePanelImage,
 	keepPanelImage,
 	renameComic,
 	setBoxLooks,
@@ -539,6 +540,53 @@ describe('keepPanelImage (#757)', () => {
 				Effect.provide(layer),
 			);
 			assert.strictEqual(error._tag, 'NoPreviousImageError');
+			assert.lengthOf(yield* Ref.get(writes), 0);
+		}),
+	);
+});
+
+describe('approvePanelImage (#881)', () => {
+	const frame = (src: string) => ({ src, width: 2, height: 3 });
+	const withImage = (comic: Comic | undefined, image: ResponsivePanelImage): Comic =>
+		({
+			...comic,
+			panels: comic?.panels.map((panel, index) => (index === 0 ? { ...panel, image } : panel)),
+		}) as Comic;
+
+	const approves = (image: ResponsivePanelImage, file: string) =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({ comics: [withImage(first, image)] });
+			const panel = yield* Effect.gen(function* () {
+				yield* approvePanelImage(firstId, firstPanelId);
+				return (yield* allComics)[0]?.panels[0];
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(panel?.image, { ...image, approved: file });
+		});
+
+	it.effect('names the portrait as the approved picture, in one write', () =>
+		approves({ alt: 'a', portrait: frame('p.webp'), landscape: frame('l.webp') }, 'p.webp'),
+	);
+
+	it.effect('names the landscape when the image has no portrait', () =>
+		approves({ alt: 'a', landscape: frame('l.webp') }, 'l.webp'),
+	);
+
+	it.effect('a panel with no image is refused, and nothing is written', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage({
+				comics: [
+					{
+						...first,
+						panels: first?.panels.map((panel) => Struct.omit(panel, ['image'])),
+					} as Comic,
+				],
+			});
+			const error = yield* approvePanelImage(firstId, firstPanelId).pipe(
+				Effect.flip,
+				Effect.provide(layer),
+			);
+			assert.strictEqual(error._tag, 'NoPanelImageError');
 			assert.lengthOf(yield* Ref.get(writes), 0);
 		}),
 	);
