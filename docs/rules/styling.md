@@ -127,6 +127,12 @@ look's own corners; the title box takes the caption's.
 
 - Errors persist as an Alert until the next submission; field errors sit next to
   their field (`forms.md`).
+- Opening a comic from its tile's Edit moves the cover from the tile to its place on the canvas,
+  and the pages in view slide out from under it (#832, `components/opening.ts`). The Library's
+  list notes where the cover was (`NoteOpening`), on the document element, and the canvas's layer
+  reads it once (`DealPages`) and moves them with the Web Animations API, in under a second.
+  Nothing waits for it. An address opened from a link, a reload, reduced motion, or a note
+  older than a second and a half shows the editor as it is; a page out of view never moves.
 - Long AI work shows the AI activity card in place of the thing being made. Its
   elapsed time is the progress signal; any animation respects reduced motion.
 - While a comic is written, New comic shows a four-panel strip about Blot where the styles

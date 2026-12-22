@@ -22,6 +22,7 @@ import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
 import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
+import { DealPages, OPENING } from '../opening';
 import { DragCanvas, FitCanvas, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import { hasOutOfDateLandscape } from './needs-image';
@@ -323,6 +324,7 @@ export const canvasView = <M>(
 					.class(styles.panel, styles.cover)
 					.attrs({
 						id: CANVAS_COVER_ID,
+						[OPENING.cover]: '',
 						href: hrefOf(comic.id, { _tag: 'Cover' }),
 						...(selection._tag === 'Cover' ? { 'aria-current': 'true' } : {}),
 					})
@@ -560,6 +562,8 @@ export const canvasView = <M>(
 						style: `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`,
 						...(isPanelsComic(comic) ? { 'data-panels': '' } : {}),
 					})
+					// Opened from a tile in the Library, the cover and pages move into place (#832).
+					.onMount(DealPages().pipe(Mount.map(() => Component.noop)))
 					.children(
 						first,
 						...pages,
