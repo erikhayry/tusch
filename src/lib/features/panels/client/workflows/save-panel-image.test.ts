@@ -10,7 +10,7 @@ import {
 	ComicPersistence,
 	ComicStorageError,
 } from '#lib/features/comics/client/comic-persistence.ts';
-import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
+import { type Comic, landscapeOutOfDate, type ResponsivePanelImage } from '#lib/types/comic.ts';
 import {
 	removePanelImageFiles,
 	removePanelVariant,
@@ -341,6 +341,78 @@ describe('the variants of a panel image (REQ-279)', () => {
 			assert.strictEqual(result.outcome._tag, 'Failure');
 			// The failing library's store is new and empty: what the workflow stored went again.
 			assert.strictEqual(result.files.length, 0);
+		}),
+	);
+});
+
+describe('a landscape whose portrait is redrawn (#883)', () => {
+	const imageOf = (saved: Ref.Ref<ReadonlyArray<Comic>>) =>
+		Effect.map(Ref.get(saved), ([after]) => after?.panels[0]?.image);
+
+	it.effect(
+		'REQ-883-1: a portrait drawn alone keeps the landscape, out of date, and a restore brings the pair back',
+		() =>
+			Effect.gen(function* () {
+				const { saved, layer } = yield* setup();
+				yield* Effect.gen(function* () {
+					yield* savePanelImage(comic.id, panelId, made, []);
+					yield* savePanelVariant(comic.id, panelId, 'landscape', landscape);
+					const first = yield* imageOf(saved);
+					// Drawn from its portrait, it matches it.
+					assert.strictEqual(first?.landscapeOf, first?.portrait?.src);
+					assert.isFalse(landscapeOutOfDate(first));
+
+					yield* savePanelImage(comic.id, panelId, made, [], true);
+					const redrawn = yield* imageOf(saved);
+					assert.notStrictEqual(redrawn?.portrait?.src, first?.portrait?.src);
+					assert.strictEqual(redrawn?.landscape?.src, first?.landscape?.src);
+					assert.strictEqual(redrawn?.landscapeOf, first?.portrait?.src);
+					assert.isTrue(landscapeOutOfDate(redrawn));
+					// The landscape's file is one both the image and the step of undo point at.
+					assert.isTrue((yield* files).includes(first?.landscape?.src ?? ''));
+
+					yield* restorePreviousImage(comic.id, panelId);
+					assert.deepStrictEqual(yield* imageOf(saved), first);
+
+					// Redrawn twice, it still names the portrait it was drawn from.
+					yield* savePanelImage(comic.id, panelId, made, [], true);
+					yield* savePanelImage(comic.id, panelId, made, [], true);
+					assert.strictEqual((yield* imageOf(saved))?.landscapeOf, first?.portrait?.src);
+					assert.isTrue((yield* files).includes(first?.landscape?.src ?? ''));
+				}).pipe(Effect.provide(layer));
+			}),
+	);
+
+	it.effect('REQ-883-2: a landscape redrawn from the new portrait matches again', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			yield* Effect.gen(function* () {
+				// Both made in one request: the landscape matched the portrait it came with.
+				yield* savePanelImage(comic.id, panelId, both, []);
+				assert.isFalse(landscapeOutOfDate(yield* imageOf(saved)));
+				yield* savePanelImage(comic.id, panelId, made, [], true);
+				const stale = yield* imageOf(saved);
+				assert.isTrue(landscapeOutOfDate(stale));
+
+				yield* savePanelVariant(comic.id, panelId, 'landscape', landscape);
+				const matched = yield* imageOf(saved);
+				assert.strictEqual(matched?.landscapeOf, matched?.portrait?.src);
+				assert.strictEqual(matched?.portrait?.src, stale?.portrait?.src);
+				assert.isFalse(landscapeOutOfDate(matched));
+			}).pipe(Effect.provide(layer));
+		}),
+	);
+
+	it.effect('a whole new image replaces the landscape too, and nothing is marked', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			yield* Effect.gen(function* () {
+				yield* savePanelImage(comic.id, panelId, both, []);
+				yield* savePanelImage(comic.id, panelId, made, []);
+				const image = yield* imageOf(saved);
+				assert.isUndefined(image?.landscape);
+				assert.isUndefined(image?.landscapeOf);
+			}).pipe(Effect.provide(layer));
 		}),
 	);
 });

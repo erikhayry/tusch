@@ -125,12 +125,28 @@ export const ResponsivePanelImageSchema = Schema.Struct({
 	 * that file, so a redraw or an upload needs no write to take the approval back.
 	 */
 	approved: Schema.optionalKey(Schema.String),
+	/**
+	 * The file of the picture the landscape was drawn to match (#883): its portrait as it then
+	 * was. The landscape is out of date while the image has another portrait than that one
+	 * (`landscapeOutOfDate`), so a new landscape or a restore needs no write to clear a mark.
+	 */
+	landscapeOf: Schema.optionalKey(Schema.String),
 }).check(
 	Schema.makeFilter((image) => image.portrait !== undefined || image.landscape !== undefined, {
 		message: 'A panel image has at least one variant',
 	}),
 );
 export type ResponsivePanelImage = typeof ResponsivePanelImageSchema.Type;
+
+/**
+ * Whether the image's portrait was redrawn after its landscape was made (#883), so the two no
+ * longer show the same picture. An image with no `landscapeOf` was never marked.
+ */
+export const landscapeOutOfDate = (image: ResponsivePanelImage | undefined): boolean =>
+	image?.portrait !== undefined &&
+	image.landscape !== undefined &&
+	image.landscapeOf !== undefined &&
+	image.landscapeOf !== image.portrait.src;
 
 /** One of a panel image's two shapes (REQ-103-2). */
 export const ImageVariantSchema = Schema.Literals(['portrait', 'landscape']);

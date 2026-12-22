@@ -59,7 +59,7 @@ import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import { StoredImage } from '../stored-image/stored-image';
 import { referenceChoices } from './cast';
 import { canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
-import { panelsNeedingLandscape } from './needs-image';
+import { hasOutOfDateLandscape, panelsNeedingLandscape } from './needs-image';
 import { icon } from '../icon/icon';
 import { STAGE_IMAGE, stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
@@ -1214,6 +1214,26 @@ const stage = (
 				body,
 				// Once, under the tabs: Redraw opens the box for the image as a whole.
 				h.div.class(styles.imageActions).children(generate, upload),
+				// The portrait was redrawn after the landscape was made (#883): said in words, with
+				// the one way to make them match again.
+				hasOutOfDateLandscape(
+					comic,
+					comic.panels.find(({ id }) => id === slot.id),
+				)
+					? h.div.class(styles.outOfDate).children(
+							h.p.children(
+								h.strong.children(m.landscapeOutOfDate()),
+								' ',
+								m.landscapeOutOfDateNote(),
+							),
+							h.button
+								.class(kit.button)
+								.attr('type', 'button')
+								.disabled(busy || uploading)
+								.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
+								.children(m.redrawLandscapeToMatch()),
+						)
+					: null,
 				elsewhere ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
 				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
 				uploadError
@@ -1351,7 +1371,13 @@ const redrawBox = (
 													: step._tag === 'Questions'
 														? questionsStep(h, step, image !== undefined)
 														: step._tag === 'Review'
-															? reviewStep(h, step, number, parts.initialFocus)
+															? reviewStep(
+																	h,
+																	step,
+																	number,
+																	parts.initialFocus,
+																	slot.image?.landscape !== undefined,
+																)
 															: [
 																	h.label
 																		.class(styles.label)
@@ -1439,6 +1465,7 @@ const reviewStep = (
 	{ checks, part }: Extract<Step, { _tag: 'Review' }>,
 	number: number | string,
 	initialFocus: View.Part<string, [], never>,
+	hasLandscape: boolean,
 ) => {
 	const missed = checks.some(({ ok }) => !ok);
 	// The safe answer has focus as the check opens: a stray Enter then costs no drawing.
@@ -1454,8 +1481,11 @@ const reviewStep = (
 							: m.reviewCheckedAgainst({ number }),
 					),
 		// A portrait drawn alone: what approving it starts (#882).
+		// A panel that has a landscape keeps it, out of date: approving draws nothing (#883).
 		part === 'portrait' && !missed
-			? h.p.class(styles.hint).children(m.landscapeAfterApproval())
+			? h.p
+					.class(styles.hint)
+					.children(hasLandscape ? m.landscapeNowOutOfDate() : m.landscapeAfterApproval())
 			: null,
 		h.ul.class(styles.checks).children(
 			checks.map(({ text, ok }, index) =>
@@ -2136,7 +2166,11 @@ export const PanelImageNoDeps = Html.component({
 				changeFailed: () => null,
 				waiting: (waiting: ReadonlyArray<string>) => waiting.filter((id) => id !== panelId),
 			};
-			if (drawer.step.part !== 'portrait' || running($.model.request)) {
+			// A portrait whose panel kept its landscape is only approved: an out-of-date landscape
+			// is redrawn when the user asks for it, never by itself (#883).
+			const hasLandscape =
+				$.props.comic.panels.find(({ id }) => id === panelId)?.image?.landscape !== undefined;
+			if (drawer.step.part !== 'portrait' || hasLandscape || running($.model.request)) {
 				const closed = $.evolve({ drawer: () => null, ...approved }).run(approve);
 				return drawer.opener === REDRAW_ID ? closed.run(focusGenerate) : closed;
 			}

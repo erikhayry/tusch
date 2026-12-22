@@ -668,5 +668,9 @@
 	"reviewLandscapeAgainst": "Ruta {number}, den liggande bilden jämförd med den godkända stående.",
 	"done": "Klar",
 	"portraitsWaiting": "{count} stående bilder väntar på att du godkänner dem.",
-	"approveAll": "Godkänn alla"
+	"approveAll": "Godkänn alla",
+	"landscapeOutOfDate": "Liggande är inaktuell",
+	"landscapeOutOfDateNote": "Den stående bilden ritades om efter att den liggande gjordes, så de två stämmer inte längre överens.",
+	"redrawLandscapeToMatch": "Rita om liggande så att den stämmer",
+	"landscapeNowOutOfDate": "Den liggande bilden är nu inaktuell. Den ritas bara om när du ber om det, under bilden."
 }

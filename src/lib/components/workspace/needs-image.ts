@@ -1,4 +1,4 @@
-import { isPanelsComic, type Comic, type Panel } from '#lib/types/comic.ts';
+import { isPanelsComic, landscapeOutOfDate, type Comic, type Panel } from '#lib/types/comic.ts';
 
 /**
  * A quick strip's panels whose image couldn't be made, with their numbers in the comic
@@ -25,3 +25,10 @@ export const panelsNeedingLandscape = (comic: Comic): ReadonlyArray<Panel> =>
 		: comic.panels.filter(
 				({ image }) => image?.portrait !== undefined && image.landscape === undefined,
 			);
+
+/**
+ * Whether a Pages comic's panel has a landscape made before its portrait was redrawn (#883).
+ * It is never redrawn by itself, since that costs a drawing; the Reader shows it until it is.
+ */
+export const hasOutOfDateLandscape = (comic: Comic, panel: Panel | undefined): boolean =>
+	!isPanelsComic(comic) && !comic.kids && landscapeOutOfDate(panel?.image);

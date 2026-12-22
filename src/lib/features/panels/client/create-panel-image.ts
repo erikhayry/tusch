@@ -194,6 +194,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 											panelId,
 											made.image,
 											comic.written ? [] : made.characterLooks,
+											portraitOnly === true,
 										),
 							),
 							// A failure tells a hidden tab too; a cancel isn't one (REQ-92-2).
