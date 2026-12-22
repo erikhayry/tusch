@@ -192,6 +192,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   those cookies on the server (`SavedAccess`, `src/lib/server/api/comics.ts`), so the key
   never reaches the page. The `/api/generate/*` endpoints run the same use cases for
   scripts, which send the key as `Authorization: Bearer` and never the cookie (REQ-71-2).
+  `POST /api/comics/story-questions` gets the request a comic from a link is about to be
+  made with, reads the source and answers with what it found and up to three questions about
+  the story (#884, `askStoryQuestions`); the answers picked go back as `answers` in the
+  request that writes the comic, and the browser treats any failure as nothing to ask.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
   browser treats any failure as nothing to ask.

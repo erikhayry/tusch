@@ -643,7 +643,7 @@
 	"skipQuestions": "Hoppa över frågorna",
 	"aiLoopGroup": "När AI:n ritar",
 	"askBeforeDrawing": "Fråga innan den ritar",
-	"askBeforeDrawingHint": "AI:n läser först vad du bett om och ställer upp till tre frågor när något är oklart. En textförfrågan som tar några sekunder.",
+	"askBeforeDrawingHint": "AI:n läser först vad du bett om och ställer upp till tre frågor när något är oklart. En serie från en länk får också upp till tre frågor om berättelsen. En textförfrågan som tar några sekunder.",
 	"checkAfterDrawing": "Kontrollera efter ritning",
 	"checkAfterDrawingHint": "AI:n jämför varje ny bild med det du bett om och med rollerna, och listar det som inte stämmer. En textförfrågan som tar några sekunder.",
 	"reviewLooksRight": "Ser rätt ut",
@@ -672,5 +672,11 @@
 	"landscapeOutOfDate": "Liggande är inaktuell",
 	"landscapeOutOfDateNote": "Den stående bilden ritades om efter att den liggande gjordes, så de två stämmer inte längre överens.",
 	"redrawLandscapeToMatch": "Rita om liggande så att den stämmer",
-	"landscapeNowOutOfDate": "Den liggande bilden är nu inaktuell. Den ritas bara om när du ber om det, under bilden."
+	"landscapeNowOutOfDate": "Den liggande bilden är nu inaktuell. Den ritas bara om när du ber om det, under bilden.",
+	"readingArticle": "Läser artikeln",
+	"readingArticleAnnouncement": "Läser artikeln. Det kan komma frågor om berättelsen.",
+	"storyQuestionsTitle": "Några frågor först",
+	"storyFound": "Det här hittade jag:",
+	"writeComic": "Skriv serien",
+	"backToForm": "Tillbaka"
 }

@@ -385,6 +385,21 @@ export const FRAMING_QUESTION_RESPONSE = textResponse({
 	questions: [MOCK_FRAMING_QUESTION],
 });
 
+/** What the questions before a comic is written answer when asked to ask (#884). */
+export const MOCK_STORY_QUESTIONS = {
+	found: 'A strike in 1931 that ended in shots.',
+	questions: [
+		{ question: 'Whose story is it?', answers: ['The marchers', 'A soldier', 'A reporter'] },
+		{ question: 'How does it end?', answers: ['With the shots', 'With what came after'] },
+	],
+};
+export const STORY_QUESTIONS_RESPONSE = textResponse(MOCK_STORY_QUESTIONS);
+/** The story is plain: the comic is written at once. */
+export const NO_STORY_QUESTIONS_RESPONSE = textResponse({
+	found: 'A story with one way to tell it.',
+	questions: [],
+});
+
 /** Nothing is unclear: the drawing starts at once. */
 export const NO_QUESTIONS_RESPONSE = textResponse({
 	plan: 'The scene as it is written.',

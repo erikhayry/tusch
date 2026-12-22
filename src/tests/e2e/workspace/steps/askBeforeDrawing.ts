@@ -134,20 +134,25 @@ const SWITCHES = {
 	'Check after drawing': [m.checkAfterDrawing, m.checkAfterDrawingHint],
 } as const;
 
+/** Switches one of the AI's steps off in the open Settings dialog, and closes it. */
+export async function switchOff(page: Page, name: keyof typeof SWITCHES) {
+	const [label, hint] = SWITCHES[name];
+	const settings = page.getByRole('dialog', { name: m.settings() });
+	const toggle = settings.getByRole('switch', { name: label(), exact: true });
+	await expect(toggle).toHaveAttribute('aria-checked', 'true');
+	await expect(toggle).toHaveAccessibleDescription(hint());
+	await activate(page, toggle, 'Space');
+	await expect(toggle).toHaveAttribute('aria-checked', 'false');
+	await activate(page, settings.getByRole('button', { name: m.close(), exact: true }));
+	await expect(settings).toHaveCount(0);
+}
+
 Given(
 	/^I switched off "(Ask before drawing|Check after drawing)" in Settings, opened over the comic$/,
 	async ({ page, ctx }, name: keyof typeof SWITCHES) => {
-		const [label, hint] = SWITCHES[name];
 		await openWide(page, ctx.comicUrl!);
 		await activate(page, page.getByRole('link', { name: m.settings(), exact: true }));
-		const settings = page.getByRole('dialog', { name: m.settings() });
-		const toggle = settings.getByRole('switch', { name: label(), exact: true });
-		await expect(toggle).toHaveAttribute('aria-checked', 'true');
-		await expect(toggle).toHaveAccessibleDescription(hint());
-		await activate(page, toggle, 'Space');
-		await expect(toggle).toHaveAttribute('aria-checked', 'false');
-		await activate(page, settings.getByRole('button', { name: m.close(), exact: true }));
-		await expect(settings).toHaveCount(0);
+		await switchOff(page, name);
 	},
 );
 

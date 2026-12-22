@@ -6,7 +6,6 @@ import { Command } from 'effect/ui';
 import { CreateComicInputSchema } from '#lib/features/comics/contracts/create-comic.ts';
 import { notifyIfHidden } from '#lib/client/notifications.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { readGlobalInstructions } from '#lib/features/settings/client/preferences.ts';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
@@ -16,8 +15,8 @@ import type { Comic } from '#lib/types/comic.ts';
 import type { ComicRepository } from './comic-commands';
 import { GenerationFailure, toGenerationFailure } from './generation-failure';
 import { ComicsTag } from './list-comics';
-import { comicNamed } from './comic-named';
-import { episodeCharacters, episodePanels, groupKeyOf } from './series';
+import { comicRequest } from './comic-request';
+import { groupKeyOf } from './series';
 import { saveNewComic } from './workflows/save-new-comic';
 
 /**
@@ -69,20 +68,8 @@ export class CreateComic extends Command.Service<CreateComic>()('tusch/comics/Cr
 				);
 			return ({ input, episodeOf }) =>
 				Effect.gen(function* () {
-					// Read at the moment of sending, so a change in Settings counts at once (REQ-051).
-					const globalInstructions = yield* readGlobalInstructions;
-					const earlier = episodeOf === undefined ? undefined : yield* comicNamed(episodeOf);
-					const { comic: made } = yield* api.create({
-						payload: {
-							...input,
-							...(globalInstructions !== '' && { globalInstructions }),
-							...(earlier && {
-								previousCharacters: episodeCharacters(earlier),
-								// Only a continued story follows on from the earlier panels (REQ-499-5).
-								...(input.storyKind === 'continue' && { previousPanels: episodePanels(earlier) }),
-							}),
-						},
-					});
+					const { payload, earlier, globalInstructions } = yield* comicRequest(input, episodeOf);
+					const { comic: made } = yield* api.create({ payload });
 					// The next episode joins the earlier comic's series, or starts one with it (REQ-533).
 					const comic = earlier ? { ...made, groupId: groupKeyOf(earlier) } : made;
 					yield* saveNewComic(comic);

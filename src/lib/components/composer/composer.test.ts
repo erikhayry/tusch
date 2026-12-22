@@ -3,6 +3,7 @@ import { Effect } from 'effect';
 import { Router } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
+import { AskStoryQuestions } from '#lib/features/comics/client/ask-story-questions.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
@@ -14,6 +15,8 @@ const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
 
 const english = { locale: 'en', theme: 'system' } as const;
 const ARTICLE = 'https://example.com/article';
+/** A comic from a link asks the AI about the story first (#884); here it asks nothing. */
+const NOTHING_TO_ASK = { found: '', questions: [] };
 
 const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
 	Story.make(ComposerNoDeps, {
@@ -124,6 +127,7 @@ describe('Composer', () => {
 				.send(ComposerMessage.PickedImageFormat({ value: 'both' }))
 				.send(ComposerMessage.UpdatedPanelCount({ value: 3 }))
 				.send(ComposerMessage.Submitted())
+				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
 				.expectExact(CreateComic);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				input: { url: ARTICLE, style: 'noir', panelCount: 3, imageFormat: 'both' },
@@ -152,6 +156,7 @@ describe('Composer', () => {
 			const s = yield* composer();
 			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
 				.send(ComposerMessage.Submitted())
+				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
 				.expectExact(CreateComic)
 				.keepPending(CreateComic)
 				.send(ComposerMessage.CancelledCreate())
@@ -167,6 +172,7 @@ describe('Composer', () => {
 			const s = yield* composer();
 			s.send(ComposerMessage.ChangedSource({ text: ARTICLE }))
 				.send(ComposerMessage.Submitted())
+				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
 				.expectExact(CreateComic)
 				.fail(
 					CreateComic,
@@ -174,7 +180,9 @@ describe('Composer', () => {
 				);
 			assert.deepStrictEqual(s.model.failure, { reason: 'rateLimited', details: 'rate_limited' });
 			assert.strictEqual(s.model.source, ARTICLE);
-			s.send(ComposerMessage.Submitted()).expectExact(CreateComic);
+			s.send(ComposerMessage.Submitted())
+				.resolve(AskStoryQuestions, NOTHING_TO_ASK)
+				.expectExact(CreateComic);
 			assert.isNull(s.model.failure);
 			assert.strictEqual(s.model.runs, 2);
 			s.fail(CreateComic, new GenerationFailure({ reason: 'connection', details: null }));

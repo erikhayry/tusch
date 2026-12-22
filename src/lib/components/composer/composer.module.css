@@ -296,6 +296,38 @@
 	}
 
 	/* Create comic ends the form, pinned to the bottom while the form runs past it (REQ-296-2). */
+	/* The AI's questions about the story, in the form's place (#884). */
+	.modes[hidden] {
+		display: none;
+	}
+
+	.story {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.found {
+		margin: 0;
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.storyQuestions {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-left-panel)), 1fr));
+		align-items: start;
+		gap: var(--space-4);
+	}
+
+	.storyActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		justify-content: flex-end;
+	}
+
 	.submitBar {
 		position: sticky;
 		inset-block-end: 0;

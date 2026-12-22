@@ -132,6 +132,12 @@ questions (`MOCK_PANEL_QUESTIONS` in `mock/responses.ts`), the first with an ans
 adds a sentence to the scene. A scenario holds or fails that request as `panelQuestions`
 (`requests.ts`).
 
+Before a comic is written from a link the AI reads the article and may ask about the story
+(#884). The mock has nothing to ask, so the comic is written as it always was; "Instructions
+for this comic" containing `mock-ask` get two questions (`MOCK_STORY_QUESTIONS`). A scenario
+holds or fails that request as `storyQuestions`, and reads the answers from the body of the
+`comic` request.
+
 After a panel is drawn the AI checks the image (#881). The mock has nothing to report, so
 no check shows and a drawing ends as it always did. An instruction containing `mock-review`
 gets a check where everything matches, and one containing `mock-miss` gets one miss

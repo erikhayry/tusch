@@ -33,6 +33,10 @@ import {
 } from '#lib/features/panels/contracts/create-panel-image.ts';
 import { askable } from '#lib/features/comics/contracts/questions.ts';
 import {
+	type StoryQuestionsResult,
+	StoryQuestionsResultSchema,
+} from '#lib/features/comics/contracts/story-questions.ts';
+import {
 	type PanelQuestionsInput,
 	type PanelQuestionsResult,
 	PanelQuestionsResultSchema,
@@ -87,6 +91,7 @@ import {
 	buildPanelImageMessages,
 	buildPanelMessages,
 	buildPanelQuestionsMessages,
+	buildStoryQuestionsMessages,
 	buildPanelReviewMessages,
 	buildStyleDescriptionMessages,
 	buildStyleImageMessages,
@@ -464,6 +469,35 @@ export const askPanelQuestions = Effect.fn('askPanelQuestions')(function* (
 	);
 	// Before a landscape only the framing is open, and it is asked about once (#882).
 	return { plan, questions: askable(questions).slice(0, input.framing ? 1 : undefined) };
+});
+
+const NO_STORY_QUESTIONS: StoryQuestionsResult = { found: '', questions: [] };
+
+/**
+ * The questions before a comic is written (#884): the model reads the source, a link by
+ * itself as when it writes, and asks about the story. An answer that can't be read counts as
+ * nothing to ask, never as a failure the user sees.
+ */
+export const askStoryQuestions = Effect.fn('askStoryQuestions')(function* (
+	input: CreateComicInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.storyQuestions,
+				responseSchema: StoryQuestionsResultSchema,
+				messages: buildStoryQuestionsMessages(input),
+				webSearch: input.url !== undefined,
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toGenerationError));
+	const { found, questions } = yield* readAnswer(StoryQuestionsResultSchema, output).pipe(
+		Effect.orElseSucceed(() => NO_STORY_QUESTIONS),
+	);
+	return { found, questions: askable(questions) };
 });
 
 const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };

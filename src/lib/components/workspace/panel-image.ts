@@ -2,16 +2,7 @@ import { Effect, Layer, Schema, Struct } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Mount, UiSchema, type View } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
-import {
-	FileDrop,
-	makeTabs,
-	Menu,
-	Popover,
-	RadioGroup,
-	Separator,
-	Switch,
-	Toaster,
-} from 'effect/ui/kit';
+import { FileDrop, makeTabs, Menu, Popover, Separator, Switch, Toaster } from 'effect/ui/kit';
 import { Check, X } from 'lucide';
 import {
 	type GenerationFailureReason,
@@ -28,6 +19,7 @@ import {
 	PanelQuestionsResultSchema,
 } from '#lib/features/panels/contracts/panel-questions.ts';
 import { GetAiLoop } from '#lib/features/settings/client/ai-loop.ts';
+import { QuestionList } from '../questions/question-list';
 import { AI_LOOP_DEFAULT, type AiLoop } from '#lib/features/settings/contracts/ai-loop.ts';
 import { PANEL_PHOTO_MAX } from '#lib/features/panels/contracts/create-panel-image.ts';
 import { PreparePhoto } from '#lib/features/panels/client/prepare-photo.ts';
@@ -1572,48 +1564,15 @@ const questionsStep = (
 		: plan === ''
 			? null
 			: h.p.class(styles.plan).children(h.strong.children(m.drawPlan()), ' ', plan),
-	...questions.map(({ question, answers }, index) => {
-		const labelId = `panel-image-question-${index}`;
-		return h.div
-			.class(styles.question)
-			.key(labelId)
-			.children(
-				h.p.class(styles.label).attr('id', labelId).children(question),
-				RadioGroup(h, {
-					key: labelId,
-					props: {
-						value: String(picks[index] ?? 0),
-						items: answers.map((_, answer) => ({ value: String(answer) })),
-					},
-					onEmit: {
-						Picked: ({ value }) =>
-							PanelImageMessage.PickedAnswer({ question: index, answer: Number(value) }),
-					},
-					view: (group) =>
-						group.root(h.div.class(styles.answers).attr('aria-labelledby', labelId)).children(
-							answers.map(({ text }, answer) => {
-								// A button in a form submits it unless it says otherwise.
-								const radio = h.button.class(kit.radio).attr('type', 'button').key(String(answer));
-								return group
-									.radio({
-										element: index === 0 && answer === 0 ? radio.ref(FirstAnswer) : radio,
-										value: String(answer),
-									})
-									.children(
-										group.indicator({
-											element: h.span.class(kit.dot),
-											value: String(answer),
-											keepMounted: true,
-										}),
-										text,
-										answer === 0
-											? h.span.class(styles.recommended).children(m.recommended())
-											: null,
-									);
-							}),
-						),
-				}),
-			);
+	...QuestionList(h, {
+		id: 'panel-image-question',
+		questions: questions.map(({ question, answers }) => ({
+			question,
+			answers: answers.map(({ text }) => text),
+		})),
+		picks,
+		onPick: (question, answer) => PanelImageMessage.PickedAnswer({ question, answer }),
+		first: FirstAnswer,
 	}),
 	h.div
 		.class(styles.drawerActions)
