@@ -321,6 +321,12 @@
 		--shadow-popover: 0 6px 16px -8px rgb(0 0 0 / 0.5);
 		--backdrop: rgb(0 0 0 / 0.3);
 
+		/* The Library's banner slants its panels; a cover fans its panels in and flicks through
+		   them, one round in this time (#826). */
+		--tilt-banner: 2deg;
+		--tilt-fan: 8deg;
+		--duration-flick: 4800ms;
+
 		--border-thin: 1px;
 		--border-thick: 2px;
 		--focus-ring-width: 3px;
@@ -387,6 +393,7 @@
 			--duration-slow: 0ms;
 			--duration-pulse: 0ms;
 			--duration-strip: 0ms;
+			--duration-flick: 0ms;
 		}
 	}
 }

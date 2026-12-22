@@ -1,6 +1,11 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"yourComics": "Your comics",
+	"latestComic": "Latest comic",
+	"keepDrawing": "Keep drawing",
+	"panelsWithoutImageOne": "1 panel has no image yet",
+	"panelsWithoutImageMany": "{count} panels have no image yet",
+	"everyPanelDrawn": "Every panel has an image",
 	"emptyLibrary": "No comics yet.",
 	"tusch": "Tusch",
 	"comicsUnreadable": "Your comics couldn't be read from this browser. Reload the page to try again.",

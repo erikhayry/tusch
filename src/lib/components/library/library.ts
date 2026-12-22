@@ -24,7 +24,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { type ComposerMode, newComicDialogId } from '../composer/composer-input';
 import styles from './library.module.css';
 import { activeFilterOf, ALL_COMICS, filtersOf, shelfUnder } from './filters';
-import { detailsOf, EAGER_COVERS, focusAfterDelete, titleOf } from './tiles';
+import { bannerOf, detailsOf, EAGER_COVERS, fanOf, focusAfterDelete, titleOf } from './tiles';
 import kit from '../kit/controls.module.css';
 
 /** The tile menu's items (docs/v2/ux-proposal.md, "Library and series"). */
@@ -77,6 +77,9 @@ const Heading = Html.ref('Library.heading', 'h1');
 const ImportInput = Html.ref('Library.importInput', 'input');
 /** Each tile's menu button, by comic id: focus comes back to it, or moves to the next one. */
 const MenuButton = Html.ref('Library.menuButton', 'button');
+/** The banner's title, which describes its two links. */
+const BANNER_TITLE_ID = 'library-banner-title';
+
 /** Each series' Open series button, by its group: focus goes there when a closed one has it. */
 const SeriesButton = Html.ref('Library.seriesButton', 'button');
 
@@ -97,6 +100,8 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	ToggledSeries: { key: Schema.String, open: Schema.Boolean },
 	ChoseImport: {},
 	PickedFilter: { value: Schema.String },
+	/** The pointer or focus came to a tile: its cover fans out (#826). */
+	FannedCover: { comicId: Schema.String },
 });
 
 const LibraryModel = Schema.Struct({
@@ -128,6 +133,11 @@ const LibraryModel = Schema.Struct({
 	 * remembered: the Library opens on all comics.
 	 */
 	filter: Schema.String,
+	/**
+	 * The tile whose cover has its panel pictures to flick through: the one the pointer or focus
+	 * came to last (#826). Only that one loads them, so a large library opens as fast as before.
+	 */
+	fanned: Schema.NullOr(Schema.String),
 });
 
 /** Each refusal in its own words, with what to do next. */
@@ -169,6 +179,7 @@ export const LibraryNoDeps = Html.component({
 		importError: null,
 		openSeries: null,
 		filter: ALL_COMICS,
+		fanned: null,
 	}),
 	update: {
 		OpenedMenu: ($, { comicId }) => $.evolve({ menuFor: () => comicId }),
@@ -192,6 +203,8 @@ export const LibraryNoDeps = Html.component({
 			$.model.importing
 				? $.model
 				: $.run(HtmlCommand.showPicker(ImportInput, () => Component.noop)),
+		FannedCover: ($, { comicId }) =>
+			$.model.fanned === comicId ? $.model : $.evolve({ fanned: () => comicId }),
 		// Choosing a filter moves no focus (#788).
 		PickedFilter: ($, { value }) => $.evolve({ filter: () => value, openSeries: () => null }),
 		ToggledSeries: ($, { key, open }) => $.evolve({ openSeries: () => (open ? key : null) }),
@@ -316,6 +329,86 @@ export const LibraryNoDeps = Html.component({
 								},
 							})
 						: h.span.class(styles.coverTitle).children(titleOf(comic)),
+					// Its panels, to flick through while the pointer or focus is on the tile (#826).
+					model.fanned === comic.id
+						? h.span
+								.key('fan')
+								.class(styles.fan)
+								.children(
+									fanOf(comic).map(({ src, width, height }) =>
+										h.span
+											.key(src)
+											.class(styles.fanPicture)
+											.children(
+												StoredImage(h, {
+													key: `fan-${src}`,
+													props: { src, alt: '', width, height },
+												}),
+											),
+									),
+								)
+						: null,
+				);
+		};
+
+		/** The comic made last, over the comics (#826). Its pictures are decoration. */
+		const banner = (value: ReadonlyArray<Comic>) => {
+			const found = activeFilterOf(value, model.filter) === ALL_COMICS ? bannerOf(value) : null;
+			if (found === null) {
+				return null;
+			}
+			const { comic, pictures, slanted, missing, next } = found;
+			const params = { comicId: comic.id };
+			return h.section
+				.key('banner')
+				.class(styles.banner)
+				.attr('aria-label', m.latestComic())
+				.children(
+					h.div.class(styles.bannerText).children(
+						h.p.class(styles.bannerTitle).attr('id', BANNER_TITLE_ID).children(titleOf(comic)),
+						h.p.children(
+							missing === 0
+								? m.everyPanelDrawn()
+								: missing === 1
+									? m.panelsWithoutImageOne()
+									: m.panelsWithoutImageMany({ count: missing }),
+						),
+						h.div.class(styles.actions).children(
+							h.a
+								.class(kit.button, kit.primary)
+								.attrs({
+									href:
+										next === null
+											? AppRoute.Comic.href({ params })
+											: AppRoute.Panel.href({ params: { ...params, panelId: next } }),
+									'aria-describedby': BANNER_TITLE_ID,
+								})
+								.children(m.keepDrawing()),
+							h.a
+								.class(kit.button)
+								.attrs({
+									href: AppRoute.Reader.href({ params }),
+									'aria-describedby': BANNER_TITLE_ID,
+								})
+								.children(m.read()),
+						),
+					),
+					h.div
+						.class(styles.bannerPictures)
+						.attrs({ 'aria-hidden': 'true', ...(slanted ? { 'data-slanted': '' } : {}) })
+						.children(
+							pictures.map(({ src, width, height }) =>
+								h.span
+									.key(src)
+									.class(styles.bannerPicture)
+									.children(
+										StoredImage(h, {
+											key: `banner-${src}`,
+											props: { src, alt: '', width, height, lazy: true },
+										}),
+									),
+							),
+						),
 				);
 		};
 
@@ -356,6 +449,8 @@ export const LibraryNoDeps = Html.component({
 			return h.li
 				.key(comic.id)
 				.class(styles.tile)
+				.on('pointerenter', () => LibraryMessage.FannedCover({ comicId: comic.id }))
+				.on('focusin', () => LibraryMessage.FannedCover({ comicId: comic.id }))
 				.children(
 					cover(comic, index),
 					h.h2.class(styles.title).children(title),
@@ -619,7 +714,7 @@ export const LibraryNoDeps = Html.component({
 							onSuccess: ({ value }) =>
 								value.length === 0
 									? h.p.class(styles.empty).children(m.emptyLibrary())
-									: shelf(value),
+									: [banner(value), shelf(value)],
 						}),
 						dialog,
 					),
