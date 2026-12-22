@@ -111,7 +111,7 @@ describe('Storyboard', () => {
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				comicId: comic?.id,
 				panelId,
-				to: { page: 2, slot: 0 },
+				move: { _tag: 'Place', to: { page: 2, slot: 0 } },
 			});
 			assert.isNull(s.model.moveFor);
 			// REQ-032: while it is written, another pick sends nothing.
@@ -129,9 +129,9 @@ describe('Storyboard', () => {
 			const s = yield* make();
 			const panelId = comic?.panels[2]?.id ?? '';
 			s.send(StoryboardMessage.PickedMove({ panelId, value: '0:tray' })).expectExact(MovePanel);
-			assert.deepStrictEqual((s.pending[0]?.command.args as { to: unknown } | undefined)?.to, {
-				page: 0,
-				slot: null,
+			assert.deepStrictEqual((s.pending[0]?.command.args as { move: unknown } | undefined)?.move, {
+				_tag: 'Place',
+				to: { page: 0, slot: null },
 			});
 			s.fail(MovePanel, new PagesFailure());
 			assert.isTrue(s.model.pagesFailed);
@@ -247,7 +247,7 @@ describe('Storyboard', () => {
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				comicId: comic?.id,
 				panelId,
-				to: { page: 2, slot: 0 },
+				move: { _tag: 'Place', to: { page: 2, slot: 0 } },
 			});
 			assert.isNull(s.model.drag);
 			// REQ-032: while it is written, a further drop sends nothing.

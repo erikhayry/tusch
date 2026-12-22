@@ -10,6 +10,7 @@ import {
 	insertPanelIn,
 	isInComic,
 	movePanelIn,
+	movePanelInOrder,
 	pagesOf,
 	putBackIn,
 	removePanelIn,
@@ -234,5 +235,59 @@ describe('panels kept out of the comic (#798)', () => {
 		const pages = [page('one', ['a'], ['b'])];
 		assert.strictEqual(putBackIn(pages, 'a'), undefined);
 		assert.strictEqual(putBackIn(pages, 'x'), undefined);
+	});
+});
+
+describe('a Panels comic moves panels in its order (#896)', () => {
+	const three = [page('one', ['a']), page('one', ['b']), page('one', ['c'])];
+
+	it('a panel moved later takes that place, and the ones between move up', () => {
+		assert.deepStrictEqual(movePanelInOrder(three, 'a', 2), [
+			page('one', ['b']),
+			page('one', ['c']),
+			page('one', ['a']),
+		]);
+	});
+
+	it('pages and layouts stay as they are: only the order of the panels in them changes', () => {
+		const pages = [page('two-stacked', ['a', null]), page('two-side-by-side', ['b', 'c'], ['d'])];
+		assert.deepStrictEqual(movePanelInOrder(pages, 'c', 0), [
+			page('two-stacked', ['c', null]),
+			page('two-side-by-side', ['a', 'b'], ['d']),
+		]);
+	});
+
+	it('a panel out of the comic comes in on a page of its own, where it goes', () => {
+		const pages = [page('one', ['a'], ['d']), page('one', ['b'])];
+		assert.deepStrictEqual(movePanelInOrder(pages, 'd', 1), [
+			page('one', ['a']),
+			page('one', ['d']),
+			page('one', ['b']),
+		]);
+		assert.deepStrictEqual(movePanelInOrder(pages, 'd', 2), [
+			page('one', ['a']),
+			page('one', ['b']),
+			page('one', ['d']),
+		]);
+	});
+
+	it('changes nothing for a panel or a place that is not there', () => {
+		assert.isUndefined(movePanelInOrder(three, 'x', 0));
+		assert.isUndefined(movePanelInOrder(three, 'a', 3));
+		assert.isUndefined(movePanelInOrder(three, 'a', -1));
+	});
+
+	it('a new panel gets a page of its own after its neighbour, even with an empty slot', () => {
+		const pages = [page('two-stacked', ['a', null]), page('one', ['b'])];
+		assert.deepStrictEqual(insertPanelIn(pages, 'n', { id: 'a', before: false }, true), [
+			page('two-stacked', ['a', null]),
+			page('one', ['n']),
+			page('one', ['b']),
+		]);
+		assert.deepStrictEqual(insertPanelIn(pages, 'n', { id: 'a', before: true }, true), [
+			page('one', ['n']),
+			...pages,
+		]);
+		assert.deepStrictEqual(insertPanelIn([], 'n', undefined, true), [page('one', ['n'])]);
 	});
 });

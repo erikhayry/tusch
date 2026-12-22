@@ -9,5 +9,12 @@ export const PanelPlaceSchema = Schema.Struct({
 });
 export type PanelPlace = typeof PanelPlaceSchema.Type;
 
+/** A move: to a slot or a tray, or in a Panels comic to a place in its order (#896). */
+export const PanelMoveSchema = Schema.Union([
+	Schema.TaggedStruct('Place', { to: PanelPlaceSchema }),
+	Schema.TaggedStruct('Order', { index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
+]);
+export type PanelMove = typeof PanelMoveSchema.Type;
+
 /** The pages weren't changed: the comic, panel or place is gone, or the write failed. */
 export class PagesFailure extends Schema.TaggedError<PagesFailure>()('PagesFailure', {}) {}

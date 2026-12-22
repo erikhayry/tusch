@@ -29,13 +29,13 @@ Feature: The comic on the canvas
 
   @REQ-796-4
   Scenario: A page's address opens the canvas at that page
-    Given I made a comic with 3 panels from the article "https://example.com/article"
+    Given I made a Pages comic with 3 panels from the article "https://example.com/article"
     When I open its page 3 by its address on a 1280 px wide screen
     Then the canvas shows page 3 in view
 
   @REQ-796-5
   Scenario: The keyboard reaches every page and panel, and brings it into view
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     And I added panels until it has 16
     When I open its comic page on a 1280 px wide screen and Tab through the canvas
     Then I reach the cover, then each page and its panels in reading order, each in view with a visible focus ring

@@ -175,13 +175,6 @@ const lookPicker = (details: Locator, kind: BoxKind) =>
 		exact: true,
 	});
 
-When(
-	'I made a comic with {int} panels from the article {string}',
-	async ({ page, ctx }, panels: number, url: string) => {
-		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels) });
-	},
-);
-
 When('I reload its workspace', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
 });

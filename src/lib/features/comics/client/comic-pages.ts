@@ -64,6 +64,8 @@ export const insertPanelIn = (
 	pages: ReadonlyArray<ComicPage>,
 	panelId: string,
 	neighbour: { readonly id: string; readonly before: boolean } | undefined,
+	/** A Panels comic gives each new panel a page of its own, next to its neighbour (#896). */
+	ownPage = false,
 ): ReadonlyArray<ComicPage> => {
 	const at = neighbour
 		? pages.findIndex(
@@ -71,6 +73,10 @@ export const insertPanelIn = (
 			)
 		: -1;
 	const page = pages[at];
+	if (ownPage) {
+		const where = page === undefined ? pages.length : neighbour?.before ? at : at + 1;
+		return [...pages.slice(0, where), pageOf(panelId), ...pages.slice(where)];
+	}
 	if (!neighbour || !page) {
 		const empty = pages.findIndex(({ slots }) => slots.includes(null));
 		return empty === -1
@@ -195,6 +201,43 @@ export const movePanelIn = (
 		target.slots[to.slot] = panelId;
 	}
 	return next;
+};
+
+/**
+ * Puts a panel at `index` in the order the comic reads, as a Panels comic moves one (#896). The
+ * panels in the comic keep filling the slots they fill, in the new order, so every page and
+ * layout stays as it is. A panel out of the comic comes in on a page of its own, where it goes.
+ * None when the panel or the index isn't there.
+ */
+export const movePanelInOrder = (
+	pages: ReadonlyArray<ComicPage>,
+	panelId: string,
+	index: number,
+): ReadonlyArray<ComicPage> | undefined => {
+	const order = pages.flatMap(({ slots }) => slots.filter(isId));
+	const from = placeOf(pages, panelId);
+	const count = order.length + (from?.slot === null ? 1 : 0);
+	if (from === undefined || !Number.isInteger(index) || index < 0 || index >= count) {
+		return undefined;
+	}
+	// Out of the comic: on a page of its own, before the page of the panel now at `index`.
+	const shaped =
+		from.slot === null
+			? (() => {
+					const left = removePanelIn(pages, panelId);
+					const next = order[index];
+					const at =
+						next === undefined ? left.length : left.findIndex(({ slots }) => slots.includes(next));
+					return [...left.slice(0, at), pageOf(panelId), ...left.slice(at)];
+				})()
+			: pages;
+	const rest = shaped.flatMap(({ slots }) => slots.filter(isId)).filter((id) => id !== panelId);
+	const reordered = [...rest.slice(0, index), panelId, ...rest.slice(index)];
+	let next = 0;
+	return shaped.map((page) => ({
+		...page,
+		slots: page.slots.map((id) => (id === null ? null : (reordered[next++] ?? null))),
+	}));
 };
 
 /** An empty page at the end, with one slot (REQ-593-7). */

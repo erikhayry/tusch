@@ -8,7 +8,12 @@ import { Html } from 'effect/ui/html';
 import { isInComic, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
-import type { Comic, Panel, ResponsivePanelImage } from '#lib/types/comic.ts';
+import {
+	type Comic,
+	isPanelsComic,
+	type Panel,
+	type ResponsivePanelImage,
+} from '#lib/types/comic.ts';
 import type { PanelTextKind } from '#lib/features/panels/contracts/panel-text.ts';
 import { boxLookOf } from '../box-looks/box-looks';
 import { isTallCell } from '../reader/reading-order';
@@ -428,59 +433,98 @@ export const canvasView = <M>(
 		);
 	};
 
-	const pages = pagesOf(comic).map((page, at) => {
-		const number = at + 1;
-		const shown = near.includes(number);
-		const pageSelected = selection._tag === 'Page' && selection.page === number;
-		const label = m.pageLabel({ number, layout: LAYOUT_NAMES[page.layout]() });
-		const frame = h.div
-			.key(`page-${number}`)
-			.class(styles.page)
-			.attrs({
-				id: canvasPageId(number),
-				role: 'group',
-				'aria-label': label,
-				'data-page': String(number),
-			})
-			.children(
-				// The page's own address opens the canvas there (#796, Decision 5).
-				// Its label selects the page, whose layout the right panel then shows (#798).
-				h.a
-					.class(styles.pageLabel)
-					.ref(canvasPageRef(number))
-					.attrs({
-						href: hrefOf(comic.id, { _tag: 'Page', page: number }),
-						...(pageSelected ? { 'aria-current': 'true' } : {}),
-					})
-					.children(label),
-				(shown
-					? h.ol.class(styles.grid)
-					: // A page not yet near the view says when it comes near, then draws its pictures.
-						h.ol
-							.class(styles.grid)
-							.onMount(NearOnView({ margin: '25%' }).pipe(Mount.map(() => onNear(number))))
-				)
-					.attr('data-layout', page.layout)
+	/**
+	 * A Panels comic shows no pages (#896): each panel in reading order, with its number, in rows.
+	 * Its slot is still where a drop puts another panel, which the workspace makes a move in the
+	 * order. A panel's pictures are drawn once its page comes near the view, as a page's are.
+	 */
+	const panelItems = pagesOf(comic).flatMap((page, at) =>
+		page.slots.flatMap((panelId, slot) => {
+			const found = panelId === null ? undefined : numbers.get(panelId);
+			if (panelId === null || found === undefined) {
+				return [];
+			}
+			const number = at + 1;
+			const place = { page: at, slot };
+			const cell = h.div
+				.class(styles.cell, styles.panelCell)
+				.attrs(dropAttrs(place))
+				.on('pointerenter', () => entered(place))
+				.on('pointerleave', () => left(place))
+				.children(panelCell(panelId, true, near.includes(number)), dropLabel(place));
+			return [
+				h.div
+					.key(`panel-${panelId}`)
+					.class(styles.page)
+					.attr('data-page', String(number))
 					.children(
-						page.slots.map((panelId, slot) => {
-							const place = { page: at, slot };
-							return h.li
-								.key(panelId ?? `empty-${slot}`)
-								.class(styles.cell)
-								.attrs(dropAttrs(place))
-								.on('pointerenter', () => entered(place))
-								.on('pointerleave', () => left(place))
-								.children(
-									panelId === null
-										? emptySlot(place)
-										: panelCell(panelId, isTallCell(page.layout, slot), shown),
-									dropLabel(place),
-								);
-						}),
+						h.span
+							.class(styles.pageLabel)
+							.attr('aria-hidden', 'true')
+							.children(m.panelNumber({ number: found.index + 1 })),
+						near.includes(number)
+							? cell
+							: cell.onMount(NearOnView({ margin: '25%' }).pipe(Mount.map(() => onNear(number)))),
 					),
-			);
-		return revealPage === number ? frame.onMount(RevealOnCanvas()) : frame;
-	});
+			];
+		}),
+	);
+
+	const pages = isPanelsComic(comic)
+		? panelItems
+		: pagesOf(comic).map((page, at) => {
+				const number = at + 1;
+				const shown = near.includes(number);
+				const pageSelected = selection._tag === 'Page' && selection.page === number;
+				const label = m.pageLabel({ number, layout: LAYOUT_NAMES[page.layout]() });
+				const frame = h.div
+					.key(`page-${number}`)
+					.class(styles.page)
+					.attrs({
+						id: canvasPageId(number),
+						role: 'group',
+						'aria-label': label,
+						'data-page': String(number),
+					})
+					.children(
+						// The page's own address opens the canvas there (#796, Decision 5).
+						// Its label selects the page, whose layout the right panel then shows (#798).
+						h.a
+							.class(styles.pageLabel)
+							.ref(canvasPageRef(number))
+							.attrs({
+								href: hrefOf(comic.id, { _tag: 'Page', page: number }),
+								...(pageSelected ? { 'aria-current': 'true' } : {}),
+							})
+							.children(label),
+						(shown
+							? h.ol.class(styles.grid)
+							: // A page not yet near the view says when it comes near, then draws its pictures.
+								h.ol
+									.class(styles.grid)
+									.onMount(NearOnView({ margin: '25%' }).pipe(Mount.map(() => onNear(number))))
+						)
+							.attr('data-layout', page.layout)
+							.children(
+								page.slots.map((panelId, slot) => {
+									const place = { page: at, slot };
+									return h.li
+										.key(panelId ?? `empty-${slot}`)
+										.class(styles.cell)
+										.attrs(dropAttrs(place))
+										.on('pointerenter', () => entered(place))
+										.on('pointerleave', () => left(place))
+										.children(
+											panelId === null
+												? emptySlot(place)
+												: panelCell(panelId, isTallCell(page.layout, slot), shown),
+											dropLabel(place),
+										);
+								}),
+							),
+					);
+				return revealPage === number ? frame.onMount(RevealOnCanvas()) : frame;
+			});
 
 	// As square as the pages make it, so fitting it to the window keeps them readable.
 	const columns = Math.ceil(Math.sqrt(pages.length + (first === null ? 0 : 1)));
@@ -497,7 +541,10 @@ export const canvasView = <M>(
 			.children(
 				h.div
 					.class(styles.layer)
-					.attr('style', `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`)
+					.attrs({
+						style: `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`,
+						...(isPanelsComic(comic) ? { 'data-panels': '' } : {}),
+					})
 					.children(
 						first,
 						...pages,

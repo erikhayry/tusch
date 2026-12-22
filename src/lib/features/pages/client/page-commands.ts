@@ -7,11 +7,12 @@ import {
 	deletePage,
 	movePanel,
 	putPanelBack,
+	reorderPanel,
 	setPageLayout,
 } from '#lib/features/comics/client/comic-commands.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { PageLayoutSchema } from '#lib/types/comic.ts';
-import { PagesFailure, PanelPlaceSchema } from '../contracts/pages';
+import { PagesFailure, PanelMoveSchema } from '../contracts/pages';
 
 /** Runs a page change with the library from the root, any failure as `PagesFailure`. */
 const pageLayer = <A>(run: (args: A) => Effect.Effect<void, unknown, ComicRepository>) =>
@@ -24,14 +25,21 @@ const pageLayer = <A>(run: (args: A) => Effect.Effect<void, unknown, ComicReposi
 			);
 	});
 
-/** Moves a panel to a slot or a tray (REQ-593-3 … REQ-593-6). */
+/**
+ * Moves a panel to a slot or a tray (REQ-593-3 … REQ-593-6), or in a Panels comic to a place in
+ * its order (#896).
+ */
 export class MovePanel extends Command.Service<MovePanel>()('tusch/pages/MovePanel', {
-	args: { comicId: Schema.String, panelId: Schema.String, to: PanelPlaceSchema },
+	args: { comicId: Schema.String, panelId: Schema.String, move: PanelMoveSchema },
 	error: PagesFailure,
 	invalidates: () => [ComicsTag],
 }) {
 	static readonly layer = this.toLayer(
-		pageLayer(({ comicId, panelId, to }) => movePanel(comicId, panelId, to)),
+		pageLayer(({ comicId, panelId, move }) =>
+			move._tag === 'Order'
+				? reorderPanel(comicId, panelId, move.index)
+				: movePanel(comicId, panelId, move.to),
+		),
 	);
 }
 

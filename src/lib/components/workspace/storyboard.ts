@@ -3,7 +3,7 @@ import { Command, Component, Router, Subscription, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { Popover } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
-import { isEmptyPage, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
+import { isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
 import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
@@ -11,14 +11,20 @@ import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import { PanelTextSchema } from '#lib/features/panels/contracts/panel-text.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { COVER_ID, type Comic, type ComicPage, ComicSchema } from '#lib/types/comic.ts';
+import {
+	COVER_ID,
+	type Comic,
+	type ComicPage,
+	ComicSchema,
+	isPanelsComic,
+} from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { ScrollIntoView } from './scroll-into-view';
 import { addPanelActivity } from './add-panel-activity';
-import { moveMenu, placeFrom } from './move-menu';
+import { moveFrom, moveMenu, moveOf } from './move-menu';
 import { panelsNeedingImage } from './needs-image';
 import { LAYOUT_NAMES, misfitNote } from './page-layouts';
 import {
@@ -357,14 +363,14 @@ export const StoryboardNoDeps = Html.component({
 		ClosedMove: ($) => $.evolve({ moveFor: () => null }),
 		PickedMove: ($, { panelId, value }) => {
 			const closed = $.evolve({ moveFor: () => null });
-			const to = placeFrom(value);
-			if (to === undefined || $.model.pagesBusy) {
+			const move = moveFrom(value);
+			if (move === undefined || $.model.pagesBusy) {
 				return closed;
 			}
 			return closed
 				.evolve({ pagesBusy: true, pagesFailed: false })
 				.run(
-					MovePanel.make({ comicId: $.props.comic.id, panelId, to }).pipe(
+					MovePanel.make({ comicId: $.props.comic.id, panelId, move }).pipe(
 						pageEnds(panelId),
 						Command.afterRefetch(REDRAWN),
 					),
@@ -427,8 +433,7 @@ export const StoryboardNoDeps = Html.component({
 			if (drag === null || !drag.moved) {
 				return $.model;
 			}
-			const here = placeOf(pagesOf($.props.comic), drag.panelId);
-			const over = here !== undefined && samePlace(here, place) ? null : place;
+			const over = moveOf($.props.comic, drag.panelId, place) === undefined ? null : place;
 			return $.evolve({ drag: (current) => current && { ...current, over } });
 		},
 		LeftPlace: ($, { place }) => {
@@ -443,16 +448,18 @@ export const StoryboardNoDeps = Html.component({
 		ReleasedPointer: ($) => {
 			const { drag } = $.model;
 			const ended = $.evolve({ drag: () => null });
-			if (drag === null || drag.over === null || $.model.pagesBusy) {
+			const move = drag?.over ? moveOf($.props.comic, drag.panelId, drag.over) : undefined;
+			if (drag === null || move === undefined || $.model.pagesBusy) {
 				return ended;
 			}
-			return ended.evolve({ pagesBusy: true, pagesFailed: false }).run(
-				MovePanel.make({
-					comicId: $.props.comic.id,
-					panelId: drag.panelId,
-					to: drag.over,
-				}).pipe(pageEnds(drag.panelId), Command.afterRefetch(REDRAWN)),
-			);
+			return ended
+				.evolve({ pagesBusy: true, pagesFailed: false })
+				.run(
+					MovePanel.make({ comicId: $.props.comic.id, panelId: drag.panelId, move }).pipe(
+						pageEnds(drag.panelId),
+						Command.afterRefetch(REDRAWN),
+					),
+				);
 		},
 		CancelledPointer: ($) => $.evolve({ drag: () => null }),
 		// The page tools' Delete page, asked and confirmed there: the address loses its value at once,
@@ -617,7 +624,7 @@ export const StoryboardNoDeps = Html.component({
 									: null,
 							),
 						moveMenu(h, {
-							pages,
+							comic,
 							panelId,
 							number,
 							open: model.moveFor === panelId,
@@ -709,6 +716,56 @@ export const StoryboardNoDeps = Html.component({
 								.children(m.deletePage()),
 						);
 				};
+
+				/**
+				 * A Panels comic's list (#896): its panels in reading order, then those out of the
+				 * comic, with no pages. A drop on a panel puts the dragged one in its place in the
+				 * order; on "Not in comic", in its own page's tray.
+				 */
+				const panelsList = () => {
+					const inComic = pages.flatMap((page, at) =>
+						page.slots.flatMap((panelId, slot) =>
+							panelId === null ? [] : [{ panelId, place: { page: at, slot } }],
+						),
+					);
+					const out = pages.flatMap(({ side }) => side);
+					const outPlace: PanelPlace = { page: 0, slot: null };
+					return [
+						h.ol.class(styles.panelList).children(
+							inComic.map(({ panelId, place }) =>
+								h.li
+									.key(panelId)
+									.class(styles.cell)
+									.attrs(dropAttrs(place))
+									.on('pointerenter', () => enteredPlace(place))
+									.on('pointerleave', () => leftPlace(place))
+									.children(panelView(panelId), dropLabel(place)),
+							),
+						),
+						out.length === 0 && !model.drag?.moved
+							? null
+							: h.div
+									.class(styles.tray)
+									.attrs({ role: 'group', 'aria-label': m.notInComic(), ...dropAttrs(outPlace) })
+									.on('pointerenter', () => enteredPlace(outPlace))
+									.on('pointerleave', () => leftPlace(outPlace))
+									.children(
+										h.h3
+											.class(styles.trayHeading)
+											.attr('aria-hidden', 'true')
+											.children(m.notInComic()),
+										h.ol
+											.class(styles.panelList)
+											.children(
+												out.map((panelId) =>
+													h.li.key(panelId).class(styles.cell).children(panelView(panelId)),
+												),
+											),
+										dropLabel(outPlace),
+									),
+					];
+				};
+				const panels = isPanelsComic(comic);
 
 				const deletePageDialog = confirmDialog(h, {
 					open: model.deletingPage !== null,
@@ -804,8 +861,11 @@ export const StoryboardNoDeps = Html.component({
 							),
 							comic.panels.length === 0
 								? h.p.class(styles.emptyNote).children(m.noPanelsYet())
-								: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
-							comic.panels.length === 0
+								: panels
+									? panelsList()
+									: h.ol.class(styles.pages).children(pages.map((page, at) => pageView(page, at))),
+							// A Panels comic has no pages to add (#896).
+							comic.panels.length === 0 || panels
 								? null
 								: // At the foot of the left panel, in view however far the list scrolls (#900).
 									h.button

@@ -50,7 +50,7 @@ import { DeletePanel } from '#lib/features/panels/client/delete-panel.ts';
 import { ComicTitleSchema } from '#lib/features/comics/contracts/rename-comic.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { indexAt, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
+import { indexAt } from '#lib/features/comics/client/comic-pages.ts';
 import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
 import {
@@ -58,12 +58,17 @@ import {
 	PanelTextKindSchema,
 	PanelTextSchema,
 } from '#lib/features/panels/contracts/panel-text.ts';
-import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
+import {
+	type PanelMove,
+	type PanelPlace,
+	PanelPlaceSchema,
+} from '#lib/features/pages/contracts/pages.ts';
 import {
 	type Comic,
 	ComicSchema,
 	type ImageFormat,
 	ImageFormatSchema,
+	isPanelsComic,
 	type Panel,
 } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
@@ -75,7 +80,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
 import { castRows } from './cast-rows';
-import { moveMenu, placeFrom } from './move-menu';
+import { moveFrom, moveMenu, moveOf } from './move-menu';
 import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
 import {
@@ -106,10 +111,11 @@ const IMAGE_FORMATS: ReadonlyArray<{ value: ImageFormat; label: () => string }> 
 
 // The left panel's tabs on a wide screen (#794): the pages and panels, or the cast.
 const LeftTabs = makeTabs({ value: LeftTabSchema });
-const LEFT_TABS: ReadonlyArray<{ value: LeftTab; label: () => string }> = [
-	{ value: 'pages', label: m.pagesTab },
-	{ value: 'cast', label: m.inspectorCast },
-];
+const LEFT_TABS: ReadonlyArray<LeftTab> = ['pages', 'cast'];
+
+/** A list's name: a Panels comic's first one lists its panels, not pages (#896). */
+const listName = (comic: Comic, list: LeftTab) =>
+	list === 'cast' ? m.inspectorCast() : isPanelsComic(comic) ? m.panelsTab() : m.pagesTab();
 
 const Navigation = Router.navigable(AppRoute);
 
@@ -298,14 +304,6 @@ const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot 
  * Where a drop on `place` puts the panel: the slot, or for "Not in comic" its own page's tray
  * (#798). None for the place it is already in.
  */
-const dropPlace = (comic: Comic, panelId: string, place: PanelPlace): PanelPlace | undefined => {
-	const here = placeOf(pagesOf(comic), panelId);
-	if (here === undefined) {
-		return undefined;
-	}
-	const to = place.slot === null ? { page: here.page, slot: null } : place;
-	return samePlace(here, to) ? undefined : to;
-};
 
 const focusOn = <N extends HTMLElement>(
 	ref: Parameters<typeof HtmlCommand.focus<N, Component.Noop>>[0],
@@ -333,8 +331,8 @@ const focusBox = (edit: { panelId: string; kind: PanelTextKind; index: number })
 	HtmlCommand.focus(canvasBoxRef(edit.panelId, edit.kind, edit.index), () => Component.noop);
 
 /** Moves a panel from the canvas, one write, then focus follows it there (#799). */
-const moveOnCanvas = (comicId: string, panelId: string, to: PanelPlace) =>
-	MovePanel.make({ comicId, panelId, to }).pipe(
+const moveOnCanvas = (comicId: string, panelId: string, move: PanelMove) =>
+	MovePanel.make({ comicId, panelId, move }).pipe(
 		Command.match({
 			onSuccess: () => WorkspaceMessage.MovedOnCanvas({ panelId }),
 			onFailure: () => WorkspaceMessage.FailedMoveOnCanvas(),
@@ -888,7 +886,7 @@ export const WorkspaceNoDeps = Html.component({
 			if (drag === null || !drag.moved) {
 				return $.model;
 			}
-			const to = dropPlace($.props.comic, drag.panelId, place);
+			const to = moveOf($.props.comic, drag.panelId, place, true);
 			return $.evolve({
 				drag: (current) => current && { ...current, over: to === undefined ? null : place },
 			});
@@ -903,7 +901,7 @@ export const WorkspaceNoDeps = Html.component({
 		ReleasedCanvasPointer: ($) => {
 			const { drag } = $.model;
 			const ended = $.evolve({ drag: () => null });
-			const to = drag?.over ? dropPlace($.props.comic, drag.panelId, drag.over) : undefined;
+			const to = drag?.over ? moveOf($.props.comic, drag.panelId, drag.over, true) : undefined;
 			return drag === null || to === undefined || $.model.moving
 				? ended
 				: ended
@@ -924,7 +922,7 @@ export const WorkspaceNoDeps = Html.component({
 		// The keyboard path for dragging a panel on the canvas, as in the Pages list (REQ-594-4).
 		PickedMove: ($, { panelId, value }) => {
 			const closed = $.evolve({ moveOpen: false });
-			const to = placeFrom(value);
+			const to = moveFrom(value);
 			return to === undefined || $.model.moving
 				? closed
 				: closed
@@ -939,7 +937,7 @@ export const WorkspaceNoDeps = Html.component({
 				? closed
 				: closed
 						.evolve({ moving: true, moveFailed: false })
-						.run(moveOnCanvas($.props.comic.id, panelId, place));
+						.run(moveOnCanvas($.props.comic.id, panelId, { _tag: 'Place', to: place }));
 		},
 		// Focus follows the moved panel to its place on the canvas.
 		MovedOnCanvas: ($, { panelId }) =>
@@ -1484,7 +1482,7 @@ export const WorkspaceNoDeps = Html.component({
 		const moveTo =
 			shown && shown.number !== null && model.wide
 				? moveMenu(h, {
-						pages: pagesOf(comic),
+						comic,
 						panelId: shown.panel.id,
 						number: shown.number,
 						open: model.moveOpen,
@@ -1584,7 +1582,7 @@ export const WorkspaceNoDeps = Html.component({
 			// The arrow keys choose as they move, as in the design's tabs (#900).
 			props: {
 				value: model.tab,
-				tabs: LEFT_TABS.map(({ value }) => ({ value })),
+				tabs: LEFT_TABS.map((value) => ({ value })),
 				activateOnFocus: true,
 			},
 			onEmit: { Selected: ({ value }) => WorkspaceMessage.PickedTab({ tab: value }) },
@@ -1602,8 +1600,10 @@ export const WorkspaceNoDeps = Html.component({
 						parts
 							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
 							.children(
-								LEFT_TABS.map(({ value, label }) =>
-									parts.tab({ element: h.button.class(styles.tab), value }).children(label()),
+								LEFT_TABS.map((value) =>
+									parts
+										.tab({ element: h.button.class(styles.tab), value })
+										.children(listName(comic, value)),
 								),
 							),
 						parts
@@ -1821,7 +1821,7 @@ export const WorkspaceNoDeps = Html.component({
 					.onMount(FooterHeight());
 				if (phone) {
 					return root.children(
-						listButton('pages', m.pagesTab(), PagesIcon),
+						listButton('pages', listName(comic, 'pages'), PagesIcon),
 						listButton('cast', m.inspectorCast(), Users),
 						Button(h, {
 							element: parts.button({
@@ -1909,7 +1909,7 @@ export const WorkspaceNoDeps = Html.component({
 					toolbar,
 					phone ? phoneRight : right,
 					said,
-					phone ? listSheet('pages', m.pagesTab(), pagesContent) : null,
+					phone ? listSheet('pages', listName(comic, 'pages'), pagesContent) : null,
 					phone ? listSheet('cast', m.inspectorCast(), castContent) : null,
 					phone && comic.layout !== 'strip' ? detailsSheet(false) : null,
 				),

@@ -20,7 +20,7 @@ Feature: Editing a page on the canvas
 
   @REQ-800-3
   Scenario: An image keeps being made while I select other panels and pages
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I select panel 1 on the canvas and start its image while the AI is still working
     And I select page 2 and then the cover
     Then the request is still running, and the canvas and the Pages list mark panel 1 as being drawn
@@ -29,6 +29,6 @@ Feature: Editing a page on the canvas
 
   @REQ-800-4
   Scenario: A page's address on a wide screen has no page edit mode
-    Given I made a comic from the article "https://example.com/article"
+    Given I made a Pages comic from the article "https://example.com/article"
     When I open its page 1 by its address on a 1280 px wide screen
     Then the canvas shows page 1 in view, and page edit mode doesn't open

@@ -12,7 +12,7 @@ import {
 } from '#lib/features/pages/client/page-commands.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { ComicSchema, type PageLayout, PageLayoutSchema } from '#lib/types/comic.ts';
+import { ComicSchema, isPanelsComic, type PageLayout, PageLayoutSchema } from '#lib/types/comic.ts';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { layoutPicker } from './layout-picker';
 import { misfitNote } from './page-layouts';
@@ -109,10 +109,11 @@ export const PageToolsNoDeps = Html.component({
 				return $.model;
 			}
 			return $.evolve({ busy: true, failed: () => null }).run(
-				MovePanel.make({ comicId: comic.id, panelId, to: { page: place.page, slot: null } }).pipe(
-					ends('putBack', 'pages'),
-					Command.afterRefetch(REDRAWN),
-				),
+				MovePanel.make({
+					comicId: comic.id,
+					panelId,
+					move: { _tag: 'Place', to: { page: place.page, slot: null } },
+				}).pipe(ends('putBack', 'pages'), Command.afterRefetch(REDRAWN)),
 			);
 		},
 		PressedPutBack: ($) => {
@@ -193,18 +194,21 @@ export const PageToolsNoDeps = Html.component({
 			return h.div.class(styles.root);
 		}
 		const number = at + 1;
-		const layout = h.div.class(styles.layout).children(
-			h.span.class(styles.label).children(m.pageLayoutOf({ number })),
-			layoutPicker(h, {
-				key: `layout-${number}`,
-				comic,
-				layout: shown.layout,
-				label: m.pageLayoutOf({ number }),
-				onPick: (layout: PageLayout | undefined) =>
-					PageToolsMessage.PickedLayout({ page: at, layout }),
-			}),
-			misfitNote(h, comic, shown.layout, styles.misfit),
-		);
+		// A Panels comic has no layouts: arranging panels on pages needs Pages (#896).
+		const layout = isPanelsComic(comic)
+			? null
+			: h.div.class(styles.layout).children(
+					h.span.class(styles.label).children(m.pageLayoutOf({ number })),
+					layoutPicker(h, {
+						key: `layout-${number}`,
+						comic,
+						layout: shown.layout,
+						label: m.pageLayoutOf({ number }),
+						onPick: (layout: PageLayout | undefined) =>
+							PageToolsMessage.PickedLayout({ page: at, layout }),
+					}),
+					misfitNote(h, comic, shown.layout, styles.misfit),
+				);
 
 		if (panelId !== null) {
 			return h.div

@@ -1,18 +1,68 @@
 // "Move" for a panel: every page's slots and trays but the panel's own place (REQ-593-3 …
-// REQ-593-6). The storyboard and page mode both offer it.
+// REQ-593-6), or in a Panels comic every place in its order and "Not in comic" (#896). The
+// storyboard and the canvas both offer it.
 import { Schema } from 'effect';
 import type { Html } from 'effect/ui/html';
 import { Menu } from 'effect/ui/kit';
-import { placeOf } from '#lib/features/comics/client/comic-pages.ts';
-import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
+import { pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
+import {
+	type PanelMove,
+	type PanelPlace,
+	PanelPlaceSchema,
+} from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
-import type { ComicPage } from '#lib/types/comic.ts';
+import { type Comic, type ComicPage, isPanelsComic } from '#lib/types/comic.ts';
+
+const ORDER = 'order:';
+
+/** The panels in the comic, in the order it reads them. */
+const orderOf = (pages: ReadonlyArray<ComicPage>) =>
+	pages.flatMap(({ slots }) => slots.flatMap((id) => (id === null ? [] : [id])));
+
+/**
+ * What dropping a panel on `place` does. One "Not in comic" area, as the canvas and a Panels
+ * comic have, is the panel's own page's tray; the Pages list has a tray per page. In a Panels
+ * comic a slot is the place of the panel in it, which the dropped panel takes (#896). None
+ * when that changes nothing.
+ */
+export const moveOf = (
+	comic: Comic,
+	panelId: string,
+	place: PanelPlace,
+	oneOutArea = isPanelsComic(comic),
+): PanelMove | undefined => {
+	const pages = pagesOf(comic);
+	const here = placeOf(pages, panelId);
+	if (here === undefined) {
+		return undefined;
+	}
+	const to = place.slot === null && oneOutArea ? { page: here.page, slot: null } : place;
+	if (here.page === to.page && here.slot === to.slot) {
+		return undefined;
+	}
+	if (!isPanelsComic(comic) || to.slot === null) {
+		return { _tag: 'Place', to };
+	}
+	const occupant = pages[to.page]?.slots[to.slot];
+	const index = occupant ? orderOf(pages).indexOf(occupant) : -1;
+	return index === -1 ? undefined : { _tag: 'Order', index };
+};
+
+/** The move a menu item's value names, if it is one. */
+export const moveFrom = (value: string): PanelMove | undefined => {
+	if (value.startsWith(ORDER)) {
+		const index = Number(value.slice(ORDER.length));
+		return Number.isInteger(index) && index >= 0 ? { _tag: 'Order', index } : undefined;
+	}
+	const to = placeFrom(value);
+	return to === undefined ? undefined : { _tag: 'Place', to };
+};
 
 /** A place as a menu item's value: `2:0` is page 3's first slot, `2:tray` its tray. */
 const placeValue = ({ page, slot }: PanelPlace) => `${page}:${slot ?? 'tray'}`;
 
 /** The place a menu item's value names, if it is one. */
-export const placeFrom = (value: string): PanelPlace | undefined => {
+const placeFrom = (value: string): PanelPlace | undefined => {
 	const [page, slot] = value.split(':');
 	const decoded = Schema.decodeUnknownOption(PanelPlaceSchema)({
 		page: Number(page),
@@ -93,10 +143,31 @@ export const pickMenu = <M>(
 	});
 };
 
+/**
+ * A Panels comic's places (#896): each place in its order but the panel's own, then "Not in
+ * comic" while it is in the comic. A panel out of it may go anywhere, after the last too.
+ */
+const orderItems = (pages: ReadonlyArray<ComicPage>, panelId: string, here: PanelPlace) => {
+	const order = orderOf(pages);
+	const own = order.indexOf(panelId);
+	const count = own === -1 ? order.length + 1 : order.length;
+	return [
+		...Array.from({ length: count }, (_, index) => index)
+			.filter((index) => index !== own)
+			.map((index) => ({
+				value: `${ORDER}${index}`,
+				label: m.placeInOrder({ number: index + 1 }),
+			})),
+		...(here.slot === null
+			? []
+			: [{ value: placeValue({ page: here.page, slot: null }), label: m.notInComic() }]),
+	];
+};
+
 export const moveMenu = <M>(
 	h: Html.H<M>,
 	options: {
-		readonly pages: ReadonlyArray<ComicPage>;
+		readonly comic: Comic;
 		readonly panelId: string;
 		readonly number: number;
 		readonly open: boolean;
@@ -106,15 +177,19 @@ export const moveMenu = <M>(
 		readonly onPick: (value: string) => M;
 	},
 ) => {
-	const { pages, panelId, number, open } = options;
+	const { comic, panelId, number, open } = options;
+	const pages = pagesOf(comic);
 	// Only the open menu lists its places: every closed menu holding every slot and tray made
 	// the storyboard redraw panels × places items on each change.
 	const here = open ? placeOf(pages, panelId) : undefined;
-	const items = open
-		? placesOf(pages)
-				.filter((place) => here?.page !== place.page || here.slot !== place.slot)
-				.map((place) => ({ value: placeValue(place), label: placeLabel(place) }))
-		: [];
+	const items =
+		here === undefined
+			? []
+			: isPanelsComic(comic)
+				? orderItems(pages, panelId, here)
+				: placesOf(pages)
+						.filter((place) => here.page !== place.page || here.slot !== place.slot)
+						.map((place) => ({ value: placeValue(place), label: placeLabel(place) }));
 	return pickMenu(h, {
 		key: `move-${panelId}`,
 		label: m.movePanelTo({ number }),
