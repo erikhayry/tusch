@@ -18,6 +18,7 @@ import { ReviewPanelImage } from '#lib/features/panels/client/review-panel-image
 import { type PanelCheck, reportable } from '#lib/features/panels/contracts/panel-review.ts';
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
+import { hasOutOfDateLandscape } from './needs-image';
 import {
 	BoxClosing,
 	fixesOf,
@@ -272,8 +273,13 @@ describe('PanelImage check after drawing (#881)', () => {
 });
 
 /** A Pages comic's portrait of panel 1, drawn alone and checked, with its check on screen. */
-const portrait = (checks: ReadonlyArray<PanelCheck>, ask = false, panelId = PANEL) =>
-	stage(true, panelId, pages).pipe(
+const portrait = (
+	checks: ReadonlyArray<PanelCheck>,
+	ask = false,
+	panelId = PANEL,
+	of: Comic = pages,
+) =>
+	stage(true, panelId, of).pipe(
 		Effect.map((s) =>
 			redraw(s, panelId)
 				.resolve(ReviewPanelImage, { checks })
@@ -561,4 +567,59 @@ describe('PanelImage portrait first (#882)', () => {
 			).emitted(PanelImageEvents.Drawing({ panelId: null }));
 		}),
 	);
+});
+
+/** A Pages comic whose panel 1 kept its landscape when its portrait was redrawn (#883). */
+const stale = {
+	...pages,
+	panels: pages.panels.map((panel, index) =>
+		index === 0 && panel.image?.portrait
+			? {
+					...panel,
+					image: {
+						...panel.image,
+						landscape: { ...panel.image.portrait, src: 'wide.webp' },
+						landscapeOf: 'old-portrait.webp',
+					},
+				}
+			: panel,
+	),
+} satisfies Comic;
+
+describe('PanelImage landscape out of date (#883)', () => {
+	it.effect('REQ-883-3: approving the new portrait draws nothing by itself', () =>
+		Effect.gen(function* () {
+			// Asking first changes nothing: there is no landscape on its way to ask about.
+			const s = yield* portrait([MATCH], true, PANEL, stale);
+			s.send(PanelImageMessage.PressedApprove())
+				.resolve(ApprovePanelImage, Component.noop)
+				// Focus goes back to Redraw, as after any approval.
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(s.model.drawer);
+			assert.isFalse(s.model.request?.variant === 'landscape');
+			assert.strictEqual(s.pending.length, 0);
+		}),
+	);
+
+	it.effect(
+		'REQ-883-2: Redraw landscape to match draws it from the portrait, and it is checked',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* stage(true, PANEL, stale);
+				s.send(PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
+					.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+					.expectExact(CreatePanelImage);
+				assert.deepStrictEqual(s.pending[0]?.command.args, landscape());
+				drewLandscape(s).expectExact(ReviewPanelImage);
+				assert.deepInclude(s.pending[0]?.command.args, { fromPortrait: true });
+				s.resolve(ReviewPanelImage, { checks: [] });
+			}),
+	);
+
+	it('hasOutOfDateLandscape: only a Pages comic says so, and only of a marked landscape', () => {
+		assert.isTrue(hasOutOfDateLandscape(stale, stale.panels[0]));
+		assert.isFalse(hasOutOfDateLandscape(stale, stale.panels[1]));
+		assert.isFalse(hasOutOfDateLandscape({ ...stale, imageFormat: 'portrait' }, stale.panels[0]));
+		assert.isFalse(hasOutOfDateLandscape(stale, undefined));
+	});
 });

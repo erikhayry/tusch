@@ -14,7 +14,10 @@ const BUTTONS = { Next: m.next, Draw: m.draw } as const;
 
 export type BriefButton = keyof typeof BUTTONS;
 
-/** Opens Draw on panel 1 from the bottom bar, writes the instruction and presses the box's button. */
+/**
+ * Opens Draw on panel 1 from the bottom bar, writes the instruction and presses the box's
+ * button. A panel that has an image has `redraw` there instead.
+ */
 export async function sendBrief(
 	page: Page,
 	ctx: Ctx,
@@ -22,20 +25,22 @@ export async function sendBrief(
 	button: BriefButton,
 	questions: Plan = {},
 	reviews: Plan = {},
+	redraw = false,
 ) {
+	const open = redraw ? m.redraw() : m.draw();
 	const workspace = new WorkspacePage(page);
 	ctx.questionRequests = await control(page, 'panelQuestions', questions);
 	ctx.reviewRequests = await control(page, 'panelReview', reviews);
 	ctx.requests = await control(page, 'panelImage');
 	// A scenario that opened Settings over the comic is already there, and a reload would
 	// hide whether the switch counts at once.
-	if (!(await inBar(page, m.draw()).isVisible())) {
+	if (!(await inBar(page, open).isVisible())) {
 		await openWide(page, ctx.comicUrl!);
 	}
 	ctx.panelFilesBefore = await panelFiles(page, ctx, 0);
 	ctx.panelBefore = (await stored(page, ctx)).panels[0];
 	await selectOnCanvas(page, 1);
-	await pressInBar(page, inBar(page, m.draw()));
+	await pressInBar(page, inBar(page, open));
 	await typeInto(page, workspace.instructions, text);
 	await expect(workspace.send).toHaveText(BUTTONS[button]());
 	await activate(page, workspace.send);

@@ -24,6 +24,7 @@ import { LAYOUT_NAMES } from './page-layouts';
 import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
 import { DragCanvas, FitCanvas, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
+import { hasOutOfDateLandscape } from './needs-image';
 import styles from './canvas.module.css';
 import boxStyles from './box-edit.module.css';
 import kit from '../kit/controls.module.css';
@@ -305,6 +306,10 @@ export const canvasView = <M>(
 								' ',
 								h.span.class(styles.time).children(edits.drawingTime),
 							)
+					: null,
+				// Its portrait was redrawn after its landscape was made (#883).
+				!drawing && hasOutOfDateLandscape(comic, found.panel)
+					? h.span.class(styles.badge).children(m.landscapeOutOfDate())
 					: null,
 			);
 		return selected ? frame.onMount(RevealOnCanvas()) : frame;

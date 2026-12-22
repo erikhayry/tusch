@@ -111,6 +111,10 @@ Both sides import the contract, and the contract imports neither side.
   draws nothing. The landscape's check compares it with the portrait and ends in "Done".
   Two or more portraits drawn this way and left unapproved show "Approve all" in the status
   bar, which approves them in one write and draws their landscapes one after another.
+- A portrait redrawn alone keeps the landscape the panel had, marked "Landscape out of date"
+  on the canvas, in the Pages list and under the image (#883, `hasOutOfDateLandscape`).
+  Nothing redraws it but "Redraw landscape to match" there: "Approve portrait" then only
+  approves, and "Approve all" leaves it out. The Reader shows it until it is redrawn.
 - Buttons that replace one another inside a form get their own `key`. Without one the view
   turns the pressed `type="button"` into the submit button in place, while its click is
   still being handled, and the browser then submits the form with it (#880).

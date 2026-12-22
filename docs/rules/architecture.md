@@ -237,6 +237,12 @@ Critical and serious review findings here block a PR (`db-expert`).
   portrait, or the landscape of an image with no portrait. It counts only while the image
   still has that file, so no workflow that replaces a picture has to clear it. Old comics
   have none.
+- A panel image's `landscapeOf` (#883) names the file of the picture its landscape was drawn
+  to match: the portrait as it then was. The landscape is out of date while the image has
+  another portrait (`landscapeOutOfDate`, `src/lib/types/comic.ts`), so only the two writers
+  set it: a portrait redrawn alone keeps the landscape and what it named (`savePanelImage`
+  with `keepLandscape`), and a landscape drawn from the portrait names that one
+  (`savePanelVariant`). Old comics have none, and none is ever marked.
 - Saved styles are kept as v1 kept them: a JSON list under `saved_styles_db` in
   `localStorage`, each style's example picture a file in OPFS
   (`features/comics/client/saved-style-store.ts`, REQ-604). A style that doesn't decode is

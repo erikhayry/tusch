@@ -668,5 +668,9 @@
 	"reviewLandscapeAgainst": "Panel {number}, the landscape checked against the approved portrait.",
 	"done": "Done",
 	"portraitsWaiting": "{count} portraits wait for your approval.",
-	"approveAll": "Approve all"
+	"approveAll": "Approve all",
+	"landscapeOutOfDate": "Landscape out of date",
+	"landscapeOutOfDateNote": "The portrait was redrawn after the landscape was made, so the two no longer match.",
+	"redrawLandscapeToMatch": "Redraw landscape to match",
+	"landscapeNowOutOfDate": "The landscape is now out of date. It is redrawn only when you ask for it, under the image."
 }
