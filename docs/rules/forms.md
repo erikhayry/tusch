@@ -96,6 +96,14 @@ Both sides import the contract, and the contract imports neither side.
   goes to Cancel while it reads, to the first answer when it asks, and back to "Next" after
   Cancel. A failed or unreadable answer is nothing to ask, so the drawing starts and reports
   its own failure. The cover and kids comics are never asked about.
+- Before a comic is written from a link, Create comic has the AI read the article (#884):
+  the footer's card says "Reading the article", and when it asks, "A few questions first"
+  takes the form's place in New comic, with focus on the first answer. The form stays mounted
+  under it, so Back, Escape and Close bring it back as it was typed, with focus on Create
+  comic. "Skip questions" writes with the recommendations. Nothing to ask, a failed request
+  or "Ask before drawing" off writes the comic at once. A typed story, a quick strip, a
+  written comic and a kids comic are never asked about. The questions' list is the shared
+  `QuestionList` (`components/questions/`), which the Redraw box uses too.
 - After a panel is drawn the AI checks the image (#881), and its check opens in the Redraw
   box's place a few seconds later, unasked. It takes focus, on Keep it or Approve, only if
   focus is still where the drawing left it (the new image, Redraw, Draw or the status bar);

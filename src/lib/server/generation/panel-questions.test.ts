@@ -4,11 +4,20 @@ import { Effect, Layer } from 'effect';
 import { askable, QUESTIONS_MAX } from '#lib/features/comics/contracts/questions.ts';
 import type { PanelQuestionsInput } from '#lib/features/panels/contracts/panel-questions.ts';
 import { type AiCredentials, OPENAI_PROVIDER } from '../../api/generation-access';
-import { AiGateway } from '../ai/ai-gateway';
-import { MOCK_FRAMING_QUESTION, MOCK_PANEL_QUESTIONS } from '../ai/mock/responses';
+import { AiGateway, type AiTextRequest } from '../ai/ai-gateway';
+import {
+	MOCK_FRAMING_QUESTION,
+	MOCK_PANEL_QUESTIONS,
+	MOCK_STORY_QUESTIONS,
+} from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
-import { askPanelQuestions } from './generation';
-import { buildPanelQuestionsMessages } from './messages';
+import { askPanelQuestions, askStoryQuestions } from './generation';
+import {
+	buildInitialMessages,
+	buildPanelQuestionsMessages,
+	buildStoryQuestionsMessages,
+	STORY_ANSWERS_PREFIX,
+} from './messages';
 
 const CREDENTIALS: AiCredentials = {
 	provider: OPENAI_PROVIDER,
@@ -38,19 +47,24 @@ const input = (instructions: string): PanelQuestionsInput => ({
 });
 
 /** A gateway whose text answer is `output`, whatever it is asked. */
-const answering = (output: unknown) =>
+const answering = (output: unknown, seen: AiTextRequest[] = []) =>
 	Layer.effect(
 		AiGateway,
 		Effect.gen(function* () {
 			const mock = yield* AiGateway;
 			return AiGateway.of({
 				...mock,
-				text: () =>
-					Effect.succeed({
-						output: [
-							{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(output) }] },
-						],
-					}),
+				text: (request) =>
+					Effect.sync(() => seen.push(request)).pipe(
+						Effect.as({
+							output: [
+								{
+									type: 'message',
+									content: [{ type: 'output_text', text: JSON.stringify(output) }],
+								},
+							],
+						}),
+					),
 			});
 		}),
 	).pipe(Layer.provide(MockGatewayLive));
@@ -128,5 +142,79 @@ describe('panel questions (#880)', () => {
 		]) {
 			assert.include(messages, part);
 		}
+	});
+});
+
+const ARTICLE = 'https://example.com/article';
+const comic = (comicInstructions?: string) => ({
+	url: ARTICLE,
+	style: 'noir' as const,
+	imageFormat: 'portrait' as const,
+	...(comicInstructions !== undefined && { comicInstructions }),
+});
+
+describe('story questions (#884)', () => {
+	it.effect('REQ-884-1: returns what the AI found and what it asks about the story', () =>
+		Effect.gen(function* () {
+			const asked = yield* askStoryQuestions(comic('mock-ask'), CREDENTIALS);
+			assert.deepStrictEqual(asked, MOCK_STORY_QUESTIONS);
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it.effect('REQ-884-5: a story with one way to tell it has nothing to ask', () =>
+		Effect.gen(function* () {
+			const asked = yield* askStoryQuestions(comic(), CREDENTIALS);
+			assert.deepStrictEqual(asked.questions, []);
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it.effect('an answer the app can\u2019t read is nothing to ask, not a failure', () =>
+		Effect.gen(function* () {
+			const asked = yield* askStoryQuestions(comic(), CREDENTIALS);
+			assert.deepStrictEqual(asked, { found: '', questions: [] });
+		}).pipe(Effect.provide(answering({ data: { found: 3 } }))),
+	);
+
+	it.effect('a failed request fails as the one that writes the comic would', () =>
+		Effect.gen(function* () {
+			const failure = yield* Effect.flip(
+				askStoryQuestions(comic('mock-error:rate-limit'), CREDENTIALS),
+			);
+			assert.strictEqual(failure._tag, 'RateLimitedError');
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it.effect('a link is read by the model itself, and more than three questions are cut', () => {
+		const seen: AiTextRequest[] = [];
+		const many = Array.from({ length: 5 }, (_, n) => ({ question: `Q${n}`, answers: ['A', 'B'] }));
+		return Effect.gen(function* () {
+			const asked = yield* askStoryQuestions(comic(), CREDENTIALS);
+			assert.strictEqual(asked.questions.length, QUESTIONS_MAX);
+			assert.isTrue(seen[0]?.webSearch);
+			const typed = { style: 'noir' as const, imageFormat: 'portrait' as const, story: 'A fox.' };
+			yield* askStoryQuestions(typed, CREDENTIALS);
+			assert.isFalse(seen[1]?.webSearch);
+		}).pipe(Effect.provide(answering({ data: { found: 'Found', questions: many } }, seen)));
+	});
+
+	it('the request has the source and the instructions, and writes no comic', () => {
+		const messages = buildStoryQuestionsMessages({
+			url: ARTICLE,
+			comicInstructions: 'Keep it short',
+			globalInstructions: 'No gore',
+		}).join('\n');
+		assert.include(messages, ARTICLE);
+		assert.include(messages, 'Keep it short');
+		assert.include(messages, 'No gore');
+		assert.include(messages, 'You write no comic in this step');
+	});
+
+	it('REQ-884-3: the answers go into the request that writes the comic', () => {
+		const answers = [{ question: 'Whose story is it?', answer: 'The marchers' }];
+		const withAnswers = buildInitialMessages({ url: ARTICLE, answers }, 'noir', undefined);
+		assert.include(withAnswers, `${STORY_ANSWERS_PREFIX}Whose story is it? The marchers`);
+		const without = buildInitialMessages({ url: ARTICLE, answers: [] }, 'noir', undefined);
+		assert.isFalse(without.some((line) => line.startsWith(STORY_ANSWERS_PREFIX)));
+		assert.deepStrictEqual(without, buildInitialMessages({ url: ARTICLE }, 'noir', undefined));
 	});
 });

@@ -635,21 +635,6 @@
 		border-radius: var(--radius-md);
 	}
 
-	.question,
-	.answers {
-		display: grid;
-		gap: var(--space-1);
-	}
-
-	.recommended {
-		margin-inline-start: var(--space-2);
-		padding-inline: var(--space-2);
-		border-radius: var(--radius-full);
-		background: var(--secondary);
-		color: var(--on-secondary);
-		font-size: var(--text-sm);
-	}
-
 	/* Portraits that wait for approval (#882), in the status bar's place: the frame of a
 	   drawing's card, with its words beside its buttons where there is room. */
 	.outOfDate {

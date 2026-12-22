@@ -3,7 +3,16 @@ import { Command, Component, Head, Router, UiSchema, View } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { AsyncResult } from 'effect/reactivity';
 import { Dialog, makeTabs, Menu, NumberField, RadioGroup, Select } from 'effect/ui/kit';
+import { AskStoryQuestions } from '#lib/features/comics/client/ask-story-questions.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import {
+	type CreateComicInput,
+	CreateComicInputSchema,
+} from '#lib/features/comics/contracts/create-comic.ts';
+import {
+	STORY_ANSWER_MAX_LENGTH,
+	StoryQuestionsResultSchema,
+} from '#lib/features/comics/contracts/story-questions.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerateStyle } from '#lib/features/comics/client/generate-style.ts';
 import {
@@ -40,6 +49,7 @@ import {
 import { ActivityCard, type Activity } from '../activity-card/activity-card';
 import { FAILURES } from '../activity-card/failures';
 import { KidsComposer } from '../kids-composer/kids-composer';
+import { QuestionList } from '../questions/question-list';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
 	ComposerModeSchema,
@@ -207,6 +217,15 @@ const ComposerModel = Schema.Struct({
 	failure: Schema.NullOr(FailureSchema),
 	/** How many requests have started: the card's key, so each starts its clock at 0:00. */
 	runs: Schema.Number,
+	/** The request the AI is asked about before the comic is written from it (#884). */
+	pending: Schema.NullOr(CreateComicInputSchema),
+	/** What it found and asks, with the answer picked per question; shown in the form's place. */
+	story: Schema.NullOr(
+		Schema.Struct({
+			...StoryQuestionsResultSchema.fields,
+			picks: Schema.Array(Schema.Number),
+		}),
+	),
 });
 type ComposerModel = typeof ComposerModel.Type;
 
@@ -251,6 +270,10 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	Closed: {},
 	SucceededCreate: { comicId: Schema.String },
 	FailedCreate: { reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) },
+	GotStoryQuestions: StoryQuestionsResultSchema.fields,
+	PickedStoryAnswer: { question: Schema.Number, answer: Schema.Number },
+	/** Write the comic with the picked answers, or with the recommended ones. */
+	AnsweredStory: { skipped: Schema.Boolean },
 });
 
 /** A card's picture: a bundled example, or a stored or generated one, or none yet. */
@@ -284,6 +307,27 @@ const chosenCard = (model: ComposerModel) =>
 
 const focusCard = (value: string) => HtmlCommand.focus(StyleCard.at(value), () => Component.noop);
 const focusSubmit = HtmlCommand.focus(SubmitButton, () => Component.noop);
+const FirstStoryAnswer = Html.ref('Composer.firstStoryAnswer', 'button');
+
+/** The request that writes and draws the comic, and what its end tells the composer. */
+const createComic = (input: CreateComicInput, props: { readonly episodeOf: Comic | null }) =>
+	CreateComic.make({ input, ...episodeArgs(props) }).pipe(
+		Command.match({
+			onSuccess: (comicId) => ComposerMessage.SucceededCreate({ comicId }),
+			onFailure: ({ reason, details }) => ComposerMessage.FailedCreate({ reason, details }),
+		}),
+		// The library has the comic before its address opens, so it is found.
+		Command.afterRefetch('10 seconds'),
+	);
+
+/**
+ * Whether the AI is asked about the story first (#884): a comic from a link, never a quick
+ * strip, which stays one step. A typed story is the user's own reading already.
+ */
+const asksAboutStory = (input: CreateComicInput) =>
+	input.url !== undefined && input.layout !== 'strip';
+
+const cut = (text: string) => text.slice(0, STORY_ANSWER_MAX_LENGTH);
 
 /** The earlier comic a request names, when this is its next episode. */
 const episodeArgs = ({ episodeOf }: { readonly episodeOf: Comic | null }) =>
@@ -350,6 +394,8 @@ export const ComposerNoDeps = Html.component({
 		errors: NO_ERRORS,
 		running: false,
 		failure: null,
+		pending: null,
+		story: null,
 		runs: 0,
 	}),
 	update: {
@@ -625,25 +671,68 @@ export const ComposerNoDeps = Html.component({
 					? marked
 					: marked.run(HtmlCommand.focus(invalid, () => Component.noop));
 			}
+			const asks = asksAboutStory(request.input);
 			return $.evolve({
 				errors: NO_ERRORS,
 				running: true,
 				failure: null,
 				runs: (runs) => runs + 1,
+				pending: asks ? request.input : null,
 			}).run(
-				CreateComic.make({ input: request.input, ...episodeArgs($.props) }).pipe(
-					Command.match({
-						onSuccess: (comicId) => ComposerMessage.SucceededCreate({ comicId }),
-						onFailure: ({ reason, details }) => ComposerMessage.FailedCreate({ reason, details }),
-					}),
-					// The library has the comic before its address opens, so it is found.
-					Command.afterRefetch('10 seconds'),
-				),
+				asks
+					? AskStoryQuestions.make({ input: request.input, ...episodeArgs($.props) }).pipe(
+							Command.map((asked) => ComposerMessage.GotStoryQuestions(asked)),
+						)
+					: createComic(request.input, $.props),
 			);
 		},
-		// The card goes, so focus goes back to the button that started it (forms.md).
+		// Nothing to ask: the comic is written at once. Else the questions take the form's place.
+		GotStoryQuestions: ($, { found, questions }) => {
+			const { pending } = $.model;
+			if (pending === null || !$.model.running) {
+				return $.model;
+			}
+			return questions.length === 0
+				? $.evolve({ pending: null }).run(createComic(pending, $.props))
+				: $.evolve({
+						running: false,
+						story: { found, questions, picks: questions.map(() => 0) },
+					}).run(HtmlCommand.focus(FirstStoryAnswer, () => Component.noop));
+		},
+		PickedStoryAnswer: ($, { question, answer }) =>
+			$.model.story === null
+				? $.model
+				: $.evolve({
+						story: {
+							...$.model.story,
+							picks: $.model.story.picks.map((pick, index) => (index === question ? answer : pick)),
+						},
+					}),
+		AnsweredStory: ($, { skipped }) => {
+			const { pending, story } = $.model;
+			if (pending === null || story === null) {
+				return $.model;
+			}
+			// "Skip questions" writes with the recommendations, each question's first answer.
+			const answers = story.questions.flatMap(({ question, answers: [first, ...rest] }, index) => {
+				const answer = skipped ? first : ([first, ...rest][story.picks[index] ?? 0] ?? first);
+				return answer === undefined ? [] : [{ question: cut(question), answer: cut(answer) }];
+			});
+			return $.evolve({
+				running: true,
+				runs: (runs) => runs + 1,
+				pending: null,
+				story: null,
+			}).run(createComic({ ...pending, answers }, $.props));
+		},
+		// The card goes, so focus goes back to the button that started it (forms.md). The
+		// questions go the same way: Back and Escape leave them for the form (#884).
 		CancelledCreate: ($) =>
-			$.evolve({ running: false }).run(Command.interrupt(CreateComic), focusSubmit),
+			$.evolve({ running: false, pending: null, story: null }).run(
+				Command.interrupt(CreateComic),
+				Command.interrupt(AskStoryQuestions),
+				focusSubmit,
+			),
 		ClosedFailure: ($) => $.evolve({ failure: null }).run(focusSubmit),
 		// The card stays until the workspace opens in its place.
 		SucceededCreate: ($, { comicId }) =>
@@ -655,7 +744,8 @@ export const ComposerNoDeps = Html.component({
 	view: (h, model) => {
 		const card = (activity: Activity) =>
 			ActivityCard(h, {
-				key: `create-${model.runs}-${activity._tag}`,
+				// Reading the article and writing the comic are two cards, each announced (#884).
+				key: `${model.pending === null ? 'create' : 'read'}-${model.runs}-${activity._tag}`,
 				props: { activity },
 				onEmit: {
 					Cancelled: () => ComposerMessage.CancelledCreate(),
@@ -678,7 +768,9 @@ export const ComposerNoDeps = Html.component({
 					// While a comic is being made, Escape stops it here rather than leaving; the
 					// card says to stay (forms.md, "Loading and errors").
 					RequestedClose: () =>
-						model.running ? ComposerMessage.CancelledCreate() : ComposerMessage.Closed(),
+						model.running || model.story !== null
+							? ComposerMessage.CancelledCreate()
+							: ComposerMessage.Closed(),
 					Settled: () => undefined,
 				},
 				view: (dialog) =>
@@ -1266,8 +1358,12 @@ export const ComposerNoDeps = Html.component({
 						model.running
 							? card({
 									_tag: 'Running',
-									description: m.creatingComicProgress(),
-									announcement: m.creatingComicAnnouncement(),
+									description:
+										model.pending === null ? m.creatingComicProgress() : m.readingArticle(),
+									announcement:
+										model.pending === null
+											? m.creatingComicAnnouncement()
+											: m.readingArticleAnnouncement(),
 									note: m.stayOnPage(),
 									notify: true,
 								})
@@ -1383,36 +1479,81 @@ export const ComposerNoDeps = Html.component({
 						.attr('aria-label', m.charactersFromTitle({ title: titleOf(episodeOf) }))
 						.children(episodeOf.characters.map(({ id, name }) => h.li.key(id).children(name)))
 				: null,
+			model.story === null
+				? null
+				: h.form
+						.class(styles.story)
+						.attr('aria-labelledby', 'composer-story-title')
+						.on('submit', ComposerMessage.AnsweredStory({ skipped: false }))
+						.children(
+							h.h3
+								.class(styles.sectionTitle)
+								.attr('id', 'composer-story-title')
+								.children(m.storyQuestionsTitle()),
+							model.story.found === ''
+								? null
+								: h.p
+										.class(styles.found)
+										.children(h.strong.children(m.storyFound()), ' ', model.story.found),
+							h.div.class(styles.storyQuestions).children(
+								QuestionList(h, {
+									id: 'composer-story-question',
+									questions: model.story.questions,
+									picks: model.story.picks,
+									onPick: (question, answer) =>
+										ComposerMessage.PickedStoryAnswer({ question, answer }),
+									first: FirstStoryAnswer,
+								}),
+							),
+							h.div.class(styles.storyActions).children(
+								h.button
+									.class(kit.button)
+									.attr('type', 'button')
+									.on('click', ComposerMessage.CancelledCreate())
+									.children(m.backToForm()),
+								h.button
+									.class(kit.button)
+									.attr('type', 'button')
+									.on('click', ComposerMessage.AnsweredStory({ skipped: true }))
+									.children(m.skipQuestions()),
+								h.button.class(kit.primary).attr('type', 'submit').children(m.writeComic()),
+							),
+						),
 			ModeTabs(h, {
 				key: 'mode',
 				props: { value: model.mode, tabs: modes.map(({ value }) => ({ value })) },
 				onEmit: { Selected: ({ value }) => ComposerMessage.PickedMode({ mode: value }) },
 				view: (parts) =>
-					parts.root(h.div.class(styles.modes)).children(
-						parts.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode())).children(
-							// Named by what it shows: the kind, and from the breakpoint its hint (WCAG 2.5.3).
-							modes.map(({ value, label, hint }) =>
-								parts
-									.tab({ element: h.button.class(styles.mode), value })
-									.children(
-										h.span.children(label()),
-										hint ? [' ', h.span.class(styles.modeHint).children(hint())] : null,
+					// The form stays as it is under the questions (#884).
+					parts
+						.root(h.div.class(styles.modes).attrs(model.story === null ? {} : { hidden: '' }))
+						.children(
+							parts
+								.list(h.div.class(styles.modeList).attr('aria-label', m.composerMode()))
+								.children(
+									// Named by what it shows: the kind, and from the breakpoint its hint (WCAG 2.5.3).
+									modes.map(({ value, label, hint }) =>
+										parts
+											.tab({ element: h.button.class(styles.mode), value })
+											.children(
+												h.span.children(label()),
+												hint ? [' ', h.span.class(styles.modeHint).children(hint())] : null,
+											),
 									),
-							),
+								),
+							parts
+								.panel({ element: h.div.class(styles.modePanel), value: model.mode })
+								// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode"). It
+								// stays mounted, hidden, under the other kinds, so what the child typed is kept
+								// when switching kind (#792).
+								?.children(
+									model.mode === 'kids' ? null : form(initial),
+									h.div
+										.class(styles.kidsForm)
+										.attrs(model.mode === 'kids' ? {} : { hidden: '' })
+										.children(KidsComposer(h, { key: 'kids' })),
+								),
 						),
-						parts
-							.panel({ element: h.div.class(styles.modePanel), value: model.mode })
-							// A kids comic has its own short form (docs/v2/ux-proposal.md, "Kids mode"). It
-							// stays mounted, hidden, under the other kinds, so what the child typed is kept
-							// when switching kind (#792).
-							?.children(
-								model.mode === 'kids' ? null : form(initial),
-								h.div
-									.class(styles.kidsForm)
-									.attrs(model.mode === 'kids' ? {} : { hidden: '' })
-									.children(KidsComposer(h, { key: 'kids' })),
-							),
-					),
 			}),
 		]);
 	},
@@ -1422,6 +1563,7 @@ export const Composer = ComposerNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			CreateComic.layer,
+			AskStoryQuestions.layer,
 			CreateWrittenComic.layer,
 			GenerateStyle.layer,
 			SaveStyle.layer,

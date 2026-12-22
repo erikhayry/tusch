@@ -3,6 +3,8 @@ import type { Page, Request } from '@playwright/test';
 /** The API requests a scenario holds or fails, by the names its steps use. */
 export const API_PATHS = {
 	comic: '/api/comics',
+	/** What the AI asks about a story before it writes the comic (#884). */
+	storyQuestions: '/api/comics/story-questions',
 	panel: '/api/comics/panel',
 	panelImage: '/api/comics/panel-image',
 	/** What the AI asks before it draws a panel (#880). */

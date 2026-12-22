@@ -28,6 +28,8 @@ import {
 	INVALID_TEXT_RESPONSE,
 	MOCK_MODELS,
 	NO_QUESTIONS_RESPONSE,
+	NO_STORY_QUESTIONS_RESPONSE,
+	STORY_QUESTIONS_RESPONSE,
 	FRAMING_QUESTION_RESPONSE,
 	NO_REVIEW_RESPONSE,
 	PANEL_QUESTIONS_RESPONSE,
@@ -267,6 +269,9 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 			requestedCharacterCount(text),
 			charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX) ?? [],
 		);
+	}
+	if (schemaName === TEXT_SCHEMA.storyQuestions) {
+		return text.includes(ASK) ? STORY_QUESTIONS_RESPONSE : NO_STORY_QUESTIONS_RESPONSE;
 	}
 	if (schemaName === TEXT_SCHEMA.panelQuestions) {
 		if (text.includes(FRAMING_REQUEST)) {

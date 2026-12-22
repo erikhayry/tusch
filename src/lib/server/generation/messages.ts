@@ -3,6 +3,7 @@
 // change to a marked constant changes what E2E proves.
 import type { CoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
+import type { StoryAnswers } from '#lib/features/comics/contracts/story-questions.ts';
 import type { CharacterBoxes, ComicStyle, Panel } from '#lib/types/comic.ts';
 import { STYLES } from './comic-styles';
 
@@ -33,6 +34,9 @@ export const LOOK_UPDATE_RULE =
 
 /** Start of the source line; the E2E mock reads the link from it (REQ-762-1). */
 export const SOURCE_URL_PREFIX = 'Source URL: ';
+
+/** Start of the line with what the user answered about the story (#884); the mock reads it. */
+export const STORY_ANSWERS_PREFIX = 'THE USER DECIDED THIS ABOUT THE STORY, FOLLOW IT: ';
 
 const INIT = {
 	WHAT: 'Create a structured comic script based on the attached URL and context.',
@@ -209,7 +213,10 @@ export function buildInitialMessages(
 		layout,
 		previousCharacters,
 		previousPanels,
+		answers,
 	}: {
+		/** What the user answered about the story first (#884). */
+		answers?: StoryAnswers | undefined;
 		url?: string | undefined;
 		story?: string | undefined;
 		/** Undefined when the user left the count empty: the AI picks it (`PANEL_COUNT_AUTO_RULE`). */
@@ -233,6 +240,55 @@ export function buildInitialMessages(
 		...INIT.HOWS,
 		...panelCountRule(panelCount, layout),
 		...buildStyleInstruction(style, customStyle),
+		...buildGlobalInstructions(globalInstructions),
+		...buildComicInstructions(comicInstructions),
+		...buildStoryAnswers(answers),
+	];
+}
+
+/** What the user answered about the story before it was written (#884). */
+const buildStoryAnswers = (answers: StoryAnswers | undefined): string[] =>
+	answers === undefined || answers.length === 0
+		? []
+		: [
+				`${STORY_ANSWERS_PREFIX}${answers
+					.map(({ question, answer }) => `${question} ${answer}`)
+					.join(' | ')}`,
+			];
+
+const STORY_QUESTIONS = {
+	WHAT: 'Before a comic is written from the source below, read the source and decide what to ask the user about the story. You write no comic in this step.',
+	HOWS: [
+		'FOUND: In "found", say in one short sentence what the source is about, as you read it.',
+		'WHAT TO ASK: Ask only about choices that change the story and that the source leaves open: whose story it is, how it ends, what to leave out. When the source leaves nothing open, return an empty "questions" array.',
+		'FEW QUESTIONS: Ask at most 3 questions, each short, with 2 or 3 short answers. Put the answer you recommend first.',
+		'OUTPUT LANGUAGE: Write what you found, the questions and the answers in the language of the source.',
+	],
+};
+
+/** The source as the comic's request will have it, for the questions before writing (#884). */
+export function buildStoryQuestionsMessages({
+	url,
+	story,
+	globalInstructions = '',
+	comicInstructions = '',
+	previousCharacters,
+	previousPanels,
+}: {
+	url?: string | undefined;
+	story?: string | undefined;
+	globalInstructions?: string | undefined;
+	comicInstructions?: string | undefined;
+	previousCharacters?: ReadonlyArray<CharacterPrompt> | undefined;
+	previousPanels?: ReadonlyArray<PanelPrompt> | undefined;
+}): string[] {
+	return [
+		STORY_QUESTIONS.WHAT,
+		...(url ? [`${SOURCE_URL_PREFIX}${url}`] : []),
+		...(story ? [`USER STORY: ${story}`] : []),
+		...buildEarlierCharacters(previousCharacters),
+		...buildEarlierPanels(previousPanels),
+		...STORY_QUESTIONS.HOWS,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
 	];
