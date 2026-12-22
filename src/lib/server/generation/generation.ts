@@ -462,7 +462,8 @@ export const askPanelQuestions = Effect.fn('askPanelQuestions')(function* (
 	const { plan, questions } = yield* readAnswer(PanelQuestionsResultSchema, output).pipe(
 		Effect.orElseSucceed(() => NOTHING_TO_ASK),
 	);
-	return { plan, questions: askable(questions) };
+	// Before a landscape only the framing is open, and it is asked about once (#882).
+	return { plan, questions: askable(questions).slice(0, input.framing ? 1 : undefined) };
 });
 
 const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };
@@ -481,8 +482,11 @@ export const reviewPanelImage = Effect.fn('reviewPanelImage')(function* (
 			{
 				schemaName: TEXT_SCHEMA.panelReview,
 				responseSchema: PanelReviewResultSchema,
-				messages: buildPanelReviewMessages(input),
-				imageUrls: [input.image],
+				messages: buildPanelReviewMessages({
+					...input,
+					fromPortrait: input.portrait !== undefined,
+				}),
+				imageUrls: [input.image, ...(input.portrait === undefined ? [] : [input.portrait])],
 			},
 			credentials,
 		)

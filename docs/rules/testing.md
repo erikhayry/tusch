@@ -138,6 +138,12 @@ gets a check where everything matches, and one containing `mock-miss` gets one m
 (`MOCK_MISS`), whose fix has no marker, so the redraw it asks for reports nothing. A
 scenario holds or fails that request as `panelReview`.
 
+A Pages comic draws the portrait alone while "Check after drawing" is on (#882): the
+"Portrait drawn" box opens after every such drawing, and the landscape is a request of its
+own after "Approve portrait". A scenario that needs both images from one request switches
+the check off first. Before that landscape the mock has nothing to ask about the framing;
+an instruction containing `mock-frame` gets one question (`MOCK_FRAMING_QUESTION`).
+
 A request's prompt isn't visible in the UI, so the mock also checks rules in it:
 an image request without the built-in "keep the text areas clear" rule gets no
 image, so a scenario that sees the image proves the prompt has it (REQ-423). A panel image

@@ -197,7 +197,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   browser treats any failure as nothing to ask.
   `POST /api/comics/panel-review` gets the image a drawing made, with its brief, and answers
   with what matches and what doesn't, each miss with the sentence a redraw is asked with
-  (#881, `reviewPanelImage`); any failure is nothing to report.
+  (#881, `reviewPanelImage`); any failure is nothing to report. With `framing`, panel-questions
+  gets an approved portrait and asks one question at most, about how its landscape is framed;
+  with `portrait`, panel-review compares a landscape with the portrait it was drawn from (#882).
   `POST /api/comics/style` makes a custom style from a few words, its name, description
   and example picture, for the composer's Custom card only (REQ-602).
 - `vite dev` mounts the same handler on `/api`, and so does `vite preview`, which

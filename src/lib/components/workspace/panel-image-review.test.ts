@@ -11,6 +11,7 @@ import {
 	ApprovePanelImage,
 	ApprovePanelImageFailure,
 } from '#lib/features/panels/client/approve-panel-image.ts';
+import { AskPanelQuestions } from '#lib/features/panels/client/ask-panel-questions.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { ReviewPanelImage } from '#lib/features/panels/client/review-panel-image.ts';
@@ -18,6 +19,7 @@ import { type PanelCheck, reportable } from '#lib/features/panels/contracts/pane
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
+	BoxClosing,
 	fixesOf,
 	PanelImageEvents,
 	PanelImageMessage,
@@ -33,7 +35,8 @@ const [comic] = JSON.parse(
 		'utf8',
 	),
 ).comics as Comic[];
-const PANEL = comic?.panels[0]?.id ?? '';
+const first = comic?.panels[0];
+const PANEL = first?.id ?? '';
 
 const MATCH: PanelCheck = { text: 'Heavy rain', ok: true, fix: null };
 const MISS: PanelCheck = {
@@ -42,12 +45,24 @@ const MISS: PanelCheck = {
 	fix: 'Make the coat yellow.',
 };
 
-const stage = (checkAfterDrawing = true, panelId = PANEL) =>
-	Story.make(PanelImageNoDeps, { comic: comic as Comic, panelId }).pipe(
+/** A Panels comic, whose one picture a panel is checked as it is; Pages draws the portrait first. */
+const panels = { ...(comic as Comic), imageFormat: 'portrait' } satisfies Comic;
+/** A Pages comic whose first two panels have a portrait and no landscape yet (#882). */
+const pages = {
+	...(comic as Comic),
+	imageFormat: 'both',
+	panels: (comic as Comic).panels.map((panel, index) =>
+		index < 2 && first?.image ? { ...panel, image: first.image } : panel,
+	),
+} satisfies Comic;
+const SECOND = comic?.panels[1]?.id ?? '';
+
+const stage = (checkAfterDrawing = true, panelId = PANEL, of: Comic = panels, ask = false) =>
+	Story.make(PanelImageNoDeps, { comic: of, panelId }).pipe(
 		Effect.map((s) =>
 			s
 				.shared(PreferencesNoDeps, english)
-				.loaded('loop', { askBeforeDrawing: false, checkAfterDrawing }),
+				.loaded('loop', { askBeforeDrawing: ask, checkAfterDrawing }),
 		),
 	);
 type Stage = Effect.Success<ReturnType<typeof stage>>;
@@ -66,8 +81,20 @@ const redraw = (s: Stage, panelId = PANEL) =>
 		.resolve(HtmlCommand.Focus, { found: true });
 
 /** How the check of panel 1's image opens, with focus where the drawing left it or not. */
-const settledReview = (checks: ReadonlyArray<PanelCheck>, still: boolean) =>
-	PanelImageMessage.SettledReview({ panelId: PANEL, references: [], checks, still });
+const settledReview = (
+	checks: ReadonlyArray<PanelCheck>,
+	still: boolean,
+	part: 'image' | 'portrait' | 'landscape' = 'image',
+	panelId = PANEL,
+) =>
+	PanelImageMessage.SettledReview({
+		panelId,
+		references: [],
+		checks,
+		still,
+		instructions: 'A rainy night',
+		part,
+	});
 
 /** The check of panel 1's new image on screen, with focus on its safe answer. */
 const reviewed = (checks: ReadonlyArray<PanelCheck>) =>
@@ -167,7 +194,10 @@ describe('PanelImage check after drawing (#881)', () => {
 			s.send(PanelImageMessage.PressedApprove());
 			assert.isNull(s.model.drawer);
 			s.resolve(HtmlCommand.Focus, { found: true }).expectExact(ApprovePanelImage);
-			assert.deepStrictEqual(s.pending[0]?.command.args, { comicId: comic?.id, panelId: PANEL });
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelIds: [PANEL],
+			});
 			s.fail(ApprovePanelImage, new ApprovePanelImageFailure());
 			assert.deepStrictEqual(s.model.changeFailed, { panelId: PANEL, change: 'approve' });
 		}),
@@ -239,4 +269,296 @@ describe('PanelImage check after drawing (#881)', () => {
 		assert.deepStrictEqual(kept.at(-1), { text: 'No dog.', ok: false, fix: 'No dog.' });
 		assert.isTrue(kept.slice(0, 5).every(({ ok, fix }) => ok && fix === null));
 	});
+});
+
+/** A Pages comic's portrait of panel 1, drawn alone and checked, with its check on screen. */
+const portrait = (checks: ReadonlyArray<PanelCheck>, ask = false, panelId = PANEL) =>
+	stage(true, panelId, pages).pipe(
+		Effect.map((s) =>
+			redraw(s, panelId)
+				.resolve(ReviewPanelImage, { checks })
+				.resolve(SettleReview, settledReview(checks, true, 'portrait', panelId))
+				// The brief was sent with nothing asked; what follows may ask.
+				.loaded('loop', { askBeforeDrawing: ask, checkAfterDrawing: true }),
+		),
+	);
+
+/** The request a landscape drawn from panel 1's approved portrait is asked with. */
+const landscape = (instructions = '') => ({
+	request: {
+		comicId: comic?.id,
+		panelId: PANEL,
+		instructions,
+		useCurrentImage: false,
+		variant: 'landscape',
+		photos: [],
+		references: [],
+	},
+});
+
+const FRAMING = {
+	plan: 'More of the pier.',
+	questions: [
+		{
+			question: 'What goes beside her?',
+			answers: [
+				{ text: 'The pier', scene: null },
+				{ text: 'The sea', scene: null },
+			],
+		},
+	],
+};
+
+/** The landscape just asked for, drawn; its check is then on its way. */
+const drewLandscape = (s: Stage) =>
+	s
+		.resolve(CreatePanelImage, { failedVariant: null })
+		.emitted(PanelImageEvents.Drawing({ panelId: null }))
+		.resolve(SettleDrawing, PanelImageMessage.SettledDrawing({ panelId: PANEL, still: true }))
+		.resolve(HtmlCommand.Focus, { found: true });
+
+describe('PanelImage portrait first (#882)', () => {
+	it.effect('REQ-882-1: a comic in both formats draws the portrait alone, and it waits', () =>
+		Effect.gen(function* () {
+			const s = yield* stage(true, PANEL, pages);
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.ChangedInstructions({ text: 'A rainy night' }))
+				.send(PanelImageMessage.Submitted())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.expectExact(CreatePanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				request: {
+					comicId: comic?.id,
+					panelId: PANEL,
+					instructions: 'A rainy night',
+					useCurrentImage: true,
+					variant: null,
+					photos: [],
+					references: [],
+					portraitOnly: true,
+				},
+			});
+			s.resolve(CreatePanelImage, { failedVariant: null })
+				.emitted(PanelImageEvents.Drawing({ panelId: null }))
+				.resolve(OfferRestore, Component.noop)
+				.resolve(SettleDrawing, PanelImageMessage.SettledDrawing({ panelId: PANEL, still: true }))
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual(s.model.waiting, [PANEL]);
+			// It waits for approval even when the AI has nothing to say of it.
+			s.resolve(ReviewPanelImage, { checks: [] })
+				.expectExact(SettleReview)
+				.resolve(SettleReview, settledReview([], true, 'portrait'));
+			assert.deepStrictEqual(s.model.drawer?.step, {
+				_tag: 'Review',
+				checks: [],
+				part: 'portrait',
+			});
+			assert.strictEqual(s.pending.length, 0);
+		}),
+	);
+
+	it.effect('REQ-882-2: Approve portrait approves it and draws the landscape from it', () =>
+		Effect.gen(function* () {
+			const s = yield* portrait([MATCH]);
+			s.send(PanelImageMessage.PressedApprove())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.resolve(ApprovePanelImage, Component.noop);
+			assert.isNull(s.model.drawer);
+			assert.deepStrictEqual(s.model.waiting, []);
+			assert.strictEqual(s.model.tab, 'landscape');
+			s.expectExact(CreatePanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, landscape());
+			drewLandscape(s).resolve(ReviewPanelImage, { checks: [] });
+		}),
+	);
+
+	it.effect('REQ-882-3: the landscape asks once about the framing, and Not now draws nothing', () =>
+		Effect.gen(function* () {
+			const s = yield* portrait([MATCH], true);
+			s.send(PanelImageMessage.PressedApprove())
+				.resolve(ApprovePanelImage, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.expectExact(AskPanelQuestions);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: PANEL,
+				instructions: 'A rainy night',
+				useCurrentImage: false,
+				references: [],
+				framing: true,
+			});
+			s.resolve(AskPanelQuestions, FRAMING).resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual(s.model.drawer?.step, {
+				_tag: 'Questions',
+				...FRAMING,
+				picks: [0],
+				framing: true,
+			});
+			// Skip questions has no place here: Not now closes the box, and nothing is drawn.
+			s.send(PanelImageMessage.SkippedQuestions());
+			assert.strictEqual(s.pending.length, 0);
+			s.send(PanelImageMessage.PickedAnswer({ question: 0, answer: 1 }))
+				.send(PanelImageMessage.Submitted())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.expectExact(CreatePanelImage);
+			assert.deepStrictEqual(
+				s.pending[0]?.command.args,
+				landscape('What goes beside her? The sea'),
+			);
+			drewLandscape(s).resolve(ReviewPanelImage, { checks: [] });
+
+			const later = yield* portrait([MATCH], true);
+			later
+				.send(PanelImageMessage.PressedApprove())
+				.resolve(ApprovePanelImage, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.resolve(AskPanelQuestions, FRAMING)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelImageMessage.ClosedDrawer())
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(later.model.drawer);
+			assert.strictEqual(later.pending.length, 0);
+		}),
+	);
+
+	it.effect('REQ-882-3: with nothing to ask, or Cancel while it reads, the box closes', () =>
+		Effect.gen(function* () {
+			const s = yield* portrait([MATCH], true);
+			s.send(PanelImageMessage.PressedApprove())
+				.resolve(ApprovePanelImage, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.resolve(AskPanelQuestions, { plan: '', questions: [] })
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.resolve(BoxClosing, PanelImageMessage.BoxClosed())
+				.expectExact(CreatePanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, landscape());
+			drewLandscape(s).resolve(ReviewPanelImage, { checks: [] });
+
+			const cancelled = yield* portrait([MATCH], true);
+			cancelled
+				.send(PanelImageMessage.PressedApprove())
+				.resolve(ApprovePanelImage, Component.noop)
+				.resolve(HtmlCommand.Focus, { found: true })
+				.keepPending(AskPanelQuestions)
+				.send(PanelImageMessage.CancelledReading())
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.isNull(cancelled.model.drawer);
+		}),
+	);
+
+	it.effect('REQ-882-4: the landscape is checked against its portrait, and redrawn from it', () =>
+		Effect.gen(function* () {
+			const s = yield* portrait([MATCH]);
+			s.send(PanelImageMessage.PressedApprove())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.resolve(ApprovePanelImage, Component.noop);
+			drewLandscape(s).expectExact(ReviewPanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: PANEL,
+				instructions: 'A rainy night',
+				references: [],
+				fromPortrait: true,
+			});
+			s.resolve(ReviewPanelImage, { checks: [MISS] }).resolve(
+				SettleReview,
+				settledReview([MISS], true, 'landscape'),
+			);
+			assert.deepStrictEqual(s.model.drawer?.step, {
+				_tag: 'Review',
+				checks: [MISS],
+				part: 'landscape',
+			});
+			// Redraw with that fixed draws the landscape again; the portrait stays as approved.
+			s.send(PanelImageMessage.PressedFix())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.expectExact(CreatePanelImage);
+			assert.deepStrictEqual(s.pending[0]?.command.args, landscape('Make the coat yellow.'));
+			drewLandscape(s).resolve(ReviewPanelImage, { checks: [] });
+			assert.isNull(s.model.drawer);
+		}),
+	);
+
+	it.effect('REQ-882-5: a portrait that is turned down costs no landscape', () =>
+		Effect.gen(function* () {
+			const kept = yield* portrait([MISS]);
+			kept.send(PanelImageMessage.ClosedDrawer()).resolve(HtmlCommand.Focus, { found: true });
+			assert.strictEqual(kept.pending.length, 0);
+			assert.deepStrictEqual(kept.model.waiting, [PANEL]);
+
+			const fixed = yield* portrait([MISS]);
+			fixed
+				.send(PanelImageMessage.PressedFix())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.expectExact(CreatePanelImage);
+			assert.deepStrictEqual(fixed.pending[0]?.command.args, {
+				request: {
+					comicId: comic?.id,
+					panelId: PANEL,
+					instructions: 'Make the coat yellow.',
+					useCurrentImage: true,
+					variant: null,
+					photos: [],
+					references: [],
+					portraitOnly: true,
+				},
+			});
+			fixed
+				.fail(CreatePanelImage, new GenerationFailure({ reason: 'connection', details: null }))
+				.emitted(PanelImageEvents.Drawing({ panelId: null }));
+		}),
+	);
+
+	it.effect(
+		'REQ-882-7: Approve all approves every waiting portrait and draws their landscapes',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* stage(true, PANEL, pages);
+				s.given({ ...s.model, waiting: [PANEL, SECOND] })
+					.send(PanelImageMessage.PressedApproveAll())
+					.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+					.expectExact(ApprovePanelImage, CreatePanelImage);
+				assert.deepStrictEqual(s.pending[0]?.command.args, {
+					comicId: comic?.id,
+					panelIds: [PANEL, SECOND],
+				});
+				assert.deepStrictEqual(s.pending[1]?.command.args, landscape());
+				assert.deepStrictEqual(s.model.landscapes, { next: [SECOND], total: 2 });
+				assert.deepStrictEqual(s.model.waiting, []);
+				// The second follows the first, and a run's landscapes get no check each.
+				s.resolve(ApprovePanelImage, Component.noop)
+					.resolve(CreatePanelImage, { failedVariant: null })
+					.emitted(PanelImageEvents.Drawing({ panelId: SECOND }))
+					.resolve(CreatePanelImage, { failedVariant: null })
+					.emitted(PanelImageEvents.Drawing({ panelId: null }))
+					.resolve(
+						SettleDrawing,
+						PanelImageMessage.SettledDrawing({ panelId: SECOND, still: false }),
+					);
+				assert.strictEqual(s.pending.length, 0);
+				// Not now puts the offer away.
+				s.given({ ...s.model, waiting: [PANEL, SECOND] }).send(
+					PanelImageMessage.DismissedWaiting(),
+				);
+				assert.deepStrictEqual(s.model.waiting, []);
+			}),
+	);
+
+	it.effect('REQ-882-8: with Check after drawing off, both are drawn in one request', () =>
+		Effect.gen(function* () {
+			const s = yield* stage(false, PANEL, pages);
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.Submitted())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.expectExact(CreatePanelImage);
+			assert.notProperty(
+				(s.pending[0]?.command.args as { request: object } | undefined)?.request,
+				'portraitOnly',
+			);
+			s.fail(
+				CreatePanelImage,
+				new GenerationFailure({ reason: 'connection', details: null }),
+			).emitted(PanelImageEvents.Drawing({ panelId: null }));
+		}),
+	);
 });

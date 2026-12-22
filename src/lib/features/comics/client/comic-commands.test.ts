@@ -17,7 +17,7 @@ import {
 	deletePanel,
 	insertPanel,
 	keepCover,
-	approvePanelImage,
+	approvePanelImages,
 	keepPanelImage,
 	renameComic,
 	setBoxLooks,
@@ -545,7 +545,7 @@ describe('keepPanelImage (#757)', () => {
 	);
 });
 
-describe('approvePanelImage (#881)', () => {
+describe('approvePanelImages (#881)', () => {
 	const frame = (src: string) => ({ src, width: 2, height: 3 });
 	const withImage = (comic: Comic | undefined, image: ResponsivePanelImage): Comic =>
 		({
@@ -557,7 +557,7 @@ describe('approvePanelImage (#881)', () => {
 		Effect.gen(function* () {
 			const { writes, layer } = yield* storage({ comics: [withImage(first, image)] });
 			const panel = yield* Effect.gen(function* () {
-				yield* approvePanelImage(firstId, firstPanelId);
+				yield* approvePanelImages(firstId, [firstPanelId]);
 				return (yield* allComics)[0]?.panels[0];
 			}).pipe(Effect.provide(layer));
 			assert.lengthOf(yield* Ref.get(writes), 1);
@@ -572,6 +572,27 @@ describe('approvePanelImage (#881)', () => {
 		approves({ alt: 'a', landscape: frame('l.webp') }, 'l.webp'),
 	);
 
+	it.effect('REQ-882-8: approves several panels in one write', () =>
+		Effect.gen(function* () {
+			const image = { alt: 'a', portrait: frame('p.webp') };
+			const comic = {
+				...first,
+				panels: first?.panels.map((panel) => ({ ...panel, image })),
+			} as Comic;
+			const ids = comic.panels.slice(0, 2).map(({ id }) => id);
+			const { writes, layer } = yield* storage({ comics: [comic] });
+			const panels = yield* Effect.gen(function* () {
+				yield* approvePanelImages(firstId, ids);
+				return (yield* allComics)[0]?.panels ?? [];
+			}).pipe(Effect.provide(layer));
+			assert.lengthOf(yield* Ref.get(writes), 1);
+			assert.deepStrictEqual(
+				panels.map((panel) => panel.image?.approved),
+				panels.map((_, index) => (index < 2 ? 'p.webp' : undefined)),
+			);
+		}),
+	);
+
 	it.effect('a panel with no image is refused, and nothing is written', () =>
 		Effect.gen(function* () {
 			const { writes, layer } = yield* storage({
@@ -582,7 +603,7 @@ describe('approvePanelImage (#881)', () => {
 					} as Comic,
 				],
 			});
-			const error = yield* approvePanelImage(firstId, firstPanelId).pipe(
+			const error = yield* approvePanelImages(firstId, [firstPanelId]).pipe(
 				Effect.flip,
 				Effect.provide(layer),
 			);

@@ -9,19 +9,26 @@ import { panelFiles, stored } from '../../panelImages';
 import { WorkspacePage } from '../pages/workspacePage';
 import { expectDrawn, sendBrief, sentInstruction } from '../drawBrief';
 
-const TITLES = { 'One thing is off': m.reviewOneOff, 'Looks right': m.reviewLooksRight } as const;
+const TITLES = {
+	'One thing is off': m.reviewOneOff,
+	'Looks right': m.reviewLooksRight,
+	'Portrait drawn': m.portraitDrawn,
+} as const;
 type Title = keyof typeof TITLES;
 const ANSWERS = {
 	'Keep it': m.keepIt,
 	'Redraw with that fixed': m.redrawWithThatFixed,
 	Approve: m.approve,
+	'Approve portrait': m.approvePortrait,
+	Done: m.done,
+	Close: m.close,
 } as const;
 type Answer = keyof typeof ANSWERS;
 
-const checkBox = (page: Page, title: Title) =>
+export const checkBox = (page: Page, title: Title) =>
 	page.getByRole('dialog', { name: TITLES[title](), exact: true });
 
-const anyCheck = (page: Page) =>
+export const anyCheck = (page: Page) =>
 	page.getByRole('dialog', {
 		name: new RegExp(
 			`^(${Object.values(TITLES)
@@ -54,7 +61,7 @@ Then(
 );
 
 When(
-	/^I press "(Keep it|Redraw with that fixed|Approve)" in the "(One thing is off|Looks right)" box$/,
+	/^I press "(Keep it|Redraw with that fixed|Approve|Approve portrait|Close)" in the "(One thing is off|Looks right|Portrait drawn)" box$/,
 	async ({ page, ctx }, answer: Answer, title: Title) => {
 		await expectDrawn(page, ctx);
 		const box = checkBox(page, title);

@@ -352,6 +352,17 @@ const PANEL_QUESTIONS = {
 	],
 };
 
+/** Before a landscape is drawn from an approved portrait (#882): only the framing is open. */
+const LANDSCAPE_FRAMING = {
+	WHAT: 'The attached portrait image of a comic panel is approved. A landscape version will be drawn from it, with the same people, colours and moment in a wider frame. Decide whether to ask the user what the wider frame shows. You draw nothing in this step.',
+	HOWS: [
+		'PLAN: In "plan", say in one short sentence what the wider frame will show.',
+		'ONE QUESTION AT MOST: Ask one short question about the framing only, with 2 or 3 short answers, when the scene leaves open what goes beside the portrait. Put the answer you recommend first. When the scene makes it plain, return an empty "questions" array.',
+		'SCENE: Set "scene" to null for every answer.',
+		"OUTPUT LANGUAGE: Write the plan, the question and the answers in the language of the panel's text.",
+	],
+};
+
 /**
  * The brief as the image request will have it, with the panels around it, for the questions
  * before a drawing (#880). The current image, when there is one, is attached.
@@ -365,6 +376,7 @@ export function buildPanelQuestionsMessages({
 	instructions,
 	globalInstructions = '',
 	comicInstructions = '',
+	framing = false,
 }: {
 	panel: PanelMeta;
 	before?: PanelMeta | undefined;
@@ -374,15 +386,17 @@ export function buildPanelQuestionsMessages({
 	instructions: string;
 	globalInstructions?: string | undefined;
 	comicInstructions?: string | undefined;
+	framing?: boolean | undefined;
 }): string[] {
+	const { WHAT, HOWS } = framing ? LANDSCAPE_FRAMING : PANEL_QUESTIONS;
 	return [
-		PANEL_QUESTIONS.WHAT,
+		WHAT,
 		...panelMeta(panel),
 		...(before ? [`Panel before: ${panelMeta(before).join(' | ')}`] : []),
 		...(after ? [`Panel after: ${panelMeta(after).join(' | ')}`] : []),
 		`Characters in comic: ${JSON.stringify(characters)}`,
 		`Looks attached as reference images: ${attached.length > 0 ? attached.join(', ') : 'none'}`,
-		...PANEL_QUESTIONS.HOWS,
+		...HOWS,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
 		`USER INSTRUCTION: ${instructions}`,
@@ -400,6 +414,18 @@ const PANEL_REVIEW = {
 	],
 };
 
+/** The check of a landscape drawn from an approved portrait (#882): do the two agree? */
+const LANDSCAPE_REVIEW = {
+	WHAT: 'A landscape version of a comic panel image was just drawn from its approved portrait. The first attached image is the landscape and the second is the portrait. Check the landscape against the portrait. You draw nothing in this step.',
+	HOWS: [
+		'WHAT TO CHECK: That the landscape shows the same people, with the same clothes, colours and hair, in the same moment and place as the portrait, and that what the wider frame adds fits the scene and the USER INSTRUCTION.',
+		'CHECKS: Return 1 to 3 checks in "checks", each one short sentence in "text" about one thing you looked for. Set "ok" to true when the landscape agrees with the portrait and false when it does not.',
+		'ONLY WHAT A READER WOULD NOTICE: Report a miss only for something plainly visible and plainly different from the portrait. When in doubt, it matches.',
+		'FIX: For a miss, set "fix" to one short sentence that tells the artist what to change in the landscape. For a match, set "fix" to null.',
+		"OUTPUT LANGUAGE: Write the checks and the fixes in the language of the panel's text.",
+	],
+};
+
 /** The brief as the image request had it, for the check of the image it made (#881). */
 export function buildPanelReviewMessages({
 	panel,
@@ -408,6 +434,7 @@ export function buildPanelReviewMessages({
 	characters,
 	attached,
 	instructions,
+	fromPortrait = false,
 }: {
 	panel: PanelMeta;
 	before?: PanelMeta | undefined;
@@ -415,15 +442,17 @@ export function buildPanelReviewMessages({
 	characters: ReadonlyArray<CharacterPrompt>;
 	attached: ReadonlyArray<string>;
 	instructions: string;
+	fromPortrait?: boolean | undefined;
 }): string[] {
+	const { WHAT, HOWS } = fromPortrait ? LANDSCAPE_REVIEW : PANEL_REVIEW;
 	return [
-		PANEL_REVIEW.WHAT,
+		WHAT,
 		...panelMeta(panel),
 		...(before ? [`Panel before: ${panelMeta(before).join(' | ')}`] : []),
 		...(after ? [`Panel after: ${panelMeta(after).join(' | ')}`] : []),
 		`Characters in comic: ${JSON.stringify(characters)}`,
 		`Looks attached as reference images: ${attached.length > 0 ? attached.join(', ') : 'none'}`,
-		...PANEL_REVIEW.HOWS,
+		...HOWS,
 		`USER INSTRUCTION: ${instructions}`,
 	];
 }

@@ -1,9 +1,11 @@
 // Panel images, made through the stage as a user makes them.
 import { expect, type Page } from '@playwright/test';
+import { AI_LOOP_STORAGE_KEYS } from '#lib/features/settings/contracts/ai-loop.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageFormat, ImageVariant } from '#lib/types/comic.ts';
 import type { Ctx } from './bdd';
 import { gotoHydrated } from './gotoHydrated';
+import { activate } from './keyboard';
 import { control, type Plan } from './requests';
 import { storedComic } from './storage';
 import { FORMAT_NAMES, WorkspacePage } from './workspace/pages/workspacePage';
@@ -61,12 +63,47 @@ export async function openPanel(page: Page, ctx: Ctx, number: number) {
 	return workspace;
 }
 
-/** Makes panel `number`'s image and waits for it; `instructions` go in the drawer. */
-export async function makeImage(page: Page, ctx: Ctx, number = 1, instructions = '') {
+/**
+ * A Pages comic draws the portrait alone while "Check after drawing" is on (#882): approves
+ * it in the "Portrait drawn" box, as a user does, and waits for the landscape drawn from it.
+ */
+async function approvePortrait(page: Page, ctx: Ctx, index: number) {
+	const { imageFormat, panels } = await stored(page, ctx);
+	const image = panels[index]?.image;
+	const checks = await page.evaluate(
+		(key) => localStorage.getItem(key) !== 'off',
+		AI_LOOP_STORAGE_KEYS.checkAfterDrawing,
+	);
+	if (imageFormat !== 'both' || !checks || !image?.portrait || image.landscape) {
+		return;
+	}
+	const box = page.getByRole('dialog', { name: m.portraitDrawn(), exact: true });
+	await activate(page, box.getByRole('button', { name: m.approvePortrait(), exact: true }));
+	await expect
+		.poll(async () => (await stored(page, ctx)).panels[index]?.image?.landscape !== undefined, {
+			timeout: 30_000,
+		})
+		.toBe(true);
+}
+
+/**
+ * Makes panel `number`'s image and waits for it; `instructions` go in the drawer. A portrait
+ * drawn alone is approved, so its landscape is there too, unless `approve` is false.
+ */
+export async function makeImage(
+	page: Page,
+	ctx: Ctx,
+	number = 1,
+	instructions = '',
+	approve = true,
+) {
 	const before = await panelFiles(page, ctx, number - 1);
 	const workspace = await openPanel(page, ctx, number);
 	await workspace.makeImage(instructions);
 	await expect.poll(() => panelFiles(page, ctx, number - 1)).not.toEqual(before);
+	if (approve) {
+		await approvePortrait(page, ctx, number - 1);
+	}
 	return workspace;
 }
 

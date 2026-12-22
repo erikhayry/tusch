@@ -5,7 +5,7 @@ import { askable, QUESTIONS_MAX } from '#lib/features/comics/contracts/questions
 import type { PanelQuestionsInput } from '#lib/features/panels/contracts/panel-questions.ts';
 import { type AiCredentials, OPENAI_PROVIDER } from '../../api/generation-access';
 import { AiGateway } from '../ai/ai-gateway';
-import { MOCK_PANEL_QUESTIONS } from '../ai/mock/responses';
+import { MOCK_FRAMING_QUESTION, MOCK_PANEL_QUESTIONS } from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { askPanelQuestions } from './generation';
 import { buildPanelQuestionsMessages } from './messages';
@@ -16,6 +16,8 @@ const CREDENTIALS: AiCredentials = {
 	textModel: 'gpt-test',
 	imageModel: 'gpt-image-test',
 };
+
+const PORTRAIT = 'data:image/webp;base64,AAAA';
 
 const input = (instructions: string): PanelQuestionsInput => ({
 	panel: {
@@ -74,6 +76,28 @@ describe('panel questions (#880)', () => {
 			const asked = yield* askPanelQuestions(input(''), CREDENTIALS);
 			assert.deepStrictEqual(asked, { plan: '', questions: [] });
 		}).pipe(Effect.provide(answering({ questions: 'none' }))),
+	);
+
+	it.effect('REQ-882-3: before a landscape it asks about the framing only, and once at most', () =>
+		Effect.gen(function* () {
+			const framing = { ...input('mock-frame'), image: PORTRAIT, framing: true as const };
+			const asked = yield* askPanelQuestions(framing, CREDENTIALS);
+			assert.deepStrictEqual(asked.questions, [MOCK_FRAMING_QUESTION]);
+			// The questions before a drawing have no place here, whatever the brief says.
+			const none = yield* askPanelQuestions({ ...framing, instructions: 'mock-ask' }, CREDENTIALS);
+			assert.deepStrictEqual(none.questions, []);
+		}).pipe(Effect.provide(MockGatewayLive)),
+	);
+
+	it.effect('REQ-882-3: a model that asks more about the framing is cut to one question', () =>
+		Effect.gen(function* () {
+			const asked = yield* askPanelQuestions(
+				{ ...input(''), image: PORTRAIT, framing: true },
+				CREDENTIALS,
+			);
+			assert.deepStrictEqual(asked.questions, MOCK_PANEL_QUESTIONS.questions.slice(0, 1));
+			// The model's answer comes wrapped in `data`.
+		}).pipe(Effect.provide(answering({ data: MOCK_PANEL_QUESTIONS }))),
 	);
 
 	it('keeps at most three questions, each with two or three answers', () => {

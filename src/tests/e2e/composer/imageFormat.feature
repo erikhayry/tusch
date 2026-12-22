@@ -6,7 +6,7 @@ Feature: Creating a comic
     Then it shows a "Format" choice with "Panels" and "Pages"
     And "Panels" is chosen
     And "Panels" is described by "One portrait image per panel, read one after another. Best on phones."
-    And "Pages" is described by "Panels on pages, read as pages on wide screens. Two images per panel, so it takes twice as long and costs twice as much."
+    And "Pages" is described by "Panels on pages, read as pages on wide screens. Two images per panel: the landscape is drawn after you approve each portrait."
 
   @REQ-006
   Scenario: A new comic is Panels and gets only a portrait cover

@@ -133,7 +133,7 @@
 	"comicModePanels": "Panels",
 	"comicModePages": "Pages",
 	"comicModePanelsHint": "One portrait image per panel, read one after another. Best on phones.",
-	"comicModePagesHint": "Panels on pages, read as pages on wide screens. Two images per panel, so it takes twice as long and costs twice as much.",
+	"comicModePagesHint": "Panels on pages, read as pages on wide screens. Two images per panel: the landscape is drawn after you approve each portrait.",
 	"comicInstructionsLabel": "Instructions for this comic",
 	"comicInstructionsHint": "Sent with every generation for this comic. Can't be changed later.",
 	"failedNotSetUp": "OpenAI didn't accept the key, or no key and models are saved.",
@@ -656,5 +656,17 @@
 	"keepIt": "Keep it",
 	"approve": "Approve",
 	"panelChecked": "The check of panel {number} is ready.",
-	"approvalNotSaved": "The approval could not be saved. Try again."
+	"approvalNotSaved": "The approval could not be saved. Try again.",
+	"portraitDrawn": "Portrait drawn",
+	"landscapeAfterApproval": "The landscape is drawn from this portrait once you approve it.",
+	"approvePortrait": "Approve portrait",
+	"landscapeForPanel": "Landscape for panel {number}",
+	"landscapeFramingHint": "Drawn from the approved portrait, so only the framing is new.",
+	"readingFramingHint": "Looking at the portrait to see what the wider frame can show. Text only, so it takes a few seconds.",
+	"notNow": "Not now",
+	"drawLandscape": "Draw landscape",
+	"reviewLandscapeAgainst": "Panel {number}, the landscape checked against the approved portrait.",
+	"done": "Done",
+	"portraitsWaiting": "{count} portraits wait for your approval.",
+	"approveAll": "Approve all"
 }
