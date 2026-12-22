@@ -39,10 +39,9 @@ export async function takeOut(page: Page, ctx: Ctx, number: number) {
 // REQ-798-1
 
 When(
-	'I select panel {int} and choose {string} as {string}',
+	"I open page {int}'s settings and choose {string} as {string}",
 	async ({ page, ctx }, number: number, layout: string, label: string) => {
-		await openPanel(page, ctx, number);
-		ctx.panelsAsMade ??= await panelIds(page, ctx);
+		await selectPage(page, ctx, number);
 		await chooseLayout(
 			page,
 			layout,

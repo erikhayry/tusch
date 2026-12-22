@@ -3,7 +3,7 @@ Feature: Pages and layouts on the canvas
   @REQ-798-1
   Scenario: A new layout applies at once
     Given I made a Pages comic from the article "https://example.com/article"
-    When I select panel 1 and choose "2 side by side" as "Layout of page 1"
+    When I open page 1's settings and choose "2 side by side" as "Layout of page 1"
     Then page 1 on the canvas shows panel 1 and an empty slot side by side at once, with no Save step
     And page 2 still holds panel 2
 
