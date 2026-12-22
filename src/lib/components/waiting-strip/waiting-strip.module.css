@@ -1,0 +1,117 @@
+@layer components {
+	/* Two by two, where the styles were: four panels with an ink line round each. On a phone
+	   it is as wide as the form; from the breakpoint as tall as its column, so the column has
+	   nothing to scroll. */
+	.strip {
+		display: grid;
+		grid-template-rows: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+		aspect-ratio: 3 / 4;
+		inline-size: 100%;
+		padding: var(--space-3);
+		background: var(--paper);
+		border: var(--border-thick) solid var(--ink);
+		border-radius: var(--radius-sm);
+	}
+
+	@media (min-width: 48em) {
+		.strip {
+			inline-size: auto;
+			max-inline-size: 100%;
+			block-size: 100%;
+		}
+	}
+
+	/* The frame keeps its place while its panel is yet to appear, so nothing moves. */
+	.frame {
+		overflow: hidden;
+		background: var(--muted);
+		border: var(--border-thick) solid var(--ink);
+	}
+
+	.panel {
+		position: relative;
+		block-size: 100%;
+	}
+
+	.panel > img {
+		display: block;
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	.caption {
+		position: absolute;
+		inset-inline: var(--space-2);
+		padding: var(--space-1) var(--space-2);
+		background: var(--card);
+		color: var(--on-card);
+		border: var(--border-thick) solid var(--ink);
+		font-family: var(--font-display);
+		font-size: var(--text-lg);
+		line-height: var(--leading-tight);
+		letter-spacing: var(--tracking-display);
+		text-transform: uppercase;
+	}
+
+	.top {
+		inset-block-start: var(--space-2);
+	}
+
+	.foot {
+		inset-block-end: var(--space-2);
+	}
+
+	/* One panel at a time, then over again. With reduced motion all four are simply there. */
+	@media (prefers-reduced-motion: no-preference) {
+		.frame:nth-child(2) > .panel {
+			animation: second var(--duration-strip) infinite;
+		}
+
+		.frame:nth-child(3) > .panel {
+			animation: third var(--duration-strip) infinite;
+		}
+
+		.frame:nth-child(4) > .panel {
+			animation: fourth var(--duration-strip) infinite;
+		}
+	}
+
+	@keyframes second {
+		0%,
+		23% {
+			opacity: 0;
+		}
+
+		25%,
+		100% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes third {
+		0%,
+		48% {
+			opacity: 0;
+		}
+
+		50%,
+		100% {
+			opacity: 1;
+		}
+	}
+
+	@keyframes fourth {
+		0%,
+		73% {
+			opacity: 0;
+		}
+
+		75%,
+		100% {
+			opacity: 1;
+		}
+	}
+}
