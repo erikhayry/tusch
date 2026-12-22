@@ -713,5 +713,7 @@
 	"noSuggestions": "No other ways came up this time. Press Suggest to ask again.",
 	"suggestionHintCaption": "Picking one puts it in the caption. Undo takes it back.",
 	"suggestionHintLine": "Picking one puts it in the line. Undo takes it back.",
-	"suggestionHintScene": "Picking one puts it in the scene. Undo takes it back."
+	"suggestionHintScene": "Picking one puts it in the scene. Undo takes it back.",
+	"styleLook": "Dress the editor in the comic's style",
+	"styleLookHint": "The canvas, the accent colour and the headings follow the comic's style. Buttons and fields stay as they are."
 }

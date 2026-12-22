@@ -58,6 +58,8 @@
 		--on-accent: var(--pack-on-accent);
 		--accent-text: var(--pack-accent-text);
 		--focus: var(--pack-accent-text);
+		--danger: var(--pack-danger);
+		--on-danger: var(--pack-on-danger);
 		--border: var(--pack-border);
 		--divider: var(--pack-line);
 		--border-thin: var(--pack-line-width);

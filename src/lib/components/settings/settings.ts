@@ -2,13 +2,13 @@ import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { Dialog } from 'effect/ui/kit';
+import { Dialog, Switch } from 'effect/ui/kit';
 import { GetSettingsStatus } from '#lib/features/settings/client/settings-api.ts';
 import { LocaleSchema } from '#lib/features/settings/contracts/language.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
+import { dressesForStyle, PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
 import { AiLoop } from './ai-loop';
 import { ChoiceGroup } from './choice-group';
 import { GlobalInstructions } from './global-instructions';
@@ -22,6 +22,7 @@ export const SettingsMessage = UiSchema.TaggedEnum({
 	ClosedModelsDialog: {},
 	PickedLanguage: { value: Schema.String },
 	PickedTheme: { value: Schema.String },
+	ToggledStyleLook: { on: Schema.Boolean },
 	Closed: {},
 });
 
@@ -67,6 +68,8 @@ export const SettingsNoDeps = Html.component({
 				onNone: () => $.model,
 				onSome: (theme) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseTheme({ theme })),
 			}),
+		ToggledStyleLook: ($, { on }) =>
+			$.send(PreferencesNoDeps, PreferencesMessage.ChoseStyleLook({ on })),
 		Closed: ($) => $.run(Router.replace(AppRoute, $.props.returnTo).pipe(Command.asNoop)),
 	},
 	head: () => [Head.title(m.settings())],
@@ -153,6 +156,26 @@ export const SettingsNoDeps = Html.component({
 					value: h.reads.preferences.theme,
 					choices: THEMES.map(({ value, label }) => ({ value, label: label() })),
 					onPick: (value) => SettingsMessage.PickedTheme({ value }),
+				}),
+				// The editor's look for the comic's style (#827): one switch, on from the start.
+				Switch(h, {
+					props: { checked: dressesForStyle(h.reads.preferences) },
+					onToggle: () =>
+						SettingsMessage.ToggledStyleLook({ on: !dressesForStyle(h.reads.preferences) }),
+					view: (parts) =>
+						h.div.class(styles.field).children(
+							h.label.class(styles.switchRow).children(
+								parts
+									.root(h.button.class(kit.switch))
+									.attr('aria-describedby', 'settings-style-look-hint')
+									.children(parts.thumb(h.span.class(kit.thumb))),
+								m.styleLook(),
+							),
+							h.p
+								.class(styles.hint)
+								.attr('id', 'settings-style-look-hint')
+								.children(m.styleLookHint()),
+						),
 				}),
 				// Opens over Settings, and focus comes back to it (REQ-480-1).
 				h.div.class(styles.dialogHost).children(

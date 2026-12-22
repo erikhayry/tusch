@@ -21,6 +21,12 @@
 		--pack-backdrop: var(--pack-manga-backdrop);
 		--pack-top: var(--pack-manga-top);
 		--pack-sweep: pack-sweep-manga;
+		--pack-canvas: var(--pack-manga-canvas);
+		--pack-danger: var(--pack-danger-on-light);
+		--pack-on-danger: var(--pack-on-danger-on-light);
+		--pack-editor-accent: var(--pack-manga-editor-accent);
+		--pack-editor-on-accent: var(--pack-manga-editor-on-accent);
+		--pack-editor-accent-text: var(--pack-manga-editor-accent-text);
 	}
 
 	/* Noir is dark whatever the appearance setting is. */
@@ -41,6 +47,12 @@
 		--pack-top: var(--pack-noir-top);
 		--pack-blot: var(--pack-blot-light);
 		--pack-sweep: pack-sweep-noir;
+		--pack-canvas: var(--pack-noir-canvas);
+		--pack-danger: var(--pack-danger-on-dark);
+		--pack-on-danger: var(--pack-on-danger-on-dark);
+		--pack-editor-accent: var(--pack-noir-editor-accent);
+		--pack-editor-on-accent: var(--pack-noir-editor-on-accent);
+		--pack-editor-accent-text: var(--pack-noir-editor-accent-text);
 	}
 
 	/* Pop art's headings are in capitals. */
@@ -61,6 +73,12 @@
 		--pack-top: var(--pack-pop-art-top);
 		--pack-case: uppercase;
 		--pack-sweep: pack-sweep-pop-art;
+		--pack-canvas: var(--pack-pop-art-canvas);
+		--pack-danger: var(--pack-danger-on-light);
+		--pack-on-danger: var(--pack-on-danger-on-light);
+		--pack-editor-accent: var(--pack-pop-art-editor-accent);
+		--pack-editor-on-accent: var(--pack-pop-art-editor-on-accent);
+		--pack-editor-accent-text: var(--pack-pop-art-editor-accent-text);
 	}
 
 	[data-pack='watercolour'] {
@@ -79,6 +97,12 @@
 		--pack-backdrop: var(--pack-watercolour-backdrop);
 		--pack-top: var(--pack-watercolour-top);
 		--pack-sweep: pack-sweep-watercolour;
+		--pack-canvas: var(--pack-watercolour-canvas);
+		--pack-danger: var(--pack-danger-on-light);
+		--pack-on-danger: var(--pack-on-danger-on-light);
+		--pack-editor-accent: var(--pack-watercolour-editor-accent);
+		--pack-editor-on-accent: var(--pack-watercolour-editor-on-accent);
+		--pack-editor-accent-text: var(--pack-watercolour-editor-accent-text);
 	}
 
 	[data-pack='newspaper-strip'] {
@@ -97,6 +121,12 @@
 		--pack-backdrop: var(--pack-newspaper-strip-backdrop);
 		--pack-top: var(--pack-newspaper-strip-top);
 		--pack-sweep: pack-sweep-newspaper-strip;
+		--pack-canvas: var(--pack-newspaper-strip-canvas);
+		--pack-danger: var(--pack-danger-on-light);
+		--pack-on-danger: var(--pack-on-danger-on-light);
+		--pack-editor-accent: var(--pack-newspaper-strip-editor-accent);
+		--pack-editor-on-accent: var(--pack-newspaper-strip-editor-on-accent);
+		--pack-editor-accent-text: var(--pack-newspaper-strip-editor-accent-text);
 	}
 
 	/*
