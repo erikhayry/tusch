@@ -645,7 +645,7 @@
 	"askBeforeDrawing": "Fråga innan den ritar",
 	"askBeforeDrawingHint": "AI:n läser först vad du bett om och ställer upp till tre frågor när något är oklart. En serie från en länk får också upp till tre frågor om berättelsen. En textförfrågan som tar några sekunder.",
 	"checkAfterDrawing": "Kontrollera efter ritning",
-	"checkAfterDrawingHint": "AI:n jämför varje ny bild med det du bett om och med rollerna, och listar det som inte stämmer. En textförfrågan som tar några sekunder.",
+	"checkAfterDrawingHint": "AI:n jämför varje ny bild med det du bett om och med rollerna, och läser en ny series berättelse innan den öppnas, och listar det som inte stämmer. Varje är en textförfrågan som tar några sekunder.",
 	"reviewLooksRight": "Ser rätt ut",
 	"reviewOneOff": "En sak stämmer inte",
 	"reviewSeveralOff": "{count} saker stämmer inte",
@@ -689,5 +689,14 @@
 	"writePanels": "Skriv rutorna",
 	"writingOutline": "Skriver upplägget",
 	"writingOutlineAnnouncement": "Skriver upplägget. Du kan ändra det innan rutorna skrivs.",
-	"outlineEmpty": "Skriv en rad för minst en sida."
+	"outlineEmpty": "Skriv en rad för minst en sida.",
+	"storyCheckTitle": "Kontroll av berättelsen",
+	"storyCheckHint": "Kontrollerad efter skrivandet. En rättning ändrar bara text, och Ångra i redigeraren tar tillbaka den.",
+	"storyFixed": "Rättat",
+	"storyFixFailed": "Rättningen kunde inte sparas. Försök igen, eller öppna serien och ändra texten där.",
+	"ignore": "Ignorera",
+	"ignoreProblem": "Ignorera: {problem}",
+	"openTheComic": "Öppna serien",
+	"checkingStory": "Kontrollerar berättelsen",
+	"checkingStoryAnnouncement": "Serien är skriven. Kontrollerar berättelsen innan den öppnas."
 }

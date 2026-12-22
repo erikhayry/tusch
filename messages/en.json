@@ -645,7 +645,7 @@
 	"askBeforeDrawing": "Ask before drawing",
 	"askBeforeDrawingHint": "The AI reads the brief first and asks up to three questions when something is unclear. A comic made from a link gets up to three questions about its story too. A text request that takes a few seconds.",
 	"checkAfterDrawing": "Check after drawing",
-	"checkAfterDrawingHint": "The AI looks at each new panel image against the brief and the cast, and lists what is off. A text request that takes a few seconds.",
+	"checkAfterDrawingHint": "The AI looks at each new panel image against the brief and the cast, and reads a new comic's story before it opens, and lists what is off. Each is a text request that takes a few seconds.",
 	"reviewLooksRight": "Looks right",
 	"reviewOneOff": "One thing is off",
 	"reviewSeveralOff": "{count} things are off",
@@ -689,5 +689,14 @@
 	"writePanels": "Write the panels",
 	"writingOutline": "Writing the outline",
 	"writingOutlineAnnouncement": "Writing the outline. You can change it before the panels are written.",
-	"outlineEmpty": "Write a line for at least one page."
+	"outlineEmpty": "Write a line for at least one page.",
+	"storyCheckTitle": "Story check",
+	"storyCheckHint": "Checked after writing. A fix changes only text, and Undo in the editor takes it back.",
+	"storyFixed": "Fixed",
+	"storyFixFailed": "The fix could not be saved. Try again, or open the comic and change the text there.",
+	"ignore": "Ignore",
+	"ignoreProblem": "Ignore: {problem}",
+	"openTheComic": "Open the comic",
+	"checkingStory": "Checking the story",
+	"checkingStoryAnnouncement": "The comic is written. Checking the story before it opens."
 }

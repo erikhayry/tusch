@@ -24,10 +24,12 @@ export async function ask(
 	fields: ComicFields,
 	plan: Plan = {},
 	outlinePlan: Plan = {},
+	checkPlan: Plan = {},
 ) {
 	await setUpAi(page);
 	ctx.storyRequests = await control(page, 'storyQuestions', plan);
 	ctx.outlineRequests = await control(page, 'storyOutline', outlinePlan);
+	ctx.checkRequests = await control(page, 'storyCheck', checkPlan);
 	ctx.requests = await control(page, 'comic');
 	ctx.typed = fields.source ?? '';
 	const composer = new ComposerPage(page);

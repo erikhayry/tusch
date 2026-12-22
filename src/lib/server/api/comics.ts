@@ -12,6 +12,7 @@ import type { AiGateway } from '../ai/ai-gateway';
 import {
 	askPanelQuestions,
 	askStoryQuestions,
+	checkStory,
 	outlineStory,
 	createComic,
 	createCoverImage,
@@ -90,6 +91,11 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('storyOutline', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					outlineStory(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('storyCheck', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					checkStory(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('panelQuestions', ({ payload }) =>

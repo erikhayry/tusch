@@ -54,6 +54,22 @@ export const OutlineAnswerSchema = Schema.Struct({
 	pages: Schema.Array(Schema.Struct({ line: Schema.String, panels: Schema.Finite })),
 });
 
+/** The story check as the model writes it (#886); `storyChecks` keeps what can be shown. */
+const SpokenAnswerSchema = Schema.Struct({ speaker: Schema.String, text: Schema.String });
+export const StoryCheckAnswerSchema = Schema.Struct({
+	checks: Schema.Array(
+		Schema.Struct({
+			problem: Schema.String,
+			why: Schema.String,
+			fix: Schema.String,
+			panel: Schema.Finite,
+			captions: Schema.NullOr(Schema.Array(Schema.String)),
+			dialogue: Schema.NullOr(Schema.Array(SpokenAnswerSchema)),
+			scene: Schema.NullOr(Schema.String),
+		}),
+	),
+});
+
 export const StyleAnswerSchema = Schema.Struct({ name: Schema.String, description: Schema.String });
 
 export const CreateImageSchema = Schema.Struct({

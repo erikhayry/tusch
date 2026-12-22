@@ -3,6 +3,7 @@
 // change to a marked constant changes what E2E proves.
 import type { CoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
+import type { StoryCheckInput } from '#lib/features/comics/contracts/story-check.ts';
 import type { StoryOutline } from '#lib/features/comics/contracts/story-outline.ts';
 import type { StoryAnswers } from '#lib/features/comics/contracts/story-questions.ts';
 import type { CharacterBoxes, ComicStyle, Panel } from '#lib/types/comic.ts';
@@ -295,6 +296,34 @@ export function buildStoryOutlineMessages({
 			? []
 			: [`PANELS IN ALL: The pages have about ${panelCount} panels together.`]),
 		...buildStoryAnswers(answers),
+	];
+}
+
+const STORY_CHECK = {
+	WHAT: 'A comic was just written, and nothing is drawn yet. Read its panels as a reader would and report what is wrong with the story. You write no comic in this step.',
+	HOWS: [
+		'WHAT TO REPORT: Only what a reader would notice: a character who appears with nothing said about who they are, more words in a panel than its bubbles and captions can hold, two panels that show the same moment, a jump in time that nothing explains. When nothing is wrong, return an empty "checks" array.',
+		'FEW CHECKS: Return at most 3 checks, the ones that matter most first.',
+		'EACH CHECK: In "problem", say in one short sentence what is wrong, naming the panel by its number. In "why", say in one short sentence what the reader misses. In "fix", name the fix in two to four words, as a button: "Shorten it".',
+		'THE FIX: A fix rewrites the text of one panel. Set "panel" to that panel\'s number. Set "captions", "dialogue" and "scene" to that panel\'s new text, and to null for each one the fix leaves as it is. In "dialogue", "speaker" is the name of one of the CHARACTERS. A fix never adds, removes or moves a panel.',
+		'OUTPUT LANGUAGE: Write everything in the language of the panels.',
+	],
+};
+
+/** The comic's text as it was written, for the story check (#886). */
+export function buildStoryCheckMessages({
+	title,
+	characters,
+	panels,
+	instructions = '',
+}: StoryCheckInput): string[] {
+	return [
+		STORY_CHECK.WHAT,
+		`TITLE: ${title}`,
+		`CHARACTERS: ${characters.join(', ')}`,
+		...panels.map((panel, at) => `PANEL ${at + 1}: ${JSON.stringify(panel)}`),
+		...STORY_CHECK.HOWS,
+		...(instructions === '' ? [] : [`USER INSTRUCTION: ${instructions}`]),
 	];
 }
 

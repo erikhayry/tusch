@@ -33,6 +33,11 @@ import {
 } from '#lib/features/panels/contracts/create-panel-image.ts';
 import { askable } from '#lib/features/comics/contracts/questions.ts';
 import {
+	type StoryCheckInput,
+	type StoryCheckResult,
+	storyChecks,
+} from '#lib/features/comics/contracts/story-check.ts';
+import {
 	OUTLINE_LAYOUTS,
 	outlineOf,
 	type StoryOutline,
@@ -89,6 +94,7 @@ import {
 	imageOf,
 	InitialComicSchema,
 	OutlineAnswerSchema,
+	StoryCheckAnswerSchema,
 	readAnswer,
 	StyleAnswerSchema,
 } from './ai-output';
@@ -100,6 +106,7 @@ import {
 	buildPanelMessages,
 	buildPanelQuestionsMessages,
 	buildStoryQuestionsMessages,
+	buildStoryCheckMessages,
 	buildStoryOutlineMessages,
 	buildPanelReviewMessages,
 	buildStyleDescriptionMessages,
@@ -559,6 +566,32 @@ const pagesFromOutline = (outline: StoryOutline, panelIds: ReadonlyArray<string>
 		...panelIds.slice(next).map((id): ComicPage => ({ layout: 'one', slots: [id], side: [] })),
 	];
 };
+
+/**
+ * The check after a comic is written (#886): the model reads its panels and points out what a
+ * reader would notice, each with one panel's new text. An answer that can't be read counts
+ * as nothing to report, never as a failure the user sees.
+ */
+export const checkStory = Effect.fn('checkStory')(function* (
+	input: StoryCheckInput,
+	credentials: AiCredentials,
+) {
+	const gateway = yield* AiGateway;
+	const output = yield* gateway
+		.text(
+			{
+				schemaName: TEXT_SCHEMA.storyCheck,
+				responseSchema: StoryCheckAnswerSchema,
+				messages: buildStoryCheckMessages(input),
+			},
+			credentials,
+		)
+		.pipe(Effect.mapError(toGenerationError));
+	const { checks } = yield* readAnswer(StoryCheckAnswerSchema, output).pipe(
+		Effect.orElseSucceed(() => ({ checks: [] })),
+	);
+	return { checks: storyChecks(checks, input) } satisfies StoryCheckResult;
+});
 
 const NOTHING_TO_REPORT: PanelReviewResult = { checks: [] };
 

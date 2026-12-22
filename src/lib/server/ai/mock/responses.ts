@@ -409,6 +409,46 @@ export const MOCK_OUTLINE = {
 	],
 };
 export const OUTLINE_RESPONSE = textResponse(MOCK_OUTLINE);
+/**
+ * What the mock reports of a written comic when asked to (#886): a caption for panel 1, a
+ * scene for panel 2 and a line for panel 3. `mock-story-check-one` reports only the first.
+ */
+export const MOCK_STORY_CHECK = {
+	checks: [
+		{
+			problem: 'Panel 1 never says where we are.',
+			why: 'A reader may not know it is Lunde in 1931.',
+			fix: 'Add a caption',
+			panel: 1,
+			captions: ['Lunde, 1931.'],
+			dialogue: null,
+			scene: null,
+		},
+		{
+			problem: 'Panels 2 and 3 show the same moment.',
+			why: 'Both are the marchers on the road.',
+			fix: 'Change panel 2',
+			panel: 2,
+			captions: null,
+			dialogue: null,
+			scene: 'Soldiers wait by the road, rifles at rest.',
+		},
+		{
+			problem: 'Panel 3 jumps ahead in time.',
+			why: 'Nothing says a day has passed.',
+			fix: 'Say when it is',
+			panel: 3,
+			captions: ['The next morning.'],
+			dialogue: null,
+			scene: null,
+		},
+	],
+};
+export const STORY_CHECK_RESPONSE = textResponse(MOCK_STORY_CHECK);
+export const ONE_STORY_CHECK_RESPONSE = textResponse({
+	checks: MOCK_STORY_CHECK.checks.slice(0, 1),
+});
+export const NO_STORY_CHECK_RESPONSE = textResponse({ checks: [] });
 /** No outline: the comic is written at once. */
 export const NO_OUTLINE_RESPONSE = textResponse({ pages: [] });
 
