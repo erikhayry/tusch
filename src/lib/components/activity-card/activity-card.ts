@@ -53,6 +53,9 @@ export const ActivityCardMessage = UiSchema.TaggedEnum({
 	Focused: {},
 });
 
+/** Blot as a splat, bundled (docs/canvas-editor/playful/design.md, "Blot"). */
+const SPLAT = '/blot-splat.svg';
+
 /** What has focus now, or nothing outside a browser. */
 const focusedNow = () => (typeof document === 'undefined' ? null : document.activeElement);
 
@@ -246,48 +249,54 @@ const ActivityCardNoDeps = Html.component({
 						// Named for what it is doing, so it is a region a screen reader can find.
 						.attr('aria-label', activity.title)
 						.children(
-							// What failed, why and what to do are announced; the buttons aren't read out.
-							h.div
-								.attr('role', 'alert')
-								.children(
-									h.p.class(styles.title).children(activity.title),
-									h.p.children(activity.message),
-									h.p.children(activity.nextStep),
-								),
-							h.p.class(styles.note).children(m.inputsKept()),
-							activity.details === null
-								? null
-								: Collapsible(h, {
-										props: { open: model.detailsOpen },
-										onEmit: {
-											Toggled: ({ open }) => ActivityCardMessage.ToggledDetails({ open }),
-											Settled: () => undefined,
-										},
-										view: (details) =>
-											details
-												.root(h.div)
-												.children(
-													details
-														.trigger(h.button.class(styles.link).attr('type', 'button'))
-														.children(m.showDetails()),
-													details.panel(h.pre.class(styles.details))?.children(activity.details),
-												),
-									}),
-							h.div
-								.class(styles.actions)
-								.children(
-									h.button
-										.class(kit.primary)
-										.attr('type', 'button')
-										.ref(TryAgainButton)
-										.on('click', ActivityCardMessage.PressedTryAgain())
-										.children(m.tryAgain()),
-									h.button
-										.class(kit.button)
-										.attr('type', 'button')
-										.on('click', ActivityCardMessage.PressedClose())
-										.children(m.close()),
-								),
+							// Blot brings the bad news in a speech bubble (#828): one playful word, then
+							// the same words and buttons as ever. Blot and the word are decoration.
+							h.div.class(styles.bubble).children(
+								h.p.class(styles.bang).attr('aria-hidden', 'true').children(m.failedBang()),
+								// What failed, why and what to do are announced; the buttons aren't read out.
+								h.div
+									.attr('role', 'alert')
+									.children(
+										h.p.class(styles.title).children(activity.title),
+										h.p.children(activity.message),
+										h.p.children(activity.nextStep),
+									),
+								h.p.class(styles.note).children(m.inputsKept()),
+								activity.details === null
+									? null
+									: Collapsible(h, {
+											props: { open: model.detailsOpen },
+											onEmit: {
+												Toggled: ({ open }) => ActivityCardMessage.ToggledDetails({ open }),
+												Settled: () => undefined,
+											},
+											view: (details) =>
+												details
+													.root(h.div)
+													.children(
+														details
+															.trigger(h.button.class(styles.link).attr('type', 'button'))
+															.children(m.showDetails()),
+														details.panel(h.pre.class(styles.details))?.children(activity.details),
+													),
+										}),
+								h.div
+									.class(styles.actions)
+									.children(
+										h.button
+											.class(kit.primary)
+											.attr('type', 'button')
+											.ref(TryAgainButton)
+											.on('click', ActivityCardMessage.PressedTryAgain())
+											.children(m.tryAgain()),
+										h.button
+											.class(kit.button)
+											.attr('type', 'button')
+											.on('click', ActivityCardMessage.PressedClose())
+											.children(m.close()),
+									),
+							),
+							h.img.class(styles.splat).attrs({ src: SPLAT, alt: '', 'aria-hidden': 'true' }),
 						)
 				);
 			case 'Partial':

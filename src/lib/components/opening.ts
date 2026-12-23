@@ -82,16 +82,18 @@ const inView = (box: DOMRect) =>
 	box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
 
 /**
- * On the canvas's layer: moves the cover in from where its tile was and deals out the pages in
+ * On a marker inside the canvas's layer: moves the cover in from where its tile was and deals out the pages in
  * view, each a little after the one before. A page out of view doesn't move, so a long comic
  * opens as fast as before. With reduced motion, or where an element can't be animated, nothing
  * moves.
  */
-export const DealPages = Mount.make('DealPages', {}, (node: HTMLElement) =>
+export const DealPages = Mount.make('DealPages', {}, (marker: HTMLElement) =>
 	Effect.gen(function* () {
 		const from = takeFrom();
+		const node = marker.parentElement;
 		if (
 			from === null ||
+			node === null ||
 			matchMedia('(prefers-reduced-motion: reduce)').matches ||
 			typeof node.animate !== 'function'
 		) {

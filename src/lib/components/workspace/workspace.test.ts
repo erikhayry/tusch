@@ -10,6 +10,7 @@ import { RenameComic, RenameComicFailure } from '#lib/features/comics/client/ren
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
+import { PagesFailure } from '#lib/features/pages/contracts/pages.ts';
 import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.ts';
 import { DownloadComic } from '../reader/download-comic';
 import { SaveSidePanels } from '#lib/features/settings/client/side-panels.ts';
@@ -169,9 +170,29 @@ describe('Workspace', () => {
 				WorkspaceMessage.PressedCanvasPanel({ panelId: thirdId, x: 0, y: 0 }),
 			);
 			assert.isNull(s.model.drag);
+			// The dropped panel waits unseen while its place is written, then lands (#829).
+			assert.deepStrictEqual([s.model.landing, s.model.snapped], [thirdId, null]);
 			s.resolve(MovePanel, Component.noop)
 				.expectExact(HtmlCommand.Focus)
 				.resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual([s.model.landing, s.model.snapped], [null, thirdId]);
+			s.send(WorkspaceMessage.SnapFaded());
+			assert.isNull(s.model.snapped);
+		}),
+	);
+
+	it.effect('a drop that fails to save lands nowhere (#829)', () =>
+		Effect.gen(function* () {
+			const s = yield* workspace();
+			const thirdId = comic.panels[2]?.id ?? '';
+			s.send(WorkspaceMessage.ChangedWide({ wide: true }))
+				.send(WorkspaceMessage.PressedCanvasPanel({ panelId: thirdId, x: 0, y: 0 }))
+				.send(WorkspaceMessage.MovedCanvasPointer({ x: 10, y: 0 }))
+				.send(WorkspaceMessage.EnteredCanvasPlace({ place: { page: 0, slot: 0 } }))
+				.send(WorkspaceMessage.ReleasedCanvasPointer())
+				.fail(MovePanel, new PagesFailure());
+			assert.deepStrictEqual([s.model.landing, s.model.snapped], [null, null]);
+			assert.isTrue(s.model.moveFailed);
 		}),
 	);
 

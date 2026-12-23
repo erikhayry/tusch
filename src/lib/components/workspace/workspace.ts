@@ -79,7 +79,8 @@ import { FooterHeight, HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
 import { DownloadComic } from '../reader/download-comic';
 import { shareActionOf, shareMenu } from '../share-menu/share-menu';
-import { PreferencesNoDeps } from '../preferences/preferences';
+import { dressesForStyle, PreferencesNoDeps } from '../preferences/preferences';
+import { stylePackOf } from '../style-pack/style-pack';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
 import { castRows } from './cast-rows';
@@ -198,6 +199,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	ClosedMoveHere: {},
 	PickedMoveHere: { place: PanelPlaceSchema, panelId: Schema.String },
 	MovedOnCanvas: { panelId: Schema.String },
+	SnapFaded: {},
 	FailedMoveOnCanvas: {},
 	StartedBoxEdit: { panelId: Schema.String, kind: PanelTextKindSchema, index: Schema.Number },
 	ChangedBoxEdit: { text: Schema.String },
@@ -287,6 +289,9 @@ const changeWords = (comic: Comic, { kind, before, number: at }: TextStep) => {
 
 /** How far a press on a canvas panel travels before it is a drag, as in the storyboard. */
 const DRAG_THRESHOLD = 6;
+
+/** How long a landed panel says "SNAP!" (#829): as long as its mark takes to fade. */
+const SNAP_SHOWN = '700 millis';
 
 /** Changes to the pages are redrawn before focus moves to the moved panel. */
 const REDRAWN = '10 seconds';
@@ -451,6 +456,10 @@ const WorkspaceModel = Schema.Struct({
 	/** A move on the canvas is being written, so another waits (REQ-032). */
 	moving: Schema.Boolean,
 	moveFailed: Schema.Boolean,
+	/** The panel a drop is being written for: it waits out of sight, not back at its old place (#829). */
+	landing: Schema.NullOr(Schema.String),
+	/** The panel that has just landed in a new place, which says so for a moment (#829). */
+	snapped: Schema.NullOr(Schema.String),
 	/** A box of the selected panel being edited in place on the canvas (#800). */
 	boxEdit: Schema.NullOr(
 		Schema.Struct({
@@ -593,7 +602,8 @@ export const WorkspaceNoDeps = Html.component({
 	// The stage's panel image, which the App holds and places here, so a request runs on in
 	// page mode too (#738, REQ-301-4).
 	slots: ['panelImage'],
-	// Read only so a language switch redraws it in the new language (REQ-444-2).
+	// Read so a language switch redraws it in the new language (REQ-444-2), and for whether
+	// it dresses for the comic's style (#827).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	// A new selection opens the tab it belongs in: a character the Cast tab, else the Panel tab.
@@ -642,6 +652,8 @@ export const WorkspaceNoDeps = Html.component({
 		slot: null,
 		moving: false,
 		moveFailed: false,
+		landing: null,
+		snapped: null,
 		boxEdit: null,
 		boxSaving: false,
 		boxFailed: false,
@@ -661,6 +673,14 @@ export const WorkspaceNoDeps = Html.component({
 			model.over === null ? UNDO_SHORTCUTS : [...UNDO_SHORTCUTS, CLOSE_OVER],
 			{ preventDefault: true },
 		),
+		// A landed panel says so for a moment only (#829). Time comes from the Clock.
+		model.snapped !== null &&
+			Subscription.make(
+				`snap-${model.snapped}`,
+				Stream.fromEffect(Effect.sleep(SNAP_SHOWN)).pipe(
+					Stream.map(() => WorkspaceMessage.SnapFaded()),
+				),
+			),
 		// The canvas's clock on the panel being drawn: it starts at 0:00 with each drawing, as the
 		// drawing goes null between two (#804). Time comes from the Clock, for TestClock.
 		props.drawing !== null &&
@@ -932,7 +952,8 @@ export const WorkspaceNoDeps = Html.component({
 			return drag === null || to === undefined || $.model.moving
 				? ended
 				: ended
-						.evolve({ moving: true, moveFailed: false })
+						// The place is saved at the drop; the landing only follows it (#829).
+						.evolve({ moving: true, moveFailed: false, landing: () => drag.panelId })
 						.run(moveOnCanvas($.props.comic.id, drag.panelId, to));
 		},
 		CancelledCanvasPointer: ($) => $.evolve({ drag: () => null }),
@@ -968,10 +989,11 @@ export const WorkspaceNoDeps = Html.component({
 		},
 		// Focus follows the moved panel to its place on the canvas.
 		MovedOnCanvas: ($, { panelId }) =>
-			$.evolve({ moving: false }).run(
+			$.evolve({ moving: false, landing: () => null, snapped: () => panelId }).run(
 				HtmlCommand.focus(canvasPanelRef(panelId), () => Component.noop),
 			),
-		FailedMoveOnCanvas: ($) => $.evolve({ moving: false, moveFailed: true }),
+		SnapFaded: ($) => $.evolve({ snapped: () => null }),
+		FailedMoveOnCanvas: ($) => $.evolve({ moving: false, moveFailed: true, landing: () => null }),
 		// A box on the canvas opens its text in place (#800, REQ-019, REQ-020).
 		StartedBoxEdit: ($, { panelId, kind, index }) => {
 			const panel = $.props.comic.panels.find(({ id }) => id === panelId);
@@ -1486,6 +1508,8 @@ export const WorkspaceNoDeps = Html.component({
 				onNear: (page) => WorkspaceMessage.CameNear({ page }),
 				moves: {
 					drag: model.drag,
+					landing: model.landing,
+					snapped: model.snapped,
 					moveHere: model.moveHere,
 					onPress: (panelId, x, y) => WorkspaceMessage.PressedCanvasPanel({ panelId, x, y }),
 					onMove: (x, y) => WorkspaceMessage.MovedCanvasPointer({ x, y }),
@@ -1947,24 +1971,29 @@ export const WorkspaceNoDeps = Html.component({
 			},
 		});
 
-		return h.div.class(styles.root).children(
-			h.div
-				.class(styles.regions)
-				.attr('data-panels', medium ? 'hidden' : sidePanels)
-				.attr('data-over', (medium ? model.over : null) ?? undefined)
-				.attr('data-medium', medium ? '' : undefined)
-				.children(
-					bar,
-					phone ? null : left,
-					stage,
-					toolbar,
-					phone ? phoneRight : right,
-					said,
-					phone ? listSheet('pages', listName(comic, 'pages'), pagesContent) : null,
-					phone ? listSheet('cast', m.inspectorCast(), castContent) : null,
-					phone && comic.layout !== 'strip' ? detailsSheet(false) : null,
-				),
-		);
+		// The comic's style dresses the canvas, the accent and the headings (#827).
+		const pack = dressesForStyle(h.reads.preferences) ? stylePackOf(comic.style) : null;
+		return h.div
+			.class(styles.root)
+			.attr('data-pack', pack ?? undefined)
+			.children(
+				h.div
+					.class(styles.regions)
+					.attr('data-panels', medium ? 'hidden' : sidePanels)
+					.attr('data-over', (medium ? model.over : null) ?? undefined)
+					.attr('data-medium', medium ? '' : undefined)
+					.children(
+						bar,
+						phone ? null : left,
+						stage,
+						toolbar,
+						phone ? phoneRight : right,
+						said,
+						phone ? listSheet('pages', listName(comic, 'pages'), pagesContent) : null,
+						phone ? listSheet('cast', m.inspectorCast(), castContent) : null,
+						phone && comic.layout !== 'strip' ? detailsSheet(false) : null,
+					),
+			);
 	},
 });
 

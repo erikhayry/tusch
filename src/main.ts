@@ -5,6 +5,10 @@ import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 import { BrowserLive } from '#lib/client/layers.ts';
 import { startMonitoring } from '#lib/client/monitoring.ts';
 import { App } from '#lib/components/app/app.ts';
+import {
+	STYLE_LOOK_STORAGE_KEY,
+	styleLookOf,
+} from '#lib/features/settings/contracts/style-look.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
@@ -16,6 +20,15 @@ startMonitoring(import.meta.env.PUBLIC_SENTRY_DSN);
 window.addEventListener('vite:preloadError', () => location.reload());
 
 followThemeColor();
+
+/** Blocked storage reads as nothing stored. */
+const storedStyleLook = (): unknown => {
+	try {
+		return localStorage.getItem(STYLE_LOOK_STORAGE_KEY);
+	} catch {
+		return null;
+	}
+};
 
 // Only a production build has a worker (vite.config.ts, `serviceWorker`): in `vite dev`
 // it would serve stale modules. E2E runs the production build, so it is tested. It waits
@@ -39,8 +52,9 @@ const program = Effect.gen(function* () {
 		Schema.decodeUnknownOption(ThemeChoiceSchema)(document.documentElement.dataset.theme),
 		() => 'system' as const,
 	);
+	const styleLook = styleLookOf(storedStyleLook());
 	const props = Router.props(AppRoute).pipe(
-		Effect.map((routed) => ({ ...routed, locale: getLocale(), theme })),
+		Effect.map((routed) => ({ ...routed, locale: getLocale(), theme, styleLook })),
 	);
 	yield* BrowserHost.mountEffect(App, props, container);
 	// Tests wait for this before they press keys (docs/rules/testing.md, "Driving the UI").

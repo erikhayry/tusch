@@ -407,6 +407,7 @@
 	"selectSlot": "Select",
 	"selectEmptySlot": "Select empty slot {slot}",
 	"dropHere": "Drop here",
+	"snapped": "Snap!",
 	"move": "Move",
 	"moveThisPanelTo": "Move this panel to",
 	"movePanelTo": "Move panel {number} to",
@@ -718,5 +719,8 @@
 	"suggestionHintCaption": "Picking one puts it in the caption. Undo takes it back.",
 	"suggestionHintLine": "Picking one puts it in the line. Undo takes it back.",
 	"suggestionHintScene": "Picking one puts it in the scene. Undo takes it back.",
+	"failedBang": "Splat!",
+	"styleLook": "Dress the editor in the comic's style",
+	"styleLookHint": "The canvas, the accent colour and the headings follow the comic's style. Buttons and fields stay as they are.",
 	"composerDetailsLabel": "Your comic's details"
 }

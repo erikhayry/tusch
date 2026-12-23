@@ -10,7 +10,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { ComicSchema, type Comic } from '#lib/types/comic.ts';
 import { DealPages } from '../opening';
 import { canvasView } from './canvas';
-import { DragCanvas, RevealOnCanvas } from './canvas-mounts';
+import { DragCanvas, LiftDragged, RevealOnCanvas } from './canvas-mounts';
 import { SelectionSchema } from './selection';
 
 const [example] = JSON.parse(
@@ -50,6 +50,8 @@ const Host = Html.component({
 			onNear: (page) => HostMessage.Near({ page }),
 			moves: {
 				drag: null,
+				landing: null,
+				snapped: null,
 				moveHere: null,
 				onPress: () => HostMessage.Moved(),
 				onMove: () => HostMessage.Moved(),
@@ -83,6 +85,7 @@ describe('canvas (#796)', () => {
 				// The canvas moves by dragging its empty space (#797).
 				.expectMount(DragCanvas())
 				.expectMount(DealPages())
+				.expectMount(LiftDragged())
 				.expect(HtmlLocator.role('group', { name: m.canvasLabel() }))
 				.toHaveCount(1)
 				.expect(link(m.cover()))
@@ -106,6 +109,7 @@ describe('canvas (#796)', () => {
 				// The canvas moves by dragging its empty space (#797).
 				.expectMount(DragCanvas())
 				.expectMount(DealPages())
+				.expectMount(LiftDragged())
 				.expect(link(m.panelNumber({ number: 2 })))
 				.toHaveAttribute('aria-current', 'true')
 				.expect(link(m.panelNumber({ number: 1 })))
@@ -127,6 +131,7 @@ describe('canvas (#796)', () => {
 				// The canvas moves by dragging its empty space (#797).
 				.expectMount(DragCanvas())
 				.expectMount(DealPages())
+				.expectMount(LiftDragged())
 				.expect(Locator.text(m.emptySlot()))
 				.toHaveText(m.emptySlot())
 				.expect(link(m.cover()))

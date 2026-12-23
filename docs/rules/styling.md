@@ -80,6 +80,15 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   dresses the app and never a comic, and each has rows in `tokens.test.ts`. The packs' heading
   fonts (Reggae One, Special Elite, Caveat Brush, Abril Fatface; Pop art uses Bangers) are
   bundled in Latin letters only, and a browser fetches one when its pack is first worn.
+- The editor wears a comic's pack in three things only (#827): the accent, the headings and,
+  from 48em, the canvas (`workspace.module.css`, `.root[data-pack]`; `canvas.module.css`). Its
+  side panels keep the app's paper in the user's scheme, so the accent there has a light and a
+  dark value (`--pack-<style>-editor-*`). The canvas takes the pack's scheme and maps the app's
+  roles to the pack's colours. "Dress the editor in the comic's style" in Settings turns it off.
+- The build works out each `light-dark()` token once, at `:root`, for the scheme the user
+  chose. So `color-scheme` on an element inside the page does not change the app's colours
+  there: an element with a scheme of its own maps every role it uses to a value for that
+  scheme, as the packs do, `--danger` included (`--pack-danger`).
   `stylePackOf` (`style-pack/style-pack.ts`) gives a style's pack.
 - Icons are Lucide's (`lucide`), drawn by `icon()` (`src/lib/components/icon/`): 16 px, a
   2 px stroke, in the text's colour and hidden from screen readers.
@@ -129,10 +138,15 @@ look's own corners; the title box takes the caption's.
   their field (`forms.md`).
 - Opening a comic from its tile's Edit moves the cover from the tile to its place on the canvas,
   and the pages in view slide out from under it (#832, `components/opening.ts`). The Library's
-  list notes where the cover was (`NoteOpening`), on the document element, and the canvas's layer
+  list notes where the cover was (`NoteOpening`), on the document element, and a marker in the canvas's layer
   reads it once (`DealPages`) and moves them with the Web Animations API, in under a second.
   Nothing waits for it. An address opened from a link, a reload, reduced motion, or a note
   older than a second and a half shows the editor as it is; a page out of view never moves.
+- A failed AI request is a small comic panel (#828, `activity-card/`): Blot as a splat
+  (`static/blot-splat.svg`) and the message in a jagged speech bubble (`--shape-burst`), with
+  one playful word above the same text and buttons. Blot and the word are hidden from screen
+  readers. It takes the comic's own colours (`--comic-*`), so it looks the same in light and
+  dark, and maps the app's roles inside it to them. Nothing in it moves.
 - Long AI work shows the AI activity card in place of the thing being made. Its
   elapsed time is the progress signal; any animation respects reduced motion.
 - While a comic is written, New comic shows a four-panel strip about Blot where the styles
@@ -221,6 +235,14 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   `dragstart`, which would otherwise take the pointer. Touch and screens under 48em
   don't drag. The target is marked with `data-drop-target`. The canvas has the same layer, in the
   workspace, for its slots and "Not in comic" (#799).
+- A panel dragged on the canvas is a loose sheet (#829): its frame is marked `data-dragged`,
+  and the `LiftDragged` mount (`workspace/canvas-mounts.ts`) writes where the pointer took it
+  and how far it leans as `--drag-x`, `--drag-y` and `--drag-tilt`, so no pointer move goes
+  through the Model. It takes no pointer events, so the place under it hears the pointer.
+  Dropped on a place it waits unseen (`data-landing`) while the move is written, then its slot
+  lands (`data-snapped`) with one word, hidden from screen readers, for `--duration-snap`;
+  "Move to…" lands the same way. With reduced motion it follows the pointer but neither leans
+  nor says the word.
 - A cast row's face (#807): the Kit `Avatar`'s image takes a URL, but head crops are files in
   OPFS that `StoredImage` and `CropPreview` draw, so the face is drawn inside the Avatar's root,
   and its fallback gives the initials when there is no crop.
