@@ -48,7 +48,9 @@ When(
 		ctx.panelsAsMade ??= await panelIds(page, ctx);
 		const ids = await trayIds(page, ctx, Number(pageNumber));
 		expect(ids).toHaveLength(1);
-		await dragAndDrop(page, pages.thumbOf(ids[0]!), placeOf(page, place));
+		const thumb = pages.outThumbOf(ids[0]!);
+		await expect(thumb).toBeVisible();
+		await dragAndDrop(page, thumb, placeOf(page, place));
 	},
 );
 
