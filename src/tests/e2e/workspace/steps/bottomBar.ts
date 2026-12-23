@@ -71,20 +71,21 @@ When(
 );
 
 Then(
-	'only the title with "Show side panels" beside it, "Library", "Read", "Export" and the bottom bar stay around the stage',
+	'only the bottom bar stays around the stage, with "Show side panels" last in it and focus on it',
 	async ({ page }) => {
 		const workspace = new WorkspacePage(page);
-		await expect(workspace.title).toBeVisible();
-		// Beside the title, and no longer in the bottom bar (#900).
-		const show = sidePanelToggle(page, m.showSidePanels);
-		await expect(show).toBeVisible();
-		await expect(inBar(page, m.showSidePanels())).toHaveCount(0);
-		const [title, toggle] = [await workspace.title.boundingBox(), await show.boundingBox()];
-		expect(Math.abs((title?.y ?? 0) - (toggle?.y ?? 99_999))).toBeLessThan(60);
-		await expect(page.getByRole('link', { name: m.library(), exact: true })).toBeVisible();
-		await expect(workspace.read).toBeVisible();
-		await expect(page.getByRole('button', { name: m.export(), exact: true })).toBeVisible();
+		// Nothing of the side panels stays, their headers neither (#979).
+		await expect(workspace.title).toBeHidden();
+		await expect(page.getByRole('link', { name: m.library(), exact: true })).toBeHidden();
+		await expect(workspace.read).toBeHidden();
+		await expect(page.getByRole('button', { name: m.export(), exact: true })).toBeHidden();
 		await expect(bottomBar(page)).toBeVisible();
+		const show = inBar(page, m.showSidePanels());
+		await expect(show).toBeVisible();
+		await expect(show).toBeFocused();
+		await expect(bottomBar(page).getByRole('button').last()).toHaveAccessibleName(
+			m.showSidePanels(),
+		);
 		await expect(leftTabs(page)).toBeHidden();
 		await expect(rightPanel(page)).toBeHidden();
 		await expect(page.getByRole('link', { name: m.settings(), exact: true })).toBeHidden();

@@ -108,9 +108,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   has the selected panel's Draw or Redraw, Undo and Redo of the text, the title, layouts, moves, looks and the image format (#809), with Ctrl
   or Cmd + Z and Shift + Z outside a text field (#808, `forms.md`), and Add panel, whose box opens beside the page the new
   panel goes on: after the selected panel, first with the cover or nothing selected, or into a
-  selected empty slot (#805). The side panels' toggle stays beside
-  the title while they are hidden; the choice is kept in `localStorage` (`side_panels`,
-  `features/settings/client/side-panels.ts`) (#795). That choice holds from about 70em; between
+  selected empty slot (#805). Hidden on a large screen, nothing of the
+  side panels stays, their headers neither, and the toggle is last in the bottom bar, with
+  focus (#979); the choice is kept in `localStorage` (`side_panels`,
+  `features/settings/client/side-panels.ts`) (#795). That choice holds from about 80em; between
   48em and that the side panels start hidden, the toggle opens both over the canvas with focus in
   the left one, a new selection opens the right one over it, and Escape closes them, giving focus
   back (#811). From 48em the middle of the editor is a canvas of the
