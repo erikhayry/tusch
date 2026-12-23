@@ -7,10 +7,5 @@
 	"src/lib/components/library/library.module.css": 450,
 	"src/lib/components/library/library.ts": 650,
 	"src/lib/features/comics/client/comic-commands.test.ts": 650,
-	"src/lib/features/comics/client/comic-commands.ts": 850,
-	"src/lib/server/ai/mock-gateway.ts": 350,
-	"src/lib/server/ai/mock/responses.ts": 450,
-	"src/lib/server/generation/generation.ts": 650,
-	"src/lib/server/generation/messages.ts": 600,
-	"src/lib/server/generation/panel-questions.test.ts": 450
+	"src/lib/features/comics/client/comic-commands.ts": 850
 }

@@ -1,10 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import {
-	buildCoverImageMessages,
-	buildPanelImageMessages,
-	KIDS_SAFE_RULE,
-	LOOK_UPDATE_RULE,
-} from './messages';
+import { buildCoverImageMessages, buildPanelImageMessages } from './image-messages';
+import { KIDS_SAFE_RULE, LOOK_UPDATE_RULE } from './message-rules';
 
 const panel = { visualDescription: 'The cat climbs the tall tree', dialogue: [], captions: [] };
 const panelMessages = (kids?: boolean) =>
