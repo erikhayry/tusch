@@ -84,13 +84,19 @@ const BANNER_TITLE_ID = 'library-banner-title';
 /** Each series' Open series button, by its group: focus goes there when a closed one has it. */
 const SeriesButton = Html.ref('Library.seriesButton', 'button');
 
+/** What takes focus once the delete dialog has closed. */
+const RefocusSchema = Schema.Struct({
+	target: Schema.Literals(['menu', 'series', 'heading']),
+	id: Schema.String,
+});
+
 export const LibraryMessage = UiSchema.TaggedEnum({
 	OpenedMenu: { comicId: Schema.String },
 	ClosedMenu: {},
 	PickedAction: { comicId: Schema.String, action: Schema.String },
 	CancelledDelete: {},
 	ConfirmedDelete: {},
-	DeletedComic: { comicId: Schema.String },
+	DeletedComic: { refocus: RefocusSchema },
 	FailedDelete: {},
 	SettledDeleteDialog: {},
 	Settled: {},
@@ -114,12 +120,7 @@ const LibraryModel = Schema.Struct({
 	 * Where focus goes once the delete dialog has closed: moving it while the dialog still
 	 * closes left it on the page behind, which is inert, or on the removed menu item (#731).
 	 */
-	refocus: Schema.NullOr(
-		Schema.Struct({
-			target: Schema.Literals(['menu', 'series', 'heading']),
-			id: Schema.String,
-		}),
-	),
+	refocus: Schema.NullOr(RefocusSchema),
 	/** A delete is running, so a second confirm does nothing. */
 	deleting: Schema.Boolean,
 	failed: Schema.Boolean,
@@ -222,18 +223,9 @@ export const LibraryNoDeps = Html.component({
 			if (comicId === null || $.model.deleting) {
 				return $.model;
 			}
-			return $.evolve({ deleting: true }).run(
-				DeleteComic.make({ comicId }).pipe(
-					Command.match({
-						onSuccess: () => LibraryMessage.DeletedComic({ comicId }),
-						onFailure: () => LibraryMessage.FailedDelete(),
-					}),
-				),
-			);
-		},
-		// Focus moves to the next comic's menu button, or to the heading when none is left
-		// (REQ-225-5); the dialog's own button is gone.
-		DeletedComic: ($, { comicId }) => {
+			// Focus moves to the next comic's menu button, or to the heading when none is left
+			// (REQ-225-5); the dialog's own button is gone. Worked out now, as the library may have
+			// reloaded without the comic by the time it is deleted (#1018).
 			const comics = AsyncResult.isSuccess($.queries.comics) ? $.queries.comics.value : [];
 			// The next comic the filter shows: a hidden one has no menu button (#788).
 			const shown = shelfUnder(comics, $.model.filter).flatMap((entry) =>
@@ -254,8 +246,17 @@ export const LibraryNoDeps = Html.component({
 					: series && series.key !== $.model.openSeries
 						? { target: 'series' as const, id: series.key }
 						: { target: 'menu' as const, id: next };
-			return $.evolve({ confirming: () => null, deleting: false, refocus: () => refocus });
+			return $.evolve({ deleting: true }).run(
+				DeleteComic.make({ comicId }).pipe(
+					Command.match({
+						onSuccess: () => LibraryMessage.DeletedComic({ refocus }),
+						onFailure: () => LibraryMessage.FailedDelete(),
+					}),
+				),
+			);
 		},
+		DeletedComic: ($, { refocus }) =>
+			$.evolve({ confirming: () => null, deleting: false, refocus: () => refocus }),
 		// The comic is still there: focus goes back to its menu button.
 		FailedDelete: ($) => {
 			const comicId = $.model.confirming;
