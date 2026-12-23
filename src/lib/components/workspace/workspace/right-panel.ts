@@ -4,7 +4,6 @@ import { X } from 'lucide';
 import { m } from '#lib/paraglide/messages.js';
 import { icon } from '../../icon/icon';
 import { castPeek } from '../cast-rows';
-import overlayStyles from '../overlay.module.css';
 import styles from '../workspace.module.css';
 import sheetsStyles from './sheets.module.css';
 import kit from '../../kit/controls.module.css';
@@ -45,7 +44,7 @@ export const phoneSelection = WorkspaceDef.fragment(
 							.children(
 								drawer
 									.popup(
-										h.div.class(sheetsStyles.sheet, sheetsStyles.panelSheet, overlayStyles.edge),
+										h.div.class(sheetsStyles.sheet, sheetsStyles.panelSheet, sheetsStyles.edge),
 									)
 									.attr('aria-labelledby', 'workspace-stage')
 									.children(
