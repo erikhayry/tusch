@@ -1,6 +1,11 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
 	"yourComics": "Dina serier",
+	"latestComic": "Senaste serien",
+	"keepDrawing": "Fortsätt rita",
+	"panelsWithoutImageOne": "1 ruta har ingen bild än",
+	"panelsWithoutImageMany": "{count} rutor har ingen bild än",
+	"everyPanelDrawn": "Alla rutor har en bild",
 	"emptyLibrary": "Inga serier än.",
 	"tusch": "Tusch",
 	"comicsUnreadable": "Dina serier gick inte att läsa från den här webbläsaren. Ladda om sidan för att försöka igen.",

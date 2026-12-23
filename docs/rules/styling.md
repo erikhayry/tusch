@@ -127,6 +127,15 @@ look's own corners; the title box takes the caption's.
 
 - Errors persist as an Alert until the next submission; field errors sit next to
   their field (`forms.md`).
+- The Library's banner (#826, `bannerOf` in `library/tiles.ts`) is a region named "Latest
+  comic", over the tiles while all comics show: the comic made last, how many panels have no
+  image, "Keep drawing" (the first of those, or the comic) and "Read", both described by the
+  title. Four panel pictures show slanted; fewer, and the cover fills it; no picture, no banner.
+  The pictures are decoration, and the title is no heading, so each comic has one.
+- A tile's cover flicks through the comic's first three panel pictures while the pointer or
+  focus is on the tile (`fanOf`, `.fan`). Only the tile they came to last draws them (`fanned`
+  in the Library's Model), so nothing more loads when the Library opens. With reduced motion
+  the first one shows, still; a screen with no hover keeps its covers still.
 - A panel with no image shows a sketch on the canvas (#830, `workspace/sketch.ts`): one of three
   ready-made drawings (`static/sketch-*.svg`: a place, one person, people together), picked by
   how many characters the panel has, drawn through a CSS mask in `--comic-sketch`. The start of
