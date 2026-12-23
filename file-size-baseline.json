@@ -17,7 +17,6 @@
 	"src/lib/components/workspace/panel-text.ts": 900,
 	"src/lib/components/workspace/storyboard.ts": 800,
 	"src/lib/components/workspace/workspace.module.css": 1450,
-	"src/lib/components/workspace/workspace.ts": 1750,
 	"src/lib/features/comics/client/comic-commands.test.ts": 650,
 	"src/lib/features/comics/client/comic-commands.ts": 850,
 	"src/lib/features/panels/client/workflows/save-panel-image.test.ts": 500,

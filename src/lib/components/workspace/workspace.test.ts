@@ -15,7 +15,9 @@ import { ChangePanelText } from '#lib/features/panels/client/change-panel-text.t
 import { DownloadComic } from '../reader/download-comic';
 import { SaveSidePanels } from '#lib/features/settings/client/side-panels.ts';
 import type { Selection } from './selection';
-import { WorkspaceEvents, WorkspaceMessage, WorkspaceNoDeps, zoomStep } from './workspace';
+import { WorkspaceEvents, WorkspaceMessage } from './workspace/messages';
+import { WorkspaceNoDeps } from './workspace';
+import { zoomStep } from './workspace/frame-updates';
 
 const [example] = JSON.parse(
 	readFileSync(
