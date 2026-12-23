@@ -244,6 +244,71 @@
 		background: var(--comic-frame-3);
 	}
 
+	/* A panel with no image (#830): a faint ready-made sketch on the comic's paper, drawn through
+	   a mask so the line takes the comic's own colour, with the start of the scene. */
+	.sketch {
+		position: absolute;
+		inset: 0;
+		background: var(--comic-white);
+	}
+
+	.sketch::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--comic-sketch);
+		mask: var(--sketch-art) center / cover no-repeat;
+	}
+
+	.sketch[data-sketch='place'] {
+		--sketch-art: url('/sketch-place.svg');
+	}
+
+	.sketch[data-sketch='one'] {
+		--sketch-art: url('/sketch-one.svg');
+	}
+
+	.sketch[data-sketch='together'] {
+		--sketch-art: url('/sketch-together.svg');
+	}
+
+	/* The scene sits between the captions and the lines, in the middle of what room there is. */
+	.sceneRoom {
+		display: flex;
+		align-items: center;
+		align-self: stretch;
+		justify-content: center;
+		/* Only the room the boxes leave: it never pushes or covers them. */
+		min-block-size: 0;
+		overflow: hidden;
+	}
+
+	/* As much of the scene as fits in three lines. */
+	.scene {
+		display: -webkit-box;
+		max-inline-size: 100%;
+		overflow: hidden;
+		padding: var(--comic-space-1) var(--comic-space-2);
+		background: var(--comic-white);
+		color: var(--comic-sketch-text);
+		font-family: var(--comic-font-body);
+		font-size: var(--comic-text-box);
+		font-style: italic;
+		line-height: var(--comic-leading-base);
+		text-align: center;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
+
+	/* "Draw", over the sketch at the foot of the panel. */
+	.drawSketch {
+		position: absolute;
+		inset-block-end: var(--space-2);
+		inset-inline-end: var(--space-2);
+		z-index: 1;
+	}
+
 	/* An empty slot is a dashed frame that says so. */
 	.emptySlot {
 		display: grid;
@@ -285,6 +350,97 @@
 		/* The cell's shape decides its size, never the picture's own height. */
 		grid-template-rows: 100%;
 		min-block-size: 0;
+	}
+
+	/* A dragged panel is a loose sheet (#829): it lifts, follows the pointer and leans with the
+	   hand's speed, which canvas-mounts.ts writes as `--drag-*`. Presses pass through it, so the
+	   place under it hears the pointer. Let go, it glides back. */
+	.panelFrame,
+	.outItem {
+		translate: var(--drag-x, 0) var(--drag-y, 0);
+		rotate: var(--drag-tilt, 0deg);
+		transition:
+			translate var(--duration-base) var(--ease-standard),
+			rotate var(--duration-base) var(--ease-standard),
+			box-shadow var(--duration-base) var(--ease-standard);
+	}
+
+	.outItem {
+		position: relative;
+	}
+
+	.panelFrame[data-dragged],
+	.outItem[data-dragged] {
+		z-index: 3;
+		scale: var(--scale-lifted);
+		box-shadow: var(--shadow-lifted);
+		pointer-events: none;
+		transition: rotate var(--duration-base) var(--ease-standard);
+	}
+
+	/* Dropped on a place, it waits unseen for the comic to be saved, then lands there. */
+	.panelFrame[data-landing],
+	.outItem[data-landing] {
+		visibility: hidden;
+		transition: none;
+	}
+
+	/* The landing, and its word. With reduced motion there is neither. */
+	.snap {
+		display: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.cell[data-snapped],
+		.outItem[data-snapped] {
+			animation: land var(--duration-base) var(--ease-out);
+		}
+
+		.snap {
+			position: absolute;
+			inset-block-start: calc(-1 * var(--space-3));
+			inset-inline-end: calc(-1 * var(--space-3));
+			z-index: 3;
+			display: block;
+			padding: var(--space-1) var(--space-3);
+			background: var(--comic-yellow);
+			color: var(--on-comic-yellow);
+			border: var(--border-thick) solid var(--on-comic-yellow);
+			font-family: var(--font-display);
+			font-size: var(--text-lg);
+			letter-spacing: var(--tracking-display);
+			text-transform: uppercase;
+			rotate: calc(-1 * var(--tilt-landed));
+			pointer-events: none;
+			animation: snap var(--duration-snap) var(--ease-out) forwards;
+		}
+	}
+
+	@keyframes land {
+		from {
+			scale: var(--scale-lifted);
+			rotate: var(--tilt-landed);
+		}
+	}
+
+	@keyframes snap {
+		from {
+			scale: 0.6;
+			opacity: 0;
+		}
+
+		20% {
+			scale: 1;
+			opacity: 1;
+		}
+
+		70% {
+			opacity: 1;
+		}
+
+		to {
+			opacity: 0;
+		}
 	}
 
 	/* The selected panel's boxes edit in place (#800); between them a press reaches the link. */
@@ -330,6 +486,34 @@
 	@container (min-width: 48em) {
 		.canvas {
 			block-size: 100%;
+		}
+
+		/* The comic's style dresses the canvas (#827). It takes the pack's scheme, so Noir's is
+		   dark for someone who chose light, and what the app draws on it stays readable. The
+		   comic's own pages never change: only `--comic-*` tokens draw them. */
+		[data-pack] .canvas {
+			color: var(--on-paper);
+			background: var(--pack-canvas);
+			color-scheme: var(--pack-scheme);
+
+			/* The app's colours are worked out once, for the scheme the user chose, so what the
+			   app draws on the canvas takes the pack's own. */
+			--paper: var(--pack-paper);
+			--on-paper: var(--pack-text);
+			--surface: var(--pack-paper);
+			--on-surface: var(--pack-text);
+			--muted: var(--pack-muted);
+			--on-muted: var(--pack-text);
+			--secondary: var(--pack-muted);
+			--on-secondary: var(--pack-text);
+			--accent: var(--pack-accent-text);
+			--on-accent: var(--pack-paper);
+			--accent-text: var(--pack-accent-text);
+			--focus: var(--pack-accent-text);
+			--border: var(--pack-border);
+			--divider: var(--pack-line);
+			--danger: var(--pack-danger);
+			--on-danger: var(--pack-on-danger);
 		}
 	}
 

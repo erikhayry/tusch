@@ -22,9 +22,11 @@ import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
 import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
-import { DragCanvas, FitCanvas, NearOnView, RevealOnCanvas } from './canvas-mounts';
+import { DealPages, OPENING } from '../opening';
+import { DragCanvas, FitCanvas, LiftDragged, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import { hasOutOfDateLandscape } from './needs-image';
+import { sketchOf } from './sketch';
 import styles from './canvas.module.css';
 import boxStyles from './box-edit.module.css';
 import kit from '../kit/controls.module.css';
@@ -50,6 +52,9 @@ export type CanvasDrag = {
 /** Moving panels on the canvas (#799): dragging, and an empty slot's two ways to fill it. */
 export type CanvasMoves<M> = {
 	readonly drag: CanvasDrag | null;
+	/** The panel whose drop is being written, and the one that has just landed (#829). */
+	readonly landing: string | null;
+	readonly snapped: string | null;
 	/** The empty slot whose "Move a panel here" menu is open. */
 	readonly moveHere: PanelPlace | null;
 	readonly onPress: (panelId: string, x: number, y: number) => M;
@@ -88,6 +93,8 @@ export type CanvasEdits<M> = {
 	/** How long it has been drawn, as "0:42". */
 	readonly drawingTime: string;
 	readonly boxEdit: CanvasBoxEdit | null;
+	/** "Draw" on a panel with no image (#830). */
+	readonly onDraw: (panelId: string) => M;
 	readonly onStartBox: (panelId: string, kind: PanelTextKind, index: number) => M;
 	readonly onChangeBox: (text: string) => M;
 	readonly onCancelBox: () => M;
@@ -135,6 +142,23 @@ export const canvasView = <M>(
 	const dropAttrs = (place: PanelPlace) => (isOver(place) ? { 'data-drop-target': '' } : {});
 	const entered = (place: PanelPlace) => (drag?.moved ? moves.onEnter(place) : undefined);
 	const left = (place: PanelPlace) => (drag?.moved ? moves.onLeave(place) : undefined);
+	/** A dragged panel is loose: it follows the pointer, and waits unseen while its drop is written (#829). */
+	const loose = (panelId: string) => ({
+		'data-dragged': drag?.moved && drag.panelId === panelId ? '' : undefined,
+		'data-landing': moves.landing === panelId ? '' : undefined,
+	});
+	/**
+	 * The landing is its slot's, not the panel's own frame: the frame is drawn again as the panel
+	 * is selected, and would land twice.
+	 */
+	const landed = (panelId: string | null) => ({
+		'data-snapped': panelId !== null && moves.snapped === panelId ? '' : undefined,
+	});
+	/** The landed panel's word: decoration, so screen readers hear only where focus went. */
+	const snap = (panelId: string | null) =>
+		panelId !== null && moves.snapped === panelId
+			? h.span.key('snap').class(styles.snap).attr('aria-hidden', 'true').children(m.snapped())
+			: null;
 	const dropLabel = (place: PanelPlace) =>
 		isOver(place) ? h.span.class(styles.dropHere).children(m.dropHere()) : null;
 	const looks = { caption: boxLookOf(comic, 'caption'), speech: boxLookOf(comic, 'speech') };
@@ -147,6 +171,20 @@ export const canvasView = <M>(
 	) => (style === null ? box : box.attr('style', style));
 
 	/** Captions over the top, speech over the bottom, as the Reader draws them. */
+	/**
+	 * The room between a panel's captions and its lines. With no image it holds the start of the
+	 * scene, over the sketch (#830): decoration too, as the right panel has the whole scene.
+	 */
+	const between = (panel: Panel) => {
+		const scene = panel.visualDescription.trim();
+		return panel.image !== undefined || scene === ''
+			? h.span.class(styles.spacer)
+			: h.span
+					.class(styles.spacer, styles.sceneRoom)
+					.attr('aria-hidden', 'true')
+					.children(h.span.class(styles.scene).attr('data-scene', '').children(scene));
+	};
+
 	const boxes = (panel: Panel) =>
 		h.div
 			.class(styles.boxes)
@@ -158,7 +196,7 @@ export const canvasView = <M>(
 						looks.caption.style,
 					).children(caption),
 				),
-				h.span.class(styles.spacer),
+				between(panel),
 				...panel.dialogue.map(({ text }, index) =>
 					styled(
 						h.span.key(`line-${index}`).class(...looks.speech.classes),
@@ -228,19 +266,34 @@ export const canvasView = <M>(
 			.class(styles.boxes, styles.editableBoxes)
 			.children(
 				...panel.captions.map((caption, index) => box('caption', index, caption)),
-				h.span.class(styles.spacer),
+				between(panel),
 				...panel.dialogue.map(({ text }, index) => box('line', index, text)),
 			);
 	};
 
 	/**
+	 * A panel with no image looks started (#830): a faint ready-made sketch, picked by how many
+	 * characters the panel has. Decoration: the Draw button beside
+	 * the link says that the panel has no image.
+	 */
+	const sketch = (panel: Panel) =>
+		h.span.class(styles.sketch).attrs({ 'aria-hidden': 'true', 'data-sketch': sketchOf(panel) });
+
+	/**
 	 * A picture. Until its page is near the view it shows the picture's small copy, blurred
 	 * (#902), so a long comic's pages are not empty; only the full pictures load once near (REQ-039).
 	 */
-	const picture = (image: ResponsivePanelImage | undefined, tall: boolean, shown = true) => {
+	const picture = (
+		image: ResponsivePanelImage | undefined,
+		tall: boolean,
+		shown = true,
+		panel?: Panel,
+	) => {
 		const variant = variantOf(image, tall);
 		return variant === undefined
-			? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
+			? panel === undefined
+				? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
+				: sketch(panel)
 			: StoredImage(h, {
 					key: variant.src,
 					props: {
@@ -281,7 +334,7 @@ export const canvasView = <M>(
 			// hidden from screen readers, and the name is in the link, unseen.
 			.children(
 				h.span.class(styles.visuallyHidden).children(m.panelNumber({ number: found.index + 1 })),
-				picture(found.panel.image, tall, shown),
+				picture(found.panel.image, tall, shown, found.panel),
 				// The selected panel's boxes are drawn over it as buttons instead.
 				selected ? null : boxes(found.panel),
 			);
@@ -291,6 +344,7 @@ export const canvasView = <M>(
 			.key(`frame-${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.panelFrame)
 			.attr('data-drawing', drawing ? '' : undefined)
+			.attrs(loose(panelId))
 			.children(
 				link,
 				selected ? editableBoxes(found.panel) : null,
@@ -306,6 +360,19 @@ export const canvasView = <M>(
 								' ',
 								h.span.class(styles.time).children(edits.drawingTime),
 							)
+					: null,
+				// A panel with no image offers to draw it, where the sketch is (#830).
+				!drawing && variantOf(found.panel.image, tall) === undefined
+					? h.button
+							.class(kit.primary, styles.drawSketch)
+							// Named with its panel, and that it has no image: the sketch is decoration.
+							.attrs({
+								type: 'button',
+								'aria-haspopup': 'dialog',
+								'aria-label': m.drawPanelNoImage({ number: found.index + 1 }),
+							})
+							.on('click', edits.onDraw(panelId))
+							.children(m.draw())
 					: null,
 				// Its portrait was redrawn after its landscape was made (#883).
 				!drawing && hasOutOfDateLandscape(comic, found.panel)
@@ -323,6 +390,7 @@ export const canvasView = <M>(
 					.class(styles.panel, styles.cover)
 					.attrs({
 						id: CANVAS_COVER_ID,
+						[OPENING.cover]: '',
 						href: hrefOf(comic.id, { _tag: 'Cover' }),
 						...(selection._tag === 'Cover' ? { 'aria-current': 'true' } : {}),
 					})
@@ -359,7 +427,11 @@ export const canvasView = <M>(
 			)
 			.on('dragstart', () => undefined, { preventDefault: 'always' })
 			.children(name);
-		return h.li.key(panelId).children(selected ? link.onMount(RevealOnCanvas()) : link);
+		return h.li
+			.key(panelId)
+			.class(styles.outItem)
+			.attrs({ ...loose(panelId), ...landed(panelId) })
+			.children(selected ? link.onMount(RevealOnCanvas()) : link, snap(panelId));
 	};
 	// "Not in comic" takes a drop while a panel is dragged, even with no panel out yet.
 	const outPlace: PanelPlace = { page: 0, slot: null };
@@ -458,10 +530,10 @@ export const canvasView = <M>(
 			const place = { page: at, slot };
 			const cell = h.div
 				.class(styles.cell, styles.panelCell)
-				.attrs(dropAttrs(place))
+				.attrs({ ...dropAttrs(place), ...landed(panelId) })
 				.on('pointerenter', () => entered(place))
 				.on('pointerleave', () => left(place))
-				.children(panelCell(panelId, true, near.includes(number)), dropLabel(place));
+				.children(panelCell(panelId, true, near.includes(number)), dropLabel(place), snap(panelId));
 			return [
 				h.div
 					.key(`panel-${panelId}`)
@@ -526,7 +598,7 @@ export const canvasView = <M>(
 									return h.li
 										.key(panelId ?? `empty-${slot}`)
 										.class(styles.cell)
-										.attrs(dropAttrs(place))
+										.attrs({ ...dropAttrs(place), ...landed(panelId) })
 										.on('pointerenter', () => entered(place))
 										.on('pointerleave', () => left(place))
 										.children(
@@ -534,6 +606,7 @@ export const canvasView = <M>(
 												? emptySlot(place)
 												: panelCell(panelId, isTallCell(page.layout, slot), shown),
 											dropLabel(place),
+											snap(panelId),
 										);
 								}),
 							),
@@ -556,6 +629,7 @@ export const canvasView = <M>(
 			.children(
 				h.div
 					.class(styles.layer)
+					.onMount(LiftDragged())
 					.attrs({
 						style: `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`,
 						...(isPanelsComic(comic) ? { 'data-panels': '' } : {}),
@@ -563,6 +637,12 @@ export const canvasView = <M>(
 					.children(
 						first,
 						...pages,
+						// Opened from a tile in the Library, the cover and pages move into place (#832).
+						// On a marker of its own: an element takes one mount, and the layer has one.
+						h.span
+							.key('deal')
+							.class(styles.fitMarker)
+							.onMount(DealPages().pipe(Mount.map(() => Component.noop))),
 						fit === 0
 							? null
 							: h.span

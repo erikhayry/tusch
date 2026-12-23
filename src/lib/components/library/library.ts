@@ -19,6 +19,7 @@ import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { StoredImage } from '../stored-image/stored-image';
 import { FirstRun } from '../first-run/first-run';
 import { HeaderHeight } from '../header/header-height';
+import { NoteOpening, OPENING } from '../opening';
 import { icon } from '../icon/icon';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { type ComposerMode, newComicDialogId } from '../composer/composer-input';
@@ -312,7 +313,7 @@ export const LibraryNoDeps = Html.component({
 			// The cover only repeats the title, so a screen reader skips it (REQ-235-1).
 			return h.div
 				.class(styles.cover)
-				.attr('aria-hidden', 'true')
+				.attrs({ 'aria-hidden': 'true', [OPENING.cover]: '' })
 				.children(
 					shown
 						? StoredImage(h, {
@@ -472,6 +473,8 @@ export const LibraryNoDeps = Html.component({
 							.attrs({
 								href: AppRoute.Comic.href({ params: { comicId: comic.id } }),
 								'aria-label': m.editComic({ title }),
+								// The cover moves from here onto the canvas (#832).
+								[OPENING.opens]: '',
 							})
 							.children(m.edit()),
 						menu(comic),
@@ -542,6 +545,7 @@ export const LibraryNoDeps = Html.component({
 		const shelf = (value: ReadonlyArray<Comic>) =>
 			h.ul
 				.class(styles.grid)
+				.onMount(NoteOpening())
 				.children(
 					shelfUnder(value, model.filter).map((entry, index) =>
 						entry._tag === 'Single' ? tile(entry.comic, index) : seriesTile(entry, index),

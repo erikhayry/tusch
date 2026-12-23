@@ -72,6 +72,16 @@ export const castTiles = (comic: Comic, character: Character): ReadonlyArray<Cas
 };
 
 /**
+ * One of a character's own lines, for its speech bubble over the right panel (#831): the first
+ * it says, in panel order. Undefined when it never speaks.
+ */
+export const lineOf = (comic: Comic, characterId: string) =>
+	comic.panels
+		.flatMap(({ dialogue }) => dialogue)
+		.find((line) => line.characterId === characterId && line.text.trim() !== '')
+		?.text.trim();
+
+/**
  * The characters a panel's image can be given a reference for, in the comic's order
  * (REQ-439-3): those who speak in the panel, and those its image places though they are
  * silent (REQ-439-1), each with its crops from the other panels (REQ-100-1). A character with
