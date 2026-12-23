@@ -191,20 +191,25 @@ Then(/^focus is on the (Captions|Dialogue) heading$/, async ({ page }, which: st
 
 // REQ-423-2
 
-/** Removes every caption or every line of panel 1 in the inspector, one by one. */
-export async function removeAllText(page: Page, ctx: Ctx, kind: Kind) {
+/**
+ * Removes every caption, every line or both of panel 1 in the inspector, one by one. The panel
+ * is opened once for all of it: opening it again for each kind loaded the comic and walked the
+ * page by Tab twice, which took the scenario close to its time limit on a busy runner (#951).
+ */
+export async function removeAllText(page: Page, ctx: Ctx, ...kinds: ReadonlyArray<Kind>) {
 	await openPanel(page, ctx, 1);
 	const part = new PanelTextPart(page);
-	while ((await part.texts(kind)).length > 0) {
-		const left = (await part.texts(kind)).length;
-		await part.remove(kind, 1);
-		await expect.poll(async () => (await part.texts(kind)).length).toBe(left - 1);
+	for (const kind of kinds) {
+		while ((await part.texts(kind)).length > 0) {
+			const left = (await part.texts(kind)).length;
+			await part.remove(kind, 1);
+			await expect.poll(async () => (await part.texts(kind)).length).toBe(left - 1);
+		}
 	}
 }
 
 Given('its first panel has no captions or speech', async ({ page, ctx }) => {
-	await removeAllText(page, ctx, 'caption');
-	await removeAllText(page, ctx, 'line');
+	await removeAllText(page, ctx, 'caption', 'line');
 	const panel = (await stored(page, ctx)).panels[0];
 	expect([panel?.captions, panel?.dialogue]).toEqual([[], []]);
 });

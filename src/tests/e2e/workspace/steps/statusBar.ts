@@ -106,7 +106,7 @@ Then("the new image shows with no error, and focus is on panel 1's new image", a
 });
 
 When(
-	'I redraw panel 1 again and select panel 2 while it draws, and the AI answers',
+	'I draw panel 1 and select panel 2 while it draws, and the AI answers',
 	async ({ page, ctx }) => {
 		await startImage(page, ctx, { hold: true });
 		await expect(activityCard(page, 'panel', 'running')).toBeVisible();
