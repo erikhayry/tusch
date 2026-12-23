@@ -1396,13 +1396,6 @@
 		font-size: var(--text-sm);
 	}
 
-	.tipPositioner {
-		overflow: visible;
-		padding: 0;
-		background: transparent;
-		border: 0;
-	}
-
 	/* The activity card where the new panel goes, as wide as the storyboard. */
 	.addingSlot {
 		grid-column: 1 / -1;

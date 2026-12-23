@@ -7,7 +7,11 @@ import { Popover } from 'effect/ui/kit';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import { isEmptyPage, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import { AddPage, DeletePage, MovePanel } from '#lib/features/pages/client/page-commands.ts';
-import { type PanelPlace, PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
+import {
+	type PanelPlace,
+	PanelPlaceSchema,
+	samePlace,
+} from '#lib/features/pages/contracts/pages.ts';
 import { AddWrittenPanel } from '#lib/features/panels/client/add-written-panel.ts';
 import { CreatePanel } from '#lib/features/panels/client/create-panel.ts';
 import {
@@ -194,8 +198,6 @@ const foldedOf = (
 	toggled: ReadonlyArray<number> | null,
 	stored: AsyncResult.AsyncResult<ReadonlyArray<number>, unknown>,
 ): ReadonlyArray<number> => toggled ?? (AsyncResult.isSuccess(stored) ? stored.value : []);
-
-const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
 /** After the refetch, so the pages are redrawn before focus moves. */
 const REDRAWN = '10 seconds';
@@ -521,7 +523,9 @@ export const StoryboardNoDeps = Html.component({
 						.children(
 							ActivityCard(h, {
 								key: `add-panel-${model.runs}-${model.request.failure ? 'failed' : 'running'}`,
-								props: { activity: addPanelActivity(model.request.failure) },
+								props: {
+									activity: addPanelActivity(model.request.failure, h.reads.preferences.provider),
+								},
 								onEmit: {
 									Cancelled: () => StoryboardMessage.Cancelled(),
 									TriedAgain: () => StoryboardMessage.TriedAgain(),

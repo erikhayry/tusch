@@ -56,7 +56,7 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
   `.selectOption()` on controls. Use the helpers in `src/tests/e2e/keyboard.ts`:
   `tabTo` (Tab until focused, asserted with `toBeFocused()`), `activate`
   (Enter or Space), `typeInto`, `chooseOption`. The one exception is file inputs,
-  which may use `setInputFiles`, and a pointer drag of a panel in the storyboard (`src/tests/e2e/pointer.ts`, REQ-713), which keeps "Move to…" as its keyboard path. Kit menus open with Enter on their trigger, move
+  which may use `setInputFiles`, and a pointer drag of a panel in the storyboard (`src/tests/e2e/pointer.ts`, REQ-713), which keeps "Move to…" as its keyboard path, and a press of the dimmed area under a box (`pressAt`), which Escape closes too. Kit menus open with Enter on their trigger, move
   with the arrow keys and pick with Enter. A drag always has a keyboard path, such
   as "Move to…".
 - Select by role and accessible name using the translation, not raw strings:
@@ -108,6 +108,8 @@ Drive failures from the UI with markers in submitted text:
   no characters
 - `mock-error:one-character`: the same with only the first character, for the
   singular counts (REQ-297-1)
+- A Google key (#60): the mock lists only `gemini-luna` and `gemini-flare-image` for it and
+  answers no other models, so a comic made with them proves the provider reached the server.
 - `mock-error:refused`: the gateway fails as when OpenAI's safety system refuses a request,
   answered as 422 `content_refused` (#756)
 - `mock-error:no-image`: an image request gets a response without an image (every

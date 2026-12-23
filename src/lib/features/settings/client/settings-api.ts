@@ -9,6 +9,7 @@ import {
 	ModelListsSchema,
 	SaveModelsInputSchema,
 } from '#lib/features/settings/contracts/models.ts';
+import { AiProviderSchema } from '#lib/features/settings/contracts/provider.ts';
 import { SaveKeyResultSchema } from '#lib/features/settings/contracts/save-key.ts';
 import { SettingsStatusSchema } from '#lib/features/settings/contracts/settings-status.ts';
 
@@ -85,10 +86,10 @@ export class ListModels extends Query.Service<ListModels>()('tusch/settings/List
 	);
 }
 
-/** Checks a key with OpenAI and keeps it if OpenAI accepts it (REQ-028). */
+/** Checks a key with its provider and keeps it if the provider accepts it (REQ-028). */
 export class SaveKey extends Command.Service<SaveKey>()('tusch/settings/SaveKey', {
 	// Redacted, so the message log and devtools never show what was typed.
-	args: { key: Schema.Redacted(Schema.String) },
+	args: { key: Schema.Redacted(Schema.String), provider: AiProviderSchema },
 	success: SaveKeyResultSchema,
 	error: SettingsFailure,
 	invalidates: () => [SettingsTag],
@@ -96,8 +97,10 @@ export class SaveKey extends Command.Service<SaveKey>()('tusch/settings/SaveKey'
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const api = yield* settingsApi;
-			return ({ key }) =>
-				api.saveKey({ payload: { key: Redacted.value(key) } }).pipe(Effect.mapError(toFailure));
+			return ({ key, provider }) =>
+				api
+					.saveKey({ payload: { key: Redacted.value(key), provider } })
+					.pipe(Effect.mapError(toFailure));
 		}),
 	);
 }

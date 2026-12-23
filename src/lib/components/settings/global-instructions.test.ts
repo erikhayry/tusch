@@ -11,7 +11,9 @@ import { GlobalInstructionsMessage, GlobalInstructionsNoDeps } from './global-in
 const instructions = (saved: string) =>
 	Story.make(GlobalInstructionsNoDeps, {}).pipe(
 		Effect.map((s) =>
-			s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' }).loaded('saved', saved),
+			s
+				.shared(PreferencesNoDeps, { locale: 'en', theme: 'system', provider: 'openai' })
+				.loaded('saved', saved),
 		),
 	);
 

@@ -2,7 +2,8 @@
 // provider SDK: the provider router sends each call to the OpenAI or Gemini Layer, and the
 // mock Layer serves E2E (testing.md).
 import { Context, type Effect, Schema } from 'effect';
-import type { AiCredentials, AiProvider } from '../../api/generation-access';
+import type { AiCredentials } from '../../api/generation-access';
+import type { AiProvider } from '../../features/settings/contracts/provider';
 
 /** The sizes an image is drawn at, one per variant (REQ-103-2). */
 export const IMAGE_SIZE = { portrait: '1024x1536', landscape: '1536x1024' } as const;

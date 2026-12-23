@@ -61,8 +61,8 @@ import {
 } from '#lib/features/panels/contracts/panel-text.ts';
 import {
 	type PanelMove,
-	type PanelPlace,
 	PanelPlaceSchema,
+	samePlace,
 } from '#lib/features/pages/contracts/pages.ts';
 import {
 	type Comic,
@@ -101,9 +101,11 @@ import {
 } from './selection';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
-import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView } from './canvas';
+import { canvasView } from './canvas';
+import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef } from './canvas-refs';
 import { inkingAfter, inkingFrom, type Inking, InkingSchema } from './inking';
 import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
+import overlayStyles from './overlay.module.css';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
 
@@ -313,8 +315,6 @@ export const zoomStep = (zoom: number, direction: 1 | -1) => {
 			: Math.ceil(zoom / ZOOM.step) * ZOOM.step - ZOOM.step;
 	return Math.min(ZOOM.max, Math.max(ZOOM.min, next));
 };
-
-const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
 /**
  * Where a drop on `place` puts the panel: the slot, or for "Not in comic" its own page's tray
@@ -1351,9 +1351,7 @@ export const WorkspaceNoDeps = Html.component({
 									.attrs({ href: AppRoute.Library.href(), 'aria-label': m.library() }),
 							)
 							.children(icon(h, LibraryBig)),
-						tip
-							.positioner(h.div.class(styles.tipPositioner))
-							.children(tip.popup(h.div.class(kit.tip)).children(m.library())),
+						tip.positioner(h.div).children(tip.popup(h.div.class(kit.tip)).children(m.library())),
 					),
 		});
 
@@ -1389,9 +1387,7 @@ export const WorkspaceNoDeps = Html.component({
 									.on('click', WorkspaceMessage.ToggledSidePanels()),
 							)
 							.children(icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose)),
-						tip
-							.positioner(h.div.class(styles.tipPositioner))
-							.children(tip.popup(h.div.class(kit.tip)).children(toggleName)),
+						tip.positioner(h.div).children(tip.popup(h.div.class(kit.tip)).children(toggleName)),
 					),
 		});
 
@@ -1492,7 +1488,7 @@ export const WorkspaceNoDeps = Html.component({
 									)
 									.children(icon(h, Trash2)),
 								tip
-									.positioner(h.div.class(styles.tipPositioner))
+									.positioner(h.div)
 									.children(tip.popup(h.div.class(kit.tip)).children(m.deletePanel())),
 							),
 				}),
@@ -1812,7 +1808,7 @@ export const WorkspaceNoDeps = Html.component({
 					drawer.portal(h.div)?.children(
 						drawer.viewport(h.div.class(styles.sheetViewport, styles.panelSheetViewport)).children(
 							drawer
-								.popup(h.div.class(styles.sheet, styles.panelSheet))
+								.popup(h.div.class(styles.sheet, styles.panelSheet, overlayStyles.edge))
 								.attr('aria-labelledby', 'workspace-stage')
 								.children(
 									drawer
@@ -1918,7 +1914,7 @@ export const WorkspaceNoDeps = Html.component({
 									onPress,
 								}).children(icon(h, glyph)),
 								tip
-									.positioner(h.div.class(styles.tipPositioner))
+									.positioner(h.div)
 									.children(
 										tip
 											.popup(h.div.class(kit.tip))
@@ -2054,6 +2050,10 @@ export const WorkspaceNoDeps = Html.component({
 					bar,
 					phone ? null : left,
 					stage,
+					// Escape is its keyboard path (#993).
+					medium && model.over !== null
+						? h.div.class(overlayStyles.scrim).on('click', WorkspaceMessage.ClosedOver())
+						: null,
 					toolbar,
 					phone ? phoneRight : right,
 					said,

@@ -7,8 +7,6 @@ import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { TextStepSchema } from '#lib/features/comics/client/text-history.ts';
-import { type Locale, LocaleSchema } from '#lib/features/settings/contracts/language.ts';
-import { type ThemeChoice, ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import {
@@ -22,7 +20,7 @@ import { Composer } from '../composer/composer';
 import { Header } from '../header/header';
 import { Library } from '../library/library';
 import { NotFound } from '../not-found/not-found';
-import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
+import { PreferencesLive, PreferencesModel, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
 import styles from './app.module.css';
 
@@ -128,8 +126,8 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
  */
 export const AppNoDeps = Html.component({
 	name: 'App',
-	// The language and theme the page started with, which the Preferences provider takes.
-	props: Schema.Struct({ route: AppRoute, locale: LocaleSchema, theme: ThemeChoiceSchema }),
+	// What the page started with, which the Preferences provider takes.
+	props: Schema.Struct({ route: AppRoute, preferences: PreferencesModel }),
 	model: Schema.Struct({
 		route: AppRoute,
 		/** The route an overlay was opened over, which stays open under it (#791, #793). */
@@ -420,10 +418,7 @@ export const App = AppNoDeps.pipe(
 	Component.provide([
 		{
 			provider: PreferencesNoDeps,
-			props: (props: { readonly locale: Locale; readonly theme: ThemeChoice }) => ({
-				locale: props.locale,
-				theme: props.theme,
-			}),
+			props: ({ preferences }: { readonly preferences: PreferencesModel }) => preferences,
 		},
 		PreferencesLive,
 	]),

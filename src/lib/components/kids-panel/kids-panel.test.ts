@@ -14,7 +14,7 @@ import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { KidsPanelMessage, KidsPanelNoDeps, withScene } from './kids-panel';
 
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const COMIC = 'aaaaaaaa-0000-4000-8000-000000000001';
 const PANEL = 'aaaaaaaa-0000-4000-8000-000000000002';
 const MIRA = 'aaaaaaaa-0000-4000-8000-000000000003';

@@ -1,39 +1,52 @@
-import { Option, Redacted, Schema } from 'effect';
+import { Layer, Option, Redacted, Schema } from 'effect';
+import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Field } from 'effect/ui/kit';
+import { named } from '#lib/features/settings/client/saved-provider.ts';
 import {
+	GetSettingsStatus,
 	SaveKey,
 	type SettingsFailureReason,
 	SettingsFailureReasonSchema,
 } from '#lib/features/settings/client/settings-api.ts';
+import {
+	type AiProvider,
+	AiProviderSchema,
+	OPENAI_PROVIDER,
+} from '#lib/features/settings/contracts/provider.ts';
 import { SaveKeyInputSchema } from '#lib/features/settings/contracts/save-key.ts';
+import type { SettingsStatus } from '#lib/features/settings/contracts/settings-status.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FocusOnMount } from '../focus/focus-on-mount';
-import { PreferencesNoDeps } from '../preferences/preferences';
+import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
+import { Choices } from './choice-group';
 import styles from './settings.module.css';
 import kit from '../kit/controls.module.css';
 
 const Secret = Schema.Redacted(Schema.String);
 const EMPTY_KEY = Redacted.make('');
 
-/** What the key field says under itself: OpenAI's answer, or nothing typed. */
+/** What the key field says under itself: the provider's answer, or nothing typed. */
 const KeyFieldErrorSchema = Schema.Literals(['required', 'invalidKey']);
 
 export const KeyFormMessage = UiSchema.TaggedEnum({
+	PickedProvider: { value: Schema.String },
 	ChangedKey: { key: Secret },
 	SubmittedKey: {},
-	SavedKey: { modelsSaved: Schema.Boolean },
+	SavedKey: { provider: AiProviderSchema, modelsSaved: Schema.Boolean },
 	FailedKey: { reason: SettingsFailureReasonSchema },
 	CancelledKeyCheck: {},
 	ClosedKeyFailure: {},
 });
 
-/** Told to the owner once OpenAI accepted the key, so it can ask for models (REQ-480). */
+/** Told to the owner once the provider accepted the key, so it can ask for models (REQ-480). */
 export const KeyFormEvents = UiSchema.TaggedEnum({ Saved: { modelsSaved: Schema.Boolean } });
 
 const KeyFormModel = Schema.Struct({
+	/** The provider picked here; the saved key's until then. */
+	provider: Schema.NullOr(AiProviderSchema),
 	key: Secret,
 	keyFieldError: Schema.NullOr(KeyFieldErrorSchema),
 	/** A check that failed for a reason other than the key itself, such as a rate limit. */
@@ -47,12 +60,18 @@ const KeyFormModel = Schema.Struct({
 /** A failed key check in the activity card: why, and what to do next (REQ-447-1). */
 const KEY_FAILURES: Record<
 	Exclude<SettingsFailureReason, 'invalidKey'>,
-	{ message: () => string; next: () => string }
+	Record<'message' | 'next', (inputs: { provider: string }) => string>
 > = {
 	rateLimited: { message: m.errorRateLimited, next: m.failedRateLimitedNext },
 	permission: { message: m.failedPermission, next: m.failedPermissionNext },
 	provider: { message: m.failedProvider, next: m.failedProviderNext },
 	connection: { message: m.failedConnection, next: m.failedConnectionNext },
+};
+
+/** What the form says of each provider: where its keys are made and how they start. */
+const PROVIDERS: Record<AiProvider, { address: string; placeholder: () => string }> = {
+	openai: { address: 'platform.openai.com/api-keys', placeholder: m.keyPlaceholder },
+	google: { address: 'aistudio.google.com/apikey', placeholder: m.keyPlaceholderGoogle },
 };
 
 const SaveKeyButton = Html.ref('KeyForm.save', 'button');
@@ -61,9 +80,15 @@ const focusSaveKey = HtmlCommand.focus(SaveKeyButton, () => Component.noop);
 
 const idle = { checking: false, keyFieldError: null, keyFailure: null } as const;
 
+/** Settings opens on the saved key's provider, which only the server knows for sure. */
+const providerOf = (
+	model: typeof KeyFormModel.Type,
+	status: AsyncResult.AsyncResult<SettingsStatus, unknown>,
+) => model.provider ?? (AsyncResult.isSuccess(status) ? status.value.provider : OPENAI_PROVIDER);
+
 /**
- * The OpenAI key field, on Settings and in the first run's key step. The key goes to the
- * server, which checks it with OpenAI and keeps it where the page can't read it (REQ-028,
+ * The AI provider and its key, on Settings and in the first run's key step. The key goes to the
+ * server, which checks it with that provider and keeps it where the page can't read it (REQ-028,
  * REQ-029); the check shows the AI activity card like any other request (REQ-449).
  */
 export const KeyFormNoDeps = Html.component({
@@ -75,25 +100,43 @@ export const KeyFormNoDeps = Html.component({
 	events: KeyFormEvents,
 	// Read only so a language switch redraws the form in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
+	queries: { status: { query: GetSettingsStatus, args: () => ({}) } },
 }).make({
-	init: () => ({ key: EMPTY_KEY, ...idle, keyChecks: 0, keySaved: false }),
+	init: () => ({ provider: null, key: EMPTY_KEY, ...idle, keyChecks: 0, keySaved: false }),
 	update: {
+		// What was said of the other provider's key is not true of this one's.
+		PickedProvider: ($, { value }) =>
+			Option.match(Schema.decodeUnknownOption(AiProviderSchema)(value), {
+				onNone: () => $.model,
+				onSome: (provider) =>
+					$.model.checking
+						? $.model
+						: $.evolve({ ...idle, provider: () => provider, keySaved: false }),
+			}),
 		ChangedKey: ($, { key }) => $.evolve({ key: () => key, keySaved: false }),
 		SubmittedKey: ($) => {
 			if ($.model.checking) {
 				return $.model;
 			}
+			const provider = providerOf($.model, $.queries.status);
 			const decoded = Schema.decodeUnknownOption(SaveKeyInputSchema)({
 				key: Redacted.value($.model.key),
+				provider,
 			});
 			return Option.match(decoded, {
 				onNone: () =>
 					$.evolve({ keyFieldError: () => 'required' as const, keyFailure: () => null }),
 				onSome: ({ key }) =>
-					$.evolve({ ...idle, checking: true, keySaved: false, keyChecks: (n) => n + 1 }).run(
-						SaveKey.make({ key: Redacted.make(key) }).pipe(
+					$.evolve({
+						...idle,
+						provider: () => provider,
+						checking: true,
+						keySaved: false,
+						keyChecks: (n) => n + 1,
+					}).run(
+						SaveKey.make({ key: Redacted.make(key), provider }).pipe(
 							Command.match({
-								onSuccess: ({ modelsSaved }) => KeyFormMessage.SavedKey({ modelsSaved }),
+								onSuccess: ({ modelsSaved }) => KeyFormMessage.SavedKey({ provider, modelsSaved }),
 								onFailure: ({ reason }) => KeyFormMessage.FailedKey({ reason }),
 							}),
 						),
@@ -101,11 +144,11 @@ export const KeyFormNoDeps = Html.component({
 			});
 		},
 		// The typed key goes as soon as it is saved, so the page holds it no longer.
-		SavedKey: ($, { modelsSaved }) =>
-			$.evolve({ ...idle, key: () => EMPTY_KEY, keySaved: true }).emit(
-				KeyFormEvents.Saved({ modelsSaved }),
-			),
-		// A key OpenAI rejects is an answer about the field, not a failed request (REQ-449-5).
+		SavedKey: ($, { provider, modelsSaved }) =>
+			$.evolve({ ...idle, key: () => EMPTY_KEY, keySaved: true })
+				.send(PreferencesNoDeps, PreferencesMessage.SavedProvider({ provider }))
+				.emit(KeyFormEvents.Saved({ modelsSaved })),
+		// A key the provider rejects is an answer about the field, not a failed request (REQ-449-5).
 		FailedKey: ($, { reason }) =>
 			$.evolve(
 				reason === 'invalidKey'
@@ -117,11 +160,15 @@ export const KeyFormNoDeps = Html.component({
 		ClosedKeyFailure: ($) => $.evolve({ keyFailure: () => null }).run(focusSaveKey),
 	},
 	view: (h, model) => {
+		const provider = providerOf(model, h.queries.status);
+		const { address, placeholder } = PROVIDERS[provider];
+		// Settings opens over the Library, whose welcome section can show the form as well.
+		const providerLabelId = `key-provider-${h.props.autofocus ? 'first-run' : 'settings'}`;
 		const keyError =
 			model.keyFieldError === 'required'
 				? m.byokRequired()
 				: model.keyFieldError === 'invalidKey'
-					? m.invalidKey()
+					? m.invalidKey(named(provider))
 					: null;
 
 		// Keyed per check and state, so each starts its clock at 0:00 and takes focus.
@@ -148,8 +195,8 @@ export const KeyFormNoDeps = Html.component({
 							: {
 									_tag: 'Failed',
 									title: m.generationFailedKeyTitle(),
-									message: failure.message(),
-									nextStep: failure.next(),
+									message: failure.message(named(provider)),
+									nextStep: failure.next(named(provider)),
 									details: null,
 								},
 				},
@@ -167,6 +214,20 @@ export const KeyFormNoDeps = Html.component({
 				.attr('novalidate', '')
 				.on('submit', KeyFormMessage.SubmittedKey())
 				.children(
+					h.div.class(styles.field).children(
+						h.span.class(styles.label).attr('id', providerLabelId).children(m.providerGroup()),
+						Choices(h, {
+							id: 'provider',
+							labelledBy: providerLabelId,
+							value: provider,
+							disabled: model.checking,
+							choices: AiProviderSchema.literals.map((value) => ({
+								value,
+								label: named(value).provider,
+							})),
+							onPick: (value) => KeyFormMessage.PickedProvider({ value }),
+						}),
+					),
 					Field(h, {
 						props: { invalid: keyError !== null, described: true },
 						view: (field) =>
@@ -179,7 +240,7 @@ export const KeyFormNoDeps = Html.component({
 											type: 'password',
 											autocomplete: 'off',
 											spellcheck: 'false',
-											placeholder: m.keyPlaceholder(),
+											placeholder: placeholder(),
 										})
 										.value(Redacted.value(model.key))
 										.disabled(model.checking)
@@ -187,7 +248,9 @@ export const KeyFormNoDeps = Html.component({
 											KeyFormMessage.ChangedKey({ key: Redacted.make(value) }),
 										),
 								),
-								field.description(h.p.class(styles.hint)).children(m.keyHint()),
+								field
+									.description(h.p.class(styles.hint))
+									.children(m.keyHint({ ...named(provider), address })),
 								field.error(h.p.class(styles.error))?.children(keyError),
 							),
 					}),
@@ -205,4 +268,6 @@ export const KeyFormNoDeps = Html.component({
 	},
 });
 
-export const KeyForm = KeyFormNoDeps.pipe(Component.provide(SaveKey.layer));
+export const KeyForm = KeyFormNoDeps.pipe(
+	Component.provide(Layer.mergeAll(SaveKey.layer, GetSettingsStatus.layer)),
+);

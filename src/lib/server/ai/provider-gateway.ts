@@ -2,7 +2,7 @@
 // credentials' provider. Callers see only AiGateway, so no caller knows which provider serves them.
 import { Effect, Layer } from 'effect';
 import { HttpClient } from 'effect/http';
-import { type AiProvider, OPENAI_PROVIDER } from '../../api/generation-access';
+import { type AiProvider, OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { AiGateway } from './ai-gateway';
 import { makeGeminiGateway } from './gemini-gateway';
 import { openAiGateway } from './openai-gateway';

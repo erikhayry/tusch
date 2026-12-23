@@ -5,7 +5,7 @@ import { Story } from 'effect/ui/testing';
 import { ChooseLanguage, ChooseTheme } from '#lib/features/settings/client/preferences.ts';
 import { PreferencesMessage, PreferencesNoDeps } from './preferences';
 
-const start = { locale: 'en', theme: 'system' } as const;
+const start = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 
 describe('Preferences', () => {
 	it.effect('shows a new theme at once and applies it (REQ-419-1)', () =>

@@ -6,8 +6,13 @@ import type { SettingsStatus } from '#lib/features/settings/contracts/settings-s
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { FirstRunMessage, FirstRunNoDeps } from './first-run';
 
-const english = { locale: 'en', theme: 'system' } as const;
-const noKey: SettingsStatus = { hasKey: false, textModel: null, imageModel: null };
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const noKey: SettingsStatus = {
+	hasKey: false,
+	provider: 'openai',
+	textModel: null,
+	imageModel: null,
+};
 
 const firstRun = (status: SettingsStatus = noKey) =>
 	Story.make(FirstRunNoDeps, {}).pipe(
@@ -32,7 +37,12 @@ describe('FirstRun', () => {
 
 	it.effect('opens the composer at once when a key is saved', () =>
 		Effect.gen(function* () {
-			const s = yield* firstRun({ hasKey: true, textModel: 't', imageModel: 'i' });
+			const s = yield* firstRun({
+				hasKey: true,
+				provider: 'openai',
+				textModel: 't',
+				imageModel: 'i',
+			});
 			s.send(FirstRunMessage.ChoseAi()).expectExact(Router.Push);
 			assert.deepStrictEqual(pushed(s), FROM_FIRST_RUN);
 			s.resolve(Router.Push, 'navigated');

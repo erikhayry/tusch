@@ -51,6 +51,15 @@
 		font-family: var(--font-mono);
 	}
 
+	/* The Kit's menus, lists and tips open in a popover, which the browser gives a black border, a
+	   white ground and clipped edges. Each draws its own box instead (#1003). */
+	[popover] {
+		padding: 0;
+		overflow: visible;
+		background: none;
+		border: 0;
+	}
+
 	/* Every focusable control shows a ring in the focus colour (REQ-038). */
 	:focus-visible {
 		outline: var(--focus-ring-width) solid var(--focus);

@@ -5,7 +5,7 @@ import { Effect, Layer } from 'effect';
 import { HttpServerRequest } from 'effect/http';
 import { HttpApiBuilder } from 'effect/http-api';
 import { API_ERROR_CODE, ProviderAuthError } from '../../api/api-error';
-import { OPENAI_PROVIDER, RequestCredentials } from '../../api/generation-access';
+import { RequestCredentials } from '../../api/generation-access';
 import { SavedAccess } from '../../api/saved-access';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
@@ -28,9 +28,9 @@ import type { ServerIds } from '../ids';
 import { ErrorReporter } from '../error-reporter';
 import { mapBodyErrors } from './invalid-input';
 import { reportFailures } from './report-failures';
-import { SETTINGS_COOKIE } from './settings';
+import { savedProvider, SETTINGS_COOKIE } from './settings';
 
-const NOT_SET_UP = 'Save an OpenAI key and choose your models in Settings first';
+const NOT_SET_UP = 'Save an API key and choose your models in Settings first';
 
 export const SavedAccessLive = Layer.effect(
 	SavedAccess,
@@ -51,7 +51,7 @@ export const SavedAccessLive = Layer.effect(
 				return yield* httpEffect.pipe(
 					Effect.provideService(RequestCredentials, {
 						apiKey,
-						provider: OPENAI_PROVIDER,
+						provider: savedProvider(cookies),
 						textModel,
 						imageModel,
 					}),

@@ -5,7 +5,7 @@ import { AddCharacter } from '#lib/features/comics/client/add-character.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { AddCharacterFormNoDeps, AddCharacterMessage, characterErrors } from './add-character';
 
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 
 const make = () =>
 	Story.make(AddCharacterFormNoDeps, { comicId: 'comic' }).pipe(

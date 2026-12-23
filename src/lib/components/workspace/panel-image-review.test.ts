@@ -29,7 +29,7 @@ import {
 	SettleReview,
 } from './panel-image';
 
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const [comic] = JSON.parse(
 	readFileSync(
 		path.resolve(import.meta.dirname, '../../../tests/fixtures/comics-db-v2-examples.json'),

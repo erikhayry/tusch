@@ -117,6 +117,14 @@ const reveal = (node: HTMLElement) => {
 	return Component.noop;
 };
 
+/** Shows what is selected again, wherever the canvas was moved to since (#1004). */
+export const revealSelected = () => {
+	const selected = document.querySelector('[data-canvas] [aria-current="true"]');
+	if (selected instanceof HTMLElement) {
+		reveal(selected);
+	}
+};
+
 /**
  * Ends once the navigation that brought the page here has settled. The router scrolls the page to
  * the top when a navigation settles, and `Router.settled` emits only after that, so a reveal

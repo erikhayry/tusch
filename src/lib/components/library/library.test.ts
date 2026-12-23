@@ -8,7 +8,7 @@ import { Library } from './library';
 import { HeaderHeight } from '../header/header-height';
 import { PreferencesNoDeps } from '../preferences/preferences';
 
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 
 const heading = HtmlLocator.role('heading', { level: 1 });
 
