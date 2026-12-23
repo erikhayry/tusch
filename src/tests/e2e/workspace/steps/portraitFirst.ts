@@ -1,7 +1,7 @@
 // A Pages comic draws the portrait alone, and its landscape once the portrait is approved (#882).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { MOCK_FRAMING_QUESTION } from '#lib/server/ai/mock/responses.ts';
+import { MOCK_FRAMING_QUESTION } from '#lib/server/ai/mock/assistant-responses.ts';
 import type { Ctx } from '../../bdd';
 import { Then, When } from '../../bdd';
 import { activate, typeInto } from '../../keyboard';
