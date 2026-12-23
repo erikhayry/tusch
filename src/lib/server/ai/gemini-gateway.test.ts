@@ -1,8 +1,8 @@
 // The Gemini gateway Layer (#776, part 1 of #60) against a fake `HttpClient` that answers as
 // Gemini's REST API does. Never the real API (docs/rules/testing.md, "AI is always mocked").
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer, Schema } from 'effect';
-import { HttpClient, HttpClientError, HttpClientRequest, HttpClientResponse } from 'effect/http';
+import { Effect, Schema } from 'effect';
+import { HttpClientError, HttpClientRequest } from 'effect/http';
 import { AiCredentialsSchema } from '../../api/generation-access';
 import {
 	AiPanelSchema,
@@ -11,76 +11,21 @@ import {
 	readAnswer,
 } from '../generation/ai-output';
 import { CharacterBoxesSchema } from '#lib/types/comic.ts';
+import { type AiGatewayError, type AiTextRequest, TEXT_SCHEMA } from './ai-gateway';
 import {
-	type AiCredentials,
-	AiGateway,
-	type AiGatewayError,
-	type AiTextRequest,
-	TEXT_SCHEMA,
-} from './ai-gateway';
-import { GeminiGatewayLive } from './gemini-gateway';
+	apiError,
+	credentials,
+	failureOf,
+	hasKey,
+	type Json,
+	json,
+	KEY,
+	type Reply,
+	type Responder,
+	type Seen,
+	withGemini,
+} from './gemini-fake';
 import { createComicResponse, createPanelResponse, createStyleResponse } from './mock/responses';
-
-const KEY = 'AIza-test-key';
-const credentials: AiCredentials = {
-	provider: 'google',
-	apiKey: KEY,
-	textModel: 'gemini-2.5-flash',
-	imageModel: 'gemini-2.5-flash-image',
-};
-
-type Json = { [key: string]: unknown };
-type Seen = { method: string; url: URL; headers: Record<string, string>; body: Json | undefined };
-type Reply = Response | HttpClientError.HttpClientError;
-type Responder = (seen: Seen) => Reply;
-
-const json = (body: unknown, status = 200) => Response.json(body, { status });
-const apiError = (status: number, code: string, reason?: string) =>
-	json(
-		{
-			error: {
-				code: status,
-				message: 'recorded message',
-				status: code,
-				...(reason !== undefined && { details: [{ '@type': 'ErrorInfo', reason }] }),
-			},
-		},
-		status,
-	);
-
-/** Runs `use` against the Gemini Layer, with a client that records what it was sent. */
-const withGemini = <A, E>(
-	respond: Responder,
-	use: (gateway: typeof AiGateway.Service) => Effect.Effect<A, E>,
-) =>
-	Effect.gen(function* () {
-		const seen: Seen[] = [];
-		const client = Layer.succeed(
-			HttpClient.HttpClient,
-			HttpClient.make((request, url) => {
-				const body =
-					request.body._tag === 'Uint8Array'
-						? (JSON.parse(new TextDecoder().decode(request.body.body)) as Json)
-						: undefined;
-				const entry = { method: request.method, url, headers: { ...request.headers }, body };
-				seen.push(entry);
-				const reply = respond(entry);
-				return reply instanceof Response
-					? Effect.succeed(HttpClientResponse.fromWeb(request, reply))
-					: Effect.fail(reply);
-			}),
-		);
-		const result = yield* Effect.gen(function* () {
-			return yield* use(yield* AiGateway);
-		}).pipe(Effect.provide(GeminiGatewayLive.pipe(Layer.provide(client))));
-		return { result, seen };
-	});
-
-const failureOf = <A>(effect: Effect.Effect<A, AiGatewayError>) =>
-	Effect.flip(effect).pipe(Effect.map((error) => error));
-
-const hasKey = ({ url, headers }: Seen) =>
-	headers['x-goog-api-key'] === KEY || url.searchParams.get('key') === KEY;
 
 const candidate = (text: string, extra: Json = {}) =>
 	json({
