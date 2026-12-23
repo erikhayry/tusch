@@ -1,0 +1,97 @@
+/* The steps shown over the form: the story's questions, its outline and its check. */
+@layer components {
+	.story {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.found {
+		margin: 0;
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.storyQuestions {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--size-left-panel)), 1fr));
+		align-items: start;
+		gap: var(--space-4);
+	}
+
+	/* The outline (#885): a row per page; its line takes the room, its controls wrap under it
+	   on a phone. */
+	.outline {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.outlineRow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding-block-end: var(--space-3);
+		border-block-end: var(--border-thin) solid var(--border);
+	}
+
+	.outlineRow > input {
+		flex: 1 1 var(--size-left-panel);
+		inline-size: auto;
+	}
+
+	.outlinePanels,
+	.outlineMoves {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	/* The story check (#886): a card per thing found, its fix and Ignore at its end. */
+	.checks {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.check {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.check p {
+		margin: 0;
+	}
+
+	.problem {
+		font-weight: var(--weight-bold);
+	}
+
+	.checkActions {
+		display: flex;
+		gap: var(--space-2);
+	}
+
+	.fixed {
+		color: var(--on-muted);
+	}
+
+	.storyActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		justify-content: flex-end;
+	}
+}

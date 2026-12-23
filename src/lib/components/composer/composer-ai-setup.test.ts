@@ -6,7 +6,8 @@ import { Story } from 'effect/ui/testing';
 import type { SettingsStatus } from '#lib/features/settings/contracts/settings-status.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { neededByAi } from '../settings/ai-setup';
-import { ComposerMessage, ComposerNoDeps } from './composer';
+import { ComposerMessage } from './composer/messages';
+import { ComposerNoDeps } from './composer';
 
 const ready: SettingsStatus = {
 	hasKey: true,

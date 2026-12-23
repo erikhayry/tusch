@@ -10,7 +10,8 @@ import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import { STORY_ANSWER_MAX_LENGTH } from '#lib/features/comics/contracts/story-questions.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { ComposerMessage, ComposerNoDeps } from './composer';
+import { ComposerMessage } from './composer/messages';
+import { ComposerNoDeps } from './composer';
 
 const ARTICLE = 'https://example.com/article';
 const STORY = 'A fox finds a map in the snow and follows it to the sea. '.repeat(3);

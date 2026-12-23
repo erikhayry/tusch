@@ -7,7 +7,8 @@ import { CheckStory, type StoryFix } from '#lib/features/comics/client/check-sto
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
 import { RestoreText, RestoreTextFailure } from '#lib/features/comics/client/restore-text.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { ComposerEvents, ComposerMessage, ComposerNoDeps } from './composer';
+import { ComposerEvents, ComposerMessage } from './composer/messages';
+import { ComposerNoDeps } from './composer';
 
 const STORY = 'A fox finds a map in the snow and follows it to the sea. '.repeat(3);
 const COMIC_ID = 'aaaaaaaa-0000-4000-8000-0000000000ff';

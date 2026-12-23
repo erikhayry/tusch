@@ -1,0 +1,140 @@
+/* The styles to pick from: a grid of cards, Your styles and Custom. */
+@layer components {
+	.styles {
+		display: grid;
+		gap: var(--space-2);
+		inline-size: 100%;
+	}
+
+	/* Two per row on a phone, three from the breakpoint, each row filling the form. */
+	.styleGrid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+	}
+	@media (min-width: 48em) {
+		.styleGrid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.styleCard {
+		display: grid;
+		align-content: start;
+		gap: var(--space-1);
+		padding: var(--space-2);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+		text-align: start;
+		/* A grid item won't shrink below its longest word on its own (REQ-040). */
+		min-inline-size: 0;
+	}
+
+	/* The chosen card: a thicker primary border and a filled ring, so not colour alone. */
+	.styleCard[aria-checked='true'] {
+		border-color: var(--primary);
+		box-shadow: 0 0 0 var(--border-thick) var(--primary);
+	}
+
+	.stylePicture {
+		inline-size: 100%;
+		block-size: auto;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border-radius: var(--radius-sm);
+	}
+
+	/* A long name, such as Swedish "Dagstidningsserie", breaks rather than widen the page at
+	   320 px (REQ-040): hyphenated in the page's language, and anywhere as a last resort. */
+	.styleName,
+	.styleDescription {
+		overflow-wrap: anywhere;
+		hyphens: auto;
+	}
+
+	.styleName {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: var(--weight-bold);
+	}
+
+	.styleDescription {
+		font-size: var(--text-sm);
+	}
+
+	/* The 4:3 frame a style without a picture shows, the size a picture would be (REQ-344-2). */
+	.emptyFrame,
+	.pictureFrame {
+		display: block;
+		inline-size: 100%;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		border-radius: var(--radius-sm);
+	}
+
+	.emptyFrame {
+		border: var(--border-thick) dashed var(--border);
+	}
+
+	/* An element selector, so this wins over the picture's own module whatever order the
+	   bundle puts them in. */
+	.pictureFrame > img,
+	.pictureFrame > div {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+	}
+
+	/* "Your styles" heads the saved cards, across the whole row (REQ-604-1). */
+	.ownStyles {
+		grid-column: 1 / -1;
+		margin: var(--space-2) 0 0;
+		font-size: var(--text-lg);
+	}
+
+	/* A saved card, with its menu over the picture's corner. */
+	.savedCard {
+		display: grid;
+		position: relative;
+	}
+
+	.styleMenu {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-end: var(--space-3);
+	}
+
+	.positioner {
+		z-index: 1;
+	}
+
+	.styleActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.notice {
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-sm);
+	}
+
+	.indicator {
+		flex: none;
+		inline-size: var(--space-3);
+		block-size: var(--space-3);
+		border: var(--border-thick) solid currentcolor;
+		border-radius: var(--radius-full);
+	}
+
+	.styleCard[aria-checked='true'] .indicator {
+		background: currentcolor;
+	}
+}
