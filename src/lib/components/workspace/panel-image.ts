@@ -31,6 +31,7 @@ import {
 	type UploadFailureReason,
 } from '#lib/features/panels/client/upload-panel-image.ts';
 import { countWords, WORDS_TO_DRAW } from '#lib/features/comics/story-words.ts';
+import type { AiProvider } from '#lib/features/settings/contracts/provider.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
 	COVER_ID,
@@ -43,7 +44,7 @@ import {
 	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
-import { FAILURES } from '../activity-card/failures';
+import { failureWords } from '../activity-card/failures';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
@@ -619,17 +620,13 @@ const VARIANTS: Record<ImageFormat, () => string> = {
 };
 
 /** The card's words for a failure; a panel image that never came says so plainly (REQ-447-6). */
-const failureText = (reason: GenerationFailureReason, cover: boolean) =>
+const failureText = (reason: GenerationFailureReason, cover: boolean, provider: AiProvider) =>
 	reason === 'noImage' && !cover
-		? { message: m.failedNoPanelImage, next: m.failedInvalidAnswerNext }
-		: FAILURES[reason];
+		? { message: m.failedNoPanelImage(), nextStep: m.failedInvalidAnswerNext() }
+		: failureWords(reason, provider);
 
 /** A child is told kindly that a picture was refused, and to say it another way (#756). */
-const KIDS_REFUSED = {
-	title: m.kidsDrawFailedTitle,
-	message: m.kidsDrawFailed,
-	next: m.kidsDrawFailedNext,
-};
+const kidsRefused = () => ({ message: m.kidsDrawFailed(), nextStep: m.kidsDrawFailedNext() });
 
 const running = (request: Request | null) => request !== null && request.failure === null;
 
@@ -727,6 +724,7 @@ const requestCard = (
 	model: typeof PanelImageModel.Type,
 	{ panel: place, words: slotWords }: NonNullable<ReturnType<typeof slotOf>>,
 	request: Request,
+	provider: AiProvider,
 	format: ImageFormat,
 	kids = false,
 	takeFocus = true,
@@ -734,7 +732,8 @@ const requestCard = (
 	const failure = request.failure;
 	const refusedChild = kids && failure?.reason === 'refused';
 	const words =
-		failure && (refusedChild ? KIDS_REFUSED : failureText(failure.reason, place === null));
+		failure &&
+		(refusedChild ? kidsRefused() : failureText(failure.reason, place === null, provider));
 	const variants = VARIANTS[request.variant ?? format]();
 	return ActivityCard(h, {
 		key: `panel-image-${model.runs}-${failure === null ? 'running' : 'failed'}`,
@@ -764,9 +763,8 @@ const requestCard = (
 						}
 					: {
 							_tag: 'Failed',
-							title: refusedChild ? KIDS_REFUSED.title() : slotWords.failedTitle(),
-							message: words.message(),
-							nextStep: words.next(),
+							title: refusedChild ? m.kidsDrawFailedTitle() : slotWords.failedTitle(),
+							...words,
 							details: failure.details,
 						},
 		},
@@ -828,6 +826,7 @@ const statusBar = (
 	h: Html.H<PanelImageMessage>,
 	model: typeof PanelImageModel.Type,
 	comic: Comic,
+	provider: AiProvider,
 ) => {
 	const request = model.request;
 	const slot = request === null ? null : slotOf(comic, request.panelId);
@@ -839,7 +838,9 @@ const statusBar = (
 		.class(styles.statusBar)
 		.attrs({ id: STATUS_ID, popover: 'manual' })
 		.onMount(TopLayer())
-		.children(requestCard(h, model, slot, request, comic.imageFormat ?? 'both', false, false));
+		.children(
+			requestCard(h, model, slot, request, provider, comic.imageFormat ?? 'both', false, false),
+		);
 };
 
 /**
@@ -875,6 +876,7 @@ const kidsStage = (
 	h: Html.H<PanelImageMessage>,
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+	provider: AiProvider,
 ) => {
 	const slot = slotOf(comic, panelId);
 	if (slot === null) {
@@ -882,7 +884,7 @@ const kidsStage = (
 	}
 	const request = model.request?.panelId === slot.id ? model.request : null;
 	if (request) {
-		return requestCard(h, model, slot, request, 'portrait', true);
+		return requestCard(h, model, slot, request, provider, 'portrait', true);
 	}
 	const busy = running(model.request);
 	const previous = slot.panel ? slot.panel.panel.previousImage?.image : comic.previousCover;
@@ -2692,10 +2694,10 @@ export const PanelImageNoDeps = Html.component({
 	view: (h, model) =>
 		withRestoreToast(h, {
 			body: h.props.comic.kids
-				? kidsStage(h, model, h.props)
+				? kidsStage(h, model, h.props, h.reads.preferences.provider)
 				: [
 						stage(h, model, h.props, h.queries.loop),
-						statusBar(h, model, h.props.comic),
+						statusBar(h, model, h.props.comic, h.reads.preferences.provider),
 						// Always drawn, so a panel that is ready while focus is elsewhere is heard.
 						h.p
 							.class(cardStyles.visuallyHidden)

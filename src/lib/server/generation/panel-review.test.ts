@@ -2,7 +2,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 import type { PanelReviewInput } from '#lib/features/panels/contracts/panel-review.ts';
-import { type AiCredentials, OPENAI_PROVIDER } from '../../api/generation-access';
+import type { AiCredentials } from '../../api/generation-access';
+import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { AiGateway, type AiTextRequest } from '../ai/ai-gateway';
 import { MOCK_MISS } from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';

@@ -15,8 +15,13 @@ const COMIC = {
 	search: {},
 } as const;
 
-const english = { locale: 'en', theme: 'system' } as const;
-const noKey: SettingsStatus = { hasKey: false, textModel: null, imageModel: null };
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const noKey: SettingsStatus = {
+	hasKey: false,
+	provider: 'openai',
+	textModel: null,
+	imageModel: null,
+};
 
 /** Settings with the key status answered. */
 const settings = (status: SettingsStatus = noKey) =>

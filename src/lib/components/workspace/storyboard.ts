@@ -523,7 +523,9 @@ export const StoryboardNoDeps = Html.component({
 						.children(
 							ActivityCard(h, {
 								key: `add-panel-${model.runs}-${model.request.failure ? 'failed' : 'running'}`,
-								props: { activity: addPanelActivity(model.request.failure) },
+								props: {
+									activity: addPanelActivity(model.request.failure, h.reads.preferences.provider),
+								},
 								onEmit: {
 									Cancelled: () => StoryboardMessage.Cancelled(),
 									TriedAgain: () => StoryboardMessage.TriedAgain(),

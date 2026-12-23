@@ -3,7 +3,8 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 import type { CreatePanelImageInput } from '#lib/features/panels/contracts/create-panel-image.ts';
-import { type AiCredentials, OPENAI_PROVIDER } from '../../api/generation-access';
+import type { AiCredentials } from '../../api/generation-access';
+import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { AiGateway, AiGatewayError } from '../ai/ai-gateway';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { createPanelImage, uploadPhoto } from './generation';

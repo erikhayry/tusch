@@ -38,7 +38,7 @@ const THEMES = [
 
 /**
  * Settings (`/settings`), a dialog over the screen it was opened from (#793), with four groups that each save on their own (docs/v2/ux-proposal.md,
- * "Settings"). The key goes to the server, which checks it with OpenAI and keeps it where the
+ * "Settings"). The key goes to the server, which checks it with its provider and keeps it where the
  * page can't read it (REQ-028, REQ-029). The instructions stay in this browser (REQ-050).
  * The language and theme apply at once, through the Preferences provider (REQ-294-3,
  * REQ-419).
@@ -105,7 +105,7 @@ export const SettingsNoDeps = Html.component({
 				status === null
 					? null
 					: status.hasKey
-						? ModelsOnPage(h)
+						? ModelsOnPage(h, status.provider)
 						: h.p.class(styles.hint).children(m.noKeyModelsHint()),
 			);
 

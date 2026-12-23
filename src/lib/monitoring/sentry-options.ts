@@ -23,10 +23,10 @@ export const SENTRY_DATA_COLLECTION = {
 	graphQL: { document: false, variables: false },
 };
 
-// OpenAI keys (`sk-…`, `sk-proj-…`). Defence in depth: should anything still carry one,
+// OpenAI keys (`sk-…`, `sk-proj-…`) and Google's (`AIza…`, `AQ.…`). Defence in depth: should anything still carry one,
 // such as an error message, it is masked before the event leaves.
-const OPENAI_KEY = /sk-[A-Za-z0-9_-]{8,}/g;
+const API_KEY = /(?:sk-|AIza|AQ\.)[A-Za-z0-9_-]{8,}/g;
 
 /** The event with every key-like string masked; Sentry's `beforeSend`. */
 export const scrubEvent = <E>(event: E): E =>
-	JSON.parse(JSON.stringify(event).replace(OPENAI_KEY, '[Filtered]')) as E;
+	JSON.parse(JSON.stringify(event).replace(API_KEY, '[Filtered]')) as E;

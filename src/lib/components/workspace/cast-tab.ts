@@ -2,10 +2,7 @@ import { Layer, Schema } from 'effect';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Dialog } from 'effect/ui/kit';
-import {
-	type GenerationFailureReason,
-	GenerationFailureReasonSchema,
-} from '#lib/features/comics/client/generation-failure.ts';
+import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
 import {
 	FixCharacterCrop,
 	RemoveCharacterMark,
@@ -16,7 +13,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { type CharacterBoxes, type Comic, ComicSchema } from '#lib/types/comic.ts';
 import { ActivityCard } from '../activity-card/activity-card';
-import { FAILURES } from '../activity-card/failures';
+import { failureWords } from '../activity-card/failures';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
@@ -128,8 +125,6 @@ const argsOf = (comic: Comic, imageId: string) => {
 	const shown = inspected(comic, imageId);
 	return shown ? { comicId: comic.id, characterId: shown.character.id, imageId } : null;
 };
-
-const failureText = (reason: GenerationFailureReason) => FAILURES[reason];
 
 /** A box as a share of the picture, so the mark scales with the image shown. */
 const boxStyle = (box: Box, width: number, height: number) =>
@@ -466,7 +461,9 @@ export const CastTabNoDeps = Html.component({
 					const { character, crop, number, source, boxes } = shown;
 					const head = model.box ?? boxes?.head;
 					const fix = model.fix?.imageId === crop.id ? model.fix : null;
-					const words = fix?.failure ? failureText(fix.failure.reason) : null;
+					const words = fix?.failure
+						? failureWords(fix.failure.reason, h.reads.preferences.provider)
+						: null;
 					return dialog.popup(h.div.class(styles.cropInspector)).children(
 						dialog
 							.title(h.h2.class(styles.heading))
@@ -535,8 +532,7 @@ export const CastTabNoDeps = Html.component({
 														? {
 																_tag: 'Failed',
 																title: m.cropFixFailedTitle(),
-																message: words.message(),
-																nextStep: words.next(),
+																...words,
 																details: fix.failure.details,
 															}
 														: {

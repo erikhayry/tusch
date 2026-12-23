@@ -3,6 +3,7 @@
 // Markers are read per request, never from shared state: scenarios run in parallel.
 import { Effect, Layer, Ref, Schema } from 'effect';
 import { CharacterPromptSchema } from '#lib/features/comics/contracts/prompts.ts';
+import { OPENAI_PROVIDER } from '#lib/features/settings/contracts/provider.ts';
 import { type CharacterBoxes, CharacterBoxesSchema } from '#lib/types/comic.ts';
 import {
 	type AiCredentials,
@@ -26,6 +27,7 @@ import {
 	createStyleResponse,
 	IMAGE_WITHOUT_IMAGE_RESPONSE,
 	INVALID_TEXT_RESPONSE,
+	MOCK_GOOGLE_MODELS,
 	MOCK_MODELS,
 	NO_QUESTIONS_RESPONSE,
 	NO_STORY_QUESTIONS_RESPONSE,
@@ -75,8 +77,18 @@ const MOCK_FAILURES = {
 	refused: { kind: 'refused', message: "AI provider's safety system refused the request" },
 } as const;
 
-/** A key containing this is one OpenAI rejects (testing.md, "AI is always mocked"). */
+/** A key containing this is one either provider rejects (testing.md, "AI is always mocked"). */
 const INVALID_KEY = 'invalid';
+
+/**
+ * Google serves only its own models, so an answer proves the provider and its models both
+ * reached the server (#60). OpenAI's aren't checked: scripts name what they like.
+ */
+const serves = ({ provider, textModel, imageModel }: AiCredentials) =>
+	provider === OPENAI_PROVIDER ||
+	(textModel === MOCK_GOOGLE_MODELS[0] && imageModel === MOCK_GOOGLE_MODELS[1])
+		? Effect.void
+		: Effect.fail(new AiGatewayError(MOCK_FAILURES.upstream));
 
 /** What every failure marker starts with. */
 const MARKER_PREFIX = 'mock-error:';
@@ -372,18 +384,19 @@ export const MockGatewayLive = Layer.effect(
 				}),
 			deleteFile: (fileId) =>
 				Ref.update(stored, (ids) => new Set([...ids].filter((id) => id !== fileId))),
-			models: (apiKey) =>
+			models: (apiKey, provider) =>
 				Effect.gen(function* () {
 					yield* fail([apiKey]);
 					if (apiKey.includes(INVALID_KEY)) {
 						return yield* new AiGatewayError(MOCK_FAILURES.auth);
 					}
-					return MOCK_MODELS;
+					return provider === OPENAI_PROVIDER ? MOCK_MODELS : MOCK_GOOGLE_MODELS;
 				}),
 			text: (request, credentials) =>
 				Effect.gen(function* () {
 					// Built as the real gateway builds it: a schema strict mode rejects fails here too.
 					strictTextFormat(request.schemaName, request.responseSchema);
+					yield* serves(credentials);
 					// The key and the text model count too (testing.md).
 					yield* fail([credentials.apiKey, credentials.textModel, ...request.messages]);
 					return request.schemaName === TEXT_SCHEMA.fixCharacterCrop
@@ -393,6 +406,7 @@ export const MockGatewayLive = Layer.effect(
 			image: (request, credentials) =>
 				Effect.gen(function* () {
 					strictTextFormat(request.schemaName, request.responseSchema);
+					yield* serves(credentials);
 					// An image request is made by the text model, with the image model as its tool.
 					yield* fail([credentials.textModel, credentials.imageModel, ...request.messages]);
 					const live = yield* Ref.get(stored);

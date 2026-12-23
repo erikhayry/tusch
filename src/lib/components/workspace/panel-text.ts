@@ -19,7 +19,7 @@ import {
 } from '#lib/features/panels/contracts/text-suggestions.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { type Comic, ComicSchema, type Panel } from '#lib/types/comic.ts';
-import { FAILURES } from '../activity-card/failures';
+import { failureWords } from '../activity-card/failures';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { settingOf } from './setting';
@@ -615,7 +615,11 @@ export const PanelTextNoDeps = Html.component({
 							h.p
 								.class(styles.error)
 								.attr('role', 'alert')
-								.children(FAILURES[asked.failure].message(), ' ', FAILURES[asked.failure].next()),
+								.children(
+									Object.values(failureWords(asked.failure, h.reads.preferences.provider)).join(
+										' ',
+									),
+								),
 							close(m.close()),
 						]
 					: asked.suggestions.length === 0

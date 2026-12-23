@@ -9,4 +9,4 @@ Feature: Quick generations on Settings
     Examples:
       | key            | message                                                |
       | an invalid key | OpenAI didn't accept this key. Check it and try again. |
-      | an empty key   | Enter your OpenAI API key.                             |
+      | an empty key   | Enter your API key.                                    |

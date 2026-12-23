@@ -24,7 +24,7 @@ const FAILURES: Record<string, string> = {
 const failedCard = (page: Page, ctx: Ctx = {}) => activityCard(page, ctx.card ?? 'comic', 'failed');
 
 /** Makes a comic that fails, and waits for the failed card. */
-async function failComic(page: Page, ctx: Ctx, fields: ComicFields) {
+export async function failComic(page: Page, ctx: Ctx, fields: ComicFields) {
 	await setUpAi(page);
 	ctx.requests = await control(page, 'comic');
 	ctx.card = 'comic';

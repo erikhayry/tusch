@@ -8,8 +8,13 @@ import { m } from '#lib/paraglide/messages.js';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ModelsFormEvents, ModelsFormMessage, ModelsFormNoDeps } from './models-form';
 
-const english = { locale: 'en', theme: 'system' } as const;
-const withKey: SettingsStatus = { hasKey: true, textModel: null, imageModel: null };
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const withKey: SettingsStatus = {
+	hasKey: true,
+	provider: 'openai',
+	textModel: null,
+	imageModel: null,
+};
 
 /** The form on Settings, with its two queries answered. */
 const modelsForm = (
@@ -66,7 +71,12 @@ describe('ModelsForm', () => {
 			const scene = yield* HtmlScene.make(ModelsFormNoDeps, { place: 'page' });
 			scene
 				.shared(PreferencesNoDeps, english)
-				.loaded('status', { hasKey: true, textModel: 'gpt-6-luna', imageModel: null })
+				.loaded('status', {
+					hasKey: true,
+					provider: 'openai',
+					textModel: 'gpt-6-luna',
+					imageModel: null,
+				})
 				.loaded('models', { text: ['gpt-6-luna'], image: ['gpt-image-2.5-flare'] })
 				.expect(HtmlLocator.role('combobox', { name: m.selectTextModel() }))
 				.toHaveText('gpt-6-luna')

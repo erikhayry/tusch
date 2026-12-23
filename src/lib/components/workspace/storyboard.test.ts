@@ -22,7 +22,7 @@ const [comic] = JSON.parse(
 		'utf8',
 	),
 ).comics as Comic[];
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 /** A new panel's id, which its address needs to be. */
 const NEW_ID = '00000000-0000-4000-8000-000000000001';
 
