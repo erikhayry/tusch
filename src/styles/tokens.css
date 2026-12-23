@@ -425,6 +425,10 @@
 		/* Popovers and menus, and the backdrop behind a dialog. */
 		--shadow-popover: 0 6px 16px -8px rgb(0 0 0 / 0.5);
 		--backdrop: rgb(0 0 0 / 0.3);
+		/* A panel lifted off the canvas while it is dragged (#829). */
+		--shadow-lifted: 0 18px 28px -12px rgb(0 0 0 / 0.55);
+		--scale-lifted: 1.04;
+		--tilt-landed: -3deg;
 
 		--border-thin: 1px;
 		--border-thick: 2px;
@@ -438,6 +442,8 @@
 		/* The blur of a small copy standing in for its full image (#902). */
 		--blur-copy: 12px;
 		--duration-slow: 400ms;
+		/* A landed panel's "SNAP!", from its pop to gone (#829). */
+		--duration-snap: 700ms;
 		/* The AI activity card's pulse: slow, so it reads as "still working", not as progress. */
 		--duration-pulse: 1600ms;
 		/* The waiting strip, from its first panel to starting over: four seconds a panel (#823). */
@@ -490,6 +496,7 @@
 		:root {
 			--duration-base: 0ms;
 			--duration-slow: 0ms;
+			--duration-snap: 0ms;
 			--duration-pulse: 0ms;
 			--duration-strip: 0ms;
 		}

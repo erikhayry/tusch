@@ -407,6 +407,7 @@
 	"selectSlot": "Select",
 	"selectEmptySlot": "Select empty slot {slot}",
 	"dropHere": "Drop here",
+	"snapped": "Snap!",
 	"move": "Move",
 	"moveThisPanelTo": "Move this panel to",
 	"movePanelTo": "Move panel {number} to",
