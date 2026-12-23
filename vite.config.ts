@@ -7,7 +7,8 @@ import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { handler } from './src/lib/server/api/web-handler';
 import { serveWithNode } from './src/lib/server/node-adapter';
-import { THEME_SCRIPT } from './src/styles/theme-script';
+import { LAUNCH_DIR } from './src/startup/launch-images';
+import { withStartup } from './src/startup/startup-screen';
 
 const INLANG_PROJECT = './project.inlang';
 const PUBLIC_DIR = 'static';
@@ -93,7 +94,8 @@ function serviceWorker(): Plugin {
 					(file) => file !== worker.fileName && file !== 'index.html' && !file.endsWith('.map'),
 				)
 				.map((file) => `/${file}`);
-			const statics = publicFiles(PUBLIC_DIR);
+			// Only iOS reads the launch pictures, and only as the app is added to the home screen.
+			const statics = publicFiles(PUBLIC_DIR).filter((file) => !file.startsWith(`${LAUNCH_DIR}/`));
 			const hash = createHash('sha256');
 			// Built files carry their content hash in their name; static ones don't.
 			for (const file of built) {
@@ -102,7 +104,7 @@ function serviceWorker(): Plugin {
 			for (const file of statics) {
 				hash.update(file).update(readFileSync(path.join(PUBLIC_DIR, file)));
 			}
-			hash.update(readFileSync('index.html'));
+			hash.update(withStartup(readFileSync('index.html', 'utf8')));
 			const precache = {
 				version: hash.digest('hex').slice(0, 16),
 				files: ['/', ...built, ...statics].sort((a, b) => a.localeCompare(b)),
@@ -115,11 +117,12 @@ function serviceWorker(): Plugin {
 	};
 }
 
-/** Inlines the theme script at the top of <head>, so it runs before first paint. */
-function theme(): Plugin {
+/** Writes the theme script and the installed app's first frame into the page (#834). */
+function startup(): Plugin {
 	return {
-		name: 'tusch-theme',
-		transformIndexHtml: () => [{ tag: 'script', children: THEME_SCRIPT, injectTo: 'head-prepend' }],
+		name: 'tusch-startup',
+		// Last, so the stylesheet Vite adds is there to move.
+		transformIndexHtml: { order: 'post', handler: withStartup },
 	};
 }
 
@@ -143,7 +146,7 @@ export default defineConfig(() => {
 		build: { sourcemap: process.env.SENTRY_AUTH_TOKEN ? ('hidden' as const) : false },
 		plugins: [
 			api(),
-			theme(),
+			startup(),
 			serviceWorker(),
 			paraglideVitePlugin({
 				project: INLANG_PROJECT,

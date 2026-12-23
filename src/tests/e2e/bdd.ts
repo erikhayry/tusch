@@ -1,4 +1,7 @@
-import type { Page } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { createBdd, test as base } from 'playwright-bdd';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
@@ -33,6 +36,8 @@ export type Ctx = {
 	group?: 'Language' | 'Appearance';
 	/** The comic "a script made a comic through the generation API" made. */
 	comic?: Comic;
+	/** Lets the app's code through, held back while the first frame shows (#834). */
+	releaseCode?: () => void;
 	/** The place a drag is held over, for "that slot is outlined" (REQ-713). */
 	hovered?: string;
 	/** How many images a screen reader reached on a page of the canvas (#902). */
@@ -141,11 +146,31 @@ export type ComicFile = {
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
-export const test = base.extend<{ ctx: Ctx }>({
+export const test = base.extend<{ ctx: Ctx; installed: Page }>({
 	// Playwright reads the fixtures a fixture needs from this pattern; `ctx` needs none.
 	// eslint-disable-next-line no-empty-pattern
 	ctx: async ({}, use) => {
 		await use({});
+	},
+	/**
+	 * Tusch installed: a page in a real app window, on a phone's screen. Only the full Chromium
+	 * opens one, and its pages match `display-mode: standalone`, which can't be emulated.
+	 */
+	installed: async ({ baseURL }, use) => {
+		const profile = await mkdtemp(path.join(tmpdir(), 'tusch-installed-'));
+		const context = await chromium.launchPersistentContext(profile, {
+			channel: 'chromium',
+			...(baseURL === undefined ? {} : { baseURL }),
+			viewport: { width: 402, height: 874 },
+			// As sharp as the phone's own launch picture, to compare with it (#834).
+			deviceScaleFactor: 3,
+			// A file of the app's address with none of its code, for a scenario to start from.
+			args: [`--app=${baseURL}/robots.txt`],
+		});
+		const page = context.pages()[0] ?? (await context.newPage());
+		await use(page);
+		await context.close();
+		await rm(profile, { recursive: true, force: true });
 	},
 });
 
