@@ -446,7 +446,7 @@ describe('PanelImage portrait first (#882)', () => {
 				.resolve(ApprovePanelImage, Component.noop)
 				.resolve(HtmlCommand.Focus, { found: true })
 				.keepPending(AskPanelQuestions)
-				.send(PanelImageMessage.CancelledReading())
+				.send(PanelImageMessage.WentBackToBrief())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(cancelled.model.drawer);
 		}),

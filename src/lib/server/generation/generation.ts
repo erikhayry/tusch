@@ -476,7 +476,7 @@ const NOTHING_TO_ASK: PanelQuestionsResult = { plan: '', questions: [] };
 
 /**
  * The questions before a drawing (#880). An answer that can't be read counts as nothing to
- * ask, never as an error: the drawing then starts as it would have.
+ * ask, never as an error: the empty plan tells the box that the brief couldn't be read (#980).
  */
 export const askPanelQuestions = Effect.fn('askPanelQuestions')(function* (
 	input: PanelQuestionsInput,

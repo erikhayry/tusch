@@ -43,7 +43,7 @@ const PanelAnswerSchema = Schema.Struct({
 export const PanelQuestionSchema = questionOf(PanelAnswerSchema);
 export type PanelQuestion = typeof PanelQuestionSchema.Type;
 
-/** `questions` is empty when nothing is unclear: the drawing then starts at once. */
+/** `questions` is empty when nothing is unclear: `plan` alone then waits for Draw (#980). */
 export const PanelQuestionsResultSchema = Schema.Struct({
 	plan: Schema.String,
 	questions: Schema.Array(PanelQuestionSchema),

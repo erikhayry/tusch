@@ -10,7 +10,8 @@ import { WorkspacePage } from './pages/workspacePage';
 import { canvasPanel, openWide, selectOnCanvas } from './canvas';
 import { inBar, pressInBar } from './toolbar';
 
-const BUTTONS = { Next: m.next, Draw: m.draw } as const;
+/** The button's text; "Next and then Draw" also approves what the AI will draw (#980). */
+const BUTTONS = { Next: m.next, 'Next and then Draw': m.next, Draw: m.draw } as const;
 
 export type BriefButton = keyof typeof BUTTONS;
 
@@ -44,6 +45,9 @@ export async function sendBrief(
 	await typeInto(page, workspace.instructions, text);
 	await expect(workspace.send).toHaveText(BUTTONS[button]());
 	await activate(page, workspace.send);
+	if (button === 'Next and then Draw') {
+		await activate(page, workspace.approve);
+	}
 }
 
 /** The instruction of the image request the browser sent. */

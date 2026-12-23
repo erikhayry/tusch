@@ -17,7 +17,7 @@ const NOTHING_TO_ASK: PanelQuestionsResult = { plan: '', questions: [] };
 
 /**
  * Asks the AI what it would ask. It never fails: a request that can't be sent or answered is
- * nothing to ask, so the drawing starts as it would have, and says itself what is wrong.
+ * nothing to ask, and the empty plan says the brief could not be read (#980).
  */
 export class AskPanelQuestions extends Command.Service<AskPanelQuestions>()(
 	'tusch/panels/AskPanelQuestions',

@@ -41,15 +41,20 @@ Then(
 	},
 );
 
-Then('focus is on "Next", and pressing Enter there makes a new image', async ({ page, ctx }) => {
-	const workspace = new WorkspacePage(page);
-	// The box stays open (#803), its button "Next" since #880: Enter there draws.
-	await expect(workspace.send).toBeFocused();
-	await expect(workspace.send).toHaveText(m.next());
-	await page.keyboard.press('Enter');
-	await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
-	await expect(workspace.image).toBeVisible();
-});
+Then(
+	'focus is on "Next", and pressing Enter there and then on "Draw" makes a new image',
+	async ({ page, ctx }) => {
+		const workspace = new WorkspacePage(page);
+		// The box stays open (#803), its button "Next" since #880, and the plan waits for Draw (#980).
+		await expect(workspace.send).toBeFocused();
+		await expect(workspace.send).toHaveText(m.next());
+		await page.keyboard.press('Enter');
+		await expect(workspace.approve).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect.poll(async () => (await stored(page, ctx)).panels[0]?.image).toBeDefined();
+		await expect(workspace.image).toBeVisible();
+	},
+);
 
 // REQ-048: the first replacement makes both variants, so restoring brings both back.
 /** Presses Restore previous in the Redraw box and waits for it to go: one step back. */

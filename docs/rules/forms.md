@@ -94,8 +94,9 @@ Both sides import the contract, and the contract imports neither side.
   (#804). A failure's card takes focus on "Try again".
 - Before a panel is drawn, the Redraw box's "Next" has the AI read the brief (#880): focus
   goes to Cancel while it reads, to the first answer when it asks, and back to "Next" after
-  Cancel. A failed or unreadable answer is nothing to ask, so the drawing starts and reports
-  its own failure. The cover and kids comics are never asked about.
+  Cancel. No image is drawn before the user presses Draw in "Before I draw" (#980): with
+  nothing to ask it shows what the AI will draw, after a failed or unreadable answer it says
+  the brief couldn't be read, and both have focus on Draw and "Change the brief" to go back. The cover and kids comics are never asked about.
 - Before a comic is written from a link, Create comic has the AI read the article (#884):
   the footer's card says "Reading the article", and when it asks, "A few questions first"
   takes the form's place in New comic, with focus on the first answer. The form stays mounted

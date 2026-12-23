@@ -649,6 +649,8 @@
 	"drawPlan": "I'll draw:",
 	"recommended": "Recommended",
 	"skipQuestions": "Skip questions",
+	"changeBrief": "Change the brief",
+	"planUnread": "The AI couldn't read the brief this time. You can draw it as it is.",
 	"aiLoopGroup": "When the AI draws",
 	"askBeforeDrawing": "Ask before drawing",
 	"askBeforeDrawingHint": "The AI reads the brief first and asks up to three questions when something is unclear. A comic made from a link gets up to three questions about its story too. A text request that takes a few seconds.",

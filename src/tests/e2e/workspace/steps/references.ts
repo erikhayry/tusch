@@ -141,7 +141,7 @@ async function send(page: Page, ctx: Ctx, number: number) {
 	ctx.card = 'panel';
 	const before = await panelFiles(page, ctx, number - 1);
 	const workspace = await openDrawer(page);
-	await activate(page, workspace.send);
+	await workspace.draw();
 	await expect(workspace.image).toBeVisible({ timeout: 30_000 });
 	await expect.poll(() => panelFiles(page, ctx, number - 1)).not.toEqual(before);
 }

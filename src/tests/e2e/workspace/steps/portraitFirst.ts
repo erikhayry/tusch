@@ -157,7 +157,7 @@ Then(
 
 When('I draw panels 1 and 2 and close the check of each', async ({ page, ctx }) => {
 	const workspace = new WorkspacePage(page);
-	await sendBrief(page, ctx, 'A rainy night', 'Next');
+	await sendBrief(page, ctx, 'A rainy night', 'Next and then Draw');
 	const close = async () => {
 		const box = checkBox(page, 'Portrait drawn');
 		await activate(page, box.getByRole('button', { name: m.close(), exact: true }));
@@ -169,7 +169,7 @@ When('I draw panels 1 and 2 and close the check of each', async ({ page, ctx }) 
 	await selectOnCanvas(page, 2);
 	await pressInBar(page, inBar(page, m.draw()));
 	await typeInto(page, workspace.instructions, 'A sunny day');
-	await activate(page, workspace.send);
+	await workspace.draw();
 	await expect.poll(() => panelFiles(page, ctx, 1), { timeout: 30_000 }).not.toEqual(before);
 	await close();
 });

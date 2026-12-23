@@ -145,7 +145,7 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	BoxClosed: {},
 	PickedAnswer: { question: Schema.Number, answer: Schema.Number },
 	SkippedQuestions: {},
-	CancelledReading: {},
+	WentBackToBrief: {},
 	/** The AI looked at the image a drawing made (#881); no checks is nothing to report. */
 	GotReview: ReviewFields,
 	/** The check opens; `still` says focus is where the drawing left it, so the check takes it. */
@@ -356,7 +356,8 @@ export const SettleReview = Command.make(
 );
 
 /**
- * A beat between the box closing on its own, with nothing to ask (#880), and the image request.
+ * A beat between the box closing on its own, with nothing to ask about a landscape's framing
+ * (#882), and the image request.
  * The box hands focus back to the button that opened it as it goes. A request that fails at
  * once, as when offline, would otherwise show its failure before that, and the failure's card
  * takes focus only from where it found it (#840).
@@ -1262,6 +1263,9 @@ const stage = (
  */
 type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
 
+/** What the AI will draw, which describes Draw when there is nothing to ask (#980). */
+const PLAN_ID = 'panel-image-plan';
+
 /** The box's name: what it draws, or "Before I draw" over the AI's questions (#880). */
 const boxTitle = (step: Step, cover: boolean, drawn: boolean, number: number | string) => {
 	if ((step._tag === 'Questions' || step._tag === 'Reading') && step.framing) {
@@ -1543,7 +1547,7 @@ const readingStep = (h: Html.H<PanelImageMessage>, number: number | string, fram
 				.class(kit.button)
 				.ref(ReadingCancel)
 				.attr('type', 'button')
-				.on('click', PanelImageMessage.CancelledReading())
+				.on('click', PanelImageMessage.WentBackToBrief())
 				.children(m.cancel()),
 		),
 ];
@@ -1551,7 +1555,8 @@ const readingStep = (h: Html.H<PanelImageMessage>, number: number | string, fram
 /**
  * The AI's questions before it draws (#880): what it will draw in one line, then each question
  * as a radio group with its recommendation first and picked. Draw sends the picks, and Skip
- * questions the recommendations.
+ * questions the recommendations. With nothing to ask, the line is there to approve: Draw, or
+ * back to the brief (#980). No line means the brief couldn't be read, and the box says so.
  */
 const questionsStep = (
 	h: Html.H<PanelImageMessage>,
@@ -1562,8 +1567,13 @@ const questionsStep = (
 	framing
 		? h.p.class(styles.hint).children(m.landscapeFramingHint())
 		: plan === ''
-			? null
-			: h.p.class(styles.plan).children(h.strong.children(m.drawPlan()), ' ', plan),
+			? questions.length === 0
+				? h.p.class(styles.hint).attr('id', PLAN_ID).children(m.planUnread())
+				: null
+			: h.p
+					.class(styles.plan)
+					.attr('id', PLAN_ID)
+					.children(h.strong.children(m.drawPlan()), ' ', plan),
 	...QuestionList(h, {
 		id: 'panel-image-question',
 		questions: questions.map(({ question, answers }) => ({
@@ -1583,13 +1593,23 @@ const questionsStep = (
 				.attr('type', 'button')
 				.on(
 					'click',
-					framing ? PanelImageMessage.ClosedDrawer() : PanelImageMessage.SkippedQuestions(),
+					framing
+						? PanelImageMessage.ClosedDrawer()
+						: questions.length === 0
+							? PanelImageMessage.WentBackToBrief()
+							: PanelImageMessage.SkippedQuestions(),
 				)
-				.children(framing ? m.notNow() : m.skipQuestions()),
+				.children(
+					framing ? m.notNow() : questions.length === 0 ? m.changeBrief() : m.skipQuestions(),
+				),
 			h.button
 				.class(kit.primary)
 				.ref(SendButton)
-				.attr('type', 'submit')
+				.attrs({
+					type: 'submit',
+					// Focus lands here when there is nothing to ask, past the line it approves.
+					...(questions.length === 0 && { 'aria-describedby': PLAN_ID }),
+				})
 				.children(framing ? m.drawLandscape() : drawn ? m.redraw() : m.draw()),
 		),
 ];
@@ -1975,19 +1995,19 @@ export const PanelImageNoDeps = Html.component({
 				.run(requestImage($.props.comic.id, request))
 				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 		},
-		// Nothing to ask: the drawing starts at once. Else the questions, the first answer focused.
+		// The box says what the AI will draw and waits for Draw, with or without questions: a
+		// drawing costs time and money, so none starts that the user hasn't approved (#980).
 		GotQuestions: ($, { plan, questions }) => {
 			const { drawer } = $.model;
 			if (drawer?.step._tag !== 'Reading' || running($.model.request)) {
 				return $.model;
 			}
 			const { framing } = drawer.step;
-			if (questions.length === 0) {
-				const request = framing
-					? landscapeRequest(drawer.panelId, drawer.instructions)
-					: portraitFirst($.queries.loop, $.props.comic, boxRequest($.props.comic, drawer, []));
+			// The portrait was just approved, and its landscape follows from it (#882).
+			if (framing && questions.length === 0) {
+				const request = landscapeRequest(drawer.panelId, drawer.instructions);
 				// The request waits for the box to close: see BoxClosed.
-				return $.evolve(framing ? startVariant(request) : startDrawing(request))
+				return $.evolve(startVariant(request))
 					.run(BoxClosing.make({}))
 					.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 			}
@@ -2002,7 +2022,7 @@ export const PanelImageNoDeps = Html.component({
 						framing,
 					},
 				}),
-			}).run(focusFirstAnswer);
+			}).run(questions.length === 0 ? focusSend : focusFirstAnswer);
 		},
 		BoxClosed: ($) => {
 			const { request } = $.model;
@@ -2043,7 +2063,7 @@ export const PanelImageNoDeps = Html.component({
 		},
 		// Back to the brief as it was, with focus on the button that sent it. Before a landscape
 		// there is no brief to go back to: the box closes, and the portrait stays approved (#882).
-		CancelledReading: ($) => {
+		WentBackToBrief: ($) => {
 			const { drawer } = $.model;
 			if (drawer?.step._tag === 'Reading' && drawer.step.framing) {
 				const closed = $.evolve({ drawer: () => null }).run(...stopReading(drawer));
