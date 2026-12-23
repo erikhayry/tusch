@@ -417,3 +417,32 @@ Then(
 		expect(measured.past).toEqual([]);
 	},
 );
+
+// REQ-1002-1: the bar sits in the form, pinned to the foot of the scrolling dialog.
+Then(
+	'the bar with "Create comic" reaches the bottom of the screen, scrolled to the top and to the end',
+	async ({ page, ctx }) => {
+		const composer = composerOf(page, ctx);
+		const height = page.viewportSize()!.height;
+		for (const top of [0, 100_000]) {
+			await composer.dialog.evaluate((dialog, to) => {
+				for (const box of [dialog, ...dialog.querySelectorAll('*')]) {
+					box.scrollTop = to;
+				}
+			}, top);
+			// What is drawn on the screen's last rows belongs to the bar, or is the dialog itself.
+			const under = await composer.submit.evaluate((submit, y) => {
+				const bar = submit.parentElement!;
+				const at = document.elementFromPoint(innerWidth / 2, y);
+				return at !== null && (bar.contains(at) || at.contains(bar));
+			}, height - 2);
+			expect(under).toBe(true);
+			expect(
+				await composer.submit.evaluate((submit) => {
+					const bar = submit.parentElement!.getBoundingClientRect();
+					return Math.round(innerHeight - bar.bottom);
+				}),
+			).toBeLessThanOrEqual(0);
+		}
+	},
+);

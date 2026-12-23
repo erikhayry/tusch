@@ -29,10 +29,29 @@ export const neededByAi = (
 };
 
 /** What it says, and what the button that opens the dialog does. */
-export const AI_NEEDS: Record<NeededByAi, { line: () => string; action: () => string }> = {
+const AI_NEEDS: Record<NeededByAi, { line: () => string; action: () => string }> = {
 	key: { line: m.needsKey, action: m.addKey },
 	models: { line: m.needsModels, action: m.chooseModels },
 };
+
+/** Says what is missing, with the button that takes it; nothing when nothing is. */
+export const aiNeedsLine = <M>(
+	h: Html.H<M>,
+	needed: NeededByAi | null,
+	onOpen: (step: NeededByAi) => M,
+) =>
+	needed === null
+		? null
+		: h.div
+				.class(styles.needs)
+				.children(
+					h.p.class(styles.hint).children(AI_NEEDS[needed].line()),
+					h.button
+						.class(kit.button)
+						.attrs({ type: 'button', 'aria-haspopup': 'dialog' })
+						.on('click', onOpen(needed))
+						.children(AI_NEEDS[needed].action()),
+				);
 
 /**
  * The dialog of the step it is at, if any. A dialog that closes names its own step, so the key's,

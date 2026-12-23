@@ -1,6 +1,6 @@
 import { Layer, Option, Schema } from 'effect';
 import { Command, Component, Head, Router, UiSchema, View } from 'effect/ui';
-import { Html, HtmlCommand } from 'effect/ui/html';
+import { Html, HtmlCommand, HtmlSubscription } from 'effect/ui/html';
 import { AsyncResult } from 'effect/reactivity';
 import { Dialog, makeTabs, Menu, NumberField, RadioGroup, Select } from 'effect/ui/kit';
 import {
@@ -90,7 +90,7 @@ import {
 } from './composer-input';
 import { STYLES } from '../comic-styles/comic-styles';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
-import { AI_NEEDS, aiSetupDialog, neededByAi, NeededByAiSchema } from '../settings/ai-setup';
+import { aiNeedsLine, aiSetupDialog, neededByAi, NeededByAiSchema } from '../settings/ai-setup';
 import { StoredImage } from '../stored-image/stored-image';
 import { waitingStrip } from '../waiting-strip/waiting-strip';
 import { titleOf } from '../library/tiles';
@@ -202,6 +202,8 @@ export const ComposerEvents = UiSchema.TaggedEnum({
 });
 
 const ComposerModel = Schema.Struct({
+	/** From 48em, where the first field is in view as it opens (#1006); null until it is known. */
+	wide: Schema.NullOr(Schema.Boolean),
 	mode: ComposerModeSchema,
 	source: Schema.String,
 	style: ComicStyleSchema,
@@ -326,6 +328,7 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	OpenedAiSetup: { step: NeededByAiSchema },
 	SavedAiKey: { modelsSaved: Schema.Boolean },
 	ClosedAiSetup: { step: NeededByAiSchema },
+	ChangedWide: { wide: Schema.Boolean },
 	/** `check`: the AI wrote it, so its story is checked before it opens (#886). */
 	SucceededCreate: { comicId: Schema.String, check: Schema.Boolean },
 	GotStoryCheck: { checks: Schema.Array(StoryFixSchema) },
@@ -493,6 +496,7 @@ export const ComposerNoDeps = Html.component({
 	},
 }).make({
 	init: ($) => ({
+		wide: null,
 		mode: $.props.mode,
 		source: '',
 		...startingLook($.props.episodeOf),
@@ -533,7 +537,13 @@ export const ComposerNoDeps = Html.component({
 		fixFailed: false,
 		runs: 0,
 	}),
+	subscriptions: () => [
+		HtmlSubscription.onMediaQuery('(min-width: 48em)', (wide) =>
+			ComposerMessage.ChangedWide({ wide }),
+		),
+	],
 	update: {
+		ChangedWide: ($, { wide }) => $.evolve({ wide }),
 		// The address follows the kind, so a reload opens New comic on it again (#789). A new
 		// episode's address names its comic, and keeps it.
 		PickedMode: ($, { mode }) => {
@@ -1051,7 +1061,14 @@ export const ComposerNoDeps = Html.component({
 			) => View.Children<typeof ComposerMessage.Type, R>,
 		) =>
 			Dialog(h, {
-				props: { open: true, disablePointerDismissal: true, id: newComicDialogId(model.mode) },
+				// The first focus waits for the width: a phone opens at the top, not at a field far down
+				// the form, and shows no keyboard (#1006).
+				props: {
+					open: true,
+					disablePointerDismissal: true,
+					id: newComicDialogId(model.mode),
+					initialFocus: model.wide !== null,
+				},
 				onEmit: {
 					RequestedOpen: () => undefined,
 					// While a comic is being made, Escape stops it here rather than leaving; the
@@ -1391,7 +1408,10 @@ export const ComposerNoDeps = Html.component({
 		const sourceField = (initial: View.Part<string, [], never>) =>
 			h.div.class(styles.field).children(
 				h.label.class(styles.label).attr('for', 'composer-source').children(m.source()),
-				initial(h.textarea.ref(FIELD_REFS.source))
+				(model.wide
+					? initial(h.textarea.ref(FIELD_REFS.source))
+					: h.textarea.ref(FIELD_REFS.source)
+				)
 					.on('focus', ComposerMessage.FocusedField({ field: 'source' }))
 					.class(kit.textarea)
 					.attrs({
@@ -1430,7 +1450,7 @@ export const ComposerNoDeps = Html.component({
 		const titleField = (initial: View.Part<string, [], never>) =>
 			h.div.class(styles.field).children(
 				h.label.class(styles.label).attr('for', 'composer-title').children(m.titleLabel()),
-				initial(h.input)
+				(model.wide ? initial(h.input) : h.input)
 					.class(kit.field)
 					.ref(TitleField)
 					.attrs({
@@ -1705,16 +1725,7 @@ export const ComposerNoDeps = Html.component({
 										details: model.failure.details,
 									})
 								: [
-										needed === null
-											? null
-											: h.div.class(styles.needs).children(
-													h.p.class(styles.hint).children(AI_NEEDS[needed].line()),
-													h.button
-														.class(kit.button)
-														.attrs({ type: 'button', 'aria-haspopup': 'dialog' })
-														.on('click', ComposerMessage.OpenedAiSetup({ step: needed }))
-														.children(AI_NEEDS[needed].action()),
-												),
+										aiNeedsLine(h, needed, (step) => ComposerMessage.OpenedAiSetup({ step })),
 										// Dimmed, yet it can be focused and pressed, to say why (#789).
 										missing === null
 											? null

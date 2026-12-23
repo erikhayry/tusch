@@ -401,22 +401,17 @@
 		justify-content: flex-end;
 	}
 
-	/* What the AI still needs, and the button that takes it (#1001). */
-	.needs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: center;
-	}
-
+	/* The whole dialog scrolls on a phone. Pinned at its padding, the bar would leave a strip of
+	   the form showing under it, so it covers that padding too, and the home bar's (#1002). */
 	.submitBar {
 		position: sticky;
-		inset-block-end: 0;
+		inset-block-end: calc(-1 * var(--space-4));
 		display: grid;
 		gap: var(--space-2);
 		justify-items: start;
 		inline-size: 100%;
-		padding-block: var(--space-3);
+		margin-block-end: calc(-1 * var(--space-4));
+		padding-block: var(--space-3) calc(var(--space-4) + var(--safe-bottom));
 		background: var(--paper);
 		border-block-start: var(--border-thin) solid var(--border);
 	}
@@ -493,6 +488,12 @@
 			padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
 			overflow-y: auto;
 			scroll-padding-block-end: calc(var(--size-target) * 2 + var(--space-3) * 3);
+		}
+
+		.submitBar {
+			inset-block-end: 0;
+			margin-block-end: 0;
+			padding-block-end: var(--space-3);
 		}
 
 		/* The waiting strip fits its column, which then has nothing to scroll (#823). */

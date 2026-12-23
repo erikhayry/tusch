@@ -92,7 +92,7 @@ The two first-run options have equal weight, and neither opens a settings form. 
 
 ## Creating a comic: one composer
 
-All four ways to make a comic go through one **New comic composer**. A mode switch at the top sets which fields show, and inputs the user typed are kept when switching modes. The composer opens from the Library's "New comic" button, and from any comic's "New episode" action with Continue preselected.
+All four ways to make a comic go through one **New comic composer**. A mode switch at the top sets which fields show, and inputs the user typed are kept when switching modes. From 48em it opens with the cursor in its first field; a phone, where that field is far down, opens at the top (#1006). The composer opens from the Library's "New comic" button, and from any comic's "New episode" action with Continue preselected.
 
 | Mode                       | Fields shown                                                                               | Defaults                                                               | Primary action                               |
 | -------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------- |
@@ -165,7 +165,7 @@ The editor (#781) is a canvas of the whole comic, the cover and then every page,
 
 ### Generate drawer (the Redraw box)
 
-The right panel's Redraw and the bottom bar's open the Redraw box (#802), titled "Redraw panel n", or "Draw panel n" for a panel without an image. From 48em it opens beside the panel's page on the canvas and stays on screen, never over the panel when there is room; on a phone it is a sheet along the bottom with the image above it. Escape, its close button or a press outside closes it, and focus goes back to the button that opened it. Focus leaving doesn't close it, since a photo's file chooser takes focus from the page. Its primary button is "Redraw" or "Draw", and Upload sits beside it.
+The right panel's Redraw and the bottom bar's open the Redraw box (#802), titled "Redraw panel n", or "Draw panel n" for a panel without an image. From 48em it brings the panel into view on the canvas and opens beside its page, or beside the panel itself in a Panels comic (#1004), and stays on screen, never over the panel when there is room; on a phone it is a sheet along the bottom with the image above it. Escape, its close button or a press outside closes it, and focus goes back to the button that opened it. Focus leaving doesn't close it, since a photo's file chooser takes focus from the page. Its primary button is "Redraw" or "Draw", and Upload sits beside it.
 
 - **Versions, removing and restoring** (#803) sit under a line at the foot of the box: "Create landscape image" or "Create portrait image" for a missing version, "Remove this version" (the version the stage shows) when both exist, **Remove image**, and **Restore previous** when a previous image exists, which survives a reload (REQ-803-2 … REQ-803-4, REQ-584). Removing asks first. The box stays open after removing or restoring, and focus goes to its own Redraw, or Draw once the image is gone.
 
