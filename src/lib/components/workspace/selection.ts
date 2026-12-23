@@ -73,17 +73,23 @@ export function panelPlace(comic: Comic, panelId: string): PanelPlace | null {
 export const CANVAS_COVER_ID = 'canvas-cover';
 export const CANVAS_OUT_ID = 'canvas-out';
 export const canvasPageId = (number: number) => `canvas-page-${number}`;
+/** A panel in a Panels comic, whose canvas has no pages. */
+export const canvasPanelId = (panelId: string) => `canvas-panel-${panelId}`;
 
 /**
- * What the Redraw box opens beside on the canvas (#802): the panel's page, or "Not in comic"
- * for a panel out of the comic, and the cover for the cover (#803).
+ * What the Redraw box opens beside on the canvas (#802): the panel's page, the panel itself in
+ * a Panels comic (#1004), or "Not in comic" for a panel out of the comic, and the cover for the
+ * cover (#803).
  */
 export const canvasAnchorId = (comic: Comic, panelId: string) => {
 	if (panelId === COVER_ID) {
 		return CANVAS_COVER_ID;
 	}
 	const place = isInComic(comic, panelId) ? placeOf(pagesOf(comic), panelId) : undefined;
-	return place === undefined ? CANVAS_OUT_ID : canvasPageId(place.page + 1);
+	if (place === undefined) {
+		return CANVAS_OUT_ID;
+	}
+	return isPanelsComic(comic) ? canvasPanelId(panelId) : canvasPageId(place.page + 1);
 };
 
 /** The bottom bar's Draw or Redraw, which opens the Redraw box too (#802). */
