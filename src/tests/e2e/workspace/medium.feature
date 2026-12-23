@@ -22,3 +22,9 @@ Feature: The editor on a tablet-sized screen
     Given I made a comic from the article "https://example.com/article"
     When I select panel 1 on the canvas on a 900 px wide screen
     Then the right panel opens over the canvas with panel 1's settings, and panel 1 stays in view
+
+  @REQ-997-1
+  Scenario: The right panel over the canvas is wide enough to use
+    Given I made a comic from the article "https://example.com/article"
+    When I select panel 1 on the canvas on a 900 px wide screen
+    Then the right panel takes about 45 % of the editor's width

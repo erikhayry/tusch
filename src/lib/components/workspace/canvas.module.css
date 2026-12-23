@@ -5,6 +5,9 @@
 	.canvas {
 		block-size: var(--size-canvas-view);
 		overflow: auto;
+		/* Room to scroll the last column clear of a panel over the canvas (#997). The layer is as
+		   wide as its pages, so they don't move. */
+		padding-inline-end: var(--canvas-room, 0);
 		background: var(--muted);
 		border-radius: var(--radius-md);
 		cursor: grab;
