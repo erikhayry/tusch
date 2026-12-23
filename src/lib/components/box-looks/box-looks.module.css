@@ -2,16 +2,18 @@
 	/*
 	 * Each colour class names a comic token pair; a user's own colour sets the two inline instead.
 	 * Only `--comic-*` tokens: a box looks the same whatever the app's look (tokens.css).
+	 * The canvas sets `--box-text-size` and `--box-space-*`, so a small panel's boxes are small
+	 * (#984); elsewhere a box has the comic's own size.
 	 */
 	.box {
 		margin: 0;
-		padding-block: var(--comic-space-1);
-		padding-inline: var(--comic-space-2);
+		padding-block: var(--box-space-1, var(--comic-space-1));
+		padding-inline: var(--box-space-2, var(--comic-space-2));
 		background: var(--box-colour);
 		color: var(--box-text);
 		border: 0 solid var(--comic-border);
 		font-family: var(--comic-font-body);
-		font-size: var(--comic-text-box);
+		font-size: var(--box-text-size, var(--comic-text-box));
 		font-weight: var(--comic-weight-regular);
 		letter-spacing: normal;
 		line-height: var(--comic-leading-base);
@@ -54,7 +56,7 @@
 
 	.oval {
 		border-radius: var(--box-radius, var(--comic-radius-oval));
-		padding-inline: var(--comic-space-3);
+		padding-inline: var(--box-space-3, var(--comic-space-3));
 	}
 
 	.thin {
