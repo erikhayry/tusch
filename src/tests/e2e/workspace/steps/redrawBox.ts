@@ -7,7 +7,7 @@ import { activate, typeInto } from '../../keyboard';
 import { panelFiles } from '../../panelImages';
 import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
-import { canvasPanel, canvasPicture, openWide, selectOnCanvas } from '../canvas';
+import { canvas, canvasPanel, canvasPicture, openWide, selectOnCanvas } from '../canvas';
 import { inBar, pressInBar } from '../toolbar';
 
 /** Selects panel `number` on the canvas and presses the bottom bar's Draw or Redraw. */
@@ -152,5 +152,37 @@ Then(
 		await expect(workspace.instructions).toBeFocused();
 		await expect(workspace.useCurrentImage).toHaveCount(0);
 		await expect(workspace.send).toHaveText(m.next());
+	},
+);
+
+// REQ-1004-1
+
+When(
+	'I select panel 1, scroll the canvas to its end and press "Draw" in the bottom bar',
+	async ({ page, ctx }) => {
+		await openWide(page, ctx.comicUrl!);
+		await selectOnCanvas(page, 1);
+		await canvas(page).evaluate((box) => box.scrollTo(0, box.scrollHeight));
+		await expect(canvasPanel(page, 1)).not.toBeInViewport();
+		await pressInBar(page, inBar(page, m.draw()));
+	},
+);
+
+Then(
+	'panel 1 is in view on the canvas, with the "Draw panel 1" box right beside it',
+	async ({ page }) => {
+		const box = page.getByRole('dialog', { name: m.drawPanel({ number: 1 }), exact: true });
+		await expect(box).toBeVisible();
+		await expect(canvasPanel(page, 1)).toBeInViewport({ ratio: 0.9 });
+		await expect(async () => {
+			const [shown, panel] = [await box.boundingBox(), await canvasPanel(page, 1).boundingBox()];
+			expect(shown && panel).toBeTruthy();
+			const gap = Math.max(
+				shown!.x - (panel!.x + panel!.width),
+				panel!.x - (shown!.x + shown!.width),
+			);
+			expect(gap).toBeGreaterThanOrEqual(0);
+			expect(gap).toBeLessThan(48);
+		}).toPass();
 	},
 );

@@ -65,3 +65,14 @@ Feature: The Redraw box
     And I generated an image for panel 1
     When I open Redraw on panel 1 and press "Remove image" and confirm
     Then the box shows panel 1's scene and asks if there is anything to add, not what should change
+
+  @REQ-1004-1
+  Scenario Outline: Draw brings its panel into view and opens beside it
+    Given I made a <kind> from the article "https://example.com/article"
+    When I select panel 1, scroll the canvas to its end and press "Draw" in the bottom bar
+    Then panel 1 is in view on the canvas, with the "Draw panel 1" box right beside it
+
+    Examples:
+      | kind        |
+      | comic       |
+      | Pages comic |
