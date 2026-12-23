@@ -93,6 +93,11 @@ describe('stylelint', () => {
 			'@layer components { .a { outline: var(--focus-ring); } }',
 			'tusch/outline-focus-visible',
 		],
+		[
+			'a file with too many lines of code',
+			`@layer components {\n${'.a { color: var(--ink); }\n'.repeat(249)}}`,
+			'tusch/max-lines',
+		],
 	])('rejects %s', async (_, code, rule) => {
 		expect(await lint(code)).toContain(rule);
 	});
@@ -102,6 +107,11 @@ describe('stylelint', () => {
 	.a:focus-visible { outline: var(--focus-ring); }
 	@media (min-width: 48em) { .a { color: var(--ink); } }
 }`;
+		expect(await lint(code)).toEqual([]);
+	});
+
+	it('does not count comments and blank lines towards the file size', async () => {
+		const code = `@layer components {\n${'/* why\n\nit is so */\n\n'.repeat(100)}${'.a { color: var(--ink); }\n'.repeat(248)}}`;
 		expect(await lint(code)).toEqual([]);
 	});
 });
@@ -136,6 +146,17 @@ describe('ESLint', () => {
 	it('allows a non-null assertion in E2E code', async () => {
 		const code = 'export const f = (a?: { b: number }) => a!.b;\n';
 		expect(await lint(code, 'src/tests/e2e/probe.ts')).toEqual([]);
+	});
+
+	const lines = (count: number) => 'void 0;\n'.repeat(count);
+
+	it.each([
+		['app code', 'src/lib/probe.ts', 300],
+		['a unit test', 'src/lib/probe.test.ts', 400],
+		['E2E code', 'src/tests/e2e/probe.ts', 400],
+	])('limits the lines of code in %s', async (_, file, max) => {
+		expect(await lint(`// why\n\n${lines(max)}`, file)).not.toContain('max-lines');
+		expect(await lint(lines(max + 1), file)).toContain('max-lines');
 	});
 });
 

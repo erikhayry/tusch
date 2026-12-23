@@ -9,6 +9,22 @@ Every `if`, `else`, `for` and `while` body uses braces, even a single statement
 `if (!panel) return …`: a brace-less body breaks when a second line is added
 later and the new line silently runs outside the `if`.
 
+## File size
+
+A file does one job and can be read in one sitting: at most 300 lines of code, 400
+for tests (`src/tests/`, `*.test.ts`) and 250 for CSS, not counting blank lines and
+comments. `pnpm run lint` enforces it (`max-lines` in ESLint, `tusch/max-lines` in
+stylelint, the limits in `scripts/file-sizes.mjs`).
+
+- Split by responsibility, never by line count: no `part-2.ts` or catch-all
+  `utils.ts`. In a component, move out selectors, Commands or a section of the view.
+  In CSS, give each sub-component its own module.
+- The files in `file-size-baseline.json` predate the rule, each with a cap of its own.
+  Never raise a cap or add a file. When a change needs room in one, move something out
+  first, and lower its cap. `pnpm run lint:file-sizes` fails until a file that is back
+  within the normal limit is removed from the list.
+- Never pass by disabling the rule, deleting useful comments or squeezing code together.
+
 ## Effect APIs
 
 Effect UI is in public preview, and its API names change. Never write an Effect
