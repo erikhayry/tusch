@@ -7,7 +7,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { ComicStyle, Panel, PanelImageAsset } from '#lib/types/comic.ts';
 import { StoredImage } from '../stored-image/stored-image';
 import { sketchOf } from './sketch';
-import canvasStyles from './canvas.module.css';
+import canvasStyles from './canvas/panel.module.css';
 import styles from './drawing-effect.module.css';
 
 /** What moves behind the sketch: speed lines, dots, or a lamp that sweeps. */
