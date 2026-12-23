@@ -14,6 +14,7 @@ import { STYLES } from '../comic-styles/comic-styles';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './kids-composer.module.css';
 import layout from '../composer/composer.module.css';
+import submitStyles from '../composer/submit-bar.module.css';
 import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
@@ -354,7 +355,7 @@ export const KidsComposerNoDeps = Html.component({
 						titleField,
 						charactersField,
 					),
-				h.div.class(layout.submitBar).children(
+				h.div.class(submitStyles.submitBar).children(
 					model.failed
 						? h.p.class(styles.error).attr('role', 'alert').children(m.comicNotWritten())
 						: null,

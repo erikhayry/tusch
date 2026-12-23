@@ -95,6 +95,7 @@ import { StoredImage } from '../stored-image/stored-image';
 import { waitingStrip } from '../waiting-strip/waiting-strip';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
+import submitStyles from './submit-bar.module.css';
 import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
@@ -1092,7 +1093,7 @@ export const ComposerNoDeps = Html.component({
 									),
 								...content(dialog.initialFocus),
 								// Outside the form: a form in a form would send both.
-								...aiSetupDialog(h, {
+								aiSetupDialog(h, {
 									step: model.settingUpAi,
 									onKeySaved: (modelsSaved) => ComposerMessage.SavedAiKey({ modelsSaved }),
 									onClose: (step) => ComposerMessage.ClosedAiSetup({ step }),
@@ -1694,7 +1695,7 @@ export const ComposerNoDeps = Html.component({
 					),
 					// The footer, pinned so a phone sees it without scrolling past the styles
 					// (REQ-296-2): Create comic, or the AI's progress or failure in its place (#790).
-					h.div.class(styles.submitBar).children(
+					h.div.class(submitStyles.submitBar).children(
 						model.running
 							? card({
 									_tag: 'Running',

@@ -44,6 +44,7 @@ export const aiNeedsLine = <M>(
 		? null
 		: h.div
 				.class(styles.needs)
+				.attr('data-needs-ai', '')
 				.children(
 					h.p.class(styles.hint).children(AI_NEEDS[needed].line()),
 					h.button
@@ -64,29 +65,30 @@ export const aiSetupDialog = <M>(
 		readonly onKeySaved: (modelsSaved: boolean) => M;
 		readonly onClose: (step: NeededByAi) => M;
 	},
-) => [
-	Dialog(h, {
-		key: 'setup-key',
-		props: { open: options.step === 'key' },
-		onEmit: {
-			RequestedOpen: () => undefined,
-			RequestedClose: () => options.onClose('key'),
-			Settled: () => undefined,
-		},
-		view: (dialog) =>
-			h.div(
-				dialog.portal(h.div)?.children(
-					dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
-					dialog.popup(h.div.class(kit.dialog)).children(
-						dialog.title(h.h2.class(styles.groupTitle)).children(m.keyStepTitle()),
-						KeyForm(h, {
-							props: { place: 'composer' },
-							onEmit: { Saved: ({ modelsSaved }) => options.onKeySaved(modelsSaved) },
-						}),
-						dialog.close(h.button.class(kit.button)).children(m.later()),
+) =>
+	h.div.class(styles.setup).children(
+		Dialog(h, {
+			key: 'setup-key',
+			props: { open: options.step === 'key' },
+			onEmit: {
+				RequestedOpen: () => undefined,
+				RequestedClose: () => options.onClose('key'),
+				Settled: () => undefined,
+			},
+			view: (dialog) =>
+				h.div(
+					dialog.portal(h.div)?.children(
+						dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
+						dialog.popup(h.div.class(kit.dialog)).children(
+							dialog.title(h.h2.class(styles.groupTitle)).children(m.keyStepTitle()),
+							KeyForm(h, {
+								props: { place: 'composer' },
+								onEmit: { Saved: ({ modelsSaved }) => options.onKeySaved(modelsSaved) },
+							}),
+							dialog.close(h.button.class(kit.button)).children(m.later()),
+						),
 					),
 				),
-			),
-	}),
-	ModelsDialog(h, { open: options.step === 'models', onClose: () => options.onClose('models') }),
-];
+		}),
+		ModelsDialog(h, { open: options.step === 'models', onClose: () => options.onClose('models') }),
+	);

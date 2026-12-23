@@ -108,6 +108,12 @@
 		font-size: var(--text-sm);
 	}
 
+	/* Where the missing key's and models' dialogs open from: out of the form's rows, or their
+	   gaps would push the bar with Create comic up (#1001). */
+	.setup {
+		position: absolute;
+	}
+
 	/* What the AI still needs, and the button that takes it (#1001). */
 	.needs {
 		display: flex;
