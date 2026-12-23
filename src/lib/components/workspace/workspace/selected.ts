@@ -10,6 +10,7 @@ import { PageTools } from '../page-tools';
 import { PanelText } from '../panel-text';
 import { hrefOf, panelPlace, selectionKey } from '../selection';
 import styles from '../workspace.module.css';
+import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import type { Frame } from './frame';
@@ -41,7 +42,7 @@ export const panelMoves = WorkspaceDef.fragment(
 
 /** "Delete panel": a danger icon named in a tooltip, and it asks first (REQ-013, #801). */
 const deletePanel = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type, title: string) => {
-	const control = h.span.class(styles.tipHost).children(
+	const control = h.span.class(textStyles.tipHost).children(
 		Tooltip(h, {
 			props: { open: model.deleteTip, delay: 300 },
 			onEmit: {
@@ -50,7 +51,7 @@ const deletePanel = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type,
 			},
 			view: (tip) =>
 				h.span
-					.class(styles.tipHost)
+					.class(textStyles.tipHost)
 					.children(
 						tip
 							.trigger(
@@ -92,16 +93,16 @@ export const selectedHead = WorkspaceDef.fragment(
 			// The panel's place above its title; an untitled panel is named by its number (REQ-298-1).
 			shown
 				? h.p
-						.class(styles.position)
+						.class(textStyles.position)
 						.children(
 							shown.number === null
 								? m.notInComic()
 								: m.panelOfTotal({ number: shown.number, total: shown.total }),
 						)
 				: null,
-			h.div.class(styles.headRow).children(
+			h.div.class(textStyles.headRow).children(
 				h.h2
-					.class(styles.heading)
+					.class(textStyles.heading)
 					.attr('id', 'workspace-stage')
 					.children(
 						shown
@@ -115,12 +116,14 @@ export const selectedHead = WorkspaceDef.fragment(
 				shown ? deletePanel(h, model, deleteTitle(shown)) : null,
 			),
 			shown && model.deleteFailed
-				? h.p.class(styles.error).attr('role', 'alert').children(m.panelNotDeleted())
+				? h.p.class(textStyles.error).attr('role', 'alert').children(m.panelNotDeleted())
 				: null,
 			shown && phone ? draftRow(h, model, shown.panel.image) : null,
 			// The panel's image and its controls, where the Redraw box comes (row 13). A phone's
 			// sheet places the image itself, as it may be closing.
-			shown ? h.h2.class(styles.heading).children(shown.panel.image ? m.redraw() : m.draw()) : null,
+			shown
+				? h.h2.class(textStyles.heading).children(shown.panel.image ? m.redraw() : m.draw())
+				: null,
 			phone ? null : h.slots.panelImage,
 		];
 		return head;
@@ -172,7 +175,7 @@ export const selectedTools = WorkspaceDef.fragment(
 				]
 			: selectedPage !== null
 				? null
-				: h.p.class(styles.hint).children(m.pickPanelHint());
+				: h.p.class(textStyles.hint).children(m.pickPanelHint());
 		return { panelTab, pageTools, moveTo };
 	},
 );

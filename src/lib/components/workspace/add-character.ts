@@ -8,6 +8,8 @@ import { m } from '#lib/paraglide/messages.js';
 import { CHARACTER_LOOK_MAX_LENGTH } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './workspace.module.css';
+import dialogStyles from './dialog.module.css';
+import textStyles from './text.module.css';
 import kit from '../kit/controls.module.css';
 
 const TRIGGER_ID = 'add-character';
@@ -127,16 +129,16 @@ export const AddCharacterFormNoDeps = Html.component({
 						.children(m.addCharacter()),
 					dialog.portal(h.div)?.children(
 						dialog.backdrop(h.div.class(kit.backdrop)),
-						dialog.viewport(h.div.class(styles.dialogViewport)).children(
+						dialog.viewport(h.div.class(dialogStyles.dialogViewport)).children(
 							dialog.popup(h.div.class(kit.dialog)).children(
-								dialog.title(h.h2.class(styles.heading)).children(m.addCharacter()),
+								dialog.title(h.h2.class(textStyles.heading)).children(m.addCharacter()),
 								h.form
-									.class(styles.dialogForm)
+									.class(dialogStyles.dialogForm)
 									.attr('novalidate', '')
 									.on('submit', AddCharacterMessage.Submitted())
 									.children(
 										h.label
-											.class(styles.label)
+											.class(textStyles.label)
 											.attr('for', 'add-character-name')
 											.children(m.characterName()),
 										dialog.initialFocus(
@@ -159,12 +161,12 @@ export const AddCharacterFormNoDeps = Html.component({
 										),
 										model.errors.name
 											? h.p
-													.class(styles.error)
+													.class(textStyles.error)
 													.attr('id', 'add-character-name-error')
 													.children(m.nameMissing())
 											: null,
 										h.label
-											.class(styles.label)
+											.class(textStyles.label)
 											.attr('for', 'add-character-look')
 											.children(m.characterLook()),
 										h.textarea
@@ -183,23 +185,25 @@ export const AddCharacterFormNoDeps = Html.component({
 											.value(model.look)
 											.on('input', ({ value }) => AddCharacterMessage.ChangedLook({ text: value })),
 										h.p
-											.class(lookLength > CHARACTER_LOOK_MAX_LENGTH ? styles.error : styles.hint)
+											.class(
+												lookLength > CHARACTER_LOOK_MAX_LENGTH ? textStyles.error : textStyles.hint,
+											)
 											.attr('id', 'add-character-look-hint')
 											.children(m.lookCount({ count: lookLength, max: CHARACTER_LOOK_MAX_LENGTH })),
 										lookError === null
 											? null
 											: h.p
-													.class(styles.error)
+													.class(textStyles.error)
 													.attr('id', 'add-character-look-error')
 													.children(lookError),
 										model.failed
 											? h.p
-													.class(styles.error)
+													.class(textStyles.error)
 													.attr('role', 'alert')
 													.children(m.characterNotAdded())
 											: null,
 										h.div
-											.class(styles.dialogActions)
+											.class(dialogStyles.dialogActions)
 											.children(
 												h.button
 													.class(kit.button)

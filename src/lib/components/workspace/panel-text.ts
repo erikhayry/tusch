@@ -23,7 +23,8 @@ import { failureWords } from '../activity-card/failures';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { StoredImage } from '../stored-image/stored-image';
 import { settingOf } from './setting';
-import styles from './workspace.module.css';
+import panelTextStyles from './panel-text.module.css';
+import textStyles from './text.module.css';
 import kit from '../kit/controls.module.css';
 
 /** The button a text's row has: each is named for its text, as "Delete caption 2". */
@@ -480,7 +481,7 @@ export const PanelTextNoDeps = Html.component({
 					current ? current.includes(image.id) : image.panelId === panel.id,
 				);
 			return crop
-				? h.span.class(styles.head).children(
+				? h.span.class(panelTextStyles.head).children(
 						StoredImage(h, {
 							key: crop.head.src,
 							// The name follows, so the picture adds nothing to read aloud.
@@ -510,11 +511,11 @@ export const PanelTextNoDeps = Html.component({
 				const fieldId = `panel-text-${kind}-${index}`;
 				const errorId = `${fieldId}-error`;
 				return h.form
-					.class(styles.textEdit)
+					.class(panelTextStyles.textEdit)
 					.attr('novalidate', '')
 					.on('submit', PanelTextMessage.SubmittedEdit())
 					.children(
-						h.label.class(styles.label).attr('for', fieldId).children(words.label({ number })),
+						h.label.class(textStyles.label).attr('for', fieldId).children(words.label({ number })),
 						h.input
 							.class(kit.field)
 							.ref(EditField)
@@ -529,10 +530,10 @@ export const PanelTextNoDeps = Html.component({
 								key === 'Escape' ? PanelTextMessage.CancelledEdit() : undefined,
 							),
 						editing.empty
-							? h.p.class(styles.error).attr('id', errorId).children(m.textEmpty())
+							? h.p.class(textStyles.error).attr('id', errorId).children(m.textEmpty())
 							: null,
 						h.div
-							.class(styles.textActions)
+							.class(panelTextStyles.textActions)
 							.children(
 								h.button.class(kit.button).attr('type', 'submit').children(m.save()),
 								h.button
@@ -551,11 +552,11 @@ export const PanelTextNoDeps = Html.component({
 					.on('click', message)
 					.children(visible);
 			return h.div
-				.class(styles.textRow)
+				.class(panelTextStyles.textRow)
 				.children(
 					text,
 					h.div
-						.class(styles.textActions)
+						.class(panelTextStyles.textActions)
 						.children(
 							button(
 								'edit',
@@ -613,7 +614,7 @@ export const PanelTextNoDeps = Html.component({
 				: asked.failure !== null
 					? [
 							h.p
-								.class(styles.error)
+								.class(textStyles.error)
 								.attr('role', 'alert')
 								.children(
 									Object.values(failureWords(asked.failure, h.reads.preferences.provider)).join(
@@ -626,36 +627,36 @@ export const PanelTextNoDeps = Html.component({
 						? [h.p.attr('role', 'status').children(m.noSuggestions()), close(m.close())]
 						: [
 								h.ul
-									.class(styles.lines)
+									.class(panelTextStyles.lines)
 									.attr('aria-labelledby', titleId)
 									.children(
 										asked.suggestions.map(({ text, note }, at) =>
 											h.li.key(`suggestion-${at}`).children(
 												h.button
-													.class(styles.suggestion)
+													.class(panelTextStyles.suggestion)
 													.ref(SuggestionButton.at(String(at)))
 													.attr('type', 'button')
 													.on('click', PanelTextMessage.PickedSuggestion({ at }))
 													.children(
 														h.span.children(text),
 														// The note reads after the text, apart from it.
-														h.span.class(styles.suggestionNote).children(note),
+														h.span.class(panelTextStyles.suggestionNote).children(note),
 													),
 											),
 										),
 									),
-								h.p.class(styles.suggestionHint).children(SUGGESTION_HINTS[kind]()),
+								h.p.class(panelTextStyles.suggestionHint).children(SUGGESTION_HINTS[kind]()),
 								close(m.close()),
 							];
 			return h.div
-				.class(styles.suggestions)
+				.class(panelTextStyles.suggestions)
 				.attrs({ role: 'group', 'aria-labelledby': titleId })
-				.children(h.p.class(styles.label).attr('id', titleId).children(m.otherWays()), ...body);
+				.children(h.p.class(textStyles.label).attr('id', titleId).children(m.otherWays()), ...body);
 		};
 
 		const heading = (kind: PanelTextKind) =>
 			h.h2
-				.class(styles.heading)
+				.class(textStyles.heading)
 				.ref(HEADINGS[kind])
 				.attrs({ id: `panel-text-${kind}-heading`, tabindex: '-1' })
 				.children(kind === 'caption' ? m.captions() : m.dialogue());
@@ -673,9 +674,9 @@ export const PanelTextNoDeps = Html.component({
 		const addLine = !comic.written
 			? null
 			: speakers.length === 0
-				? h.p.class(styles.hint).children(m.addCharacterFirst())
+				? h.p.class(textStyles.hint).children(m.addCharacterFirst())
 				: h.form
-						.class(styles.textEdit)
+						.class(panelTextStyles.textEdit)
 						.attr('novalidate', '')
 						.on('submit', PanelTextMessage.SubmittedNewLine())
 						.children(
@@ -695,8 +696,8 @@ export const PanelTextNoDeps = Html.component({
 									Settled: () => undefined,
 								},
 								view: (select) =>
-									h.div.class(styles.field).children(
-										select.label(h.div.class(styles.label)).children(m.speaker()),
+									h.div.class(panelTextStyles.field).children(
+										select.label(h.div.class(textStyles.label)).children(m.speaker()),
 										select
 											.trigger(
 												h.button.class(kit.field).attrs({
@@ -712,27 +713,29 @@ export const PanelTextNoDeps = Html.component({
 											.children(select.value(h.span)),
 										newLine.noSpeaker
 											? h.p
-													.class(styles.error)
+													.class(textStyles.error)
 													.attr('id', 'panel-text-speaker-error')
 													.children(m.speakerMissing())
 											: null,
-										select
-											.positioner(h.div)
-											.children(
-												select
-													.popup(h.div.class(styles.options))
-													.children(
-														model.speakersOpen &&
-															speakers.map((item) =>
-																select
-																	.item({ element: h.div.class(styles.option), value: item.value })
-																	.children(select.itemText(h.div).children(item.label)),
-															),
+										select.positioner(h.div).children(
+											select.popup(h.div.class(panelTextStyles.options)).children(
+												model.speakersOpen &&
+													speakers.map((item) =>
+														select
+															.item({
+																element: h.div.class(panelTextStyles.option),
+																value: item.value,
+															})
+															.children(select.itemText(h.div).children(item.label)),
 													),
 											),
+										),
 									),
 							}),
-							h.label.class(styles.label).attr('for', 'panel-text-new-line').children(m.newLine()),
+							h.label
+								.class(textStyles.label)
+								.attr('for', 'panel-text-new-line')
+								.children(m.newLine()),
 							h.input
 								.class(kit.field)
 								.ref(NewLineField)
@@ -747,7 +750,7 @@ export const PanelTextNoDeps = Html.component({
 								.on('input', ({ value }) => PanelTextMessage.ChangedNewLine({ text: value })),
 							newLine.empty
 								? h.p
-										.class(styles.error)
+										.class(textStyles.error)
 										.attr('id', 'panel-text-new-line-error')
 										.children(m.textEmpty())
 								: null,
@@ -766,16 +769,16 @@ export const PanelTextNoDeps = Html.component({
 			? h.section
 					.attr('aria-labelledby', 'panel-text-scene')
 					.children(
-						h.h2.class(styles.heading).attr('id', 'panel-text-scene').children(m.sceneByAi()),
-						h.p.class(styles.sceneText).children(panel.visualDescription),
+						h.h2.class(textStyles.heading).attr('id', 'panel-text-scene').children(m.sceneByAi()),
+						h.p.class(panelTextStyles.sceneText).children(panel.visualDescription),
 					)
 			: h.form
-					.class(styles.textEdit)
+					.class(panelTextStyles.textEdit)
 					.attrs({ novalidate: '', 'aria-labelledby': 'panel-text-scene' })
 					.on('submit', PanelTextMessage.SubmittedScene())
 					.children(
 						h.h2
-							.class(styles.heading)
+							.class(textStyles.heading)
 							.children(
 								h.label
 									.attrs({ id: 'panel-text-scene', for: 'panel-text-scene-field' })
@@ -798,13 +801,13 @@ export const PanelTextNoDeps = Html.component({
 							),
 						model.scene?.empty
 							? h.p
-									.class(styles.error)
+									.class(textStyles.error)
 									.attr('id', 'panel-text-scene-error')
 									.children(m.sceneEmpty())
 							: null,
 						// Suggestions are for the scene as it is kept, so the button waits for Save or Cancel.
 						model.scene === null
-							? h.div.class(styles.textActions).children(
+							? h.div.class(panelTextStyles.textActions).children(
 									h.button
 										.class(kit.button)
 										.ref(SceneSuggestButton)
@@ -818,7 +821,7 @@ export const PanelTextNoDeps = Html.component({
 						model.scene === null
 							? null
 							: h.div
-									.class(styles.textActions)
+									.class(panelTextStyles.textActions)
 									.children(
 										h.button.class(kit.button).attr('type', 'submit').children(m.save()),
 										h.button
@@ -829,12 +832,12 @@ export const PanelTextNoDeps = Html.component({
 									),
 					);
 
-		return h.div.class(styles.panelText).children(
+		return h.div.class(panelTextStyles.panelText).children(
 			heading('caption'),
 			panel.captions.length === 0
-				? h.p.class(styles.hint).children(m.noCaptions())
+				? h.p.class(textStyles.hint).children(m.noCaptions())
 				: h.ul
-						.class(styles.lines)
+						.class(panelTextStyles.lines)
 						.attr('aria-labelledby', 'panel-text-caption-heading')
 						.children(
 							panel.captions.map((caption, index) =>
@@ -847,12 +850,12 @@ export const PanelTextNoDeps = Html.component({
 							),
 						),
 			h.form
-				.class(styles.textEdit)
+				.class(panelTextStyles.textEdit)
 				.attr('novalidate', '')
 				.on('submit', PanelTextMessage.SubmittedNewCaption())
 				.children(
 					h.label
-						.class(styles.label)
+						.class(textStyles.label)
 						.attr('for', 'panel-text-new-caption')
 						.children(m.newCaption()),
 					h.input
@@ -867,25 +870,25 @@ export const PanelTextNoDeps = Html.component({
 						.value(model.newCaption)
 						.on('input', ({ value }) => PanelTextMessage.ChangedNewCaption({ text: value })),
 					model.newCaptionEmpty
-						? h.p.class(styles.error).attr('id', newCaptionError).children(m.captionEmpty())
+						? h.p.class(textStyles.error).attr('id', newCaptionError).children(m.captionEmpty())
 						: null,
 					h.button.class(kit.button).attr('type', 'submit').children(m.addCaption()),
 				),
 			heading('line'),
 			panel.dialogue.length === 0
-				? h.p.class(styles.hint).children(m.noDialogue())
+				? h.p.class(textStyles.hint).children(m.noDialogue())
 				: h.ul
-						.class(styles.lines)
+						.class(panelTextStyles.lines)
 						.attr('aria-labelledby', 'panel-text-line-heading')
 						.children(
 							panel.dialogue.map((line, index) =>
 								h.li
 									.key(`line-${index}`)
-									.class(styles.line)
+									.class(panelTextStyles.line)
 									.children(
 										headOf(line.characterId),
 										h.div
-											.class(styles.textRow)
+											.class(panelTextStyles.textRow)
 											.children(
 												row(
 													'line',
@@ -893,7 +896,7 @@ export const PanelTextNoDeps = Html.component({
 													panel.dialogue.length,
 													h.span.children(
 														h.span
-															.class(styles.speaker)
+															.class(panelTextStyles.speaker)
 															.children(names.get(line.characterId) ?? ''),
 														' ',
 														line.text,
@@ -906,7 +909,7 @@ export const PanelTextNoDeps = Html.component({
 						),
 			addLine,
 			model.failed
-				? h.p.class(styles.error).attr('role', 'alert').children(m.textNotSaved())
+				? h.p.class(textStyles.error).attr('role', 'alert').children(m.textNotSaved())
 				: null,
 			sceneView,
 			// A written comic has no setting: its panels have no time, place or season (REQ-524-2).
@@ -915,14 +918,14 @@ export const PanelTextNoDeps = Html.component({
 				: h.section
 						.attr('aria-labelledby', 'panel-text-setting')
 						.children(
-							h.h2.class(styles.heading).attr('id', 'panel-text-setting').children(m.setting()),
+							h.h2.class(textStyles.heading).attr('id', 'panel-text-setting').children(m.setting()),
 							h.dl
-								.class(styles.chips)
+								.class(panelTextStyles.chips)
 								.children(
 									setting.map(({ key, label, value }) =>
 										h.div
 											.key(key)
-											.class(styles.chip)
+											.class(panelTextStyles.chip)
 											.children(h.dt.children(label()), h.dd.children(value())),
 									),
 								),

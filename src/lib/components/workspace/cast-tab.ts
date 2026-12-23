@@ -21,7 +21,10 @@ import { castTiles, lookParts } from './cast';
 import { CropPreview } from './crop-preview';
 import { EditLookForm } from './edit-look';
 import { hrefOf, shownVariant } from './selection';
-import styles from './workspace.module.css';
+import castStyles from './cast.module.css';
+import textStyles from './text.module.css';
+import inspectorStyles from './crop-inspector.module.css';
+import dialogStyles from './dialog.module.css';
 import kit from '../kit/controls.module.css';
 
 type Character = Comic['characters'][number];
@@ -321,7 +324,7 @@ export const CastTabNoDeps = Html.component({
 			view: (dialog) => {
 				const thumb = (character: Character, tile: ReturnType<typeof castTiles>[number]) => {
 					const label = h.span
-						.class(styles.castTileLabel)
+						.class(castStyles.castTileLabel)
 						.attr('aria-hidden', 'true')
 						.children(
 							// The right panel numbers every thumbnail, as its panel is not beside it, and
@@ -335,7 +338,7 @@ export const CastTabNoDeps = Html.component({
 					return tile._tag === 'Stored'
 						? dialog
 								.trigger(
-									h.button.class(styles.castTile).attrs({
+									h.button.class(castStyles.castTile).attrs({
 										id: cropId(tile.imageId),
 										type: 'button',
 										'aria-label': m.castHeadIn({ name: character.name, number: tile.number }),
@@ -354,7 +357,7 @@ export const CastTabNoDeps = Html.component({
 									label,
 								)
 						: h.a
-								.class(styles.castTilePreview)
+								.class(castStyles.castTilePreview)
 								.attrs({
 									href: hrefOf(comic.id, { _tag: 'Panel', panelId: tile.panelId }),
 									'aria-label': m.castPreviewIn({ name: character.name, number: tile.number }),
@@ -371,10 +374,10 @@ export const CastTabNoDeps = Html.component({
 				const lookOf = (character: Character) => {
 					const look = lookParts(character);
 					return character.look !== undefined
-						? h.p.class(styles.look).children(character.look)
+						? h.p.class(castStyles.look).children(character.look)
 						: look.length > 0
 							? h.dl
-									.class(styles.lookParts)
+									.class(castStyles.lookParts)
 									.children(
 										look.map(({ key, value }) =>
 											h.div
@@ -388,9 +391,9 @@ export const CastTabNoDeps = Html.component({
 				const tilesView = (character: Character, headingId: string) => {
 					const tiles = castTiles(comic, character);
 					return tiles.length === 0
-						? h.p.class(styles.hint).children(m.noImagesYet())
+						? h.p.class(textStyles.hint).children(m.noImagesYet())
 						: h.ul
-								.class(styles.castTiles)
+								.class(castStyles.castTiles)
 								.attr('aria-labelledby', headingId)
 								.children(
 									tiles.map((tile) => h.li.key(tile.panelId).children(thumb(character, tile))),
@@ -402,14 +405,14 @@ export const CastTabNoDeps = Html.component({
 					const headingId = `cast-${character.id}`;
 					return h.div
 						.key(character.id)
-						.class(styles.castOne)
+						.class(castStyles.castOne)
 						.children(
 							h.h2
-								.class(styles.heading)
+								.class(textStyles.heading)
 								.ref(NameRef.at(character.id))
 								.attrs({ id: headingId, tabindex: '-1' })
 								.children(character.name),
-							h.h3.class(styles.subheading).children(m.characterLook()),
+							h.h3.class(textStyles.subheading).children(m.characterLook()),
 							lookOf(character),
 							EditLookForm(h, {
 								key: `look-${character.id}`,
@@ -428,18 +431,18 @@ export const CastTabNoDeps = Html.component({
 					const headingId = `cast-${character.id}`;
 					return h.li
 						.key(character.id)
-						.class(styles.castCard)
+						.class(castStyles.castCard)
 						.attrs(currentId === character.id ? { 'aria-current': 'true' } : {})
 						.children(
 							// Focusable in code only: focus lands here when its last thumbnail goes. An h2: the
 							// Cast tab comes right after the comic's h1, in the left panel (#794).
 							h.h2
-								.class(styles.castName)
+								.class(castStyles.castName)
 								.ref(NameRef.at(character.id))
 								.attrs({ id: headingId, tabindex: '-1' })
 								.children(character.name),
 							h.p
-								.class(styles.castCount)
+								.class(textStyles.castCount)
 								.children(
 									tiles.length === 1
 										? m.appearsInOne()
@@ -464,13 +467,13 @@ export const CastTabNoDeps = Html.component({
 					const words = fix?.failure
 						? failureWords(fix.failure.reason, h.reads.preferences.provider)
 						: null;
-					return dialog.popup(h.div.class(styles.cropInspector)).children(
+					return dialog.popup(h.div.class(inspectorStyles.cropInspector)).children(
 						dialog
-							.title(h.h2.class(styles.heading))
+							.title(h.h2.class(textStyles.heading))
 							.children(m.characterCropTitle({ name: character.name, number })),
-						h.div.class(styles.inspectorBody).children(
+						h.div.class(inspectorStyles.inspectorBody).children(
 							source
-								? h.div.class(styles.cropSource).children(
+								? h.div.class(inspectorStyles.cropSource).children(
 										StoredImage(h, {
 											key: source.src,
 											props: {
@@ -481,7 +484,7 @@ export const CastTabNoDeps = Html.component({
 											},
 										}),
 										boxes
-											? h.span.class(styles.fullMark).attrs({
+											? h.span.class(inspectorStyles.fullMark).attrs({
 													'aria-hidden': 'true',
 													style: boxStyle(boxes.full, source.width, source.height),
 												})
@@ -489,7 +492,7 @@ export const CastTabNoDeps = Html.component({
 										head
 											? dialog
 													.initialFocus(
-														h.button.class(styles.headMark).attrs({
+														h.button.class(inspectorStyles.headMark).attrs({
 															type: 'button',
 															style: boxStyle(head, source.width, source.height),
 															'aria-label': m.cropBox(),
@@ -522,7 +525,7 @@ export const CastTabNoDeps = Html.component({
 											: null,
 									)
 								: null,
-							h.div.class(styles.inspectorSide).children(
+							h.div.class(inspectorStyles.inspectorSide).children(
 								fix
 									? ActivityCard(h, {
 											key: `crop-fix-${model.runs}-${fix.failure ? 'failed' : 'running'}`,
@@ -550,7 +553,7 @@ export const CastTabNoDeps = Html.component({
 											},
 										})
 									: h.div
-											.class(styles.fullCrop)
+											.class(inspectorStyles.fullCrop)
 											.ref(FullCrop)
 											.attr('tabindex', '-1')
 											.children(
@@ -564,12 +567,12 @@ export const CastTabNoDeps = Html.component({
 													},
 												}),
 											),
-								h.p.class(styles.hint).attr('id', 'crop-box-help').children(m.cropBoxHelp()),
+								h.p.class(textStyles.hint).attr('id', 'crop-box-help').children(m.cropBoxHelp()),
 								h.a
 									.class(kit.button)
 									.attr('href', hrefOf(comic.id, { _tag: 'Panel', panelId: crop.panelId }))
 									.children(m.goToPanel({ number })),
-								h.div.class(styles.inspectorActions).children(
+								h.div.class(inspectorStyles.inspectorActions).children(
 									h.button
 										.class(kit.button)
 										.ref(FixButton)
@@ -600,7 +603,7 @@ export const CastTabNoDeps = Html.component({
 										.children(m.close()),
 								),
 								model.changeFailed
-									? h.p.class(styles.error).attr('role', 'alert').children(m.cropNotChanged())
+									? h.p.class(textStyles.error).attr('role', 'alert').children(m.cropNotChanged())
 									: null,
 							),
 						),
@@ -620,13 +623,13 @@ export const CastTabNoDeps = Html.component({
 					layout === 'one'
 						? chosen && one(chosen)
 						: comic.characters.length === 0
-							? h.p.class(styles.hint).children(m.noCharacters())
-							: h.ul.class(styles.castCards).children(comic.characters.map(card)),
+							? h.p.class(textStyles.hint).children(m.noCharacters())
+							: h.ul.class(castStyles.castCards).children(comic.characters.map(card)),
 					dialog
 						.portal(h.div)
 						?.children(
 							dialog.backdrop(h.div.class(kit.backdrop)),
-							dialog.viewport(h.div.class(styles.dialogViewport)).children(inspector),
+							dialog.viewport(h.div.class(dialogStyles.dialogViewport)).children(inspector),
 						),
 				);
 			},

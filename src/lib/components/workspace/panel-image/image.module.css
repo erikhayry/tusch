@@ -1,0 +1,106 @@
+/* A panel's or cover's image, and what is under it. */
+@layer components {
+	/* The image, or the activity card in its place, then its actions and the drawer. */
+	.stageBody {
+		display: grid;
+		gap: var(--space-3);
+		max-inline-size: var(--size-prose);
+	}
+
+	.imageActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* Talk to the AI, under a kids picture (#757). */
+	.talk {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.talkLabel {
+		font-size: var(--text-lg);
+		font-weight: var(--weight-bold);
+	}
+
+	.talkField {
+		inline-size: 100%;
+		padding: var(--space-2);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		font: inherit;
+		font-size: var(--text-field);
+	}
+
+	.asked {
+		font-style: italic;
+	}
+
+	/* After a redraw, the last picture and the new one side by side. */
+	.compare {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+	}
+
+	.choice {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+	}
+
+	/* Portraits that wait for approval (#882), in the status bar's place: the frame of a
+	   drawing's card, with its words beside its buttons where there is room. */
+	.outOfDate {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--space-2);
+	}
+
+	.waiting {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-4);
+		color: var(--on-surface);
+		background: var(--surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	/* The AI's check of a new image (#881): a line per thing it looked for, marked by an icon. */
+	.checks {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.check {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--space-2);
+		align-items: start;
+	}
+
+	.checkOk {
+		color: var(--positive);
+	}
+
+	.checkOff {
+		color: var(--danger);
+	}
+
+	.variants {
+		display: grid;
+		gap: var(--space-3);
+		max-inline-size: var(--size-prose);
+	}
+}

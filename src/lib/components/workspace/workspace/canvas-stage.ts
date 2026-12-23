@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { selectionKey, type Selection } from '../selection';
 import { canvasView } from '../canvas';
 import styles from '../workspace.module.css';
+import textStyles from '../text.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import type { Frame } from './frame';
 import { WorkspaceMessage } from './messages';
@@ -59,10 +60,10 @@ export const canvasStage = WorkspaceDef.fragment(
 				},
 			}),
 			model.boxFailed
-				? h.p.class(styles.error).attr('role', 'alert').children(m.textNotSaved())
+				? h.p.class(textStyles.error).attr('role', 'alert').children(m.textNotSaved())
 				: null,
 			model.moveFailed
-				? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
+				? h.p.class(textStyles.error).attr('role', 'alert').children(m.pagesNotSaved())
 				: null,
 		);
 		return stage;

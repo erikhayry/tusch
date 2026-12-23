@@ -4,7 +4,7 @@ import type { Comic, ImageVariant } from '#lib/types/comic.ts';
 import { lookBox } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { shownVariant } from './selection';
-import styles from './workspace.module.css';
+import styles from './stage-image.module.css';
 
 /**
  * The image the stage shows, large, in a frame that keeps its shape; `empty` says there is

@@ -6,7 +6,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { COVER_ID, type Comic, type Panel } from '#lib/types/comic.ts';
 import { panelPlace } from '../selection';
 import { stageImage } from '../stage-image';
-import styles from '../workspace.module.css';
+import styles from './image.module.css';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type PanelImageModel } from './model';
 import { changeError, slotOf } from './slot';

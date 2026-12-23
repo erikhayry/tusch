@@ -1,0 +1,23 @@
+/* The editor's dialogs, centred over it. */
+@layer components {
+	/* The add-panel popup, centred over the workspace. */
+	.dialogViewport {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: var(--space-4);
+		pointer-events: none;
+	}
+
+	.dialogForm {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.dialogActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+}

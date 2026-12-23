@@ -11,6 +11,9 @@ import { Storyboard } from '../storyboard';
 import { AddCharacterForm } from '../add-character';
 import { panelsNeedingImage } from '../needs-image';
 import styles from '../workspace.module.css';
+import tabStyles from '../tabs.module.css';
+import sheetsStyles from './sheets.module.css';
+import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import { type Frame, listName } from './frame';
@@ -143,11 +146,11 @@ export const leftPanel = WorkspaceDef.fragment(
 					)
 					.children(
 						parts
-							.list(h.div.class(styles.tabs).attr('aria-label', m.workspaceTabs()))
+							.list(h.div.class(tabStyles.tabs).attr('aria-label', m.workspaceTabs()))
 							.children(
 								LEFT_TABS.map((value) =>
 									parts
-										.tab({ element: h.button.class(styles.tab), value })
+										.tab({ element: h.button.class(tabStyles.tab), value })
 										.children(listName(comic, value)),
 								),
 							),
@@ -184,30 +187,30 @@ export const listSheet = WorkspaceDef.fragment(
 			},
 			view: (drawer) =>
 				h.div
-					.class(styles.detailsHost)
+					.class(sheetsStyles.detailsHost)
 					.children(
 						drawer
 							.portal(h.div)
 							?.children(
 								drawer.backdrop(h.div.class(kit.backdrop)),
 								drawer
-									.viewport(h.div.class(styles.sheetViewport))
+									.viewport(h.div.class(sheetsStyles.sheetViewport))
 									.children(
 										drawer
-											.popup(h.div.class(styles.sheet, styles.listSheet))
+											.popup(h.div.class(sheetsStyles.sheet, sheetsStyles.listSheet))
 											.children(
 												h.div
-													.class(styles.sheetHead)
+													.class(sheetsStyles.sheetHead)
 													.children(
 														drawer
-															.title(h.h2.class(styles.heading))
+															.title(h.h2.class(textStyles.heading))
 															.children(listName(comic, list)),
 														drawer
 															.close(h.button.class(kit.iconButton))
 															.attrs({ type: 'button', 'aria-label': m.close() })
 															.children(icon(h, X)),
 													),
-												drawer.content(h.div.class(styles.sheetContent)).children(...content),
+												drawer.content(h.div.class(sheetsStyles.sheetContent)).children(...content),
 											),
 									),
 							),

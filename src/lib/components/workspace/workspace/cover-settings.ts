@@ -8,7 +8,9 @@ import { type Comic, type ComicMode, modeOf } from '#lib/types/comic.ts';
 import { ChoiceGroup } from '../../settings/choice-group';
 import { briefLabel, DRAW_BUTTON_ID } from '../selection';
 import { panelsNeedingLandscape } from '../needs-image';
-import styles from '../workspace.module.css';
+import textStyles from '../text.module.css';
+import coverStyles from './cover-settings.module.css';
+import sheetsStyles from './sheets.module.css';
 import kit from '../../kit/controls.module.css';
 import { type FormatStatusSchema, WorkspaceDef, type WorkspaceModel } from './model';
 import { WorkspaceMessage } from './messages';
@@ -25,9 +27,9 @@ const formatStatus = <M>(h: Html.H<M>, status: typeof FormatStatusSchema.Type | 
 	const line = h.p.attr('role', 'status');
 	switch (status) {
 		case 'saved':
-			return line.class(styles.hint).children(m.imageFormatSaved());
+			return line.class(textStyles.hint).children(m.imageFormatSaved());
 		case 'notSaved':
-			return line.class(styles.error).children(m.imageFormatNotSaved());
+			return line.class(textStyles.error).children(m.imageFormatNotSaved());
 		case null:
 			return line;
 	}
@@ -40,7 +42,7 @@ export const draftRow = WorkspaceDef.fragment(
 		// the first image, #983) and Redraw, which opens the
 		// Redraw box with it, and gets focus back from it (#802, #810).
 		const row = h.form
-			.class(styles.draftRow)
+			.class(coverStyles.draftRow)
 			.attr('novalidate', '')
 			.on('submit', WorkspaceMessage.PressedRedraw())
 			.children(
@@ -74,13 +76,13 @@ export const coverSettings = WorkspaceDef.fragment(
 					: null;
 		// The title, renamed in Cover and settings (#806): Enter or leaving the field saves it.
 		const titleField = h.form
-			.class(styles.titleForm)
+			.class(coverStyles.titleForm)
 			.attr('novalidate', '')
 			.on('submit', WorkspaceMessage.SubmittedTitle())
 			.children(
-				h.label.class(styles.label).attr('for', 'workspace-title').children(m.titleLabel()),
+				h.label.class(textStyles.label).attr('for', 'workspace-title').children(m.titleLabel()),
 				h.input
-					.class(styles.titleInput)
+					.class(coverStyles.titleInput)
 					.attrs({
 						id: 'workspace-title',
 						type: 'text',
@@ -98,7 +100,7 @@ export const coverSettings = WorkspaceDef.fragment(
 				titleError === null
 					? null
 					: h.p
-							.class(styles.error)
+							.class(textStyles.error)
 							.attrs({ id: 'workspace-title-error', role: 'alert' })
 							.children(titleError),
 			);
@@ -112,8 +114,8 @@ export const coverSettings = WorkspaceDef.fragment(
 		const landscapes =
 			needLandscape === 0
 				? null
-				: h.div.class(styles.landscapes).children(
-						h.p.class(styles.hint).children(m.landscapesNeeded({ count: needLandscape })),
+				: h.div.class(coverStyles.landscapes).children(
+						h.p.class(textStyles.hint).children(m.landscapesNeeded({ count: needLandscape })),
 						h.button
 							.class(kit.button)
 							.attrs({
@@ -163,7 +165,7 @@ export const detailsSheet = WorkspaceDef.fragment(
 			},
 			view: (drawer) =>
 				h.div
-					.class(styles.detailsHost)
+					.class(sheetsStyles.detailsHost)
 					.children(
 						trigger
 							? drawer.trigger(h.button.class(kit.button)).children(m.coverAndSettings())
@@ -173,14 +175,14 @@ export const detailsSheet = WorkspaceDef.fragment(
 							?.children(
 								drawer.backdrop(h.div.class(kit.backdrop)),
 								drawer
-									.viewport(h.div.class(styles.sheetViewport))
+									.viewport(h.div.class(sheetsStyles.sheetViewport))
 									.children(
 										drawer
-											.popup(h.div.class(styles.sheet))
+											.popup(h.div.class(sheetsStyles.sheet))
 											.children(
-												drawer.title(h.h2.class(styles.heading)).children(m.coverAndSettings()),
+												drawer.title(h.h2.class(textStyles.heading)).children(m.coverAndSettings()),
 												drawer
-													.content(h.div.class(styles.sheetContent))
+													.content(h.div.class(sheetsStyles.sheetContent))
 													.children(...coverSettings(h, model, at)),
 												drawer.close(h.button.class(kit.button)).children(m.close()),
 											),

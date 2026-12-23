@@ -6,6 +6,7 @@ import { icon } from '../../icon/icon';
 import { castPeek } from '../cast-rows';
 import overlayStyles from '../overlay.module.css';
 import styles from '../workspace.module.css';
+import sheetsStyles from './sheets.module.css';
 import kit from '../../kit/controls.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import type { Frame } from './frame';
@@ -37,27 +38,31 @@ export const phoneSelection = WorkspaceDef.fragment(
 				Settled: () => undefined,
 			},
 			view: (drawer) =>
-				h.div.class(styles.detailsHost).children(
+				h.div.class(sheetsStyles.detailsHost).children(
 					drawer.portal(h.div)?.children(
-						drawer.viewport(h.div.class(styles.sheetViewport, styles.panelSheetViewport)).children(
-							drawer
-								.popup(h.div.class(styles.sheet, styles.panelSheet, overlayStyles.edge))
-								.attr('aria-labelledby', 'workspace-stage')
-								.children(
-									drawer
-										.close(h.button.class(kit.iconButton, styles.sheetClose))
-										.attrs({ type: 'button', 'aria-label': m.close() })
-										.children(icon(h, X)),
-									...selectedHead(h, model, at),
-									// Only while it is open: as it closes, the image is drawn unseen, so it
-									// is in one place at a time.
-									sheetShown ? h.slots.panelImage : null,
-									panel ? panelMoves(h, model, at, panel) : null,
-									panelTab,
-									pageTools,
-									moveTo,
-								),
-						),
+						drawer
+							.viewport(h.div.class(sheetsStyles.sheetViewport, sheetsStyles.panelSheetViewport))
+							.children(
+								drawer
+									.popup(
+										h.div.class(sheetsStyles.sheet, sheetsStyles.panelSheet, overlayStyles.edge),
+									)
+									.attr('aria-labelledby', 'workspace-stage')
+									.children(
+										drawer
+											.close(h.button.class(kit.iconButton, sheetsStyles.sheetClose))
+											.attrs({ type: 'button', 'aria-label': m.close() })
+											.children(icon(h, X)),
+										...selectedHead(h, model, at),
+										// Only while it is open: as it closes, the image is drawn unseen, so it
+										// is in one place at a time.
+										sheetShown ? h.slots.panelImage : null,
+										panel ? panelMoves(h, model, at, panel) : null,
+										panelTab,
+										pageTools,
+										moveTo,
+									),
+							),
 					),
 				),
 		});
@@ -66,7 +71,7 @@ export const phoneSelection = WorkspaceDef.fragment(
 			.attr('aria-label', m.inspector())
 			.children(
 				h.props.importedCopy ? h.p.attr('role', 'status').children(m.importedCopy()) : null,
-				sheetShown ? null : h.div.class(styles.slotHolder).children(h.slots.panelImage),
+				sheetShown ? null : h.div.class(sheetsStyles.slotHolder).children(h.slots.panelImage),
 				selectedSheet,
 			);
 		return phoneRight;

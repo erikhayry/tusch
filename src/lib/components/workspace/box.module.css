@@ -1,0 +1,104 @@
+/* The boxes that open beside the canvas: Redraw and Add panel. */
+@layer components {
+	/* The Generate drawer opens under the stage, so the image stays in sight. */
+	/*
+	 * The Redraw box (#802). It is drawn in the top layer, out of the workspace's container, so
+	 * the screen's width decides: a sheet along the bottom on a phone, clear of the home bar
+	 * with the image above it, and from 48em a box beside the panel's page.
+	 */
+	.drawer {
+		position: fixed;
+		inset-inline: 0;
+		inset-block-end: 0;
+		max-block-size: var(--size-sheet);
+		overflow-y: auto;
+		padding-block: var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+		padding-inline: calc(var(--space-4) + var(--safe-left)) calc(var(--space-4) + var(--safe-right));
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--divider);
+		border-start-start-radius: var(--radius-lg);
+		border-start-end-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+	@media (min-width: 48em) {
+		.drawer {
+			position: static;
+			inline-size: var(--size-menu);
+			max-block-size: var(--available-height);
+			padding: var(--space-4);
+			border-radius: var(--radius-lg);
+		}
+	}
+
+	.boxPositioner {
+		z-index: 2;
+		visibility: visible;
+	}
+
+	.boxForm {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.boxSeparator {
+		border-block-start: var(--border-thin) solid var(--divider);
+		margin-block: var(--space-1);
+	}
+
+	.boxHead {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+	}
+
+	.boxTitle {
+		margin: 0;
+		font-size: var(--text-base);
+		font-weight: var(--weight-semibold);
+	}
+
+	.drawerActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	/* The AI's questions before a drawing (#880): what it reads, its plan, a group per question. */
+	.reading {
+		margin: 0;
+		font-weight: var(--weight-semibold);
+	}
+
+	.plan {
+		margin: 0;
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	/* What a first image is drawn from (#983). A phone's sheet cuts it to two lines, so the
+	   button that draws stays in view: the panel's own sheet has the whole scene. */
+	.drawnFrom {
+		display: -webkit-box;
+		margin: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+	@media (min-width: 48em) {
+		.drawnFrom {
+			display: block;
+			padding: var(--space-3);
+			background: var(--muted);
+			color: var(--on-muted);
+			border-radius: var(--radius-md);
+			-webkit-line-clamp: none;
+			line-clamp: none;
+		}
+	}
+}

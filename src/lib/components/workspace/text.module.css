@@ -1,0 +1,72 @@
+/* Headings, labels, hints and errors, shared by the editor's panels. */
+@layer components {
+	.tipHost {
+		display: contents;
+	}
+
+	.label {
+		inline-size: 100%;
+		font-weight: var(--weight-bold);
+	}
+
+	.error {
+		inline-size: 100%;
+		color: var(--danger);
+		font-weight: var(--weight-bold);
+	}
+
+	.heading {
+		font-family: var(--font-body);
+		font-size: var(--text-xl);
+	}
+
+	.subheading {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+	}
+
+	/* Packed at the top: a short Cast list keeps its rows' own height (#807). */
+	/* Heard, not seen: what Undo or Redo just did (#808). */
+	.visuallyHidden {
+		position: absolute;
+		inline-size: var(--border-thin);
+		block-size: var(--border-thin);
+		overflow: hidden;
+		clip-path: circle(0);
+		white-space: nowrap;
+	}
+
+	.hint {
+		padding: var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.castCount {
+		font-size: var(--text-sm);
+	}
+
+	/* "Panel 2 of 6" above the stage's heading (REQ-298-1). */
+	.position {
+		color: var(--on-paper);
+	}
+
+	/* A panel's name with its Delete beside it (#801). */
+	.headRow {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
+	   the window, each scrolling inside, so the title and the way back stay in view. */
+
+	@container (min-width: 48em) {
+		.subheading {
+			font-family: var(--font-body);
+			font-size: var(--text-lg);
+		}
+	}
+}

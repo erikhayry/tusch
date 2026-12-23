@@ -7,7 +7,8 @@ import type { Comic } from '#lib/types/comic.ts';
 import { FooterHeight } from '../../header/header-height';
 import { icon } from '../../icon/icon';
 import { type LeftTab, panelPlace, ADD_BUTTON_ID, DRAW_BUTTON_ID } from '../selection';
-import styles from '../workspace.module.css';
+import textStyles from '../text.module.css';
+import barStyles from './bottom-bar.module.css';
 import kit from '../../kit/controls.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import { type Frame, listName } from './frame';
@@ -85,7 +86,7 @@ export const bottomBar = WorkspaceDef.fragment(
 		const can = { undo: steps.undo.length > 0, redo: steps.redo.length > 0 };
 		// What Undo or Redo just did, heard once; always here so the change is announced (#808).
 		const said = h.p
-			.class(styles.visuallyHidden)
+			.class(textStyles.visuallyHidden)
 			.attr('role', 'status')
 			.children(
 				model.said &&
@@ -115,7 +116,7 @@ export const bottomBar = WorkspaceDef.fragment(
 							RequestedClose: () => WorkspaceMessage.ShowedBarTip({ tip: null }),
 						},
 						view: (tip) =>
-							h.span.class(styles.tipHost).children(
+							h.span.class(textStyles.tipHost).children(
 								Button(h, {
 									element: tip.trigger(
 										parts.button({
@@ -141,7 +142,7 @@ export const bottomBar = WorkspaceDef.fragment(
 													? [
 															h.span.children(name),
 															' ',
-															h.kbd.class(styles.shortcut).children(shortcut.words),
+															h.kbd.class(barStyles.shortcut).children(shortcut.words),
 														]
 													: name,
 											),
@@ -153,7 +154,7 @@ export const bottomBar = WorkspaceDef.fragment(
 					Button(h, {
 						element: parts.button({
 							element: h.button
-								.class(kit.button, styles.barItem)
+								.class(kit.button, barStyles.barItem)
 								.ref(ListButton[list])
 								.attr('aria-haspopup', 'dialog'),
 							value: list,
@@ -161,7 +162,7 @@ export const bottomBar = WorkspaceDef.fragment(
 						onPress: WorkspaceMessage.OpenedList({ list }),
 					}).children(icon(h, glyph), name);
 				const root = parts
-					.root(h.div.class(styles.toolbar).attr('aria-label', m.editorToolbar()))
+					.root(h.div.class(barStyles.toolbar).attr('aria-label', m.editorToolbar()))
 					.onMount(FooterHeight());
 				if (phone) {
 					return root.children(
@@ -170,7 +171,7 @@ export const bottomBar = WorkspaceDef.fragment(
 						Button(h, {
 							element: parts.button({
 								element: h.button
-									.class(kit.primary, styles.barItem)
+									.class(kit.primary, barStyles.barItem)
 									.attrs({ id: ADD_BUTTON_ID, 'aria-haspopup': 'dialog' }),
 								value: 'add',
 							}),
@@ -201,7 +202,7 @@ export const bottomBar = WorkspaceDef.fragment(
 						}),
 						onPress: WorkspaceMessage.PressedAddPanel(),
 					}).children(m.addPanel()),
-					parts.separator(h.div.class(styles.separator)),
+					parts.separator(h.div.class(barStyles.separator)),
 					barButton(
 						'undo',
 						'undo',
@@ -223,12 +224,12 @@ export const bottomBar = WorkspaceDef.fragment(
 					// From the first frame on a screen not yet measured, so the bar doesn't jump (#979).
 					!phone
 						? [
-								parts.separator(h.div.class(styles.separator)),
+								parts.separator(h.div.class(barStyles.separator)),
 								barButton('out', 'zoomOut', m.zoomOut(), Minus, WorkspaceMessage.PressedZoomOut()),
 								Button(h, {
 									element: parts.button({
 										element: h.button
-											.class(kit.button, styles.zoomValue)
+											.class(kit.button, barStyles.zoomValue)
 											.attr('aria-label', m.zoomFit({ percent: `${model.zoom}%` })),
 										value: 'zoomFit',
 									}),
@@ -239,7 +240,7 @@ export const bottomBar = WorkspaceDef.fragment(
 						: [],
 					panelsGone
 						? [
-								parts.separator(h.div.class(styles.separator)),
+								parts.separator(h.div.class(barStyles.separator)),
 								barButton(
 									'panels',
 									'panels',

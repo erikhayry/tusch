@@ -7,6 +7,8 @@ import type { Comic, ImageFormat } from '#lib/types/comic.ts';
 import { ActivityCard } from '../../activity-card/activity-card';
 import { failureWords } from '../../activity-card/failures';
 import styles from '../workspace.module.css';
+import imageStyles from './image.module.css';
+import boxStyles from '../box.module.css';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type PanelImageModel, type Request } from './model';
 import { VARIANTS, slotOf } from './slot';
@@ -100,11 +102,11 @@ const waitingBar = (
 		.onMount(TopLayer())
 		.children(
 			h.div
-				.class(styles.waiting)
+				.class(imageStyles.waiting)
 				.children(
 					h.p.attr('role', 'status').children(m.portraitsWaiting({ count })),
 					h.div
-						.class(styles.drawerActions)
+						.class(boxStyles.drawerActions)
 						.children(
 							h.button
 								.class(kit.button)

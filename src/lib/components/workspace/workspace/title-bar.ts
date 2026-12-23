@@ -6,7 +6,8 @@ import { AppRoute } from '#lib/routes.ts';
 import { HeaderHeight } from '../../header/header-height';
 import { icon } from '../../icon/icon';
 import { shareMenu } from '../../share-menu/share-menu';
-import styles from '../workspace.module.css';
+import titleBarStyles from './title-bar.module.css';
+import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import type { Frame } from './frame';
@@ -25,10 +26,10 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 	// The title, cut to one line beside the panel's buttons from 48em; a screen reader hears
 	// all of it (#900). Under it, where the comic is kept.
 	const titleArea = h.div
-		.class(styles.titleRow)
+		.class(titleBarStyles.titleRow)
 		.children(
-			h.h1.class(styles.title).children(h.props.title),
-			h.p.class(styles.saved).children(m.savedInBrowser()),
+			h.h1.class(titleBarStyles.title).children(h.props.title),
+			h.p.class(titleBarStyles.saved).children(m.savedInBrowser()),
 		);
 	// The Library button: an icon, named in a tooltip (docs/canvas-editor/design.md, "Editor").
 	const libraryLink = Tooltip(h, {
@@ -39,7 +40,7 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 		},
 		view: (tip) =>
 			h.span
-				.class(styles.tipHost)
+				.class(textStyles.tipHost)
 				.children(
 					tip
 						.trigger(
@@ -61,12 +62,12 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 		},
 		view: (tip) =>
 			h.span
-				.class(styles.tipHost)
+				.class(textStyles.tipHost)
 				.children(
 					tip
 						.trigger(
 							h.button
-								.class(kit.iconButton, styles.panelsToggle)
+								.class(kit.iconButton, titleBarStyles.panelsToggle)
 								.ref(PanelsToggle)
 								.attrs({ type: 'button', 'aria-label': toggleName })
 								.on('click', WorkspaceMessage.ToggledSidePanels()),
@@ -78,7 +79,7 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 
 	// Read and Export, at the top of the right panel. Printing belongs to the Reader, which
 	// prints the comic, not the editor (REQ-89).
-	const actions = h.div.class(styles.barEnd).children(
+	const actions = h.div.class(titleBarStyles.barEnd).children(
 		h.a
 			.class(kit.button)
 			.attr('href', AppRoute.Reader.href({ params: { comicId: comic.id } }))
@@ -101,11 +102,11 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 	// phone it sticks to the top, with More for Export (#810); from the breakpoint its two ends
 	// head the left and the right panel.
 	const bar = h.div
-		.class(styles.bar)
+		.class(titleBarStyles.bar)
 		.onMount(HeaderHeight())
 		.children(
 			h.div
-				.class(styles.barStart)
+				.class(titleBarStyles.barStart)
 				.children(libraryLink, titleArea, phone || panelsGone ? null : panelsToggle),
 			actions,
 		);
