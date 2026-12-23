@@ -41,7 +41,11 @@ const composer = (saved: ReadonlyArray<SavedStyle> = []) =>
 		picking: false,
 		choices: [],
 		returnTo: LIBRARY,
-	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', saved)));
+	}).pipe(
+		Effect.map((s) =>
+			s.shared(PreferencesNoDeps, english).keepPending('status').loaded('savedStyles', saved),
+		),
+	);
 
 describe('Composer styles', () => {
 	it.effect('REQ-97-1, REQ-97-3: a custom style sends its description; a preset sends none', () =>

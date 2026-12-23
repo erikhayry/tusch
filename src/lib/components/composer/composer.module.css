@@ -13,7 +13,14 @@
 		background: var(--paper);
 		color: var(--on-paper);
 		/* A control that takes focus scrolls clear of the pinned bar, never under it (REQ-485-1). */
-		scroll-padding-block-end: calc(var(--size-target) * 2 + var(--space-3) * 3);
+		--submit-room: calc(var(--size-target) * 2 + var(--space-3) * 3);
+
+		scroll-padding-block-end: var(--submit-room);
+	}
+
+	/* The bar says what the AI still needs too, on two rows of its own (#1001). */
+	.dialog:has([data-needs-ai]) {
+		--submit-room: calc(var(--size-target) * 4 + var(--space-3) * 3);
 	}
 
 	.top {
@@ -149,7 +156,6 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--space-3);
 	}
-
 	@media (min-width: 48em) {
 		.styleGrid {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -401,23 +407,9 @@
 		justify-content: flex-end;
 	}
 
-	/* The whole dialog scrolls on a phone. Pinned at its padding, the bar would leave a strip of
-	   the form showing under it, so it covers that padding too, and the home bar's (#1002). */
-	.submitBar {
-		position: sticky;
-		inset-block-end: calc(-1 * var(--space-4));
-		display: grid;
-		gap: var(--space-2);
-		justify-items: start;
-		inline-size: 100%;
-		margin-block-end: calc(-1 * var(--space-4));
-		padding-block: var(--space-3) calc(var(--space-4) + var(--safe-bottom));
-		background: var(--paper);
-		border-block-start: var(--border-thin) solid var(--border);
-	}
-
 	/* Three columns: the kind, the style and the rest. The styles and the rest scroll on their
 	   own, so Create comic stays in view (#789). */
+
 	@media (min-width: 48em) {
 		.dialog {
 			inline-size: min(var(--size-content), calc(100% - 2 * var(--gutter)));
@@ -487,13 +479,7 @@
 			/* Room for a focus ring at every edge of the scroll box. */
 			padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
 			overflow-y: auto;
-			scroll-padding-block-end: calc(var(--size-target) * 2 + var(--space-3) * 3);
-		}
-
-		.submitBar {
-			inset-block-end: 0;
-			margin-block-end: 0;
-			padding-block-end: var(--space-3);
+			scroll-padding-block-end: var(--submit-room);
 		}
 
 		/* The waiting strip fits its column, which then has nothing to scroll (#823). */

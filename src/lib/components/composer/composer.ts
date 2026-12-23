@@ -43,6 +43,7 @@ import {
 	StoryKindSchema,
 	type StoryKind,
 } from '#lib/features/comics/contracts/create-comic.ts';
+import { GetSettingsStatus } from '#lib/features/settings/client/settings-api.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
@@ -89,10 +90,12 @@ import {
 } from './composer-input';
 import { STYLES } from '../comic-styles/comic-styles';
 import { confirmDialog } from '../confirm-dialog/confirm-dialog';
+import { aiNeedsLine, aiSetupDialog, neededByAi, NeededByAiSchema } from '../settings/ai-setup';
 import { StoredImage } from '../stored-image/stored-image';
 import { waitingStrip } from '../waiting-strip/waiting-strip';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
+import submitStyles from './submit-bar.module.css';
 import kit from '../kit/controls.module.css';
 
 const Navigation = Router.navigable(AppRoute);
@@ -242,6 +245,8 @@ const ComposerModel = Schema.Struct({
 	/** Write my own's title, and whether it was refused as empty (REQ-494-3). */
 	title: Schema.String,
 	titleMissing: Schema.Boolean,
+	/** The dialog open for a missing key or models (#1001). */
+	settingUpAi: Schema.NullOr(NeededByAiSchema),
 	/** A written comic is being kept, or couldn't be (REQ-494-2). */
 	writing: Schema.Boolean,
 	writeFailed: Schema.Boolean,
@@ -321,6 +326,9 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	PickedEpisodeComic: { id: Schema.String },
 	/** Close or Escape: back to the library underneath (#789). */
 	Closed: {},
+	OpenedAiSetup: { step: NeededByAiSchema },
+	SavedAiKey: { modelsSaved: Schema.Boolean },
+	ClosedAiSetup: { step: NeededByAiSchema },
 	ChangedWide: { wide: Schema.Boolean },
 	/** `check`: the AI wrote it, so its story is checked before it opens (#886). */
 	SucceededCreate: { comicId: Schema.String, check: Schema.Boolean },
@@ -483,7 +491,10 @@ export const ComposerNoDeps = Html.component({
 	events: ComposerEvents,
 	// Read only so a language switch redraws the form in the new language (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
-	queries: { savedStyles: { query: ListSavedStyles, args: () => ({}) } },
+	queries: {
+		savedStyles: { query: ListSavedStyles, args: () => ({}) },
+		status: { query: GetSettingsStatus, args: () => ({}) },
+	},
 }).make({
 	init: ($) => ({
 		wide: null,
@@ -506,6 +517,7 @@ export const ComposerNoDeps = Html.component({
 		stripStyle: 'newspaper-strip' as const,
 		title: '',
 		titleMissing: false,
+		settingUpAi: null,
 		writing: false,
 		writeFailed: false,
 		panelCount: null,
@@ -550,6 +562,15 @@ export const ComposerNoDeps = Html.component({
 			return $.evolve({ mode }).run(Navigation.Composer.replace({ search }).pipe(Command.asNoop));
 		},
 		Closed: ($) => $.run(Router.replace(AppRoute, $.props.returnTo).pipe(Command.asNoop)),
+		OpenedAiSetup: ($, { step }) => $.evolve({ settingUpAi: () => step }),
+		SavedAiKey: ($, { modelsSaved }) =>
+			modelsSaved
+				? $.evolve({ settingUpAi: () => null }).run(focusSubmit)
+				: $.evolve({ settingUpAi: () => 'models' as const }),
+		ClosedAiSetup: ($, { step }) =>
+			$.model.settingUpAi === step
+				? $.evolve({ settingUpAi: () => null }).run(focusSubmit)
+				: $.model,
 		OpenedEpisodePicker: ($) => $.evolve({ episodePickerOpen: true }),
 		ClosedEpisodePicker: ($) => $.evolve({ episodePickerOpen: false }),
 		// The chosen comic is the address's, so a reload keeps it (#791).
@@ -1061,22 +1082,24 @@ export const ComposerNoDeps = Html.component({
 				},
 				view: (dialog) =>
 					h.div(
-						dialog
-							.portal(h.div)
-							?.children(
-								dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
-								dialog
-									.popup(h.div.class(styles.dialog))
+						dialog.portal(h.div)?.children(
+							dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
+							dialog.popup(h.div.class(styles.dialog)).children(
+								h.div
+									.class(styles.top)
 									.children(
-										h.div
-											.class(styles.top)
-											.children(
-												dialog.title(h.h2.class(styles.title)).children(h.props.title),
-												dialog.close(h.button.class(kit.button)).children(m.close()),
-											),
-										...content(dialog.initialFocus),
+										dialog.title(h.h2.class(styles.title)).children(h.props.title),
+										dialog.close(h.button.class(kit.button)).children(m.close()),
 									),
+								...content(dialog.initialFocus),
+								// Outside the form: a form in a form would send both.
+								aiSetupDialog(h, {
+									step: model.settingUpAi,
+									onKeySaved: (modelsSaved) => ComposerMessage.SavedAiKey({ modelsSaved }),
+									onClose: (step) => ComposerMessage.ClosedAiSetup({ step }),
+								}),
 							),
+						),
 					),
 			});
 
@@ -1092,6 +1115,8 @@ export const ComposerNoDeps = Html.component({
 					? 'anyComic'
 					: 'comic'
 				: missingOf(model);
+		// A written comic is made without the AI; the others would only fail (#1001).
+		const needed = model.mode === 'written' ? null : neededByAi(h.queries.status);
 		const storyLength = model.source.trim().length;
 		const number = new Intl.NumberFormat(getLocale());
 		const instructionsLength = model.instructions.length;
@@ -1670,7 +1695,7 @@ export const ComposerNoDeps = Html.component({
 					),
 					// The footer, pinned so a phone sees it without scrolling past the styles
 					// (REQ-296-2): Create comic, or the AI's progress or failure in its place (#790).
-					h.div.class(styles.submitBar).children(
+					h.div.class(submitStyles.submitBar).children(
 						model.running
 							? card({
 									_tag: 'Running',
@@ -1701,6 +1726,7 @@ export const ComposerNoDeps = Html.component({
 										details: model.failure.details,
 									})
 								: [
+										aiNeedsLine(h, needed, (step) => ComposerMessage.OpenedAiSetup({ step })),
 										// Dimmed, yet it can be focused and pressed, to say why (#789).
 										missing === null
 											? null
@@ -2089,6 +2115,7 @@ export const Composer = ComposerNoDeps.pipe(
 			SaveStyle.layer,
 			DeleteStyle.layer,
 			ListSavedStyles.layer,
+			GetSettingsStatus.layer,
 		),
 	),
 );

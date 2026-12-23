@@ -29,7 +29,11 @@ const composer = (mode: 'full' | 'strip' | 'written' = 'full') =>
 		picking: false,
 		choices: [],
 		returnTo: LIBRARY,
-	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
+	}).pipe(
+		Effect.map((s) =>
+			s.shared(PreferencesNoDeps, english).keepPending('status').loaded('savedStyles', []),
+		),
+	);
 
 const CAPTAIN = '00000000-0000-4000-8000-000000000002';
 
@@ -47,7 +51,11 @@ const picker = (returnTo: typeof LIBRARY | typeof COMIC = LIBRARY) =>
 		picking: true,
 		choices: [{ id: CAPTAIN, title: 'The Captain' }],
 		returnTo,
-	}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('savedStyles', [])));
+	}).pipe(
+		Effect.map((s) =>
+			s.shared(PreferencesNoDeps, english).keepPending('status').loaded('savedStyles', []),
+		),
+	);
 
 describe('Composer', () => {
 	it.effect(
@@ -304,5 +312,7 @@ const episodeComposer = (earlier: Comic) =>
 		choices: [],
 		returnTo: LIBRARY,
 	}).pipe(
-		Effect.map((story) => story.shared(PreferencesNoDeps, english).loaded('savedStyles', [])),
+		Effect.map((story) =>
+			story.shared(PreferencesNoDeps, english).keepPending('status').loaded('savedStyles', []),
+		),
 	);

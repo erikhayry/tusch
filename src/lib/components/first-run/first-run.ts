@@ -96,7 +96,7 @@ export const FirstRunNoDeps = Html.component({
 							? [
 									h.h3.class(styles.keyTitle).children(m.keyStepTitle()),
 									KeyForm(h, {
-										props: { autofocus: true },
+										props: { place: 'first-run' },
 										onEmit: {
 											Saved: ({ modelsSaved }) => FirstRunMessage.SavedKey({ modelsSaved }),
 										},
