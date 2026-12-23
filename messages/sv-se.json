@@ -718,6 +718,7 @@
 	"suggestionHintCaption": "Väljer du ett hamnar det i bildtexten. Ångra tar tillbaka det.",
 	"suggestionHintLine": "Väljer du ett hamnar det i repliken. Ångra tar tillbaka det.",
 	"suggestionHintScene": "Väljer du ett hamnar det i scenen. Ångra tar tillbaka det.",
+	"failedBang": "Plask!",
 	"styleLook": "Klä redigeraren i seriens stil",
 	"styleLookHint": "Arbetsytan, accentfärgen och rubrikerna följer seriens stil. Knappar och fält ser ut som vanligt.",
 	"composerDetailsLabel": "Uppgifter om serien"
