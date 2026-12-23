@@ -8,7 +8,14 @@ import { selectPage } from '../../pageLayouts';
 import { stored } from '../../panelImages';
 import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
-import { canvas, canvasCover, canvasPage, canvasPanel, openWide, selectOnCanvas } from '../canvas';
+import {
+	canvas,
+	canvasCover,
+	canvasPage,
+	canvasPicture,
+	openWide,
+	selectOnCanvas,
+} from '../canvas';
 
 /** A box of the selected panel on the canvas, a button named by its number and text. */
 const captionOn = (page: Page, text: string) =>
@@ -75,7 +82,7 @@ Then("the canvas shows {string} as panel 1's first line", async ({ page }, text:
 });
 
 Then('panel 1 on the canvas shows its new image', async ({ page }) => {
-	const image = canvasPanel(page, 1).locator('img');
+	const image = canvasPicture(page, 1);
 	await expect(image).toBeVisible();
 	await expect
 		.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth))

@@ -121,7 +121,7 @@ Then('its button is named {string}', async ({ page }, name: string) => {
 Then(
 	'panel {int} shows its image, with no sketch and no "Draw" over it',
 	async ({ page }, number: number) => {
-		await expect(frameOf(page, number).locator('img')).toBeVisible();
+		await expect(frameOf(page, number).locator('a > img')).toBeVisible();
 		await expect(frameOf(page, number).locator('[data-sketch]')).toHaveCount(0);
 		await expect(frameOf(page, number).getByRole('button', { name: m.draw() })).toHaveCount(0);
 	},

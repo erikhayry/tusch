@@ -249,7 +249,7 @@
 	.sketch {
 		position: absolute;
 		inset: 0;
-		background: var(--comic-white);
+		background: var(--sketch-paper, var(--comic-white));
 	}
 
 	.sketch::before {
@@ -453,11 +453,6 @@
 	.editableBoxes {
 		inset: var(--border-thick);
 		pointer-events: none;
-	}
-
-	/* The panel being drawn is dimmed under its mark (#804). */
-	.panelFrame[data-drawing] > a {
-		opacity: var(--opacity-dimmed);
 	}
 
 	/* The drawing's time, in the font for numbers so the mark doesn't jump. */

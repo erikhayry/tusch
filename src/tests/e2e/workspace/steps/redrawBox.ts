@@ -7,7 +7,7 @@ import { activate, typeInto } from '../../keyboard';
 import { panelFiles } from '../../panelImages';
 import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
-import { canvasPanel, openWide, selectOnCanvas } from '../canvas';
+import { canvasPanel, canvasPicture, openWide, selectOnCanvas } from '../canvas';
 import { inBar, pressInBar } from '../toolbar';
 
 /** Selects panel `number` on the canvas and presses the bottom bar's Draw or Redraw. */
@@ -117,7 +117,7 @@ async function expectNewImage(page: Page, ctx: Ctx) {
 	await expect
 		.poll(() => panelFiles(page, ctx, 0), { timeout: 30_000 })
 		.not.toEqual(ctx.panelFilesBefore);
-	const image = canvasPanel(page, 1).locator('img');
+	const image = canvasPicture(page, 1);
 	await expect(image).toBeVisible();
 }
 
