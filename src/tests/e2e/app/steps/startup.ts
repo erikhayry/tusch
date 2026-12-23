@@ -1,43 +1,17 @@
 // The installed app's start (#834), in a real app window (`installed`, bdd.ts).
-import { expect, type Page } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { THEME_STORAGE_KEY } from '#lib/features/settings/contracts/theme.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { ICON_SIDE, STARTUP_COLOURS } from '../../../../startup/startup-screen';
 import { LAUNCH_DIR, LAUNCH_IMAGES } from '../../../../startup/launch-images';
-import { type Ctx, Given, Then, When } from '../../bdd';
+import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { visitWithServiceWorker } from '../../serviceWorker';
+import { ADDRESSES, holdAt, openWithoutCode, picture } from '../pages/startup';
 import { markOf, near, toRgb, token } from '../pages/installedApp';
 
 const LOOKS = { 'black on white': 'light', 'white on near-black': 'dark' } as const;
-const ADDRESSES = { 'my library': '/', 'an unknown page': '/nothing/here' } as const;
-
-/** Every script of the app's, which the page asks for but index.html doesn't hold. */
-const APP_CODE = '**/assets/*.js';
-
-/** Opens `address` with the app's code held back; `ctx.releaseCode` lets it through. */
-async function openWithoutCode(page: Page, ctx: Ctx, address = '/') {
-	const released = new Promise<void>((resolve) => {
-		ctx.releaseCode = resolve;
-	});
-	// A worker from an earlier step would serve the code it stored.
-	await page.goto('/robots.txt');
-	await page.evaluate(async () => {
-		for (const worker of await navigator.serviceWorker.getRegistrations()) {
-			await worker.unregister();
-		}
-	});
-	await page.route(APP_CODE, async (route) => {
-		await released;
-		await route.continue();
-	});
-	await page.goto(address, { waitUntil: 'commit' });
-	await page.locator('#startup').waitFor({ state: 'attached' });
-}
-
-const picture = (page: Page) => page.locator('#startup svg');
-
 Given(
 	/^my system asks for a (light|dark) colour scheme on my phone$/,
 	async ({ installed }, colorScheme: 'light' | 'dark') => {
@@ -88,7 +62,7 @@ Then(
 	async ({ installed }, look: keyof typeof LOOKS) => {
 		const scheme = LOOKS[look];
 		await expect(picture(installed)).toBeVisible();
-		await expect(installed.getByText(m.startupSlow())).toBeHidden();
+		await holdAt(installed, 0);
 		const shot = await markOf(installed, await installed.screenshot(), STARTUP_COLOURS[scheme]);
 		const launch = LAUNCH_IMAGES.find(
 			(image) => image.width === 402 * 3 && image.height === 874 * 3 && image.scheme === scheme,
@@ -141,7 +115,9 @@ Then(
 	async ({ installed }, message: string, button: string) => {
 		// The browser's own clock for the animation, moved on rather than waited for.
 		const wait = await installed.evaluate(() => {
-			const [slow] = document.getAnimations();
+			const slow = document
+				.getAnimations()
+				.find((each) => each instanceof CSSAnimation && each.animationName === 'startup-slow');
 			const { delay } = slow!.effect!.getComputedTiming();
 			slow!.currentTime = delay! - 50;
 			return delay;
@@ -162,7 +138,7 @@ Then(
 	async ({ installed }, text: string) => {
 		await expect(installed.locator('body')).toMatchAriaSnapshot(`- status: ${text}`);
 		await expect(installed.getByText(text)).toHaveCount(1);
-		await expect(picture(installed)).toHaveAttribute('aria-hidden', 'true');
+		await expect(installed.locator('#startup > [aria-hidden="true"] svg')).toHaveCount(6);
 	},
 );
 
