@@ -162,11 +162,21 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - `static/manifest.webmanifest` and the icons beside it make Tusch installable; `index.html`
   links them with the iOS home-screen tags. `theme-color` follows the header's colour in the
   scheme shown (`src/styles/theme-color.ts`, REQ-479-4).
+- From the tap on its icon until the app is there, the installed app shows the icon's "T"
+  (#834, `src/startup/`). `withStartup` writes it into `index.html` with its styles and script
+  inline, so it draws before the stylesheet and works when the app's code never arrives: after
+  8 seconds it says so, with "Reload". A browser tab never shows it (`display-mode`). The app
+  takes it away once `<main>` has something in it (`end-startup.ts`).
+- The stylesheet is asked for by an inline script, so it doesn't hold back that first paint, and
+  stays in `<head>`, ahead of the lazy screens' styles. `main.ts` waits for it (`stylesLoaded`).
+- iOS needs a launch picture per screen size: add a new iPhone or iPad to
+  `src/startup/launch-images.ts` and run `node scripts/launch-images.mjs`. They are not
+  precached.
 - The service worker (`src/service-worker/sw.ts`) is built as `/sw.js` by the
   `serviceWorker` plugin in `vite.config.ts`, which writes the build's files, lazy chunks
   included, and a version into it. It is registered only in a production build.
-- It precaches those files, answers a navigation from the network or else with the cached
-  shell, and leaves `/api/`, other origins and every non-GET request to the network. Each
+- It precaches those files, answers a navigation from the network, or with the cached shell when
+  offline or when the network takes over a second (#834), and leaves `/api/`, other origins and every non-GET request to the network. Each
   build has one cache; a new worker deletes the others (REQ-93-4).
 
 ## Server and deployment (Vercel)

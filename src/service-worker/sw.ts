@@ -16,6 +16,8 @@ const { version, files } = __TUSCH_PRECACHE__;
 const CACHE = `tusch-${version}`;
 // Every route renders in the client, so one shell serves them all.
 const SHELL = '/';
+/** How long a page may keep the user waiting before the stored shell opens instead (#834). */
+const PATIENCE = 1000;
 const PRECACHED = new Set<string>(files);
 
 self.addEventListener('install', (event) => {
@@ -60,14 +62,20 @@ self.addEventListener('fetch', (event) => {
 	}
 });
 
-/** A page from the network, or the cached shell when offline: the client routes from there. */
+/**
+ * A page from the network, or the cached shell when offline or when the network takes longer
+ * than a second: the client routes from there. The shell and its files are one build, and a
+ * newer one is installed for the next start.
+ */
 async function networkThenShell(request: Request): Promise<Response> {
-	try {
-		return await fetch(request);
-	} catch {
-		const shell = await (await caches.open(CACHE)).match(SHELL);
-		return shell ?? Response.error();
+	const network = fetch(request).catch(() => null);
+	const late = new Promise<null>((resolve) => setTimeout(resolve, PATIENCE, null));
+	const answer = await Promise.race([network, late]);
+	if (answer) {
+		return answer;
 	}
+	const shell = await (await caches.open(CACHE)).match(SHELL);
+	return shell ?? (await network) ?? Response.error();
 }
 
 /** Matched by path: a preload's headers would otherwise miss the copy stored at install. */
