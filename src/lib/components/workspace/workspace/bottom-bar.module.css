@@ -69,10 +69,11 @@
 			border-block-start: var(--border-thin) solid var(--border);
 		}
 
-		/* The bar's three buttons share its width, so a longer label ("Lägg till ruta") wraps
-		   instead of pushing the bar wider than a 320 px screen (REQ-040). */
+		/* The bar's three buttons share its width by the length of their labels, so each is one
+		   line (#1005). Where a longer one ("Lägg till ruta") doesn't fit, it wraps instead of
+		   pushing the bar wider than a 320 px screen (REQ-040). */
 		.toolbar .barItem {
-			flex: 1 1 0;
+			flex: 1 1 auto;
 			justify-content: center;
 			min-inline-size: 0;
 			white-space: normal;

@@ -55,3 +55,16 @@ Feature: The editor on a phone
     And I put panels 1 on page 1 as "2 side by side"
     When I open its comic page on a 320 px wide phone
     Then nothing on the comic page is wider than the phone
+
+  @REQ-1005-1
+  Scenario: Each button in the bottom bar is one line
+    Given I made a comic from the article "https://example.com/article"
+    When I open its comic page on a phone
+    Then "Panels", "Cast" and "Add panel" in the bottom bar take one line each
+
+  @REQ-1005-2
+  Scenario: The toast after a redraw shows above the bottom bar
+    Given I made a comic from the article "https://example.com/article"
+    And I generated an image for panel 1
+    When I redraw panel 1 on a phone
+    Then the toast "Panel 1 has a new image." shows and the whole bottom bar is free

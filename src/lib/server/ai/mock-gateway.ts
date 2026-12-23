@@ -1,10 +1,8 @@
 // The AI gateway E2E runs against (`PLAYWRIGHT_TEST=true`): canned answers, and failures
 // driven by markers in what a request sends (docs/rules/testing.md, "AI is always mocked").
 // Markers are read per request, never from shared state: scenarios run in parallel.
-import { Effect, Layer, Ref, Schema } from 'effect';
-import { CharacterPromptSchema } from '#lib/features/comics/contracts/prompts.ts';
+import { Effect, Layer, Ref } from 'effect';
 import { OPENAI_PROVIDER } from '#lib/features/settings/contracts/provider.ts';
-import { type CharacterBoxes, CharacterBoxesSchema } from '#lib/types/comic.ts';
 import {
 	type AiCredentials,
 	AiGateway,
@@ -17,18 +15,21 @@ import {
 } from './ai-gateway';
 import {
 	CANNED_COMIC_TITLE,
-	type CannedCharacter,
-	CREATE_COVER_IMAGE_RESPONSE,
-	CREATE_PANEL_IMAGE_RESPONSE,
 	createComicResponse,
-	createLandscapeImageResponse,
-	createPanelImageResponse,
 	createPanelResponse,
 	createStyleResponse,
-	IMAGE_WITHOUT_IMAGE_RESPONSE,
 	INVALID_TEXT_RESPONSE,
 	MOCK_GOOGLE_MODELS,
 	MOCK_MODELS,
+} from './mock/responses';
+import {
+	CREATE_COVER_IMAGE_RESPONSE,
+	CREATE_PANEL_IMAGE_RESPONSE,
+	createLandscapeImageResponse,
+	createPanelImageResponse,
+	IMAGE_WITHOUT_IMAGE_RESPONSE,
+} from './mock/image-responses';
+import {
 	NO_QUESTIONS_RESPONSE,
 	NO_STORY_QUESTIONS_RESPONSE,
 	NO_OUTLINE_RESPONSE,
@@ -44,38 +45,49 @@ import {
 	PANEL_QUESTIONS_RESPONSE,
 	REVIEW_MISS_RESPONSE,
 	REVIEW_RIGHT_RESPONSE,
-} from './mock/responses';
+} from './mock/assistant-responses';
 import { strictTextFormat } from './strict-text-format';
 import {
 	COVER_CLEAR_AREA_RULE,
-	COVER_IMAGE,
-	CURRENT_BOXES_PREFIX,
-	EARLIER_CHARACTERS_PREFIX,
 	PANEL_CLEAR_AREAS_RULE,
 	KIDS_SAFE_RULE,
 	LOOK_UPDATE_RULE,
-	PANEL_COUNT_AUTO_RULE,
-	PANEL_COUNT_PREFIX,
 	SOURCE_URL_PREFIX,
-	STRIP_PANEL_COUNT_RULE,
-	STYLE_IMAGE_WHAT,
-	STYLE_WORDS_PREFIX,
-} from '../generation/messages';
-
-/** A request whose scope holds `mock-error:<kind>` fails with that gateway error. */
-const MOCK_FAILURES = {
-	auth: { kind: 'auth', message: 'API key is invalid or rejected' },
-	'rate-limit': {
-		kind: 'rate-limit',
-		message: 'AI provider rate limit reached, try again shortly',
-	},
-	permission: {
-		kind: 'permission',
-		message: 'This key may not use the chosen model',
-	},
-	upstream: { kind: 'upstream', message: 'AI provider request failed (HTTP 500)' },
-	refused: { kind: 'refused', message: "AI provider's safety system refused the request" },
-} as const;
+} from '../generation/message-rules';
+import { COVER_IMAGE, STYLE_IMAGE_WHAT } from '../generation/image-messages';
+import { EARLIER_CHARACTERS_PREFIX } from '../generation/comic-context';
+import { STYLE_WORDS_PREFIX } from '../generation/messages';
+import {
+	ASK,
+	EMPTY_TITLE,
+	FRAME,
+	FRAMING_REQUEST,
+	INVALID_CROP,
+	INVALID_TEXT,
+	MISS,
+	MOCK_FAILURES,
+	NO_IMAGE,
+	NO_IMAGE_ONCE,
+	NO_PANELS,
+	NO_SUGGESTIONS,
+	NO_VARIANT_IMAGE,
+	ONE_STORY_CHECK,
+	OUTLINE,
+	REVIEW,
+	STORY_CHECK,
+	fail,
+} from './mock/markers';
+import {
+	type Box,
+	DEFAULT_BOXES,
+	cannedCharacters,
+	charactersOnLine,
+	currentBoxes,
+	hasSoundStyle,
+	requestedCharacterCount,
+	requestedPanelCount,
+	shrink,
+} from './mock/read-request';
 
 /** A key containing this is one either provider rejects (testing.md, "AI is always mocked"). */
 const INVALID_KEY = 'invalid';
@@ -89,175 +101,6 @@ const serves = ({ provider, textModel, imageModel }: AiCredentials) =>
 	(textModel === MOCK_GOOGLE_MODELS[0] && imageModel === MOCK_GOOGLE_MODELS[1])
 		? Effect.void
 		: Effect.fail(new AiGatewayError(MOCK_FAILURES.upstream));
-
-/** What every failure marker starts with. */
-const MARKER_PREFIX = 'mock-error:';
-const NO_IMAGE = 'mock-error:no-image';
-/** Contains `NO_IMAGE`, so it is checked first. */
-const NO_IMAGE_ONCE = 'mock-error:no-image-once';
-const INVALID_TEXT = 'mock-error:invalid-text';
-/** A crop fix answered with boxes outside the image (REQ-219-4); read from the API key too. */
-const INVALID_CROP = 'mock-error:invalid-crop';
-/** A create-comic request answered with an empty title (REQ-236-3). */
-const EMPTY_TITLE = 'mock-error:empty-title';
-/** A create-comic request answered with no characters, or only one (REQ-297-1). */
-const NO_CHARACTERS = 'mock-error:no-characters';
-const ONE_CHARACTER = 'mock-error:one-character';
-/** A create-comic request answered with no panels (REQ-762-2). */
-const NO_PANELS = 'mock-error:no-panels';
-/** A questions request with this in what it sends is answered with questions (#880). */
-const ASK = 'mock-ask';
-/** A story check with this in the comic's instructions reports three things (#886). */
-const STORY_CHECK = 'mock-story-check';
-/** And with this, one. */
-const ONE_STORY_CHECK = 'mock-story-check-one';
-/** A suggestions request for a text with this in it gets none (#887). */
-const NO_SUGGESTIONS = 'mock-no-suggestions';
-/** An outline request with this in what it sends is answered with an outline (#885). */
-const OUTLINE = 'mock-outline';
-/**
- * A review request with one of these in what it sends reports: every check a match, or one
- * miss (#881). With neither there is nothing to report, so no card shows.
- */
-const REVIEW = 'mock-review';
-/** A question about a landscape's framing is asked only with this in what is sent (#882). */
-const FRAME = 'mock-frame';
-/** The prompt's own words for that request, which `mock-ask` alone never answers. */
-const FRAMING_REQUEST = 'A landscape version will be drawn from it';
-const MISS = 'mock-miss';
-/** One variant of a two-variant image gets no image, on every attempt (REQ-103-3). */
-const NO_VARIANT_IMAGE = [
-	{ marker: 'mock-error:no-portrait', size: IMAGE_SIZE.portrait },
-	{ marker: 'mock-error:no-landscape', size: IMAGE_SIZE.landscape },
-] as const;
-
-/** The panels a quick strip gets: the model's pick within the 3 or 4 its rule asks for. */
-const STRIP_PANEL_COUNT = 3;
-
-const CUSTOM_STYLE_PREFIX = 'MANDATORY CUSTOM STYLE: ';
-const PRESET_STYLE_PREFIXES = ['MANDATORY MASTER PROMPT PREFIX: ', 'STYLE PRESET: '];
-const GLOBAL_INSTRUCTIONS_PREFIX = 'USER GLOBAL INSTRUCTIONS: ';
-const USER_INSTRUCTION_PREFIX = 'USER INSTRUCTION: ';
-const CHARACTERS_PREFIX = 'Characters in comic: ';
-
-const fail = (scope: ReadonlyArray<string>) => {
-	const text = scope.join('\n');
-	const failure = Object.entries(MOCK_FAILURES).find(([kind]) =>
-		text.includes(`mock-error:${kind}`),
-	);
-	return failure ? Effect.fail(new AiGatewayError(failure[1])) : Effect.void;
-};
-
-const isStyleLine = (message: string) =>
-	message.startsWith(CUSTOM_STYLE_PREFIX) ||
-	PRESET_STYLE_PREFIXES.some((prefix) => message.startsWith(prefix));
-
-/**
- * An image prompt carries exactly one style block, with any global instructions after it;
- * otherwise no image, so a scenario that sees the image proves the style is in the prompt
- * (REQ-97-3).
- */
-function hasSoundStyle(messages: ReadonlyArray<string>): boolean {
-	const styles = messages.filter(isStyleLine);
-	const [style] = styles;
-	const custom = style?.startsWith(CUSTOM_STYLE_PREFIX);
-	const description = style?.slice(CUSTOM_STYLE_PREFIX.length).replace(/^"|"$/g, '').trim();
-	if (styles.length !== 1 || (custom && !description)) {
-		return false;
-	}
-	const global = messages.findIndex((message) => message.startsWith(GLOBAL_INSTRUCTIONS_PREFIX));
-	return global === -1 || global > messages.findIndex(isStyleLine);
-}
-
-const decodeCharacters = Schema.decodeUnknownOption(
-	Schema.fromJsonString(Schema.Array(CharacterPromptSchema)),
-);
-
-/** The characters JSON on the line starting with `prefix`; none when it is missing or broken. */
-function charactersOnLine(messages: ReadonlyArray<string>, prefix: string) {
-	const line = messages.find((message) => message.startsWith(prefix));
-	if (line === undefined) {
-		return undefined;
-	}
-	const decoded = decodeCharacters(line.slice(prefix.length));
-	return decoded._tag === 'Some' ? decoded.value : [];
-}
-
-/**
- * The looks a non-empty USER INSTRUCTION changes: the first character's hair and top take
- * the instruction, and the others keep theirs (REQ-412-2). A failure marker is no look: kept
- * in a description, it would fail every later request of the comic too.
- */
-function cannedCharacters(messages: ReadonlyArray<string>): CannedCharacter[] | undefined {
-	const characters = charactersOnLine(messages, CHARACTERS_PREFIX);
-	const instruction = messages
-		.find((message) => message.startsWith(USER_INSTRUCTION_PREFIX))
-		?.slice(USER_INSTRUCTION_PREFIX.length)
-		.trim();
-	return characters?.map(({ id, description }, index) => ({
-		id,
-		description:
-			index === 0 && instruction && !instruction.includes(MARKER_PREFIX) && description
-				? {
-						...description,
-						facialFeatures: { ...description.facialFeatures, hairStyleAndColor: instruction },
-						defaultOutfit: { ...description.defaultOutfit, top: instruction },
-					}
-				: null,
-	}));
-}
-
-/**
- * The panel count a create-comic request asks for. With the AI's choice the canned panels
- * come back only when that rule is in the prompt (REQ-506-1); otherwise none.
- */
-function requestedPanelCount(messages: ReadonlyArray<string>): number | undefined {
-	const line = messages.find((message) => message.startsWith(PANEL_COUNT_PREFIX));
-	if (line === undefined) {
-		if (messages.includes(STRIP_PANEL_COUNT_RULE)) {
-			return STRIP_PANEL_COUNT;
-		}
-		return messages.includes(PANEL_COUNT_AUTO_RULE) ? undefined : 0;
-	}
-	const count = Number.parseInt(line.slice(PANEL_COUNT_PREFIX.length), 10);
-	return Number.isNaN(count) ? undefined : count;
-}
-
-function requestedCharacterCount(text: string): number | undefined {
-	if (text.includes(NO_CHARACTERS)) {
-		return 0;
-	}
-	return text.includes(ONE_CHARACTER) ? 1 : undefined;
-}
-
-/** Used when a crop fix has no boxes to start from. */
-const DEFAULT_BOXES: CharacterBoxes = {
-	head: { x: 190, y: 220, width: 170, height: 200 },
-	full: { x: 32, y: 220, width: 445, height: 1290 },
-};
-
-const decodeBoxes = Schema.decodeUnknownOption(Schema.fromJsonString(CharacterBoxesSchema));
-
-/** The boxes a crop fix says are current (the hint `buildFixCharacterCropMessages` adds). */
-const currentBoxes = (messages: ReadonlyArray<string>) => {
-	const line = messages.find((message) => message.startsWith(CURRENT_BOXES_PREFIX));
-	const decoded =
-		line === undefined ? undefined : decodeBoxes(line.slice(CURRENT_BOXES_PREFIX.length));
-	return decoded?._tag === 'Some' ? decoded.value : undefined;
-};
-
-type Box = CharacterBoxes['head'];
-
-/**
- * A box 10% smaller on every side: the sizes change on every fix, a second fix starts from the
- * first (REQ-228-1), and it stays inside the box it started from, so inside the image too.
- */
-const shrink = ({ x, y, width, height }: Box): Box => ({
-	x: Math.round(x + width * 0.1),
-	y: Math.round(y + height * 0.1),
-	width: Math.round(width * 0.8),
-	height: Math.round(height * 0.8),
-});
 
 const answer = (data: unknown): OpenAiOutput => ({
 	output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ data }) }] }],

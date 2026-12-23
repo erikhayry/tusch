@@ -4,9 +4,10 @@
 		display: contents;
 	}
 
-	/* A popover in the top layer: the browser's box for it is undone here. */
+	/* A popover in the top layer: the browser's box for it is undone here. It clears a bar fixed
+	   to the foot of the screen, as the editor's is on a phone (#1005). */
 	.viewport {
-		inset: auto var(--gutter) var(--gutter) auto;
+		inset: auto var(--gutter) calc(var(--footer-height, var(--safe-bottom)) + var(--gutter)) auto;
 		inline-size: min(var(--size-inspector), calc(100% - 2 * var(--gutter)));
 		margin: 0;
 		padding: 0;
