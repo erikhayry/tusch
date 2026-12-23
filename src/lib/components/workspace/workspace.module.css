@@ -266,6 +266,26 @@
 		font-size: var(--text-xl);
 	}
 
+	/*
+	 * A comic in a style with a pack dresses the editor in three things (#827,
+	 * docs/canvas-editor/playful/design.md): the accent, the headings, and the canvas
+	 * (canvas.module.css). The side panels keep the app's paper, light or dark, so the accent
+	 * has a value for each. Buttons, fields and layout stay as they are.
+	 */
+	.root[data-pack] {
+		--accent: var(--pack-editor-accent);
+		--on-accent: var(--pack-editor-on-accent);
+		--accent-text: var(--pack-editor-accent-text);
+		--focus: var(--pack-editor-accent-text);
+	}
+
+	.root[data-pack] .title,
+	.root[data-pack] .heading {
+		font-family: var(--pack-font);
+		font-weight: var(--weight-regular);
+		text-transform: var(--pack-case, none);
+	}
+
 	.storyboard,
 	.stage,
 	.left,
@@ -1179,6 +1199,81 @@
 
 	.castRowName {
 		font-weight: var(--weight-bold);
+	}
+
+	/* The cast peeks over the top edge of the right panel (#831): framed head crops in a row that
+	   scrolls sideways, lowered behind the row's own edge. The chosen one rises. */
+	.castPeek {
+		display: grid;
+		gap: var(--space-2);
+		min-inline-size: 0;
+	}
+
+	.castPeekRow {
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+		/* Room for the focus ring, which the scroll box would cut. */
+		padding: var(--space-1) var(--space-1) 0;
+		overflow: auto hidden;
+		list-style: none;
+		border-block-end: var(--border-thick) solid var(--border);
+	}
+
+	.castPeekLink {
+		display: block;
+		/* The initials of a face with no crop are not link text. */
+		text-decoration: none;
+		border-radius: var(--radius-sm);
+		translate: 0 var(--peek-lowered);
+		transition: translate var(--duration-base) var(--ease-standard);
+	}
+
+	.castPeekLink:hover,
+	.castPeekLink:focus-visible,
+	.castPeekLink[aria-current='page'] {
+		translate: 0 0;
+	}
+
+	.castPeekFace {
+		display: grid;
+		place-items: center;
+		inline-size: var(--size-peek);
+		block-size: var(--size-peek);
+		overflow: hidden;
+		background: var(--muted);
+		color: var(--on-muted);
+		font-weight: var(--weight-bold);
+		border: var(--border-thick) solid var(--border);
+		border-block-end: 0;
+		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+	}
+
+	.castPeekLink[aria-current='page'] .castPeekFace {
+		border-color: var(--accent);
+	}
+
+	.castPeekFace img,
+	.castPeekFace .castHead {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		border: 0;
+		border-radius: 0;
+	}
+
+	/* The chosen character's line, in a speech bubble under the row. */
+	.castPeekLine {
+		justify-self: start;
+		max-inline-size: 100%;
+		margin: 0;
+		padding: var(--space-1) var(--space-3);
+		overflow-wrap: anywhere;
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+		border-start-start-radius: 0;
 	}
 
 	/* The chosen character in the right panel, from 48em (#807). */

@@ -251,6 +251,10 @@ Critical and serious review findings here block a PR (`db-expert`).
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
   drawing" (#881) is kept the same way, as `check_after_drawing`; it also turns a new
   comic's story check on and off (#886).
+- "Dress the editor in the comic's style" (#827) is kept in `localStorage` as `style_look`,
+  `on` or `off` (`features/settings/contracts/style-look.ts`); anything else reads as on. It is
+  read once as the page starts and lives in the `Preferences` provider, so the editor under an
+  open Settings follows the switch at once.
 - A panel image's `approved` (#881) names the file of the picture the user approved: the
   portrait, or the landscape of an image with no portrait. It counts only while the image
   still has that file, so no workflow that replaces a picture has to clear it. Old comics

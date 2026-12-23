@@ -6,6 +6,7 @@ import {
 	GlobalInstructionsSchema,
 } from '../contracts/global-instructions';
 import { type Locale, LocaleSchema } from '../contracts/language';
+import { STYLE_LOOK_STORAGE_KEY } from '../contracts/style-look';
 import { THEME_STORAGE_KEY, type ThemeChoice, ThemeChoiceSchema } from '../contracts/theme';
 import { setLocale } from '#lib/paraglide/runtime.js';
 
@@ -18,6 +19,7 @@ export class Appearance extends Context.Service<
 	{
 		readonly applyTheme: (theme: ThemeChoice) => Effect.Effect<void>;
 		readonly applyLocale: (locale: Locale) => Effect.Effect<void>;
+		readonly applyStyleLook: (on: boolean) => Effect.Effect<void>;
 	}
 >()('tusch/settings/Appearance') {
 	static readonly layer = Layer.succeed(
@@ -51,6 +53,15 @@ export class Appearance extends Context.Service<
 					setLocale(locale, { reload: false });
 					document.documentElement.lang = locale;
 				}),
+			// Only kept: the editor reads the choice from the Preferences provider.
+			applyStyleLook: (on) =>
+				Effect.sync(() => {
+					try {
+						localStorage.setItem(STYLE_LOOK_STORAGE_KEY, on ? 'on' : 'off');
+					} catch {
+						// Blocked storage: the choice holds until the page closes.
+					}
+				}),
 		}),
 	);
 }
@@ -76,6 +87,18 @@ export class ChooseLanguage extends Command.Service<ChooseLanguage>()(
 		Effect.gen(function* () {
 			const appearance = yield* Appearance;
 			return ({ locale }) => appearance.applyLocale(locale).pipe(Effect.as(locale));
+		}),
+	);
+}
+
+export class ChooseStyleLook extends Command.Service<ChooseStyleLook>()(
+	'tusch/settings/ChooseStyleLook',
+	{ args: { on: Schema.Boolean } },
+) {
+	static readonly layer = this.toLayer(
+		Effect.gen(function* () {
+			const appearance = yield* Appearance;
+			return ({ on }) => appearance.applyStyleLook(on);
 		}),
 	);
 }

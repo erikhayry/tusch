@@ -11,7 +11,7 @@ import { makeImage, openPanel, stored } from '../../panelImages';
 import { storedFiles } from '../../storage';
 import { keepKey } from '../../settings/pages/settingsPage';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castEntry, castTab, panelCount, showCharacter } from './cast';
+import { castEntry, castTab, panelCount, showCharacter, tilesOf } from './cast';
 import { cropFrom, panelAt } from './references';
 
 type Crop = Comic['characters'][number]['images'][number];
@@ -529,7 +529,7 @@ async function expectOnlyPanel2(page: Page, ctx: Ctx) {
 	const { name } = first(await stored(page, ctx));
 	await expect(await castEntry(page, name)).toContainText(panelCount(1));
 	const shown = await showCharacter(page, name);
-	await expect(shown.getByRole('list').getByRole('listitem')).toHaveCount(1);
+	await expect(tilesOf(shown)).toHaveCount(1);
 	await expect(thumb(shown, name, 2)).toBeVisible();
 }
 

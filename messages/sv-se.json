@@ -322,6 +322,7 @@
 	"cropPreview": "Förhandsvisning",
 	"panelPreview": "Ruta {number}, förhandsvisning",
 	"noCharacters": "Serien har inga figurer än.",
+	"castPeek": "Seriens rollfigurer",
 	"characterReferences": "Referensbilder för figurer",
 	"noReference": "Ingen referens",
 	"noImagesYet": "Inga bilder än",
@@ -407,6 +408,7 @@
 	"selectSlot": "Välj",
 	"selectEmptySlot": "Välj tom plats {slot}",
 	"dropHere": "Släpp här",
+	"snapped": "Klick!",
 	"move": "Flytta",
 	"moveThisPanelTo": "Flytta den här rutan till",
 	"movePanelTo": "Flytta ruta {number} till",
@@ -719,5 +721,8 @@
 	"suggestionHintCaption": "Väljer du ett hamnar det i bildtexten. Ångra tar tillbaka det.",
 	"suggestionHintLine": "Väljer du ett hamnar det i repliken. Ångra tar tillbaka det.",
 	"suggestionHintScene": "Väljer du ett hamnar det i scenen. Ångra tar tillbaka det.",
+	"failedBang": "Plask!",
+	"styleLook": "Klä redigeraren i seriens stil",
+	"styleLookHint": "Arbetsytan, accentfärgen och rubrikerna följer seriens stil. Knappar och fält ser ut som vanligt.",
 	"composerDetailsLabel": "Uppgifter om serien"
 }
