@@ -1,5 +1,5 @@
 // Mechanical rules from docs/rules/styling.md.
-import { cssBaseline, MAX_LINES } from './scripts/file-sizes.mjs';
+import { MAX_LINES } from './scripts/file-sizes.mjs';
 
 const COLOR_FUNCTIONS = /\b(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(/i;
 const HEX_COLOR = /#[0-9a-f]{3,8}\b/i;
@@ -100,7 +100,5 @@ export default {
 				'tusch/custom-property-in-root': true,
 			},
 		},
-		// Files from before the limit, each with its own cap.
-		...cssBaseline.map(([file, cap]) => ({ files: [file], rules: { 'tusch/max-lines': cap } })),
 	],
 };
