@@ -19,9 +19,9 @@ import { type PanelCheck, reportable } from '#lib/features/panels/contracts/pane
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { hasOutOfDateLandscape } from './needs-image';
+import { fixesOf } from './panel-answers';
 import {
 	BoxClosing,
-	fixesOf,
 	PanelImageEvents,
 	PanelImageMessage,
 	PanelImageNoDeps,
