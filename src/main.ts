@@ -5,6 +5,7 @@ import { BrowserHost, BrowserRouter } from 'effect/ui/html';
 import { BrowserLive } from '#lib/client/layers.ts';
 import { startMonitoring } from '#lib/client/monitoring.ts';
 import { App } from '#lib/components/app/app.ts';
+import { readSavedProvider } from '#lib/features/settings/client/saved-provider.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
@@ -39,8 +40,12 @@ const program = Effect.gen(function* () {
 		Schema.decodeUnknownOption(ThemeChoiceSchema)(document.documentElement.dataset.theme),
 		() => 'system' as const,
 	);
+	const provider = yield* readSavedProvider;
 	const props = Router.props(AppRoute).pipe(
-		Effect.map((routed) => ({ ...routed, locale: getLocale(), theme })),
+		Effect.map((routed) => ({
+			...routed,
+			preferences: { locale: getLocale(), theme, provider },
+		})),
 	);
 	yield* BrowserHost.mountEffect(App, props, container);
 	// Tests wait for this before they press keys (docs/rules/testing.md, "Driving the UI").

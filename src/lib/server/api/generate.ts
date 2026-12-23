@@ -7,10 +7,10 @@ import { API_ERROR_CODE, ProviderAuthError } from '../../api/api-error';
 import {
 	GenerationAccess,
 	IMAGE_MODEL_HEADER,
-	OPENAI_PROVIDER,
 	RequestCredentials,
 	TEXT_MODEL_HEADER,
 } from '../../api/generation-access';
+import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
 import type { ServerIds } from '../ids';

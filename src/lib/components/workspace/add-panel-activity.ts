@@ -1,12 +1,14 @@
 // What the AI activity card says while a new panel is written, or why it wasn't: the
 // storyboard's add buttons and page mode's "Add panel here" show the same card (REQ-445).
 import type { GenerationFailureReason } from '#lib/features/comics/client/generation-failure.ts';
+import type { AiProvider } from '#lib/features/settings/contracts/provider.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Activity } from '../activity-card/activity-card';
-import { FAILURES } from '../activity-card/failures';
+import { failureWords } from '../activity-card/failures';
 
 export const addPanelActivity = (
 	failure: { readonly reason: GenerationFailureReason; readonly details: string | null } | null,
+	provider: AiProvider,
 ): Activity => {
 	if (failure === null) {
 		return {
@@ -17,12 +19,10 @@ export const addPanelActivity = (
 			notify: false,
 		};
 	}
-	const words = FAILURES[failure.reason];
 	return {
 		_tag: 'Failed',
 		title: m.generationFailedPanelTitle(),
-		message: words.message(),
-		nextStep: words.next(),
+		...failureWords(failure.reason, provider),
 		details: failure.details,
 	};
 };

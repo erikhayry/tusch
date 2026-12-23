@@ -2,15 +2,11 @@
 // and its models as two headers, used for that request alone (REQ-71-2, REQ-358-1).
 import { Context, Effect, Schema } from 'effect';
 import { HttpApiMiddleware } from 'effect/http-api';
+import { AiProviderSchema, OPENAI_PROVIDER } from '../features/settings/contracts/provider';
 import { InvalidInputError, ProviderAuthError } from './api-error';
 
 export const TEXT_MODEL_HEADER = 'X-OpenAI-Text-Model';
 export const IMAGE_MODEL_HEADER = 'X-OpenAI-Image-Model';
-
-/** The AI providers a key can belong to. Every request that names none is OpenAI. */
-export const AiProviderSchema = Schema.Literals(['openai', 'google']);
-export type AiProvider = typeof AiProviderSchema.Type;
-export const OPENAI_PROVIDER: AiProvider = 'openai';
 
 /** The key, its provider and the models one request was sent with; never stored. */
 export const AiCredentialsSchema = Schema.Struct({

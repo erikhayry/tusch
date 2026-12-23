@@ -1,10 +1,11 @@
 import type { GenerationFailureReason } from '#lib/features/comics/client/generation-failure.ts';
+import { named } from '#lib/features/settings/client/saved-provider.ts';
+import type { AiProvider } from '#lib/features/settings/contracts/provider.ts';
 import { m } from '#lib/paraglide/messages.js';
 
-/** What each failure says and what to do next (docs/rules/forms.md, "Loading and errors"). */
-export const FAILURES: Record<
+const FAILURES: Record<
 	GenerationFailureReason,
-	{ message: () => string; next: () => string }
+	Record<'message' | 'next', (inputs: { provider: string }) => string>
 > = {
 	notSetUp: { message: m.failedNotSetUp, next: m.failedNotSetUpNext },
 	rateLimited: { message: m.errorRateLimited, next: m.failedRateLimitedNext },
@@ -18,3 +19,9 @@ export const FAILURES: Record<
 	connection: { message: m.failedConnection, next: m.failedConnectionNext },
 	storage: { message: m.failedStorage, next: m.failedStorageNext },
 };
+
+/** What a failure says and what to do next (docs/rules/forms.md, "Loading and errors"). */
+export const failureWords = (reason: GenerationFailureReason, provider: AiProvider) => ({
+	message: FAILURES[reason].message(named(provider)),
+	nextStep: FAILURES[reason].next(named(provider)),
+});

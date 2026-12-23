@@ -11,7 +11,11 @@ import { VIEWS } from '../../views';
 export const PICKER_NAMES = { text: m.selectTextModel(), image: m.selectImageModel() } as const;
 
 /** The choice groups, by the English names the scenarios use. */
-const CHOICE_GROUPS = { Language: m.languageGroup, Appearance: m.appearance } as const;
+const CHOICE_GROUPS = {
+	Language: m.languageGroup,
+	Appearance: m.appearance,
+	Provider: m.providerGroup,
+} as const;
 
 /** Their choices, by the names the scenarios use. */
 const CHOICES: Record<string, (inputs: object, options: { locale: Locale }) => string> = {
@@ -20,6 +24,8 @@ const CHOICES: Record<string, (inputs: object, options: { locale: Locale }) => s
 	System: m.themeSystem,
 	Light: m.themeLight,
 	Dark: m.themeDark,
+	OpenAI: m.providerOpenAi,
+	Google: m.providerGoogle,
 };
 
 /** Settings, found by its groups' names in the language it is shown in. */
@@ -57,8 +63,11 @@ export class SettingsPage {
 	}
 
 	/** A message in the language Settings is shown in. */
-	t(message: (inputs: object, options: { locale: Locale }) => string) {
-		return message({}, { locale: this.locale });
+	t<Inputs extends object>(
+		message: (inputs: Inputs, options: { locale: Locale }) => string,
+		...[inputs]: object extends Inputs ? [] : [Inputs]
+	) {
+		return message(inputs ?? ({} as Inputs), { locale: this.locale });
 	}
 
 	async goto() {
@@ -132,7 +141,7 @@ export class SettingsPage {
 		return scope.getByRole('combobox', { name: this.t(name) });
 	}
 
-	/** Types a key and saves it, then waits for OpenAI's answer. */
+	/** Types a key and saves it, then waits for the provider's answer. */
 	async saveKey(key: string) {
 		await typeInto(this.page, this.keyInput, key);
 		await activate(this.page, this.saveKeyButton);

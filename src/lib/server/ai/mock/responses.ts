@@ -490,3 +490,4 @@ export const REVIEW_MISS_RESPONSE = textResponse({ checks: [...MOCK_MATCHES, MOC
 export const NO_REVIEW_RESPONSE = textResponse({ checks: [] });
 
 export const MOCK_MODELS = ['gpt-6-luna', 'gpt-image-2.5-flare'] as const;
+export const MOCK_GOOGLE_MODELS = ['gemini-luna', 'gemini-flare-image'] as const;

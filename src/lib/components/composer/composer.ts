@@ -58,7 +58,7 @@ import {
 	PresetStyleSchema,
 } from '#lib/types/comic.ts';
 import { ActivityCard, type Activity } from '../activity-card/activity-card';
-import { FAILURES } from '../activity-card/failures';
+import { failureWords } from '../activity-card/failures';
 import { KidsComposer } from '../kids-composer/kids-composer';
 import { QuestionList } from '../questions/question-list';
 import {
@@ -1267,8 +1267,7 @@ export const ComposerNoDeps = Html.component({
 					: styleActivity({
 							_tag: 'Failed',
 							title: m.generationFailedStyleTitle(),
-							message: FAILURES[model.styleFailure.reason].message(),
-							nextStep: FAILURES[model.styleFailure.reason].next(),
+							...failureWords(model.styleFailure.reason, h.reads.preferences.provider),
 							details: model.styleFailure.details,
 						}),
 			// While it works, the card stands in for the button, so it can't be pressed again.
@@ -1678,8 +1677,7 @@ export const ComposerNoDeps = Html.component({
 								? card({
 										_tag: 'Failed',
 										title: m.generationFailedComicTitle(),
-										message: FAILURES[model.failure.reason].message(),
-										nextStep: FAILURES[model.failure.reason].next(),
+										...failureWords(model.failure.reason, h.reads.preferences.provider),
 										details: model.failure.details,
 									})
 								: [

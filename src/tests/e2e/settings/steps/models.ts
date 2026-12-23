@@ -14,7 +14,7 @@ async function pickersShow(page: Page, text: string, image: string) {
 	await expect(settings.picker('image')).toHaveText(image);
 }
 
-Given("I'm on Settings before saving an OpenAI key", async ({ page }) => {
+Given(/^I'm on Settings before saving an (?:OpenAI|API) key$/, async ({ page }) => {
 	await new SettingsPage(page).goto();
 });
 
@@ -57,7 +57,7 @@ When('I save my OpenAI key again on Settings', async ({ page }) => {
 When('I try to save an invalid OpenAI key there', async ({ page }) => {
 	const settings = new SettingsPage(page);
 	await settings.saveKey(INVALID_KEY);
-	await expect(settings.keyGroup.getByText(m.invalidKey())).toBeVisible();
+	await expect(settings.keyGroup.getByText(m.invalidKey({ provider: 'OpenAI' }))).toBeVisible();
 });
 
 Then('no models dialog opens', async ({ page }) => {

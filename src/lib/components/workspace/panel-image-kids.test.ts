@@ -11,7 +11,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { Component } from 'effect/ui';
 import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps, withStarter } from './panel-image';
 
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const MIRA = 'aaaaaaaa-0000-4000-8000-000000000003';
 const CAT = 'aaaaaaaa-0000-4000-8000-000000000004';
 const PANEL = 'aaaaaaaa-0000-4000-8000-000000000002';

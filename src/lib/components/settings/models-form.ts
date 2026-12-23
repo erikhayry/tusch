@@ -10,12 +10,14 @@ import {
 	type SettingsFailureReason,
 	SettingsFailureReasonSchema,
 } from '#lib/features/settings/client/settings-api.ts';
+import { named } from '#lib/features/settings/client/saved-provider.ts';
 import {
 	type ModelKind,
 	ModelKindSchema,
 	type ModelLists,
 	SaveModelsInputSchema,
 } from '#lib/features/settings/contracts/models.ts';
+import { type AiProvider, OPENAI_PROVIDER } from '#lib/features/settings/contracts/provider.ts';
 import type { SettingsStatus } from '#lib/features/settings/contracts/settings-status.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { PreferencesNoDeps } from '../preferences/preferences';
@@ -55,7 +57,7 @@ const ModelsFormModel = Schema.Struct({
 });
 type ModelsFormModel = typeof ModelsFormModel.Type;
 
-const FAILURE_TEXT: Record<SettingsFailureReason, () => string> = {
+const FAILURE_TEXT: Record<SettingsFailureReason, (inputs: { provider: string }) => string> = {
 	invalidKey: m.invalidKey,
 	rateLimited: m.errorRateLimited,
 	permission: m.errorPermission,
@@ -150,7 +152,11 @@ export const ModelsFormNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const status = statusOf(h.queries.status);
-		const lists = AsyncResult.isSuccess(h.queries.models) ? h.queries.models.value : null;
+		// Not the earlier lists while new ones load: they may be the other provider's (#60).
+		const lists =
+			AsyncResult.isSuccess(h.queries.models) && !h.queries.models.waiting
+				? h.queries.models.value
+				: null;
 		const place = h.props.place;
 
 		const picker = (kind: ModelKind) => {
@@ -220,7 +226,7 @@ export const ModelsFormNoDeps = Html.component({
 								.children(
 									model.modelsNotice === 'missing'
 										? m.chooseBothModels()
-										: FAILURE_TEXT[model.modelsNotice](),
+										: FAILURE_TEXT[model.modelsNotice](named(status?.provider ?? OPENAI_PROVIDER)),
 								)
 						: null,
 					h.button
@@ -280,5 +286,6 @@ export const ModelsDialog = <M>(
 			),
 	});
 
-/** The models form on Settings. */
-export const ModelsOnPage = <M>(h: Html.H<M>) => ModelsForm(h, { props: { place: 'page' } });
+/** The models form on Settings; another provider's starts with nothing picked. */
+export const ModelsOnPage = <M>(h: Html.H<M>, provider: AiProvider) =>
+	ModelsForm(h, { key: provider, props: { place: 'page' } });

@@ -1,6 +1,6 @@
 import { m } from '#lib/paraglide/messages.js';
-import { expect, type Page } from '@playwright/test';
-import { Given, Then, When } from '../../bdd';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
+import { type Ctx, Given, Then, When } from '../../bdd';
 import { activate, tabTo } from '../../keyboard';
 import { FirstRunPage } from '../../library/pages/firstRunPage';
 import { LibraryPage } from '../../library/pages/libraryPage';
@@ -13,7 +13,7 @@ const EARLIER_KEY = 'sk-earlier-key';
 /** The mock rejects any key containing "invalid", as OpenAI does a revoked one. */
 const REJECTED_KEY = 'sk-invalid-earlier-key';
 
-Given('I have no OpenAI key saved', async ({ context }) => {
+Given(/^I have no (?:OpenAI|API) key saved$/, async ({ context }) => {
 	expect(await keyCookie(context)).toBeUndefined();
 });
 
@@ -83,14 +83,18 @@ function keyForm(page: Page) {
 		: new FirstRunPage(page).section;
 }
 
+export async function expectKeySaved(page: Page, context: BrowserContext, ctx: Ctx) {
+	await expect(keyForm(page).getByRole('status').filter({ hasText: m.keyAdded() })).toBeVisible();
+	const cookie = await keyCookie(context);
+	expect(decodeURIComponent(cookie?.value ?? '')).toBe(ctx.key);
+	expect(cookie?.httpOnly).toBe(true);
+	expect(await page.evaluate(() => document.cookie)).not.toContain(ctx.key ?? '?');
+}
+
 Then(
 	"the key is saved in a cookie the page's scripts can't read",
 	async ({ page, context, ctx }) => {
-		await expect(keyForm(page).getByRole('status').filter({ hasText: m.keyAdded() })).toBeVisible();
-		const cookie = await keyCookie(context);
-		expect(decodeURIComponent(cookie?.value ?? '')).toBe(ctx.key);
-		expect(cookie?.httpOnly).toBe(true);
-		expect(await page.evaluate(() => document.cookie)).not.toContain(ctx.key ?? '?');
+		await expectKeySaved(page, context, ctx);
 	},
 );
 
@@ -188,7 +192,9 @@ Then(
 			settings.keyGroup.getByRole('heading', { name: text(m.keyCardTitle) }),
 		).toBeVisible();
 		await expect(settings.keyInput).toHaveAttribute('placeholder', text(m.keyPlaceholder));
-		await expect(settings.keyInput).toHaveAccessibleDescription(text(m.keyHint));
+		await expect(settings.keyInput).toHaveAccessibleDescription(
+			text(m.keyHint, { provider: 'OpenAI', address: 'platform.openai.com/api-keys' }),
+		);
 		await expect(settings.saveKeyButton).toBeVisible();
 		await expect(settings.modelsGroup.getByRole('heading', { name: text(m.config) })).toBeVisible();
 		await expect(settings.modelsGroup.getByText(text(m.noKeyModelsHint))).toHaveCount(

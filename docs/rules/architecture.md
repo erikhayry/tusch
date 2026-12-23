@@ -183,7 +183,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
 - The server exposes only the endpoints the UI calls (REQ-033).
 - The handler is built once per instance from `ServerLive`. `PLAYWRIGHT_TEST=true`
   swaps in the mock `AiGateway` Layer and nothing else.
-- `POST /api/settings/key` checks the key with OpenAI (by listing its models) and stores
+- `POST /api/settings/key` checks the key with its provider, OpenAI or Google (by listing its models), and stores
   it in an `HttpOnly; Secure; SameSite=Strict; Path=/api` cookie; a rejected key leaves an
   earlier one in place. `GET /api/settings/status` says whether a key is set, never what
   it is, and names the chosen models. `GET /api/settings/models` lists the models the key
@@ -247,6 +247,14 @@ Critical and serious review findings here block a PR (`db-expert`).
 - `AssetStore` (`src/lib/client/assets/`) keeps images as v1 did: `<uuid>.webp` at
   the OPFS root, referred to by that name. A name starting with `/` is a bundled
   file, never stored or deleted.
+- The key's provider (#60) is a cookie beside the key, `openai` or `google`, and a key with
+  none is OpenAI's: the key's own cookie is still called `tusch_openai_key`, so earlier keys
+  stay. Saving the other provider's key drops the chosen models. `/api/generate/*` is OpenAI
+  only. The browser keeps the name of the last saved provider as `ai_provider` in
+  `localStorage`, shared by `Preferences`, only so a message can say "Google" or "OpenAI"
+  (`failureWords`, `named`); no request reads it.
+- Drawing with Gemini takes two calls (#777, `gemini-images.ts`): the image model draws, then
+  the text model writes the description and the boxes from the picture.
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
@@ -281,5 +289,5 @@ High and critical review findings here block a PR.
 - Every endpoint decodes its input.
 - Prompts never appear in logs, errors, bundles or Sentry.
 - Sentry sends no cookies, headers, bodies, query params, user info or AI input
-  or output, and masks anything that looks like an OpenAI key (`docs/rules/workflow.md`,
+  or output, and masks anything that looks like an OpenAI or Google key (`docs/rules/workflow.md`,
   "Error monitoring (Sentry)").

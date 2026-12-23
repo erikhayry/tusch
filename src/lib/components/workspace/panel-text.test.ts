@@ -25,7 +25,7 @@ const [comic] = JSON.parse(
 		'utf8',
 	),
 ).comics as Comic[];
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const panel = comic?.panels.find(({ captions }) => captions.length > 1) as Panel;
 const [hero] = comic?.characters ?? [];
 const withLines: Panel = {

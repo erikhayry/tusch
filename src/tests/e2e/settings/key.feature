@@ -1,4 +1,4 @@
-Feature: The OpenAI key
+Feature: The API key
 
   @REQ-028
   Scenario Outline: A key is stored only once OpenAI accepts it

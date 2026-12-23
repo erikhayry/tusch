@@ -7,7 +7,7 @@ import { CreateKidsComic } from '#lib/features/comics/client/create-kids-comic.t
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { KidsComposerMessage, KidsComposerNoDeps, kidsErrors } from './kids-composer';
 
-const english = { locale: 'en', theme: 'system' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 
 const composer = () =>
 	Story.make(KidsComposerNoDeps, {}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));

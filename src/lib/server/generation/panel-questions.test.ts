@@ -3,7 +3,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer } from 'effect';
 import { askable, QUESTIONS_MAX } from '#lib/features/comics/contracts/questions.ts';
 import type { PanelQuestionsInput } from '#lib/features/panels/contracts/panel-questions.ts';
-import { type AiCredentials, OPENAI_PROVIDER } from '../../api/generation-access';
+import type { AiCredentials } from '../../api/generation-access';
+import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { AiGateway, type AiTextRequest } from '../ai/ai-gateway';
 import {
 	MOCK_FRAMING_QUESTION,

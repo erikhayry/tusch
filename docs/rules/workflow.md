@@ -200,7 +200,7 @@ project `erik-portin-vz/tusch` (v1 used `@sentry/sveltekit`).
   (`src/lib/server/api/report-failures.ts`), so every endpoint does.
 - Privacy, in one options module shared by both sides (`src/lib/monitoring/sentry-options.ts`):
   no cookies, headers, request bodies, query params, local variables, source lines,
-  breadcrumbs, user info or AI inputs/outputs. Anything that looks like an OpenAI key is
+  breadcrumbs, user info or AI inputs/outputs. Anything that looks like an OpenAI or Google key is
   masked. Keep it that way: the key must never leave the server (REQ-029).
 - E2E proves it with a second preview server whose DSN points at a stub
   (`scripts/sentry-stub.mjs`), in the `sentry` Playwright project.

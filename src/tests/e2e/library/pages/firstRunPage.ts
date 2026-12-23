@@ -24,6 +24,10 @@ export class FirstRunPage {
 	async saveKey(key: string) {
 		await activate(this.page, this.makeWithAi);
 		await expect(this.keyInput).toBeFocused();
+		await this.enterKey(key);
+	}
+
+	async enterKey(key: string) {
 		await typeInto(this.page, this.keyInput, key);
 		await activate(this.page, this.saveKeyButton);
 		await expect(

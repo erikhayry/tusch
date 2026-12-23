@@ -33,6 +33,7 @@ const call = (path: string, init: { body?: unknown; cookie?: string } = {}) =>
 	});
 
 const KEY = `${SETTINGS_COOKIE.key}=sk-test-secret`;
+const GOOGLE = `${SETTINGS_COOKIE.provider}=google`;
 const MODELS = `${SETTINGS_COOKIE.textModel}=gpt-6-luna; ${SETTINGS_COOKIE.imageModel}=gpt-image-2.5-flare`;
 
 describe('GET /api/settings/status', () => {
@@ -40,7 +41,12 @@ describe('GET /api/settings/status', () => {
 		Effect.gen(function* () {
 			const { status, body } = yield* call('status');
 			assert.strictEqual(status, 200);
-			assert.deepStrictEqual(body, { hasKey: false, textModel: null, imageModel: null });
+			assert.deepStrictEqual(body, {
+				hasKey: false,
+				provider: 'openai',
+				textModel: null,
+				imageModel: null,
+			});
 		}),
 	);
 
@@ -49,6 +55,8 @@ describe('GET /api/settings/status', () => {
 			const { body, text } = yield* call('status', { cookie: `${KEY}; ${MODELS}` });
 			assert.deepStrictEqual(body, {
 				hasKey: true,
+				// A key saved before there was a choice (#60).
+				provider: 'openai',
 				textModel: 'gpt-6-luna',
 				imageModel: 'gpt-image-2.5-flare',
 			});
@@ -64,12 +72,14 @@ describe('POST /api/settings/key (REQ-028)', () => {
 			assert.strictEqual(status, 200);
 			assert.deepStrictEqual(body, { modelsSaved: false });
 			assert.notInclude(text, 'sk-new');
-			const [cookie] = cookies;
-			assert.strictEqual(cookies.length, 1);
+			const [cookie, provider] = cookies;
+			assert.strictEqual(cookies.length, 2);
 			assert.match(cookie ?? '', /^tusch_openai_key=sk-new;/);
 			for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/api']) {
 				assert.include(cookie ?? '', flag);
+				assert.include(provider ?? '', flag);
 			}
+			assert.match(provider ?? '', /^tusch_ai_provider=openai;/);
 		}),
 	);
 
@@ -77,6 +87,31 @@ describe('POST /api/settings/key (REQ-028)', () => {
 		Effect.gen(function* () {
 			const { body } = yield* call('key', { body: { key: 'sk-new' }, cookie: MODELS });
 			assert.deepStrictEqual(body, { modelsSaved: true });
+		}),
+	);
+
+	it.effect("another provider's key drops the models, and its own keeps them (#60)", () =>
+		Effect.gen(function* () {
+			const save = (cookie: string) =>
+				call('key', { body: { key: 'AIza-new', provider: 'google' }, cookie });
+			const switched = yield* save(`${KEY}; ${MODELS}`);
+			assert.deepStrictEqual(switched.body, { modelsSaved: false });
+			for (const name of [SETTINGS_COOKIE.textModel, SETTINGS_COOKIE.imageModel]) {
+				const dropped = switched.cookies.find((cookie) => cookie.startsWith(`${name}=;`));
+				assert.include(dropped ?? '', 'Max-Age=0');
+				assert.include(dropped ?? '', 'Path=/api');
+			}
+			const again = yield* save(`${KEY}; ${GOOGLE}; ${MODELS}`);
+			assert.deepStrictEqual(again.body, { modelsSaved: true });
+			assert.strictEqual(again.cookies.length, 2);
+		}),
+	);
+
+	it.effect('refuses a provider it does not know', () =>
+		Effect.gen(function* () {
+			const { status, cookies } = yield* call('key', { body: { key: 'sk-new', provider: 'x' } });
+			assert.strictEqual(status, 400);
+			assert.deepStrictEqual(cookies, []);
 		}),
 	);
 
@@ -108,7 +143,7 @@ describe('POST /api/settings/key (REQ-028)', () => {
 			const { status, body } = yield* call('key', { body: { key: '  ' } });
 			assert.strictEqual(status, 400);
 			assert.propertyVal(body, 'code', 'invalid_input');
-			assert.deepNestedPropertyVal(body, 'fieldErrors.key', ['Enter your OpenAI API key.']);
+			assert.deepNestedPropertyVal(body, 'fieldErrors.key', ['Enter your API key.']);
 		}),
 	);
 });
@@ -126,6 +161,13 @@ describe('/api/settings/models (REQ-030)', () => {
 		Effect.gen(function* () {
 			const { body } = yield* call('models', { cookie: KEY });
 			assert.deepStrictEqual(body, { text: ['gpt-6-luna'], image: ['gpt-image-2.5-flare'] });
+		}),
+	);
+
+	it.effect("lists the saved provider's models (#60)", () =>
+		Effect.gen(function* () {
+			const { body } = yield* call('models', { cookie: `${KEY}; ${GOOGLE}` });
+			assert.deepStrictEqual(body, { text: ['gemini-luna'], image: ['gemini-flare-image'] });
 		}),
 	);
 

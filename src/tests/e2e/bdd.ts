@@ -30,7 +30,7 @@ export type Ctx = {
 	/** Whether the models dialog opened after a key was saved in the first run (REQ-234-3). */
 	modelsDialogOpened?: boolean;
 	/** The Settings group a scenario last chose in, for "I choose … there". */
-	group?: 'Language' | 'Appearance';
+	group?: 'Language' | 'Appearance' | 'Provider';
 	/** The comic "a script made a comic through the generation API" made. */
 	comic?: Comic;
 	/** The place a drag is held over, for "that slot is outlined" (REQ-713). */

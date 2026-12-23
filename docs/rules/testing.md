@@ -106,6 +106,8 @@ Drive failures from the UI with markers in submitted text:
   no characters
 - `mock-error:one-character`: the same with only the first character, for the
   singular counts (REQ-297-1)
+- A Google key (#60): the mock lists only `gemini-luna` and `gemini-flare-image` for it and
+  answers no other models, so a comic made with them proves the provider reached the server.
 - `mock-error:refused`: the gateway fails as when OpenAI's safety system refuses a request,
   answered as 422 `content_refused` (#756)
 - `mock-error:no-image`: an image request gets a response without an image (every

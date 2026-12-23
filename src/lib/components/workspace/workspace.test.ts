@@ -35,7 +35,9 @@ const workspace = (selection: Selection = { _tag: 'Cover' }) =>
 		deletePage: null,
 	}).pipe(
 		Effect.map((s) =>
-			s.shared(PreferencesNoDeps, { locale: 'en', theme: 'system' }).loaded('sidePanels', 'shown'),
+			s
+				.shared(PreferencesNoDeps, { locale: 'en', theme: 'system', provider: 'openai' })
+				.loaded('sidePanels', 'shown'),
 		),
 	);
 

@@ -63,7 +63,7 @@ When(
 		await new LibraryPage(page).goto();
 		const firstRun = new FirstRunPage(page);
 		await firstRun.saveKey(key);
-		const error = firstRun.section.getByText(m.invalidKey(), { exact: true });
+		const error = firstRun.section.getByText(m.invalidKey({ provider: 'OpenAI' }), { exact: true });
 		await expect(firstRun.modelsDialog.or(error)).toBeVisible();
 		ctx.modelsDialogOpened = await firstRun.modelsDialog.isVisible();
 		if (ctx.modelsDialogOpened) {
