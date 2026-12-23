@@ -1351,9 +1351,7 @@ export const WorkspaceNoDeps = Html.component({
 									.attrs({ href: AppRoute.Library.href(), 'aria-label': m.library() }),
 							)
 							.children(icon(h, LibraryBig)),
-						tip
-							.positioner(h.div.class(styles.tipPositioner))
-							.children(tip.popup(h.div.class(kit.tip)).children(m.library())),
+						tip.positioner(h.div).children(tip.popup(h.div.class(kit.tip)).children(m.library())),
 					),
 		});
 
@@ -1389,9 +1387,7 @@ export const WorkspaceNoDeps = Html.component({
 									.on('click', WorkspaceMessage.ToggledSidePanels()),
 							)
 							.children(icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose)),
-						tip
-							.positioner(h.div.class(styles.tipPositioner))
-							.children(tip.popup(h.div.class(kit.tip)).children(toggleName)),
+						tip.positioner(h.div).children(tip.popup(h.div.class(kit.tip)).children(toggleName)),
 					),
 		});
 
@@ -1492,7 +1488,7 @@ export const WorkspaceNoDeps = Html.component({
 									)
 									.children(icon(h, Trash2)),
 								tip
-									.positioner(h.div.class(styles.tipPositioner))
+									.positioner(h.div)
 									.children(tip.popup(h.div.class(kit.tip)).children(m.deletePanel())),
 							),
 				}),
@@ -1918,7 +1914,7 @@ export const WorkspaceNoDeps = Html.component({
 									onPress,
 								}).children(icon(h, glyph)),
 								tip
-									.positioner(h.div.class(styles.tipPositioner))
+									.positioner(h.div)
 									.children(
 										tip
 											.popup(h.div.class(kit.tip))
