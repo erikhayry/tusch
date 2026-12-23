@@ -12,7 +12,8 @@ import { CreateWrittenComic } from '#lib/features/comics/client/create-written-c
 import { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { ComposerMessage, ComposerNoDeps } from './composer';
+import { ComposerMessage } from './composer/messages';
+import { ComposerNoDeps } from './composer';
 
 const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
 

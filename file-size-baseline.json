@@ -1,8 +1,6 @@
 {
 	"src/lib/components/app/app.ts": 350,
 	"src/lib/components/comic-details/box-looks-form.ts": 400,
-	"src/lib/components/composer/composer.module.css": 400,
-	"src/lib/components/composer/composer.ts": 1900,
 	"src/lib/components/kids-composer/kids-composer.ts": 350,
 	"src/lib/components/kids-panel/kids-panel.ts": 700,
 	"src/lib/components/kit/controls.module.css": 300,

@@ -16,7 +16,8 @@ import {
 } from '#lib/features/comics/client/saved-style-store.ts';
 import type { SavedStyle } from '#lib/features/comics/contracts/saved-style.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { ComposerMessage, ComposerNoDeps } from './composer';
+import { ComposerMessage } from './composer/messages';
+import { ComposerNoDeps } from './composer';
 
 const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
 
