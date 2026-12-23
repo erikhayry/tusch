@@ -7,7 +7,7 @@ import { Component, Mount } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { SlidersHorizontal } from 'lucide';
 import { isInComic, pagesOf } from '#lib/features/comics/client/comic-pages.ts';
-import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
+import { type PanelPlace, samePlace } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
 import {
 	type Comic,
@@ -21,7 +21,15 @@ import { icon } from '../icon/icon';
 import { isTallCell } from '../reader/reading-order';
 import { StoredImage } from '../stored-image/stored-image';
 import { LAYOUT_NAMES } from './page-layouts';
-import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } from './selection';
+import {
+	CANVAS_COVER_ID,
+	CANVAS_OUT_ID,
+	canvasPageId,
+	canvasPanelId,
+	hrefOf,
+	type Selection,
+} from './selection';
+import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef } from './canvas-refs';
 import { DealPages, OPENING } from '../opening';
 import { DragCanvas, FitCanvas, LiftDragged, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
@@ -32,14 +40,6 @@ import { sketchOf } from './sketch';
 import styles from './canvas.module.css';
 import boxStyles from './box-edit.module.css';
 import kit from '../kit/controls.module.css';
-
-/** A panel's link on the canvas, which focus follows after the panel moves (#799). */
-export const canvasPanelRef = (panelId: string) => Html.ref(`Canvas.panel-${panelId}`, 'a');
-/**
- * A page's settings button on the canvas, which focus goes to as it is chosen from a phone's
- * Pages (#810, #890).
- */
-export const canvasPageRef = (page: number) => Html.ref(`Canvas.page-${page}`, 'a');
 
 /**
  * Where a panel dragged on the canvas would go: a page's slot, or "Not in comic" when `slot` is
@@ -70,14 +70,6 @@ export type CanvasMoves<M> = {
 	readonly onCloseMoveHere: () => M;
 	readonly onMoveHere: (place: PanelPlace, panelId: string) => M;
 };
-
-const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
-
-/** A box of the selected panel, a button that edits its text in place (#800, REQ-019). */
-export const canvasBoxRef = (panelId: string, kind: PanelTextKind, index: number) =>
-	Html.ref(`Canvas.box-${panelId}-${kind}-${index}`, 'button');
-/** The field a box turns into while its text is edited. */
-export const CanvasBoxField = Html.ref('Canvas.box-field', 'input');
 
 /** A box whose text is being edited on the canvas, with what is typed. */
 export type CanvasBoxEdit = {
@@ -543,7 +535,7 @@ export const canvasView = <M>(
 				h.div
 					.key(`panel-${panelId}`)
 					.class(styles.page)
-					.attr('data-page', String(number))
+					.attrs({ id: canvasPanelId(panelId), 'data-page': String(number) })
 					.children(
 						h.span
 							.class(styles.pageLabel)
@@ -625,7 +617,7 @@ export const canvasView = <M>(
 		h.div
 			.class(styles.canvas)
 			// A group, not a region: the selection's own region stays the first one in the main.
-			.attrs({ role: 'group', 'aria-label': m.canvasLabel() })
+			.attrs({ role: 'group', 'aria-label': m.canvasLabel(), 'data-canvas': '' })
 			// Only a press that hasn't become a drag yet hears its moves (REQ-713).
 			.on('pointermove', ({ x, y }) =>
 				drag !== null && !drag.moved ? moves.onMove(x, y) : undefined,

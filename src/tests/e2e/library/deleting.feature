@@ -29,3 +29,9 @@ Feature: Deleting a comic
     Then focus is on the menu button of the comic that is left
     When I delete the first comic in my library
     Then focus is on the "Your comics" heading
+
+  @REQ-1003-1
+  Scenario: A menu opens without a heavy frame around it
+    Given I made a comic from the article "https://example.com/article"
+    When I open its tile's menu in my library
+    Then nothing outside the menu's own thin border is drawn around it
