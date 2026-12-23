@@ -77,6 +77,10 @@
 		--comic-font-body: 'Inter Variable', system-ui, sans-serif;
 		--comic-font-display: 'Bangers', 'Inter Variable', system-ui, sans-serif;
 		--comic-text-box: 0.875rem;
+		/* The same text and its smallest space on the canvas, as shares of the panel's shorter side:
+		   small enough that a wide panel's text leaves its picture in view (#984). */
+		--comic-canvas-text: 4cqmin;
+		--comic-canvas-space: 1.1cqmin;
 		--comic-text-base: 1rem;
 		--comic-text-title: 1.5rem;
 		--comic-text-end: 2rem;

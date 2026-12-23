@@ -105,6 +105,12 @@ or white text by WCAG contrast. A user's own corner radius (#786) is an
 inline `--box-radius`, 0 to 24 px, that each shape class reads before the
 look's own corners; the title box takes the caption's.
 
+On the canvas a box's text and room follow the panel's size (#984): each panel is a size
+container, and its boxes take a share of its shorter side (`--comic-canvas-text`), never more
+than the comic's own size. The canvas is a preview, so the picture matters more than reading
+the text there; the panel's settings list all of it, and a box being edited has the app's text
+size. The zoom is CSS `zoom`, so the share holds at every zoom.
+
 ## Layout
 
 - Mobile first, with one breakpoint, `min-width: 48em`. Use logical properties.
