@@ -135,6 +135,9 @@ export async function expectHeads(page: Page) {
 		// Its alt text is empty, since the name follows: it is no `img` role to look for.
 		const head = line.locator('img');
 		await expect(head).toBeVisible();
-		expect(await head.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+		// The src is set before the file loads; on a loaded runner that takes a moment (#971).
+		await expect
+			.poll(() => head.evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBeGreaterThan(0);
 	}
 }
