@@ -65,7 +65,8 @@ export async function showCharacter(page: Page, name: string) {
 }
 
 /** A card's thumbnails: a stored crop opens the crop inspector, a preview opens its panel. */
-const tilesOf = (each: ReturnType<Page['locator']>) => each.getByRole('list').getByRole('listitem');
+// A character's thumbnails, and not the faces over the right panel (#831), which are a list too.
+export const tilesOf = (each: Locator) => each.locator('ul:not(nav > ul) > li');
 
 /** The panels whose image places a character that has no stored crop from it. */
 const unstored = (comic: Comic, character: Comic['characters'][number]) =>

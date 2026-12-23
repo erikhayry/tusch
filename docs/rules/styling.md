@@ -235,6 +235,11 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
   `dragstart`, which would otherwise take the pointer. Touch and screens under 48em
   don't drag. The target is marked with `data-drop-target`. The canvas has the same layer, in the
   workspace, for its slots and "Not in comic" (#799).
+- The cast peeks over the right panel (#831, `castPeek` in `workspace/cast-rows.ts`): above the
+  chosen character, each character's head crop is a small framed link, lowered behind the row's
+  edge; the chosen one, and one with the pointer or focus, rises. The chosen one's first line
+  (`lineOf`) is in a bubble under the row, hidden from screen readers like the faces, whose links
+  are named with the character. A large cast scrolls sideways.
 - A panel dragged on the canvas is a loose sheet (#829): its frame is marked `data-dragged`,
   and the `LiftDragged` mount (`workspace/canvas-mounts.ts`) writes where the pointer took it
   and how far it leans as `--drag-x`, `--drag-y` and `--drag-tilt`, so no pointer move goes

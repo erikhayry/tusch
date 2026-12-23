@@ -5,7 +5,7 @@ import { Avatar } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import type { Character, Comic } from '#lib/types/comic.ts';
 import { StoredImage } from '../stored-image/stored-image';
-import { castTiles, type CastTile } from './cast';
+import { castTiles, lineOf, type CastTile } from './cast';
 import { CropPreview } from './crop-preview';
 import { hrefOf } from './selection';
 import styles from './workspace.module.css';
@@ -25,12 +25,17 @@ export const initialsOf = (name: string) =>
  * CropPreview draw; the Avatar gives the frame and the initials when there is no face.
  * Hidden from screen readers: the name beside it says who it is.
  */
-const face = <M>(h: Html.H<M>, character: Character, tile: CastTile | undefined) =>
+const face = <M>(
+	h: Html.H<M>,
+	character: Character,
+	tile: CastTile | undefined,
+	frame: string = styles.castFace,
+) =>
 	Avatar(h, {
 		key: `face-${character.id}`,
 		props: {},
 		view: (avatar) =>
-			avatar.root(h.span.class(styles.castFace).attr('aria-hidden', 'true')).children(
+			avatar.root(h.span.class(frame).attr('aria-hidden', 'true')).children(
 				tile === undefined
 					? avatar.fallback(h.span)?.children(initialsOf(character.name))
 					: tile._tag === 'Stored'
@@ -78,3 +83,41 @@ export const castRows = <M>(h: Html.H<M>, comic: Comic, currentId: string | null
 					);
 				}),
 			);
+
+/**
+ * The cast along the top edge of the right panel (#831): each character's head crop as a small
+ * framed picture that peeks over the edge, a link to the character. The chosen one rises, with
+ * one of its own lines in a speech bubble; the app has no cut-out figures, only square crops.
+ * The line is decoration, as the comic's panels have it; a large cast scrolls sideways.
+ */
+export const castPeek = <M>(h: Html.H<M>, comic: Comic, currentId: string) => {
+	const line = lineOf(comic, currentId);
+	return h.nav
+		.class(styles.castPeek)
+		.attr('aria-label', m.castPeek())
+		.children(
+			h.ul.class(styles.castPeekRow).children(
+				comic.characters.map((character) =>
+					h.li.key(character.id).children(
+						h.a
+							.class(styles.castPeekLink)
+							.attrs({
+								href: hrefOf(comic.id, { _tag: 'Character', characterId: character.id }),
+								...(currentId === character.id ? { 'aria-current': 'page' } : {}),
+							})
+							.children(
+								face(h, character, castTiles(comic, character)[0], styles.castPeekFace),
+								h.span.class(styles.visuallyHidden).children(character.name),
+							),
+					),
+				),
+			),
+			line === undefined
+				? null
+				: h.p
+						.key(`line-${currentId}`)
+						.class(styles.castPeekLine)
+						.attr('aria-hidden', 'true')
+						.children(line),
+		);
+};

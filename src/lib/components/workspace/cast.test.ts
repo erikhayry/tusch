@@ -3,7 +3,7 @@ import { Struct } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
-import { castTiles, lookParts, referenceChoices } from './cast';
+import { castTiles, lineOf, lookParts, referenceChoices } from './cast';
 
 const [example] = JSON.parse(
 	readFileSync(
@@ -85,6 +85,29 @@ describe('the Cast tab', () => {
 		);
 		assert.include(lookParts(mara).at(-1)?.value ?? '', 'yellow raincoat');
 		assert.deepStrictEqual(lookParts(Struct.omit(mara, ['description'])), []);
+	});
+
+	it("picks a character's first line that says something, and none for one who never speaks (REQ-831-2)", () => {
+		const [first, second, ...rest] = comic.panels;
+		if (!first || !second) {
+			return assert.fail('The example comic has two panels');
+		}
+		const say = (characterId: string, text: string) => ({
+			id: `${characterId}-${text}`,
+			characterId,
+			text,
+		});
+		const spoken = {
+			...comic,
+			panels: [
+				{ ...first, dialogue: [say('a', '  '), say('b', 'Me first.')] },
+				{ ...second, dialogue: [say('a', ' Wait for me! '), say('a', 'Later.')] },
+				...rest.map((panel) => ({ ...panel, dialogue: [] })),
+			],
+		};
+		assert.strictEqual(lineOf(spoken, 'a'), 'Wait for me!');
+		assert.strictEqual(lineOf(spoken, 'b'), 'Me first.');
+		assert.strictEqual(lineOf(spoken, 'nobody'), undefined);
 	});
 
 	it('offers as references the crops from other panels of the characters in a panel (REQ-439-1)', () => {
