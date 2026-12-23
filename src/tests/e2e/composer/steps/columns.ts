@@ -1,5 +1,6 @@
 // The composer's scrolling columns and the keyboard (#943).
 
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
@@ -14,6 +15,11 @@ const isFocused = (locator: Locator) =>
 Given('I open New comic on a 1024 by 700 px screen', async ({ page }) => {
 	await page.setViewportSize({ width: 1024, height: 700 });
 	await new ComposerPage(page).goto();
+});
+
+Then('the dialog has no accessibility violations', async ({ page }) => {
+	const { violations } = await new AxeBuilder({ page }).analyze();
+	expect(violations.map(({ id }) => id)).toEqual([]);
 });
 
 When(

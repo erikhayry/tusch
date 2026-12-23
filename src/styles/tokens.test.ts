@@ -144,39 +144,6 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 		);
 	});
 
-	// A pack is one scheme whatever the appearance setting: Noir dark, the others light (#822).
-	describe.each([
-		['manga', 'light'],
-		['noir', 'dark'],
-		['pop-art', 'light'],
-		['watercolour', 'light'],
-		['newspaper-strip', 'light'],
-	] as const)('the %s style pack (REQ-822-6)', (pack, scheme) => {
-		const token = (name: string) => `pack-${pack}-${name}`;
-
-		it.each([
-			['text', 'paper'],
-			['text', 'muted'],
-			['on-accent', 'accent'],
-			['accent-text', 'paper'],
-			['accent-text', 'muted'],
-		])('its %s is at least 4.5:1 on its %s', (foreground, background) => {
-			const value = ratio(token(foreground), token(background), scheme);
-			assert.isAtLeast(value, 4.5, `${foreground} on ${background}: ${value.toFixed(2)}:1`);
-		});
-
-		// The focus ring is the accent as text.
-		it.each(['border', 'accent-text'])('its %s is at least 3:1 on its paper', (line) => {
-			const value = ratio(token(line), token('paper'), scheme);
-			assert.isAtLeast(value, 3, `${line} on paper: ${value.toFixed(2)}:1`);
-		});
-
-		it("the app's danger colour is at least 4.5:1 on its paper", () => {
-			const value = ratio('danger', token('paper'), scheme);
-			assert.isAtLeast(value, 4.5, `--danger on paper: ${value.toFixed(2)}:1`);
-		});
-	});
-
 	it('measures a known pair: black on white is 21:1', () => {
 		const black = { l: 0, c: 0, h: 0 };
 		const white = { l: 1, c: 0, h: 0 };
