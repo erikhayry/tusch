@@ -69,18 +69,6 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   labels, and Bangers only for the wordmark and comic titles. All three are bundled and
   served from the app's origin (REQ-294-5). Text is 14 px; text fields stay 16 px
   (`--text-field`, REQ-294-6).
-- Style packs (#822, `docs/canvas-editor/playful/design.md`): Manga, Noir, Pop art, Watercolour
-  storybook and Newspaper strip each have a pack, `--pack-<style>-*` in `tokens.css`: paper,
-  text, line, control border, accent, muted tint, heading font, line width, corner and textures.
-  An element with `data-pack="<style>"` gets the chosen pack under the plain names `--pack-*`
-  (`src/styles/packs.css`), and a screen takes what it dresses in from those: the New comic
-  dialog maps the app's colour roles to them for everything it holds
-  (`composer.module.css`, `.portal[data-pack]`). Every other style sets nothing and stays
-  neutral. A pack is one scheme whatever the appearance setting (Noir dark, the rest light),
-  dresses the app and never a comic, and each has rows in `tokens.test.ts`. The packs' heading
-  fonts (Reggae One, Special Elite, Caveat Brush, Abril Fatface; Pop art uses Bangers) are
-  bundled in Latin letters only, and a browser fetches one when its pack is first worn.
-  `stylePackOf` (`style-pack/style-pack.ts`) gives a style's pack.
 - Icons are Lucide's (`lucide`), drawn by `icon()` (`src/lib/components/icon/`): 16 px, a
   2 px stroke, in the text's colour and hidden from screen readers.
 - Every text pair passes 4.5:1 and the focus ring and borders 3:1 against their
