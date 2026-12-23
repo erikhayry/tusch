@@ -128,7 +128,8 @@ look's own corners; the title box takes the caption's.
 - Errors persist as an Alert until the next submission; field errors sit next to
   their field (`forms.md`).
 - The Library's banner (#826, `bannerOf` in `library/tiles.ts`) is a region named "Latest
-  comic", over the tiles while all comics show: the comic made last, how many panels have no
+  comic", over the tiles while all comics show: the comic changed last (`editedAt`, #969; made
+  last among those with none), how many panels have no
   image, "Keep drawing" (the first of those, or the comic) and "Read", both described by the
   title. Four panel pictures show slanted; fewer, and the cover fills it; no picture, no banner.
   The pictures are decoration, and the title is no heading, so each comic has one.

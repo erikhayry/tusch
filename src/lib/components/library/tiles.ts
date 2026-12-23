@@ -35,13 +35,19 @@ const FAN_PICTURES = 3;
 export const fanOf = (comic: Comic) => picturesOf(comic).slice(0, FAN_PICTURES);
 
 /**
- * The banner over the comics (#826): the comic made last, how many of its panels have no image
+ * The banner over the comics (#826): the comic changed last (#969), or made last among those
+ * with no time kept, how many of its panels have no image
  * yet and the first of those, where "Keep drawing" goes. With four panel pictures it shows
  * them slanted; with fewer its cover fills it, or its first picture when it has no cover. A
  * comic with no picture at all has no banner.
  */
 export const bannerOf = (comics: ReadonlyArray<Comic>) => {
-	const comic = comics.at(-1);
+	// The later of two with the same time, so comics with none fall back on their order.
+	const comic = comics.reduce<Comic | undefined>(
+		(latest, each) =>
+			latest === undefined || (each.editedAt ?? 0) >= (latest.editedAt ?? 0) ? each : latest,
+		undefined,
+	);
 	if (comic === undefined) {
 		return null;
 	}
