@@ -1985,7 +1985,8 @@ export const WorkspaceNoDeps = Html.component({
 					),
 					// The canvas's zoom, from 48em (#797): minus and plus are icon buttons named
 					// in a tooltip; the percentage fits the comic to the window.
-					model.wide
+					// From the first frame on a screen not yet measured, so the bar doesn't jump (#979).
+					!phone
 						? [
 								parts.separator(h.div.class(styles.separator)),
 								barButton('out', 'zoomOut', m.zoomOut(), Minus, WorkspaceMessage.PressedZoomOut()),
@@ -2024,6 +2025,8 @@ export const WorkspaceNoDeps = Html.component({
 				.class(styles.regions)
 				.attr('data-panels', medium ? 'hidden' : sidePanels)
 				.attr('data-gone', panelsGone ? '' : undefined)
+				// Until the breakpoints have answered, what the right panel holds is a guess (#979).
+				.attr('data-measured', model.measured ? '' : undefined)
 				.attr('data-over', (medium ? model.over : null) ?? undefined)
 				.attr('data-medium', medium ? '' : undefined)
 				.children(

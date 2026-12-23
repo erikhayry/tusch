@@ -1512,7 +1512,10 @@
 	@container (min-width: 48em) {
 		.regions {
 			grid-template-rows: auto minmax(0, 1fr) auto;
-			grid-template-columns: var(--size-left-panel) minmax(0, 1fr) var(--size-right-panel);
+			/* The right panel gives way before the frame is wider than the window (#979). */
+			grid-template-columns:
+				var(--size-left-panel) minmax(0, 1fr)
+				minmax(0, var(--size-right-panel));
 			gap: 0 var(--space-4);
 			block-size: var(--size-editor);
 		}
@@ -1604,6 +1607,12 @@
 		.regions[data-panels='hidden'] .barEnd {
 			border-block-end: var(--border-thin) solid var(--border);
 			border-radius: var(--radius-lg);
+		}
+
+		/* For a frame the editor doesn't know how wide the screen is, and the right panel holds
+		   less than it will: unseen till then, so nothing is seen to jump (#979). */
+		.regions:not([data-measured]) > .right > * {
+			visibility: hidden;
 		}
 
 		/* Hidden on a large screen, the side panels' headers go too: the canvas has the whole
