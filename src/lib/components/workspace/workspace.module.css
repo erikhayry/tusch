@@ -206,6 +206,8 @@
 		   the bottom bar's toggle, or the right one with what is selected. They take the canvas's
 		   height, so the canvas keeps its room and its zoom. */
 		.regions[data-over] {
+			--canvas-room: var(--size-right-panel-over);
+
 			position: relative;
 		}
 
@@ -229,7 +231,9 @@
 			inline-size: var(--size-left-panel);
 		}
 
+		/* All the columns, as its width is a share of the area it lies in (#997). */
 		.regions[data-panels='hidden'][data-over] > .right {
+			grid-column: 1 / -1;
 			inset-inline-end: 0;
 			inline-size: var(--size-right-panel-over);
 		}

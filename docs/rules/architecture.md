@@ -166,7 +166,10 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   (#834, `src/startup/`). `withStartup` writes it into `index.html` with its styles and script
   inline, so it draws before the stylesheet and works when the app's code never arrives: after
   8 seconds it says so, with "Reload". A browser tab never shows it (`display-mode`). The app
-  takes it away once `<main>` has something in it (`end-startup.ts`).
+  takes it away once `<main>` has something in it (`end-startup.ts`). After a quarter of a second
+  the "T" drips Blot, who stamps the rest of the word until then (#835, `blot-scene.ts`): CSS
+  animations of `transform`, `translate`, `scale` and `opacity` only, since the browser is busy
+  with the app's code. The page stays within 6 kB of what it was, compressed.
 - The stylesheet is asked for by an inline script, so it doesn't hold back that first paint, and
   stays in `<head>`, ahead of the lazy screens' styles. `main.ts` waits for it (`stylesLoaded`).
 - iOS needs a launch picture per screen size: add a new iPhone or iPad to

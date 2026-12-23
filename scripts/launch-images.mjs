@@ -5,7 +5,7 @@
  * of the icon, the colours or the list; startup.feature fails until they match.
  */
 import { chromium } from '@playwright/test';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { crc32, deflateSync } from 'node:zlib';
 import { createServer } from 'vite';
@@ -18,9 +18,7 @@ const vite = await createServer({
 	optimizeDeps: { noDiscovery: true },
 });
 const { LAUNCH_IMAGES } = await vite.ssrLoadModule('/src/startup/launch-images.ts');
-const { ICON_PATH, ICON_SIDE, STARTUP_COLOURS } = await vite.ssrLoadModule(
-	'/src/startup/startup-screen.ts',
-);
+const { ICON_SIDE, STARTUP_COLOURS } = await vite.ssrLoadModule('/src/startup/startup-screen.ts');
 await vite.close();
 
 /** One PNG chunk: its length, name, data and checksum. */
@@ -61,6 +59,8 @@ function png(width, height, colours, shadeAt) {
 	]);
 }
 
+const [, icon] = / d="([^"]+)"/.exec(await readFile('static/icon.svg', 'utf8'));
+
 const browser = await chromium.launch();
 const page = await browser.newPage();
 /** The "T" alone at each size, as how much of each pixel it covers, 0 to 15. */
@@ -76,7 +76,7 @@ for (const ratio of new Set(LAUNCH_IMAGES.map((image) => image.ratio))) {
 				Math.round((data[i * 4 + 3] / 255) * (shades - 1)),
 			);
 		},
-		{ side: ICON_SIDE * ratio, icon: ICON_PATH, shades: SHADES },
+		{ side: ICON_SIDE * ratio, icon, shades: SHADES },
 	);
 	icons.set(ratio, shades);
 }

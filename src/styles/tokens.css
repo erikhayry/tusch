@@ -257,7 +257,10 @@
 
 		/* Popovers and menus, and the backdrop behind a dialog. */
 		--shadow-popover: 0 6px 16px -8px rgb(0 0 0 / 0.5);
-		--backdrop: rgb(0 0 0 / 0.3);
+		/* Darker in the dark theme, where the page behind is nearly black already (#993). */
+		--backdrop: light-dark(rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.7));
+		/* A sheet's upper edge, over a page that isn't dimmed (#993). */
+		--shadow-sheet: 0 -8px 28px light-dark(rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.8));
 		/* A panel lifted off the canvas while it is dragged (#829). */
 		--shadow-lifted: 0 18px 28px -12px rgb(0 0 0 / 0.55);
 		--scale-lifted: 1.04;

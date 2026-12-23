@@ -104,6 +104,7 @@ import { AddCharacterForm } from './add-character';
 import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView } from './canvas';
 import { inkingAfter, inkingFrom, type Inking, InkingSchema } from './inking';
 import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
+import overlayStyles from './overlay.module.css';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
 
@@ -1812,7 +1813,7 @@ export const WorkspaceNoDeps = Html.component({
 					drawer.portal(h.div)?.children(
 						drawer.viewport(h.div.class(styles.sheetViewport, styles.panelSheetViewport)).children(
 							drawer
-								.popup(h.div.class(styles.sheet, styles.panelSheet))
+								.popup(h.div.class(styles.sheet, styles.panelSheet, overlayStyles.edge))
 								.attr('aria-labelledby', 'workspace-stage')
 								.children(
 									drawer
@@ -2054,6 +2055,10 @@ export const WorkspaceNoDeps = Html.component({
 					bar,
 					phone ? null : left,
 					stage,
+					// Escape is its keyboard path (#993).
+					medium && model.over !== null
+						? h.div.class(overlayStyles.scrim).on('click', WorkspaceMessage.ClosedOver())
+						: null,
 					toolbar,
 					phone ? phoneRight : right,
 					said,
