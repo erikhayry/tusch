@@ -149,7 +149,7 @@ describe('PanelImage check after drawing (#881)', () => {
 			assert.isFalse(takesFocus(s));
 			assert.strictEqual(s.model.checked, 1);
 			// A press outside closes it, and moves focus nowhere.
-			s.send(PanelImageMessage.DismissedReview());
+			s.send(PanelImageMessage.PressedOutside());
 			assert.isNull(s.model.drawer);
 			assert.strictEqual(s.pending.length, 0);
 		}),
