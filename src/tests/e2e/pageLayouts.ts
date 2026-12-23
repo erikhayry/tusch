@@ -47,6 +47,14 @@ export class Pages {
 	thumbOf(panelId: string) {
 		return this.workspace.storyboard.locator(`a[href$="/panel/${panelId}"]`);
 	}
+
+	/**
+	 * A panel's thumbnail in "Not in comic". Found there, not anywhere in the list: just after a
+	 * move the slot it left can still hold a copy, which goes away under a drag (#964).
+	 */
+	outThumbOf(panelId: string) {
+		return this.out.locator(`a[href$="/panel/${panelId}"]`);
+	}
 }
 
 /**
@@ -136,6 +144,12 @@ export async function movePanel(page: Page, ctx: Ctx, number: number, place: str
 	await expect
 		.poll(async () => JSON.stringify((await stored(page, ctx)).pages ?? null))
 		.not.toBe(before);
+	// The store is written before the list redraws, so the next step would find the list as it
+	// was (#964): wait for a panel taken out of the comic to show in "Not in comic".
+	const out = ((await stored(page, ctx)).pages ?? []).some((each) => each.side?.includes(id));
+	if (out) {
+		await expect(new Pages(page).outThumbOf(id)).toBeVisible();
+	}
 }
 
 /** The stored value of each layout a scenario names. */
