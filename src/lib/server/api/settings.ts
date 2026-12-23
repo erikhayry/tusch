@@ -13,7 +13,7 @@ import {
 	OPENAI_PROVIDER,
 } from '../../features/settings/contracts/provider';
 import { AiGateway } from '../ai/ai-gateway';
-import { toApiError } from '../generation/generation';
+import { toApiError } from '../generation/results';
 import { ErrorReporter } from '../error-reporter';
 import { mapBodyErrors } from './invalid-input';
 import { reportFailures } from './report-failures';
