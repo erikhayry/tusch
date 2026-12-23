@@ -1,0 +1,163 @@
+/* What a panel shows on the canvas: its boxes, its sketch, and its marks. */
+@layer components {
+	.emptyFrame {
+		position: absolute;
+		inset: 0;
+		background: var(--comic-frame-3);
+	}
+
+	/* A panel with no image (#830): a faint ready-made sketch on the comic's paper, drawn through
+	   a mask so the line takes the comic's own colour, with the start of the scene. */
+	.sketch {
+		position: absolute;
+		inset: 0;
+		background: var(--sketch-paper, var(--comic-white));
+	}
+
+	.sketch::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--comic-sketch);
+		mask: var(--sketch-art) center / cover no-repeat;
+	}
+
+	.sketch[data-sketch='place'] {
+		--sketch-art: url('/sketch-place.svg');
+	}
+
+	.sketch[data-sketch='one'] {
+		--sketch-art: url('/sketch-one.svg');
+	}
+
+	.sketch[data-sketch='together'] {
+		--sketch-art: url('/sketch-together.svg');
+	}
+
+	/* The scene sits between the captions and the lines, in the middle of what room there is. */
+	.sceneRoom {
+		display: flex;
+		align-items: center;
+		align-self: stretch;
+		justify-content: center;
+		/* Only the room the boxes leave: it never pushes or covers them. */
+		min-block-size: 0;
+		overflow: hidden;
+	}
+
+	/* As much of the scene as fits in three lines. */
+	.scene {
+		display: -webkit-box;
+		max-inline-size: 100%;
+		overflow: hidden;
+		padding: var(--box-space-1) var(--box-space-2);
+		background: var(--comic-white);
+		color: var(--comic-sketch-text);
+		font-family: var(--comic-font-body);
+		font-size: var(--box-text-size);
+		font-style: italic;
+		line-height: var(--comic-leading-base);
+		text-align: center;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+	}
+
+	/* "Draw", over the sketch at the foot of the panel. */
+	.drawSketch {
+		position: absolute;
+		inset-block-end: var(--space-2);
+		inset-inline-end: var(--space-2);
+		z-index: 1;
+	}
+
+	/* Captions over the top, speech over the bottom, as in the Reader. The text and its room
+	   follow the panel's size (#984), so its picture shows; none is larger than the comic's own. */
+	.boxes {
+		--box-text-size: min(var(--comic-text-box), var(--comic-canvas-text));
+		--box-space-1: min(var(--comic-space-1), var(--comic-canvas-space));
+		--box-space-2: min(var(--comic-space-2), 2 * var(--comic-canvas-space));
+		--box-space-3: min(var(--comic-space-3), 3 * var(--comic-canvas-space));
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--box-space-1);
+		padding: var(--box-space-2);
+	}
+
+	.spacer {
+		flex: 1;
+	}
+
+	/* The landing, and its word. With reduced motion there is neither. */
+	.snap {
+		display: none;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.snap {
+			position: absolute;
+			inset-block-start: calc(-1 * var(--space-3));
+			inset-inline-end: calc(-1 * var(--space-3));
+			z-index: 3;
+			display: block;
+			padding: var(--space-1) var(--space-3);
+			background: var(--comic-yellow);
+			color: var(--on-comic-yellow);
+			border: var(--border-thick) solid var(--on-comic-yellow);
+			font-family: var(--font-display);
+			font-size: var(--text-lg);
+			letter-spacing: var(--tracking-display);
+			text-transform: uppercase;
+			rotate: calc(-1 * var(--tilt-landed));
+			pointer-events: none;
+			animation: snap var(--duration-snap) var(--ease-out) forwards;
+		}
+	}
+
+	@keyframes snap {
+		from {
+			scale: 0.6;
+			opacity: 0;
+		}
+
+		20% {
+			scale: 1;
+			opacity: 1;
+		}
+
+		70% {
+			opacity: 1;
+		}
+
+		to {
+			opacity: 0;
+		}
+	}
+
+	/* The selected panel's boxes edit in place (#800); between them a press reaches the link. */
+	.editableBoxes {
+		inset: var(--border-thick);
+		pointer-events: none;
+	}
+
+	/* The drawing's time, in the font for numbers so the mark doesn't jump. */
+	.time {
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
+	.badge {
+		position: absolute;
+		inset-block-start: var(--space-1);
+		inset-inline-end: var(--space-1);
+		padding: var(--space-1) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+}

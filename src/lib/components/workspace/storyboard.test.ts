@@ -14,7 +14,9 @@ import { SaveFoldedPages } from '#lib/features/settings/client/folded-pages.ts';
 import { pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { FocusAddButton, StoryboardMessage, StoryboardNoDeps } from './storyboard';
+import { FocusAddButton } from './storyboard/focus';
+import { StoryboardMessage } from './storyboard/model';
+import { StoryboardNoDeps } from './storyboard';
 
 const [comic] = JSON.parse(
 	readFileSync(

@@ -1,0 +1,86 @@
+/* Where a panel can go: an empty slot, and "Not in comic". */
+@layer components {
+	/* The cover, with the panels out of the comic under it (#798). */
+	.coverColumn {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+	}
+
+	.noPanels {
+		margin: 0;
+	}
+
+	.outHeading {
+		margin: 0;
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.outList {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.outPanel {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+		padding-inline: var(--space-3);
+		color: inherit;
+		background: var(--paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-sm);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.outPanel[aria-current='true'] {
+		border-color: var(--accent);
+	}
+
+	.moveMenu {
+		display: contents;
+	}
+
+	.movePositioner {
+		z-index: 2;
+	}
+
+	/* Over the slot, so it never changes the slot's shape. */
+	.dropHere {
+		position: absolute;
+		inset-block-start: var(--space-2);
+		inset-inline-start: var(--space-2);
+		z-index: 1;
+		padding-inline: var(--space-2);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	/* An empty slot is a dashed frame that says so. */
+	.emptySlot {
+		display: grid;
+		gap: var(--space-2);
+		place-content: center;
+		place-items: center;
+		padding: var(--space-2);
+		color: var(--comic-dark);
+		border: var(--comic-border-thin) dashed var(--comic-dark);
+	}
+
+	/* The shared button keeps its label on one line, wider than half a page on a 320 px phone:
+	   an empty slot's Select and Move a panel here wrap inside it instead (#901). */
+	.emptySlot :is(button) {
+		max-inline-size: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}

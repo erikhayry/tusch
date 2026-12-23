@@ -14,7 +14,7 @@ import { PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { ComicSchema, ImageFormatSchema } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../../preferences/preferences';
 import { LeftTabSchema, SelectionSchema } from '../selection';
-import { StoryboardAddSchema, StoryboardFocusSchema } from '../storyboard';
+import { StoryboardAddSchema, StoryboardFocusSchema } from '../storyboard/model';
 import { InkingSchema } from '../inking';
 import { BarTipSchema, OverSchema, WorkspaceEvents, WorkspaceMessage } from './messages';
 

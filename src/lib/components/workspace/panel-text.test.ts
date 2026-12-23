@@ -16,7 +16,9 @@ import type { Comic, Panel } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { panelTextStep } from '#lib/features/comics/client/text-history.ts';
 import type { PanelTextChange } from '#lib/features/panels/contracts/panel-text.ts';
-import { focusAfter, PanelTextEvents, PanelTextMessage, PanelTextNoDeps } from './panel-text';
+import { focusAfter } from './panel-text/focus';
+import { PanelTextEvents, PanelTextMessage } from './panel-text/model';
+import { PanelTextNoDeps } from './panel-text';
 import { settingOf } from './setting';
 
 const [comic] = JSON.parse(
