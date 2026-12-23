@@ -19,6 +19,10 @@ stylelint, the limits in `scripts/file-sizes.mjs`).
 - Split by responsibility, never by line count: no `part-2.ts` or catch-all
   `utils.ts`. In a component, move out selectors, Commands or a section of the view.
   In CSS, give each sub-component its own module.
+- A large component keeps its entry file (`panel-image.ts`: `init`, `subscriptions`, `view` and
+  its Layers) and puts the rest in a folder named after it: `model.ts` has the Model, the
+  Messages and the definition (`PanelImageDef`), and each `*-updates.ts` a record of handlers
+  about one thing, written with `PanelImageDef.update('Tag', …)` and spread into `update`.
 - The files in `file-size-baseline.json` predate the rule, each with a cap of its own.
   Never raise a cap or add a file. When a change needs room in one, move something out
   first, and lower its cap. `pnpm run lint:file-sizes` fails until a file that is back

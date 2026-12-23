@@ -1,171 +1,29 @@
-// Character references in the Redraw box: a chip per character, each a menu of its crops
-// from other panels (REQ-100, REQ-323-4, REQ-354-4, REQ-411, REQ-412-1, REQ-439).
-import { expect, type Locator, type Page } from '@playwright/test';
+// Character references in the Redraw box: what they offer and what the AI gets (REQ-100, REQ-323-4,
+// REQ-354-4, REQ-412-1, REQ-439).
+import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import type { Comic } from '#lib/types/comic.ts';
-import { Given, Then, When, type Ctx } from '../../bdd';
-import { gotoHydrated } from '../../gotoHydrated';
-import { activate, tabToward } from '../../keyboard';
-import { makeImage, openPanel, panelFiles, stored } from '../../panelImages';
+import { Given, Then, When } from '../../bdd';
+import { makeImage, openPanel, stored } from '../../panelImages';
 import { control } from '../../requests';
-import { storedFileBase64, storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
-import { castTab, showCharacter } from './cast';
-
-type Character = Comic['characters'][number];
-
-// The comic as the steps read it
-
-export const panelAt = (comic: Comic, number: number) => comic.panels[number - 1]!;
-
-const speaks = (comic: Comic, number: number, character: Character) =>
-	panelAt(comic, number).dialogue.some(({ characterId }) => characterId === character.id);
-
-const placed = (comic: Comic, number: number, character: Character) => {
-	const image = panelAt(comic, number).image;
-	return (image?.portrait ?? image?.landscape)?.characters?.some(({ id }) => id === character.id);
-};
-
-/** A character's crop of panel `number`'s current image. */
-export const cropFrom = (comic: Comic, number: number, character: Character) => {
-	const panel = panelAt(comic, number);
-	return character.images.find((image) =>
-		panel.imageCropIds ? panel.imageCropIds.includes(image.id) : image.panelId === panel.id,
-	);
-};
-
-/** The first character, in the comic's order, who speaks in every one of `numbers`. */
-const speakerOf = (comic: Comic, ...numbers: number[]) =>
-	comic.characters.find((character) =>
-		numbers.every((number) => speaks(comic, number, character)),
-	)!;
-
-/** The first character panel `number`'s image places who doesn't speak in it. */
-const silentIn = (comic: Comic, number: number) =>
-	comic.characters.find(
-		(character) => placed(comic, number, character) && !speaks(comic, number, character),
-	)!;
-
-/** Every image file the comic refers to: cover, panel images and crops, with their previous. */
-const referencedFiles = (comic: Comic) => {
-	const variants = (image?: Comic['cover']) =>
-		[image?.portrait?.src, image?.landscape?.src].filter((src) => src !== undefined);
-	return new Set([
-		...variants(comic.cover),
-		...comic.panels.flatMap((panel) => [
-			...variants(panel.image),
-			...variants(panel.previousImage?.image),
-		]),
-		...comic.characters.flatMap(({ images }) =>
-			images.flatMap(({ head, full, previous }) => [
-				head.src,
-				full.src,
-				...(previous ? [previous.head.src, previous.full.src] : []),
-			]),
-		),
-	]);
-};
-
-// The drawer and its chips
-
-const references = (page: Page) =>
-	new WorkspacePage(page).stage.getByRole('group', { name: m.characterReferences(), exact: true });
-
-const chip = (page: Page, name: string) =>
-	references(page).getByRole('button').filter({ hasText: name });
-
-const menuItems = (page: Page) => page.getByRole('menuitemradio');
-
-/** Opens the Redraw box on the panel shown, unless it is open. */
-export async function openDrawer(page: Page) {
-	const workspace = new WorkspacePage(page);
-	if (!(await workspace.send.isVisible())) {
-		await activate(page, workspace.generate);
-	}
-	await expect(workspace.send).toBeVisible();
-	return workspace;
-}
-
-/** Opens a chip's menu with Enter; the arrows then move through its crops. */
-async function openMenu(page: Page, name: string) {
-	// The chips sit above the drawer's controls: back up to them, as a keyboard user does.
-	await tabToward(page, chip(page, name));
-	await page.keyboard.press('Enter');
-	await expect(menuItems(page).first()).toBeVisible();
-}
-
-/** The labels a chip's menu offers, read with the menu open, then closed with Escape. */
-export async function menuOf(page: Page, name: string) {
-	await openMenu(page, name);
-	const labels = (await menuItems(page).allTextContents()).map((label) => label.trim());
-	await page.keyboard.press('Escape');
-	await expect(menuItems(page)).toHaveCount(0);
-	await expect(chip(page, name)).toBeFocused();
-	return labels;
-}
-
-/** Picks `label` in a chip's menu: the arrows move to it, and Enter picks it. */
-async function pick(page: Page, name: string, label: string) {
-	await openMenu(page, name);
-	const target = menuItems(page).filter({ hasText: label });
-	for (
-		let step = 0;
-		step < 10 && (await target.getAttribute('data-highlighted')) === null;
-		step++
-	) {
-		await page.keyboard.press('ArrowDown');
-	}
-	await expect(target).toHaveAttribute('data-highlighted');
-	await page.keyboard.press('Enter');
-	await expect(menuItems(page)).toHaveCount(0);
-}
-
-const panelLabel = (number: number) => m.panelNumber({ number });
-
-/** Chooses a character's crop from panel `number` and keeps its full-body crop's bytes. */
-async function chooseReference(page: Page, ctx: Ctx, character: Character, number: number) {
-	const comic = await stored(page, ctx);
-	const crop = cropFrom(comic, number, character)!;
-	await pick(page, character.name, panelLabel(number));
-	await expect(chip(page, character.name)).toContainText(panelLabel(number));
-	ctx.reference = {
-		characterId: character.id,
-		name: character.name,
-		full: await storedFileBase64(page, crop.full.src),
-	};
-}
-
-/** Sends the open drawer's request and waits until panel `number` has its new image. */
-async function send(page: Page, ctx: Ctx, number: number) {
-	ctx.requests ??= await control(page, 'panelImage');
-	ctx.card = 'panel';
-	const before = await panelFiles(page, ctx, number - 1);
-	const workspace = await openDrawer(page);
-	await workspace.draw();
-	await expect(workspace.image).toBeVisible({ timeout: 30_000 });
-	await expect.poll(() => panelFiles(page, ctx, number - 1)).not.toEqual(before);
-}
-
-/** The image request the browser sent. */
-async function sent(ctx: Ctx) {
-	await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
-	return JSON.parse(ctx.requests!.bodies.at(-1)!) as {
-		characterReferences?: { characterId: string; characterName: string; image: string }[];
-		characters: { id: string }[];
-		image?: string;
-		includeImage?: boolean;
-		photoIds?: string[];
-	};
-}
-
-/** The request sent exactly the chosen reference: its character's full-body crop. */
-async function expectOnlyReference(ctx: Ctx) {
-	const { characterReferences = [] } = await sent(ctx);
-	expect(characterReferences).toHaveLength(1);
-	const [reference] = characterReferences;
-	expect(reference?.characterId).toBe(ctx.reference!.characterId);
-	expect(reference?.image.split(',')[1]).toBe(ctx.reference!.full);
-}
+import {
+	chip,
+	chooseReference,
+	expectOnlyReference,
+	menuItems,
+	menuOf,
+	openDrawer,
+	openMenu,
+	panelLabel,
+	pick,
+	placed,
+	references,
+	send,
+	sent,
+	silentIn,
+	speakerOf,
+	speaks,
+} from '../references';
 
 // Setting up
 
@@ -422,105 +280,3 @@ Then('the request has the photo, the current image and the character', async ({ 
 	expect(body.image).toMatch(/^data:image\//);
 	await expectOnlyReference(ctx);
 });
-
-// REQ-411
-
-Then(
-	'panel 2 no longer offers any character from panel 1 as a reference image',
-	async ({ page, ctx }) => {
-		await openPanel(page, ctx, 2);
-		await openDrawer(page);
-		// Panel 1 was the only panel with crops, so no character has one to offer.
-		await expect(references(page)).toHaveCount(0);
-	},
-);
-
-Then(
-	'panel 3 still offers the characters from panel 2 as reference images',
-	async ({ page, ctx }) => {
-		const comic = await stored(page, ctx);
-		await openPanel(page, ctx, 3);
-		await openDrawer(page);
-		const offered = comic.characters.filter(
-			(character) => speaks(comic, 3, character) && cropFrom(comic, 2, character),
-		);
-		expect(offered.length).toBeGreaterThan(0);
-		for (const { name } of offered) {
-			expect(await menuOf(page, name)).toEqual([m.noReference(), panelLabel(2)]);
-		}
-	},
-);
-
-/** Opens the comic's Cast tab. */
-async function cast(page: Page, ctx: Ctx) {
-	await gotoHydrated(page, ctx.comicUrl!);
-	await castTab(page);
-}
-
-const castThumb = (tab: Locator, name: string, number: number) =>
-	tab.getByRole('button', { name: m.castHeadIn({ name, number }), exact: true });
-
-Then(
-	'the characters on the comic page no longer show images from panel 1',
-	async ({ page, ctx }) => {
-		const comic = await stored(page, ctx);
-		await cast(page, ctx);
-		for (const { name } of comic.characters) {
-			const tab = await showCharacter(page, name);
-			await expect(card(tab, name)).toBeVisible();
-			await expect(castThumb(tab, name, 1)).toHaveCount(0);
-			await expect(
-				tab.getByRole('link', { name: m.castPreviewIn({ name, number: 1 }), exact: true }),
-			).toHaveCount(0);
-		}
-	},
-);
-
-Then(
-	'the characters on the comic page still show their images from panel 2',
-	async ({ page, ctx }) => {
-		const comic = await stored(page, ctx);
-		await cast(page, ctx);
-		for (const { name } of comic.characters) {
-			await expect(castThumb(await showCharacter(page, name), name, 2)).toBeVisible();
-		}
-	},
-);
-
-const card = (tab: Locator, name: string) => tab.getByRole('heading', { name, exact: true });
-
-Then('the characters themselves are still in the comic', async ({ page, ctx }) => {
-	const comic = await stored(page, ctx);
-	expect(comic.characters.length).toBeGreaterThan(0);
-	for (const character of comic.characters) {
-		expect(cropFrom(comic, 2, character)).toBeDefined();
-	}
-});
-
-/** No crop of panel 1 is kept, and every file in this browser is one the comic refers to. */
-async function expectNoCropsOfPanel1(page: Page, ctx: Ctx) {
-	const comic = await stored(page, ctx);
-	const panelId = panelAt(comic, 1).id;
-	expect(
-		comic.characters.flatMap(({ images }) => images.filter((image) => image.panelId === panelId)),
-	).toEqual([]);
-	const referenced = referencedFiles(comic);
-	expect((await storedFiles(page)).filter((file) => !referenced.has(file))).toEqual([]);
-}
-
-Then(
-	/^(?:those character images are no longer saved in this browser|no character images from either image of panel 1 are saved in this browser)$/,
-	async ({ page, ctx }) => {
-		await expectNoCropsOfPanel1(page, ctx);
-	},
-);
-
-// REQ-497-5
-
-Then(
-	"the first character's reference chip offers the crop from panel 2 but not panel 1",
-	async ({ page, ctx }) => {
-		const [first] = (await stored(page, ctx)).characters;
-		expect(await menuOf(page, first!.name)).toEqual([m.noReference(), panelLabel(2)]);
-	},
-);

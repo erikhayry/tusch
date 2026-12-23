@@ -1,0 +1,181 @@
+// The panel's image with its actions, or the place where one will be.
+import type { Html } from 'effect/ui/html';
+import { FileDrop, makeTabs } from 'effect/ui/kit';
+import { m } from '#lib/paraglide/messages.js';
+import { type Comic, type ImageVariant, ImageVariantSchema } from '#lib/types/comic.ts';
+import { ActivityCard } from '../../activity-card/activity-card';
+import { confirmDialog } from '../../confirm-dialog/confirm-dialog';
+import { hasOutOfDateLandscape } from '../needs-image';
+import { stageImage } from '../stage-image';
+import styles from '../workspace.module.css';
+import kit from '../../kit/controls.module.css';
+import { IMAGE_TYPES, PanelImageMessage, type PanelImageModel } from './model';
+import { type Loop, VARIANT_ORDER, asksFirst, running, singleVariant } from './drawing';
+import { UPLOAD_ERRORS, VARIANT_WORDS, changeError, slotOf } from './slot';
+import { BOX_ID, GenerateButton, ImageFrame, REDRAW_ID } from './focus';
+import { redrawBox } from './redraw-box';
+
+const VariantTabs = makeTabs({ value: ImageVariantSchema });
+
+/** The panel's image with its actions and drawer, or the activity card while one is made. */
+export const stage = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+	loop: Loop,
+) => {
+	const slot = slotOf(comic, panelId);
+	if (slot === null) {
+		return h.div.attr('hidden', '');
+	}
+	const { panel: place, words: slotWords } = slot;
+	const format = comic.imageFormat ?? 'both';
+	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
+	const busy = running(model.request);
+	// A drawing shows in the status bar, not here (#804): another panel's says so beside Redraw.
+	const elsewhere = busy && model.request?.panelId !== slot.id;
+	const image = slot.image;
+	const busyNote = elsewhere ? { 'aria-describedby': 'panel-image-busy' } : {};
+	// Focusable while it draws: the box gives focus back here as the drawing starts (#804).
+	const generate = h.button
+		.class(kit.button)
+		.ref(GenerateButton)
+		.attrs({
+			id: REDRAW_ID,
+			type: 'button',
+			'aria-haspopup': 'dialog',
+			'aria-expanded': drawer ? 'true' : 'false',
+			'aria-controls': BOX_ID,
+			'aria-disabled': busy ? 'true' : undefined,
+			...busyNote,
+		})
+		.on('click', PanelImageMessage.ToggledDrawer())
+		.children(image ? slotWords.generate() : slotWords.add());
+
+	const uploading = model.uploading !== null;
+	const uploadError = model.uploadError?.panelId === slot.id ? model.uploadError.reason : null;
+	// The cover carries the comic's title, as the Reader shows it (docs/v2/ux-proposal.md, "Cover").
+	const title = place === null ? comic : null;
+
+	// The user's own picture, by the button or a drop on the stage (REQ-584).
+	return FileDrop(h, {
+		props: { accept: IMAGE_TYPES, disabled: busy || uploading },
+		onEmit: {
+			Picked: ({ files: [file] }) =>
+				file === undefined ? undefined : PanelImageMessage.PickedUpload({ file }),
+			Rejected: () => PanelImageMessage.RejectedUpload(),
+		},
+		view: (drop) => {
+			const upload = drop
+				.trigger(h.button.class(kit.button))
+				.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
+				.children(m.uploadImage());
+			// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
+			// The image's versions, removing and Restore previous are in the Redraw box (#803).
+			const variantBody = (variant: ImageVariant) =>
+				stageImage(
+					h,
+					image,
+					image && !image[variant] ? VARIANT_WORDS[variant].missing() : slotWords.empty(),
+					{ ref: ImageFrame, variant, title },
+				);
+
+			// Tabs only when the format asks for both and there is an image to show (REQ-103-4).
+			const body =
+				format === 'both' && image
+					? VariantTabs(h, {
+							props: { value: model.tab, tabs: VARIANT_ORDER.map((value) => ({ value })) },
+							onEmit: {
+								Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
+							},
+							view: (parts) =>
+								parts.root(h.div.class(styles.variants)).children(
+									parts
+										.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
+										.children(
+											VARIANT_ORDER.map((value) =>
+												parts
+													.tab({ element: h.button.class(styles.tab), value })
+													.children(VARIANT_WORDS[value].tab()),
+											),
+										),
+									VARIANT_ORDER.map((value) =>
+										parts
+											.panel({ element: h.div.class(styles.tabPanel), value })
+											?.children(variantBody(value)),
+									),
+								),
+						})
+					: variantBody(singleVariant(format, image));
+
+			const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
+			const removing = model.removing?.panelId === slot.id ? model.removing : null;
+
+			return drop.root(h.div.class(styles.stageBody)).children(
+				partial
+					? ActivityCard(h, {
+							key: `panel-image-${model.runs}-partial`,
+							props: {
+								activity: {
+									_tag: 'Partial',
+									note: VARIANT_WORDS[partial].failed(),
+									retryLabel: slotWords.create[partial](),
+								},
+							},
+							onEmit: {
+								Cancelled: () => undefined,
+								// Try again makes the variant that didn't come (REQ-103-3).
+								TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
+								Closed: () => undefined,
+							},
+						})
+					: null,
+				body,
+				// Once, under the tabs: Redraw opens the box for the image as a whole.
+				h.div.class(styles.imageActions).children(generate, upload),
+				// The portrait was redrawn after the landscape was made (#883): said in words, with
+				// the one way to make them match again.
+				hasOutOfDateLandscape(
+					comic,
+					comic.panels.find(({ id }) => id === slot.id),
+				)
+					? h.div.class(styles.outOfDate).children(
+							h.p.children(
+								h.strong.children(m.landscapeOutOfDate()),
+								' ',
+								m.landscapeOutOfDateNote(),
+							),
+							h.button
+								.class(kit.button)
+								.attr('type', 'button')
+								.disabled(busy || uploading)
+								.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
+								.children(m.redrawLandscapeToMatch()),
+						)
+					: null,
+				elsewhere ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
+				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
+				uploadError
+					? h.p
+							.class(styles.error)
+							.attrs({ id: 'panel-image-upload-error', role: 'alert' })
+							.children(UPLOAD_ERRORS[uploadError]())
+					: null,
+				changeError(h, model, slot.id),
+				confirmDialog(h, {
+					open: removing !== null && !removing.confirmed,
+					title: removing?.variant
+						? VARIANT_WORDS[removing.variant].removeTitle()
+						: slotWords.removeTitle(),
+					description: removing?.variant
+						? m.removeVersionDescription()
+						: slotWords.removeDescription(),
+					confirm: removing?.variant ? m.removeThisVersion() : slotWords.remove(),
+					onCancel: () => PanelImageMessage.CancelledRemove(),
+					onConfirm: PanelImageMessage.ConfirmedRemove(),
+				}),
+				redrawBox(h, model, slot, comic, asksFirst(loop, comic, slot.id)),
+			);
+		},
+	});
+};
