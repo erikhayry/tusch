@@ -2,7 +2,7 @@
 // Cast, each opening its list as a sheet (#810).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { tabTo, tabToward } from '../keyboard';
+import { arrowTo, tabTo, tabToward } from '../keyboard';
 import { pressInBar } from './toolbar';
 
 type Label = (inputs?: Record<string, never>, options?: { locale?: 'en' | 'sv-se' }) => string;
@@ -23,9 +23,6 @@ export const PANELS_OR_PAGES: ReadonlyArray<Label> = [m.pagesTab, m.panelsTab];
 
 /** The workspace's own tabs: a panel image has tabs of its own for its variants. */
 const workspaceTabs = (page: Page) => page.getByRole('tablist', { name: either(m.workspaceTabs) });
-
-const isFocused = (locator: Locator) =>
-	locator.evaluate((el) => el === document.activeElement).catch(() => false);
 
 /**
  * "Hide side panels" in the left panel's header, or "Show side panels" beside the title when they
@@ -107,10 +104,7 @@ export async function pickTab(page: Page, label: Label | ReadonlyArray<Label>) {
 	await expect(tab).toBeVisible();
 	if ((await tab.getAttribute('aria-selected')) !== 'true') {
 		await tabToward(page, list.getByRole('tab', { selected: true }));
-		for (let presses = 0; presses < 3 && !(await isFocused(tab)); presses++) {
-			await page.keyboard.press('ArrowRight');
-		}
-		await expect(tab).toBeFocused();
+		await arrowTo(page, tab);
 		await page.keyboard.press('Enter');
 	}
 	await expect(tab).toHaveAttribute('aria-selected', 'true');
