@@ -10,7 +10,7 @@ import { SettingsPage } from '../../settings/pages/settingsPage';
 import { ComposerPage } from '../pages/composerPage';
 
 /** A style's pack is named as the style is stored. */
-export const packOf = (style: string) => {
+const packOf = (style: string) => {
 	const found = Object.entries(STYLES).find(([, { name }]) => name() === style);
 	if (!found) {
 		throw new Error(`No style "${style}"`);

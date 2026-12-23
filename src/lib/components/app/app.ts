@@ -129,12 +129,7 @@ const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 export const AppNoDeps = Html.component({
 	name: 'App',
 	// The language and theme the page started with, which the Preferences provider takes.
-	props: Schema.Struct({
-		route: AppRoute,
-		locale: LocaleSchema,
-		theme: ThemeChoiceSchema,
-		styleLook: Schema.optionalKey(Schema.Boolean),
-	}),
+	props: Schema.Struct({ route: AppRoute, locale: LocaleSchema, theme: ThemeChoiceSchema }),
 	model: Schema.Struct({
 		route: AppRoute,
 		/** The route an overlay was opened over, which stays open under it (#791, #793). */
@@ -425,14 +420,9 @@ export const App = AppNoDeps.pipe(
 	Component.provide([
 		{
 			provider: PreferencesNoDeps,
-			props: (props: {
-				readonly locale: Locale;
-				readonly theme: ThemeChoice;
-				readonly styleLook?: boolean;
-			}) => ({
+			props: (props: { readonly locale: Locale; readonly theme: ThemeChoice }) => ({
 				locale: props.locale,
 				theme: props.theme,
-				...(props.styleLook === undefined ? {} : { styleLook: props.styleLook }),
 			}),
 		},
 		PreferencesLive,

@@ -171,60 +171,10 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 			assert.isAtLeast(value, 3, `${line} on paper: ${value.toFixed(2)}:1`);
 		});
 
-		// The app's own danger colour follows the user's scheme, so a pack names its scheme's.
-		it('its danger colour is at least 4.5:1 on its paper, and so is the text on it', () => {
-			const value = ratio(`pack-danger-on-${scheme}`, token('paper'), scheme);
-			assert.isAtLeast(value, 4.5, `danger on paper: ${value.toFixed(2)}:1`);
-			const on = ratio(`pack-on-danger-on-${scheme}`, `pack-danger-on-${scheme}`, scheme);
-			assert.isAtLeast(on, 4.5, `on-danger on danger: ${on.toFixed(2)}:1`);
+		it("the app's danger colour is at least 4.5:1 on its paper", () => {
+			const value = ratio('danger', token('paper'), scheme);
+			assert.isAtLeast(value, 4.5, `--danger on paper: ${value.toFixed(2)}:1`);
 		});
-	});
-
-	describe.each([
-		['manga', 'light'],
-		['noir', 'dark'],
-		['pop-art', 'light'],
-		['watercolour', 'light'],
-		['newspaper-strip', 'light'],
-	] as const)('the %s style pack in the editor (REQ-827-5)', (pack, canvasScheme) => {
-		const token = (name: string) => `pack-${pack}-${name}`;
-
-		// The side panels keep the app's paper, in the scheme the user chose.
-		describe.each(SCHEMES)('in %s', (scheme) => {
-			it.each(['paper', 'card', 'muted'])(
-				'its accent as text is at least 4.5:1 on %s',
-				(ground) => {
-					const value = ratio(token('editor-accent-text'), ground, scheme);
-					assert.isAtLeast(value, 4.5, `accent text on ${ground}: ${value.toFixed(2)}:1`);
-				},
-			);
-
-			it('the text on its accent is at least 4.5:1', () => {
-				const value = ratio(token('editor-on-accent'), token('editor-accent'), scheme);
-				assert.isAtLeast(value, 4.5, `on-accent on accent: ${value.toFixed(2)}:1`);
-			});
-
-			it('its accent is at least 3:1 on paper', () => {
-				const value = ratio(token('editor-accent'), 'paper', scheme);
-				assert.isAtLeast(value, 3, `accent on paper: ${value.toFixed(2)}:1`);
-			});
-		});
-
-		// The canvas takes the pack's scheme and colours, whatever the user chose.
-		it('its text is at least 4.5:1 on its canvas, and so is its danger colour', () => {
-			for (const text of [token('text'), `pack-danger-on-${canvasScheme}`]) {
-				const value = ratio(text, token('canvas-ground'), canvasScheme);
-				assert.isAtLeast(value, 4.5, `${text} on the canvas: ${value.toFixed(2)}:1`);
-			}
-		});
-
-		it.each(['accent-text', 'border'])(
-			'its %s, for selection, focus and lines, is at least 3:1 on its canvas',
-			(line) => {
-				const value = ratio(token(line), token('canvas-ground'), canvasScheme);
-				assert.isAtLeast(value, 3, `${line} on the canvas: ${value.toFixed(2)}:1`);
-			},
-		);
 	});
 
 	it('measures a known pair: black on white is 21:1', () => {
