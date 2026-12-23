@@ -1,4 +1,4 @@
-// The editor between a phone and about 70em (#811): the side panels over the canvas.
+// The editor between a phone and about 80em (#811): the side panels over the canvas.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When, type Ctx } from '../../bdd';

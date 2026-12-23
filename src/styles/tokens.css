@@ -139,13 +139,16 @@
 			var(--size-spike) 16%
 		);
 
+		/* The app's spacing, with air between things (#979). */
 		--space-1: 0.25rem;
-		--space-2: 0.5rem;
-		--space-3: 0.75rem;
-		--space-4: 1rem;
-		--space-5: 1.5rem;
-		--space-6: 2rem;
-		--space-7: 3rem;
+		--space-2: 0.625rem;
+		--space-3: 1rem;
+		--space-4: 1.375rem;
+		--space-5: 2rem;
+		--space-6: 2.75rem;
+		--space-7: 4rem;
+		/* Under a heading, on top of the gap its container gives (#979). */
+		--space-heading: 0.5rem;
 
 		/* The smallest target a pointer or a finger can hit, and the widest a page grows. */
 		--size-target: 2.75rem;
@@ -166,7 +169,9 @@
 		/* The editor's side panels (docs/canvas-editor/design.md, "Editor") and its frame, the
 		   window less the main's edges (#794). */
 		--size-left-panel: 15.25rem;
-		--size-right-panel: 16.75rem;
+		--size-right-panel: 33.5rem;
+		/* Over the canvas on a medium screen it leaves the canvas's other half in view (#979). */
+		--size-right-panel-over: min(33.5rem, 45%);
 		--size-editor: calc(100dvb - 2 * var(--space-3) - var(--safe-top) - var(--safe-bottom));
 		/* A sheet at the bottom of a phone leaves the top of the screen, and the image, in view. */
 		--size-sheet: 60dvb;
@@ -290,7 +295,7 @@
 		--size-print-picture: 240mm;
 
 		/* The space beside the content, wider from the breakpoint up (base.css). */
-		--gutter: var(--space-4);
+		--gutter: 1rem;
 
 		/* The notch and the home bar on an installed app (index.html has viewport-fit=cover). */
 		--safe-top: env(safe-area-inset-top, 0);
