@@ -376,3 +376,44 @@ Then(
 Then('each example fits the field', async ({ ctx }) => {
 	expect(ctx.examples?.map(({ fits }) => fits)).toEqual([true, true]);
 });
+
+// REQ-962: New comic at 320 px, where the form is as wide as its column.
+
+Then(
+	'the fields have the same margin on the left and the right, and nothing in the form reaches past the screen',
+	async ({ page, ctx }) => {
+		const { dialog } = composerOf(page, ctx);
+		await expect(dialog).toBeVisible();
+		const measured = await dialog.evaluate((element) => {
+			const screen = document.documentElement.clientWidth;
+			const style = getComputedStyle(element);
+			const box = element.getBoundingClientRect();
+			const left = box.left + parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+			const right = box.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+			// The fields that fill their row.
+			const wide = [
+				...element.querySelectorAll('textarea, input[type="url"], input[type="text"]'),
+			].filter((each) => each.getBoundingClientRect().width > 0);
+			return {
+				past: [...element.querySelectorAll('*')]
+					.filter((each) => {
+						const at = each.getBoundingClientRect();
+						if (at.width === 0 || at.right <= screen + 0.5) {
+							return false;
+						}
+						return true;
+					})
+					.map((each) => `${each.tagName}.${each.className}`),
+				fields: wide.map((each) => {
+					const at = each.getBoundingClientRect();
+					return { name: each.tagName, left: at.left - left, right: right - at.right };
+				}),
+			};
+		});
+		expect(measured.fields.length).toBeGreaterThan(0);
+		for (const field of measured.fields) {
+			expect(Math.abs(field.left - field.right), JSON.stringify(field)).toBeLessThanOrEqual(1);
+		}
+		expect(measured.past).toEqual([]);
+	},
+);

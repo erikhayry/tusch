@@ -139,6 +139,9 @@
 
 	.modes {
 		display: grid;
+		/* One column no wider than the dialog: an implicit column grows to its widest content,
+		   which pushed the form past its column at 320 px (#962). */
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-4);
 	}
 
@@ -148,6 +151,8 @@
 
 	.modeList {
 		display: flex;
+		/* Five kinds don't fit one row at 320 px: the last goes to a row of its own (#962). */
+		flex-wrap: wrap;
 		gap: var(--space-1);
 		max-inline-size: var(--size-prose);
 		padding: var(--space-1);

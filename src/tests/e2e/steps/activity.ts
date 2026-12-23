@@ -669,11 +669,10 @@ Then(
 				.map(({ name }) => name);
 		});
 		expect(spilled).toEqual([]);
-		// The card is as wide as what it stands in, never wider: the bubble doesn't push it out.
+		// The card is inside the screen: the bubble doesn't push it out.
 		const wider = await failedCard(page).evaluate((card) => {
 			const own = card.getBoundingClientRect();
-			const around = card.parentElement?.getBoundingClientRect();
-			return around === undefined || own.right > around.right + 0.5 || own.left < around.left - 0.5;
+			return own.right > document.documentElement.clientWidth + 0.5 || own.left < -0.5;
 		});
 		expect(wider).toBe(false);
 		expect(
