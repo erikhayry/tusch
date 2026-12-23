@@ -114,8 +114,10 @@
 		position: absolute;
 	}
 
-	/* What the AI still needs, and the button that takes it (#1001). */
-	.needs {
+	/* What the AI still needs, and the button that takes it (#1001); Back up all comics, and that
+	   it is running (#290). */
+	.needs,
+	.action {
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);

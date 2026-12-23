@@ -268,6 +268,13 @@ Critical and serious review findings here block a PR (`db-expert`).
   (`failureWords`, `named`); no request reads it.
 - Drawing with Gemini takes two calls (#777, `gemini-images.ts`): the image model draws, then
   the text model writes the description and the boxes from the picture.
+- A backup of the whole library (#290) is one `.json` file: a first line with its format, version
+  and count, then each comic's own file (the one "Back up or move to another browser" saves) on a
+  line of its own, so it is written and read one comic at a time
+  (`features/comics/contracts/library-backup.ts`). Settings makes it and the Library's Import
+  reads it (`workflows/restore-backup.ts`): each comic keeps its id, series and `editedAt`, one
+  the library has as late is left out, and a later version is added as a copy. It never
+  replaces a comic. Keeping the file in a cloud drive is the user's: Tusch signs in nowhere.
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
@@ -279,7 +286,8 @@ Critical and serious review findings here block a PR (`db-expert`).
   have none.
 - A comic's `editedAt` (#969) is when a change to it was last saved, in milliseconds since 1970. `ComicRepository.change` sets it on every comic its change made or replaced, so no
   command does; a comic left as it was keeps its own, and a command that ran counts as a
-  change, even one that set what was already there. Old comics have none, which counts as
+  change, even one that set what was already there. A comic from a backup keeps the time it
+  comes with (`change`'s `restoring`). Old comics have none, which counts as
   older than any with one. The Library's banner shows the comic with the latest.
 - A panel image's `landscapeOf` (#883) names the file of the picture its landscape was drawn
   to match: the portrait as it then was. The landscape is out of date while the image has

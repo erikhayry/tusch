@@ -25,10 +25,12 @@ export class ComicRepository extends Context.Service<
 		/**
 		 * Runs `next` on the current comics, writes its result once and only then keeps it.
 		 * Changes run one at a time, so none reads comics another is about to replace. When
-		 * `next` fails, or the write does, the comics stay as they were.
+		 * `next` fails, or the write does, the comics stay as they were. `restoring` keeps the
+		 * times the comics come with: a comic brought back from a backup was edited when it says.
 		 */
 		readonly change: <E>(
 			next: (comics: Comics) => Effect.Effect<Comics, E>,
+			options?: { readonly restoring: boolean },
 		) => Effect.Effect<void, E | ComicStorageError>;
 	}
 >()('tusch/comics/ComicRepository') {
@@ -49,14 +51,17 @@ export class ComicRepository extends Context.Service<
 				return comics;
 			});
 
-			const change = <E>(next: (comics: Comics) => Effect.Effect<Comics, E>) =>
+			const change = <E>(
+				next: (comics: Comics) => Effect.Effect<Comics, E>,
+				options?: { readonly restoring: boolean },
+			) =>
 				Effect.gen(function* () {
 					const before = yield* current;
 					const now = yield* Clock.currentTimeMillis;
 					// A comic that is new or was changed is marked with the time, here where every
 					// change is written, so no command has to (#969). One left as it was keeps its own.
 					const comics = (yield* next(before)).map((comic) =>
-						before.includes(comic) ? comic : { ...comic, editedAt: now },
+						options?.restoring || before.includes(comic) ? comic : { ...comic, editedAt: now },
 					);
 					yield* persistence.save(comics);
 					yield* Ref.set(loaded, Option.some(comics));

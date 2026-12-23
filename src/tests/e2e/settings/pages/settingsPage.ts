@@ -70,6 +70,11 @@ export class SettingsPage {
 		return message(inputs ?? ({} as Inputs), { locale: this.locale });
 	}
 
+	/** "Back up all comics" (#290). */
+	get backUpButton() {
+		return this.page.getByRole('button', { name: this.t(m.backUpLibrary), exact: true });
+	}
+
 	async goto() {
 		await gotoHydrated(this.page, VIEWS.settings);
 		await this.loaded();

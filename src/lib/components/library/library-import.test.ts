@@ -75,6 +75,21 @@ describe('Library importing', () => {
 		}),
 	);
 
+	it.effect(
+		'REQ-290-2: a backup opens no comic, and what it brought stays until the next file',
+		() =>
+			Effect.gen(function* () {
+				const s = yield* library();
+				const restored = { added: 2, had: 1, damaged: 0, full: true };
+				s.send(LibraryMessage.PickedImport({ file })).resolve(ImportComic, restored).expectNone();
+				assert.isFalse(s.model.importing);
+				assert.deepInclude(s.model.restored, restored);
+				s.send(LibraryMessage.PickedImport({ file }));
+				assert.isNull(s.model.restored);
+				s.fail(ImportComic, new ImportComicFailure({ reason: 'damaged' }));
+			}),
+	);
+
 	// Import is in the side panel, which the empty Library shows too.
 	it.effect('REQ-493-1: the empty Library offers Import too', () =>
 		Effect.gen(function* () {

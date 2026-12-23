@@ -20,17 +20,20 @@ export const importUpdates = {
 	PickedImport: LibraryDef.update('PickedImport', ($, { file }) =>
 		$.model.importing
 			? $.model
-			: $.evolve({ importing: true, importError: () => null }).run(
+			: $.evolve({ importing: true, importError: () => null, restored: () => null }).run(
 					ImportComic.make({ file }).pipe(
 						Command.match({
-							onSuccess: ({ comicId, copy }) => LibraryMessage.Imported({ comicId, copy }),
+							onSuccess: (result) =>
+								'comicId' in result
+									? LibraryMessage.Imported(result)
+									: LibraryMessage.RestoredBackup(result),
 							onFailure: ({ reason }) => LibraryMessage.FailedImport({ reason }),
 						}),
 					),
 				),
 	),
 	RejectedImport: LibraryDef.update('RejectedImport', ($) =>
-		$.evolve({ importError: () => 'notComicFile' as const }),
+		$.evolve({ importError: () => 'notComicFile' as const, restored: () => null }),
 	),
 	// The copy opens at once; its page says it is a copy when the library had the comic.
 	Imported: LibraryDef.update('Imported', ($, { comicId, copy }) =>
@@ -40,6 +43,10 @@ export const importUpdates = {
 				search: copy ? { imported: 'copy' as const } : {},
 			}).pipe(Command.asNoop),
 		),
+	),
+	// A backup brings many comics, so none opens: the Library says what came in.
+	RestoredBackup: LibraryDef.update('RestoredBackup', ($, restored) =>
+		$.evolve({ importing: false, restored: () => restored }),
 	),
 	FailedImport: LibraryDef.update('FailedImport', ($, { reason }) =>
 		$.evolve({ importing: false, importError: () => reason }),

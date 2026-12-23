@@ -10,6 +10,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
 import { AiLoop } from './ai-loop';
+import { Backup } from './backup';
 import { ChoiceGroup } from './choice-group';
 import { GlobalInstructions } from './global-instructions';
 import { KeyForm } from './key-form';
@@ -155,6 +156,16 @@ export const SettingsNoDeps = Html.component({
 					choices: THEMES.map(({ value, label }) => ({ value, label: label() })),
 					onPick: (value) => SettingsMessage.PickedTheme({ value }),
 				}),
+				h.section
+					.class(styles.group)
+					.attr('aria-labelledby', 'settings-backup-title')
+					.children(
+						h.h3
+							.class(styles.groupTitle)
+							.attr('id', 'settings-backup-title')
+							.children(m.backupGroup()),
+						Backup(h, {}),
+					),
 				// Opens over Settings, and focus comes back to it (REQ-480-1).
 				h.div.class(styles.dialogHost).children(
 					ModelsDialog(h, {
