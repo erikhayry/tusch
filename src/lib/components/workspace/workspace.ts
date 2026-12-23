@@ -169,6 +169,7 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	DeletedPanel: { focus: Schema.String },
 	FailedDeletePanel: {},
 	PressedDraw: {},
+	PressedSketchDraw: { panelId: Schema.String },
 	PressedAddPanel: {},
 	/** A page's "Add panel to this page", for its first empty place (#890). */
 	AskedAddPanelAt: { place: PanelPlaceSchema },
@@ -414,6 +415,8 @@ const WorkspaceModel = Schema.Struct({
 	sidePanels: Schema.NullOr(SidePanelsSchema),
 	/** The bottom bar's "Add panel", for the storyboard to open its popup (#795). */
 	add: Schema.NullOr(StoryboardAddSchema),
+	/** The panel whose sketch's "Draw" was pressed before it was selected (#830). */
+	drawNext: Schema.NullOr(Schema.String),
 	/** Wide enough for the canvas, with the stage's head in the right panel (#796). */
 	wide: Schema.Boolean,
 	/** From about 70em, where the side panels sit beside the canvas (#811). */
@@ -637,6 +640,7 @@ export const WorkspaceNoDeps = Html.component({
 		deleteTip: false,
 		sidePanels: null,
 		add: null,
+		drawNext: null,
 		wide: false,
 		large: false,
 		over: null,
@@ -863,6 +867,16 @@ export const WorkspaceNoDeps = Html.component({
 		FailedDeletePanel: ($) => $.evolve({ deleteFailed: () => true }),
 		// The panel image's controls take focus; the App holds it, so it is asked (#795).
 		PressedDraw: ($) => $.emit(WorkspaceEvents.AskedDraw({ instructions: '' })),
+		// "Draw" on a panel's sketch (#830): the panel image draws what is selected, so a panel
+		// that isn't is selected first, and asked for once it is (ChangedProps).
+		PressedSketchDraw: ($, { panelId }) => {
+			const { selection, comic } = $.props;
+			return selection._tag === 'Panel' && selection.panelId === panelId
+				? $.emit(WorkspaceEvents.AskedDraw({ instructions: '' }))
+				: $.evolve({ drawNext: () => panelId }).run(
+						Navigation.Panel.push({ params: { comicId: comic.id, panelId } }).pipe(Command.asNoop),
+					);
+		},
 		// The panel image draws them, one after another in the status bar; the App holds it (#898).
 		PressedDrawLandscapes: ($) =>
 			$.props.drawing === null ? $.emit(WorkspaceEvents.AskedLandscapes()) : $.model,
@@ -1103,7 +1117,12 @@ export const WorkspaceNoDeps = Html.component({
 				...phoneSheets($.model, selection),
 				// On a medium screen what is selected opens over the canvas, at the right (#811).
 				over: (over) => (isMedium($.model) && over === null ? 'right' : over),
+				drawNext: () => null,
 			});
+			// The panel whose sketch said "Draw" is selected now, so it is drawn (#830).
+			if (selection._tag === 'Panel' && selection.panelId === $.model.drawNext) {
+				return opened.emit(WorkspaceEvents.AskedDraw({ instructions: '' }));
+			}
 			// A page chosen from the Pages list: the list closes, and focus goes to its label.
 			return $.model.list !== null && selection._tag === 'Page'
 				? opened.run(focusOn(canvasPageRef(selection.page)))
@@ -1526,6 +1545,7 @@ export const WorkspaceNoDeps = Html.component({
 					drawingTime: formatElapsed(model.drawingElapsed),
 					// Only the selected panel's boxes are editable.
 					boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
+					onDraw: (panelId) => WorkspaceMessage.PressedSketchDraw({ panelId }),
 					onStartBox: (panelId, kind, index) =>
 						WorkspaceMessage.StartedBoxEdit({ panelId, kind, index }),
 					onChangeBox: (text) => WorkspaceMessage.ChangedBoxEdit({ text }),

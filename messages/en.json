@@ -627,6 +627,7 @@
 	"whatShouldChange": "What should change?",
 	"redrawPanel": "Redraw panel {number}",
 	"drawPanel": "Draw panel {number}",
+	"drawPanelNoImage": "Draw panel {number}, which has no image yet",
 	"redrawCover": "Redraw cover",
 	"drawCover": "Draw cover",
 	"savedInBrowser": "Saved in this browser",

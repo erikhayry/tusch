@@ -136,6 +136,12 @@ look's own corners; the title box takes the caption's.
 
 - Errors persist as an Alert until the next submission; field errors sit next to
   their field (`forms.md`).
+- A panel with no image shows a sketch on the canvas (#830, `workspace/sketch.ts`): one of three
+  ready-made drawings (`static/sketch-*.svg`: a place, one person, people together), picked by
+  how many characters the panel has, drawn through a CSS mask in `--comic-sketch`. The start of
+  its scene sits between its captions and lines, three lines at most, and "Draw" is a button
+  beside the panel's link, named with the panel's number and that it has no image. The sketch
+  and scene are hidden from screen readers. The Reader, print and exports don't show it.
 - Opening a comic from its tile's Edit moves the cover from the tile to its place on the canvas,
   and the pages in view slide out from under it (#832, `components/opening.ts`). The Library's
   list notes where the cover was (`NoteOpening`), on the document element, and a marker in the canvas's layer

@@ -26,6 +26,7 @@ import { DealPages, OPENING } from '../opening';
 import { DragCanvas, FitCanvas, LiftDragged, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
 import { hasOutOfDateLandscape } from './needs-image';
+import { sketchOf } from './sketch';
 import styles from './canvas.module.css';
 import boxStyles from './box-edit.module.css';
 import kit from '../kit/controls.module.css';
@@ -92,6 +93,8 @@ export type CanvasEdits<M> = {
 	/** How long it has been drawn, as "0:42". */
 	readonly drawingTime: string;
 	readonly boxEdit: CanvasBoxEdit | null;
+	/** "Draw" on a panel with no image (#830). */
+	readonly onDraw: (panelId: string) => M;
 	readonly onStartBox: (panelId: string, kind: PanelTextKind, index: number) => M;
 	readonly onChangeBox: (text: string) => M;
 	readonly onCancelBox: () => M;
@@ -168,6 +171,20 @@ export const canvasView = <M>(
 	) => (style === null ? box : box.attr('style', style));
 
 	/** Captions over the top, speech over the bottom, as the Reader draws them. */
+	/**
+	 * The room between a panel's captions and its lines. With no image it holds the start of the
+	 * scene, over the sketch (#830): decoration too, as the right panel has the whole scene.
+	 */
+	const between = (panel: Panel) => {
+		const scene = panel.visualDescription.trim();
+		return panel.image !== undefined || scene === ''
+			? h.span.class(styles.spacer)
+			: h.span
+					.class(styles.spacer, styles.sceneRoom)
+					.attr('aria-hidden', 'true')
+					.children(h.span.class(styles.scene).attr('data-scene', '').children(scene));
+	};
+
 	const boxes = (panel: Panel) =>
 		h.div
 			.class(styles.boxes)
@@ -179,7 +196,7 @@ export const canvasView = <M>(
 						looks.caption.style,
 					).children(caption),
 				),
-				h.span.class(styles.spacer),
+				between(panel),
 				...panel.dialogue.map(({ text }, index) =>
 					styled(
 						h.span.key(`line-${index}`).class(...looks.speech.classes),
@@ -249,19 +266,34 @@ export const canvasView = <M>(
 			.class(styles.boxes, styles.editableBoxes)
 			.children(
 				...panel.captions.map((caption, index) => box('caption', index, caption)),
-				h.span.class(styles.spacer),
+				between(panel),
 				...panel.dialogue.map(({ text }, index) => box('line', index, text)),
 			);
 	};
 
 	/**
+	 * A panel with no image looks started (#830): a faint ready-made sketch, picked by how many
+	 * characters the panel has. Decoration: the Draw button beside
+	 * the link says that the panel has no image.
+	 */
+	const sketch = (panel: Panel) =>
+		h.span.class(styles.sketch).attrs({ 'aria-hidden': 'true', 'data-sketch': sketchOf(panel) });
+
+	/**
 	 * A picture. Until its page is near the view it shows the picture's small copy, blurred
 	 * (#902), so a long comic's pages are not empty; only the full pictures load once near (REQ-039).
 	 */
-	const picture = (image: ResponsivePanelImage | undefined, tall: boolean, shown = true) => {
+	const picture = (
+		image: ResponsivePanelImage | undefined,
+		tall: boolean,
+		shown = true,
+		panel?: Panel,
+	) => {
 		const variant = variantOf(image, tall);
 		return variant === undefined
-			? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
+			? panel === undefined
+				? h.span.class(styles.emptyFrame).attr('aria-hidden', 'true')
+				: sketch(panel)
 			: StoredImage(h, {
 					key: variant.src,
 					props: {
@@ -302,7 +334,7 @@ export const canvasView = <M>(
 			// hidden from screen readers, and the name is in the link, unseen.
 			.children(
 				h.span.class(styles.visuallyHidden).children(m.panelNumber({ number: found.index + 1 })),
-				picture(found.panel.image, tall, shown),
+				picture(found.panel.image, tall, shown, found.panel),
 				// The selected panel's boxes are drawn over it as buttons instead.
 				selected ? null : boxes(found.panel),
 			);
@@ -328,6 +360,19 @@ export const canvasView = <M>(
 								' ',
 								h.span.class(styles.time).children(edits.drawingTime),
 							)
+					: null,
+				// A panel with no image offers to draw it, where the sketch is (#830).
+				!drawing && variantOf(found.panel.image, tall) === undefined
+					? h.button
+							.class(kit.primary, styles.drawSketch)
+							// Named with its panel, and that it has no image: the sketch is decoration.
+							.attrs({
+								type: 'button',
+								'aria-haspopup': 'dialog',
+								'aria-label': m.drawPanelNoImage({ number: found.index + 1 }),
+							})
+							.on('click', edits.onDraw(panelId))
+							.children(m.draw())
 					: null,
 				// Its portrait was redrawn after its landscape was made (#883).
 				!drawing && hasOutOfDateLandscape(comic, found.panel)

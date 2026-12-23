@@ -9,6 +9,8 @@ import type { Controlled } from './requests';
 export type Ctx = {
 	/** The panel ids as they were before the first page change, for "the panel that was n". */
 	panelsAsMade?: string[];
+	/** The sketch each panel showed, to see that it keeps it (#830). */
+	sketches?: string[];
 	/** The stored pages before a drag, to see that it changed nothing (#829). */
 	dragBefore?: { pages: string };
 	/** The views "I open each view" opened, by their name in the views registry. */
