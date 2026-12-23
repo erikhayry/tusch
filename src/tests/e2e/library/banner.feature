@@ -48,3 +48,17 @@ Feature: The Library's banner and covers that flick through their panels
     When I open the Library on a 1280 px wide screen
     And I Tab to the comic's tile
     Then its cover shows its first panel picture and nothing moves
+
+  @REQ-969-1
+  Scenario: The banner shows the comic I changed last, not the one I made last
+    Given I made two comics from the article "https://example.com/article"
+    When I open the first of them and change its title to "Moon landing"
+    And I open the Library on a 1280 px wide screen
+    Then the banner is for the first comic and shows "Moon landing"
+
+  @REQ-969-2
+  Scenario: Comics saved before the time of a change was kept show the one made last
+    Given I made two comics from the article "https://example.com/article"
+    And my browser stores them as an earlier version of Tusch did, with no time of a change
+    When I open the Library on a 1280 px wide screen
+    Then the banner is for the second comic

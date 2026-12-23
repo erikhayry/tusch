@@ -348,6 +348,12 @@ export const ComicFields = {
 	panels: Schema.Array(PanelSchema),
 	setting: Schema.optionalKey(SettingSchema),
 	characters: Schema.Array(CharacterSchema),
+	/**
+	 * When a change to the comic was last saved, in milliseconds since 1970 (#969): the
+	 * Library's banner shows the comic with the latest. Unset for a comic saved before this
+	 * was kept, which counts as older than any with one.
+	 */
+	editedAt: Schema.optionalKey(Schema.Number),
 };
 
 export const ComicSchema = Schema.Struct({

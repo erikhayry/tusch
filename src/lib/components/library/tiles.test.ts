@@ -38,6 +38,15 @@ describe('Library tiles', () => {
 			: [],
 	});
 
+	it('shows the comic changed last in the banner, before any with no time kept (REQ-969-2)', () => {
+		const comics = [
+			{ ...drawn(1), id: 'old', editedAt: 100 },
+			{ ...drawn(1), id: 'changed', editedAt: 300 },
+			{ ...drawn(1), id: 'untimed' },
+		];
+		assert.strictEqual(bannerOf(comics)?.comic.id, 'changed');
+	});
+
 	it('shows the comic made last in the banner, with its first panel still to draw (REQ-826-1, REQ-826-3)', () => {
 		const cover = { alt: '', landscape: picture('cover.webp') };
 		const found = bannerOf([drawn(4), { ...drawn(2), id: 'latest', cover }]);

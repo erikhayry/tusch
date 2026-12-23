@@ -255,6 +255,10 @@ Critical and serious review findings here block a PR (`db-expert`).
   portrait, or the landscape of an image with no portrait. It counts only while the image
   still has that file, so no workflow that replaces a picture has to clear it. Old comics
   have none.
+- A comic's `editedAt` (#969) is when a change to it was last saved, in milliseconds since 1970. `ComicRepository.change` sets it on every comic its change made or replaced, so no
+  command does; a comic left as it was keeps its own, and a command that ran counts as a
+  change, even one that set what was already there. Old comics have none, which counts as
+  older than any with one. The Library's banner shows the comic with the latest.
 - A panel image's `landscapeOf` (#883) names the file of the picture its landscape was drawn
   to match: the portrait as it then was. The landscape is out of date while the image has
   another portrait (`landscapeOutOfDate`, `src/lib/types/comic.ts`), so only the two writers

@@ -5,7 +5,9 @@ import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
 import { makeImage, stored } from '../../panelImages';
+import { storeComics, storedComic, storedComics } from '../../storage';
 import { canvasPanel, WIDE } from '../../workspace/canvas';
+import { WorkspacePage } from '../../workspace/pages/workspacePage';
 import { LibraryPage } from '../pages/libraryPage';
 
 const banner = (page: Page) => page.getByRole('region', { name: m.latestComic(), exact: true });
@@ -172,4 +174,53 @@ Then('its cover shows its first panel picture and nothing moves', async ({ page,
 	);
 	expect(shown.map(({ animationName }) => animationName)).toEqual(shown.map(() => 'none'));
 	expect(shown.map(({ opacity }) => opacity)).toEqual(['1', ...shown.slice(1).map(() => '0')]);
+});
+
+// REQ-969-1, REQ-969-2
+
+const NTH = { first: 0, second: 1 } as const;
+
+/** Whose banner it is: "Keep drawing" and "Read" lead into that comic. */
+const expectBannerFor = async (page: Page, ctx: Ctx, nth: keyof typeof NTH) => {
+	const id = new URL(ctx.comicUrls![NTH[nth]]!).pathname.split('/')[2]!;
+	await expect(banner(page).getByRole('link', { name: m.read(), exact: true })).toHaveAttribute(
+		'href',
+		`/comic/${id}/read`,
+	);
+};
+
+When(
+	'I open the first of them and change its title to {string}',
+	async ({ page, ctx }, title: string) => {
+		const address = ctx.comicUrls![0]!;
+		await gotoHydrated(page, address);
+		const workspace = new WorkspacePage(page);
+		await workspace.rename(title);
+		await expect.poll(async () => (await storedComic(page, address)).title).toBe(title);
+	},
+);
+
+Given(
+	'my browser stores them as an earlier version of Tusch did, with no time of a change',
+	async ({ page }) => {
+		const comics = await storedComics(page);
+		await storeComics(
+			page,
+			comics.map((comic) =>
+				Object.fromEntries(Object.entries(comic).filter(([key]) => key !== 'editedAt')),
+			),
+		);
+	},
+);
+
+Then(
+	'the banner is for the first comic and shows {string}',
+	async ({ page, ctx }, title: string) => {
+		await expectBannerFor(page, ctx, 'first');
+		await expect(banner(page).getByText(title, { exact: true })).toBeVisible();
+	},
+);
+
+Then('the banner is for the second comic', async ({ page, ctx }) => {
+	await expectBannerFor(page, ctx, 'second');
 });

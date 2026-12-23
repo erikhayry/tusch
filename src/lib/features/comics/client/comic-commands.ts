@@ -1,7 +1,7 @@
 // The domain commands: each makes one copy-on-write change to the comics and exactly
 // one persistence write of the snapshot (docs/rules/forms.md, "Domain command"). A
 // later feature adds its command here, built on `ComicRepository.change`.
-import { Context, Effect, Layer, Option, Ref, Schema, Semaphore, Struct } from 'effect';
+import { Clock, Context, Effect, Layer, Option, Ref, Schema, Semaphore, Struct } from 'effect';
 import type {
 	CharacterDescription,
 	Character,
@@ -124,7 +124,13 @@ export class ComicRepository extends Context.Service<
 
 			const change = <E>(next: (comics: Comics) => Effect.Effect<Comics, E>) =>
 				Effect.gen(function* () {
-					const comics = yield* next(yield* current);
+					const before = yield* current;
+					const now = yield* Clock.currentTimeMillis;
+					// A comic that is new or was changed is marked with the time, here where every
+					// change is written, so no command has to (#969). One left as it was keeps its own.
+					const comics = (yield* next(before)).map((comic) =>
+						before.includes(comic) ? comic : { ...comic, editedAt: now },
+					);
 					yield* persistence.save(comics);
 					yield* Ref.set(loaded, Option.some(comics));
 				}).pipe(lock.withPermit);

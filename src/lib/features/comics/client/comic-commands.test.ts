@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer, Ref, Schema, Struct } from 'effect';
+import { TestClock } from 'effect/testing';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { type Comic, ComicSchema, type ResponsivePanelImage } from '#lib/types/comic.ts';
@@ -94,6 +95,19 @@ describe('domain commands', () => {
 		}),
 	);
 
+	it.effect('REQ-969-1: a change marks its comic with the time, and no other', () =>
+		Effect.gen(function* () {
+			const { layer } = yield* storage();
+			yield* TestClock.adjust('5 seconds');
+			const comics = yield* Effect.gen(function* () {
+				yield* renameComic(firstId, 'A new title');
+				return yield* allComics;
+			}).pipe(Effect.provide(layer));
+			assert.strictEqual(comics[0]?.editedAt, 5000);
+			assert.isUndefined(comics[1]?.editedAt);
+		}),
+	);
+
 	it.effect('adding a comic writes once; adding it again replaces it', () =>
 		Effect.gen(function* () {
 			const { writes, layer } = yield* storage();
@@ -106,6 +120,9 @@ describe('domain commands', () => {
 			assert.lengthOf(yield* Ref.get(writes), 2);
 			assert.lengthOf(comics, EXAMPLES.length + 1);
 			assert.strictEqual(comics.at(-1)?.title, 'Changed');
+			// Only the comic added is marked as changed (#969).
+			assert.strictEqual(comics.at(-1)?.editedAt, 0);
+			assert.isTrue(comics.slice(0, -1).every(({ editedAt }) => editedAt === undefined));
 		}),
 	);
 
@@ -118,6 +135,8 @@ describe('domain commands', () => {
 			}).pipe(Effect.provide(layer));
 			assert.lengthOf(yield* Ref.get(writes), 1);
 			assert.isFalse(comics.some(({ id }) => id === firstId));
+			// The comics left are as they were, so none is marked as changed (#969).
+			assert.isTrue(comics.every(({ editedAt }) => editedAt === undefined));
 		}),
 	);
 

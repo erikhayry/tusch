@@ -61,6 +61,17 @@ describe('v1 snapshots (REQ-026)', () => {
 			}),
 	);
 
+	it.effect('keeps the time of a comic\u2019s last change through a write and a read (#969)', () =>
+		Effect.gen(function* () {
+			const read = yield* decodeComicSnapshot(fixture('comics-db-v2.json'));
+			const marked = read.comics.map((comic, index) =>
+				index === 0 ? { ...comic, editedAt: 1_700_000_000_000 } : comic,
+			);
+			const again = yield* decodeComicSnapshot(yield* encodeComicSnapshot(marked));
+			assert.deepStrictEqual(again.comics, marked);
+		}),
+	);
+
 	it.effect('fills version 1 pages in the order v1 did', () =>
 		Effect.gen(function* () {
 			const { comics } = yield* decodeComicSnapshot(fixture('comics-db-v1.json'));

@@ -60,6 +60,8 @@ describe('createKidsComic', () => {
 						{ id: uuid(3), name: 'Mira', look: 'Curly red hair and a yellow raincoat', images: [] },
 						{ id: uuid(4), name: 'Cat', look: 'A small black cat with a white tail', images: [] },
 					],
+					// The test clock's time: a new comic is marked as changed now (#969).
+					editedAt: 0,
 				});
 				// What it stores decodes as a comic, so the next load reads it.
 				assert.isTrue(Schema.is(ComicSchema)(comic));
