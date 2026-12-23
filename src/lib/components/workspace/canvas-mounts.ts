@@ -286,3 +286,67 @@ export const DragCanvas = Mount.makeStream('DragCanvas', {}, (node: HTMLElement)
 		),
 	),
 );
+
+/** How far a loose panel leans: degrees per pixel the hand moved sideways, and the most it leans. */
+const TILT = { perPixel: 0.6, most: 8, restAfter: 160 };
+
+/**
+ * Lets the panel being dragged follow the pointer and lean with the hand's speed (#829). The
+ * canvas marks it `data-dragged`; this writes where it is, in the layer's own pixels, as custom
+ * properties its styles read, so no pointer move goes through the Model. With reduced motion it
+ * follows without leaning. On release the properties go, and the styles put it back.
+ */
+export const LiftDragged = Mount.makeStream('LiftDragged', {}, (node: HTMLElement) =>
+	Stream.callback<never>(() =>
+		Effect.acquireRelease(
+			Effect.sync(() => {
+				let held: { panel: HTMLElement; x: number; y: number; last: number } | null = null;
+				let rest: ReturnType<typeof setTimeout> | undefined;
+				const still = matchMedia('(prefers-reduced-motion: reduce)');
+				const letGo = () => {
+					clearTimeout(rest);
+					if (held !== null) {
+						for (const name of ['--drag-x', '--drag-y', '--drag-tilt']) {
+							held.panel.style.removeProperty(name);
+						}
+						held = null;
+					}
+				};
+				const move = (event: PointerEvent) => {
+					const panel = node.querySelector<HTMLElement>('[data-dragged]');
+					if (panel === null) {
+						letGo();
+						return;
+					}
+					if (held === null || held.panel !== panel) {
+						letGo();
+						held = { panel, x: event.clientX, y: event.clientY, last: event.clientX };
+					}
+					// The layer is zoomed, and a length inside it is zoomed with it.
+					const zoom = Number.parseFloat(getComputedStyle(node).zoom) || 1;
+					panel.style.setProperty('--drag-x', `${(event.clientX - held.x) / zoom}px`);
+					panel.style.setProperty('--drag-y', `${(event.clientY - held.y) / zoom}px`);
+					if (!still.matches) {
+						const lean = (event.clientX - held.last) * TILT.perPixel;
+						const tilt = Math.max(-TILT.most, Math.min(TILT.most, lean));
+						panel.style.setProperty('--drag-tilt', `${tilt}deg`);
+						// A hand that stops lets the sheet hang straight.
+						clearTimeout(rest);
+						rest = setTimeout(() => panel.style.setProperty('--drag-tilt', '0deg'), TILT.restAfter);
+					}
+					held.last = event.clientX;
+				};
+				document.addEventListener('pointermove', move);
+				document.addEventListener('pointerup', letGo);
+				document.addEventListener('pointercancel', letGo);
+				return () => {
+					letGo();
+					document.removeEventListener('pointermove', move);
+					document.removeEventListener('pointerup', letGo);
+					document.removeEventListener('pointercancel', letGo);
+				};
+			}),
+			(stop) => Effect.sync(stop),
+		),
+	),
+);

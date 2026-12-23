@@ -21,7 +21,7 @@ async function expectOverLibrary(page: Page) {
 }
 
 /** Opens Settings from the comic's left panel (#794), over the comic. */
-async function openFromHeader(page: Page) {
+export async function openFromHeader(page: Page) {
 	await activate(page, page.getByRole('link', { name: m.settings(), exact: true }));
 	await expect(settingsDialog(page)).toBeVisible();
 }

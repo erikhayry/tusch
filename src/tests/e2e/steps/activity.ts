@@ -1,5 +1,6 @@
 // Steps for AI requests and their activity card, shared by the composer and Settings
 // (REQ-032, REQ-041 to REQ-043, REQ-375, REQ-447, REQ-449).
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -608,3 +609,93 @@ Then(
 		).toBe(true);
 	},
 );
+
+// REQ-828: a failure in Blot's speech bubble.
+
+/** The failed card, whatever it is named in the language shown. */
+const failedCard = (page: Page) => page.locator('section[data-state="failed"]');
+
+/** The bubble: what holds the card's alert. */
+const bubble = (page: Page) => failedCard(page).getByRole('alert').locator('xpath=..');
+
+const splat = (page: Page) => failedCard(page).locator('img[src="/blot-splat.svg"]');
+
+Then(
+	'the error is in a speech bubble that starts with {string}, beside Blot as a splat',
+	async ({ page }, word: string) => {
+		await expect(bubble(page).locator(':scope > *').first()).toHaveText(word);
+		await expect(splat(page)).toBeVisible();
+		// The burst is drawn behind the words.
+		expect(
+			await bubble(page).evaluate((element) => getComputedStyle(element, '::after').clipPath),
+		).toContain('polygon');
+	},
+);
+
+Then(
+	'a screen reader hears what failed, and neither {string} nor Blot',
+	async ({ page, ctx }, word: string) => {
+		expect(await alertText(page, ctx)).toContain(m.generationFailedComicTitle());
+		expect(await alertText(page, ctx)).not.toContain(word);
+		const hidden = failedCard(page).locator('[aria-hidden="true"]');
+		await expect(hidden.filter({ hasText: word })).toHaveCount(1);
+		await expect(splat(page)).toHaveAttribute('aria-hidden', 'true');
+		await expect(splat(page)).toHaveAttribute('alt', '');
+	},
+);
+
+When('I open "Show details" on a 320 px wide screen', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 720 });
+	const details = failedCard(page).getByRole('button', { name: m.showDetails(), exact: true });
+	await activate(page, details);
+	await expect(details).toHaveAttribute('aria-expanded', 'true');
+});
+
+Then(
+	"nothing in the bubble spills outside it, and the page doesn't scroll sideways",
+	async ({ page }) => {
+		const spilled = await bubble(page).evaluate((element) => {
+			const box = element.getBoundingClientRect();
+			return [...element.querySelectorAll('*')]
+				.map((child) => ({ name: child.tagName, at: child.getBoundingClientRect() }))
+				.filter(
+					({ at }) =>
+						at.width > 0 &&
+						(at.left < box.left ||
+							at.right > box.right ||
+							at.top < box.top ||
+							at.bottom > box.bottom),
+				)
+				.map(({ name }) => name);
+		});
+		expect(spilled).toEqual([]);
+		// The card is as wide as what it stands in, never wider: the bubble doesn't push it out.
+		const wider = await failedCard(page).evaluate((card) => {
+			const own = card.getBoundingClientRect();
+			const around = card.parentElement?.getBoundingClientRect();
+			return around === undefined || own.right > around.right + 0.5 || own.left < around.left - 0.5;
+		});
+		expect(wider).toBe(false);
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+			),
+		).toBe(true);
+	},
+);
+
+When('I create a comic with the app in Swedish and it fails', async ({ page, ctx }) => {
+	await startComic(page, ctx, STORY, failurePlan(undefined), 'sv-se');
+	await expect(failedCard(page)).toBeVisible({ timeout: 30_000 });
+});
+
+Then('the bubble starts with {string}', async ({ page }, word: string) => {
+	await expect(bubble(page).locator(':scope > *').first()).toHaveText(word);
+});
+
+Then('the bubble passes the accessibility check', async ({ page }) => {
+	const { violations } = await new AxeBuilder({ page })
+		.include('section[data-state="failed"]')
+		.analyze();
+	expect(violations.map(({ id }) => id)).toEqual([]);
+});

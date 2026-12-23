@@ -17,8 +17,78 @@
 		border-inline-start-color: var(--accent);
 	}
 
+	/*
+	 * A failure is a small comic panel (#828, docs/canvas-editor/playful/design.md): Blot as a
+	 * splat, and the message in a jagged speech bubble. Like a comic's page it looks the same
+	 * in light and dark, so the app's roles inside it take the comic's own colours.
+	 */
 	.card[data-state='failed'] {
-		border-inline-start-color: var(--danger);
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: 0;
+		align-items: end;
+		justify-items: stretch;
+		padding: var(--space-3);
+		background: var(--comic-yellow);
+		color: var(--on-comic-yellow);
+		border-color: var(--on-comic-yellow);
+		border-inline-start-width: var(--border-thick);
+
+		--paper: var(--comic-white);
+		--on-paper: var(--on-comic-white);
+		--surface: var(--comic-white);
+		--on-surface: var(--on-comic-white);
+		--primary: var(--comic-dark);
+		--on-primary: var(--on-comic-dark);
+		--border: var(--on-comic-white);
+		--focus: var(--on-comic-white);
+		--muted: var(--comic-cream);
+		--on-muted: var(--on-comic-cream);
+	}
+
+	/* The burst: an ink shape with a paper one just inside it. The padding clears the spikes,
+	   whose depth is fixed, so long text or opened details stay inside. */
+	.bubble {
+		position: relative;
+		z-index: 0;
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		min-inline-size: 0;
+		color: var(--on-comic-white);
+		padding: calc(var(--size-spike) + var(--space-3)) calc(var(--size-spike) + var(--space-4));
+	}
+
+	.bubble::before,
+	.bubble::after {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		clip-path: var(--shape-burst);
+	}
+
+	.bubble::before {
+		inset: 0;
+		background: var(--on-comic-yellow);
+	}
+
+	.bubble::after {
+		inset: var(--border-thick);
+		background: var(--comic-white);
+	}
+
+	.bang {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--text-xl);
+		letter-spacing: var(--tracking-display);
+		text-transform: uppercase;
+	}
+
+	.splat {
+		position: relative;
+		inline-size: var(--size-splat);
+		block-size: var(--size-splat);
+		margin-inline-start: calc(-1 * var(--space-5));
 	}
 
 	.card[data-state='partial'] {
