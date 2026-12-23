@@ -1,0 +1,16 @@
+/* Edit look, on a Cast card (#697). */
+@layer components {
+	/* Edit look on a Cast card, with the status line that says a look was kept (#697). */
+	.editLook {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: start;
+	}
+
+	/* Plain text, so the always-drawn line takes no room while it is empty. */
+	.lookStatus {
+		margin: 0;
+		color: var(--on-paper);
+		font-size: var(--text-sm);
+	}
+}

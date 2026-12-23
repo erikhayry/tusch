@@ -4,7 +4,7 @@ import type { UploadFailureReason } from '#lib/features/panels/client/upload-pan
 import { m } from '#lib/paraglide/messages.js';
 import { COVER_ID, type Comic, type ImageFormat, type ImageVariant } from '#lib/types/comic.ts';
 import { panelPlace } from '../selection';
-import styles from '../workspace.module.css';
+import styles from '../text.module.css';
 import type { PanelImageMessage, PanelImageModel } from './model';
 
 /** What went wrong with an upload, and what to do (REQ-584-7). */

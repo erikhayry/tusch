@@ -3,7 +3,7 @@ import type { Html } from 'effect/ui/html';
 import { Separator } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
-import styles from '../workspace.module.css';
+import styles from '../box.module.css';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type PanelImageModel } from './model';
 import type { slotOf } from './slot';

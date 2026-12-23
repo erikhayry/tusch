@@ -8,6 +8,9 @@ import { confirmDialog } from '../../confirm-dialog/confirm-dialog';
 import { hasOutOfDateLandscape } from '../needs-image';
 import { stageImage } from '../stage-image';
 import styles from '../workspace.module.css';
+import imageStyles from './image.module.css';
+import tabStyles from '../tabs.module.css';
+import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
 import { IMAGE_TYPES, PanelImageMessage, type PanelImageModel } from './model';
 import { type Loop, VARIANT_ORDER, asksFirst, running, singleVariant } from './drawing';
@@ -89,13 +92,13 @@ export const stage = (
 								Selected: ({ value }) => PanelImageMessage.PickedVariant({ variant: value }),
 							},
 							view: (parts) =>
-								parts.root(h.div.class(styles.variants)).children(
+								parts.root(h.div.class(imageStyles.variants)).children(
 									parts
-										.list(h.div.class(styles.tabs).attr('aria-label', m.imageVersions()))
+										.list(h.div.class(tabStyles.tabs).attr('aria-label', m.imageVersions()))
 										.children(
 											VARIANT_ORDER.map((value) =>
 												parts
-													.tab({ element: h.button.class(styles.tab), value })
+													.tab({ element: h.button.class(tabStyles.tab), value })
 													.children(VARIANT_WORDS[value].tab()),
 											),
 										),
@@ -111,7 +114,7 @@ export const stage = (
 			const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
 			const removing = model.removing?.panelId === slot.id ? model.removing : null;
 
-			return drop.root(h.div.class(styles.stageBody)).children(
+			return drop.root(h.div.class(imageStyles.stageBody)).children(
 				partial
 					? ActivityCard(h, {
 							key: `panel-image-${model.runs}-partial`,
@@ -132,14 +135,14 @@ export const stage = (
 					: null,
 				body,
 				// Once, under the tabs: Redraw opens the box for the image as a whole.
-				h.div.class(styles.imageActions).children(generate, upload),
+				h.div.class(imageStyles.imageActions).children(generate, upload),
 				// The portrait was redrawn after the landscape was made (#883): said in words, with
 				// the one way to make them match again.
 				hasOutOfDateLandscape(
 					comic,
 					comic.panels.find(({ id }) => id === slot.id),
 				)
-					? h.div.class(styles.outOfDate).children(
+					? h.div.class(imageStyles.outOfDate).children(
 							h.p.children(
 								h.strong.children(m.landscapeOutOfDate()),
 								' ',
@@ -157,7 +160,7 @@ export const stage = (
 				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
 				uploadError
 					? h.p
-							.class(styles.error)
+							.class(textStyles.error)
 							.attrs({ id: 'panel-image-upload-error', role: 'alert' })
 							.children(UPLOAD_ERRORS[uploadError]())
 					: null,

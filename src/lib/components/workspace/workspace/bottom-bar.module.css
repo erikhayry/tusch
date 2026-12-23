@@ -1,0 +1,83 @@
+/* The bar under the canvas (#795). */
+@layer components {
+	/* The bottom bar (#795): the selected panel's actions, then the side panels' toggle. */
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.separator {
+		align-self: stretch;
+		inline-size: var(--border-thin);
+		background: var(--divider);
+	}
+
+	/* The zoom, in the font for numbers, wide enough for 100% so the bar doesn't jump (#797). */
+	.zoomValue {
+		min-inline-size: var(--size-target);
+		font-family: var(--font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* The shortcut in an Undo or Redo tooltip, after its name. */
+	.shortcut {
+		font-family: var(--font-mono);
+	}
+
+	.barItem {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
+	   the window, each scrolling inside, so the title and the way back stay in view. */
+
+	@container (min-width: 48em) {
+		/* Close together, so the bar stays one row between the side panels (#979). */
+		.toolbar {
+			grid-area: 3 / 2;
+			gap: var(--space-1);
+			justify-content: center;
+			padding-block-start: var(--space-3);
+		}
+
+		[data-gone] .toolbar {
+			grid-area: 3 / 1;
+		}
+
+		[data-medium] .toolbar {
+			grid-area: 3 / 1 / 4 / 3;
+		}
+	}
+
+	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
+	   pages stacked between them. Sheets open over the comic. */
+
+	@container not (min-width: 48em) {
+		.toolbar {
+			position: fixed;
+			inset-inline: 0;
+			inset-block-end: 0;
+			z-index: 1;
+			flex-wrap: nowrap;
+			justify-content: center;
+			padding: var(--space-2) var(--space-2) calc(var(--space-2) + var(--safe-bottom));
+			background: var(--paper);
+			border-block-start: var(--border-thin) solid var(--border);
+		}
+
+		/* The bar's three buttons share its width by the length of their labels, so each is one
+		   line (#1005). Where a longer one ("Lägg till ruta") doesn't fit, it wraps instead of
+		   pushing the bar wider than a 320 px screen (REQ-040). */
+		.toolbar .barItem {
+			flex: 1 1 auto;
+			justify-content: center;
+			min-inline-size: 0;
+			white-space: normal;
+			text-align: center;
+		}
+	}
+}

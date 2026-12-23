@@ -3,7 +3,7 @@ import { AsyncResult } from 'effect/reactivity';
 import { Component } from 'effect/ui';
 import { Html } from 'effect/ui/html';
 import { CropPreviewUrl } from '#lib/features/comics/client/crop-preview.ts';
-import styles from './workspace.module.css';
+import styles from './cast.module.css';
 
 /**
  * A character's head cut from its panel image here, for a crop that was never stored

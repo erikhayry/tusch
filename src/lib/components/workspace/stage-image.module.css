@@ -1,0 +1,32 @@
+/* An image on the stage, or the frame it will fill. */
+@layer components {
+	.frame {
+		position: relative;
+		max-inline-size: var(--size-prose);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		overflow: hidden;
+	}
+
+	/* The cover's title sits in the top-left corner the cover leaves free (REQ-423-3), as an
+	   inverted caption, like the Reader's (docs/v2/ux-proposal.md, "Cover"). */
+	.coverTitle {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-start: var(--space-3);
+		max-inline-size: var(--size-cover-title);
+	}
+
+	.emptyFrame {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 2 / 3;
+		background: var(--surface);
+		color: var(--on-surface);
+	}
+
+	/* A missing landscape version keeps the landscape shape (REQ-279-1). */
+	.emptyFrame[data-variant='landscape'] {
+		aspect-ratio: 3 / 2;
+	}
+}

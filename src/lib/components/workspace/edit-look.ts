@@ -16,7 +16,9 @@ import { m } from '#lib/paraglide/messages.js';
 import { CHARACTER_LOOK_MAX_LENGTH, CharacterSchema, type Character } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { characterErrors } from './add-character';
-import styles from './workspace.module.css';
+import textStyles from './text.module.css';
+import lookStyles from './edit-look.module.css';
+import dialogStyles from './dialog.module.css';
 import kit from '../kit/controls.module.css';
 
 const PartsSchema = Schema.Struct({
@@ -187,7 +189,7 @@ export const EditLookFormNoDeps = Html.component({
 					: null;
 
 		const writtenField = [
-			h.label.class(styles.label).attr('for', `${id}-look`).children(m.characterLook()),
+			h.label.class(textStyles.label).attr('for', `${id}-look`).children(m.characterLook()),
 			h.textarea
 				.class(kit.textarea)
 				.attrs({
@@ -201,19 +203,19 @@ export const EditLookFormNoDeps = Html.component({
 				.value(model.look)
 				.on('input', ({ value }) => EditLookMessage.ChangedLook({ text: value })),
 			h.p
-				.class(lookLength > CHARACTER_LOOK_MAX_LENGTH ? styles.error : styles.hint)
+				.class(lookLength > CHARACTER_LOOK_MAX_LENGTH ? textStyles.error : textStyles.hint)
 				.attr('id', `${id}-look-hint`)
 				.children(m.lookCount({ count: lookLength, max: CHARACTER_LOOK_MAX_LENGTH })),
 			lookError === null
 				? null
-				: h.p.class(styles.error).attr('id', `${id}-look-error`).children(lookError),
+				: h.p.class(textStyles.error).attr('id', `${id}-look-error`).children(lookError),
 		];
 
 		const partField = (part: LookPart) => {
 			const invalid = model.partErrors.includes(part);
 			const fieldId = `${id}-${part}`;
 			return h.div.key(part).children(
-				h.label.class(styles.label).attr('for', fieldId).children(PART_LABELS[part]()),
+				h.label.class(textStyles.label).attr('for', fieldId).children(PART_LABELS[part]()),
 				h.input
 					.class(kit.field)
 					.attrs({
@@ -224,12 +226,12 @@ export const EditLookFormNoDeps = Html.component({
 					.value(model.parts[part])
 					.on('input', ({ value }) => EditLookMessage.ChangedPart({ part, text: value })),
 				invalid
-					? h.p.class(styles.error).attr('id', `${fieldId}-error`).children(m.lookPartMissing())
+					? h.p.class(textStyles.error).attr('id', `${fieldId}-error`).children(m.lookPartMissing())
 					: null,
 			);
 		};
 
-		return h.div.class(styles.editLook).children(
+		return h.div.class(lookStyles.editLook).children(
 			Dialog(h, {
 				props: { open: model.open, triggerId: model.open ? id : null },
 				onEmit: {
@@ -250,22 +252,25 @@ export const EditLookFormNoDeps = Html.component({
 							.children(m.editLook()),
 						dialog.portal(h.div)?.children(
 							dialog.backdrop(h.div.class(kit.backdrop)),
-							dialog.viewport(h.div.class(styles.dialogViewport)).children(
+							dialog.viewport(h.div.class(dialogStyles.dialogViewport)).children(
 								dialog.popup(h.div.class(kit.dialog)).children(
 									dialog
-										.title(h.h2.class(styles.heading))
+										.title(h.h2.class(textStyles.heading))
 										.children(m.editLookOf({ name: character.name })),
 									h.form
-										.class(styles.dialogForm)
+										.class(dialogStyles.dialogForm)
 										.attr('novalidate', '')
 										.on('submit', EditLookMessage.Submitted())
 										.children(
 											...(written ? writtenField : LOOK_PARTS.map(partField)),
 											model.failed
-												? h.p.class(styles.error).attr('role', 'alert').children(m.lookNotSaved())
+												? h.p
+														.class(textStyles.error)
+														.attr('role', 'alert')
+														.children(m.lookNotSaved())
 												: null,
 											h.div
-												.class(styles.dialogActions)
+												.class(dialogStyles.dialogActions)
 												.children(
 													h.button.class(kit.button).attr('type', 'submit').children(m.saveLook()),
 													dialog
@@ -280,7 +285,7 @@ export const EditLookFormNoDeps = Html.component({
 			}),
 			// Always drawn, so a screen reader hears the look was kept (forms.md, "Controls").
 			h.p
-				.class(styles.lookStatus)
+				.class(lookStyles.lookStatus)
 				.attr('role', 'status')
 				.children(model.saved ? m.lookSaved({ name: character.name }) : null),
 		);

@@ -1,0 +1,83 @@
+/* The crop inspector: the panel image with the crop marked, beside the full-body crop. */
+@layer components {
+	/* The crop inspector: the panel image with the crop marked, beside the full-body crop. */
+	.cropInspector {
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(var(--size-crop-inspector), 100%);
+		max-block-size: var(--size-dialog-max);
+		overflow-y: auto;
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+	}
+
+	.inspectorBody {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	@media (min-width: 48em) {
+		.inspectorBody {
+			grid-template-columns: 2fr 1fr;
+			align-items: start;
+		}
+	}
+
+	.cropSource {
+		position: relative;
+	}
+
+	.cropSource img {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	/* The marks sit on the picture at the stored boxes, as shares of its size. */
+	.fullMark,
+	.headMark {
+		position: absolute;
+		border-radius: var(--radius-sm);
+	}
+
+	.fullMark {
+		pointer-events: none;
+		border: var(--border-thick) dashed var(--secondary);
+	}
+
+	/* The head box is a control: the arrows move it and Shift resizes it. */
+	.headMark {
+		padding: 0;
+		background: transparent;
+		border: var(--border-thick) solid var(--primary);
+	}
+
+	.headMark:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.inspectorSide {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+	}
+
+	.fullCrop img {
+		display: block;
+		max-inline-size: 100%;
+		block-size: auto;
+		margin-inline: auto;
+		max-block-size: var(--size-full-crop);
+	}
+
+	.inspectorActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+}

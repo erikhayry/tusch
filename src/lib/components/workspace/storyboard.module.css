@@ -1,0 +1,242 @@
+/* The Pages list: a compact tree of pages and panels, and "Not in comic" (#892). */
+@layer components {
+	.badge {
+		padding: var(--space-1) var(--space-3);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	.slots {
+		display: grid;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	/*
+	 * A row of the Pages list (#892): a small picture, then the name on one line. It is as tall as
+	 * a control, so a finger finds it.
+	 */
+	.slot {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-control);
+		min-inline-size: 0;
+		padding-inline: var(--space-2);
+		color: inherit;
+		border-radius: var(--radius-md);
+		text-decoration: none;
+		cursor: pointer;
+		/* A press that drags the row mustn't select its text (REQ-713). */
+		user-select: none;
+	}
+
+	.slot > :first-child {
+		flex: none;
+		inline-size: var(--size-row-picture);
+	}
+
+	.slot:hover {
+		background: var(--surface);
+	}
+
+	/* The selected row: a fill and a bar in the primary colour; aria-current says it too. */
+	.slot[aria-current='page'] {
+		background: var(--surface);
+		box-shadow: inset var(--border-thick) 0 0 var(--primary);
+		font-weight: var(--weight-bold);
+	}
+
+	/* The pages (REQ-594-1): each a row that folds, then its panels, one line each (#892). */
+	.pages {
+		display: grid;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	.page {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.pageRow {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.pageHeading {
+		flex: 1;
+		min-inline-size: 0;
+		font-family: var(--font-body);
+		font-size: var(--text-base);
+		font-weight: var(--weight-bold);
+	}
+
+	/* The fold button is the heading's whole width, a target of its own. */
+	.fold {
+		display: flex;
+		gap: var(--space-1);
+		align-items: center;
+		inline-size: 100%;
+		min-block-size: var(--size-control);
+		padding: 0;
+		background: none;
+		color: inherit;
+		border: 0;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+	}
+
+	.pageLayout {
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		white-space: nowrap;
+	}
+
+	/* The page's settings: a sliders icon, not the gear of the app's Settings (#892). */
+	.pageSettings {
+		display: grid;
+		flex: none;
+		place-items: center;
+		inline-size: var(--size-control);
+		block-size: var(--size-control);
+		color: var(--on-muted);
+		border-radius: var(--radius-md);
+	}
+
+	.pageSettings:hover,
+	.pageSettings[aria-current='page'] {
+		background: var(--surface);
+		color: inherit;
+	}
+
+	/* A layout the images no longer fit (REQ-595-2): an icon and text, not colour alone. */
+	.misfit {
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	/* A page's panels, indented under its row, one line each in slot order. */
+	.pageGrid {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0 0 0 var(--space-4);
+		list-style: none;
+	}
+
+	.pageGrid[hidden] {
+		display: none;
+	}
+
+	.cell {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+		min-inline-size: 0;
+	}
+
+	/* A panel dragged over this slot or tray is outlined and says "Drop here" (REQ-713). */
+	.cell[data-drop-target],
+	.tray[data-drop-target] {
+		box-shadow: 0 0 0 var(--border-thick) var(--focus);
+	}
+
+	.dropHere {
+		justify-self: start;
+		padding-inline: var(--space-2);
+		background: var(--secondary);
+		color: var(--on-secondary);
+		border-radius: var(--radius-full);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+	}
+
+	/* An empty slot: a dashed row, for a drag to drop a panel in. */
+	.emptyCell {
+		display: flex;
+		align-items: center;
+		min-block-size: var(--size-control);
+		padding-inline: var(--space-2);
+		color: var(--on-muted);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-md);
+		font-size: var(--text-sm);
+	}
+
+	.cellAdd {
+		display: contents;
+		list-style: none;
+	}
+
+	/* A Panels comic's panels, in reading order, and those not in the comic, one per line. */
+	.panelList {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* The one "Not in comic" area, under the pages: panels wait here, off the pages (REQ-593-5). */
+	.tray {
+		display: grid;
+		gap: var(--space-1);
+		padding-block: var(--space-2);
+		border-radius: var(--radius-md);
+	}
+
+	.trayHeading {
+		padding-inline: var(--space-2);
+		color: var(--on-muted);
+		font-family: var(--font-body);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-regular);
+	}
+
+	.emptyNote {
+		color: var(--on-surface);
+	}
+
+	.slotLabel {
+		flex: none;
+		font-size: var(--text-sm);
+	}
+
+	.slotTitle {
+		overflow: hidden;
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* A row's picture before the panel has an image: an outlined frame in its shape. */
+	.emptyThumb {
+		aspect-ratio: 2 / 3;
+		background: var(--surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-sm);
+	}
+
+	/* The activity card where the new panel goes, as wide as the storyboard. */
+	.addingSlot {
+		grid-column: 1 / -1;
+	}
+
+	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
+	   pages stacked between them. Sheets open over the comic. */
+
+	@container not (min-width: 48em) {
+		.badge {
+			display: none;
+		}
+	}
+}

@@ -1,0 +1,146 @@
+/* A panel's captions, dialogue, scene and setting (REQ-019, REQ-020), and other ways to say them. */
+@layer components {
+	/* The inspector's Panel tab: captions, dialogue, scene and setting (REQ-019, REQ-020). */
+	.panelText {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+	}
+
+	.textRow {
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: 0;
+	}
+
+	.textEdit {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.textActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1);
+	}
+
+	/* A scene typed without spaces still wraps, so it never pushes the page sideways. */
+	.sceneText {
+		color: var(--on-paper);
+		overflow-wrap: anywhere;
+	}
+
+	/* Each part of the setting as a chip: its name, then its value. */
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.chip {
+		display: flex;
+		gap: var(--space-1);
+		padding: var(--space-1) var(--space-3);
+		background: var(--muted);
+		color: var(--on-muted);
+		border-radius: var(--radius-full);
+	}
+
+	.chip dt::after {
+		content: ':';
+	}
+
+	/* A written comic's speaker picker (REQ-524-4): a Kit Select, as Settings' model pickers. */
+	.field {
+		display: grid;
+		gap: var(--space-1);
+	}
+
+	.options {
+		display: grid;
+		padding: var(--space-1);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.option {
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-sm);
+	}
+
+	.option[data-highlighted] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+	}
+
+	.lines {
+		display: grid;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.speaker {
+		font-weight: var(--weight-bold);
+	}
+
+	/* Other ways to say a text, under it (#887). */
+	.suggestions {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		padding: var(--space-3);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	/* One suggestion: its text, then how it differs, the whole of it the button. */
+	.suggestion {
+		display: grid;
+		gap: var(--space-1);
+		inline-size: 100%;
+		min-block-size: var(--size-target);
+		padding: var(--space-2) var(--space-3);
+		background: var(--paper);
+		color: var(--on-paper);
+		font: inherit;
+		text-align: start;
+		overflow-wrap: anywhere;
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+		cursor: pointer;
+	}
+
+	.suggestion:hover {
+		background: var(--muted);
+	}
+
+	.suggestionNote,
+	.suggestionHint {
+		color: var(--on-muted);
+	}
+
+	.line {
+		display: flex;
+		gap: var(--space-2);
+		align-items: start;
+	}
+
+	/* A speaker's head beside their line, as big as a tap target. */
+	.head {
+		flex: none;
+		inline-size: var(--size-target);
+		aspect-ratio: 1;
+		overflow: hidden;
+		border-radius: var(--radius-full);
+		background: var(--surface);
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+}

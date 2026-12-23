@@ -7,7 +7,9 @@ import { QuestionList } from '../../questions/question-list';
 import { m } from '#lib/paraglide/messages.js';
 import { icon } from '../../icon/icon';
 import cardStyles from '../../activity-card/activity-card.module.css';
-import styles from '../workspace.module.css';
+import textStyles from '../text.module.css';
+import imageStyles from './image.module.css';
+import boxStyles from '../box.module.css';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type Step } from './model';
 import { FirstAnswer, ReadingCancel, SendButton } from './focus';
@@ -34,7 +36,7 @@ export const reviewStep = (
 		checks.length === 0
 			? null
 			: h.p
-					.class(styles.hint)
+					.class(textStyles.hint)
 					.children(
 						part === 'landscape'
 							? m.reviewLandscapeAgainst({ number })
@@ -44,17 +46,17 @@ export const reviewStep = (
 		// A panel that has a landscape keeps it, out of date: approving draws nothing (#883).
 		part === 'portrait' && !missed
 			? h.p
-					.class(styles.hint)
+					.class(textStyles.hint)
 					.children(hasLandscape ? m.landscapeNowOutOfDate() : m.landscapeAfterApproval())
 			: null,
-		h.ul.class(styles.checks).children(
+		h.ul.class(imageStyles.checks).children(
 			checks.map(({ text, ok }, index) =>
 				h.li
-					.class(styles.check)
+					.class(imageStyles.check)
 					.key(String(index))
 					.children(
 						h.span
-							.class(ok ? styles.checkOk : styles.checkOff)
+							.class(ok ? imageStyles.checkOk : imageStyles.checkOff)
 							.attr('aria-hidden', 'true')
 							.children(icon(h, ok ? Check : X)),
 						h.span.children(
@@ -68,7 +70,7 @@ export const reviewStep = (
 		),
 		// Its own key, as the other steps' buttons have: see readingStep.
 		h.div
-			.class(styles.drawerActions)
+			.class(boxStyles.drawerActions)
 			.key('review-actions')
 			.children(
 				missed
@@ -103,12 +105,12 @@ export const readingStep = (
 	number: number | string,
 	framing: boolean,
 ) => [
-	h.p.class(styles.reading).attr('role', 'status').children(m.readingPanel({ number })),
-	h.p.class(styles.hint).children(framing ? m.readingFramingHint() : m.readingPanelHint()),
+	h.p.class(boxStyles.reading).attr('role', 'status').children(m.readingPanel({ number })),
+	h.p.class(textStyles.hint).children(framing ? m.readingFramingHint() : m.readingPanelHint()),
 	// Its own key: drawn in place of the brief's buttons, Cancel would become "Next" while its
 	// click is still being handled, and the browser would then submit the form with it.
 	h.div
-		.class(styles.drawerActions)
+		.class(boxStyles.drawerActions)
 		.key('reading-actions')
 		.children(
 			h.button
@@ -133,13 +135,13 @@ export const questionsStep = (
 ) => [
 	// Before a landscape (#882): only the framing is open, and "Not now" draws nothing.
 	framing
-		? h.p.class(styles.hint).children(m.landscapeFramingHint())
+		? h.p.class(textStyles.hint).children(m.landscapeFramingHint())
 		: plan === ''
 			? questions.length === 0
-				? h.p.class(styles.hint).attr('id', PLAN_ID).children(m.planUnread())
+				? h.p.class(textStyles.hint).attr('id', PLAN_ID).children(m.planUnread())
 				: null
 			: h.p
-					.class(styles.plan)
+					.class(boxStyles.plan)
 					.attr('id', PLAN_ID)
 					.children(h.strong.children(m.drawPlan()), ' ', plan),
 	...QuestionList(h, {
@@ -153,7 +155,7 @@ export const questionsStep = (
 		first: FirstAnswer,
 	}),
 	h.div
-		.class(styles.drawerActions)
+		.class(boxStyles.drawerActions)
 		.key('questions-actions')
 		.children(
 			h.button

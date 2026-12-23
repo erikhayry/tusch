@@ -1,0 +1,251 @@
+/* The cast: rows in the left panel, the row over the right one, and a card each. */
+@layer components {
+	.look {
+		overflow-wrap: anywhere;
+	}
+
+	/* The cast in the left panel from 48em: a row per character, its face first (#807). */
+	.castRows {
+		display: grid;
+		gap: var(--space-1);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castRow {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--space-2);
+		align-items: center;
+		padding: var(--space-2);
+		color: inherit;
+		text-decoration: none;
+		overflow-wrap: anywhere;
+		border-radius: var(--radius-md);
+	}
+
+	.castRow:hover {
+		background: var(--muted);
+	}
+
+	.castRow[aria-current='page'] {
+		background: var(--secondary);
+		color: var(--on-secondary);
+	}
+
+	.castRow:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: calc(-1 * var(--border-thick));
+	}
+
+	/* The face spans the name and the count. */
+	.castFace {
+		display: grid;
+		grid-row: span 2;
+		place-items: center;
+		inline-size: var(--size-control);
+		block-size: var(--size-control);
+		overflow: hidden;
+		background: var(--muted);
+		color: var(--on-muted);
+		font-size: var(--text-sm);
+		font-weight: var(--weight-bold);
+		border-radius: var(--radius-full);
+	}
+
+	.castFace img,
+	.castFace .castHead {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		border: 0;
+		border-radius: 0;
+	}
+
+	.castRowName {
+		font-weight: var(--weight-bold);
+	}
+
+	/* The cast peeks over the top edge of the right panel (#831): framed head crops in a row that
+	   scrolls sideways, lowered behind the row's own edge. The chosen one rises. */
+	.castPeek {
+		display: grid;
+		gap: var(--space-2);
+		min-inline-size: 0;
+	}
+
+	.castPeekRow {
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+		/* Room for the focus ring, which the scroll box would cut. */
+		padding: var(--space-1) var(--space-1) 0;
+		overflow: auto hidden;
+		list-style: none;
+		border-block-end: var(--border-thick) solid var(--border);
+	}
+
+	.castPeekLink {
+		display: block;
+		/* The initials of a face with no crop are not link text. */
+		text-decoration: none;
+		border-radius: var(--radius-sm);
+		translate: 0 var(--peek-lowered);
+		transition: translate var(--duration-base) var(--ease-standard);
+	}
+
+	.castPeekLink:hover,
+	.castPeekLink:focus-visible,
+	.castPeekLink[aria-current='page'] {
+		translate: 0 0;
+	}
+
+	.castPeekFace {
+		display: grid;
+		place-items: center;
+		inline-size: var(--size-peek);
+		block-size: var(--size-peek);
+		overflow: hidden;
+		background: var(--muted);
+		color: var(--on-muted);
+		font-weight: var(--weight-bold);
+		border: var(--border-thick) solid var(--border);
+		border-block-end: 0;
+		border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+	}
+
+	.castPeekLink[aria-current='page'] .castPeekFace {
+		border-color: var(--accent);
+	}
+
+	.castPeekFace img,
+	.castPeekFace .castHead {
+		inline-size: 100%;
+		block-size: 100%;
+		object-fit: cover;
+		border: 0;
+		border-radius: 0;
+	}
+
+	/* The chosen character's line, in a speech bubble under the row. */
+	.castPeekLine {
+		justify-self: start;
+		max-inline-size: 100%;
+		margin: 0;
+		padding: var(--space-1) var(--space-3);
+		overflow-wrap: anywhere;
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thick) solid var(--border);
+		border-radius: var(--radius-lg);
+		border-start-start-radius: 0;
+	}
+
+	/* The chosen character in the right panel, from 48em (#807). */
+	.castOne {
+		display: grid;
+		gap: var(--space-3);
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+	}
+
+	/* The Cast tab: a card per character (docs/v2/ux-proposal.md, "Cast"). */
+	.castCards {
+		display: grid;
+		gap: var(--space-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	/* A grid item grows to its longest word: a name or look without spaces wraps instead (#864). */
+	.castCard {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-inline-size: 0;
+		overflow-wrap: anywhere;
+		gap: var(--space-2);
+		padding: var(--space-3);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	.castCard[aria-current='true'] {
+		border-color: var(--primary);
+		border-width: var(--border-thick);
+	}
+
+	.castName {
+		font-family: var(--font-body);
+		font-size: var(--text-lg);
+	}
+
+	.lookParts {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--space-1) var(--space-3);
+	}
+
+	.lookParts div {
+		display: contents;
+	}
+
+	.lookParts dt {
+		font-weight: var(--weight-bold);
+	}
+
+	/* Same-size square thumbnails that wrap, each with its panel under it (REQ-472-1). */
+	.castTiles {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.castTile {
+		padding: 0;
+		background: none;
+		border: 0;
+		font: inherit;
+		cursor: pointer;
+	}
+
+	.castTile:focus-visible,
+	.castTilePreview:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.castTile,
+	.castTilePreview {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: center;
+		inline-size: var(--size-thumb);
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.castTile img,
+	.castHead {
+		display: block;
+		inline-size: var(--size-thumb);
+		block-size: var(--size-thumb);
+		object-fit: cover;
+		background: var(--muted);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-md);
+	}
+
+	/* A crop never stored: a dashed frame and "Preview" say so, not colour alone (REQ-472-3). */
+	.castTilePreview .castHead {
+		border-style: dashed;
+		border-width: var(--border-thick);
+	}
+
+	.castTileLabel {
+		font-size: var(--text-sm);
+	}
+}

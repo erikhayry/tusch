@@ -48,6 +48,10 @@ import {
 	shownVariant,
 } from './selection';
 import styles from './workspace.module.css';
+import rowsStyles from './storyboard.module.css';
+import boxStyles from './box.module.css';
+import textStyles from './text.module.css';
+import dialogStyles from './dialog.module.css';
 import kit from '../kit/controls.module.css';
 
 /** Asks the storyboard to focus a thumbnail; `seq` makes each ask new (REQ-225-4). */
@@ -499,7 +503,7 @@ export const StoryboardNoDeps = Html.component({
 		const { comic, selection, drawing } = h.props;
 		const link = (target: Selection, key: string, current: boolean) =>
 			(current ? h.a.onMount(ScrollIntoView()) : h.a)
-				.class(styles.slot)
+				.class(rowsStyles.slot)
 				.ref(thumbRef(key))
 				.attr('href', hrefOf(comic.id, target))
 				.attrs(current ? { 'aria-current': 'page' } : {});
@@ -512,14 +516,14 @@ export const StoryboardNoDeps = Html.component({
 						key: shown.src,
 						props: { src: shown.src, alt: '', width: shown.width, height: shown.height },
 					})
-				: h.span.class(styles.emptyThumb).attr('aria-hidden', 'true');
+				: h.span.class(rowsStyles.emptyThumb).attr('aria-hidden', 'true');
 		};
 
 		const card = (index: number) =>
 			model.request?.index === index
 				? h.li
 						.key(`adding-${model.runs}`)
-						.class(styles.addingSlot)
+						.class(rowsStyles.addingSlot)
 						.children(
 							ActivityCard(h, {
 								key: `add-panel-${model.runs}-${model.request.failure ? 'failed' : 'running'}`,
@@ -580,7 +584,7 @@ export const StoryboardNoDeps = Html.component({
 				const dropAttrs = (place: PanelPlace) =>
 					overPlace(place) ? { 'data-drop-target': '' } : {};
 				const dropLabel = (place: PanelPlace) =>
-					overPlace(place) ? h.span.class(styles.dropHere).children(m.dropHere()) : null;
+					overPlace(place) ? h.span.class(rowsStyles.dropHere).children(m.dropHere()) : null;
 				const enteredPlace = (place: PanelPlace) =>
 					model.drag?.moved ? StoryboardMessage.EnteredPlace({ place }) : undefined;
 				const leftPlace = (place: PanelPlace) =>
@@ -613,25 +617,27 @@ export const StoryboardNoDeps = Html.component({
 							.attr('draggable', 'false')
 							.children(
 								thumbnail(panel.image),
-								h.span.class(styles.slotLabel).children(m.panelNumber({ number })),
-								h.span.class(styles.slotTitle).children(panel.editorialTitle),
-								drawing === panelId ? h.span.class(styles.badge).children(m.drawingNow()) : null,
+								h.span.class(rowsStyles.slotLabel).children(m.panelNumber({ number })),
+								h.span.class(rowsStyles.slotTitle).children(panel.editorialTitle),
+								drawing === panelId
+									? h.span.class(rowsStyles.badge).children(m.drawingNow())
+									: null,
 								// A strip's panel whose image couldn't be made (REQ-583-4).
 								drawing !== panelId && needImage.has(panelId)
 									? h.span
-											.class(styles.badge)
+											.class(rowsStyles.badge)
 											.children(h.span.attr('aria-hidden', 'true').children('⚠ '), m.needsImage())
 									: null,
 								// A Pages comic's panel with a portrait and no landscape yet (#898).
 								drawing !== panelId && needLandscape.has(panelId)
-									? h.span.class(styles.badge).children(m.needsLandscape())
+									? h.span.class(rowsStyles.badge).children(m.needsLandscape())
 									: null,
 								// Its portrait was redrawn after its landscape was made (#883).
 								drawing !== panelId && hasOutOfDateLandscape(comic, panel)
-									? h.span.class(styles.badge).children(m.landscapeOutOfDate())
+									? h.span.class(rowsStyles.badge).children(m.landscapeOutOfDate())
 									: null,
 							),
-						card(number) === null ? null : h.ul.class(styles.cellAdd).children(card(number)),
+						card(number) === null ? null : h.ul.class(rowsStyles.cellAdd).children(card(number)),
 					];
 				};
 
@@ -639,13 +645,13 @@ export const StoryboardNoDeps = Html.component({
 				const placeRow = (panelId: string | null, key: string, place: PanelPlace) =>
 					h.li
 						.key(key)
-						.class(styles.cell)
+						.class(rowsStyles.cell)
 						.attrs(dropAttrs(place))
 						.on('pointerenter', () => enteredPlace(place))
 						.on('pointerleave', () => leftPlace(place))
 						.children(
 							panelId === null
-								? h.span.class(styles.emptyCell).children(m.emptySlot())
+								? h.span.class(rowsStyles.emptyCell).children(m.emptySlot())
 								: panelView(panelId),
 							dropLabel(place),
 						);
@@ -657,16 +663,16 @@ export const StoryboardNoDeps = Html.component({
 					const current = selection._tag === 'Page' && selection.page === number;
 					return h.li
 						.key(`page-${at}`)
-						.class(styles.page)
+						.class(rowsStyles.page)
 						.attrs({ 'aria-labelledby': `storyboard-page-${number}`, 'data-page': String(number) })
 						.children(
-							h.div.class(styles.pageRow).children(
+							h.div.class(rowsStyles.pageRow).children(
 								h.h3
-									.class(styles.pageHeading)
+									.class(rowsStyles.pageHeading)
 									.attr('id', `storyboard-page-${number}`)
 									.children(
 										h.button
-											.class(styles.fold)
+											.class(rowsStyles.fold)
 											.attrs({
 												type: 'button',
 												'aria-expanded': open ? 'true' : 'false',
@@ -678,11 +684,11 @@ export const StoryboardNoDeps = Html.component({
 												m.pageNumber({ number }),
 											),
 									),
-								h.span.class(styles.pageLayout).children(LAYOUT_NAMES[page.layout]()),
+								h.span.class(rowsStyles.pageLayout).children(LAYOUT_NAMES[page.layout]()),
 								// The page's address, which selects it and opens its settings; on a phone, the
 								// Pages list closes and the page comes into view (#810, #892).
 								h.a
-									.class(styles.pageSettings)
+									.class(rowsStyles.pageSettings)
 									.attrs({
 										href: AppRoute.Page.href({ params: { comicId: comic.id, page: number } }),
 										'aria-label': m.pageSettings({ number }),
@@ -690,9 +696,9 @@ export const StoryboardNoDeps = Html.component({
 									})
 									.children(icon(h, SlidersHorizontal)),
 							),
-							open ? misfitNote(h, comic, page.layout, styles.misfit) : null,
+							open ? misfitNote(h, comic, page.layout, rowsStyles.misfit) : null,
 							h.ol
-								.class(styles.pageGrid)
+								.class(rowsStyles.pageGrid)
 								.attrs({
 									id: slotsId,
 									'aria-label': m.pageSlots({ number }),
@@ -717,20 +723,20 @@ export const StoryboardNoDeps = Html.component({
 					return out.length === 0 && !model.drag?.moved
 						? null
 						: h.div
-								.class(styles.tray)
+								.class(rowsStyles.tray)
 								.attrs({ role: 'group', 'aria-label': m.notInComic(), ...dropAttrs(outPlace) })
 								.on('pointerenter', () => enteredPlace(outPlace))
 								.on('pointerleave', () => leftPlace(outPlace))
 								.children(
 									h.h3
-										.class(styles.trayHeading)
+										.class(rowsStyles.trayHeading)
 										.attr('aria-hidden', 'true')
 										.children(m.notInComic()),
 									h.ol
-										.class(styles.panelList)
+										.class(rowsStyles.panelList)
 										.children(
 											out.map((panelId) =>
-												h.li.key(panelId).class(styles.cell).children(panelView(panelId)),
+												h.li.key(panelId).class(rowsStyles.cell).children(panelView(panelId)),
 											),
 										),
 									dropLabel(outPlace),
@@ -743,7 +749,7 @@ export const StoryboardNoDeps = Html.component({
 				 */
 				const panelsList = () =>
 					h.ol
-						.class(styles.panelList)
+						.class(rowsStyles.panelList)
 						.children(
 							pages.flatMap((page, at) =>
 								page.slots.flatMap((panelId, slot) =>
@@ -756,20 +762,20 @@ export const StoryboardNoDeps = Html.component({
 				// A closed popover has no portal.
 				const popup = parts.portal(h.div)?.children(
 					parts
-						.positioner(h.div.class(styles.boxPositioner))
+						.positioner(h.div.class(boxStyles.boxPositioner))
 						.attr('data-add-box', '')
 						.children(
-							parts.popup(h.div.class(styles.drawer)).children(
+							parts.popup(h.div.class(boxStyles.drawer)).children(
 								h.form
-									.class(styles.boxForm)
+									.class(boxStyles.boxForm)
 									.attr('novalidate', '')
 									.on('submit', StoryboardMessage.SubmittedAdd())
 									.children(
 										parts
-											.title(h.h2.class(styles.boxTitle))
+											.title(h.h2.class(boxStyles.boxTitle))
 											.children(adding ? addLabel(comic, adding.index) : ''),
 										h.label
-											.class(styles.label)
+											.class(textStyles.label)
 											.attr('for', 'add-panel-instruction')
 											.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
 										parts.initialFocus(
@@ -790,12 +796,12 @@ export const StoryboardNoDeps = Html.component({
 										),
 										adding?.empty
 											? h.p
-													.class(styles.error)
+													.class(textStyles.error)
 													.attr('id', 'add-panel-error')
 													.children(m.sceneEmpty())
 											: null,
 										h.div
-											.class(styles.dialogActions)
+											.class(dialogStyles.dialogActions)
 											.children(
 												h.button.class(kit.button).attr('type', 'submit').children(m.addPanel()),
 												parts
@@ -820,10 +826,10 @@ export const StoryboardNoDeps = Html.component({
 						.children(
 							// The tab names the list on screen; the heading names it to a screen reader (#892).
 							h.h2
-								.class(styles.visuallyHidden)
+								.class(textStyles.visuallyHidden)
 								.attr('id', 'workspace-storyboard')
 								.children(m.storyboard()),
-							h.ol.class(styles.slots).children(
+							h.ol.class(rowsStyles.slots).children(
 								// A quick strip has no cover, so it offers none (#723).
 								comic.layout === 'strip'
 									? null
@@ -832,18 +838,18 @@ export const StoryboardNoDeps = Html.component({
 												.on('click', StoryboardMessage.ChoseCover())
 												.children(
 													thumbnail(comic.cover),
-													h.span.class(styles.slotLabel).children(m.coverAndSettings()),
+													h.span.class(rowsStyles.slotLabel).children(m.coverAndSettings()),
 												),
 										),
 								card(0),
 							),
 							comic.panels.length === 0
-								? h.p.class(styles.emptyNote).children(m.noPanelsYet())
+								? h.p.class(rowsStyles.emptyNote).children(m.noPanelsYet())
 								: [
 										panels
 											? panelsList()
 											: h.ol
-													.class(styles.pages)
+													.class(rowsStyles.pages)
 													.children(pages.map((page, at) => pageView(page, at))),
 										outArea(),
 									],
@@ -858,7 +864,7 @@ export const StoryboardNoDeps = Html.component({
 										.on('click', StoryboardMessage.PressedAddPage())
 										.children(m.addPage()),
 							model.pagesFailed
-								? h.p.class(styles.error).attr('role', 'alert').children(m.pagesNotSaved())
+								? h.p.class(textStyles.error).attr('role', 'alert').children(m.pagesNotSaved())
 								: null,
 							popup,
 						)

@@ -9,7 +9,8 @@ import { icon } from '../../icon/icon';
 import cardStyles from '../../activity-card/activity-card.module.css';
 import { RevealStage } from '../reveal-stage';
 import overlayStyles from '../overlay.module.css';
-import styles from '../workspace.module.css';
+import boxStyles from '../box.module.css';
+import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
 import { BRIEF, IMAGE_TYPES, PanelImageMessage, type PanelImageModel, type Step } from './model';
 import type { slotOf } from './slot';
@@ -107,22 +108,22 @@ export const redrawBox = (
 			h.div.children(
 				parts.portal(h.div)?.children(
 					parts.backdrop(h.div.class(kit.backdrop, overlayStyles.boxBackdrop)) ?? null,
-					parts.positioner(h.div.class(styles.boxPositioner)).children(
+					parts.positioner(h.div.class(boxStyles.boxPositioner)).children(
 						parts
-							.popup(h.div.class(styles.drawer))
+							.popup(h.div.class(boxStyles.drawer))
 							.onMount(RevealStage())
 							.children(
 								drawer === null
 									? null
 									: h.form
-											.class(styles.boxForm)
+											.class(boxStyles.boxForm)
 											.attr('novalidate', '')
 											.on('submit', PanelImageMessage.Submitted())
 											.children(
 												h.div
-													.class(styles.boxHead)
+													.class(boxStyles.boxHead)
 													.children(
-														parts.title(h.h2.class(styles.boxTitle)).children(title),
+														parts.title(h.h2.class(boxStyles.boxTitle)).children(title),
 														parts
 															.close(h.button.class(kit.iconButton))
 															.attrs({ type: 'button', 'aria-label': m.close() })
@@ -144,7 +145,7 @@ export const redrawBox = (
 																	drawnFrom === null
 																		? null
 																		: h.p
-																				.class(styles.drawnFrom)
+																				.class(boxStyles.drawnFrom)
 																				.attr('id', DRAWN_FROM_ID)
 																				.children(
 																					place
@@ -152,7 +153,7 @@ export const redrawBox = (
 																						: drawnFrom,
 																				),
 																	h.label
-																		.class(styles.label)
+																		.class(textStyles.label)
 																		.attr('for', 'panel-image-instructions')
 																		.children(briefLabel(image)),
 																	parts.initialFocus(
@@ -175,7 +176,7 @@ export const redrawBox = (
 																	// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
 																	place
 																		? h.p
-																				.class(styles.hint)
+																				.class(textStyles.hint)
 																				.attr('id', 'panel-image-look-note')
 																				.children(
 																					comic.written ? m.writtenLookNote() : m.lookNote(),
@@ -201,7 +202,7 @@ export const redrawBox = (
 																							slotWords.useCurrent(),
 																						),
 																						h.p
-																							.class(styles.hint)
+																							.class(textStyles.hint)
 																							.attr('id', 'panel-image-current-hint')
 																							.children(m.redrawCurrentHint()),
 																					),
@@ -209,7 +210,7 @@ export const redrawBox = (
 																		: null,
 																	place ? referencesField(h, comic, drawer) : null,
 																	place ? photoField(h, drawer) : null,
-																	h.div.class(styles.drawerActions).children(
+																	h.div.class(boxStyles.drawerActions).children(
 																		boxUpload(h, model),
 																		h.button
 																			.class(kit.primary)

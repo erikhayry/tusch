@@ -8,7 +8,8 @@ import { StoredImage } from '../stored-image/stored-image';
 import { castTiles, lineOf, type CastTile } from './cast';
 import { CropPreview } from './crop-preview';
 import { hrefOf } from './selection';
-import styles from './workspace.module.css';
+import castStyles from './cast.module.css';
+import textStyles from './text.module.css';
 
 /** A name's initials, at most two, for a character with no face to show. */
 export const initialsOf = (name: string) =>
@@ -29,7 +30,7 @@ const face = <M>(
 	h: Html.H<M>,
 	character: Character,
 	tile: CastTile | undefined,
-	frame: string = styles.castFace,
+	frame: string = castStyles.castFace,
 ) =>
 	Avatar(h, {
 		key: `face-${character.id}`,
@@ -58,22 +59,22 @@ const face = <M>(
 /** Each character as a link to its address, the chosen one marked as current. */
 export const castRows = <M>(h: Html.H<M>, comic: Comic, currentId: string | null) =>
 	comic.characters.length === 0
-		? h.p.class(styles.hint).children(m.noCharacters())
-		: h.ul.class(styles.castRows).children(
+		? h.p.class(textStyles.hint).children(m.noCharacters())
+		: h.ul.class(castStyles.castRows).children(
 				comic.characters.map((character) => {
 					const tiles = castTiles(comic, character);
 					return h.li.key(character.id).children(
 						h.a
-							.class(styles.castRow)
+							.class(castStyles.castRow)
 							.attrs({
 								href: hrefOf(comic.id, { _tag: 'Character', characterId: character.id }),
 								...(currentId === character.id ? { 'aria-current': 'page' } : {}),
 							})
 							.children(
 								face(h, character, tiles[0]),
-								h.span.class(styles.castRowName).children(character.name),
+								h.span.class(castStyles.castRowName).children(character.name),
 								h.span
-									.class(styles.castCount)
+									.class(textStyles.castCount)
 									.children(
 										tiles.length === 1
 											? m.inPanelsOne()
@@ -93,21 +94,21 @@ export const castRows = <M>(h: Html.H<M>, comic: Comic, currentId: string | null
 export const castPeek = <M>(h: Html.H<M>, comic: Comic, currentId: string) => {
 	const line = lineOf(comic, currentId);
 	return h.nav
-		.class(styles.castPeek)
+		.class(castStyles.castPeek)
 		.attr('aria-label', m.castPeek())
 		.children(
-			h.ul.class(styles.castPeekRow).children(
+			h.ul.class(castStyles.castPeekRow).children(
 				comic.characters.map((character) =>
 					h.li.key(character.id).children(
 						h.a
-							.class(styles.castPeekLink)
+							.class(castStyles.castPeekLink)
 							.attrs({
 								href: hrefOf(comic.id, { _tag: 'Character', characterId: character.id }),
 								...(currentId === character.id ? { 'aria-current': 'page' } : {}),
 							})
 							.children(
-								face(h, character, castTiles(comic, character)[0], styles.castPeekFace),
-								h.span.class(styles.visuallyHidden).children(character.name),
+								face(h, character, castTiles(comic, character)[0], castStyles.castPeekFace),
+								h.span.class(textStyles.visuallyHidden).children(character.name),
 							),
 					),
 				),
@@ -116,7 +117,7 @@ export const castPeek = <M>(h: Html.H<M>, comic: Comic, currentId: string) => {
 				? null
 				: h.p
 						.key(`line-${currentId}`)
-						.class(styles.castPeekLine)
+						.class(castStyles.castPeekLine)
 						.attr('aria-hidden', 'true')
 						.children(line),
 		);

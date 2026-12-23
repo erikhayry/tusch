@@ -1,0 +1,97 @@
+/* A phone's sheets along the foot of the screen (docs/v2/ux-proposal.md, "Comic details"). */
+@layer components {
+	.detailsHost {
+		display: contents;
+	}
+
+	/* Comic details: a sheet along the bottom edge (docs/v2/ux-proposal.md, "Comic details"). */
+	.sheetViewport {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		align-content: end;
+		justify-items: center;
+		pointer-events: none;
+	}
+
+	.sheet {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+		inline-size: min(var(--size-prose), 100%);
+		max-block-size: 100%;
+		overflow-y: auto;
+		pointer-events: auto;
+		padding: var(--space-5);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) solid var(--divider);
+		border-block-end: 0;
+		border-start-start-radius: var(--radius-lg);
+		border-start-end-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
+	/* A phone's selected panel or page: the comic above it stays bright, as it is still in use,
+	   so the sheet has a heavier edge and a handle to swipe it down by. */
+	.edge {
+		border-block-start-color: var(--border);
+		box-shadow: var(--shadow-sheet);
+	}
+
+	.edge::before {
+		content: '';
+		justify-self: center;
+		inline-size: var(--space-5);
+		block-size: var(--space-1);
+		background: var(--border);
+		border-radius: var(--radius-full);
+	}
+
+	.sheetContent {
+		display: grid;
+		gap: var(--space-3);
+		inline-size: 100%;
+	}
+
+	/* A phone's Pages or Cast list: its title and Close in one row (#810). */
+	.sheetHead {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		justify-content: space-between;
+		inline-size: 100%;
+	}
+
+	.listSheet {
+		max-block-size: var(--size-dialog-max);
+	}
+
+	/* A phone's selected panel or page: above the bottom bar, as high as leaves the panel in
+	   view above it (#810). */
+	.panelSheetViewport {
+		inset-block-end: var(--footer-height);
+	}
+
+	.panelSheet {
+		position: relative;
+		inline-size: 100%;
+		max-block-size: var(--size-sheet);
+	}
+
+	.sheetClose {
+		position: absolute;
+		inset-block-start: var(--space-3);
+		inset-inline-end: var(--space-3);
+	}
+
+	/* The panel image while a phone's sheet is closed: drawn, unseen, as it owns the status bar,
+	   which shows from the top layer all the same (#804). */
+	.slotHolder {
+		position: absolute;
+		inline-size: 0;
+		block-size: 0;
+		overflow: hidden;
+		visibility: hidden;
+	}
+}

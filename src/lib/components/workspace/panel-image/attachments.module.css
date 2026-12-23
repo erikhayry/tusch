@@ -1,0 +1,76 @@
+/* What is sent with a drawing: reference chips and photos. */
+@layer components {
+	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
+	.photo {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+	}
+
+	.photoPreview {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--space-2);
+	}
+
+	.photoItem {
+		display: grid;
+		gap: var(--space-1);
+		justify-items: start;
+	}
+
+	.photoImage {
+		inline-size: var(--size-tile);
+		block-size: auto;
+		border-radius: var(--radius-md);
+	}
+
+	/* Reference chips in the Generate drawer, each a menu of the character's crops. */
+	.references {
+		display: grid;
+		gap: var(--space-2);
+		padding: 0;
+		border: 0;
+	}
+
+	.refChip {
+		display: inline-flex;
+		gap: var(--space-2);
+		align-items: center;
+		min-block-size: var(--size-target);
+		padding-inline: var(--space-3);
+		background: var(--surface);
+		color: var(--on-surface);
+		border: var(--border-thin) dashed var(--border);
+		border-radius: var(--radius-full);
+		font: inherit;
+	}
+
+	/* A chosen reference: a solid border and its crop, not colour alone. */
+	.refChip[data-on='true'] {
+		border-style: solid;
+		border-color: var(--primary);
+	}
+
+	.refChip:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+
+	.chipName {
+		font-weight: var(--weight-bold);
+	}
+
+	.chipThumb img {
+		display: block;
+		inline-size: var(--size-chip-thumb);
+		block-size: var(--size-chip-thumb);
+		object-fit: cover;
+		border-radius: var(--radius-full);
+	}
+
+	.menuPositioner {
+		z-index: 1;
+	}
+}

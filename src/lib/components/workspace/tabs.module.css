@@ -1,0 +1,33 @@
+/* Tabs, in the left panel and the Redraw box. */
+@layer components {
+	.tabs {
+		display: flex;
+		gap: var(--space-1);
+		padding: var(--space-1);
+		background: var(--surface);
+		border-radius: var(--radius-full);
+	}
+
+	.tab {
+		flex: 1 1 0;
+		min-block-size: var(--size-target);
+		background: none;
+		color: var(--on-surface);
+		border: 0;
+		border-radius: var(--radius-full);
+		font: inherit;
+		font-weight: var(--weight-bold);
+		cursor: pointer;
+	}
+
+	.tab[aria-selected='true'] {
+		background: var(--paper);
+		color: var(--on-paper);
+		box-shadow: inset 0 0 0 var(--border-thin) var(--border);
+	}
+
+	.tab:focus-visible {
+		outline: var(--border-thick) solid var(--focus);
+		outline-offset: var(--space-1);
+	}
+}

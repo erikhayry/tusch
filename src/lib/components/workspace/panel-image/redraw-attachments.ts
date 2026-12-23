@@ -6,7 +6,9 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { StoredImage } from '../../stored-image/stored-image';
 import { referenceChoices } from '../cast';
-import styles from '../workspace.module.css';
+import attachedStyles from './attachments.module.css';
+import textStyles from '../text.module.css';
+import panelTextStyles from '../panel-text.module.css';
 import kit from '../../kit/controls.module.css';
 import { type Drawer, IMAGE_TYPES, PanelImageMessage } from './model';
 import { AttachButton } from './focus';
@@ -24,9 +26,9 @@ export const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, draw
 	if (choices.length === 0) {
 		return null;
 	}
-	return h.fieldset.class(styles.references).children(
-		h.legend.class(styles.label).children(m.characterReferences()),
-		h.div.class(styles.chips).children(
+	return h.fieldset.class(attachedStyles.references).children(
+		h.legend.class(textStyles.label).children(m.characterReferences()),
+		h.div.class(panelTextStyles.chips).children(
 			choices.map(({ characterId, name, crops }) => {
 				const chosenId = drawer.references.find(
 					(chosen) => chosen.characterId === characterId,
@@ -41,7 +43,7 @@ export const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, draw
 					})),
 				];
 				const thumb = (head: (typeof crops)[number]['image']['head']) =>
-					h.span.class(styles.chipThumb).children(
+					h.span.class(attachedStyles.chipThumb).children(
 						StoredImage(h, {
 							key: head.src,
 							props: { src: head.src, alt: '', width: head.width, height: head.height },
@@ -64,17 +66,17 @@ export const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, draw
 							parts
 								.trigger({
 									element: h.button
-										.class(styles.refChip)
+										.class(attachedStyles.refChip)
 										.attrs({ type: 'button', 'data-on': chosen ? 'true' : 'false' }),
 								})
 								.children(
-									h.span.class(styles.chipName).children(name),
+									h.span.class(attachedStyles.chipName).children(name),
 									chosen ? thumb(chosen.image.head) : null,
 									h.span.children(
 										chosen ? m.panelNumber({ number: chosen.number }) : m.noReference(),
 									),
 								),
-							parts.positioner(h.div.class(styles.menuPositioner)).children(
+							parts.positioner(h.div.class(attachedStyles.menuPositioner)).children(
 								parts.popup(h.div.class(kit.popup)).children(
 									parts.radioGroup(h.div).children(
 										items.map(({ value, label }) => {
@@ -115,13 +117,13 @@ export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 			Rejected: () => PanelImageMessage.RejectedPhoto(),
 		},
 		view: (drop) =>
-			drop.root(h.div.class(styles.photo)).children(
+			drop.root(h.div.class(attachedStyles.photo)).children(
 				drawer.photos.length === 0
 					? null
-					: h.div.class(styles.photoPreview).children(
+					: h.div.class(attachedStyles.photoPreview).children(
 							...drawer.photos.map((src, index) =>
-								h.div.class(styles.photoItem).children(
-									h.img.class(styles.photoImage).attrs({
+								h.div.class(attachedStyles.photoItem).children(
+									h.img.class(attachedStyles.photoImage).attrs({
 										src,
 										alt: m.attachedPhoto({ n: index + 1 }),
 									}),
@@ -146,12 +148,12 @@ export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 							.children(m.attachPhoto())
 					: null,
 				h.p
-					.class(styles.hint)
+					.class(textStyles.hint)
 					.attrs({ id: 'panel-image-photo-note', role: 'status' })
 					.children(photoNote(drawer)),
 				drawer.photoState === 'refused'
 					? h.p
-							.class(styles.error)
+							.class(textStyles.error)
 							.attrs({ id: 'panel-image-photo-error', role: 'alert' })
 							.children(m.chooseImageFile())
 					: null,
