@@ -1,11 +1,11 @@
 // The installed app's first frame (#834): the icon's "T", as the phone's launch picture shows
-// it, until the app is there. Vite writes it into index.html (vite.config.ts), ahead of the
+// it, until the app is there. A start that takes a while brings it to life (blot-scene.ts). Vite writes it into index.html (vite.config.ts), ahead of the
 // stylesheet and every script, so it needs nothing that isn't on the phone yet. That is why it
 // repeats the header's colours, which `startup.feature` holds to the tokens.
-import { readFileSync } from 'node:fs';
 import { m } from '#lib/paraglide/messages.js';
 import { localStorageKey } from '#lib/paraglide/runtime.js';
 import { THEME_SCRIPT } from '../styles/theme-script';
+import { SCENE, SCENE_STYLE } from './blot-scene';
 import { LAUNCH_IMAGES } from './launch-images';
 
 /** `--surface` and `--on-surface` (tokens.css), which the header and its text have. */
@@ -16,15 +16,6 @@ export const STARTUP_COLOURS = {
 
 /** The icon's side in CSS pixels, in the launch pictures too, so the handover doesn't show. */
 export const ICON_SIDE = 216;
-
-/** The "T" in the icon. This module runs in Node only: as the page is built, and in tests. */
-export const ICON_PATH = (() => {
-	const [, path] = / d="([^"]+)"/.exec(readFileSync('static/icon.svg', 'utf8')) ?? [];
-	if (path === undefined) {
-		throw new Error('static/icon.svg has no path');
-	}
-	return path;
-})();
 
 const { light, dark } = STARTUP_COLOURS;
 const GROUND = `light-dark(${light.ground},${dark.ground})`;
@@ -39,8 +30,8 @@ const STYLE = `@layer startup{
 :root[data-theme=dark]{color-scheme:dark}
 :root:has(#startup){background:${GROUND}}
 }
-#startup{display:none;position:fixed;inset:0;z-index:1;background:${GROUND};color:light-dark(${light.mark},${dark.mark});font:1rem/1.5 system-ui,sans-serif;text-align:center}
-#startup svg{position:absolute;inset:calc(var(--startup-up,0px)*-1) 0 0;margin:auto;width:${ICON_SIDE}px;height:${ICON_SIDE}px;fill:currentColor}
+#startup{display:none;position:fixed;inset:0;z-index:1;overflow:hidden;--ground:${GROUND};background:var(--ground);color:light-dark(${light.mark},${dark.mark});font:1rem/1.5 system-ui,sans-serif;text-align:center}
+${SCENE_STYLE}
 #startup p{position:absolute;inset:calc(50% + ${ICON_SIDE / 2}px) 1rem auto;margin:0}
 #startup p:first-of-type{clip-path:inset(50%)}
 #startup p:last-of-type{visibility:hidden;animation:startup-slow 0s 8s forwards}
@@ -63,7 +54,7 @@ const TEXTS = Object.fromEntries(
 const SCRIPT = `(function(){var s=document.getElementById('startup'),t=${JSON.stringify(TEXTS)},l;try{l=localStorage.getItem(${JSON.stringify(localStorageKey)})}catch(e){}l=[l].concat(navigator.languages).map(function(x){x=String(x).toLowerCase();return t[x]?x:x.split('-')[0]}).filter(function(x){return t[x]})[0]||'en';if(navigator.standalone&&innerHeight>innerWidth)s.style.setProperty('--startup-up',screen.height-innerHeight+'px');s.lang=l;s.querySelector('a').textContent=t[l][2];s.querySelector('b').replaceWith(t[l][1]);setTimeout(function(){s.querySelector('p').textContent=t[l][0]})})()`;
 
 // "Reload" is a plain link to this address, so it works when no script of the app's came.
-const SCREEN = `<div id="startup"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="${ICON_PATH}"/></svg><p role="status"></p><p role="status"><b></b><a href=""></a></p></div><script>${SCRIPT}</script>`;
+const SCREEN = `<div id="startup">${SCENE}<p role="status"></p><p role="status"><b></b><a href=""></a></p></div><script>${SCRIPT}</script>`;
 
 const LINKS = LAUNCH_IMAGES.map(
 	({ href, media }) => `<link rel="apple-touch-startup-image" media="${media}" href="${href}">`,
