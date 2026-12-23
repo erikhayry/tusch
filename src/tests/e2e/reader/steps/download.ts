@@ -22,7 +22,7 @@ import {
 	type SavedFile,
 } from '../downloadedFile';
 import { boxOf, expectInside, LANDSCAPE, PORTRAIT, ReaderPage } from '../pages/readerPage';
-import { tokenColour } from './reader';
+import { tokenColour } from '../reading';
 
 /** How long opening and saving an example comic may add to a scenario. */
 const EXAMPLE_TIME = 15_000;

@@ -1,71 +1,20 @@
-// Steps for AI requests and their activity card, shared by the composer and Settings
-// (REQ-032, REQ-041 to REQ-043, REQ-375, REQ-447, REQ-449).
-import AxeBuilder from '@axe-core/playwright';
+// Steps for an AI request's activity card, shared by the composer and Settings: while it runs, when
+// it is cancelled and what is announced (REQ-032, REQ-041 to REQ-043, REQ-375, REQ-449).
 import { expect, type Page } from '@playwright/test';
-import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { MOCK_MODELS } from '#lib/server/ai/mock/responses.ts';
-import { activityCard, announcements, anyActivityCard, expectTimerSilent } from '../activityCard';
+import { announcements, anyActivityCard, expectTimerSilent } from '../activityCard';
 import { Given, Then, When } from '../bdd';
 import type { Ctx } from '../bdd';
 import { ARTICLE, setUpAi } from '../createdComic';
 import { ComposerPage } from '../composer/pages/composerPage';
-import { activate, tabTo, typeInto } from '../keyboard';
-import { control, type Plan } from '../requests';
+import { activate, tabTo } from '../keyboard';
+import { control } from '../requests';
 import { keyCookie, SettingsPage } from '../settings/pages/settingsPage';
 import { storedComics } from '../storage';
 import { VIEWS } from '../views';
 import { WorkspacePage } from '../workspace/pages/workspacePage';
 import { STORY } from './comics';
-
-const COMIC_ADDRESS = /\/comic\/[0-9a-f-]{36}$/;
-
-/** Fills in the composer and presses Create comic, the request held or failed as planned. */
-async function startComic(page: Page, ctx: Ctx, source: string, plan: Plan, locale: Locale = 'en') {
-	await setUpAi(page);
-	ctx.requests = await control(page, 'comic', plan);
-	ctx.card = 'comic';
-	ctx.typed = source;
-	if (locale !== 'en') {
-		const settings = new SettingsPage(page);
-		await settings.goto();
-		await settings.choose('Language', 'Svenska');
-	}
-	const composer = new ComposerPage(page, locale);
-	await composer.goto();
-	await composer.fill({ source });
-	await composer.create();
-}
-
-/** Types a key on Settings and presses Save key, the check held or failed as planned. */
-async function startKeyCheck(page: Page, ctx: Ctx, key: string, plan: Plan) {
-	ctx.requests = await control(page, 'key', plan);
-	ctx.card = 'key';
-	ctx.typed = key;
-	const settings = new SettingsPage(page);
-	await settings.goto();
-	await typeInto(page, settings.keyInput, key);
-	await activate(page, settings.saveKeyButton);
-}
-
-/** Picks the models on Settings and presses Save models, the save held or failed as planned. */
-async function startModelsSave(page: Page, ctx: Ctx, plan: Plan, presses = 1) {
-	ctx.requests = await control(page, 'models', plan);
-	const settings = new SettingsPage(page);
-	await settings.goto();
-	await settings.chooseModels(MOCK_MODELS[0], MOCK_MODELS[1]);
-	// chooseModels pressed it once; a quick second press while it saves.
-	for (let press = 1; press < presses; press++) {
-		await page.keyboard.press('Enter');
-	}
-}
-
-const card = (page: Page, ctx: Ctx, state: 'running' | 'failed') =>
-	activityCard(page, ctx.card ?? 'comic', state);
-
-/** The card's whole alert as one line: what failed, why and what to do. */
-const alertText = async (page: Page, ctx: Ctx) =>
-	((await card(page, ctx, 'failed').getByRole('alert').innerText()) ?? '').replace(/\s+/g, ' ');
+import { COMIC_ADDRESS, card, startComic, startKeyCheck, startModelsSave } from '../startedRequest';
 
 // REQ-032
 
@@ -159,28 +108,6 @@ Then('the new comic opens in the workspace', async ({ page }) => {
 	await expect(new WorkspacePage(page).title).toBeVisible();
 });
 
-// REQ-447, REQ-449
-
-/** How "… and it fails" and "… and it fails the first time" plan the request. */
-const failurePlan = (firstOnly: string | undefined): Plan =>
-	firstOnly ? { failFirst: 1, hold: true } : { failFirst: Number.MAX_SAFE_INTEGER };
-
-/** The text in the first quotes of a step's phrase, if any. */
-const quoted = (phrase: string) => /"([^"]*)"/.exec(phrase)?.[1];
-
-When(
-	/^I (create another comic|create a comic from the (?:article|story) "[^"]*"|save the key "[^"]*" on Settings) and it fails( the first time)?$/,
-	async ({ page, ctx }, action: string, firstOnly: string | undefined) => {
-		const plan = failurePlan(firstOnly);
-		if (action.startsWith('save the key')) {
-			await startKeyCheck(page, ctx, quoted(action) ?? '', plan);
-		} else {
-			await startComic(page, ctx, quoted(action) ?? STORY, plan);
-		}
-		await expect(card(page, ctx, 'failed')).toBeVisible({ timeout: 30_000 });
-	},
-);
-
 When(
 	/^I save the key "([^"]*)" on Settings while the AI is still working$/,
 	async ({ page, ctx }, key: string) => {
@@ -189,87 +116,12 @@ When(
 	},
 );
 
-Then(
-	/^the (?:activity card|status bar) says "([^"]*)" and shows the error$/,
-	async ({ page, ctx }, title: string) => {
-		const failed = card(page, ctx, 'failed');
-		await expect(failed).toBeVisible();
-		await expect(failed.getByText(title, { exact: true })).toBeVisible();
-		// The reason and what to do come after the title.
-		expect((await alertText(page, ctx)).length).toBeGreaterThan(title.length + 10);
-	},
-);
-
-Then(
-	'it has "Try again" and "Close", and no timer or "Cancel generation"',
-	async ({ page, ctx }) => {
-		const failed = card(page, ctx, 'failed');
-		await expect(failed.getByRole('button', { name: m.tryAgain(), exact: true })).toBeVisible();
-		await expect(failed.getByRole('button', { name: m.close(), exact: true })).toBeVisible();
-		await expect(failed.getByRole('button', { name: m.cancelGeneration() })).toHaveCount(0);
-		await expect(failed.getByText(/\d+:\d\d so far/)).toHaveCount(0);
-	},
-);
-
-When('I choose "Try again"', async ({ page, ctx }) => {
-	await activate(
-		page,
-		card(page, ctx, 'failed').getByRole('button', { name: m.tryAgain(), exact: true }),
-	);
-});
-
-When(/^I choose "Close"(?: in the activity card)?$/, async ({ page, ctx }) => {
-	const failed = card(page, ctx, 'failed');
-	// The card moves focus to "Try again" once it settles (REQ-375-2). Tabbing on before that
-	// lands lets the late focus take Enter, which then tries again instead of closing (#702).
-	await expect(failed.getByRole('button', { name: m.tryAgain(), exact: true })).toBeFocused();
-	await activate(page, failed.getByRole('button', { name: m.close(), exact: true }));
-});
-
 When('I press "Cancel generation" in the activity card', async ({ page, ctx }) => {
 	await activate(
 		page,
 		card(page, ctx, 'running').getByRole('button', { name: m.cancelGeneration() }),
 	);
 });
-
-Then(
-	'the activity card shows the timer from {string} and "Cancel generation" again',
-	async ({ page, ctx }, time: string) => {
-		const running = card(page, ctx, 'running');
-		await expect(running).toContainText(m.elapsedSoFar({ time }));
-		await expect(running.getByRole('button', { name: m.cancelGeneration() })).toBeVisible();
-	},
-);
-
-Then(
-	/^the same (story|key|panel|instructions and photo) is sent again, and when it finishes (the new comic opens|panel 1 shows the new image|I see "[^"]*")$/,
-	async ({ page, ctx }, input: string, result: string) => {
-		const message = quoted(result);
-		// The retry goes out after the photos are sent again, so wait for it rather than read
-		// the count at once.
-		await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBe(2);
-		const bodies = ctx.requests?.bodies ?? [];
-		if (input.endsWith('photo')) {
-			// The photo goes ahead again with each try, so each image request names a new file (REQ-551).
-			await expect.poll(() => ctx.photoRequests?.bodies.length ?? 0).toBe(2);
-			expect(bodies[1]).toMatch(/"photoIds":\[/);
-		} else {
-			expect(bodies[1]).toBe(bodies[0]);
-		}
-		expect(bodies[1]).toContain(ctx.typed);
-		ctx.requests?.finish();
-		if (result === 'panel 1 shows the new image') {
-			await expect(anyActivityCard(page, 'panel')).toHaveCount(0, { timeout: 30_000 });
-			await expect(new WorkspacePage(page).image).toBeVisible();
-		} else if (message === undefined) {
-			expect(result).toBe('the new comic opens');
-			await expect(page).toHaveURL(COMIC_ADDRESS, { timeout: 30_000 });
-		} else {
-			await expect(page.getByRole('status').filter({ hasText: message })).toBeVisible();
-		}
-	},
-);
 
 Then('the card closes and focus is on "Create comic"', async ({ page, ctx }) => {
 	await expect(anyActivityCard(page, ctx.card ?? 'comic')).toHaveCount(0);
@@ -466,235 +318,4 @@ Then('nothing in the card moves, and its timer still counts up', async ({ page, 
 	);
 	expect(moving).toBe(0);
 	await expectTimerCounts(page, ctx);
-});
-
-// REQ-823: a comic strip to read while the comic is written.
-
-/** The strip's panels, by their bundled drawings: decoration, so they have no role or name. */
-const stripPanels = (page: Page) => page.getByRole('dialog').locator('img[src^="/strip/"]');
-
-async function expectCaptions(page: Page, captions: ReadonlyArray<string>) {
-	await expect(stripPanels(page)).toHaveCount(4);
-	for (const caption of captions) {
-		await expect(page.getByRole('dialog').getByText(caption, { exact: true })).toBeAttached();
-	}
-}
-
-/** Each panel's opacity and animation, in reading order. */
-const stripMotion = (page: Page) =>
-	stripPanels(page).evaluateAll((pictures) =>
-		pictures.map((picture) => {
-			const style = getComputedStyle(picture.parentElement ?? picture);
-			return {
-				opacity: Number(style.opacity),
-				animated: style.animationName !== 'none',
-				endless: style.animationIterationCount === 'infinite',
-			};
-		}),
-	);
-
-Then(
-	'a strip of four panels shows where the comic styles were, captioned {string}, {string}, {string} and {string}',
-	async ({ page }, first: string, second: string, third: string, fourth: string) => {
-		const composer = new ComposerPage(page);
-		await expectCaptions(page, [first, second, third, fourth]);
-		await expect(stripPanels(page).first()).toBeVisible();
-		await expect(composer.styleGroup).toHaveCount(0);
-	},
-);
-
-Then('a screen reader finds nothing in the strip', async ({ page }) => {
-	const hidden = await stripPanels(page).evaluateAll((pictures) =>
-		pictures.map(
-			(picture) =>
-				picture.closest('[aria-hidden="true"]') !== null && picture.getAttribute('alt') === '',
-		),
-	);
-	expect(hidden).toEqual([true, true, true, true]);
-});
-
-Then(
-	'the first panel is there from the start, and the other three appear after it in turn, over and over',
-	async ({ page }) => {
-		const [first, ...rest] = await stripMotion(page);
-		expect(first).toMatchObject({ opacity: 1, animated: false });
-		expect(rest.map(({ animated, endless }) => animated && endless)).toEqual([true, true, true]);
-		// Four seconds a panel: just after the start only the first one shows.
-		expect(rest.map(({ opacity }) => opacity)).toEqual([0, 0, 0]);
-	},
-);
-
-Then('all four panels show from the start, and nothing in the strip moves', async ({ page }) => {
-	expect(await stripMotion(page)).toEqual(
-		Array.from({ length: 4 }, () => ({ opacity: 1, animated: false, endless: false })),
-	);
-});
-
-When('the comic is ready', async ({ ctx }) => {
-	ctx.requests?.finish();
-});
-
-Then('the new comic opens, with no strip', async ({ page }) => {
-	await expect(new WorkspacePage(page).title).toBeVisible({ timeout: 30_000 });
-	await expect(page.locator('img[src^="/strip/"]')).toHaveCount(0);
-});
-
-When(
-	/^I start making a comic from the article "([^"]*)" and it (fails|is cancelled)$/,
-	async ({ page, ctx }, url: string, end: string) => {
-		await startComic(page, ctx, url, { hold: true, failOnFinish: end === 'fails' });
-		await expect(stripPanels(page)).toHaveCount(4);
-		if (end === 'fails') {
-			ctx.requests?.finish();
-			await expect(card(page, ctx, 'failed')).toBeVisible();
-		} else {
-			await activate(
-				page,
-				card(page, ctx, 'running').getByRole('button', { name: m.cancelGeneration() }),
-			);
-		}
-	},
-);
-
-Then(
-	'the strip is gone and the comic styles are back, with {string} still chosen',
-	async ({ page }, style: string) => {
-		const composer = new ComposerPage(page);
-		await expect(stripPanels(page)).toHaveCount(0);
-		await expect(composer.styleGroup.getByRole('radio', { name: style })).toBeChecked();
-	},
-);
-
-When(
-	'I start making a comic from the article {string} with the app in Swedish',
-	async ({ page, ctx }, url: string) => {
-		await startComic(page, ctx, url, { hold: true }, 'sv-se');
-	},
-);
-
-Then(
-	"the strip's captions are {string}, {string}, {string} and {string}",
-	async ({ page }, first: string, second: string, third: string, fourth: string) => {
-		const composer = new ComposerPage(page, 'sv-se');
-		await expect(composer.dialog).toBeVisible();
-		await expectCaptions(page, [first, second, third, fourth]);
-	},
-);
-
-When(
-	'I start making a comic from the article {string} on a 320 px wide phone',
-	async ({ page, ctx }, url: string) => {
-		await page.setViewportSize({ width: 320, height: 720 });
-		await startComic(page, ctx, url, { hold: true });
-	},
-);
-
-Then(
-	"the strip shows two panels per row, and the page doesn't scroll sideways",
-	async ({ page }) => {
-		const boxes = await stripPanels(page).evaluateAll((pictures) =>
-			pictures.map((picture) => picture.getBoundingClientRect().top),
-		);
-		expect(boxes[0]).toBe(boxes[1]);
-		expect(boxes[2]).toBe(boxes[3]);
-		expect(boxes[2]).toBeGreaterThan(boxes[0]!);
-		const right = await stripPanels(page).evaluateAll((pictures) =>
-			Math.max(...pictures.map((picture) => picture.getBoundingClientRect().right)),
-		);
-		expect(right).toBeLessThanOrEqual(320);
-		expect(
-			await page.evaluate(
-				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-			),
-		).toBe(true);
-	},
-);
-
-// REQ-828: a failure in Blot's speech bubble.
-
-/** The failed card, whatever it is named in the language shown. */
-const failedCard = (page: Page) => page.locator('section[data-state="failed"]');
-
-/** The bubble: what holds the card's alert. */
-const bubble = (page: Page) => failedCard(page).getByRole('alert').locator('xpath=..');
-
-const splat = (page: Page) => failedCard(page).locator('img[src="/blot-splat.svg"]');
-
-Then(
-	'the error is in a speech bubble that starts with {string}, beside Blot as a splat',
-	async ({ page }, word: string) => {
-		await expect(bubble(page).locator(':scope > *').first()).toHaveText(word);
-		await expect(splat(page)).toBeVisible();
-		// The burst is drawn behind the words.
-		expect(
-			await bubble(page).evaluate((element) => getComputedStyle(element, '::after').clipPath),
-		).toContain('polygon');
-	},
-);
-
-Then(
-	'a screen reader hears what failed, and neither {string} nor Blot',
-	async ({ page, ctx }, word: string) => {
-		expect(await alertText(page, ctx)).toContain(m.generationFailedComicTitle());
-		expect(await alertText(page, ctx)).not.toContain(word);
-		const hidden = failedCard(page).locator('[aria-hidden="true"]');
-		await expect(hidden.filter({ hasText: word })).toHaveCount(1);
-		await expect(splat(page)).toHaveAttribute('aria-hidden', 'true');
-		await expect(splat(page)).toHaveAttribute('alt', '');
-	},
-);
-
-When('I open "Show details" on a 320 px wide screen', async ({ page }) => {
-	await page.setViewportSize({ width: 320, height: 720 });
-	const details = failedCard(page).getByRole('button', { name: m.showDetails(), exact: true });
-	await activate(page, details);
-	await expect(details).toHaveAttribute('aria-expanded', 'true');
-});
-
-Then(
-	"nothing in the bubble spills outside it, and the page doesn't scroll sideways",
-	async ({ page }) => {
-		const spilled = await bubble(page).evaluate((element) => {
-			const box = element.getBoundingClientRect();
-			return [...element.querySelectorAll('*')]
-				.map((child) => ({ name: child.tagName, at: child.getBoundingClientRect() }))
-				.filter(
-					({ at }) =>
-						at.width > 0 &&
-						(at.left < box.left ||
-							at.right > box.right ||
-							at.top < box.top ||
-							at.bottom > box.bottom),
-				)
-				.map(({ name }) => name);
-		});
-		expect(spilled).toEqual([]);
-		// The card is inside the screen: the bubble doesn't push it out.
-		const wider = await failedCard(page).evaluate((card) => {
-			const own = card.getBoundingClientRect();
-			return own.right > document.documentElement.clientWidth + 0.5 || own.left < -0.5;
-		});
-		expect(wider).toBe(false);
-		expect(
-			await page.evaluate(
-				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-			),
-		).toBe(true);
-	},
-);
-
-When('I create a comic with the app in Swedish and it fails', async ({ page, ctx }) => {
-	await startComic(page, ctx, STORY, failurePlan(undefined), 'sv-se');
-	await expect(failedCard(page)).toBeVisible({ timeout: 30_000 });
-});
-
-Then('the bubble starts with {string}', async ({ page }, word: string) => {
-	await expect(bubble(page).locator(':scope > *').first()).toHaveText(word);
-});
-
-Then('the bubble passes the accessibility check', async ({ page }) => {
-	const { violations } = await new AxeBuilder({ page })
-		.include('section[data-state="failed"]')
-		.analyze();
-	expect(violations.map(({ id }) => id)).toEqual([]);
 });
