@@ -44,6 +44,19 @@ describe('Library deleting', () => {
 		}),
 	);
 
+	it.effect('focus goes to the next comic when the library reloads first (#1018)', () =>
+		Effect.gen(function* () {
+			const s = yield* library();
+			s.send(LibraryMessage.PickedAction({ comicId: first, action: 'delete' }))
+				.send(LibraryMessage.ConfirmedDelete())
+				.loaded('comics', comics.slice(1))
+				.resolve(DeleteComic, Component.noop)
+				.send(LibraryMessage.SettledDeleteDialog());
+			assert.include(JSON.stringify(s.pending[0]?.command.args), second);
+			s.resolve(HtmlCommand.Focus, { found: true });
+		}),
+	);
+
 	it.effect('Cancel closes the dialog and sends focus back (REQ-454-1)', () =>
 		Effect.gen(function* () {
 			const s = yield* library();

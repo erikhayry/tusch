@@ -6,7 +6,7 @@ import { Then, type Ctx } from '../../bdd';
 import { activePage } from '../../comicFile';
 import { comicOf } from '../../panelImages';
 import { ReaderPage } from '../pages/readerPage';
-import { tokenColour } from './reader';
+import { tokenColour } from '../reading';
 
 /** The colour role each colour word in a scenario stands for, with its text pair. */
 const COLOURS = {
