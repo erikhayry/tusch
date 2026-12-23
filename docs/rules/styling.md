@@ -178,6 +178,7 @@ keyboard and 320 px checks stay release gates (`testing.md`, "Accessibility").
 - every class a component uses exists in its module, every class in a module is
   used, and every module is imported; classes are named in code (`styles.title`),
   never picked at run time
+- at most 250 lines of code in a file (`code-style.md`, "File size")
 
 ## Kit notes
 

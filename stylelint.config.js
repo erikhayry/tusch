@@ -1,4 +1,6 @@
 // Mechanical rules from docs/rules/styling.md.
+import { cssBaseline, MAX_LINES } from './scripts/file-sizes.mjs';
+
 const COLOR_FUNCTIONS = /\b(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(/i;
 const HEX_COLOR = /#[0-9a-f]{3,8}\b/i;
 // Any percentage except 100%.
@@ -74,11 +76,14 @@ export default {
 	plugins: [
 		'./stylelint-plugins/outline-focus-visible.mjs',
 		'./stylelint-plugins/cascade-layer.mjs',
+		'./stylelint-plugins/max-lines.mjs',
 	],
 	rules: {
 		...tokenRules({ ignoreCustomProperties: false }),
 		'tusch/outline-focus-visible': true,
 		'tusch/in-cascade-layer': true,
+		// Small files that do one job (docs/rules/code-style.md, "File size").
+		'tusch/max-lines': MAX_LINES.css,
 		'declaration-no-important': true,
 		'selector-max-id': 0,
 		// Mobile first: only min-width, and only the one breakpoint (docs/rules/styling.md).
@@ -95,5 +100,7 @@ export default {
 				'tusch/custom-property-in-root': true,
 			},
 		},
+		// Files from before the limit, each with its own cap.
+		...cssBaseline.map(([file, cap]) => ({ files: [file], rules: { 'tusch/max-lines': cap } })),
 	],
 };
