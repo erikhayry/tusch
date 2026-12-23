@@ -9,21 +9,11 @@ import { RequestCredentials } from '../../api/generation-access';
 import { SavedAccess } from '../../api/saved-access';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
-import {
-	askPanelQuestions,
-	askStoryQuestions,
-	checkStory,
-	suggestTexts,
-	outlineStory,
-	createComic,
-	createCoverImage,
-	createPanel,
-	createPanelImage,
-	fixCharacterCrop,
-	generateStyle,
-	reviewPanelImage,
-	uploadPhoto,
-} from '../generation/generation';
+import { askPanelQuestions, reviewPanelImage } from '../generation/panel-checks';
+import { askStoryQuestions, checkStory, suggestTexts, outlineStory } from '../generation/story';
+import { createComic, createPanel, generateStyle } from '../generation/generation';
+import { createCoverImage, createPanelImage, uploadPhoto } from '../generation/images';
+import { fixCharacterCrop } from '../generation/crops';
 import type { ServerIds } from '../ids';
 import { ErrorReporter } from '../error-reporter';
 import { mapBodyErrors } from './invalid-input';

@@ -2,7 +2,7 @@
 // and the "Check after drawing" setting.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { MOCK_MISS } from '#lib/server/ai/mock/responses.ts';
+import { MOCK_MISS } from '#lib/server/ai/mock/assistant-responses.ts';
 import { Then, When } from '../../bdd';
 import { activate } from '../../keyboard';
 import { panelFiles, stored } from '../../panelImages';
