@@ -345,3 +345,25 @@ Then('my library lists both comics', async ({ page, ctx }) => {
 	const ids = (ctx.comicUrls ?? []).map((address) => new URL(address).pathname.split('/')[2]);
 	expect((await storedComics(page)).map((comic) => comic.id).sort()).toEqual(ids.sort());
 });
+
+// REQ-1003: the browser gives a popover a 3 px black border, which showed around every menu.
+
+When("I open its tile's menu in my library", async ({ page, ctx }) => {
+	const library = new LibraryPage(page);
+	await library.goto();
+	await activate(page, library.menuButton(await madeTitle(page, ctx.comicUrl!)));
+});
+
+Then("nothing outside the menu's own thin border is drawn around it", async ({ page }) => {
+	const menu = page.getByRole('menu');
+	await expect(menu).toBeVisible();
+	const { own, around } = await menu.evaluate((element) => {
+		const box = getComputedStyle(element.closest('[popover]')!);
+		return {
+			own: getComputedStyle(element).borderTopWidth,
+			around: [box.borderTopWidth, box.paddingTop, box.backgroundColor],
+		};
+	});
+	expect(own).toBe('1px');
+	expect(around).toEqual(['0px', '0px', 'rgba(0, 0, 0, 0)']);
+});
