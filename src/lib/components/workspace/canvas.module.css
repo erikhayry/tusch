@@ -487,34 +487,6 @@
 		.canvas {
 			block-size: 100%;
 		}
-
-		/* The comic's style dresses the canvas (#827). It takes the pack's scheme, so Noir's is
-		   dark for someone who chose light, and what the app draws on it stays readable. The
-		   comic's own pages never change: only `--comic-*` tokens draw them. */
-		[data-pack] .canvas {
-			color: var(--on-paper);
-			background: var(--pack-canvas);
-			color-scheme: var(--pack-scheme);
-
-			/* The app's colours are worked out once, for the scheme the user chose, so what the
-			   app draws on the canvas takes the pack's own. */
-			--paper: var(--pack-paper);
-			--on-paper: var(--pack-text);
-			--surface: var(--pack-paper);
-			--on-surface: var(--pack-text);
-			--muted: var(--pack-muted);
-			--on-muted: var(--pack-text);
-			--secondary: var(--pack-muted);
-			--on-secondary: var(--pack-text);
-			--accent: var(--pack-accent-text);
-			--on-accent: var(--pack-paper);
-			--accent-text: var(--pack-accent-text);
-			--focus: var(--pack-accent-text);
-			--border: var(--pack-border);
-			--divider: var(--pack-line);
-			--danger: var(--pack-danger);
-			--on-danger: var(--pack-on-danger);
-		}
 	}
 
 	/* A phone (#810): the pages stack, as wide as the screen, and the page itself scrolls. */

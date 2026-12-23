@@ -79,8 +79,7 @@ import { FooterHeight, HeaderHeight } from '../header/header-height';
 import { icon } from '../icon/icon';
 import { DownloadComic } from '../reader/download-comic';
 import { shareActionOf, shareMenu } from '../share-menu/share-menu';
-import { dressesForStyle, PreferencesNoDeps } from '../preferences/preferences';
-import { stylePackOf } from '../style-pack/style-pack';
+import { PreferencesNoDeps } from '../preferences/preferences';
 import { ChoiceGroup } from '../settings/choice-group';
 import { CastTab } from './cast-tab';
 import { castPeek, castRows } from './cast-rows';
@@ -605,8 +604,7 @@ export const WorkspaceNoDeps = Html.component({
 	// The stage's panel image, which the App holds and places here, so a request runs on in
 	// page mode too (#738, REQ-301-4).
 	slots: ['panelImage'],
-	// Read so a language switch redraws it in the new language (REQ-444-2), and for whether
-	// it dresses for the comic's style (#827).
+	// Read only so a language switch redraws it in the new language (REQ-444-2).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	// A new selection opens the tab it belongs in: a character the Cast tab, else the Panel tab.
@@ -1991,29 +1989,24 @@ export const WorkspaceNoDeps = Html.component({
 			},
 		});
 
-		// The comic's style dresses the canvas, the accent and the headings (#827).
-		const pack = dressesForStyle(h.reads.preferences) ? stylePackOf(comic.style) : null;
-		return h.div
-			.class(styles.root)
-			.attr('data-pack', pack ?? undefined)
-			.children(
-				h.div
-					.class(styles.regions)
-					.attr('data-panels', medium ? 'hidden' : sidePanels)
-					.attr('data-over', (medium ? model.over : null) ?? undefined)
-					.attr('data-medium', medium ? '' : undefined)
-					.children(
-						bar,
-						phone ? null : left,
-						stage,
-						toolbar,
-						phone ? phoneRight : right,
-						said,
-						phone ? listSheet('pages', listName(comic, 'pages'), pagesContent) : null,
-						phone ? listSheet('cast', m.inspectorCast(), castContent) : null,
-						phone && comic.layout !== 'strip' ? detailsSheet(false) : null,
-					),
-			);
+		return h.div.class(styles.root).children(
+			h.div
+				.class(styles.regions)
+				.attr('data-panels', medium ? 'hidden' : sidePanels)
+				.attr('data-over', (medium ? model.over : null) ?? undefined)
+				.attr('data-medium', medium ? '' : undefined)
+				.children(
+					bar,
+					phone ? null : left,
+					stage,
+					toolbar,
+					phone ? phoneRight : right,
+					said,
+					phone ? listSheet('pages', listName(comic, 'pages'), pagesContent) : null,
+					phone ? listSheet('cast', m.inspectorCast(), castContent) : null,
+					phone && comic.layout !== 'strip' ? detailsSheet(false) : null,
+				),
+		);
 	},
 });
 

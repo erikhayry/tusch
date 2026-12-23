@@ -2,12 +2,8 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect } from 'effect';
 import { Component } from 'effect/ui';
 import { Story } from 'effect/ui/testing';
-import {
-	ChooseLanguage,
-	ChooseStyleLook,
-	ChooseTheme,
-} from '#lib/features/settings/client/preferences.ts';
-import { dressesForStyle, PreferencesMessage, PreferencesNoDeps } from './preferences';
+import { ChooseLanguage, ChooseTheme } from '#lib/features/settings/client/preferences.ts';
+import { PreferencesMessage, PreferencesNoDeps } from './preferences';
 
 const start = { locale: 'en', theme: 'system' } as const;
 
@@ -29,16 +25,6 @@ describe('Preferences', () => {
 			assert.strictEqual(s.model.locale, 'en');
 			s.resolve(ChooseLanguage, 'sv-se');
 			assert.strictEqual(s.model.locale, 'sv-se');
-		}),
-	);
-
-	it.effect("dresses the editor for the comic's style until it is switched off (REQ-827-4)", () =>
-		Effect.gen(function* () {
-			const s = yield* Story.make(PreferencesNoDeps, start);
-			assert.isTrue(dressesForStyle(s.model));
-			s.send(PreferencesMessage.ChoseStyleLook({ on: false })).expectExact(ChooseStyleLook);
-			assert.isFalse(dressesForStyle(s.model));
-			s.resolve(ChooseStyleLook, Component.noop);
 		}),
 	);
 });
