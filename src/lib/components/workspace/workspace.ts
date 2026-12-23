@@ -61,8 +61,8 @@ import {
 } from '#lib/features/panels/contracts/panel-text.ts';
 import {
 	type PanelMove,
-	type PanelPlace,
 	PanelPlaceSchema,
+	samePlace,
 } from '#lib/features/pages/contracts/pages.ts';
 import {
 	type Comic,
@@ -101,7 +101,8 @@ import {
 } from './selection';
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
-import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView } from './canvas';
+import { canvasView } from './canvas';
+import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef } from './canvas-refs';
 import { inkingAfter, inkingFrom, type Inking, InkingSchema } from './inking';
 import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
 import styles from './workspace.module.css';
@@ -313,8 +314,6 @@ export const zoomStep = (zoom: number, direction: 1 | -1) => {
 			: Math.ceil(zoom / ZOOM.step) * ZOOM.step - ZOOM.step;
 	return Math.min(ZOOM.max, Math.max(ZOOM.min, next));
 };
-
-const samePlace = (a: PanelPlace, b: PanelPlace) => a.page === b.page && a.slot === b.slot;
 
 /**
  * Where a drop on `place` puts the panel: the slot, or for "Not in comic" its own page's tray
