@@ -21,7 +21,7 @@ It works the way Tusch's own agent pipeline does: plan, ask, build, review. Text
 
 **Rules**
 
-- **Only ask when something is unclear.** With nothing to ask, the drawing starts at once.
+- **Only ask when something is unclear.** With nothing to ask, the box still says in one line what will be drawn, and nothing is drawn before "Draw" (#980). "Change the brief" goes back.
 - **Three questions at most**, each with two or three answers. The first is the recommendation and is picked from the start. "Skip questions" draws with the recommendations.
 - **Questions come from things the AI can see:** the scene against a character's look, continuity with the panels around it (time of day, clothes, who is there), a character in the scene with no look attached, a vague instruction.
 - **Answers are kept.** They go into the instruction that is sent, and into the scene where they change it, so the next redraw starts from them.
@@ -66,7 +66,7 @@ The New comic hint for "Both" changes from "costs twice as much" to say that the
 ## Building it
 
 - **New text endpoints, one per question.** For example: questions about a panel, a review of an image (sending the image), questions about a source, an outline, a story check, suggestions for one text. Each is a contract, an endpoint and a handler like the ones there are (`docs/rules/forms.md`, "Adding a feature").
-- **Structured answers.** Every answer is decoded with a Schema: a plan line, a list of questions with answers and the recommended one, a list of checks. An answer that doesn't decode counts as "nothing to ask" or "nothing to report", never as an error the user sees.
+- **Structured answers.** Every answer is decoded with a Schema: a plan line, a list of questions with answers and the recommended one, a list of checks. An answer that doesn't decode counts as "nothing to ask" or "nothing to report", never as an error the user sees; before a panel is drawn, the box says the brief couldn't be read and waits for "Draw" (#980).
 - **The mock gateway** answers these too, with markers to make it ask, report a miss or find nothing (`docs/rules/testing.md`, "AI is always mocked").
 - **Cost and time:** a text model call each, a few seconds. Say so in the settings' hint. The review sends the image, so it uses a model that can see images.
 - **Prompts never appear in logs or Sentry** (`docs/rules/architecture.md`, "Security").

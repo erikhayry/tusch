@@ -1,10 +1,19 @@
 Feature: The AI asks before it draws
 
   @REQ-880-1
-  Scenario: With nothing to ask, the drawing starts at once
+  Scenario: With nothing to ask, the AI says what it will draw and waits for me
     Given I made a comic from the article "https://example.com/article"
     When I open Draw on panel 1, write "At night" and press "Next"
+    Then a "Before I draw panel 1" box says what the AI will draw, with focus on "Draw", and nothing is drawn yet
+    When I press "Draw" in the "Before I draw" box
     Then the AI read the brief once, and panel 1 is drawn with the instruction "At night"
+
+  @REQ-980-1
+  Scenario: Change the brief goes back from what the AI will draw
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "At night" and press "Next"
+    And I press "Change the brief" in the "Before I draw" box
+    Then the box has my instruction "At night" again with focus on "Next", and nothing is drawn yet
 
   @REQ-880-2
   Scenario: The AI asks, and Draw sends my answers
@@ -39,7 +48,9 @@ Feature: The AI asks before it draws
     Then panel 1 is drawn with the instruction "At night", and the AI never read the brief
 
   @REQ-880-6
-  Scenario: When the questions fail, the drawing starts anyway
+  Scenario: When the brief can't be read, the box says so and I can still draw
     Given I made a comic from the article "https://example.com/article"
     When I open Draw on panel 1, write "At night" and press "Next" while the questions can't be reached
+    Then the "Before I draw panel 1" box says the brief couldn't be read, with focus on "Draw", and nothing is drawn yet
+    When I press "Draw" in the "Before I draw" box
     Then panel 1 is drawn with the instruction "At night", and no error shows

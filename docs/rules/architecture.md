@@ -211,7 +211,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   can't be read is no suggestions; a failed request is an error, since the user asked.
   `POST /api/comics/panel-questions` reads a panel's brief before it is drawn and answers
   with what the AI will draw and up to three questions (#880, `askPanelQuestions`); the
-  browser treats any failure as nothing to ask.
+  browser shows both before it draws, and on any failure says the brief couldn't be read (#980).
   `POST /api/comics/panel-review` gets the image a drawing made, with its brief, and answers
   with what matches and what doesn't, each miss with the sentence a redraw is asked with
   (#881, `reviewPanelImage`); any failure is nothing to report. With `framing`, panel-questions

@@ -287,7 +287,7 @@ When('I add the image', async ({ page, ctx }) => {
 	ctx.requests ??= await control(page, 'panelImage');
 	ctx.card = 'panel';
 	const workspace = await openDrawer(page);
-	await activate(page, workspace.send);
+	await workspace.draw();
 });
 
 /** The image request the browser sent, once it has. */
@@ -414,7 +414,7 @@ When(
 		const workspace = await attach(page, ctx, '', { failFirst: 1, hold: true });
 		ctx.typed = text;
 		await typeInto(page, workspace.instructions, text);
-		await activate(page, workspace.send);
+		await workspace.draw();
 		await expect(activityCard(page, 'panel', 'failed')).toBeVisible({ timeout: 30_000 });
 	},
 );

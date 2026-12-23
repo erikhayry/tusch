@@ -651,6 +651,8 @@
 	"drawPlan": "Jag ritar:",
 	"recommended": "Rekommenderas",
 	"skipQuestions": "Hoppa över frågorna",
+	"changeBrief": "Ändra instruktionen",
+	"planUnread": "AI:n kunde inte läsa instruktionen den här gången. Du kan rita den som den är.",
 	"aiLoopGroup": "När AI:n ritar",
 	"askBeforeDrawing": "Fråga innan den ritar",
 	"askBeforeDrawingHint": "AI:n läser först vad du bett om och ställer upp till tre frågor när något är oklart. En serie från en länk får också upp till tre frågor om berättelsen. En textförfrågan som tar några sekunder.",

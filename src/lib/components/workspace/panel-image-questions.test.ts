@@ -12,7 +12,6 @@ import type { PanelQuestion } from '#lib/features/panels/contracts/panel-questio
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import {
-	BoxClosing,
 	PanelImageEvents,
 	PanelImageMessage,
 	PanelImageNoDeps,
@@ -76,11 +75,9 @@ const asked = sentBrief.pipe(
 );
 
 /** What the drawing that just started was asked for; the request is then ended. */
-const drawn = (s: Stage, panelId = PANEL, emits = true) => {
+const drawn = (s: Stage, panelId = PANEL) => {
 	s.expectExact(CreatePanelImage);
-	if (emits) {
-		s.emitted(PanelImageEvents.Drawing({ panelId }));
-	}
+	s.emitted(PanelImageEvents.Drawing({ panelId }));
 	const sent = s.pending[0]?.command.args;
 	s.fail(CreatePanelImage, new GenerationFailure({ reason: 'connection', details: null })).emitted(
 		PanelImageEvents.Drawing({ panelId: null }),
@@ -97,7 +94,7 @@ const BRIEF = {
 
 describe('PanelImage questions (#880)', () => {
 	it.effect(
-		'REQ-880-1: Next has the AI read the brief once, and nothing to ask draws at once',
+		'REQ-880-1: Next has the AI read the brief once, and nothing to ask waits for Draw',
 		() =>
 			Effect.gen(function* () {
 				const s = yield* sentBrief;
@@ -108,12 +105,17 @@ describe('PanelImage questions (#880)', () => {
 				s.keepPending(AskPanelQuestions).send(PanelImageMessage.Submitted());
 				assert.strictEqual(s.pending.length, 1);
 				s.resolve(AskPanelQuestions, { plan: 'The scene.', questions: [] });
-				assert.isNull(s.model.drawer);
-				// The image is asked for once the box has closed and given focus back.
-				s.expectExact(BoxClosing)
-					.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
-					.resolve(BoxClosing, PanelImageMessage.BoxClosed());
-				assert.deepStrictEqual(drawn(s, PANEL, false), {
+				// The plan is there to approve, with focus on Draw, and nothing is drawn yet (#980).
+				assert.deepStrictEqual(s.model.drawer?.step, {
+					_tag: 'Questions',
+					plan: 'The scene.',
+					questions: [],
+					picks: [],
+					framing: false,
+				});
+				s.expectExact(HtmlCommand.Focus).resolve(HtmlCommand.Focus, { found: true });
+				s.send(PanelImageMessage.Submitted());
+				assert.deepStrictEqual(drawn(s), {
 					request: { ...BRIEF, variant: null, photos: [], references: [] },
 				});
 			}),
@@ -165,7 +167,7 @@ describe('PanelImage questions (#880)', () => {
 		Effect.gen(function* () {
 			const s = yield* sentBrief;
 			s.keepPending(AskPanelQuestions)
-				.send(PanelImageMessage.CancelledReading())
+				.send(PanelImageMessage.WentBackToBrief())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.deepStrictEqual(
 				[s.model.drawer?.step._tag, s.model.drawer?.instructions, s.pending.length],
@@ -174,6 +176,35 @@ describe('PanelImage questions (#880)', () => {
 			// An answer that was already on its way changes nothing.
 			s.send(PanelImageMessage.GotQuestions(ASKED));
 			assert.strictEqual(s.model.drawer?.step._tag, 'Brief');
+		}),
+	);
+
+	it.effect('REQ-980-1: "Change the brief" goes back to it from the plan, and draws nothing', () =>
+		Effect.gen(function* () {
+			const s = yield* sentBrief;
+			s.resolve(AskPanelQuestions, { plan: 'The scene.', questions: [] })
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelImageMessage.WentBackToBrief())
+				.resolve(HtmlCommand.Focus, { found: true });
+			assert.deepStrictEqual(
+				[s.model.drawer?.step._tag, s.model.drawer?.instructions, s.pending.length],
+				['Brief', 'A rainy night', 0],
+			);
+		}),
+	);
+
+	it.effect('REQ-880-6: a brief that could not be read waits for Draw too', () =>
+		Effect.gen(function* () {
+			const s = yield* sentBrief;
+			s.resolve(AskPanelQuestions, { plan: '', questions: [] }).resolve(HtmlCommand.Focus, {
+				found: true,
+			});
+			assert.strictEqual(s.model.drawer?.step._tag, 'Questions');
+			assert.strictEqual(s.pending.length, 0);
+			s.send(PanelImageMessage.Submitted());
+			assert.deepStrictEqual(drawn(s), {
+				request: { ...BRIEF, variant: null, photos: [], references: [] },
+			});
 		}),
 	);
 
