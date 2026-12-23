@@ -47,3 +47,6 @@ export async function dragAndDrop(page: Page, source: Locator, target: Locator) 
 	await dragOver(page, source, target);
 	await drop(page);
 }
+
+/** Presses a spot of the page itself, such as the dimmed area under a box, which Escape closes too. */
+export const pressAt = (page: Page, { x, y }: { x: number; y: number }) => page.mouse.click(x, y);

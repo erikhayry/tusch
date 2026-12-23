@@ -258,8 +258,11 @@ Proved in #630 by the stories in `src/lib/components/kit/`: a `*.test.ts` Play o
 - The side panels over the canvas on a medium screen (#811): not a Kit `Drawer` or `Popover`,
   whose portal would draw them again and drop what they hold (the panel image and a drawing's
   status bar). The panels stay where they are, and CSS lifts them over the canvas from a data
-  attribute; Escape is a row of the editor's document shortcuts, and focus moves with
+  attribute, with a scrim over the canvas alone that closes them (#993); Escape is a row of the editor's document shortcuts, and focus moves with
   `HtmlCommand.focus`.
+- What lies over the page dims it with `--backdrop`, darker in the dark theme (#993). A phone's
+  sheet of the selected panel or page dims nothing, as the comic above it is in use: it has
+  `--shadow-sheet`, a stronger edge and a handle instead (`overlay.module.css`).
 - Nothing else so far: no other Kit module fell short.
 
 **Testing the Kit** (also `testing.md`, "Effect tests"):
