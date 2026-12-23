@@ -8,11 +8,11 @@ import { TuschApi } from '#lib/api/tusch-api.ts';
 import { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
+import { CharacterImageNotFoundError } from '#lib/features/comics/client/character-commands.ts';
 import {
-	CharacterImageNotFoundError,
 	ComicNotFoundError,
 	ComicRepository,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/comic-repository.ts';
 import {
 	GenerationFailure,
 	toGenerationFailure,

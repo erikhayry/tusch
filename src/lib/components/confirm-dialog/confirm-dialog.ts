@@ -3,6 +3,7 @@ import { AlertDialog } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import styles from './confirm-dialog.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 
 /**
  * Asks before a removal (docs/rules/forms.md, "Loading and errors"): a Kit AlertDialog whose
@@ -39,9 +40,9 @@ export const confirmDialog = <M>(
 				parts
 					.portal(h.div)
 					?.children(
-						parts.backdrop(h.div.class(kit.backdrop)),
+						parts.backdrop(h.div.class(surface.backdrop)),
 						parts
-							.popup(h.div.class(kit.dialog, styles.popup))
+							.popup(h.div.class(surface.dialog, styles.popup))
 							.children(
 								parts.title(h.h2.class(styles.title)).children(options.title),
 								parts.description(h.p.class(styles.description)).children(options.description),

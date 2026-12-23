@@ -2,10 +2,8 @@
 // waits (#882): the comic remembers which picture the user approved. Local only.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
-import {
-	approvePanelImages,
-	type ComicRepository,
-} from '#lib/features/comics/client/comic-commands.ts';
+import { approvePanelImages } from '#lib/features/comics/client/panel-image-commands.ts';
+import { type ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 
 /** The panel or its image is gone, or this browser refused the write. */

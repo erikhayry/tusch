@@ -17,7 +17,7 @@ import {
 } from '#lib/features/comics/contracts/story-questions.ts';
 import { comicsApi } from '#lib/features/panels/client/panel-image-request.ts';
 import { readAiLoop } from '#lib/features/settings/client/ai-loop.ts';
-import type { ComicRepository } from './comic-commands';
+import type { ComicRepository } from './comic-repository';
 import { comicRequest } from './comic-request';
 
 const NOTHING_TO_ASK: StoryQuestionsResult = { found: '', questions: [] };

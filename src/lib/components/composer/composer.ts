@@ -24,6 +24,7 @@ import { aiSetupDialog } from '../settings/ai-setup';
 import { titleOf } from '../library/tiles';
 import styles from './composer.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 import { ComposerDef, stepOf } from './composer/model';
 import { ComposerMessage } from './composer/messages';
 import { formUpdates } from './composer/form-updates';
@@ -138,7 +139,7 @@ export const ComposerNoDeps = ComposerDef.make({
 				view: (dialog) =>
 					h.div(
 						dialog.portal(h.div)?.children(
-							dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
+							dialog.backdrop(h.div.class(surface.backdrop)) ?? null,
 							dialog.popup(h.div.class(styles.dialog)).children(
 								h.div
 									.class(styles.top)

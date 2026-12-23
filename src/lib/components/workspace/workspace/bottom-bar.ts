@@ -10,6 +10,7 @@ import { type LeftTab, panelPlace, ADD_BUTTON_ID, DRAW_BUTTON_ID } from '../sele
 import textStyles from '../text.module.css';
 import barStyles from './bottom-bar.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import { type Frame, listName } from './frame';
 import { type BarTip, WorkspaceMessage } from './messages';
@@ -136,7 +137,7 @@ export const bottomBar = WorkspaceDef.fragment(
 									.positioner(h.div)
 									.children(
 										tip
-											.popup(h.div.class(kit.tip))
+											.popup(h.div.class(surface.tip))
 											.children(
 												shortcut
 													? [

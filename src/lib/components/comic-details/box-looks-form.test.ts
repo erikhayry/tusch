@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { SetBoxLooks, SetBoxLooksFailure } from '#lib/features/comics/client/set-box-looks.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import { BoxLooksFormMessage, BoxLooksFormNoDeps } from './box-looks-form';
+import { BoxLooksFormMessage } from './box-looks-form/model';
+import { BoxLooksFormNoDeps } from './box-looks-form';
 
 const [example] = JSON.parse(
 	readFileSync(

@@ -1,4 +1,4 @@
-import { deletePanel } from '#lib/features/comics/client/comic-commands.ts';
+import { deletePanel } from '#lib/features/comics/client/panel-commands.ts';
 import { runAssetWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 
 /** Deletes a panel, then the image and crop files no comic refers to any more (REQ-323-5). */

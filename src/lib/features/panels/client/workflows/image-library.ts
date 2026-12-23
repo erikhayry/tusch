@@ -5,7 +5,7 @@ import path from 'node:path';
 import { AssetStore } from '#lib/client/assets/asset-store.ts';
 import { CropError, ImageCrop } from '#lib/client/crop.ts';
 import { Ids } from '#lib/client/ids.ts';
-import { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
+import { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import {
 	ComicPersistence,
 	ComicStorageError,

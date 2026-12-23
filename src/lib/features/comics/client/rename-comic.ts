@@ -2,7 +2,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { RenameComicInputSchema } from '#lib/features/comics/contracts/rename-comic.ts';
-import { ComicRepository, renameComic } from './comic-commands';
+import { ComicRepository } from './comic-repository';
+import { renameComic } from './comic-commands';
 import { ComicsTag } from './list-comics';
 
 /** The title couldn't be kept: the comic is gone, or this browser refused the write. */

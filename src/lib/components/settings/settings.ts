@@ -16,6 +16,7 @@ import { KeyForm } from './key-form';
 import { ModelsDialog, ModelsOnPage } from './models-form';
 import styles from './settings.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 
 export const SettingsMessage = UiSchema.TaggedEnum({
 	SavedKey: { modelsSaved: Schema.Boolean },
@@ -176,7 +177,7 @@ export const SettingsNoDeps = Html.component({
 					dialog
 						.portal(h.div)
 						?.children(
-							dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
+							dialog.backdrop(h.div.class(surface.backdrop)) ?? null,
 							dialog
 								.popup(h.div.class(styles.dialog))
 								.children(

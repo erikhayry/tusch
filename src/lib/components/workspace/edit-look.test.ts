@@ -7,7 +7,7 @@ import {
 	ChangeCharacterLook,
 	ChangeCharacterLookFailure,
 } from '#lib/features/comics/client/change-character-look.ts';
-import { withLook } from '#lib/features/comics/client/comic-commands.ts';
+import { withLook } from '#lib/features/comics/client/character-commands.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { EditLookFormNoDeps, EditLookMessage, partsOf } from './edit-look';

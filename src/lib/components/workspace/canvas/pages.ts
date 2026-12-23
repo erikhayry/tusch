@@ -15,6 +15,7 @@ import { pickMenu } from '../move-menu';
 import styles from '../canvas.module.css';
 import placeStyles from './places.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import type { Canvas } from './canvas-options';
 import { dropAttrs, dropLabel, entered, landed, left } from './drag';
 import { panelCell, word } from './panel-cell';
@@ -67,7 +68,7 @@ const emptySlot = <M>(
 						root: placeStyles.moveMenu,
 						trigger: kit.button,
 						positioner: placeStyles.movePositioner,
-						popup: kit.popup,
+						popup: surface.popup,
 						item: kit.item,
 					},
 					onOpen: () => moves.onOpenMoveHere(place),

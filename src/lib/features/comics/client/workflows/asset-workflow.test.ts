@@ -5,7 +5,8 @@ import path from 'node:path';
 import { AssetStore } from '#lib/client/assets/asset-store.ts';
 import { Ids } from '#lib/client/ids.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import { ComicRepository, addComic, renameComic } from '../comic-commands';
+import { ComicRepository } from '../comic-repository';
+import { addComic, renameComic } from '../comic-commands';
 import { ComicPersistence, ComicStorageError } from '../comic-persistence';
 import { runAssetWorkflow } from './asset-workflow';
 

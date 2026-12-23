@@ -1,0 +1,76 @@
+/* The Kit's surfaces over the page: popups, tips, dialogs with their backdrop, and toasts. */
+/*
+ * The shared controls (docs/canvas-editor/design.md, "Buttons" and "Look"): each kind is one
+ * class, so a screen names a single class, also where a Kit part takes one (`trigger: …`).
+ * Kit state is styled through the attributes it sets, never extra classes.
+ */
+@layer components {
+	/* An icon button's name, shown on hover and focus. */
+	.tip {
+		padding: var(--space-1) var(--space-2);
+		background: var(--primary);
+		color: var(--on-primary);
+		border-radius: var(--radius-sm);
+		font-size: var(--text-sm);
+		box-shadow: var(--shadow-popover);
+	}
+
+	/*
+	 * Menus and popovers (Menu, Popover, Select): the card colour, an 8 px radius and the
+	 * popover shadow. A long list scrolls inside it.
+	 */
+	.popup {
+		display: grid;
+		gap: var(--space-1);
+		min-inline-size: var(--size-thumb);
+		max-block-size: var(--size-menu);
+		padding: var(--space-1);
+		overflow-y: auto;
+		background: var(--card);
+		color: var(--on-card);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
+	/* Behind a dialog, an alert dialog and a bottom sheet. */
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		background: var(--backdrop);
+	}
+
+	/* Dialog and AlertDialog: centred, sized to their content, scrolling inside when tall. */
+	.dialog {
+		position: fixed;
+		inset: 0;
+		display: grid;
+		gap: var(--space-4);
+		inline-size: min(var(--size-prose), calc(100% - 2 * var(--gutter)));
+		block-size: fit-content;
+		max-block-size: var(--size-dialog-max);
+		margin: auto;
+		padding: var(--space-5);
+		overflow-y: auto;
+		pointer-events: auto;
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+
+	/* A Toast: never for errors, which stay Alerts (docs/rules/forms.md). */
+	.toast {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		background: var(--card);
+		color: var(--on-card);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+}

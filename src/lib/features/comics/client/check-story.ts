@@ -8,7 +8,7 @@ import type { StoryCheck, StoryCheckInput } from '#lib/features/comics/contracts
 import { comicsApi } from '#lib/features/panels/client/panel-image-request.ts';
 import { readAiLoop } from '#lib/features/settings/client/ai-loop.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import type { ComicRepository } from './comic-commands';
+import type { ComicRepository } from './comic-repository';
 import { comicNamed } from './comic-named';
 import { rewriteStep, TextStepSchema } from './text-history';
 

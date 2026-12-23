@@ -5,6 +5,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { StoredImage } from '../../stored-image/stored-image';
 import styles from '../style-cards.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { ComposerDef, type ComposerModel } from './model';
 import { StyleCard, StyleMenuButton } from './style-updates';
 import { ComposerMessage } from './messages';
@@ -116,7 +117,7 @@ export const savedCard = ComposerDef.fragment(
 								.positioner(h.div.class(styles.positioner))
 								.children(
 									parts
-										.popup(h.div.class(kit.popup))
+										.popup(h.div.class(surface.popup))
 										.children(
 											STYLE_ACTIONS.map(({ value, label }) =>
 												parts.item({ element: h.div.class(kit.item), value }).children(label()),

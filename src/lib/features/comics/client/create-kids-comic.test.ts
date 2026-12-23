@@ -2,7 +2,7 @@ import { assert, describe, it } from '@effect/vitest';
 import { Effect, Layer, Ref, Schema } from 'effect';
 import { Ids } from '#lib/client/ids.ts';
 import { type Comic, ComicSchema } from '#lib/types/comic.ts';
-import { ComicRepository } from './comic-commands';
+import { ComicRepository } from './comic-repository';
 import { ComicPersistence, ComicStorageError } from './comic-persistence';
 import { createKidsComic } from './create-kids-comic';
 

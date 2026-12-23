@@ -12,7 +12,8 @@ import {
 } from '#lib/features/panels/client/kids-panel.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { KidsPanelMessage, KidsPanelNoDeps, withScene } from './kids-panel';
+import { KidsPanelMessage, withScene } from './kids-panel/model';
+import { KidsPanelNoDeps } from './kids-panel';
 
 const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const COMIC = 'aaaaaaaa-0000-4000-8000-000000000001';

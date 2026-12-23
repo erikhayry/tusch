@@ -3,7 +3,7 @@ import { Effect, Schema } from 'effect';
 import type { KeyValueStore } from 'effect/persistence';
 import { Command } from 'effect/ui';
 import { storyPanels } from '#lib/features/comics/client/check-story.ts';
-import type { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
+import type { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { comicNamed } from '#lib/features/comics/client/comic-named.ts';
 import {
 	GenerationFailure,

@@ -11,6 +11,7 @@ import styles from './workspace.module.css';
 import dialogStyles from './dialog.module.css';
 import textStyles from './text.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 
 const TRIGGER_ID = 'add-character';
 
@@ -128,9 +129,9 @@ export const AddCharacterFormNoDeps = Html.component({
 						.trigger(h.button.class(kit.button).attrs({ id: TRIGGER_ID, type: 'button' }))
 						.children(m.addCharacter()),
 					dialog.portal(h.div)?.children(
-						dialog.backdrop(h.div.class(kit.backdrop)),
+						dialog.backdrop(h.div.class(surface.backdrop)),
 						dialog.viewport(h.div.class(dialogStyles.dialogViewport)).children(
-							dialog.popup(h.div.class(kit.dialog)).children(
+							dialog.popup(h.div.class(surface.dialog)).children(
 								dialog.title(h.h2.class(textStyles.heading)).children(m.addCharacter()),
 								h.form
 									.class(dialogStyles.dialogForm)

@@ -4,7 +4,7 @@ import { KeyValueStore } from 'effect/persistence';
 import { AssetStore } from './assets/asset-store';
 import { ImageCrop } from './crop';
 import { Ids } from './ids';
-import { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
+import { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { ComicPersistence } from '#lib/features/comics/client/comic-persistence.ts';
 
 /**

@@ -4,7 +4,8 @@ import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { Ids } from '#lib/client/ids.ts';
 import { CharacterInputSchema } from '#lib/features/comics/contracts/written-comic.ts';
-import { addCharacter, type ComicRepository } from './comic-commands';
+import { addCharacter } from './character-commands';
+import { type ComicRepository } from './comic-repository';
 import { ComicsTag } from './list-comics';
 
 /** The character couldn't be kept: the comic is gone, or this browser refused the write. */

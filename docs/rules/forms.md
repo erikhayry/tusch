@@ -27,7 +27,8 @@ action and no global store outside the comic repository service.
    OPFS, then runs one domain command. If that write fails, it deletes what it
    staged (REQ-025). Workflows live in `features/<feature>/client/workflows/`.
 6. **Domain command.** One copy-on-write update of the comic and exactly one
-   persistence write of the versioned snapshot (`comic-commands.ts`): a new command
+   persistence write of the versioned snapshot (`comic-commands.ts` and the
+   `*-commands.ts` beside it, by what they change): a new command
    is built on `ComicRepository.change`.
 7. **Undo step.** A change the editor can undo becomes a step (#808, #809): the
    data before and after it (`text-history.ts`), which one domain command,

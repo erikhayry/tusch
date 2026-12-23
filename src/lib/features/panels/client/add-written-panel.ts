@@ -3,7 +3,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { Ids } from '#lib/client/ids.ts';
-import { type ComicRepository, insertPanel } from '#lib/features/comics/client/comic-commands.ts';
+import { type ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
+import { insertPanel } from '#lib/features/comics/client/panel-commands.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
 import { PanelTextSchema } from '../contracts/panel-text';
