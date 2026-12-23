@@ -80,6 +80,15 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   dresses the app and never a comic, and each has rows in `tokens.test.ts`. The packs' heading
   fonts (Reggae One, Special Elite, Caveat Brush, Abril Fatface; Pop art uses Bangers) are
   bundled in Latin letters only, and a browser fetches one when its pack is first worn.
+- The editor wears a comic's pack in three things only (#827): the accent, the headings and,
+  from 48em, the canvas (`workspace.module.css`, `.root[data-pack]`; `canvas.module.css`). Its
+  side panels keep the app's paper in the user's scheme, so the accent there has a light and a
+  dark value (`--pack-<style>-editor-*`). The canvas takes the pack's scheme and maps the app's
+  roles to the pack's colours. "Dress the editor in the comic's style" in Settings turns it off.
+- The build works out each `light-dark()` token once, at `:root`, for the scheme the user
+  chose. So `color-scheme` on an element inside the page does not change the app's colours
+  there: an element with a scheme of its own maps every role it uses to a value for that
+  scheme, as the packs do, `--danger` included (`--pack-danger`).
   `stylePackOf` (`style-pack/style-pack.ts`) gives a style's pack.
 - Icons are Lucide's (`lucide`), drawn by `icon()` (`src/lib/components/icon/`): 16 px, a
   2 px stroke, in the text's colour and hidden from screen readers.
@@ -127,6 +136,11 @@ look's own corners; the title box takes the caption's.
 
 - Errors persist as an Alert until the next submission; field errors sit next to
   their field (`forms.md`).
+- A failed AI request is a small comic panel (#828, `activity-card/`): Blot as a splat
+  (`static/blot-splat.svg`) and the message in a jagged speech bubble (`--shape-burst`), with
+  one playful word above the same text and buttons. Blot and the word are hidden from screen
+  readers. It takes the comic's own colours (`--comic-*`), so it looks the same in light and
+  dark, and maps the app's roles inside it to them. Nothing in it moves.
 - Long AI work shows the AI activity card in place of the thing being made. Its
   elapsed time is the progress signal; any animation respects reduced motion.
 - While a comic is written, New comic shows a four-panel strip about Blot where the styles
