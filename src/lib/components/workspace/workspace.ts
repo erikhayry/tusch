@@ -666,8 +666,10 @@ export const WorkspaceNoDeps = Html.component({
 		said: null,
 	}),
 	subscriptions: ({ model, props }) => [
-		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
+		// The larger breakpoint first: answered the other way round, a large screen is for a moment
+		// wide and not yet large, so its side panels hide and show again (#971).
 		HtmlSubscription.onMediaQuery(LARGE, (large) => WorkspaceMessage.ChangedLarge({ large })),
+		HtmlSubscription.onMediaQuery(WIDE, (wide) => WorkspaceMessage.ChangedWide({ wide })),
 		// Outside a text field, and with no dialog open; in a field the browser undoes the typing.
 		// While side panels are over the canvas, Escape closes them, unless a menu or dialog in
 		// them took it (#811). One table, as the document has one keydown listener per instance.
