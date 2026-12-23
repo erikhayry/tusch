@@ -12,7 +12,8 @@ import type { PanelQuestion } from '#lib/features/panels/contracts/panel-questio
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { sceneWithAnswers, withAnswers } from './panel-answers';
-import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
+import { PanelImageEvents, PanelImageMessage } from './panel-image/model';
+import { PanelImageNoDeps } from './panel-image';
 
 const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const [comic] = JSON.parse(

@@ -9,7 +9,9 @@ import { RestorePanelImage } from '#lib/features/panels/client/restore-panel-ima
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { Component } from 'effect/ui';
-import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps, withStarter } from './panel-image';
+import { PanelImageEvents, PanelImageMessage } from './panel-image/model';
+import { PanelImageNoDeps } from './panel-image';
+import { withStarter } from './panel-image/kids-stage';
 
 const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const MIRA = 'aaaaaaaa-0000-4000-8000-000000000003';
