@@ -9,6 +9,7 @@ import { KidsComposerPage } from '../../kidsComic';
 import { STORY } from '../../steps/comics';
 import { storedComics } from '../../storage';
 import { LibraryPage } from '../../library/pages/libraryPage';
+import { PORTRAIT } from '../../reader/pages/readerPage';
 import { ComposerPage } from '../pages/composerPage';
 
 const composerOf = (page: Page, ctx: Ctx) => new ComposerPage(page, ctx.locale ?? 'en');
@@ -423,3 +424,22 @@ Then('"Source" still holds my story', async ({ page, ctx }) => {
 Then('"Title" still holds {string}', async ({ page, ctx }, title: string) => {
 	await expect(composerOf(page, ctx).title).toHaveValue(title);
 });
+
+// REQ-1006-1
+
+When('I choose {string} from the ways to start on a phone', async ({ page }, kind: string) => {
+	await page.setViewportSize(PORTRAIT);
+	const library = new LibraryPage(page);
+	await library.goto();
+	await activate(page, library.wayToStart(kind));
+});
+
+Then(
+	'the title "New comic", "Close" and the kinds of comic are in view, and no field has the cursor',
+	async ({ page }) => {
+		const { dialog, modes } = new ComposerPage(page);
+		await expect(dialog.getByRole('button', { name: m.close(), exact: true })).toBeFocused();
+		await expect(dialog.getByRole('heading', { name: m.newComic(), exact: true })).toBeInViewport();
+		await expect(modes).toBeInViewport({ ratio: 1 });
+	},
+);

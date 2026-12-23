@@ -92,7 +92,7 @@ The two first-run options have equal weight, and neither opens a settings form. 
 
 ## Creating a comic: one composer
 
-All four ways to make a comic go through one **New comic composer**. A mode switch at the top sets which fields show, and inputs the user typed are kept when switching modes. The composer opens from the Library's "New comic" button, and from any comic's "New episode" action with Continue preselected.
+All four ways to make a comic go through one **New comic composer**. A mode switch at the top sets which fields show, and inputs the user typed are kept when switching modes. From 48em it opens with the cursor in its first field; a phone, where that field is far down, opens at the top (#1006). The composer opens from the Library's "New comic" button, and from any comic's "New episode" action with Continue preselected.
 
 | Mode                       | Fields shown                                                                               | Defaults                                                               | Primary action                               |
 | -------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- | -------------------------------------------- |
