@@ -103,3 +103,16 @@ Then(
 		}).toPass();
 	},
 );
+
+// REQ-997-1
+
+Then(
+	"the right panel takes about {int} % of the editor's width",
+	async ({ page }, share: number) => {
+		const right = await boxOf(new WorkspacePage(page).inspector);
+		const area = await boxOf(canvas(page));
+		expect(Math.abs((right.width / area.width) * 100 - share)).toBeLessThan(3);
+		// At the canvas's far end, and inside the window.
+		expect(Math.round(right.x + right.width)).toBe(Math.round(area.x + area.width));
+	},
+);
