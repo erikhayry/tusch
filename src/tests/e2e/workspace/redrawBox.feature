@@ -45,3 +45,23 @@ Feature: The Redraw box
     And I open Draw on it
     Then the page has not moved
     And panel 1's picture is above the sheet
+
+  @REQ-983-1
+  Scenario: Drawing a panel's first image starts from its scene
+    Given I made a comic from the article "https://example.com/article"
+    When I select panel 1, which has no image, and press "Draw" in the bottom bar
+    Then the box shows panel 1's scene and asks if there is anything to add, not what should change
+
+  @REQ-983-2
+  Scenario: The cover's first drawing says what it is drawn from
+    Given I made a comic from the article "https://example.com/article"
+    And I removed its cover
+    When I select the cover, which has no image, and press "Draw" in the bottom bar
+    Then the box says what the cover is drawn from and asks if there is anything to add
+
+  @REQ-983-3
+  Scenario: Removing the image changes what the box asks
+    Given I made a comic from the article "https://example.com/article"
+    And I generated an image for panel 1
+    When I open Redraw on panel 1 and press "Remove image" and confirm
+    Then the box shows panel 1's scene and asks if there is anything to add, not what should change

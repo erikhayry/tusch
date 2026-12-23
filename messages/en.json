@@ -630,6 +630,8 @@
 	"redrawCurrent": "Redraw current",
 	"redrawCurrentHint": "Starts from the current image. Off: the AI draws a new picture from the scene.",
 	"whatShouldChange": "What should change?",
+	"anythingToAdd": "Anything to add? (optional)",
+	"coverDrawnFrom": "Drawn from the cast and the story's panels, in the comic's style.",
 	"redrawPanel": "Redraw panel {number}",
 	"drawPanel": "Draw panel {number}",
 	"drawPanelNoImage": "Draw panel {number}, which has no image yet",

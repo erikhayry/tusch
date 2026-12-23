@@ -630,6 +630,8 @@
 	"redrawCurrent": "Rita om nuvarande",
 	"redrawCurrentHint": "Utgår från nuvarande bild. Av: AI:n ritar en ny bild utifrån scenen.",
 	"whatShouldChange": "Vad ska ändras?",
+	"anythingToAdd": "Något att lägga till? (valfritt)",
+	"coverDrawnFrom": "Ritas utifrån rollerna och berättelsens rutor, i seriens stil.",
 	"redrawPanel": "Rita om ruta {number}",
 	"drawPanel": "Rita ruta {number}",
 	"drawPanelNoImage": "Rita ruta {number}, som inte har någon bild än",
