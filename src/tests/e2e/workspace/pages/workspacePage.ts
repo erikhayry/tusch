@@ -128,7 +128,10 @@ export class WorkspacePage {
 				`^(${pattern(m.redrawPanel({ number: 0 }, { locale }))}|${pattern(m.drawPanel({ number: 0 }, { locale }))}|${t(m.redrawCover)}|${t(m.drawCover)})$`,
 			),
 		});
-		this.instructions = this.box.getByLabel(t(m.whatShouldChange), { exact: true });
+		// "Anything to add?" while there is no image to change (#983).
+		this.instructions = this.box
+			.getByLabel(t(m.whatShouldChange), { exact: true })
+			.or(this.box.getByLabel(t(m.anythingToAdd), { exact: true }));
 		this.useCurrentImage = this.box.getByRole('switch', { name: t(m.redrawCurrent) });
 		// "Next" while the AI asks before it draws (#880).
 		this.send = this.box.getByRole('button', {

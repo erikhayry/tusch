@@ -21,7 +21,7 @@ async function inOrder(items: Locator[]) {
 }
 
 Then(
-	'the right panel shows, in this order: "Panel 1 of" the panel count and its heading with "Delete panel", "Redraw", "Captions", "Dialogue", "How the AI described this scene", its setting and "Take out of the comic"',
+	'the right panel shows, in this order: "Panel 1 of" the panel count and its heading with "Delete panel", "Draw", "Captions", "Dialogue", "How the AI described this scene", its setting and "Take out of the comic"',
 	async ({ page, ctx }) => {
 		const { inspector } = new WorkspacePage(page);
 		const { panels } = await stored(page, ctx);
@@ -30,7 +30,7 @@ Then(
 			inspector.getByText(m.panelOfTotal({ number: 1, total: panels.length }), { exact: true }),
 			heading(panels[0]!.editorialTitle.trim() || m.panelNumber({ number: 1 })),
 			inspector.getByRole('button', { name: m.deletePanel(), exact: true }),
-			heading(m.redraw()),
+			heading(m.draw()),
 			heading(m.captions()),
 			heading(m.dialogue()),
 			heading(m.sceneByAi()),

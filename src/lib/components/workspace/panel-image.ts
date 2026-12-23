@@ -50,7 +50,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import { StoredImage } from '../stored-image/stored-image';
 import { referenceChoices } from './cast';
-import { canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
+import { briefLabel, canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
 import { hasOutOfDateLandscape, panelsNeedingLandscape } from './needs-image';
 import { icon } from '../icon/icon';
 import { STAGE_IMAGE, stageImage } from './stage-image';
@@ -1263,6 +1263,9 @@ const stage = (
  */
 type Drawer = NonNullable<typeof PanelImageModel.Type.drawer>;
 
+/** What a first image is drawn from, which describes the field under it (#983). */
+const DRAWN_FROM_ID = 'panel-image-drawn-from';
+
 /** What the AI will draw, which describes Draw when there is nothing to ask (#980). */
 const PLAN_ID = 'panel-image-plan';
 
@@ -1289,7 +1292,8 @@ const boxTitle = (step: Step, cover: boolean, drawn: boolean, number: number | s
 };
 
 /**
- * The Redraw box (#802, design spec "Redraw box"): what should change, Redraw current, photos,
+ * The Redraw box (#802, design spec "Redraw box"): what should change (or, with no
+ * image yet, what it is drawn from and anything to add, #983), Redraw current, photos,
  * Upload and the character references, and one button that draws. From 48em it opens beside
  * the panel's page on the canvas, clear of the panel; below, it is a sheet along the bottom.
  * Focus goes back to the button that opened it, unless a request now owns it.
@@ -1306,6 +1310,14 @@ const redrawBox = (
 	const number = place?.number ?? '';
 	const step = drawer?.step ?? BRIEF;
 	const title = boxTitle(step, place === null, image !== undefined, number);
+	// With no image there is nothing to change (#983): the box says what the AI draws from, and
+	// the field is what the user may add to it.
+	const source = place ? place.panel.visualDescription.trim() : m.coverDrawnFrom();
+	const drawnFrom = image !== undefined || source === '' ? null : source;
+	const describedBy = [
+		...(drawnFrom === null ? [] : [DRAWN_FROM_ID]),
+		...(place ? ['panel-image-look-note'] : []),
+	].join(' ');
 	return Popover(h, {
 		props: {
 			open: drawer !== null,
@@ -1375,19 +1387,29 @@ const redrawBox = (
 																	slot.image?.landscape !== undefined,
 																)
 															: [
+																	drawnFrom === null
+																		? null
+																		: h.p
+																				.class(styles.drawnFrom)
+																				.attr('id', DRAWN_FROM_ID)
+																				.children(
+																					place
+																						? [h.strong.children(`${m.scene()}:`), ' ', drawnFrom]
+																						: drawnFrom,
+																				),
 																	h.label
 																		.class(styles.label)
 																		.attr('for', 'panel-image-instructions')
-																		.children(m.whatShouldChange()),
+																		.children(briefLabel(image)),
 																	parts.initialFocus(
 																		h.textarea
 																			.class(kit.textarea)
 																			.ref(Instructions)
 																			.attrs({
 																				id: 'panel-image-instructions',
-																				rows: '3',
-																				...(place && {
-																					'aria-describedby': 'panel-image-look-note',
+																				rows: image === undefined ? '2' : '3',
+																				...(describedBy !== '' && {
+																					'aria-describedby': describedBy,
 																				}),
 																			})
 																			.value(drawer.instructions)

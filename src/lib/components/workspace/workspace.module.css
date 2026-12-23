@@ -635,6 +635,30 @@
 		border-radius: var(--radius-md);
 	}
 
+	/* What a first image is drawn from (#983). A phone's sheet cuts it to two lines, so the
+	   button that draws stays in view: the panel's own sheet has the whole scene. */
+	.drawnFrom {
+		display: -webkit-box;
+		margin: 0;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	@media (min-width: 48em) {
+		.drawnFrom {
+			display: block;
+			padding: var(--space-3);
+			background: var(--muted);
+			color: var(--on-muted);
+			border-radius: var(--radius-md);
+			-webkit-line-clamp: none;
+			line-clamp: none;
+		}
+	}
+
 	/* Portraits that wait for approval (#882), in the status bar's place: the frame of a
 	   drawing's card, with its words beside its buttons where there is room. */
 	.outOfDate {

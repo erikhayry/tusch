@@ -121,7 +121,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   (the export's ways out and Settings), and the bottom bar is fixed, with Pages, Cast and Add panel.
   Pages and Cast each open their list as a sheet, and choosing a page there brings it into view. A
   panel or page that is selected opens as a sheet above the bottom bar, not modal, so the canvas
-  above it stays usable, with "What should change?" and Draw first; closing it keeps the selection
+  above it stays usable, with "What should change?" ("Anything to add?" before the first image, #983) and Draw first; closing it keeps the selection
   and gives focus back to it on the canvas. A drawing's status bar sits just above the bottom bar
   (#810).
   A Panels comic (`isPanelsComic`, stored as `portrait`) shows no pages (#896): the canvas has the

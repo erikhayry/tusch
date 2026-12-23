@@ -437,7 +437,7 @@ When('I tap panel 1 on a phone', async ({ page, ctx }) => {
 });
 
 Then(
-	'its settings are a sheet along the bottom of the screen, with "What should change?" and "Draw" first, and panel 1 still in view above it',
+	'its settings are a sheet along the bottom of the screen, with "Anything to add?" and "Draw" first, and panel 1 still in view above it',
 	async ({ page }) => {
 		const box = await boxOf(panelSheet(page));
 		const bar = await boxOf(bottomBar(page));
@@ -446,7 +446,7 @@ Then(
 		expect(box.y + box.height).toBeCloseTo(bar.y, 0);
 		// Its first field and the button after it, before the panel's own text.
 		const form = panelSheet(page).locator('form').first();
-		await expect(form.getByRole('textbox')).toHaveAccessibleName(m.whatShouldChange());
+		await expect(form.getByRole('textbox')).toHaveAccessibleName(m.anythingToAdd());
 		await expect(form.getByRole('button')).toHaveText(m.draw());
 		await expectAbove(canvasPanel(page, 1), box.y);
 	},

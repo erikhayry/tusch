@@ -87,6 +87,7 @@ import { moveFrom, moveMenu, moveOf } from './move-menu';
 import { PageTools } from './page-tools';
 import { PanelText } from './panel-text';
 import {
+	briefLabel,
 	hrefOf,
 	type LeftTab,
 	LeftTabSchema,
@@ -1203,9 +1204,10 @@ export const WorkspaceNoDeps = Html.component({
 		// boxes (REQ-498), each applied at once, then what was fixed when the comic was made.
 		// A phone's sheets wait for the breakpoint, so none opens on a wide screen (#810).
 		const phone = model.measured && !model.wide;
-		// A phone's panel or cover sheet starts with what should change and Redraw, which opens the
+		// A phone's panel or cover sheet starts with what should change (or anything to add, before
+		// the first image, #983) and Redraw, which opens the
 		// Redraw box with it, and gets focus back from it (#802, #810).
-		const draftRow = (image: unknown) =>
+		const draftRow = (image: Comic['cover']) =>
 			h.form
 				.class(styles.draftRow)
 				.attr('novalidate', '')
@@ -1215,8 +1217,8 @@ export const WorkspaceNoDeps = Html.component({
 						.class(kit.field)
 						.attrs({
 							type: 'text',
-							'aria-label': m.whatShouldChange(),
-							placeholder: m.whatShouldChange(),
+							'aria-label': briefLabel(image),
+							placeholder: briefLabel(image),
 						})
 						.value(model.draft)
 						.on('input', ({ value }) => WorkspaceMessage.ChangedDraft({ text: value })),
@@ -1519,7 +1521,7 @@ export const WorkspaceNoDeps = Html.component({
 			shown && phone ? draftRow(shown.panel.image) : null,
 			// The panel's image and its controls, where the Redraw box comes (row 13). A phone's
 			// sheet places the image itself, as it may be closing.
-			shown ? h.h2.class(styles.heading).children(m.redraw()) : null,
+			shown ? h.h2.class(styles.heading).children(shown.panel.image ? m.redraw() : m.draw()) : null,
 			phone ? null : h.slots.panelImage,
 		];
 		// The canvas at every width: from 48em it moves and zooms; on a phone its pages stack (#810).

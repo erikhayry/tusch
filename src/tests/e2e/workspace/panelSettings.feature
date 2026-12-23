@@ -7,7 +7,7 @@ Feature: A panel's settings in the right panel
   Scenario: The right panel shows a panel's settings in order
     Given I made a Pages comic from the article "https://example.com/article"
     When I select panel 1 on the canvas
-    Then the right panel shows, in this order: "Panel 1 of" the panel count and its heading with "Delete panel", "Redraw", "Captions", "Dialogue", "How the AI described this scene", its setting and "Take out of the comic"
+    Then the right panel shows, in this order: "Panel 1 of" the panel count and its heading with "Delete panel", "Draw", "Captions", "Dialogue", "How the AI described this scene", its setting and "Take out of the comic"
 
   @REQ-891-1
   Scenario: A panel's settings hold nothing about its page

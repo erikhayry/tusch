@@ -14,7 +14,7 @@ Feature: The editor on a phone
   Scenario: A panel opens as a sheet that gives focus back
     Given I made a comic from the article "https://example.com/article"
     When I tap panel 1 on a phone
-    Then its settings are a sheet along the bottom of the screen, with "What should change?" and "Draw" first, and panel 1 still in view above it
+    Then its settings are a sheet along the bottom of the screen, with "Anything to add?" and "Draw" first, and panel 1 still in view above it
     When I close the sheet
     Then focus is back on panel 1
 

@@ -168,7 +168,7 @@ The right panel's Redraw and the bottom bar's open the Redraw box (#802), titled
 
 - **Versions, removing and restoring** (#803) sit under a line at the foot of the box: "Create landscape image" or "Create portrait image" for a missing version, "Remove this version" (the version the stage shows) when both exist, **Remove image**, and **Restore previous** when a previous image exists, which survives a reload (REQ-803-2 … REQ-803-4, REQ-584). Removing asks first. The box stays open after removing or restoring, and focus goes to its own Redraw, or Draw once the image is gone.
 
-- **Instructions** ("What should change?") is a free text field. Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
+- **Instructions** ("What should change?") is a free text field. With no image yet there is nothing to change (#983): the box first shows what the AI draws from, the panel's scene (for the cover, a line saying it is drawn from the cast and the story's panels; a phone cuts it to two lines), and the field asks "Anything to add? (optional)". Under it, a note says: "Changing someone's look here updates their description for later images." This applies in generated comics only (REQ-412). Written comics say: "Drawn exactly from your scene and looks." (REQ-524-6, REQ-524-7).
 - **Redraw current** is a switch, on by default, with a hint: on, the current image goes along as the starting point; off, the AI draws a new picture from the scene. It is hidden when the panel has no image (REQ-354-2, #802).
 - **References** show one chip per character in the panel, each with the crop that will be sent and a menu to pick another panel's crop. They follow the comic's character order (REQ-439, REQ-100-1). A chip whose crop was marked "Not this character" is never offered (REQ-497).
 - **Attach a photo** accepts PNG, JPEG or WebP. It shows a thumbnail with a remove button, and a note: "Used once, not saved." (REQ-354).
@@ -373,7 +373,7 @@ The non-functional targets are fixed (REQ-035 … REQ-040, REQ-383-1). This sect
 ### Narrow screens (down to 320 px)
 
 - In the editor the canvas is the page: the cover and pages stack in one column under a sticky title bar with Read and More (the export's ways out and Settings). A fixed bottom bar has Pages, Cast and Add panel (#810).
-- Pages and Cast open their lists as sheets. A selected panel or page opens as a sheet above the bottom bar, not modal, with "What should change?" and Draw first. Closing it keeps the selection and gives focus back to it on the canvas.
+- Pages and Cast open their lists as sheets. A selected panel or page opens as a sheet above the bottom bar, not modal, with "What should change?" ("Anything to add?" before the first image, #983) and Draw first. Closing it keeps the selection and gives focus back to it on the canvas.
 - A drawing's status bar sits just above the bottom bar (#804). "Move to…" replaces dragging, because drag is unreliable on touch and at small sizes.
 - The composer's style grid becomes two columns. More options stays closed.
 

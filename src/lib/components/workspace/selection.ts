@@ -2,6 +2,7 @@
 // (docs/v2/ux-proposal.md, "Comic workspace"). Pure, so each is tested on its own.
 import { Schema } from 'effect';
 import { isInComic, pagesOf, placeOf } from '#lib/features/comics/client/comic-pages.ts';
+import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { COVER_ID, type Comic, isPanelsComic, type Panel } from '#lib/types/comic.ts';
 
@@ -152,3 +153,7 @@ export const panelImageTarget = (comic: Comic, selection: Selection): string | n
 		: selection._tag === 'Cover' && comic.layout !== 'strip'
 			? COVER_ID
 			: null;
+
+/** The brief's label: what should change in an image, or what to add before the first (#983). */
+export const briefLabel = (image: Comic['cover']) =>
+	image === undefined ? m.anythingToAdd() : m.whatShouldChange();

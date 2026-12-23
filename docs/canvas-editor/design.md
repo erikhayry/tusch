@@ -103,13 +103,13 @@ The canvas surface (moving, zooming, page frames) is custom markup. Selecting, o
 
 ### Panel selected
 
-The right panel shows, in order: name and Delete, Redraw, Captions, Dialogue, Scene, Layout of the page, Take out of the comic. Text saves as you type, as today. The picture shows one caption and one line: a panel can have several of each, with add and remove for both.
+The right panel shows, in order: name and Delete, Redraw (Draw with no image), Captions, Dialogue, Scene, Layout of the page, Take out of the comic. Text saves as you type, as today. The picture shows one caption and one line: a panel can have several of each, with add and remove for both.
 
 ![Redraw box](screenshots/01-editor-redraw.png)
 
 **Redraw box.** It opens beside the page, never over the selected panel when there is room. It holds:
 
-- an instruction field ("What should change?")
+- an instruction field ("What should change?"). With no image yet, the scene and "Anything to add? (optional)" instead (#983)
 - **Redraw current**, on by default. On: the current image goes along as the starting point. Off: the AI draws a new picture from the scene. Hidden when the panel has no image
 - Photo (up to 4), and Upload your own image instead
 - one chip per character with the crop to use as reference. The picture leaves these out; they are required (REQ-323-4, REQ-439)

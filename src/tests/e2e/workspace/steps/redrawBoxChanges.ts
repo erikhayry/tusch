@@ -5,7 +5,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { boxButton, coverOf, expectFocusNamed } from '../../covers';
 import { activate, typeInto } from '../../keyboard';
-import { filesOf, makeImage, openPanel, panelFiles, stored } from '../../panelImages';
+import { escapeRegExp, filesOf, makeImage, openPanel, panelFiles, stored } from '../../panelImages';
 import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
 import { canvasCover, openWide } from '../canvas';
@@ -78,12 +78,38 @@ Then('panel 1 shows its earlier image, and focus is on "Next"', async ({ page, c
 	await expectFocusNamed(page, m.next());
 });
 
-When('I select the cover and press "Redraw" in the bottom bar', async ({ page, ctx }) => {
-	await openWide(page, ctx.comicUrl!);
-	await activate(page, canvasCover(page));
-	await expect(page).toHaveURL(new URL(ctx.comicUrl!, page.url()).href);
-	await pressInBar(page, inBar(page, m.redraw()));
-});
+When(
+	/^I select the cover(?:, which has no image,)? and press "(Draw|Redraw)" in the bottom bar$/,
+	async ({ page, ctx }, button: string) => {
+		await openWide(page, ctx.comicUrl!);
+		await activate(page, canvasCover(page));
+		await expect(page).toHaveURL(new URL(ctx.comicUrl!, page.url()).href);
+		await pressInBar(page, inBar(page, button === 'Draw' ? m.draw() : m.redraw()));
+	},
+);
+
+/** The box asks for an addition to `source`, which it shows and describes its field with (#983). */
+async function expectAsksToAdd(page: Page, source: string) {
+	const { box } = new WorkspacePage(page);
+	await expect(box.getByText(source)).toBeVisible();
+	const field = box.getByLabel(m.anythingToAdd(), { exact: true });
+	await expect(field).toHaveAccessibleDescription(new RegExp(escapeRegExp(source)));
+	await expect(box.getByLabel(m.whatShouldChange(), { exact: true })).toHaveCount(0);
+}
+
+Then(
+	"the box shows panel 1's scene and asks if there is anything to add, not what should change",
+	async ({ page, ctx }) => {
+		await expectAsksToAdd(page, (await stored(page, ctx)).panels[0]!.visualDescription);
+	},
+);
+
+Then(
+	'the box says what the cover is drawn from and asks if there is anything to add',
+	async ({ page }) => {
+		await expectAsksToAdd(page, m.coverDrawnFrom());
+	},
+);
 
 Then(
 	'a "Redraw cover" box opens with "What should change?", "Redraw current" switched on, "Upload", "Remove image" and a "Redraw" button',
