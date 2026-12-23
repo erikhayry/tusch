@@ -139,6 +139,12 @@ size. The zoom is CSS `zoom`, so the share holds at every zoom.
   its scene sits between its captions and lines, three lines at most, and "Draw" is a button
   beside the panel's link, named with the panel's number and that it has no image. The sketch
   and scene are hidden from screen readers. The Reader, print and exports don't show it.
+- A panel being drawn shows that sketch over a background that moves by the comic's style:
+  speed lines, dots or a lamp (#824, `workspace/drawing-effect.ts`). The new image is then
+  wiped in as ink, coloured, and lands with a sound effect, in about two seconds. All of it
+  lies over the finished image, so choosing something else, editing a box or drawing again
+  only drops it; `inking.ts` decides when, by the pictures the panel had before. It is hidden
+  from screen readers, and with reduced motion the sketch is still and the image simply shows.
 - Opening a comic from its tile's Edit moves the cover from the tile to its place on the canvas,
   and the pages in view slide out from under it (#832, `components/opening.ts`). The Library's
   list notes where the cover was (`NoteOpening`), on the document element, and a marker in the canvas's layer
