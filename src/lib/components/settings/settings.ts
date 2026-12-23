@@ -92,7 +92,7 @@ export const SettingsNoDeps = Html.component({
 					),
 				status?.hasKey ? h.p.class(styles.hint).children(m.keyStatus()) : null,
 				KeyForm(h, {
-					props: { autofocus: false },
+					props: { place: 'settings' },
 					onEmit: { Saved: ({ modelsSaved }) => SettingsMessage.SavedKey({ modelsSaved }) },
 				}),
 			);

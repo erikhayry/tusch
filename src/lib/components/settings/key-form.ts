@@ -93,8 +93,8 @@ const providerOf = (
  */
 export const KeyFormNoDeps = Html.component({
 	name: 'KeyForm',
-	/** For an owner that shows the form on request, such as the first run's key step. */
-	props: Schema.Struct({ autofocus: Schema.Boolean }),
+	/** The first run shows it on request, with the cursor in it; New comic's is in a dialog. */
+	props: Schema.Struct({ place: Schema.Literals(['settings', 'first-run', 'composer']) }),
 	model: KeyFormModel,
 	message: KeyFormMessage,
 	events: KeyFormEvents,
@@ -163,7 +163,7 @@ export const KeyFormNoDeps = Html.component({
 		const provider = providerOf(model, h.queries.status);
 		const { address, placeholder } = PROVIDERS[provider];
 		// Settings opens over the Library, whose welcome section can show the form as well.
-		const providerLabelId = `key-provider-${h.props.autofocus ? 'first-run' : 'settings'}`;
+		const providerLabelId = `key-provider-${h.props.place}`;
 		const keyError =
 			model.keyFieldError === 'required'
 				? m.byokRequired()
@@ -234,7 +234,7 @@ export const KeyFormNoDeps = Html.component({
 							field.root(h.div.class(styles.field)).children(
 								field.label(h.label.class(styles.label)).children(m.byok()),
 								field.control(
-									(h.props.autofocus ? h.input.onMount(FocusOnMount()) : h.input)
+									(h.props.place === 'first-run' ? h.input.onMount(FocusOnMount()) : h.input)
 										.class(kit.field)
 										.attrs({
 											type: 'password',

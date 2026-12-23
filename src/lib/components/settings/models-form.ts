@@ -280,7 +280,7 @@ export const ModelsDialog = <M>(
 								dialog.title(h.h2.class(styles.groupTitle)).children(m.modelsDialogTitle()),
 								dialog.description(h.p.class(styles.hint)).children(m.modelsDialogText()),
 								ModelsForm(h, { props: { place: 'dialog' }, onEmit: { Saved: options.onClose } }),
-								dialog.close(h.button.class(kit.primary)).children(m.later()),
+								dialog.close(h.button.class(kit.button)).children(m.later()),
 							),
 					),
 			),
