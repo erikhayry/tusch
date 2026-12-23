@@ -5,7 +5,7 @@ Feature: Drawing and failures in the status bar
     Given I made a comic from the article "https://example.com/article"
     And panel 1 has a "<made as>" image and the comic is now "<now>"
     When I open Redraw on panel 1 and press "<button>" while the AI is still working
-    Then panel 1 is dimmed with "Drawing" and the time on it
+    Then panel 1 shows a pencil sketch with "Drawing" and the time on it
     And the status bar above the bottom bar names panel 1, its title and the "<variants>" being made, with a timer from 0:00, the note "Stay in this comic. Leaving cancels it.", "Notify me when it's done" and "Cancel generation"
     And no other loader shows
 

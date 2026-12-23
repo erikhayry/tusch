@@ -78,9 +78,9 @@ Both sides import the contract, and the contract imports neither side.
   `docs/v2/ux-proposal.md`, "AI operations, undo and errors", has its states.
 - In the editor, a drawing (a panel's image or the cover) shows in the **status bar**
   above the bottom bar instead, its owner the panel image component, so the rest of the
-  comic stays usable: the panel being drawn is dimmed on the canvas with "Drawing" and
-  the time, and a failure stays in the status bar until the user tries again or closes
-  it (#804).
+  comic stays usable: the panel being drawn shows a pencil sketch on the canvas, with
+  "Drawing" and the time, and a failure stays in the status bar until the user tries again
+  or closes it (#804).
 - Errors persist as an Alert until the next submission, never as a toast. Toasts
   are only for non-errors, such as the "Restore previous" offer.
 - Removals ask first with an AlertDialog whose confirm button repeats the action
