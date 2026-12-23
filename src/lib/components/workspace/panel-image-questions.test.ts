@@ -11,13 +11,8 @@ import { GenerationFailure } from '#lib/features/comics/client/generation-failur
 import type { PanelQuestion } from '#lib/features/panels/contracts/panel-questions.ts';
 import { COVER_ID, type Comic } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import {
-	PanelImageEvents,
-	PanelImageMessage,
-	PanelImageNoDeps,
-	sceneWithAnswers,
-	withAnswers,
-} from './panel-image';
+import { sceneWithAnswers, withAnswers } from './panel-answers';
+import { PanelImageEvents, PanelImageMessage, PanelImageNoDeps } from './panel-image';
 
 const english = { locale: 'en', theme: 'system' } as const;
 const [comic] = JSON.parse(

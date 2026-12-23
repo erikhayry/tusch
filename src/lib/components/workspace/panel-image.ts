@@ -14,7 +14,6 @@ import { ReviewPanelImage } from '#lib/features/panels/client/review-panel-image
 import { type PanelCheck, PanelCheckSchema } from '#lib/features/panels/contracts/panel-review.ts';
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import {
-	type PanelQuestion,
 	PanelQuestionSchema,
 	PanelQuestionsResultSchema,
 } from '#lib/features/panels/contracts/panel-questions.ts';
@@ -50,6 +49,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import { StoredImage } from '../stored-image/stored-image';
 import { referenceChoices } from './cast';
+import { fixesOf, sceneWithAnswers, withAnswers } from './panel-answers';
 import { briefLabel, canvasAnchorId, DRAW_BUTTON_ID, panelPlace } from './selection';
 import { hasOutOfDateLandscape, panelsNeedingLandscape } from './needs-image';
 import { icon } from '../icon/icon';
@@ -573,46 +573,6 @@ const showsReview = (
 	model.drawer === null &&
 	model.request === null &&
 	hasImage(comic, review.panelId);
-
-/** What a redraw is asked with after the check: each miss's fix, one a line. */
-export const fixesOf = (checks: ReadonlyArray<PanelCheck>) =>
-	checks.flatMap(({ ok, fix }) => (ok || fix === null ? [] : [fix])).join('\n');
-
-/** The answer picked for each question; a pick out of range is the recommendation. */
-const pickedAnswers = (questions: ReadonlyArray<PanelQuestion>, picks: ReadonlyArray<number>) =>
-	questions.flatMap(({ question, answers }, index) => {
-		const answer = answers[picks[index] ?? 0] ?? answers[0];
-		return answer ? [{ question, answer }] : [];
-	});
-
-/** The instruction as it is sent: what the user typed, then each question with its answer. */
-export const withAnswers = (
-	instructions: string,
-	questions: ReadonlyArray<PanelQuestion>,
-	picks: ReadonlyArray<number>,
-) =>
-	questions.length === 0
-		? instructions
-		: [
-				instructions.trim(),
-				...pickedAnswers(questions, picks).map(
-					({ question, answer }) => `${question} ${answer.text}`,
-				),
-			]
-				.filter((line) => line !== '')
-				.join('\n');
-
-/** The scene with what the picked answers add to it; `undefined` when they change nothing. */
-export const sceneWithAnswers = (
-	scene: string,
-	questions: ReadonlyArray<PanelQuestion>,
-	picks: ReadonlyArray<number>,
-) => {
-	const added = pickedAnswers(questions, picks).flatMap(({ answer }) =>
-		answer.scene === null || answer.scene.trim() === '' ? [] : [answer.scene.trim()],
-	);
-	return added.length === 0 ? undefined : [scene.trim(), ...added].join(' ').trim();
-};
 
 /** The reference menu's item that turns a chip off. */
 const NO_REFERENCE = 'none';
