@@ -156,6 +156,18 @@ describe('PanelImage', () => {
 		}),
 	);
 
+	it.effect('a press outside shuts the box and moves focus nowhere (#966)', () =>
+		Effect.gen(function* () {
+			const s = yield* stage();
+			s.send(PanelImageMessage.ToggledDrawer());
+			// Enter on another panel's link is such a press: Redraw taking focus a moment later
+			// would move it from where the user has tabbed on to.
+			s.send(PanelImageMessage.PressedOutside());
+			assert.isNull(s.model.drawer);
+			assert.strictEqual(s.pending.length, 0);
+		}),
+	);
+
 	it.effect('Close shuts the box, which the right panel\u2019s Redraw opened (#802)', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();

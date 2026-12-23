@@ -150,8 +150,8 @@ export const PanelImageMessage = UiSchema.TaggedEnum({
 	GotReview: ReviewFields,
 	/** The check opens; `still` says focus is where the drawing left it, so the check takes it. */
 	SettledReview: { ...ReviewFields, still: Schema.Boolean },
-	/** A press outside the check: it goes, and focus stays where the press put it. */
-	DismissedReview: {},
+	/** A press outside the box or the check: it goes, and focus stays where the press put it. */
+	PressedOutside: {},
 	PressedFix: {},
 	PressedApprove: {},
 	Approved: {},
@@ -1327,8 +1327,8 @@ const redrawBox = (
 				if (reason === 'focus-out' || (reason === 'outside-press' && model.removing !== null)) {
 					return undefined;
 				}
-				return reason === 'outside-press' && step._tag === 'Review'
-					? PanelImageMessage.DismissedReview()
+				return reason === 'outside-press'
+					? PanelImageMessage.PressedOutside()
 					: PanelImageMessage.ClosedDrawer();
 			},
 			Settled: () => undefined,
@@ -2077,7 +2077,10 @@ export const PanelImageNoDeps = Html.component({
 				checked: () => (still ? null : number),
 			});
 		},
-		DismissedReview: ($) => $.evolve({ drawer: () => null }),
+		// A press outside closes the box and leaves focus to the kit, which keeps it on what was
+		// pressed: a link opened with Enter is such a press, and Redraw taking focus a moment
+		// later moved it from where the user had tabbed on to (#966).
+		PressedOutside: ($) => $.evolve({ drawer: () => null }).run(...stopReading($.model.drawer)),
 		// Redraw with that fixed: the image as it is, asked with each miss's fix (#881).
 		PressedFix: ($) => {
 			const { drawer } = $.model;
