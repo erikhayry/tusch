@@ -5,10 +5,10 @@ import type { PanelReviewInput } from '#lib/features/panels/contracts/panel-revi
 import type { AiCredentials } from '../../api/generation-access';
 import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { AiGateway, type AiTextRequest } from '../ai/ai-gateway';
-import { MOCK_MISS } from '../ai/mock/responses';
+import { MOCK_MISS } from '../ai/mock/assistant-responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
-import { reviewPanelImage } from './generation';
-import { buildPanelReviewMessages } from './messages';
+import { reviewPanelImage } from './panel-checks';
+import { buildPanelReviewMessages } from './panel-check-messages';
 
 const CREDENTIALS: AiCredentials = {
 	provider: OPENAI_PROVIDER,

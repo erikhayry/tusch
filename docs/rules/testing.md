@@ -133,7 +133,7 @@ Drive failures from the UI with markers in submitted text:
 Before a panel is drawn the AI reads the brief and may ask (#880). The mock has nothing to
 ask, so "Before I draw" shows its plan and waits for Draw (#980; `WorkspacePage.draw()`
 presses both buttons); an instruction containing `mock-ask` gets two
-questions (`MOCK_PANEL_QUESTIONS` in `mock/responses.ts`), the first with an answer that
+questions (`MOCK_PANEL_QUESTIONS` in `mock/assistant-responses.ts`), the first with an answer that
 adds a sentence to the scene. A scenario holds or fails that request as `panelQuestions`
 (`requests.ts`).
 

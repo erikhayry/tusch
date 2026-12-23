@@ -14,12 +14,8 @@ import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { TuschApi } from '../../api/tusch-api';
 import type { AiGateway } from '../ai/ai-gateway';
 import type { ServerIds } from '../ids';
-import {
-	createComic,
-	createCoverImage,
-	createPanel,
-	createPanelImage,
-} from '../generation/generation';
+import { createComic, createPanel } from '../generation/generation';
+import { createCoverImage, createPanelImage } from '../generation/images';
 import { ErrorReporter } from '../error-reporter';
 import { invalidInput, mapBodyErrors } from './invalid-input';
 import { reportFailures } from './report-failures';

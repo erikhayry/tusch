@@ -7,7 +7,7 @@ import type { AiCredentials } from '../../api/generation-access';
 import { OPENAI_PROVIDER } from '../../features/settings/contracts/provider';
 import { AiGateway, AiGatewayError } from '../ai/ai-gateway';
 import { MockGatewayLive } from '../ai/mock-gateway';
-import { createPanelImage, uploadPhoto } from './generation';
+import { createPanelImage, uploadPhoto } from './images';
 
 const CREDENTIALS: AiCredentials = {
 	provider: OPENAI_PROVIDER,

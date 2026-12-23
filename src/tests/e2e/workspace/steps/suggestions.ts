@@ -2,7 +2,7 @@
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
-import { MOCK_TEXT_SUGGESTIONS } from '#lib/server/ai/mock/responses.ts';
+import { MOCK_TEXT_SUGGESTIONS } from '#lib/server/ai/mock/assistant-responses.ts';
 import { type Ctx, Then, When } from '../../bdd';
 import { setUpAi } from '../../createdComic';
 import { activate } from '../../keyboard';
