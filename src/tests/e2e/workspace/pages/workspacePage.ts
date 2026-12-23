@@ -66,6 +66,8 @@ export class WorkspacePage {
 	readonly useCurrentImage: Locator;
 	/** The box's own Redraw or Draw, which sends the request. */
 	readonly send: Locator;
+	/** Draw or Redraw in "Before I draw panel 2", which approves what the AI will draw (#980). */
+	readonly approve: Locator;
 	/** The image on the stage, and the frame that takes focus when a new one comes. */
 	readonly image: Locator;
 	readonly imageFrame: Locator;
@@ -132,6 +134,11 @@ export class WorkspacePage {
 		this.send = this.box.getByRole('button', {
 			name: new RegExp(`^(${t(m.redraw)}|${t(m.draw)}|${t(m.next)})$`),
 		});
+		this.approve = page
+			.getByRole('dialog', {
+				name: new RegExp(`^${pattern(m.beforeIDrawPanel({ number: 0 }, { locale }))}$`),
+			})
+			.getByRole('button', { name: opens });
 		this.image = this.stage.locator('img').first();
 		this.imageFrame = this.stage.locator('[tabindex="-1"]').filter({ has: page.locator('img') });
 		this.variantTabs = this.stage
@@ -410,7 +417,19 @@ export class WorkspacePage {
 		if (instructions !== '') {
 			await typeInto(this.page, this.instructions, instructions);
 		}
+		await this.draw();
+	}
+
+	/**
+	 * Presses the box's button and, when that was "Next", Draw in "Before I draw" (#980), whose
+	 * plan waits for approval; it doesn't wait for the image.
+	 */
+	async draw() {
+		const asks = (await this.send.textContent()) === m.next({}, { locale: this.locale });
 		await activate(this.page, this.send);
+		if (asks) {
+			await activate(this.page, this.approve);
+		}
 	}
 
 	/** Makes the open panel's image and waits until it is on the stage. */

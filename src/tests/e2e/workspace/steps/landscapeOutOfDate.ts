@@ -21,7 +21,7 @@ const marks = (page: Page) => page.getByText(m.landscapeOutOfDate(), { exact: tr
 
 When('I redraw panel 1 with {string}', async ({ page, ctx }, text: string) => {
 	ctx.panelBefore = (await stored(page, ctx)).panels[0];
-	await sendBrief(page, ctx, text, 'Next', {}, {}, true);
+	await sendBrief(page, ctx, text, 'Next and then Draw', {}, {}, true);
 	await expectDrawn(page, ctx);
 	await expect(checkBox(page, 'Portrait drawn')).toBeVisible();
 });

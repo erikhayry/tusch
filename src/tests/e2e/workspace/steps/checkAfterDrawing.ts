@@ -109,9 +109,9 @@ Then("no check shows, and panel 1's image is saved as approved", async ({ page, 
 });
 
 When(
-	'I open Draw on panel 1, write {string} and press "Next" while the check can\'t be reached',
+	'I open Draw on panel 1, write {string} and press "Next" and then "Draw" while the check can\'t be reached',
 	async ({ page, ctx }, text: string) => {
-		await sendBrief(page, ctx, text, 'Next', {}, { failFirst: 1 });
+		await sendBrief(page, ctx, text, 'Next and then Draw', {}, { failFirst: 1 });
 	},
 );
 

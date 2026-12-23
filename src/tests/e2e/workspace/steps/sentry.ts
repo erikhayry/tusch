@@ -21,7 +21,7 @@ async function failImage(page: Page, instructions: string) {
 	// A failure keeps the drawer open with its input, so a second try sends from it.
 	if (await workspace.send.isVisible()) {
 		await typeInto(page, workspace.instructions, instructions);
-		await activate(page, workspace.send);
+		await workspace.draw();
 	} else {
 		await workspace.startImage(instructions);
 	}

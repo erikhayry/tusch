@@ -88,7 +88,7 @@ async function redraw(page: Page, ctx: Ctx, instruction: string, current: boolea
 		await activate(page, workspace.useCurrentImage, 'Space');
 		await expect(workspace.useCurrentImage).toHaveAttribute('aria-checked', 'false');
 	}
-	await activate(page, workspace.send);
+	await workspace.draw();
 }
 
 When(

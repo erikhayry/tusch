@@ -2,20 +2,21 @@
 // "Ask before drawing" setting.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
+import type { Ctx } from '../../bdd';
 import { Given, Then, When } from '../../bdd';
 import { activate } from '../../keyboard';
 import { panelFiles, stored } from '../../panelImages';
 import { WorkspacePage } from '../pages/workspacePage';
 import { openWide } from '../canvas';
-import { type BriefButton, expectDrawn, sendBrief, sentInstruction } from '../drawBrief';
+import { expectDrawn, sendBrief, sentInstruction } from '../drawBrief';
 
 const questionsBox = (page: Page) =>
 	page.getByRole('dialog', { name: m.beforeIDrawPanel({ number: 1 }), exact: true });
 
 When(
-	/^I open Draw on panel 1, write "([^"]*)" and press "(Next|Draw)"$/,
-	async ({ page, ctx }, text: string, button: BriefButton) => {
-		await sendBrief(page, ctx, text, button);
+	/^I open Draw on panel 1, write "([^"]*)" and press "(Next|Draw)"( and then "Draw")?$/,
+	async ({ page, ctx }, text: string, button: 'Next' | 'Draw', approved?: string) => {
+		await sendBrief(page, ctx, text, approved ? 'Next and then Draw' : button);
 	},
 );
 
@@ -30,6 +31,55 @@ When(
 	'I open Draw on panel 1, write {string} and press "Next" while the questions can\'t be reached',
 	async ({ page, ctx }, text: string) => {
 		await sendBrief(page, ctx, text, 'Next', { failFirst: 1 });
+	},
+);
+
+/** The box waits for Draw, which has focus and is described by `line`; no image was asked for. */
+async function expectWaiting(page: Page, ctx: Ctx, line: string) {
+	const box = questionsBox(page);
+	await expect(box.getByText(line)).toBeVisible();
+	await expect(box.getByRole('radiogroup')).toHaveCount(0);
+	const draw = box.getByRole('button', { name: m.draw(), exact: true });
+	await expect(draw).toBeFocused();
+	await expect(draw).toHaveAccessibleDescription(new RegExp(line));
+	expect(ctx.requests!.bodies).toHaveLength(0);
+}
+
+Then(
+	'a "Before I draw panel 1" box says what the AI will draw, with focus on "Draw", and nothing is drawn yet',
+	async ({ page, ctx }) => {
+		await expectWaiting(page, ctx, m.drawPlan());
+	},
+);
+
+Then(
+	'the "Before I draw panel 1" box says the brief couldn\'t be read, with focus on "Draw", and nothing is drawn yet',
+	async ({ page, ctx }) => {
+		await expectWaiting(page, ctx, m.planUnread());
+	},
+);
+
+When(
+	/^I press "(Draw|Change the brief)" in the "Before I draw" box$/,
+	async ({ page }, button: string) => {
+		const name = button === 'Draw' ? m.draw() : m.changeBrief();
+		await activate(page, questionsBox(page).getByRole('button', { name, exact: true }));
+	},
+);
+
+/** The brief is back as it was typed, with focus on Next, and no image was asked for. */
+async function expectBrief(page: Page, ctx: Ctx, text: string) {
+	const workspace = new WorkspacePage(page);
+	await expect(workspace.instructions).toHaveValue(text);
+	await expect(workspace.send).toHaveText(m.next());
+	await expect(workspace.send).toBeFocused();
+	expect(ctx.requests!.bodies).toHaveLength(0);
+}
+
+Then(
+	'the box has my instruction {string} again with focus on "Next", and nothing is drawn yet',
+	async ({ page, ctx }, text: string) => {
+		await expectBrief(page, ctx, text);
 	},
 );
 
@@ -118,10 +168,7 @@ When('I press "Cancel" in the box', async ({ page }) => {
 Then(
 	'the box has my instruction {string} again with focus on "Next", and nothing was drawn',
 	async ({ page, ctx }, text: string) => {
-		const workspace = new WorkspacePage(page);
-		await expect(workspace.instructions).toHaveValue(text);
-		await expect(workspace.send).toHaveText(m.next());
-		await expect(workspace.send).toBeFocused();
+		await expectBrief(page, ctx, text);
 		await expect.poll(() => ctx.questionRequests!.aborted.length).toBe(1);
 		ctx.questionRequests!.finish();
 		expect(ctx.requests!.bodies).toHaveLength(0);
