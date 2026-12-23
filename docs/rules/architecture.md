@@ -275,6 +275,10 @@ Critical and serious review findings here block a PR (`db-expert`).
   reads it (`workflows/restore-backup.ts`): each comic keeps its id, series and `editedAt`, one
   the library has as late is left out, and a later version is added as a copy. It never
   replaces a comic. Keeping the file in a cloud drive is the user's: Tusch signs in nowhere.
+- Settings' "Storage" (#1031) adds up what Tusch keeps each time Settings opens (`GetStorageUse`,
+  `features/comics/client/storage-use.ts`): every file in OPFS, the comics and the saved styles.
+  What the browser allows is its own estimate; its total isn't used, since it counts the app's
+  cached files too.
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after

@@ -12,7 +12,7 @@ import {
 import { isUnchangedExample } from './bundled-examples';
 
 /** v1 wrote these keys; v2 keeps them, so v1's comics open unchanged. */
-const COMICS_KEY = 'comics_db';
+export const COMICS_KEY = 'comics_db';
 /** Where a snapshot that fails to decode is kept, so nothing the user made is lost (REQ-026). */
 export const INVALID_COMICS_KEY = `${COMICS_KEY}_invalid`;
 

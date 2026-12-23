@@ -15,6 +15,7 @@ import { ChoiceGroup } from './choice-group';
 import { GlobalInstructions } from './global-instructions';
 import { KeyForm } from './key-form';
 import { ModelsDialog, ModelsOnPage } from './models-form';
+import { Storage } from './storage';
 import styles from './settings.module.css';
 import kit from '../kit/controls.module.css';
 import surface from '../kit/surfaces.module.css';
@@ -165,6 +166,16 @@ export const SettingsNoDeps = Html.component({
 							.attr('id', 'settings-backup-title')
 							.children(m.backupGroup()),
 						Backup(h, {}),
+					),
+				h.section
+					.class(styles.group)
+					.attr('aria-labelledby', 'settings-storage-title')
+					.children(
+						h.h3
+							.class(styles.groupTitle)
+							.attr('id', 'settings-storage-title')
+							.children(m.storageGroup()),
+						Storage(h, {}),
 					),
 				// Opens over Settings, and focus comes back to it (REQ-480-1).
 				h.div.class(styles.dialogHost).children(
