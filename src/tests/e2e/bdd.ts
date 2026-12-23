@@ -37,6 +37,8 @@ export type Ctx = {
 	heard?: number;
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
+	/** Where a tile's cover was in the Library before its comic was opened (#832). */
+	coverBefore?: { left: number; top: number; width: number; height: number };
 	/** The characters a scenario started a kids comic with (#754). */
 	kidsCharacters?: ReadonlyArray<{ name: string; look: string }>;
 	/** Every POST the app sent to the comics API, by path (#756). */

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { m } from '#lib/paraglide/messages.js';
 import { ComicSchema, type Comic } from '#lib/types/comic.ts';
+import { DealPages } from '../opening';
 import { canvasView } from './canvas';
 import { DragCanvas, LiftDragged, RevealOnCanvas } from './canvas-mounts';
 import { SelectionSchema } from './selection';
@@ -83,6 +84,7 @@ describe('canvas (#796)', () => {
 			scene
 				// The canvas moves by dragging its empty space (#797).
 				.expectMount(DragCanvas())
+				.expectMount(DealPages())
 				.expectMount(LiftDragged())
 				.expect(HtmlLocator.role('group', { name: m.canvasLabel() }))
 				.toHaveCount(1)
@@ -106,6 +108,7 @@ describe('canvas (#796)', () => {
 			scene
 				// The canvas moves by dragging its empty space (#797).
 				.expectMount(DragCanvas())
+				.expectMount(DealPages())
 				.expectMount(LiftDragged())
 				.expect(link(m.panelNumber({ number: 2 })))
 				.toHaveAttribute('aria-current', 'true')
@@ -127,6 +130,7 @@ describe('canvas (#796)', () => {
 			scene
 				// The canvas moves by dragging its empty space (#797).
 				.expectMount(DragCanvas())
+				.expectMount(DealPages())
 				.expectMount(LiftDragged())
 				.expect(Locator.text(m.emptySlot()))
 				.toHaveText(m.emptySlot())
