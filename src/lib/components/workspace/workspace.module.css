@@ -266,6 +266,26 @@
 		font-size: var(--text-xl);
 	}
 
+	/*
+	 * A comic in a style with a pack dresses the editor in three things (#827,
+	 * docs/canvas-editor/playful/design.md): the accent, the headings, and the canvas
+	 * (canvas.module.css). The side panels keep the app's paper, light or dark, so the accent
+	 * has a value for each. Buttons, fields and layout stay as they are.
+	 */
+	.root[data-pack] {
+		--accent: var(--pack-editor-accent);
+		--on-accent: var(--pack-editor-on-accent);
+		--accent-text: var(--pack-editor-accent-text);
+		--focus: var(--pack-editor-accent-text);
+	}
+
+	.root[data-pack] .title,
+	.root[data-pack] .heading {
+		font-family: var(--pack-font);
+		font-weight: var(--weight-regular);
+		text-transform: var(--pack-case, none);
+	}
+
 	.storyboard,
 	.stage,
 	.left,

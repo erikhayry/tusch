@@ -80,6 +80,15 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   dresses the app and never a comic, and each has rows in `tokens.test.ts`. The packs' heading
   fonts (Reggae One, Special Elite, Caveat Brush, Abril Fatface; Pop art uses Bangers) are
   bundled in Latin letters only, and a browser fetches one when its pack is first worn.
+- The editor wears a comic's pack in three things only (#827): the accent, the headings and,
+  from 48em, the canvas (`workspace.module.css`, `.root[data-pack]`; `canvas.module.css`). Its
+  side panels keep the app's paper in the user's scheme, so the accent there has a light and a
+  dark value (`--pack-<style>-editor-*`). The canvas takes the pack's scheme and maps the app's
+  roles to the pack's colours. "Dress the editor in the comic's style" in Settings turns it off.
+- The build works out each `light-dark()` token once, at `:root`, for the scheme the user
+  chose. So `color-scheme` on an element inside the page does not change the app's colours
+  there: an element with a scheme of its own maps every role it uses to a value for that
+  scheme, as the packs do, `--danger` included (`--pack-danger`).
   `stylePackOf` (`style-pack/style-pack.ts`) gives a style's pack.
 - Icons are Lucide's (`lucide`), drawn by `icon()` (`src/lib/components/icon/`): 16 px, a
   2 px stroke, in the text's colour and hidden from screen readers.
