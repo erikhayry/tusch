@@ -96,7 +96,7 @@ export async function pickTab(page: Page, label: Label | ReadonlyArray<Label>) {
 		await focusWithin(sheet);
 		return sheet;
 	}
-	// Between 48em and about 70em the side panels start hidden: open them over the canvas (#811).
+	// Between 48em and about 80em the side panels start hidden: open them over the canvas (#811).
 	const show = sidePanelToggle(page, m.showSidePanels);
 	await expect(tab.or(show).first()).toBeVisible();
 	if (!(await tab.isVisible())) {

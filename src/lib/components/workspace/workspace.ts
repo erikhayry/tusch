@@ -354,10 +354,10 @@ const moveOnCanvas = (comicId: string, panelId: string, move: PanelMove) =>
 const WIDE = '(min-width: 48em)';
 
 /**
- * From about 70em the side panels sit beside the canvas, as stored (#795). Between a phone and
+ * From about 80em the side panels sit beside the canvas, as stored (#795). Between a phone and
  * that they start hidden and open over the canvas, which keeps its room (#811).
  */
-const LARGE = '(min-width: 70em)';
+const LARGE = '(min-width: 80em)';
 
 /** What a medium screen shows over the canvas: both side panels, or the right one alone. */
 const OverSchema = Schema.Literals(['both', 'right']);
@@ -418,7 +418,7 @@ const WorkspaceModel = Schema.Struct({
 	drawNext: Schema.NullOr(Schema.String),
 	/** Wide enough for the canvas, with the stage's head in the right panel (#796). */
 	wide: Schema.Boolean,
-	/** From about 70em, where the side panels sit beside the canvas (#811). */
+	/** From about 80em, where the side panels sit beside the canvas (#811). */
 	large: Schema.Boolean,
 	/** The side panels open over the canvas on a medium screen, if any (#811). */
 	over: Schema.NullOr(OverSchema),
@@ -487,7 +487,7 @@ const WorkspaceModel = Schema.Struct({
 	said: Schema.NullOr(Schema.Struct({ direction: DirectionSchema, step: TextStepSchema })),
 });
 
-/** Between a phone and about 70em, where the side panels open over the canvas (#811). */
+/** Between a phone and about 80em, where the side panels open over the canvas (#811). */
 const isMedium = (model: { readonly wide: boolean; readonly large: boolean }) =>
 	model.wide && !model.large;
 
@@ -499,13 +499,16 @@ const sidePanelsOf = (
 
 /**
  * The bottom bar's items: the panel's or the cover's Draw or Redraw (#803), Add panel, which is
- * always there (#805), Undo, Redo and the zoom. The side panels' toggle is in the left panel (#900).
+ * always there (#805), Undo, Redo and the zoom. The side panels' toggle is in the left panel
+ * (#900), and last here while they are hidden, since nothing of them then shows (#979).
  */
 const toolbarItems = (
 	drawn: 'panel' | 'cover' | null,
 	wide: boolean,
 	can: { readonly undo: boolean; readonly redo: boolean },
-) => (wide ? wideItems(drawn, can) : PHONE_ITEMS);
+	panelsHidden: boolean,
+) =>
+	wide ? [...wideItems(drawn, can), ...(panelsHidden ? [{ value: 'panels' }] : [])] : PHONE_ITEMS;
 
 /**
  * A phone's bar (#810): Pages, Cast and Add panel, which fit 320 px. Draw or Redraw is first in
@@ -904,8 +907,10 @@ export const WorkspaceNoDeps = Html.component({
 			}
 			const sidePanels =
 				sidePanelsOf($.model.sidePanels, $.queries.sidePanels) === 'hidden' ? 'shown' : 'hidden';
+			// The toggle is drawn somewhere else once they hide or show, so focus follows it (#979).
 			return $.evolve({ sidePanels: () => sidePanels }).run(
 				SaveSidePanels.make({ sidePanels }).pipe(Command.as(WorkspaceMessage.SavedSidePanels())),
+				focusOn(PanelsToggle),
 			);
 		},
 		SavedSidePanels: ($) => $.model,
@@ -1146,7 +1151,7 @@ export const WorkspaceNoDeps = Html.component({
 	head: ($) => [Head.title($.props.title)],
 	view: (h, model) => {
 		const { comic, selection, title } = h.props;
-		// Between a phone and about 70em the side panels open over the canvas (#811).
+		// Between a phone and about 80em the side panels open over the canvas (#811).
 		const medium = isMedium(model);
 		// The top bar: the title, editable in place, what kind of comic it is, and Read.
 		const titleError =
@@ -1341,6 +1346,9 @@ export const WorkspaceNoDeps = Html.component({
 				: 'hidden'
 			: sidePanelsOf(model.sidePanels, h.queries.sidePanels);
 		const toggleName = sidePanels === 'hidden' ? m.showSidePanels() : m.hideSidePanels();
+		// Hidden on a large screen, nothing of the side panels shows, their headers neither; the
+		// toggle is then last in the bottom bar (#979). A medium screen keeps its title bar.
+		const panelsGone = !phone && !medium && sidePanels === 'hidden';
 		const panelsToggle = Tooltip(h, {
 			key: 'panels-tip',
 			props: { open: model.barTip === 'panels', delay: 300 },
@@ -1643,7 +1651,9 @@ export const WorkspaceNoDeps = Html.component({
 			.class(styles.bar)
 			.onMount(HeaderHeight())
 			.children(
-				h.div.class(styles.barStart).children(libraryLink, titleArea, phone ? null : panelsToggle),
+				h.div
+					.class(styles.barStart)
+					.children(libraryLink, titleArea, phone || panelsGone ? null : panelsToggle),
 				actions,
 			);
 
@@ -1850,7 +1860,7 @@ export const WorkspaceNoDeps = Html.component({
 			);
 		const toolbar = Toolbar(h, {
 			key: 'toolbar',
-			props: { items: toolbarItems(drawn, !phone, can) },
+			props: { items: toolbarItems(drawn, !phone, can, panelsGone) },
 			view: (parts) => {
 				/** An icon button whose name, and its shortcut if it has one, shows in a tooltip. */
 				const barButton = (
@@ -1860,6 +1870,7 @@ export const WorkspaceNoDeps = Html.component({
 					glyph: typeof Plus,
 					onPress: typeof WorkspaceMessage.Type,
 					shortcut?: { readonly keys: string; readonly words: string },
+					ref?: typeof PanelsToggle,
 				) =>
 					Tooltip(h, {
 						key: `bar-${way}`,
@@ -1873,7 +1884,10 @@ export const WorkspaceNoDeps = Html.component({
 								Button(h, {
 									element: tip.trigger(
 										parts.button({
-											element: h.button.class(kit.iconButton).attrs({
+											element: (ref
+												? h.button.class(kit.iconButton).ref(ref)
+												: h.button.class(kit.iconButton)
+											).attrs({
 												'aria-label': name,
 												...(shortcut ? { 'aria-keyshortcuts': shortcut.keys } : {}),
 											}),
@@ -1987,6 +2001,20 @@ export const WorkspaceNoDeps = Html.component({
 								barButton('in', 'zoomIn', m.zoomIn(), Plus, WorkspaceMessage.PressedZoomIn()),
 							]
 						: [],
+					panelsGone
+						? [
+								parts.separator(h.div.class(styles.separator)),
+								barButton(
+									'panels',
+									'panels',
+									toggleName,
+									PanelLeftOpen,
+									WorkspaceMessage.ToggledSidePanels(),
+									undefined,
+									PanelsToggle,
+								),
+							]
+						: [],
 				);
 			},
 		});
@@ -1995,6 +2023,7 @@ export const WorkspaceNoDeps = Html.component({
 			h.div
 				.class(styles.regions)
 				.attr('data-panels', medium ? 'hidden' : sidePanels)
+				.attr('data-gone', panelsGone ? '' : undefined)
 				.attr('data-over', (medium ? model.over : null) ?? undefined)
 				.attr('data-medium', medium ? '' : undefined)
 				.children(

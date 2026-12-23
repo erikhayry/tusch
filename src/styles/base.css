@@ -23,6 +23,8 @@
 		font-family: var(--font-body);
 		font-weight: var(--weight-semibold);
 		line-height: var(--leading-tight);
+		/* Air under a heading, more than between the things it heads (#979). */
+		margin-block-end: var(--space-heading);
 	}
 
 	h1 {

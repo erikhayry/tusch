@@ -202,7 +202,7 @@
 			visibility: hidden;
 		}
 
-		/* Between a phone and about 70em the side panels open over the canvas (#811): both from
+		/* Between a phone and about 80em the side panels open over the canvas (#811): both from
 		   the bottom bar's toggle, or the right one with what is selected. They take the canvas's
 		   height, so the canvas keeps its room and its zoom. */
 		.regions[data-over] {
@@ -231,7 +231,7 @@
 
 		.regions[data-panels='hidden'][data-over] > .right {
 			inset-inline-end: 0;
-			inline-size: var(--size-right-panel);
+			inline-size: var(--size-right-panel-over);
 		}
 	}
 
@@ -1586,8 +1586,10 @@
 			overflow: hidden;
 		}
 
+		/* Close together, so the bar stays one row between the side panels (#979). */
 		.toolbar {
 			grid-area: 3 / 2;
+			gap: var(--space-1);
 			justify-content: center;
 			padding-block-start: var(--space-3);
 		}
@@ -1602,6 +1604,25 @@
 		.regions[data-panels='hidden'] .barEnd {
 			border-block-end: var(--border-thin) solid var(--border);
 			border-radius: var(--radius-lg);
+		}
+
+		/* Hidden on a large screen, the side panels' headers go too: the canvas has the whole
+		   window, and the bottom bar brings them back (#979). */
+		.regions[data-gone] {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.regions[data-gone] .barStart,
+		.regions[data-gone] .barEnd {
+			display: none;
+		}
+
+		.regions[data-gone] .stage {
+			grid-area: 1 / 1 / 3 / 2;
+		}
+
+		.regions[data-gone] .toolbar {
+			grid-area: 3 / 1;
 		}
 
 		/* A medium screen (#811): the title bar across the top, and the canvas and the bottom bar

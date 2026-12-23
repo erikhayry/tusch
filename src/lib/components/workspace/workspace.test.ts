@@ -361,7 +361,7 @@ describe('Workspace', () => {
 				deletePage: null,
 			});
 			assert.strictEqual(s.model.over, 'right');
-			// From about 70em the panels sit beside the canvas again.
+			// From about 80em the panels sit beside the canvas again.
 			s.send(WorkspaceMessage.ChangedLarge({ large: true }));
 			assert.isNull(s.model.over);
 		}),
@@ -370,14 +370,16 @@ describe('Workspace', () => {
 	it.effect('hiding the side panels shows at once and is stored, and shows them again (#795)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
-			s.send(WorkspaceMessage.ToggledSidePanels()).expectExact(SaveSidePanels);
+			// Focus follows the toggle, which is drawn in the bottom bar while they are hidden (#979).
+			s.send(WorkspaceMessage.ToggledSidePanels()).expectExact(SaveSidePanels, HtmlCommand.Focus);
 			assert.strictEqual(s.model.sidePanels, 'hidden');
 			assert.deepStrictEqual(s.pending[0]?.command.args, { sidePanels: 'hidden' });
 			s.resolve(SaveSidePanels, undefined)
+				.resolve(HtmlCommand.Focus, { found: true })
 				.send(WorkspaceMessage.ToggledSidePanels())
-				.expectExact(SaveSidePanels);
+				.expectExact(SaveSidePanels, HtmlCommand.Focus);
 			assert.strictEqual(s.model.sidePanels, 'shown');
-			s.resolve(SaveSidePanels, undefined);
+			s.resolve(SaveSidePanels, undefined).resolve(HtmlCommand.Focus, { found: true });
 		}),
 	);
 });

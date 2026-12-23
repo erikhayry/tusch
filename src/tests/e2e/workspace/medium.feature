@@ -1,6 +1,6 @@
 Feature: The editor on a tablet-sized screen
 
-  Between a phone and about 70em wide the side panels start hidden, and open over the canvas
+  Between a phone and about 80em wide the side panels start hidden, and open over the canvas
   when asked (#811).
 
   @REQ-811-1

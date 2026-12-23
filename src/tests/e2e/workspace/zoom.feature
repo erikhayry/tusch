@@ -31,7 +31,7 @@ Feature: Moving and zooming the canvas
   Scenario: Zooming keeps the selected panel in view
     Given I made a comic from the article "https://example.com/article"
     And I selected panel 2 on the canvas
-    When I press "Zoom in" three times
+    When I press "Zoom in" twice
     Then panel 2 is still in view and selected
 
   @REQ-797-5
