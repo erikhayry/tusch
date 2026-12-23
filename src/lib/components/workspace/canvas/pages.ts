@@ -91,7 +91,7 @@ export const panelItems = <M>(h: Html.H<M>, at: Canvas<M>) => {
 			const number = index + 1;
 			const place = { page: index, slot };
 			const cell = h.div
-				.class(styles.cell, styles.panelCell)
+				.class(styles.cell, styles.panelCell, near.includes(number) ? '' : styles.waiting)
 				.attrs({ ...dropAttrs(at, place), ...landed(at, panelId) })
 				.on('pointerenter', () => entered(at, place))
 				.on('pointerleave', () => left(at, place))
@@ -165,7 +165,7 @@ export const pageItems = <M>(h: Html.H<M>, at: Canvas<M>) => {
 							const place = { page: index, slot };
 							return h.li
 								.key(panelId ?? `empty-${slot}`)
-								.class(styles.cell)
+								.class(styles.cell, shown ? '' : styles.waiting)
 								.attrs({ ...dropAttrs(at, place), ...landed(at, panelId) })
 								.on('pointerenter', () => entered(at, place))
 								.on('pointerleave', () => left(at, place))
