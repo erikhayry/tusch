@@ -123,6 +123,7 @@ The style picker is a visual grid of example pictures, not a dropdown, because s
 
 ### Submitting
 
+- With no key, or no models, saved, the footer says so above Create comic, with a button that takes them in a dialog, so what was typed stays (#1001). Write it yourself needs neither and says nothing.
 - Submitting shows the **AI activity card** (see "AI operations, undo and errors") in the New comic dialog's footer, in place of Create comic (#790). The inputs stay in view above it, disabled, so Cancel and Retry return the user to exactly what they typed (REQ-375-3, REQ-447-2).
 - When the comic is ready, Tusch opens it in the workspace. For a quick strip with missing images, the workspace opens with those panels marked "Needs an image" and a banner listing them (REQ-583-4).
 

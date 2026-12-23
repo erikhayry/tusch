@@ -11,7 +11,7 @@ const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 const status = { hasKey: false, provider: 'openai', textModel: null, imageModel: null } as const;
 const savedOpenAi = PreferencesMessage.SavedProvider({ provider: 'openai' });
 const keyForm = () =>
-	Story.make(KeyFormNoDeps, { autofocus: false }).pipe(
+	Story.make(KeyFormNoDeps, { place: 'settings' }).pipe(
 		Effect.map((s) => s.shared(PreferencesNoDeps, english).loaded('status', status)),
 	);
 
