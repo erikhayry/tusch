@@ -177,3 +177,52 @@ export async function headerColour(page: Page): Promise<Rgb> {
 	);
 	return toRgb(page, background);
 }
+
+/**
+ * Where the "T" is in a picture, as fractions of it, and whether its corners are the ground:
+ * a screenshot or a launch picture, whatever its scale. `shrink` draws it that many times smaller first.
+ */
+export function markOf(
+	page: Page,
+	png: Buffer,
+	{ ground, mark }: { readonly ground: string; readonly mark: string },
+	shrink = 1,
+) {
+	return page.evaluate(
+		async ({ base64, ground, mark, shrink }) => {
+			const image = new Image();
+			image.src = `data:image/png;base64,${base64}`;
+			await image.decode();
+			const [width, height] = [image.naturalWidth / shrink, image.naturalHeight / shrink];
+			const context = new OffscreenCanvas(width, height).getContext('2d')!;
+			context.drawImage(image, 0, 0, width, height);
+			const { data } = context.getImageData(0, 0, width, height);
+			const rgb = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+			const [wanted, behind] = [rgb(mark), rgb(ground)];
+			const is = (at: number, colour: number[]) =>
+				Math.abs(data[at]! - colour[0]!) <= 40 &&
+				Math.abs(data[at + 1]! - colour[1]!) <= 40 &&
+				Math.abs(data[at + 2]! - colour[2]!) <= 40;
+			// Millions of pixels, for dozens of pictures: plain loops, no lists.
+			let [left, top, right, bottom] = [width, height, 0, 0];
+			for (let y = 0; y < height; y++) {
+				for (let x = 0; x < width; x++) {
+					if (is((y * width + x) * 4, wanted)) {
+						left = Math.min(left, x);
+						top = Math.min(top, y);
+						right = Math.max(right, x + 1);
+						bottom = Math.max(bottom, y + 1);
+					}
+				}
+			}
+			const corners = [0, width - 1, (height - 1) * width, height * width - 1];
+			return {
+				width: image.naturalWidth,
+				height: image.naturalHeight,
+				box: [left / width, top / height, right / width, bottom / height] as const,
+				groundToEdges: corners.every((corner) => is(corner * 4, behind)),
+			};
+		},
+		{ base64: png.toString('base64'), ground, mark, shrink },
+	);
+}

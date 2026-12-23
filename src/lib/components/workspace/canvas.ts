@@ -25,6 +25,8 @@ import { CANVAS_COVER_ID, CANVAS_OUT_ID, canvasPageId, hrefOf, type Selection } 
 import { DealPages, OPENING } from '../opening';
 import { DragCanvas, FitCanvas, LiftDragged, NearOnView, RevealOnCanvas } from './canvas-mounts';
 import { pickMenu } from './move-menu';
+import { drawingMark, inking, pencils, snap, sound } from './drawing-effect';
+import { type Inking, newPicture } from './inking';
 import { hasOutOfDateLandscape } from './needs-image';
 import { sketchOf } from './sketch';
 import styles from './canvas.module.css';
@@ -92,6 +94,8 @@ export type CanvasEdits<M> = {
 	readonly drawing: string | null;
 	/** How long it has been drawn, as "0:42". */
 	readonly drawingTime: string;
+	/** The panel whose new image is being inked (#824), and the pictures it had before. */
+	readonly inked: Inking['inked'];
 	readonly boxEdit: CanvasBoxEdit | null;
 	/** "Draw" on a panel with no image (#830). */
 	readonly onDraw: (panelId: string) => M;
@@ -154,11 +158,8 @@ export const canvasView = <M>(
 	const landed = (panelId: string | null) => ({
 		'data-snapped': panelId !== null && moves.snapped === panelId ? '' : undefined,
 	});
-	/** The landed panel's word: decoration, so screen readers hear only where focus went. */
-	const snap = (panelId: string | null) =>
-		panelId !== null && moves.snapped === panelId
-			? h.span.key('snap').class(styles.snap).attr('aria-hidden', 'true').children(m.snapped())
-			: null;
+	const snapOf = (panelId: string | null) =>
+		panelId !== null && moves.snapped === panelId ? snap(h) : null;
 	const dropLabel = (place: PanelPlace) =>
 		isOver(place) ? h.span.class(styles.dropHere).children(m.dropHere()) : null;
 	const looks = { caption: boxLookOf(comic, 'caption'), speech: boxLookOf(comic, 'speech') };
@@ -306,6 +307,9 @@ export const canvasView = <M>(
 				});
 	};
 
+	const inkedIn = (panelId: string, tall: boolean) =>
+		newPicture(edits.inked, panelId, variantOf(numbers.get(panelId)?.panel.image, tall));
+
 	/** A panel: a link that selects it, outlined while it is selected. */
 	const panelCell = (panelId: string, tall: boolean, shown: boolean) => {
 		const found = numbers.get(panelId);
@@ -313,6 +317,8 @@ export const canvasView = <M>(
 			return null;
 		}
 		const selected = panelId === selectedId;
+		const drawing = edits.drawing === panelId;
+		const inked = inkedIn(panelId, tall);
 		const link = h.a
 			// Keyed by whether it is selected, and the zoom, so it is brought into view each time it
 			// is chosen and each time the zoom changes (#797).
@@ -335,11 +341,12 @@ export const canvasView = <M>(
 			.children(
 				h.span.class(styles.visuallyHidden).children(m.panelNumber({ number: found.index + 1 })),
 				picture(found.panel.image, tall, shown, found.panel),
+				drawing ? pencils(h, comic.style, found.panel) : null,
+				inked === undefined ? null : inking(h, comic.style, found.panel, inked),
 				// The selected panel's boxes are drawn over it as buttons instead.
 				selected ? null : boxes(found.panel),
 			);
 		// The frame is what comes into view, so it is keyed as its link is (#797).
-		const drawing = edits.drawing === panelId;
 		const frame = h.div
 			.key(`frame-${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
 			.class(styles.panelFrame)
@@ -349,18 +356,8 @@ export const canvasView = <M>(
 				link,
 				selected ? editableBoxes(found.panel) : null,
 				// Beside the link, so its name stays the panel's number (REQ-301).
-				// Dimmed, with the word and the time, so it isn't colour alone (#804). The time isn't in a
-				// live region: the status bar announces the drawing once.
-				drawing
-					? h.span
-							.class(styles.badge)
-
-							.children(
-								h.span.children(m.drawingNow()),
-								' ',
-								h.span.class(styles.time).children(edits.drawingTime),
-							)
-					: null,
+				// The time isn't in a live region: the status bar announces the drawing once.
+				drawing ? drawingMark(h, edits.drawingTime) : null,
 				// A panel with no image offers to draw it, where the sketch is (#830).
 				!drawing && variantOf(found.panel.image, tall) === undefined
 					? h.button
@@ -381,6 +378,10 @@ export const canvasView = <M>(
 			);
 		return selected ? frame.onMount(RevealOnCanvas()) : frame;
 	};
+
+	/** What a cell says for a moment: its panel landed, or its new image did. */
+	const word = (panelId: string | null, tall: boolean) =>
+		panelId !== null && inkedIn(panelId, tall) ? sound(h, comic.style) : snapOf(panelId);
 
 	const cover =
 		comic.layout === 'strip'
@@ -431,7 +432,7 @@ export const canvasView = <M>(
 			.key(panelId)
 			.class(styles.outItem)
 			.attrs({ ...loose(panelId), ...landed(panelId) })
-			.children(selected ? link.onMount(RevealOnCanvas()) : link, snap(panelId));
+			.children(selected ? link.onMount(RevealOnCanvas()) : link, snapOf(panelId));
 	};
 	// "Not in comic" takes a drop while a panel is dragged, even with no panel out yet.
 	const outPlace: PanelPlace = { page: 0, slot: null };
@@ -533,7 +534,11 @@ export const canvasView = <M>(
 				.attrs({ ...dropAttrs(place), ...landed(panelId) })
 				.on('pointerenter', () => entered(place))
 				.on('pointerleave', () => left(place))
-				.children(panelCell(panelId, true, near.includes(number)), dropLabel(place), snap(panelId));
+				.children(
+					panelCell(panelId, true, near.includes(number)),
+					dropLabel(place),
+					word(panelId, true),
+				);
 			return [
 				h.div
 					.key(`panel-${panelId}`)
@@ -606,7 +611,7 @@ export const canvasView = <M>(
 												? emptySlot(place)
 												: panelCell(panelId, isTallCell(page.layout, slot), shown),
 											dropLabel(place),
-											snap(panelId),
+											word(panelId, isTallCell(page.layout, slot)),
 										);
 								}),
 							),

@@ -40,6 +40,8 @@ reworded or retired, and `pipeline.md`, "v2 rewrite", says who approves.
   created).
 - Reuse an existing step before writing a new one: `pnpm exec bddgen export`
   lists them.
+- A step about the installed app takes the `installed` fixture (`bdd.ts`, #834): a page in a
+  real app window, since `display-mode: standalone` can't be emulated.
 - `bddgen` writes a test per scenario into `.features-gen/` (gitignored);
   `pnpm run test:e2e` and `pnpm run test:one` run it first.
 - A check that covers every view is one `Scenario Outline`, with the views

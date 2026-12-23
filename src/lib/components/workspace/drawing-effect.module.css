@@ -1,0 +1,116 @@
+@layer components {
+	/* A panel being drawn (#824), in the comic's own colours: a pencil sketch on paper, with what
+	   its style moves behind it. It lies over the picture, which stays as it was. */
+	.pencils {
+		--sketch-paper: transparent;
+
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		background: var(--comic-white);
+	}
+
+	/* Larger than the panel, so it covers the corners as it turns or drifts. */
+	.backdrop {
+		position: absolute;
+		inset: 0;
+		scale: 2;
+	}
+
+	.pencils[data-pencils='lines'] .backdrop {
+		background: repeating-conic-gradient(var(--comic-frame-4) 0deg 3deg, transparent 3deg 12deg);
+	}
+
+	.pencils[data-pencils='dots'] .backdrop {
+		background: var(--comic-backdrop-dots) 0 0 / var(--comic-space-3) var(--comic-space-3);
+	}
+
+	.pencils[data-pencils='lamp'] {
+		background: var(--comic-frame-4);
+	}
+
+	.pencils[data-pencils='lamp'] .backdrop {
+		background: var(--comic-lamp);
+		transform-origin: var(--comic-lamp-at);
+	}
+
+	.inking,
+	.ink {
+		position: absolute;
+		inset: 0;
+	}
+
+	.ink {
+		filter: grayscale(1) contrast(3) brightness(1.3);
+	}
+
+	/* With reduced motion the finished picture is simply there. */
+	.inking {
+		display: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.pencils[data-pencils='lines'] .backdrop {
+			animation: turn var(--duration-backdrop) linear infinite;
+		}
+
+		.pencils[data-pencils='dots'] .backdrop {
+			animation: drift var(--duration-backdrop) linear infinite;
+		}
+
+		.pencils[data-pencils='lamp'] .backdrop {
+			animation: sweep var(--duration-backdrop) var(--ease-standard) infinite alternate;
+		}
+
+		.inking {
+			display: block;
+		}
+
+		.inking .pencils {
+			animation: wipe var(--duration-ink) var(--ease-standard) forwards;
+		}
+
+		.ink {
+			animation: wipe var(--duration-ink) var(--ease-standard) var(--duration-ink) forwards;
+		}
+
+		/* After the colour: hidden until then. */
+		.sound {
+			animation-delay: calc(2 * var(--duration-ink));
+			animation-fill-mode: both;
+		}
+	}
+
+	@keyframes turn {
+		to {
+			rotate: 24deg;
+		}
+	}
+
+	@keyframes drift {
+		to {
+			translate: calc(4 * var(--comic-space-3)) calc(4 * var(--comic-space-3));
+		}
+	}
+
+	@keyframes sweep {
+		from {
+			rotate: -25deg;
+		}
+
+		to {
+			rotate: 25deg;
+		}
+	}
+
+	/* From left to right, as a hand draws. */
+	@keyframes wipe {
+		from {
+			clip-path: inset(0);
+		}
+
+		to {
+			clip-path: inset(0 0 0 100%);
+		}
+	}
+}

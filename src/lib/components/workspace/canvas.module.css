@@ -249,7 +249,7 @@
 	.sketch {
 		position: absolute;
 		inset: 0;
-		background: var(--comic-white);
+		background: var(--sketch-paper, var(--comic-white));
 	}
 
 	.sketch::before {
@@ -288,11 +288,11 @@
 		display: -webkit-box;
 		max-inline-size: 100%;
 		overflow: hidden;
-		padding: var(--comic-space-1) var(--comic-space-2);
+		padding: var(--box-space-1) var(--box-space-2);
 		background: var(--comic-white);
 		color: var(--comic-sketch-text);
 		font-family: var(--comic-font-body);
-		font-size: var(--comic-text-box);
+		font-size: var(--box-text-size);
 		font-style: italic;
 		line-height: var(--comic-leading-base);
 		text-align: center;
@@ -328,15 +328,20 @@
 		overflow-wrap: anywhere;
 	}
 
-	/* Captions over the top, speech over the bottom, as in the Reader. */
+	/* Captions over the top, speech over the bottom, as in the Reader. The text and its room
+	   follow the panel's size (#984), so its picture shows; none is larger than the comic's own. */
 	.boxes {
+		--box-text-size: min(var(--comic-text-box), var(--comic-canvas-text));
+		--box-space-1: min(var(--comic-space-1), var(--comic-canvas-space));
+		--box-space-2: min(var(--comic-space-2), 2 * var(--comic-canvas-space));
+		--box-space-3: min(var(--comic-space-3), 3 * var(--comic-canvas-space));
 		position: absolute;
 		inset: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
-		gap: var(--comic-space-1);
-		padding: var(--comic-space-2);
+		gap: var(--box-space-1);
+		padding: var(--box-space-2);
 	}
 
 	.spacer {
@@ -347,6 +352,7 @@
 	.panelFrame {
 		position: relative;
 		display: grid;
+		container-type: size;
 		/* The cell's shape decides its size, never the picture's own height. */
 		grid-template-rows: 100%;
 		min-block-size: 0;
@@ -447,11 +453,6 @@
 	.editableBoxes {
 		inset: var(--border-thick);
 		pointer-events: none;
-	}
-
-	/* The panel being drawn is dimmed under its mark (#804). */
-	.panelFrame[data-drawing] > a {
-		opacity: var(--opacity-dimmed);
 	}
 
 	/* The drawing's time, in the font for numbers so the mark doesn't jump. */

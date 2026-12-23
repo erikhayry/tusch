@@ -54,11 +54,11 @@ When(
 	},
 );
 
-Then('panel 1 is dimmed with "Drawing" and the time on it', async ({ page }) => {
+Then('panel 1 shows a pencil sketch with "Drawing" and the time on it', async ({ page }) => {
 	const frame = canvasFrame(page, 1);
 	await expect(frame.getByText(m.drawingNow(), { exact: true })).toBeVisible();
 	await expect(frame.getByText(/^\d+:\d\d$/)).toBeVisible();
-	await expect(canvasPanel(page, 1)).toHaveCSS('opacity', /^0\.\d+$/);
+	await expect(canvasPanel(page, 1).locator('[data-pencils]')).toBeVisible();
 });
 
 Then(

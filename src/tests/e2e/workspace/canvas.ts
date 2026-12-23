@@ -11,6 +11,10 @@ export const canvas = (page: Page) =>
 export const canvasPanel = (page: Page, number: number) =>
 	canvas(page).getByRole('link', { name: m.panelNumber({ number }), exact: true });
 
+/** Panel `number`'s picture on the canvas, not the inked copy that lies over a new one (#824). */
+export const canvasPicture = (page: Page, number: number) =>
+	canvasPanel(page, number).locator('> img');
+
 /** The cover on the canvas. */
 export const canvasCover = (page: Page) =>
 	canvas(page).getByRole('link', { name: m.cover(), exact: true });

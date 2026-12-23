@@ -9,14 +9,14 @@ import { readSavedProvider } from '#lib/features/settings/client/saved-provider.
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
+import { endStartup } from './startup/end-startup.ts';
+import { stylesLoaded } from './startup/styles-loaded.ts';
 import { followThemeColor } from './styles/theme-color.ts';
 
 startMonitoring(import.meta.env.PUBLIC_SENTRY_DSN);
 
 // A browser may cache a failed chunk request; reloading fetches it again.
 window.addEventListener('vite:preloadError', () => location.reload());
-
-followThemeColor();
 
 // Only a production build has a worker (vite.config.ts, `serviceWorker`): in `vite dev`
 // it would serve stale modules. E2E runs the production build, so it is tested. It waits
@@ -34,6 +34,9 @@ const program = Effect.gen(function* () {
 	if (!container) {
 		return yield* Effect.die(new Error('index.html has no #app element'));
 	}
+	yield* Effect.promise(stylesLoaded);
+	// Reads the colour from the stylesheet.
+	followThemeColor();
 	// The script in <head> has already applied a stored theme (src/styles/theme-script.ts);
 	// without one the page follows the system.
 	const theme = Option.getOrElse(
@@ -48,6 +51,7 @@ const program = Effect.gen(function* () {
 		})),
 	);
 	yield* BrowserHost.mountEffect(App, props, container);
+	endStartup(container);
 	// Tests wait for this before they press keys (docs/rules/testing.md, "Driving the UI").
 	document.documentElement.dataset.hydrated = '';
 	return yield* Effect.never;

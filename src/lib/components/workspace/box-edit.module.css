@@ -7,8 +7,8 @@
 		pointer-events: auto;
 	}
 
+	/* The font is the box's look (box-looks.module.css), as while the panel isn't selected. */
 	.box {
-		font: inherit;
 		text-align: start;
 		overflow-wrap: anywhere;
 		cursor: text;
@@ -23,6 +23,8 @@
 		color: var(--on-paper);
 		border: var(--border-thin) solid var(--border);
 		border-radius: var(--radius-md);
+		/* A field to type in, so at the app's size however small the panel's text is (#984). */
+		font-size: var(--text-base);
 	}
 
 	.boxInput {

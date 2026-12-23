@@ -102,6 +102,7 @@ import {
 import { Storyboard, StoryboardAddSchema, StoryboardFocusSchema } from './storyboard';
 import { AddCharacterForm } from './add-character';
 import { CanvasBoxField, canvasBoxRef, canvasPageRef, canvasPanelRef, canvasView } from './canvas';
+import { inkingAfter, inkingFrom, type Inking, InkingSchema } from './inking';
 import { panelsNeedingImage, panelsNeedingLandscape } from './needs-image';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
@@ -201,6 +202,8 @@ export const WorkspaceMessage = UiSchema.TaggedEnum({
 	PickedMoveHere: { place: PanelPlaceSchema, panelId: Schema.String },
 	MovedOnCanvas: { panelId: Schema.String },
 	SnapFaded: {},
+	/** The new image's ink, colour and sound effect are over (#824). */
+	Inked: {},
 	FailedMoveOnCanvas: {},
 	StartedBoxEdit: { panelId: Schema.String, kind: PanelTextKindSchema, index: Schema.Number },
 	ChangedBoxEdit: { text: Schema.String },
@@ -293,6 +296,8 @@ const DRAG_THRESHOLD = 6;
 
 /** How long a landed panel says "SNAP!" (#829): as long as its mark takes to fade. */
 const SNAP_SHOWN = '700 millis';
+/** Twice `--duration-ink`, then the sound effect's `--duration-snap`. */
+const INK_SHOWN = '2300 millis';
 
 /** Changes to the pages are redrawn before focus moves to the moved panel. */
 const REDRAWN = '10 seconds';
@@ -463,6 +468,8 @@ const WorkspaceModel = Schema.Struct({
 	landing: Schema.NullOr(Schema.String),
 	/** The panel that has just landed in a new place, which says so for a moment (#829). */
 	snapped: Schema.NullOr(Schema.String),
+	/** The panel being drawn, and the one whose new image is being inked and coloured (#824). */
+	inking: InkingSchema,
 	/** A box of the selected panel being edited in place on the canvas (#800). */
 	boxEdit: Schema.NullOr(
 		Schema.Struct({
@@ -618,7 +625,7 @@ export const WorkspaceNoDeps = Html.component({
 				? null
 				: tabFor(props.selection);
 		const steps = comicSteps(previous.comic, props.comic);
-		return tab === null && steps.length === 0
+		return tab === null && steps.length === 0 && props.drawing === previous.drawing
 			? undefined
 			: WorkspaceMessage.ChangedProps({ tab, steps });
 	},
@@ -660,6 +667,7 @@ export const WorkspaceNoDeps = Html.component({
 		moveFailed: false,
 		landing: null,
 		snapped: null,
+		inking: inkingFrom($.props.comic, $.props.drawing),
 		boxEdit: null,
 		boxSaving: false,
 		boxFailed: false,
@@ -688,6 +696,12 @@ export const WorkspaceNoDeps = Html.component({
 				Stream.fromEffect(Effect.sleep(SNAP_SHOWN)).pipe(
 					Stream.map(() => WorkspaceMessage.SnapFaded()),
 				),
+			),
+		// A new image is inked, coloured and lands, then only the image is left (#824).
+		model.inking.inked !== null &&
+			Subscription.make(
+				`ink-${model.inking.inked.panelId}`,
+				Stream.fromEffect(Effect.sleep(INK_SHOWN)).pipe(Stream.map(() => WorkspaceMessage.Inked())),
 			),
 		// The canvas's clock on the panel being drawn: it starts at 0:00 with each drawing, as the
 		// drawing goes null between two (#804). Time comes from the Clock, for TestClock.
@@ -1013,6 +1027,7 @@ export const WorkspaceNoDeps = Html.component({
 				HtmlCommand.focus(canvasPanelRef(panelId), () => Component.noop),
 			),
 		SnapFaded: ($) => $.evolve({ snapped: () => null }),
+		Inked: ($) => $.evolve({ inking: (inking) => ({ ...inking, inked: null }) }),
 		FailedMoveOnCanvas: ($) => $.evolve({ moving: false, moveFailed: true, landing: () => null }),
 		// A box on the canvas opens its text in place (#800, REQ-019, REQ-020).
 		StartedBoxEdit: ($, { panelId, kind, index }) => {
@@ -1022,6 +1037,7 @@ export const WorkspaceNoDeps = Html.component({
 				? $.model
 				: $.evolve({
 						boxEdit: () => ({ panelId, kind, index, text, empty: false }),
+						inking: (inking) => ({ ...inking, inked: null }),
 						boxFailed: false,
 					}).run(HtmlCommand.focus(CanvasBoxField, () => Component.noop));
 		},
@@ -1109,6 +1125,8 @@ export const WorkspaceNoDeps = Html.component({
 				expecting: (states: ReadonlyArray<TextState>) =>
 					steps.reduce((left, { after }) => withoutState(left, after), states),
 				said: (said: (typeof WorkspaceModel.Type)['said']) => (made.length === 0 ? said : null),
+				inking: (inking: Inking) =>
+					inkingAfter(inking, $.props.comic, $.props.drawing, tab !== null),
 			};
 			if (tab === null) {
 				return $.evolve(recording);
@@ -1553,6 +1571,7 @@ export const WorkspaceNoDeps = Html.component({
 				edits: {
 					drawing: h.props.drawing,
 					drawingTime: formatElapsed(model.drawingElapsed),
+					inked: model.inking.inked,
 					// Only the selected panel's boxes are editable.
 					boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
 					onDraw: (panelId) => WorkspaceMessage.PressedSketchDraw({ panelId }),

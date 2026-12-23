@@ -7,7 +7,7 @@ import { activate, typeInto } from '../keyboard';
 import { panelFiles, stored } from '../panelImages';
 import { control, type Plan } from '../requests';
 import { WorkspacePage } from './pages/workspacePage';
-import { canvasPanel, openWide, selectOnCanvas } from './canvas';
+import { canvasPicture, openWide, selectOnCanvas } from './canvas';
 import { inBar, pressInBar } from './toolbar';
 
 /** The button's text; "Next and then Draw" also approves what the AI will draw (#980). */
@@ -59,5 +59,5 @@ export async function sentInstruction(ctx: Ctx) {
 /** Panel 1 has a new image, on the canvas too. */
 export async function expectDrawn(page: Page, ctx: Ctx, before = ctx.panelFilesBefore) {
 	await expect.poll(() => panelFiles(page, ctx, 0), { timeout: 30_000 }).not.toEqual(before);
-	await expect(canvasPanel(page, 1).locator('img')).toBeVisible();
+	await expect(canvasPicture(page, 1)).toBeVisible();
 }
