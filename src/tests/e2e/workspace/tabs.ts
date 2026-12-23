@@ -96,6 +96,8 @@ export async function pickTab(page: Page, label: Label | ReadonlyArray<Label>) {
 		await focusWithin(sheet);
 		return sheet;
 	}
+	// Until the width is known the left panel's tabs show, and may then hide (#987).
+	await expect(page.locator('[data-measured]')).toBeVisible();
 	// Between 48em and about 80em the side panels start hidden: open them over the canvas (#811).
 	const show = sidePanelToggle(page, m.showSidePanels);
 	await expect(tab.or(show).first()).toBeVisible();
