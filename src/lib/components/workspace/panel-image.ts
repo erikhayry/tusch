@@ -56,7 +56,7 @@ import { icon } from '../icon/icon';
 import { STAGE_IMAGE, stageImage } from './stage-image';
 import cardStyles from '../activity-card/activity-card.module.css';
 import { RevealStage } from './reveal-stage';
-import overlay from './overlay.module.css';
+import overlayStyles from './overlay.module.css';
 import styles from './workspace.module.css';
 import kit from '../kit/controls.module.css';
 
@@ -1314,7 +1314,7 @@ const redrawBox = (
 		view: (parts) =>
 			h.div.children(
 				parts.portal(h.div)?.children(
-					parts.backdrop(h.div.class(kit.backdrop, overlay.boxBackdrop)) ?? null,
+					parts.backdrop(h.div.class(kit.backdrop, overlayStyles.boxBackdrop)) ?? null,
 					parts.positioner(h.div.class(styles.boxPositioner)).children(
 						parts
 							.popup(h.div.class(styles.drawer))

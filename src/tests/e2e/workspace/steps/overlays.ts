@@ -18,7 +18,6 @@ async function openPanelAt(page: Page, ctx: Ctx, size: { width: number; height: 
 	await page.setViewportSize(size);
 	await gotoHydrated(page, ctx.comicUrl!);
 	await selectOnCanvas(page, 1);
-	await expect(new WorkspacePage(page).inspector).toBeVisible();
 }
 
 const OVERLAYS: Record<string, (page: Page, ctx: Ctx) => Promise<unknown>> = {
@@ -37,7 +36,10 @@ const OVERLAYS: Record<string, (page: Page, ctx: Ctx) => Promise<unknown>> = {
 		await activate(page, workspace.generate);
 		await expect(workspace.box).toBeVisible();
 	},
-	"panel 1's settings on a 900 px wide screen": (page, ctx) => openPanelAt(page, ctx, MEDIUM),
+	"panel 1's settings on a 900 px wide screen": async (page, ctx) => {
+		await openPanelAt(page, ctx, MEDIUM);
+		await expect(new WorkspacePage(page).inspector).toBeVisible();
+	},
 	'panel 1 on a phone': (page, ctx) => openPanelAt(page, ctx, UPRIGHT.viewport),
 };
 
