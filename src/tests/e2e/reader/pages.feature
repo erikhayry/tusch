@@ -25,13 +25,38 @@ Feature: Pages in the reader and the downloaded comic
     And the first panel's image fills its half of the page
     And its captions and speech bubbles are over the image
 
-  @REQ-496-6
-  Scenario: The reader shows one panel per screen on a phone
+  @REQ-1029-1
+  Scenario Outline: The reader shows a page in its layout on a phone
     Given I made a Pages comic from the article "https://example.com/article"
-    And I set page 1's layout to "4 in a grid"
+    And I put panels <panels> on page 1 as "<layout>"
     When I read the comic on a phone
-    Then the first panel is as wide as the reader and nearly as tall as the screen
-    And the top of the next panel shows below it
+    Then page 1 shows its panels as "<layout>", as wide as the reader and no taller than the screen
+    And every caption and speech bubble on it is whole, inside its own panel
+
+    Examples:
+      | layout            | panels        |
+      | 2 stacked         | 1 and 2       |
+      | 2 side by side    | 1 and 2       |
+      | 1 big and 2 small | 1, 2 and 3    |
+      | 4 in a grid       | 1, 2, 3 and 4 |
+
+  @REQ-1029-2
+  Scenario: A page's panels show their portrait images on a phone
+    Given I made a Pages comic from the article "https://example.com/article"
+    And I created the first panel's image
+    And I put panels 1 and 2 on page 1 as "2 side by side"
+    When I read the comic on a phone
+    Then the first two panels are side by side on one page
+    And panel 1 shows its portrait image
+    And the first panel's image fills its half of the page
+
+  @REQ-1029-3
+  Scenario: A panel with much text makes its page taller instead of cutting the text off
+    Given I made a Pages comic from the article "https://example.com/article"
+    And I put panels 1 and 2 on page 1 as "2 side by side"
+    And panel 1's first caption is 400 characters long
+    When I read the comic on a phone
+    Then every caption and speech bubble on it is whole, inside its own panel
 
   @REQ-496-7
   Scenario: Printing the reader follows the page layouts

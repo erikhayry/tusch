@@ -156,7 +156,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `workspace/page-summary.ts`). A panel on the canvas moves by dragging it onto a slot, which
   swaps a full one, or onto "Not in comic"; the right panel's "Move to…" is its keyboard path, and
   an empty slot can be selected, for Add panel to fill, and has "Move a panel here" (#799, #805, the workspace's drag layer). The Reader has its own bar, and reads a Panels comic one panel per page
-  everywhere, its portraits in a phone's shape, the downloaded file and print too (`readPages`, #897). Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
+  everywhere, its portraits in a phone's shape, the downloaded file and print too (`readPages`, #897).
+  A Pages comic's page keeps its layout on a portrait screen too, a whole page in view at once, and
+  a cell grows rather than cut its text off (`reader/pages.module.css`, #1029). Every view's content is in one `<main>`, and its title is `<view> · Tusch`.
 - The UI doesn't need to work before its script loads.
 
 ## Installed app and offline
