@@ -59,6 +59,20 @@
 		padding-inline: 0;
 	}
 
+	/* It uses the AI (#1027, `components/ai-mark/`): a border and a sparkle in the AI's own colour. */
+	:is(.button, .primary)[data-ai] {
+		border-color: var(--ai);
+		box-shadow: 0 0 0 var(--border-thin) var(--ai);
+	}
+
+	.button[data-ai] > svg {
+		color: var(--ai);
+	}
+
+	.primary[data-ai] > svg {
+		color: var(--ai-on-primary);
+	}
+
 	/* Disabled says why beside it; it keeps the default cursor (REQ-468-4). An incomplete form's
 	   button looks the same, yet can be focused and pressed, to say what is missing (#789). */
 	:is(.button, .primary, .danger, .iconButton):is(
@@ -71,6 +85,16 @@
 		border-color: var(--border);
 		border-style: dashed;
 		cursor: default;
+	}
+
+	:is(.button, .primary)[data-ai]:is(:disabled, [aria-disabled='true'], [data-incomplete='true']) {
+		border-color: var(--border);
+		box-shadow: none;
+	}
+
+	:is(.button, .primary)[data-ai]:is(:disabled, [aria-disabled='true'], [data-incomplete='true'])
+		> svg {
+		color: inherit;
 	}
 
 	/* A pressed toggle, a chosen item of a ToggleGroup, and a radio drawn as a button (the kids'

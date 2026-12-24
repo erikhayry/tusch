@@ -7,6 +7,7 @@ import { COVER_ID, type Comic, type Panel } from '#lib/types/comic.ts';
 import { panelPlace } from '../selection';
 import { stageImage } from '../stage-image';
 import styles from './image.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type PanelImageModel } from './model';
 import { changeError, slotOf } from './slot';
@@ -100,11 +101,11 @@ export const kidsStage = (
 						.ref(GenerateButton)
 						.attrs({
 							type: 'button',
-							...(missing > 0 && { 'aria-describedby': 'kids-draw-hint' }),
+							...usesAi(missing > 0 ? 'kids-draw-hint' : null),
 						})
 						.disabled(missing > 0 || busy)
 						.on('click', PanelImageMessage.RequestedDrawing())
-						.children(m.kidsDrawPicture()),
+						.children(aiLabel(h, m.kidsDrawPicture())),
 				),
 		missing > 0
 			? h.p
@@ -125,10 +126,10 @@ const kidsCoverDraw = (h: Html.H<PanelImageMessage>, busy: boolean) =>
 			h.button
 				.class(kit.button)
 				.ref(GenerateButton)
-				.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
+				.attrs({ type: 'button', ...usesAi(busy ? 'kids-busy' : null) })
 				.disabled(busy)
 				.on('click', PanelImageMessage.RequestedDrawing())
-				.children(m.kidsDrawCover()),
+				.children(aiLabel(h, m.kidsDrawCover())),
 		),
 		busy ? h.p.attr('id', 'kids-busy').children(m.imageBusy()) : null,
 	);
@@ -172,10 +173,10 @@ const kidsTalk = (
 				h.button
 					.class(kit.button)
 					.ref(GenerateButton)
-					.attrs({ type: 'button', ...(busy && { 'aria-describedby': 'kids-busy' }) })
+					.attrs({ type: 'button', ...usesAi(busy ? 'kids-busy' : null) })
 					.disabled(empty || busy)
 					.on('click', PanelImageMessage.RequestedRedraw())
-					.children(m.kidsRedraw()),
+					.children(aiLabel(h, m.kidsRedraw())),
 			),
 			busy ? h.p.attr('id', 'kids-busy').children(m.imageBusy()) : null,
 			changeError(h, model, panelId),

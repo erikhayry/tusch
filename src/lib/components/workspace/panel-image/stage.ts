@@ -11,6 +11,7 @@ import styles from '../workspace.module.css';
 import imageStyles from './image.module.css';
 import tabStyles from '../tabs.module.css';
 import textStyles from '../text.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { IMAGE_TYPES, PanelImageMessage, type PanelImageModel } from './model';
 import { type Loop, VARIANT_ORDER, asksFirst, running, singleVariant } from './drawing';
@@ -40,7 +41,8 @@ export const stage = (
 	// A drawing shows in the status bar, not here (#804): another panel's says so beside Redraw.
 	const elsewhere = busy && model.request?.panelId !== slot.id;
 	const image = slot.image;
-	const busyNote = elsewhere ? { 'aria-describedby': 'panel-image-busy' } : {};
+	const busyId = elsewhere ? 'panel-image-busy' : null;
+	const busyNote = busyId === null ? {} : { 'aria-describedby': busyId };
 	// Focusable while it draws: the box gives focus back here as the drawing starts (#804).
 	const generate = h.button
 		.class(kit.button)
@@ -52,10 +54,10 @@ export const stage = (
 			'aria-expanded': drawer ? 'true' : 'false',
 			'aria-controls': BOX_ID,
 			'aria-disabled': busy ? 'true' : undefined,
-			...busyNote,
+			...usesAi(busyId),
 		})
 		.on('click', PanelImageMessage.ToggledDrawer())
-		.children(image ? slotWords.generate() : slotWords.add());
+		.children(aiLabel(h, image ? slotWords.generate() : slotWords.add()));
 
 	const uploading = model.uploading !== null;
 	const uploadError = model.uploadError?.panelId === slot.id ? model.uploadError.reason : null;
@@ -155,10 +157,10 @@ export const stage = (
 							ai &&
 								h.button
 									.class(kit.button)
-									.attr('type', 'button')
+									.attrs({ type: 'button', ...usesAi() })
 									.disabled(busy || uploading)
 									.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
-									.children(m.redrawLandscapeToMatch()),
+									.children(aiLabel(h, m.redrawLandscapeToMatch())),
 						)
 					: null,
 				elsewhere ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,

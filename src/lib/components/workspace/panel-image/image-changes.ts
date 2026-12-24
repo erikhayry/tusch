@@ -4,6 +4,7 @@ import { Separator } from 'effect/ui/kit';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import styles from '../box.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type PanelImageModel } from './model';
 import type { slotOf } from './slot';
@@ -29,20 +30,24 @@ export const imageChanges = (
 	const busy = running(model.request) || model.restoring !== null;
 	const tabbed = (comic.imageFormat ?? 'both') === 'both';
 	const both = image?.portrait !== undefined && image.landscape !== undefined;
-	const button = (message: PanelImageMessage, label: string) =>
+	const button = (message: PanelImageMessage, label: string, byAi = false) =>
 		h.button
 			.class(kit.button)
-			.attr('type', 'button')
+			.attrs({ type: 'button', ...(byAi ? usesAi() : {}) })
 			.disabled(busy)
 			.on('click', message)
-			.children(label);
+			.children(byAi ? aiLabel(h, label) : label);
 	return [
 		// With AI switched off there is no box: these are under the picture itself (#1028).
 		ai ? Separator(h, { element: h.div.class(styles.boxSeparator) }) : null,
 		h.div.class(styles.drawerActions).children(
 			ai && tabbed && image
 				? VARIANT_ORDER.filter((variant) => !image[variant]).map((variant) =>
-						button(PanelImageMessage.CreatedVariant({ variant }), slotWords.create[variant]()),
+						button(
+							PanelImageMessage.CreatedVariant({ variant }),
+							slotWords.create[variant](),
+							true,
+						),
 					)
 				: null,
 			tabbed && both

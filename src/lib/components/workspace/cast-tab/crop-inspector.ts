@@ -9,6 +9,7 @@ import { hrefOf } from '../selection';
 import textStyles from '../text.module.css';
 import inspectorStyles from '../crop-inspector.module.css';
 import type { PartsOf } from '../../kit/parts';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { type Box, CastMessage, type CastModel, CastTabDef } from './model';
 import { BOX_STEP, FixButton, FullCrop, fixing, type inspected } from './cast-updates';
@@ -153,9 +154,13 @@ const cropSide = CastTabDef.fragment(
 					? h.button
 							.class(kit.button)
 							.ref(FixButton)
-							.attrs({ type: 'button', 'aria-disabled': fixing(model) ? 'true' : 'false' })
+							.attrs({
+								type: 'button',
+								'aria-disabled': fixing(model) ? 'true' : 'false',
+								...usesAi(),
+							})
 							.on('click', CastMessage.PressedFix())
-							.children(m.fixCrop())
+							.children(aiLabel(h, m.fixCrop()))
 					: null,
 				crop.previous
 					? h.button

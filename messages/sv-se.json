@@ -770,5 +770,6 @@
 	"writeMyOwnNoAiHint": "Skriv rutorna, bildtexterna och pratbubblorna själv och ladda upp egna bilder.",
 	"welcomeSentenceNoAi": "Gör din första serie: skriv den själv och ladda upp egna bilder.",
 	"panelPicture": "Bild",
-	"kidsNoPicture": "Ingen bild än"
+	"kidsNoPicture": "Ingen bild än",
+	"usesAi": "Använder AI"
 }

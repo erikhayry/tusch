@@ -10,6 +10,7 @@ import cardStyles from '../../activity-card/activity-card.module.css';
 import textStyles from '../text.module.css';
 import imageStyles from './image.module.css';
 import boxStyles from '../box.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type Step } from './model';
 import { FirstAnswer, ReadingCancel, SendButton } from './focus';
@@ -78,9 +79,9 @@ export const reviewStep = (
 							answer(kit.button).on('click', PanelImageMessage.ClosedDrawer()).children(m.keepIt()),
 							h.button
 								.class(kit.primary)
-								.attr('type', 'button')
+								.attrs({ type: 'button', ...usesAi() })
 								.on('click', PanelImageMessage.PressedFix())
-								.children(m.redrawWithThatFixed()),
+								.children(aiLabel(h, m.redrawWithThatFixed())),
 						]
 					: part === 'landscape'
 						? // Its portrait is approved already: there is nothing more to decide.
@@ -88,12 +89,18 @@ export const reviewStep = (
 						: [
 								h.button
 									.class(kit.button)
-									.attr('type', 'button')
+									.attrs({ type: 'button', ...usesAi() })
 									.on('click', PanelImageMessage.PressedRedrawInstead())
-									.children(m.redraw()),
-								answer(kit.primary)
-									.on('click', PanelImageMessage.PressedApprove())
-									.children(part === 'portrait' ? m.approvePortrait() : m.approve()),
+									.children(aiLabel(h, m.redraw())),
+								// Approving a portrait has the landscape drawn from it, if there is none yet.
+								part === 'portrait' && !hasLandscape
+									? answer(kit.primary)
+											.attrs(usesAi())
+											.on('click', PanelImageMessage.PressedApprove())
+											.children(aiLabel(h, m.approvePortrait()))
+									: answer(kit.primary)
+											.on('click', PanelImageMessage.PressedApprove())
+											.children(part === 'portrait' ? m.approvePortrait() : m.approve()),
 							],
 			),
 	];
@@ -132,54 +139,56 @@ export const questionsStep = (
 	h: Html.H<PanelImageMessage>,
 	{ plan, questions, picks, framing }: Extract<Step, { _tag: 'Questions' }>,
 	drawn: boolean,
-) => [
-	// Before a landscape (#882): only the framing is open, and "Not now" draws nothing.
-	framing
-		? h.p.class(textStyles.hint).children(m.landscapeFramingHint())
-		: plan === ''
-			? questions.length === 0
-				? h.p.class(textStyles.hint).attr('id', PLAN_ID).children(m.planUnread())
-				: null
-			: h.p
-					.class(boxStyles.plan)
-					.attr('id', PLAN_ID)
-					.children(h.strong.children(m.drawPlan()), ' ', plan),
-	...QuestionList(h, {
-		id: 'panel-image-question',
-		questions: questions.map(({ question, answers }) => ({
-			question,
-			answers: answers.map(({ text }) => text),
-		})),
-		picks,
-		onPick: (question, answer) => PanelImageMessage.PickedAnswer({ question, answer }),
-		first: FirstAnswer,
-	}),
-	h.div
-		.class(boxStyles.drawerActions)
-		.key('questions-actions')
-		.children(
-			h.button
-				.class(kit.button)
-				.attr('type', 'button')
-				.on(
-					'click',
-					framing
-						? PanelImageMessage.ClosedDrawer()
-						: questions.length === 0
-							? PanelImageMessage.WentBackToBrief()
-							: PanelImageMessage.SkippedQuestions(),
-				)
-				.children(
-					framing ? m.notNow() : questions.length === 0 ? m.changeBrief() : m.skipQuestions(),
-				),
-			h.button
-				.class(kit.primary)
-				.ref(SendButton)
-				.attrs({
-					type: 'submit',
-					// Focus lands here when there is nothing to ask, past the line it approves.
-					...(questions.length === 0 && { 'aria-describedby': PLAN_ID }),
-				})
-				.children(framing ? m.drawLandscape() : drawn ? m.redraw() : m.draw()),
-		),
-];
+) => {
+	/** Skipping the questions draws at once; the other two ways out don't. */
+	const skips = !framing && questions.length > 0;
+	return [
+		// Before a landscape (#882): only the framing is open, and "Not now" draws nothing.
+		framing
+			? h.p.class(textStyles.hint).children(m.landscapeFramingHint())
+			: plan === ''
+				? questions.length === 0
+					? h.p.class(textStyles.hint).attr('id', PLAN_ID).children(m.planUnread())
+					: null
+				: h.p
+						.class(boxStyles.plan)
+						.attr('id', PLAN_ID)
+						.children(h.strong.children(m.drawPlan()), ' ', plan),
+		...QuestionList(h, {
+			id: 'panel-image-question',
+			questions: questions.map(({ question, answers }) => ({
+				question,
+				answers: answers.map(({ text }) => text),
+			})),
+			picks,
+			onPick: (question, answer) => PanelImageMessage.PickedAnswer({ question, answer }),
+			first: FirstAnswer,
+		}),
+		h.div
+			.class(boxStyles.drawerActions)
+			.key('questions-actions')
+			.children(
+				h.button
+					.class(kit.button)
+					.attrs({ type: 'button', ...(skips ? usesAi() : {}) })
+					.on(
+						'click',
+						framing
+							? PanelImageMessage.ClosedDrawer()
+							: questions.length === 0
+								? PanelImageMessage.WentBackToBrief()
+								: PanelImageMessage.SkippedQuestions(),
+					)
+					.children(skips ? aiLabel(h, m.skipQuestions()) : framing ? m.notNow() : m.changeBrief()),
+				h.button
+					.class(kit.primary)
+					.ref(SendButton)
+					.attrs({
+						type: 'submit',
+						// Focus lands here when there is nothing to ask, past the line it approves.
+						...usesAi(questions.length === 0 ? PLAN_ID : null),
+					})
+					.children(aiLabel(h, framing ? m.drawLandscape() : drawn ? m.redraw() : m.draw())),
+			),
+	];
+};

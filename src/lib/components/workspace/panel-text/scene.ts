@@ -4,6 +4,7 @@ import type { Panel } from '#lib/types/comic.ts';
 import { settingOf } from '../setting';
 import panelTextStyles from '../panel-text.module.css';
 import textStyles from '../text.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { PanelTextDef, PanelTextMessage, type PanelTextModel } from './model';
 import { SceneField, SceneSuggestButton } from './focus';
@@ -58,9 +59,9 @@ export const sceneOf = PanelTextDef.fragment((h, model: PanelTextModel, panel: P
 								h.button
 									.class(kit.button)
 									.ref(SceneSuggestButton)
-									.attrs({ type: 'button', 'aria-label': m.suggestForScene() })
+									.attrs({ type: 'button', 'aria-label': m.suggestForScene(), ...usesAi() })
 									.on('click', PanelTextMessage.PressedSuggest({ kind: 'scene', index: 0 }))
-									.children(m.suggest()),
+									.children(aiLabel(h, m.suggest())),
 							)
 						: null,
 					suggestionsFor(h, model, 'scene', 0),

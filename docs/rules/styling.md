@@ -30,6 +30,12 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   `surface.toast`. A Slider is `kit.slider` (its control) with
   `kit.track`, `kit.range` and `kit.sliderThumb`. A bottom sheet keeps its
   own layout class, for the safe areas, with the same look.
+- A button that sends something to the AI, or opens what does, is marked (#1027): its
+  attributes come from `usesAi()` and its label from `aiLabel()`
+  (`src/lib/components/ai-mark/`). It keeps its kind and gets a sparkle and a border in the
+  AI's own colour (`--ai`, and `--ai-on-primary` on the main button); a screen reader hears
+  "Uses AI" after its name. Pass `usesAi()` whatever else describes the button. What the user does by hand
+  (Upload, a written panel) is never marked.
 - A screen's own module holds only layout: where a control sits, never how it looks.
 - Selected, checked and pressed use the accent, through the Kit's attributes
   (`aria-checked`, `aria-pressed`).
