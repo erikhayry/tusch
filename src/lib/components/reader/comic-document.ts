@@ -10,6 +10,7 @@ import reset from '../../../styles/reset.css?inline';
 import tokens from '../../../styles/tokens.css?inline';
 import looks from '../box-looks/box-looks.module.css?inline';
 import storedImage from '../stored-image/stored-image.module.css?inline';
+import pages from './pages.module.css?inline';
 import reader from './reader.module.css?inline';
 
 /** The two fonts the Reader uses, their Latin letters only (Swedish included). */
@@ -28,6 +29,7 @@ const STYLESHEET = [
 	storedImage,
 	looks,
 	reader,
+	pages,
 ].join('\n');
 
 /** Nothing may load from elsewhere: only the pictures, fonts and styles inside it. */

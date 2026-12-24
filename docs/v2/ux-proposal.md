@@ -261,7 +261,7 @@ The Reader shows the finished comic and almost nothing else. All ways of getting
 
 ### Reader
 
-- The reader opens on the cover with the title over it. Panels follow page by page, and layouts are honoured on wide screens. Narrow screens show one panel at a time (REQ-87-2, REQ-496-5, REQ-496-6). A quick strip shows a single row under its title, with no cover (REQ-585).
+- The reader opens on the cover with the title over it. Panels follow page by page, in each page's layout on every screen. On a portrait screen a whole page fits the screen, with smaller captions and speech (REQ-87-2, REQ-496-5, REQ-1029-1). A quick strip shows a single row under its title, with no cover (REQ-585).
 - Chrome is limited to a slim top bar with **Back to editing**, **Download** and **Library**. It fades while reading and returns on scroll-up, tap or keyboard focus, and never fades while it holds focus (REQ-87-1).
 - The **end card** says "The end" and gives the panel count. It repeats the three actions, plus **Make the next episode** to lead into the series flow (REQ-299-2, REQ-499-1).
 - Empty panels show their text over an outlined frame, and missing files show a placeholder, never a broken image (REQ-87-4, REQ-036).
@@ -356,7 +356,7 @@ Redrawing with an instruction is the part that teaches. It is designed as a conv
 
 ### Reading
 
-The Reader shows the portrait cover, then one panel after another, as it does on narrow screens (REQ-496-6, REQ-585-5). The end card says "The end" and adds "You wrote 142 words". Download and print work as for any comic.
+The Reader shows the portrait cover, then one panel after another, as a Panels comic does (REQ-897-1, REQ-585-5). The end card says "The end" and adds "You wrote 142 words". Download and print work as for any comic.
 
 ### Decisions for kids mode
 

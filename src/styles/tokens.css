@@ -194,7 +194,7 @@
 		--size-reader-box: 50%;
 		/* A quick strip's panel is at least this wide; narrower, the strip wraps (REQ-585-2). */
 		--size-strip-panel: 14rem;
-		/* Page mode's canvas as a phone shows it (REQ-496-6), and its widest as a wide screen. */
+		/* Page mode's canvas as a phone shows it, and its widest as a wide screen. */
 		/* A page's width on the editor's canvas at 100% (#797), and the canvas's height while
 		   the page around it still scrolls (48em to 60rem). */
 		--size-canvas-page: 24rem;

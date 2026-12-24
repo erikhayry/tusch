@@ -18,6 +18,7 @@ import {
 	readPages,
 	readPanels,
 } from './reading-order';
+import pages from './pages.module.css';
 import styles from './reader.module.css';
 
 /** Adds a box look's inline style (a user's own colour), when it has one. */
@@ -86,6 +87,7 @@ export const ReaderContent = Html.component({
 			h.div
 				.class(
 					styles.frame,
+					pages.frame,
 					(isPhoneShaped(picture, format) || (tall && panelsOnly)) && styles.phone,
 				)
 				.children(
@@ -100,11 +102,11 @@ export const ReaderContent = Html.component({
 
 		/** Captions over the top, then speech over the bottom, in reading order (REQ-283-1). */
 		const boxes = (panel: Panel) =>
-			h.div.class(styles.boxes).children(
+			h.div.class(styles.boxes, pages.boxes).children(
 				panel.captions.length === 0
 					? null
 					: h.ul
-							.class(styles.captions)
+							.class(styles.captions, pages.captions)
 							.children(
 								...panel.captions.map((caption) =>
 									styled(h.li.class(...looks.caption.classes), looks.caption.style).children(
@@ -170,18 +172,18 @@ export const ReaderContent = Html.component({
 							),
 					),
 				),
-			// Each page holds its panels in its layout's cells on a landscape screen and in print;
-			// on a phone they stack, one per screen (REQ-496-5 … REQ-496-7).
+			// Each page holds its panels in its layout's cells, on every screen and in print
+			// (REQ-496-5, REQ-496-7, #1029).
 			...readPages(comic).map(({ layout, cells }) =>
 				h.div
 					.key(`page-${cells[0]?.panel.id ?? ''}`)
-					.class(styles.page)
+					.class(pages.page)
 					.attr('data-layout', layout)
 					.children(
 						cells.map(({ panel, number, slot }) =>
 							h.section
 								.key(panel.id)
-								.class(styles.panel)
+								.class(styles.panel, pages.panel)
 								.attr('data-slot', String(slot))
 								.children(
 									h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),

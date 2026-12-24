@@ -1,0 +1,111 @@
+/* A comic's page in the Reader and the downloaded file, its panels in its layout's cells. */
+@layer components {
+	/*
+	 * A page: its panels in its layout's cells on every screen and in print (REQ-496-5, REQ-496-7,
+	 * #1029). The big panel of "1 big and 2 small" spans the top row. A page of one panel, as
+	 * every page of a Panels comic is, keeps the picture's own size above.
+	 */
+	.page:is(
+		[data-layout='two-side-by-side'],
+		[data-layout='big-and-two-small'],
+		[data-layout='four-grid']
+	) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		column-gap: var(--space-3);
+	}
+
+	.page[data-layout='big-and-two-small'] > [data-slot='0'] {
+		grid-column: 1 / -1;
+	}
+
+	.page:not([data-layout='one']) .frame {
+		inline-size: 100%;
+		block-size: auto;
+		margin-inline: 0;
+	}
+
+	/* On a landscape screen and in print a cell is wide (16 / 9), tall (3 / 4) or near square
+	   (4 / 5). */
+	@media screen and (orientation: landscape), print {
+		.page:not([data-layout='one']) .frame {
+			aspect-ratio: 16 / 9;
+		}
+
+		.page:is([data-layout='two-side-by-side'], [data-layout='big-and-two-small']) .frame {
+			aspect-ratio: 3 / 4;
+		}
+
+		.page[data-layout='four-grid'] .frame {
+			aspect-ratio: 4 / 5;
+		}
+
+		.page[data-layout='big-and-two-small'] > [data-slot='0'] .frame {
+			aspect-ratio: 16 / 9;
+		}
+	}
+
+	/*
+	 * On a portrait screen a whole page is in view at once: each row is at most its share of the
+	 * screen, and a cell beside another has a phone's shape, as its portrait picture has. The
+	 * boxes are smaller, and make a cell taller when their text needs more room, so no text is
+	 * ever cut off (#1029).
+	 */
+	@media screen and (orientation: portrait) {
+		.page:not([data-layout='one']) {
+			--row: calc((var(--size-reader-picture) - var(--space-3)) / 2);
+			--box-text-size: calc(0.8 * var(--comic-text-box));
+			--box-space-2: var(--comic-space-1);
+			/* A bubble of several short lines: rounder, its corners would cut into the text. */
+			--comic-radius-oval: var(--space-3);
+		}
+
+		.page:not([data-layout='one']) :is(.panel, .frame) {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		/* The cell's own shape, which the boxes share the cell with and can outgrow. */
+		.page:not([data-layout='one']) .frame::before {
+			grid-area: 1 / 1;
+			align-self: start;
+			inline-size: 100%;
+			max-block-size: var(--row);
+			aspect-ratio: 1;
+			content: '';
+		}
+
+		.page:is([data-layout='two-side-by-side'], [data-layout='four-grid']) .frame::before,
+		.page[data-layout='big-and-two-small'] > :not([data-slot='0']) .frame::before {
+			aspect-ratio: 9 / 16;
+		}
+
+		.page[data-layout='two-side-by-side'] .frame::before {
+			max-block-size: var(--size-reader-picture);
+		}
+
+		.page:not([data-layout='one']) .frame > :not(.boxes) {
+			position: absolute;
+			inset: 0;
+		}
+
+		.page:not([data-layout='one']) .boxes {
+			position: relative;
+			grid-area: 1 / 1;
+			gap: var(--space-1);
+			padding: var(--space-1);
+		}
+
+		.page:not([data-layout='one']) .captions {
+			max-inline-size: none;
+		}
+	}
+
+	/* Each page of the comic on a printed page of its own, its panels together (REQ-89-1). */
+	@media print {
+		.page {
+			break-before: page;
+			break-inside: avoid;
+		}
+	}
+}

@@ -140,6 +140,9 @@ export async function movePanel(page: Page, ctx: Ctx, number: number, place: str
 	const workspace = new WorkspacePage(page);
 	await workspace.open(new Pages(page).thumbOf(id));
 	await expect(page).toHaveURL(new RegExp(`/panel/${id}$`));
+	// Every page on the canvas is between the list and the right panel, so a fourth panel moved
+	// from page to page is more than the usual number of Tab presses away.
+	await tabTo(page, moveButton(page), 200);
 	await pickMenuItem(page, moveButton(page), placeItem(place));
 	await expect
 		.poll(async () => JSON.stringify((await stored(page, ctx)).pages ?? null))

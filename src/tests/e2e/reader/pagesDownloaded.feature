@@ -7,12 +7,13 @@ Feature: Pages in the downloaded comic
     When I download the comic and open the file on a landscape screen
     Then the first two panels are side by side on one page
 
-  @REQ-525-2
-  Scenario: The downloaded file shows one panel per screen on a phone
+  @REQ-1029-4
+  Scenario: The downloaded file shows a page in its layout on a phone
     Given I made a Pages comic from the article "https://example.com/article"
-    And I set page 1's layout to "4 in a grid"
+    And I put panels 1, 2, 3 and 4 on page 1 as "4 in a grid"
     When I download the comic and open the file on a phone
-    Then the first panel is as wide as the reader and nearly as tall as the screen
+    Then page 1 shows its panels as "4 in a grid", as wide as the reader and no taller than the screen
+    And every caption and speech bubble on it is whole, inside its own panel
 
   @REQ-525-3
   Scenario: Printing the downloaded file follows the page layouts
