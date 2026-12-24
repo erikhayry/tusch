@@ -252,6 +252,8 @@ and no sideways scrolling.
   view that misses it gets a temporary override above its measured median, linking
   the ticket that fixes it. If CI variance causes flakes, widen headroom; don't
   retry.
+- The audit prints each view's medians beside their limits, so a view that creeps up shows in
+  the `audit` job's log before it fails.
 - It always runs in CI, in the `audit` job. Locally it is skipped unless
   `PLAYWRIGHT_WEB_VITALS=1`.
 
