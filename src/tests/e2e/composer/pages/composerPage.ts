@@ -3,7 +3,7 @@ import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { ComicMode } from '#lib/types/comic.ts';
 import { gotoHydrated } from '../../gotoHydrated';
-import { activate, tabTo, typeInto } from '../../keyboard';
+import { arrowTo, activate, tabTo, typeInto } from '../../keyboard';
 import { VIEWS } from '../../views';
 
 type Message = (inputs: object, options: { locale: Locale }) => string;
@@ -170,14 +170,7 @@ export class ComposerPage {
 			kids: this.kidsComic,
 		}[mode];
 		await tabTo(this.page, this.modes.locator('[role="tab"][aria-selected="true"]'));
-		const count = await this.modes.getByRole('tab').count();
-		for (let step = 0; step < count; step++) {
-			if (await target.evaluate((tab) => tab === document.activeElement)) {
-				break;
-			}
-			await this.page.keyboard.press('ArrowRight');
-		}
-		await expect(target).toBeFocused();
+		await arrowTo(this.page, target);
 		if ((await target.getAttribute('aria-selected')) !== 'true') {
 			await this.page.keyboard.press('Enter');
 		}
