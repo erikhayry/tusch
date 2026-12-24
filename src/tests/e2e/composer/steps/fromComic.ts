@@ -175,7 +175,7 @@ Then(
 	/^it says "([^"]*)" and "Create comic" can't make anything$/,
 	async ({ page }, line: string) => {
 		const composer = new ComposerPage(page);
-		await expect(composer.submit).toHaveAccessibleDescription(line);
+		await expect(composer.submit).toHaveAccessibleDescription(`${line} ${m.usesAi()}`);
 		await activate(page, composer.submit);
 		await expect(composer.dialog).toBeVisible();
 		expect(await storedComics(page)).toHaveLength(0);
