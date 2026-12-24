@@ -331,18 +331,20 @@ Then(
 // REQ-789-3, REQ-792-1: Create comic and Start writing say what is missing, and can still be
 // pressed.
 
-/** The footer's button, and the line it shows while something is missing. */
+/** The footer's button, the line it shows while something is missing, and its AI mark (#1027). */
 const footer = (page: Page, ctx: Ctx, name: string) =>
 	name === m.kidsStartWriting()
-		? { button: new KidsComposerPage(page).startWriting, line: m.missingKidsFields() }
-		: { button: composerOf(page, ctx).submit, line: m.missingSource() };
+		? { button: new KidsComposerPage(page).startWriting, line: m.missingKidsFields(), mark: '' }
+		: { button: composerOf(page, ctx).submit, line: m.missingSource(), mark: m.usesAi() };
 
 Then(
 	/^"(Create comic|Start writing)" looks dimmed, with "([^"]*)" above it$/,
 	async ({ page, ctx }, name: string, line: string) => {
-		const { button } = footer(page, ctx, name);
+		const { button, mark } = footer(page, ctx, name);
 		await expect(button).toHaveCSS('border-style', 'dashed');
-		await expect(button).toHaveAccessibleDescription(line);
+		// Write it yourself asks for a title, and uses no AI.
+		const uses = line === m.missingTitle() ? '' : mark;
+		await expect(button).toHaveAccessibleDescription(`${line} ${uses}`.trim());
 		const above = await page.getByRole('dialog').getByText(line, { exact: true }).boundingBox();
 		const box = await button.boundingBox();
 		expect(above!.y + above!.height).toBeLessThanOrEqual(box!.y);
@@ -364,9 +366,9 @@ When('I type a story of {int} characters', async ({ page, ctx }, length: number)
 Then(
 	/^"(Create comic|Start writing)" no longer looks dimmed and the line is gone$/,
 	async ({ page, ctx }, name: string) => {
-		const { button, line } = footer(page, ctx, name);
+		const { button, line, mark } = footer(page, ctx, name);
 		await expect(button).toHaveCSS('border-style', 'solid');
-		await expect(button).toHaveAccessibleDescription('');
+		await expect(button).toHaveAccessibleDescription(mark);
 		await expect(page.getByRole('dialog').getByText(line, { exact: true })).toHaveCount(0);
 	},
 );

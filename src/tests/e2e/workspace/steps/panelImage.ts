@@ -386,7 +386,7 @@ Then(`its "Draw" button is disabled, says why, and shows the default cursor`, as
 	const { generate } = new WorkspacePage(page);
 	await expect(generate).toHaveText(m.draw());
 	await expect(generate).toBeDisabled();
-	await expect(generate).toHaveAccessibleDescription(m.imageBusy());
+	await expect(generate).toHaveAccessibleDescription(`${m.imageBusy()} ${m.usesAi()}`);
 	await expect(generate).toHaveCSS('cursor', 'default');
 });
 
