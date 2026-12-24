@@ -3,7 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';
-import { activate, tabTo } from './keyboard';
+import { arrowTo, activate, tabTo } from './keyboard';
 import { escapeRegExp, openComic, stored } from './panelImages';
 import { WorkspacePage } from './workspace/pages/workspacePage';
 
@@ -173,13 +173,7 @@ export async function chooseLayout(page: Page, layout: string, picker = layoutPi
 	const target = picker.getByRole('button', { name: layout, exact: true });
 	await expect(target).toBeVisible();
 	await tabTo(page, picker.locator('button[tabindex="0"]'));
-	for (let step = 0; step < 6; step++) {
-		if (await target.evaluate((element) => element === document.activeElement)) {
-			break;
-		}
-		await page.keyboard.press('ArrowRight');
-	}
-	await expect(target).toBeFocused();
+	await arrowTo(page, target);
 	await page.keyboard.press('Enter');
 	await expect(target).toHaveAttribute('aria-pressed', 'true');
 }

@@ -1,5 +1,5 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Layer, Option, Ref } from 'effect';
+import { DateTime, Effect, Layer, Option, Ref } from 'effect';
 import { TestClock } from 'effect/testing';
 import { AssetStorageError, AssetStore } from '#lib/client/assets/asset-store.ts';
 import { Ids } from '#lib/client/ids.ts';
@@ -59,7 +59,9 @@ const imagesIn = (comic: Comic) => (JSON.stringify(comic).match(/"src":/g) ?? []
 describe('a backup of the library (#290)', () => {
 	it.effect('REQ-290-1: is one JSON file named with the day, holding every comic', () =>
 		Effect.gen(function* () {
-			yield* TestClock.setTime(new Date(2026, 11, 4, 12).getTime());
+			// Midday, so it is the same day in nearly every time zone.
+			const midday = DateTime.makeUnsafe('2026-12-04T12:00:00Z');
+			yield* TestClock.setTime(DateTime.toEpochMillis(midday));
 			const file = yield* backup([one, two]);
 			assert.strictEqual(file.name, 'Tusch backup 2026-12-04.json');
 			const json = JSON.parse(yield* Effect.promise(() => file.text()));
