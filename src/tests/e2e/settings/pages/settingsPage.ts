@@ -70,6 +70,11 @@ export class SettingsPage {
 		return message(inputs ?? ({} as Inputs), { locale: this.locale });
 	}
 
+	/** "Storage" (#1031). */
+	get storageGroup() {
+		return this.page.getByRole('region', { name: this.t(m.storageGroup) });
+	}
+
 	/** "Back up all comics" (#290). */
 	get backUpButton() {
 		return this.page.getByRole('button', { name: this.t(m.backUpLibrary), exact: true });

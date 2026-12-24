@@ -38,6 +38,8 @@ export class AssetStore extends Context.Service<
 		readonly ensureSmallCopy: (assetId: string) => Effect.Effect<void, AssetStorageError>;
 		/** The names of every stored image. */
 		readonly list: Effect.Effect<ReadonlyArray<string>, AssetStorageError>;
+		/** How many bytes the stored images and their small copies take (#1031). */
+		readonly size: Effect.Effect<number, AssetStorageError>;
 	}
 >()('tusch/client/AssetStore') {
 	/** The browser's OPFS. */
@@ -77,6 +79,9 @@ export class AssetStore extends Context.Service<
 				// Small copies need the browser's image decoder, so the memory store keeps none.
 				ensureSmallCopy: () => Effect.void,
 				list: Effect.map(Ref.get(files), (all) => [...all.keys()]),
+				size: Effect.map(Ref.get(files), (all) =>
+					[...all.values()].reduce((sum, { size }) => sum + size, 0),
+				),
 			});
 		}),
 	);
@@ -84,6 +89,17 @@ export class AssetStore extends Context.Service<
 
 const isNotFound = (error: unknown) =>
 	error instanceof DOMException && error.name === 'NotFoundError';
+
+const sizeOf = (handle: FileSystemFileHandle) =>
+	handle.getFile().then(
+		({ size }) => size,
+		(error: unknown) => {
+			if (isNotFound(error)) {
+				return 0;
+			}
+			throw error;
+		},
+	);
 
 /** The store over an OPFS directory; `root` is the origin's root, as v1 used it. */
 export function makeOpfsStore(
@@ -212,6 +228,19 @@ export function makeOpfsStore(
 						names.push(name);
 					}
 					return names;
+				},
+				catch: () => new AssetStorageError({ operation: 'list' }),
+			}),
+		),
+		size: Effect.flatMap(directory('list'), (dir) =>
+			Effect.tryPromise({
+				try: async () => {
+					let sum = 0;
+					for await (const handle of dir.values()) {
+						// One deleted since it was listed takes no room.
+						sum += handle.kind === 'file' ? await sizeOf(handle) : 0;
+					}
+					return sum;
 				},
 				catch: () => new AssetStorageError({ operation: 'list' }),
 			}),

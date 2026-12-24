@@ -41,6 +41,18 @@ function fakeRoot(initial: Record<string, string> = {}, options: { failWrites?: 
 		keys: async function* () {
 			yield* files.keys();
 		},
+		values: async function* () {
+			for (const [name, blob] of files) {
+				// Listed, then deleted by another tab before it is read.
+				const getFile = async () => {
+					if (name === 'gone.webp') {
+						throw notFound();
+					}
+					return blob;
+				};
+				yield { kind: 'file', name, getFile };
+			}
+		},
 	} as unknown as FileSystemDirectoryHandle;
 	return { files, root: async () => root };
 }
@@ -62,6 +74,13 @@ describe('the OPFS asset store', () => {
 			const name = yield* makeOpfsStore(root, ids).put(new Blob(['new']));
 			assert.strictEqual(name, 'aaaaaaaa-1111-4111-8111-000000000001.webp');
 			assert.deepStrictEqual([...files.keys()], [name]);
+		}),
+	);
+
+	it.effect('REQ-1031-1: adds up what its files take, one deleted meanwhile as nothing', () =>
+		Effect.gen(function* () {
+			const { root } = fakeRoot({ [V1_FILE]: '12345', 'other.webp': '123', 'gone.webp': '1' });
+			assert.strictEqual(yield* makeOpfsStore(root, ids).size, 8);
 		}),
 	);
 
