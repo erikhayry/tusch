@@ -18,7 +18,7 @@ import {
 	readPages,
 	readPanels,
 } from './reading-order';
-import pages from './pages.module.css';
+import layouts from './pages.module.css';
 import styles from './reader.module.css';
 
 /** Adds a box look's inline style (a user's own colour), when it has one. */
@@ -87,7 +87,7 @@ export const ReaderContent = Html.component({
 			h.div
 				.class(
 					styles.frame,
-					pages.frame,
+					layouts.frame,
 					(isPhoneShaped(picture, format) || (tall && panelsOnly)) && styles.phone,
 				)
 				.children(
@@ -102,11 +102,11 @@ export const ReaderContent = Html.component({
 
 		/** Captions over the top, then speech over the bottom, in reading order (REQ-283-1). */
 		const boxes = (panel: Panel) =>
-			h.div.class(styles.boxes, pages.boxes).children(
+			h.div.class(styles.boxes, layouts.boxes).children(
 				panel.captions.length === 0
 					? null
 					: h.ul
-							.class(styles.captions, pages.captions)
+							.class(styles.captions, layouts.captions)
 							.children(
 								...panel.captions.map((caption) =>
 									styled(h.li.class(...looks.caption.classes), looks.caption.style).children(
@@ -177,13 +177,13 @@ export const ReaderContent = Html.component({
 			...readPages(comic).map(({ layout, cells }) =>
 				h.div
 					.key(`page-${cells[0]?.panel.id ?? ''}`)
-					.class(pages.page)
+					.class(layouts.page)
 					.attr('data-layout', layout)
 					.children(
 						cells.map(({ panel, number, slot }) =>
 							h.section
 								.key(panel.id)
-								.class(styles.panel, pages.panel)
+								.class(styles.panel, layouts.panel)
 								.attr('data-slot', String(slot))
 								.children(
 									h.h2.class(styles.visuallyHidden).children(m.panelNumber({ number })),
