@@ -134,6 +134,14 @@
 		aspect-ratio: 16 / 9;
 	}
 
+	/* A panel whose page hasn't come near the view is neither styled nor laid out while it is off
+	   screen, so a long comic opens fast (#1035); Tab and screen readers still find it. Its shape
+	   gives it its size. Only until then: this also clips, and a panel near the view can be
+	   dragged out of its cell. */
+	.waiting {
+		content-visibility: auto;
+	}
+
 	.grid:is([data-layout='two-side-by-side'], [data-layout='big-and-two-small']) > .cell {
 		aspect-ratio: 3 / 4;
 	}
