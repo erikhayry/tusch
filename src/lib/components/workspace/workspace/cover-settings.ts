@@ -118,18 +118,19 @@ export const coverSettings = WorkspaceDef.fragment(
 				? null
 				: h.div.class(coverStyles.landscapes).children(
 						h.p.class(textStyles.hint).children(m.landscapesNeeded({ count: needLandscape })),
-						h.button
-							.class(kit.button)
-							.attrs({
-								type: 'button',
-								...(h.props.drawing !== null && { 'aria-disabled': 'true' }),
-							})
-							.on('click', WorkspaceMessage.PressedDrawLandscapes())
-							.children(m.drawAllLandscapes()),
+						at.ai &&
+							h.button
+								.class(kit.button)
+								.attrs({
+									type: 'button',
+									...(h.props.drawing !== null && { 'aria-disabled': 'true' }),
+								})
+								.on('click', WorkspaceMessage.PressedDrawLandscapes())
+								.children(m.drawAllLandscapes()),
 					);
 		const settings = [
 			// On a phone the cover's sheet starts with its drawing, as a panel's does.
-			phone && comic.layout !== 'strip' ? draftRow(h, model, comic.cover) : null,
+			phone && at.ai && comic.layout !== 'strip' ? draftRow(h, model, comic.cover) : null,
 			titleField,
 			WriterForm(h, {
 				key: 'writer',

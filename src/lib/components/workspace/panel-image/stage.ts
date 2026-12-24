@@ -16,6 +16,7 @@ import { IMAGE_TYPES, PanelImageMessage, type PanelImageModel } from './model';
 import { type Loop, VARIANT_ORDER, asksFirst, running, singleVariant } from './drawing';
 import { UPLOAD_ERRORS, VARIANT_WORDS, changeError, slotOf } from './slot';
 import { BOX_ID, GenerateButton, ImageFrame, REDRAW_ID } from './focus';
+import { imageChanges } from './image-changes';
 import { redrawBox } from './redraw-box';
 
 const VariantTabs = makeTabs({ value: ImageVariantSchema });
@@ -26,6 +27,7 @@ export const stage = (
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
 	loop: Loop,
+	ai: boolean,
 ) => {
 	const slot = slotOf(comic, panelId);
 	if (slot === null) {
@@ -70,7 +72,8 @@ export const stage = (
 		},
 		view: (drop) => {
 			const upload = drop
-				.trigger(h.button.class(kit.button))
+				// Focus comes back here when there is no Draw or Redraw (#1028).
+				.trigger(ai ? h.button.class(kit.button) : h.button.class(kit.button).ref(GenerateButton))
 				.attrs(uploadError ? { 'aria-describedby': 'panel-image-upload-error' } : busyNote)
 				.children(m.uploadImage());
 			// One variant on the stage, with the actions it has (docs/v2/ux-proposal.md, "Panel stage").
@@ -135,7 +138,8 @@ export const stage = (
 					: null,
 				body,
 				// Once, under the tabs: Redraw opens the box for the image as a whole.
-				h.div.class(imageStyles.imageActions).children(generate, upload),
+				h.div.class(imageStyles.imageActions).children(ai ? generate : null, upload),
+				ai ? null : imageChanges(h, model, slot, comic, false),
 				// The portrait was redrawn after the landscape was made (#883): said in words, with
 				// the one way to make them match again.
 				hasOutOfDateLandscape(
@@ -148,12 +152,13 @@ export const stage = (
 								' ',
 								m.landscapeOutOfDateNote(),
 							),
-							h.button
-								.class(kit.button)
-								.attr('type', 'button')
-								.disabled(busy || uploading)
-								.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
-								.children(m.redrawLandscapeToMatch()),
+							ai &&
+								h.button
+									.class(kit.button)
+									.attr('type', 'button')
+									.disabled(busy || uploading)
+									.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
+									.children(m.redrawLandscapeToMatch()),
 						)
 					: null,
 				elsewhere ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
@@ -177,7 +182,7 @@ export const stage = (
 					onCancel: () => PanelImageMessage.CancelledRemove(),
 					onConfirm: PanelImageMessage.ConfirmedRemove(),
 				}),
-				redrawBox(h, model, slot, comic, asksFirst(loop, comic, slot.id)),
+				ai && redrawBox(h, model, slot, comic, asksFirst(loop, comic, slot.id)),
 			);
 		},
 	});

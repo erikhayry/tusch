@@ -9,7 +9,7 @@ import styles from '../composer.module.css';
 import kit from '../../kit/controls.module.css';
 import surface from '../../kit/surfaces.module.css';
 import { ComposerMessage, type ModeTab } from './messages';
-import { ComposerDef, type ComposerModel, stepOf } from './model';
+import { ComposerDef, type ComposerModel, byHand, stepOf } from './model';
 import { styleChoice } from './style-choice';
 import {
 	formatField,
@@ -37,9 +37,21 @@ const EPISODE_MODES: ReadonlyArray<ModeTab> = [
 	{ value: 'written', label: m.writeMyOwn },
 ];
 
+/** The kinds offered: with AI switched off, only those made by hand (#1028). */
+const modesOf = (fromComic: boolean, ai: boolean) => {
+	const modes = fromComic ? EPISODE_MODES : MODES;
+	if (ai) {
+		return modes;
+	}
+	// From a comic, its next episode is by hand already, so there is nothing to choose.
+	return modes.filter(({ value }) => value === 'episode' || (value === 'written' && !fromComic));
+};
+
 /** Two columns from the breakpoint: the styles, then the rest, ending with Create comic (#789). */
 const form = ComposerDef.fragment(
 	(h, model: ComposerModel, initial: View.Part<string, [], never>) => {
+		const { ai } = h.reads.preferences;
+		const hand = byHand(model.mode, ai);
 		return h.form
 			.class(styles.form)
 			.attr('novalidate', '')
@@ -73,13 +85,15 @@ const form = ComposerDef.fragment(
 									model.mode === 'strip'
 										? h.p.class(styles.hint).children(m.quickStripHint())
 										: null,
-									model.mode === 'written'
-										? h.p.class(styles.hint).children(m.writeMyOwnHint())
+									hand
+										? h.p
+												.class(styles.hint)
+												.children(ai ? m.writeMyOwnHint() : m.writeMyOwnNoAiHint())
 										: null,
-									model.mode === 'episode' ? storyKindField(h, model) : null,
+									model.mode === 'episode' && !hand ? storyKindField(h, model) : null,
 									// A written comic starts from its title (REQ-494-1); a continued episode from the
 									// earlier panels (REQ-499-4); the others from a source.
-									model.mode === 'written'
+									hand
 										? titleField(h, model, initial)
 										: model.mode === 'episode' && model.storyKind === 'continue'
 											? null
@@ -88,7 +102,7 @@ const form = ComposerDef.fragment(
 									// has none: no title, instructions, panel count or image format (REQ-583-1).
 									model.mode === 'strip'
 										? null
-										: model.mode === 'written'
+										: hand
 											? formatField(h, model)
 											: [
 													panelCountField(h, model),
@@ -155,7 +169,7 @@ export const kinds = ComposerDef.fragment(
 	(h, model: ComposerModel, initial: View.Part<string, [], never>) => {
 		const { episodeOf } = h.props;
 		// Opened from a comic it offers that comic's episode; else every kind, New episode last.
-		const modes = episodeOf !== null && !h.props.picking ? EPISODE_MODES : MODES;
+		const modes = modesOf(episodeOf !== null && !h.props.picking, h.reads.preferences.ai);
 		const step = stepOf(model);
 		return ModeTabs(h, {
 			key: 'mode',

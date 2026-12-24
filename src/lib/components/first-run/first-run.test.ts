@@ -6,7 +6,7 @@ import type { SettingsStatus } from '#lib/features/settings/contracts/settings-s
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { FirstRunMessage, FirstRunNoDeps } from './first-run';
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 const noKey: SettingsStatus = {
 	hasKey: false,
 	provider: 'openai',

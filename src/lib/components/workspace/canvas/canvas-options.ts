@@ -54,8 +54,8 @@ export type CanvasEdits<M> = {
 	/** The panel whose new image is being inked (#824), and the pictures it had before. */
 	readonly inked: Inking['inked'];
 	readonly boxEdit: CanvasBoxEdit | null;
-	/** "Draw" on a panel with no image (#830). */
-	readonly onDraw: (panelId: string) => M;
+	/** "Draw" on a panel with no image (#830); none while AI is switched off (#1028). */
+	readonly onDraw: ((panelId: string) => M) | null;
 	readonly onStartBox: (panelId: string, kind: PanelTextKind, index: number) => M;
 	readonly onChangeBox: (text: string) => M;
 	readonly onCancelBox: () => M;

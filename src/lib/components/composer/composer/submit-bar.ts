@@ -7,7 +7,7 @@ import { aiNeedsLine, neededByAi } from '../../settings/ai-setup';
 import styles from '../composer.module.css';
 import submitStyles from '../submit-bar.module.css';
 import kit from '../../kit/controls.module.css';
-import { ComposerDef, type ComposerModel } from './model';
+import { ComposerDef, type ComposerModel, byHand } from './model';
 import { ComposerMessage } from './messages';
 import { SubmitButton } from './focus';
 
@@ -36,15 +36,16 @@ export const card = ComposerDef.fragment((h, model: ComposerModel, activity: Act
 /** The footer, pinned so a phone sees it without scrolling past the styles (REQ-296-2): Create
  * comic, or the AI's progress or failure in its place (#790). */
 export const submitBar = ComposerDef.fragment((h, model: ComposerModel) => {
+	const hand = byHand(model.mode, h.reads.preferences.ai);
 	// A new episode from the library needs its comic first, or a comic to exist (#791).
 	const missing: Missing | null =
 		model.mode === 'episode' && h.props.episodeOf === null
 			? h.props.choices.length === 0
 				? 'anyComic'
 				: 'comic'
-			: missingOf(model);
+			: missingOf(hand ? { ...model, mode: 'written' } : model);
 	// A written comic is made without the AI; the others would only fail (#1001).
-	const needed = model.mode === 'written' ? null : neededByAi(h.queries.status);
+	const needed = hand ? null : neededByAi(h.queries.status);
 	return h.div.class(submitStyles.submitBar).children(
 		model.running
 			? card(h, model, {

@@ -21,7 +21,7 @@ import { ComposerNoDeps } from './composer';
 
 const LIBRARY = { _tag: 'Library', params: {}, search: {} } as const;
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 const ARTICLE = 'https://example.com/article';
 /** A comic from a link asks the AI about the story first (#884); here it asks nothing. */
 const NOTHING_TO_ASK = { found: '', questions: [] };

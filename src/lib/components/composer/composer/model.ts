@@ -137,6 +137,13 @@ export const stepOf = (model: ComposerModel): 'questions' | 'outline' | 'check' 
 					? 'questions'
 					: null;
 
+/**
+ * Whether the user makes this comic by hand: Write it yourself, and a new episode while AI is
+ * switched off (#1028), which keeps the earlier comic's characters (REQ-581).
+ */
+export const byHand = (mode: ComposerModel['mode'], ai: boolean) =>
+	mode === 'written' || (mode === 'episode' && !ai);
+
 /** The earlier comic a request names, when this is its next episode. */
 export const episodeArgs = ({ episodeOf }: { readonly episodeOf: Comic | null }) =>
 	episodeOf === null ? {} : { episodeOf: episodeOf.id };

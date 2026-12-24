@@ -60,6 +60,7 @@ export const kidsStage = (
 	model: typeof PanelImageModel.Type,
 	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
 	provider: AiProvider,
+	ai: boolean,
 ) => {
 	const slot = slotOf(comic, panelId);
 	if (slot === null) {
@@ -73,6 +74,14 @@ export const kidsStage = (
 	const previous = slot.panel ? slot.panel.panel.previousImage?.image : comic.previousCover;
 	if (slot.image && previous) {
 		return kidsChoice(h, model, slot.id, slot.image, previous, busy);
+	}
+	// With AI switched off the picture is only shown: a child has no upload (#1028).
+	if (!ai) {
+		return h.div
+			.class(styles.stageBody)
+			.children(
+				stageImage(h, slot.image, m.kidsNoPicture(), { ref: ImageFrame, variant: 'portrait' }),
+			);
 	}
 	if (slot.image) {
 		return kidsTalk(h, model, slot.id, slot.image, busy);

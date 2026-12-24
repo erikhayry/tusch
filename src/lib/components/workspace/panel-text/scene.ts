@@ -53,7 +53,7 @@ export const sceneOf = PanelTextDef.fragment((h, model: PanelTextModel, panel: P
 								.children(m.sceneEmpty())
 						: null,
 					// Suggestions are for the scene as it is kept, so the button waits for Save or Cancel.
-					model.scene === null
+					model.scene === null && h.reads.preferences.ai
 						? h.div.class(panelTextStyles.textActions).children(
 								h.button
 									.class(kit.button)

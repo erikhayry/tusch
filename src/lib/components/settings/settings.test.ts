@@ -15,7 +15,7 @@ const COMIC = {
 	search: {},
 } as const;
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 const noKey: SettingsStatus = {
 	hasKey: false,
 	provider: 'openai',

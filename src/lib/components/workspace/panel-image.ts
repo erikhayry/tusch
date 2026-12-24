@@ -72,9 +72,9 @@ export const PanelImageNoDeps = PanelImageDef.make({
 	view: (h, model) =>
 		withRestoreToast(h, {
 			body: h.props.comic.kids
-				? kidsStage(h, model, h.props, h.reads.preferences.provider)
+				? kidsStage(h, model, h.props, h.reads.preferences.provider, h.reads.preferences.ai)
 				: [
-						stage(h, model, h.props, h.queries.loop),
+						stage(h, model, h.props, h.queries.loop, h.reads.preferences.ai),
 						statusBar(h, model, h.props.comic, h.reads.preferences.provider),
 						// Always drawn, so a panel that is ready while focus is elsewhere is heard.
 						h.p

@@ -27,7 +27,12 @@ const composer = Story.make(ComposerNoDeps, {
 }).pipe(
 	Effect.map((s) =>
 		s
-			.shared(PreferencesNoDeps, { locale: 'en', theme: 'system', provider: 'openai' } as const)
+			.shared(PreferencesNoDeps, {
+				locale: 'en',
+				theme: 'system',
+				provider: 'openai',
+				ai: true,
+			} as const)
 			.loaded('savedStyles', [])
 			.loaded('status', noKey),
 	),

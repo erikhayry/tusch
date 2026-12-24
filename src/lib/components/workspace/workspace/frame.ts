@@ -23,6 +23,7 @@ export const sidePanelsOf = (
 /** What the parts of the view share: what is selected, and what the screen has room for. */
 export const frameOf = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type) => {
 	const { comic, selection } = h.props;
+	const { ai } = h.reads.preferences;
 	// Between a phone and about 80em the side panels open over the canvas (#811).
 	const medium = isMedium(model);
 	const phone = model.measured && !model.wide;
@@ -49,11 +50,14 @@ export const frameOf = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Ty
 
 	const shown = panel ? panelPlace(comic, panel.id) : null;
 	// What the bottom bar's Draw or Redraw opens the Redraw box for: the panel or the cover.
-	const drawn: 'panel' | 'cover' | null = panel
-		? 'panel'
-		: selection._tag === 'Cover'
-			? 'cover'
-			: null;
+	// Nothing while AI is switched off (#1028): the panel's picture is then uploaded.
+	const drawn: 'panel' | 'cover' | null = !ai
+		? null
+		: panel
+			? 'panel'
+			: selection._tag === 'Cover'
+				? 'cover'
+				: null;
 	const drawnImage = panel ? panel.image : comic.cover;
 	const selectedPage = selection._tag === 'Page' ? selection.page : null;
 	// On a wide screen the cover's right panel holds Cover and settings; else the Pages tab does.
@@ -73,6 +77,7 @@ export const frameOf = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Ty
 		castInRight,
 		panel,
 		shown,
+		ai,
 		drawn,
 		drawnImage,
 		selectedPage,

@@ -117,7 +117,7 @@ export const panelCell = <M>(
 			// The time isn't in a live region: the status bar announces the drawing once.
 			drawing ? drawingMark(h, edits.drawingTime) : null,
 			// A panel with no image offers to draw it, where the sketch is (#830).
-			!drawing && variantOf(found.panel.image, tall) === undefined
+			!drawing && edits.onDraw !== null && variantOf(found.panel.image, tall) === undefined
 				? h.button
 						.class(kit.primary, panelStyles.drawSketch)
 						// Named with its panel, and that it has no image: the sketch is decoration.

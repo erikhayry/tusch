@@ -12,13 +12,15 @@ import { RemoveButton } from './focus';
 
 /**
  * Below a separator in the box (#803): make a version the image lacks, remove the version the
- * stage shows or the whole image, and Restore previous. A removal asks first.
+ * stage shows or the whole image, and Restore previous. A removal asks first. Without `ai` no
+ * version is offered that only the AI could make.
  */
 export const imageChanges = (
 	h: Html.H<PanelImageMessage>,
 	model: typeof PanelImageModel.Type,
 	slot: NonNullable<ReturnType<typeof slotOf>>,
 	comic: Comic,
+	ai = true,
 ) => {
 	const { image, words: slotWords } = slot;
 	if (!image && !slot.hasPrevious) {
@@ -35,9 +37,10 @@ export const imageChanges = (
 			.on('click', message)
 			.children(label);
 	return [
-		Separator(h, { element: h.div.class(styles.boxSeparator) }),
+		// With AI switched off there is no box: these are under the picture itself (#1028).
+		ai ? Separator(h, { element: h.div.class(styles.boxSeparator) }) : null,
 		h.div.class(styles.drawerActions).children(
-			tabbed && image
+			ai && tabbed && image
 				? VARIANT_ORDER.filter((variant) => !image[variant]).map((variant) =>
 						button(PanelImageMessage.CreatedVariant({ variant }), slotWords.create[variant]()),
 					)

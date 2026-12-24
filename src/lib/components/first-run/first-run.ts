@@ -36,7 +36,7 @@ export const FirstRunNoDeps = Html.component({
 	model: Schema.Struct({ keyStep: Schema.Boolean, modelsDialog: Schema.Boolean }),
 	message: FirstRunMessage,
 	queries: { status: { query: GetSettingsStatus, args: () => ({}) } },
-	// Read only so a language switch redraws it in the new language (REQ-294-3).
+	// For whether AI is used, and so a language switch redraws it (REQ-294-3).
 	reads: { preferences: PreferencesNoDeps },
 }).make({
 	init: () => ({ keyStep: false, modelsDialog: false }),
@@ -51,28 +51,31 @@ export const FirstRunNoDeps = Html.component({
 			modelsSaved ? $.run(openComposer) : $.evolve({ modelsDialog: true }),
 		ClosedModelsDialog: ($) => $.evolve({ modelsDialog: false }).run(openComposer),
 	},
-	view: (h, model) =>
-		h.section
+	view: (h, model) => {
+		const { ai } = h.reads.preferences;
+		return h.section
 			.class(styles.root)
 			.attr('aria-labelledby', 'first-run-title')
 			.children(
 				h.h2.class(styles.title).attr('id', 'first-run-title').children(m.welcomeHeading()),
-				h.p.children(m.welcomeSentence()),
-				// The two ways have equal weight: the same size, look and place (REQ-234-1).
+				h.p.children(ai ? m.welcomeSentence() : m.welcomeSentenceNoAi()),
+				// With AI switched off there is one way (#1028). The two ways have equal weight: the same size, look and place (REQ-234-1).
 				h.div.class(styles.paths).children(
-					h.div.class(styles.path).children(
-						h.button
-							.class(kit.primary, styles.pathAction)
-							.attrs({
-								type: 'button',
-								'aria-expanded': model.keyStep ? 'true' : 'false',
-								'aria-controls': 'first-run-key',
-								'aria-describedby': 'first-run-ai-hint',
-							})
-							.on('click', FirstRunMessage.ChoseAi())
-							.children(m.makeWithAi()),
-						h.p.class(styles.hint).attr('id', 'first-run-ai-hint').children(m.makeWithAiHint()),
-					),
+					ai
+						? h.div.class(styles.path).children(
+								h.button
+									.class(kit.primary, styles.pathAction)
+									.attrs({
+										type: 'button',
+										'aria-expanded': model.keyStep ? 'true' : 'false',
+										'aria-controls': 'first-run-key',
+										'aria-describedby': 'first-run-ai-hint',
+									})
+									.on('click', FirstRunMessage.ChoseAi())
+									.children(m.makeWithAi()),
+								h.p.class(styles.hint).attr('id', 'first-run-ai-hint').children(m.makeWithAiHint()),
+							)
+						: null,
 					h.div.class(styles.path).children(
 						h.a
 							.class(kit.primary, styles.pathAction)
@@ -90,9 +93,9 @@ export const FirstRunNoDeps = Html.component({
 				h.div
 					.class(styles.keyStep)
 					.attr('id', 'first-run-key')
-					.attr('hidden', model.keyStep ? undefined : '')
+					.attr('hidden', ai && model.keyStep ? undefined : '')
 					.children(
-						model.keyStep
+						ai && model.keyStep
 							? [
 									h.h3.class(styles.keyTitle).children(m.keyStepTitle()),
 									KeyForm(h, {
@@ -108,7 +111,8 @@ export const FirstRunNoDeps = Html.component({
 					open: model.modelsDialog,
 					onClose: () => FirstRunMessage.ClosedModelsDialog(),
 				}),
-			),
+			);
+	},
 });
 
 export const FirstRun = FirstRunNoDeps.pipe(Component.provide(GetSettingsStatus.layer));

@@ -28,6 +28,7 @@ import {
 	composerShown,
 	editedComicId,
 	isOverlay,
+	kindOf,
 	openRoute,
 	selectionOf,
 	underOf,
@@ -146,6 +147,7 @@ export const AppNoDeps = Html.component({
 	},
 	view: (h, { route, under, drawing, fixed }) => {
 		const key = AppRoute.printPath(route);
+		const { ai } = h.reads.preferences;
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
 		// While a lazy screen's chunk loads there is nothing to show yet.
 		const fallback = (result: { readonly _tag: string }) =>
@@ -235,10 +237,11 @@ export const AppNoDeps = Html.component({
 						: [];
 					const composer = (episodeOf: Comic | null) =>
 						Composer(h, {
-							key,
+							// A Back to it after AI was switched starts it anew, on a kind there is.
+							key: ai ? key : `${key}-by-hand`,
 							props: {
 								title: m.newComic(),
-								mode: episodeOf ? 'episode' : (r.search.mode ?? 'full'),
+								mode: kindOf(r.search.mode, episodeOf !== null, ai),
 								episodeOf,
 								picking: r.search.mode === 'episode',
 								choices,

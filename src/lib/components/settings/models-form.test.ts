@@ -8,7 +8,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import { ModelsFormEvents, ModelsFormMessage, ModelsFormNoDeps } from './models-form';
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 const withKey: SettingsStatus = {
 	hasKey: true,
 	provider: 'openai',

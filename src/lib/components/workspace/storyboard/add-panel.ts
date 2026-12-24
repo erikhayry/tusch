@@ -46,6 +46,9 @@ const addLabel = (comic: Comic, index: number) =>
 			? m.addPanelBefore({ number: 1 })
 			: m.addPanelAfter({ number: index });
 
+/** Whether the user writes a new panel's scene: a written comic, or AI switched off (#1028). */
+const byHand = (comic: Comic, ai: boolean) => comic.written === true || !ai;
+
 const running = (model: StoryboardModel) =>
 	model.request !== null && model.request.failure === null;
 
@@ -111,7 +114,11 @@ export const addBox = StoryboardDef.fragment(
 								h.label
 									.class(textStyles.label)
 									.attr('for', 'add-panel-instruction')
-									.children(comic.written ? m.whatHappens() : m.addPanelInstruction()),
+									.children(
+										byHand(comic, h.reads.preferences.ai)
+											? m.whatHappens()
+											: m.addPanelInstruction(),
+									),
 								parts.initialFocus(
 									h.textarea
 										.class(kit.textarea)
@@ -168,8 +175,8 @@ export const addUpdates = {
 		if (adding === null || running($.model) || $.model.pagesBusy) {
 			return $.model;
 		}
-		// A written comic's panel is the scene the user wrote, added at once (REQ-524-2).
-		if ($.props.comic.written) {
+		// A written comic's panel, and any while AI is switched off, is the scene the user wrote, added at once (REQ-524-2).
+		if (byHand($.props.comic, $.reads.preferences.ai)) {
 			const scene = Schema.decodeUnknownOption(PanelTextSchema)(adding.instruction);
 			return scene._tag === 'None'
 				? $.evolve({ adding: () => ({ ...adding, empty: true }) })

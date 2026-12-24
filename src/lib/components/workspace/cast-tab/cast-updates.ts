@@ -116,9 +116,12 @@ export const fixUpdates = {
 			),
 		);
 	}),
-	// Undo removes its own button: focus goes to Fix crop, which stays (REQ-219-2).
+	// Undo removes its own button: focus goes to Fix crop, which stays (REQ-219-2), or to the
+	// crop while AI is switched off, which hides Fix crop (#1028).
 	Undone: CastTabDef.update('Undone', ($) =>
-		$.evolve({ changing: () => false }).run(focusOn(FixButton)),
+		$.evolve({ changing: () => false }).run(
+			$.reads.preferences.ai ? focusOn(FixButton) : focusOn(FullCrop),
+		),
 	),
 };
 

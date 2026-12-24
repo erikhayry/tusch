@@ -8,7 +8,7 @@ import { PreferencesNoDeps } from '../../preferences/preferences';
 import { PanelImageMessage } from './model';
 import { PanelImageNoDeps } from '../panel-image';
 
-export const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+export const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 export const [comic] = JSON.parse(
 	readFileSync(
 		path.resolve(import.meta.dirname, '../../../../tests/fixtures/comics-db-v2-examples.json'),
