@@ -6,6 +6,7 @@ import { BrowserLive } from '#lib/client/layers.ts';
 import { startMonitoring } from '#lib/client/monitoring.ts';
 import { App } from '#lib/components/app/app.ts';
 import { readSavedProvider } from '#lib/features/settings/client/saved-provider.ts';
+import { readUseAi } from '#lib/features/settings/client/use-ai.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute } from '#lib/routes.ts';
@@ -44,10 +45,11 @@ const program = Effect.gen(function* () {
 		() => 'system' as const,
 	);
 	const provider = yield* readSavedProvider;
+	const ai = yield* readUseAi;
 	const props = Router.props(AppRoute).pipe(
 		Effect.map((routed) => ({
 			...routed,
-			preferences: { locale: getLocale(), theme, provider },
+			preferences: { locale: getLocale(), theme, provider, ai },
 		})),
 	);
 	yield* BrowserHost.mountEffect(App, props, container);

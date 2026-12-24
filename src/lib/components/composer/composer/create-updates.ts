@@ -15,7 +15,7 @@ import { WrittenComicInputSchema } from '#lib/features/comics/contracts/written-
 import { CustomStyleSchema } from '#lib/features/comics/contracts/create-comic.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { customStyleError, NO_ERRORS, toRequest } from '../composer-input';
-import { CUSTOM, ComposerDef, type ComposerModel, episodeArgs } from './model';
+import { CUSTOM, ComposerDef, type ComposerModel, byHand, episodeArgs } from './model';
 import { Navigation } from './form-updates';
 import { ComposerMessage, type StoryCheckItem } from './messages';
 import { CustomStyleField, savedStylesOf } from './style-updates';
@@ -75,7 +75,7 @@ export const createUpdates = {
 		}
 		const look = lookOf($.model, savedStylesOf($.queries.savedStyles));
 		// A written comic needs no AI and no key: it is made here, empty (REQ-494-2).
-		if ($.model.mode === 'written') {
+		if (byHand($.model.mode, $.reads.preferences.ai)) {
 			const described =
 				look.style !== CUSTOM ||
 				Schema.decodeUnknownOption(CustomStyleSchema)(look.customStyle)._tag === 'Some';

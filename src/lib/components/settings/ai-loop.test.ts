@@ -11,7 +11,12 @@ describe('AiLoop (#880)', () => {
 			const s = yield* Story.make(AiLoopNoDeps, {}).pipe(
 				Effect.map((made) =>
 					made
-						.shared(PreferencesNoDeps, { locale: 'en', theme: 'system', provider: 'openai' })
+						.shared(PreferencesNoDeps, {
+							locale: 'en',
+							theme: 'system',
+							provider: 'openai',
+							ai: true,
+						})
 						.loaded('saved', { askBeforeDrawing: true, checkAfterDrawing: true }),
 				),
 			);

@@ -11,7 +11,7 @@ import { LibraryNoDeps } from './library';
 import { HeaderHeight } from '../header/header-height';
 import { PreferencesNoDeps } from '../preferences/preferences';
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 
 const COMIC_ID = '3f1c9a2e-7b4d-4c5e-9f6a-1b2c3d4e5f60';
 const file = new File(['{}'], 'My comic.json', { type: 'application/json' });

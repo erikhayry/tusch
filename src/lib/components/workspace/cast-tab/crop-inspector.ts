@@ -149,12 +149,14 @@ const cropSide = CastTabDef.fragment(
 				.attr('href', hrefOf(comic.id, { _tag: 'Panel', panelId: crop.panelId }))
 				.children(m.goToPanel({ number })),
 			h.div.class(inspectorStyles.inspectorActions).children(
-				h.button
-					.class(kit.button)
-					.ref(FixButton)
-					.attrs({ type: 'button', 'aria-disabled': fixing(model) ? 'true' : 'false' })
-					.on('click', CastMessage.PressedFix())
-					.children(m.fixCrop()),
+				h.reads.preferences.ai
+					? h.button
+							.class(kit.button)
+							.ref(FixButton)
+							.attrs({ type: 'button', 'aria-disabled': fixing(model) ? 'true' : 'false' })
+							.on('click', CastMessage.PressedFix())
+							.children(m.fixCrop())
+					: null,
 				crop.previous
 					? h.button
 							.class(kit.button)

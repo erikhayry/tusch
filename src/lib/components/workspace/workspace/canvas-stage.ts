@@ -51,7 +51,7 @@ export const canvasStage = WorkspaceDef.fragment(
 					inked: model.inking.inked,
 					// Only the selected panel's boxes are editable.
 					boxEdit: model.boxEdit?.panelId === panel?.id ? model.boxEdit : null,
-					onDraw: (panelId) => WorkspaceMessage.PressedSketchDraw({ panelId }),
+					onDraw: at.ai ? (panelId) => WorkspaceMessage.PressedSketchDraw({ panelId }) : null,
 					onStartBox: (panelId, kind, index) =>
 						WorkspaceMessage.StartedBoxEdit({ panelId, kind, index }),
 					onChangeBox: (text) => WorkspaceMessage.ChangedBoxEdit({ text }),

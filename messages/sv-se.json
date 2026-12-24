@@ -764,5 +764,11 @@
 	"suggestionHintLine": "Väljer du ett hamnar det i repliken. Ångra tar tillbaka det.",
 	"suggestionHintScene": "Väljer du ett hamnar det i scenen. Ångra tar tillbaka det.",
 	"failedBang": "Plask!",
-	"composerDetailsLabel": "Uppgifter om serien"
+	"composerDetailsLabel": "Uppgifter om serien",
+	"useAi": "Använd AI",
+	"useAiHint": "När det är av döljer Tusch allt som använder AI. Du skriver serierna själv och laddar upp egna bilder. En sparad nyckel ligger kvar.",
+	"writeMyOwnNoAiHint": "Skriv rutorna, bildtexterna och pratbubblorna själv och ladda upp egna bilder.",
+	"welcomeSentenceNoAi": "Gör din första serie: skriv den själv och ladda upp egna bilder.",
+	"panelPicture": "Bild",
+	"kidsNoPicture": "Ingen bild än"
 }

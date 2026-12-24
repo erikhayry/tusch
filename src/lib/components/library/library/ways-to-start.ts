@@ -44,11 +44,15 @@ const waysToStart = (): ReadonlyArray<{
 
 /** The ways to start a comic. */
 export const cards = LibraryDef.fragment((h) => {
+	// With AI switched off, only the kinds made by hand (#1028).
+	const ways = waysToStart().filter(
+		({ key }) => h.reads.preferences.ai || key === 'written' || key === 'episode',
+	);
 	return h.ul
 		.class(styles.cards)
 		.attr('aria-label', m.waysToStart())
 		.children(
-			waysToStart().map(({ key, title, hint, href }) =>
+			ways.map(({ key, title, hint, href }) =>
 				h.li.key(key).children(
 					h.a
 						.class(styles.card)

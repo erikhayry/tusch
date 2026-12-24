@@ -1,4 +1,5 @@
 // Which screen an address shows: the comic it opens, and what a dialog is drawn over.
+import type { ComposerMode } from '../composer/composer-input';
 import { AsyncResult } from 'effect/reactivity';
 import { m } from '#lib/paraglide/messages.js';
 import type { AppRoute } from '#lib/routes.ts';
@@ -75,3 +76,14 @@ export const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
 					route._tag === 'Page'
 					? pageSelection(comic, route.params.page)
 					: null;
+
+/**
+ * The kind of comic New comic opens on. With AI switched off only Write it yourself and New
+ * episode are left, so an address that names another opens the first (#1028).
+ */
+export const kindOf = (
+	asked: ComposerMode | undefined,
+	fromComic: boolean,
+	ai: boolean,
+): ComposerMode =>
+	fromComic || asked === 'episode' ? 'episode' : ai ? (asked ?? 'full') : 'written';

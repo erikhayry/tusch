@@ -40,7 +40,12 @@ const composer = (mode: 'full' | 'strip' = 'full') =>
 	}).pipe(
 		Effect.map((s) =>
 			s
-				.shared(PreferencesNoDeps, { locale: 'en', theme: 'system', provider: 'openai' } as const)
+				.shared(PreferencesNoDeps, {
+					locale: 'en',
+					theme: 'system',
+					provider: 'openai',
+					ai: true,
+				} as const)
 				.keepPending('status')
 				.loaded('savedStyles', []),
 		),

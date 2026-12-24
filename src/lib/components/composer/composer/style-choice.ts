@@ -37,6 +37,7 @@ const styleActivity = ComposerDef.fragment((h, model: ComposerModel, activity: A
 
 /** The Custom card's description, and Generate style beside it (REQ-97-1, REQ-602). */
 const customField = ComposerDef.fragment((h, model: ComposerModel) => {
+	const { ai } = h.reads.preferences;
 	const customLength = model.customStyle.length;
 	const customError =
 		model.errors.customStyle === null ? null : CUSTOM_STYLE_ERRORS[model.errors.customStyle]();
@@ -54,7 +55,7 @@ const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 				rows: '4',
 				required: '',
 				'aria-describedby': [
-					'composer-custom-style-hint',
+					ai ? 'composer-custom-style-hint' : null,
 					'composer-custom-style-count',
 					customError === null ? null : 'composer-custom-style-error',
 				]
@@ -64,7 +65,12 @@ const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 			})
 			.value(model.customStyle)
 			.on('input', ({ value }) => ComposerMessage.ChangedCustomStyle({ text: value })),
-		h.p.class(styles.hint).attr('id', 'composer-custom-style-hint').children(m.generateStyleHint()),
+		ai
+			? h.p
+					.class(styles.hint)
+					.attr('id', 'composer-custom-style-hint')
+					.children(m.generateStyleHint())
+			: null,
 		// Part of the description and no live region: it follows typing (REQ-97-1).
 		h.p
 			.class(customLength > CUSTOM_STYLE_MAX_LENGTH ? styles.countOver : styles.hint)
@@ -98,7 +104,7 @@ const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 						details: model.styleFailure.details,
 					}),
 		// While it works, the card stands in for the button, so it can't be pressed again.
-		model.generating
+		model.generating || !ai
 			? null
 			: h.div.class(cardStyles.styleActions).children(
 					h.button

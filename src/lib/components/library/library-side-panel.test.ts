@@ -11,7 +11,7 @@ import { LibraryNoDeps } from './library';
 import { HeaderHeight } from '../header/header-height';
 import { PreferencesNoDeps } from '../preferences/preferences';
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 
 const library = () => Story.make(LibraryNoDeps, {}).pipe(Effect.map((s) => s.loaded('comics', [])));
 const file = new File(['{}'], 'My comic.json', { type: 'application/json' });

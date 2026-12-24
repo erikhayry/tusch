@@ -2,7 +2,7 @@ import { Option, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Command, Component, Head, Router, UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
-import { Dialog } from 'effect/ui/kit';
+import { Dialog, Switch } from 'effect/ui/kit';
 import { GetSettingsStatus } from '#lib/features/settings/client/settings-api.ts';
 import { LocaleSchema } from '#lib/features/settings/contracts/language.ts';
 import { ThemeChoiceSchema } from '#lib/features/settings/contracts/theme.ts';
@@ -26,6 +26,7 @@ export const SettingsMessage = UiSchema.TaggedEnum({
 	PickedLanguage: { value: Schema.String },
 	PickedTheme: { value: Schema.String },
 	Closed: {},
+	ToggledAi: {},
 });
 
 const LANGUAGES = [
@@ -38,6 +39,24 @@ const THEMES = [
 	{ value: 'light', label: () => m.themeLight() },
 	{ value: 'dark', label: () => m.themeDark() },
 ] as const;
+
+/** "Use AI" (#1028), first of all: off, Settings and the app hide everything that calls the AI. */
+const useAi = (h: Html.H<typeof SettingsMessage.Type>, on: boolean) =>
+	Switch(h, {
+		props: { checked: on },
+		onToggle: () => SettingsMessage.ToggledAi(),
+		view: (parts) =>
+			h.div.class(styles.group).children(
+				h.label.class(styles.switchRow).children(
+					parts
+						.root(h.button.class(kit.switch))
+						.attr('aria-describedby', 'settings-use-ai-hint')
+						.children(parts.thumb(h.span.class(kit.thumb))),
+					m.useAi(),
+				),
+				h.p.class(styles.hint).attr('id', 'settings-use-ai-hint').children(m.useAiHint()),
+			),
+	});
 
 /**
  * Settings (`/settings`), a dialog over the screen it was opened from (#793), with four groups that each save on their own (docs/v2/ux-proposal.md,
@@ -70,10 +89,12 @@ export const SettingsNoDeps = Html.component({
 				onNone: () => $.model,
 				onSome: (theme) => $.send(PreferencesNoDeps, PreferencesMessage.ChoseTheme({ theme })),
 			}),
+		ToggledAi: ($) => $.send(PreferencesNoDeps, PreferencesMessage.ToggledAi()),
 		Closed: ($) => $.run(Router.replace(AppRoute, $.props.returnTo).pipe(Command.asNoop)),
 	},
 	head: () => [Head.title(m.settings())],
 	view: (h, model) => {
+		const { ai } = h.reads.preferences;
 		const status = AsyncResult.isSuccess(h.queries.status) ? h.queries.status.value : null;
 
 		const keyGroup = h.section
@@ -113,36 +134,42 @@ export const SettingsNoDeps = Html.component({
 			);
 
 		// Busy until the key status answers: every group waits for it.
-		const busy = AsyncResult.isInitial(h.queries.status);
+		const busy = ai && AsyncResult.isInitial(h.queries.status);
 		const groups = h.div
 			.class(styles.root)
 			.attr('aria-busy', busy ? 'true' : 'false')
 			.children(
-				AsyncResult.isFailure(h.queries.status)
+				useAi(h, ai),
+				ai && AsyncResult.isFailure(h.queries.status)
 					? h.p.class(styles.error).attr('role', 'alert').children(m.settingsUnavailable())
 					: null,
-				keyGroup,
-				modelsGroup,
-				h.section
-					.class(styles.group)
-					.attr('aria-labelledby', 'settings-instructions-title')
-					.children(
-						h.h3
-							.class(styles.groupTitle)
-							.attr('id', 'settings-instructions-title')
-							.children(m.globalInstructions()),
-						GlobalInstructions(h, {}),
-					),
-				h.section
-					.class(styles.group)
-					.attr('aria-labelledby', 'settings-ai-loop-title')
-					.children(
-						h.h3
-							.class(styles.groupTitle)
-							.attr('id', 'settings-ai-loop-title')
-							.children(m.aiLoopGroup()),
-						AiLoop(h, {}),
-					),
+				// A saved key stays saved, and works again once AI is back on (#1028).
+				...(ai
+					? [
+							keyGroup,
+							modelsGroup,
+							h.section
+								.class(styles.group)
+								.attr('aria-labelledby', 'settings-instructions-title')
+								.children(
+									h.h3
+										.class(styles.groupTitle)
+										.attr('id', 'settings-instructions-title')
+										.children(m.globalInstructions()),
+									GlobalInstructions(h, {}),
+								),
+							h.section
+								.class(styles.group)
+								.attr('aria-labelledby', 'settings-ai-loop-title')
+								.children(
+									h.h3
+										.class(styles.groupTitle)
+										.attr('id', 'settings-ai-loop-title')
+										.children(m.aiLoopGroup()),
+									AiLoop(h, {}),
+								),
+						]
+					: []),
 				ChoiceGroup(h, {
 					id: 'language',
 					title: m.languageGroup(),

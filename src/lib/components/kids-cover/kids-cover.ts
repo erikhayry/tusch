@@ -5,6 +5,7 @@ import { Html } from 'effect/ui/html';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { ComicSchema } from '#lib/types/comic.ts';
+import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './kids-cover.module.css';
 import kit from '../kit/controls.module.css';
 
@@ -13,6 +14,7 @@ export const KidsCover = Html.component({
 	props: Schema.Struct({ title: Schema.String, comic: ComicSchema }),
 	model: Schema.Struct({}),
 	message: Schema.Never,
+	reads: { preferences: PreferencesNoDeps },
 	slots: ['panelImage'],
 }).make({
 	init: () => ({}),
@@ -33,7 +35,7 @@ export const KidsCover = Html.component({
 				.class(styles.columns)
 				.children(
 					h.div.class(styles.picture).children(h.slots.panelImage),
-					h.p.class(styles.hint).children(m.kidsCoverHint()),
+					h.reads.preferences.ai ? h.p.class(styles.hint).children(m.kidsCoverHint()) : null,
 				),
 			h.nav
 				.class(styles.nav)

@@ -8,7 +8,7 @@ import { PreferencesNoDeps } from '../preferences/preferences';
 import { KidsComposerMessage, kidsErrors } from './kids-composer/model';
 import { KidsComposerNoDeps } from './kids-composer';
 
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 
 const composer = () =>
 	Story.make(KidsComposerNoDeps, {}).pipe(Effect.map((s) => s.shared(PreferencesNoDeps, english)));

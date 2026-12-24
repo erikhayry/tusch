@@ -157,12 +157,14 @@ export const row = PanelTextDef.fragment(
 							m.delete(),
 							PanelTextMessage.Removed({ kind, index }),
 						),
-						button(
-							'suggest',
-							words.suggest({ number }),
-							m.suggest(),
-							PanelTextMessage.PressedSuggest({ kind, index }),
-						),
+						h.reads.preferences.ai
+							? button(
+									'suggest',
+									words.suggest({ number }),
+									m.suggest(),
+									PanelTextMessage.PressedSuggest({ kind, index }),
+								)
+							: null,
 					),
 			);
 	},

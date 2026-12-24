@@ -26,7 +26,7 @@ const described = (comic as Comic).characters.find(
 	(character): character is Described => character.description !== undefined,
 ) as Described;
 const written = { id: 'mira', name: 'Mira', look: 'Red coat, grey bob', images: [] };
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 
 const make = (character: Comic['characters'][number]) =>
 	Story.make(EditLookFormNoDeps, { comicId: 'comic', character }).pipe(

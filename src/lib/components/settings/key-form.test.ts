@@ -7,7 +7,7 @@ import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preference
 import { KeyFormEvents, KeyFormMessage, KeyFormNoDeps } from './key-form';
 
 const typed = (key: string) => KeyFormMessage.ChangedKey({ key: Redacted.make(key) });
-const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
+const english = { locale: 'en', theme: 'system', provider: 'openai', ai: true } as const;
 const status = { hasKey: false, provider: 'openai', textModel: null, imageModel: null } as const;
 const savedOpenAi = PreferencesMessage.SavedProvider({ provider: 'openai' });
 const keyForm = () =>

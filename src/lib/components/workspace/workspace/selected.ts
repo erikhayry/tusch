@@ -119,11 +119,13 @@ export const selectedHead = WorkspaceDef.fragment(
 			shown && model.deleteFailed
 				? h.p.class(textStyles.error).attr('role', 'alert').children(m.panelNotDeleted())
 				: null,
-			shown && phone ? draftRow(h, model, shown.panel.image) : null,
+			shown && phone && at.ai ? draftRow(h, model, shown.panel.image) : null,
 			// The panel's image and its controls, where the Redraw box comes (row 13). A phone's
 			// sheet places the image itself, as it may be closing.
 			shown
-				? h.h2.class(textStyles.heading).children(shown.panel.image ? m.redraw() : m.draw())
+				? h.h2
+						.class(textStyles.heading)
+						.children(!at.ai ? m.panelPicture() : shown.panel.image ? m.redraw() : m.draw())
 				: null,
 			phone ? null : h.slots.panelImage,
 		];

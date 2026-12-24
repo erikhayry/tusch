@@ -764,5 +764,11 @@
 	"suggestionHintLine": "Picking one puts it in the line. Undo takes it back.",
 	"suggestionHintScene": "Picking one puts it in the scene. Undo takes it back.",
 	"failedBang": "Splat!",
-	"composerDetailsLabel": "Your comic's details"
+	"composerDetailsLabel": "Your comic's details",
+	"useAi": "Use AI",
+	"useAiHint": "When this is off, Tusch hides everything that uses AI. You write the comics yourself and upload your own pictures. A saved key stays saved.",
+	"writeMyOwnNoAiHint": "Write the panels, captions and speech bubbles yourself, and upload your own pictures.",
+	"welcomeSentenceNoAi": "Make your first comic: write it yourself and upload your own pictures.",
+	"panelPicture": "Picture",
+	"kidsNoPicture": "No picture yet"
 }

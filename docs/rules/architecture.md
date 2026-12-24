@@ -281,6 +281,13 @@ Critical and serious review findings here block a PR (`db-expert`).
   `features/comics/client/storage-use.ts`): every file in OPFS, the comics and the saved styles.
   What the browser allows is its own estimate; its total isn't used, since it counts the app's
   cached files too.
+- "Use AI" (#1028), first in Settings, is kept in `localStorage` as `use_ai`, `on` or `off`
+  (`features/settings/client/use-ai.ts`); anything else reads as on. `main.ts` reads it before
+  the first draw, and the `Preferences` provider shares it as `ai`. **Anything that calls the AI
+  is drawn only while `ai` is true**, so a new AI action reads it too. Off, New comic has only
+  Write it yourself and New episode, both by hand (`byHand`); a new panel is the scene the user
+  writes; the image's removal and Restore previous are under it, as there is no Redraw box; and a
+  saved key stays as it is.
 - "Ask before drawing" (#880) is kept in `localStorage` as `ask_before_drawing`, `on` or
   `off` (`features/settings/client/ai-loop.ts`); anything else reads as on. Settings
   writes it, and the Redraw box reads it through the `GetAiLoop` query. "Check after
