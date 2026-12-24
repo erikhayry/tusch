@@ -172,6 +172,10 @@ export async function checkWebVitals(options: {
 				options.runs,
 				view === LONG_COMIC || ofComic(view) ? profile : undefined,
 			);
+			// In the job's log, so a view that creeps towards a limit shows before it fails (#1035).
+			console.log(
+				`Web vitals of ${view}: ${METRICS.map((metric) => `${metric} ${Number(medians[metric].toFixed(3))} of ${budget[metric]}`).join(', ')}`,
+			);
 			for (const metric of METRICS) {
 				if (medians[metric] > budget[metric]) {
 					violations.push({ view, metric, value: medians[metric], limit: budget[metric] });
