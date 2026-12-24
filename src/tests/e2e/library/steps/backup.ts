@@ -86,11 +86,8 @@ When('I choose "Back up all comics" in Settings', async ({ page, ctx }) => {
 Then(
 	"I get one file named with today's date, holding both comics with all their images",
 	async ({ page, ctx }) => {
-		const today = await page.evaluate(() => {
-			const now = new Date();
-			const two = (value: number) => String(value).padStart(2, '0');
-			return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
-		});
+		// Swedish writes a date as 2026-12-04, in the browser's own time zone.
+		const today = await page.evaluate(() => new Intl.DateTimeFormat('sv-SE').format());
 		expect(ctx.importFile!.name).toBe(`Tusch backup ${today}.json`);
 		const { count, comics } = read(ctx);
 		const mine = await storedComics(page);

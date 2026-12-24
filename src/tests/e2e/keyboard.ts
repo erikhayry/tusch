@@ -127,6 +127,29 @@ export async function pressAndExpectFocus(page: Page, key: string, target: Locat
 	await expectFocus(page, target);
 }
 
+/** What has focus, by its name, to tell one item of a group from the next. */
+const focusedItem = (page: Page) =>
+	page.evaluate(() => {
+		const el = document.activeElement;
+		return el?.getAttribute('aria-label') ?? el?.textContent ?? '';
+	});
+
+/**
+ * Moves focus along a group with one Tab stop to `target`, pressing `ArrowRight` until it has
+ * focus. The app moves focus with a Command, a moment after the press: each press waits for it
+ * to land, as a person does, so none goes past the target.
+ */
+export async function arrowTo(page: Page, target: Locator, max = 10): Promise<void> {
+	await recordFocus(page);
+	const focused = focusCheck(target);
+	for (let presses = 0; presses < max && !(await focused()); presses++) {
+		const from = await focusedItem(page);
+		await page.keyboard.press('ArrowRight');
+		await expect.poll(() => focusedItem(page)).not.toBe(from);
+	}
+	await expectFocus(page, target);
+}
+
 /**
  * Moves focus to `target` the way a keyboard user does: Tab from wherever focus is until
  * the target has it (REQ-037). Fails, naming the focused element, if it never does. A long
