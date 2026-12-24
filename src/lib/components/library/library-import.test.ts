@@ -6,7 +6,8 @@ import { Story } from 'effect/ui/testing';
 import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
 import { ImportComicFailure } from '#lib/features/comics/contracts/comic-file.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { LibraryMessage, LibraryNoDeps } from './library';
+import { LibraryMessage } from './library/model';
+import { LibraryNoDeps } from './library';
 import { HeaderHeight } from '../header/header-height';
 import { PreferencesNoDeps } from '../preferences/preferences';
 

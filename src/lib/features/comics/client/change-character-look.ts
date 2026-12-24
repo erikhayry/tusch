@@ -2,7 +2,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { LookChangeSchema } from '#lib/features/comics/contracts/character-look.ts';
-import { changeCharacterLook, type ComicRepository } from './comic-commands';
+import { changeCharacterLook } from './character-commands';
+import { type ComicRepository } from './comic-repository';
 import { ComicsTag } from './list-comics';
 
 /** The look couldn't be kept: the character is gone, or this browser refused the write. */

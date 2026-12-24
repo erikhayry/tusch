@@ -1,12 +1,11 @@
 import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Component, Head, Router, UiSchema } from 'effect/ui';
+import { Component, Head, Router } from 'effect/ui';
 import { Html, HtmlHead } from 'effect/ui/html';
 import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
-import { TextStepSchema } from '#lib/features/comics/client/text-history.ts';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import {
@@ -23,6 +22,17 @@ import { NotFound } from '../not-found/not-found';
 import { PreferencesLive, PreferencesModel, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
 import styles from './app.module.css';
+import {
+	LIBRARY,
+	OVERLAY_TITLES,
+	composerShown,
+	editedComicId,
+	isOverlay,
+	openRoute,
+	selectionOf,
+	underOf,
+} from './screens';
+import { AppMessage, AppModel } from './model';
 
 // The workspace, the kids cover and panel screens and the Reader load on demand, so the Library stays inside its
 // web vitals budget (REQ-039). Nothing else may import their modules.
@@ -45,80 +55,6 @@ const PanelImage = Component.lazy('PanelImage', () =>
 	import('../workspace/panel-image').then((module) => module.PanelImage),
 );
 
-export const AppMessage = UiSchema.TaggedEnum({
-	ChangedRoute: { route: AppRoute },
-	Drawing: { panelId: Schema.NullOr(Schema.String) },
-	AskedDraw: { instructions: Schema.String },
-	AskedLandscapes: {},
-	FixedStory: { comicId: Schema.String, steps: Schema.Array(TextStepSchema) },
-});
-
-/** The comic a route opens in the workspace, which holds its panel image. */
-const editedComicId = (route: AppRoute): string | null =>
-	route._tag === 'Comic' || route._tag === 'Panel' || route._tag === 'Cast' || route._tag === 'Page'
-		? route.params.comicId
-		: null;
-
-const LIBRARY: AppRoute = { _tag: 'Library', params: {}, search: {} };
-
-/** The routes drawn as a dialog over another screen: New comic (#789) and Settings (#793). */
-const isOverlay = (route: AppRoute) => route._tag === 'Composer' || route._tag === 'Settings';
-
-/**
- * The screen an overlay is drawn over. Settings keeps the screen it was opened from (#793);
- * New comic keeps the comic it was opened from for a new episode of it (#791). Moving within
- * an overlay keeps what it is over. With nothing to keep, as after a reload, the library is.
- */
-const underOf = (route: AppRoute, before: AppRoute, under: AppRoute | null): AppRoute | null => {
-	if (!isOverlay(route)) {
-		return null;
-	}
-	if (isOverlay(before)) {
-		return under;
-	}
-	if (route._tag === 'Settings') {
-		return before;
-	}
-	const comicId = editedComicId(before);
-	return comicId !== null && route._tag === 'Composer' && route.search.episodeOf === comicId
-		? before
-		: null;
-};
-
-/** The title of each overlay, which names the page while it is open. */
-const OVERLAY_TITLES: Partial<Record<AppRoute['_tag'], () => string>> = {
-	Composer: () => m.newComic(),
-	Settings: () => m.settings(),
-};
-
-/** The route whose comic is open: under an overlay, the one it was opened over. */
-const openRoute = (model: { readonly route: AppRoute; readonly under: AppRoute | null }) =>
-	model.under ?? model.route;
-
-/**
- * New comic shows as a dialog over the library, unless it is a new episode of a comic the
- * library hasn't loaded or doesn't have: that shows in the shell's main (REQ-024).
- */
-const composerShown = (
-	route: Extract<AppRoute, { readonly _tag: 'Composer' }>,
-	comics: AsyncResult.AsyncResult<ReadonlyArray<Comic>, unknown>,
-) =>
-	route.search.episodeOf === undefined ||
-	(AsyncResult.isSuccess(comics) && comics.value.some(({ id }) => id === route.search.episodeOf));
-
-/** What the workspace shows for a route of one comic (docs/v2/ux-proposal.md). */
-const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
-	route._tag === 'Comic'
-		? openingSelection(comic)
-		: route._tag === 'Panel'
-			? { _tag: 'Panel', panelId: route.params.panelId }
-			: route._tag === 'Cast'
-				? { _tag: 'Character', characterId: route.params.characterId }
-				: // A page's address opens the canvas there, with the page selected (#796, #798).
-					route._tag === 'Page'
-					? pageSelection(comic, route.params.page)
-					: null;
-
 /**
  * The root: it follows the address, holds the comics for every screen (loaded once,
  * here), and draws the shell: the header, then each screen in `<main>`. The Reader has
@@ -128,26 +64,7 @@ export const AppNoDeps = Html.component({
 	name: 'App',
 	// What the page started with, which the Preferences provider takes.
 	props: Schema.Struct({ route: AppRoute, preferences: PreferencesModel }),
-	model: Schema.Struct({
-		route: AppRoute,
-		/** The route an overlay was opened over, which stays open under it (#791, #793). */
-		under: Schema.NullOr(AppRoute),
-		/**
-		 * The fixes the story check made to a comic New comic just wrote (#886): its editor
-		 * opens with them to undo. Another comic's are dropped.
-		 */
-		fixed: Schema.NullOr(
-			Schema.Struct({ comicId: Schema.String, steps: Schema.Array(TextStepSchema) }),
-		),
-		/** The panel whose image is being made, marked in the storyboard and on the canvas. */
-		drawing: Schema.NullOr(Schema.String),
-		/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
-		draws: Schema.Number,
-		/** Counts Draw all landscapes presses, which the panel image answers (#898). */
-		landscapes: Schema.Number,
-		/** What a phone's panel sheet said should change, for the Redraw box Draw opens (#810). */
-		drawText: Schema.String,
-	}),
+	model: AppModel,
 	message: AppMessage,
 	queries: { comics: { query: ListComics, args: () => ({}) } },
 	// Read here, so a new language redraws the shell at once (REQ-294-3).

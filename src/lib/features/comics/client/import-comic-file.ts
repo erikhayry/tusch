@@ -9,7 +9,7 @@ import {
 	ImportComicFailure,
 	ImportedComicSchema,
 } from '#lib/features/comics/contracts/comic-file.ts';
-import type { ComicRepository } from './comic-commands';
+import type { ComicRepository } from './comic-repository';
 import { ComicsTag } from './list-comics';
 import { importComic } from './workflows/import-comic';
 

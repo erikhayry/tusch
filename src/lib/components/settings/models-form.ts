@@ -23,6 +23,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { PreferencesNoDeps } from '../preferences/preferences';
 import styles from './settings.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 
 /** What the models form says: saved, both needed, or why saving failed. */
 const ModelsNoticeSchema = Schema.Union([
@@ -273,9 +274,9 @@ export const ModelsDialog = <M>(
 				dialog
 					.portal(h.div)
 					?.children(
-						dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
+						dialog.backdrop(h.div.class(surface.backdrop)) ?? null,
 						dialog
-							.popup(h.div.class(kit.dialog))
+							.popup(h.div.class(surface.dialog))
 							.children(
 								dialog.title(h.h2.class(styles.groupTitle)).children(m.modelsDialogTitle()),
 								dialog.description(h.p.class(styles.hint)).children(m.modelsDialogText()),

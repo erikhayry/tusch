@@ -11,7 +11,7 @@ import { m } from '#lib/paraglide/messages.js';
 import castStyles from './cast.module.css';
 import textStyles from './text.module.css';
 import dialogStyles from './dialog.module.css';
-import kit from '../kit/controls.module.css';
+import kit from '../kit/surfaces.module.css';
 import { CastMessage, type CastModel, CastTabDef } from './cast-tab/model';
 import { cropId, cropUpdates, fixUpdates, inspected } from './cast-tab/cast-updates';
 import { card, one } from './cast-tab/character-view';

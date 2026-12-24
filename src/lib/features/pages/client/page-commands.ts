@@ -3,13 +3,13 @@ import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import {
 	addPage,
-	ComicRepository,
 	deletePage,
 	movePanel,
 	putPanelBack,
 	reorderPanel,
 	setPageLayout,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/page-commands.ts';
+import { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { PageLayoutSchema } from '#lib/types/comic.ts';
 import { PagesFailure, PanelMoveSchema } from '../contracts/pages';

@@ -9,8 +9,8 @@ import { TuschApi } from '#lib/api/tusch-api.ts';
 import {
 	ComicNotFoundError,
 	ComicRepository,
-	insertPanel,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/comic-repository.ts';
+import { insertPanel } from '#lib/features/comics/client/panel-commands.ts';
 import {
 	GenerationFailure,
 	toGenerationFailure,

@@ -4,16 +4,18 @@ import { ImageCrop } from '#lib/client/crop.ts';
 import { Ids } from '#lib/client/ids.ts';
 import {
 	type CharacterCrop,
-	type CharacterLook,
-	ComicNotFoundError,
-	ComicRepository,
-	PanelNotFoundError,
 	keepPanelImage,
 	removePanelImage,
 	restorePanelImage,
 	setPanelImage,
 	setPanelVariants,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/panel-image-commands.ts';
+import { type CharacterLook } from '#lib/features/comics/client/character-commands.ts';
+import {
+	ComicNotFoundError,
+	ComicRepository,
+	PanelNotFoundError,
+} from '#lib/features/comics/client/comic-repository.ts';
 import {
 	runAssetWorkflow,
 	type Stage,

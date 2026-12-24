@@ -7,7 +7,7 @@ import {
 	removeCharacterMark,
 	setCharacterCrop,
 	undoCharacterCropFix,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/character-commands.ts';
 import { runAssetWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 import type { CharacterBoxes } from '#lib/types/comic.ts';
 

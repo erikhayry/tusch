@@ -10,7 +10,8 @@ import {
 	type ImportFailureReason,
 } from '#lib/features/comics/contracts/comic-file.ts';
 import type { CharacterImage, Comic, Panel, ResponsivePanelImage } from '#lib/types/comic.ts';
-import { addComic, ComicRepository } from '../comic-commands';
+import { addComic } from '../comic-commands';
+import { ComicRepository } from '../comic-repository';
 import { StoredComicSchema, withSlots } from '../comic-persistence';
 import { runAssetWorkflow } from './asset-workflow';
 

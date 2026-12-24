@@ -4,7 +4,7 @@ import js from '@eslint/js';
 import { defineConfig, globalIgnores, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
 import ts from 'typescript-eslint';
-import { codeBaseline, MAX_LINES, maxLines, TEST_FILES } from './scripts/file-sizes.mjs';
+import { MAX_LINES, maxLines, TEST_FILES } from './scripts/file-sizes.mjs';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
@@ -41,9 +41,4 @@ export default defineConfig(
 		rules: { '@typescript-eslint/no-non-null-assertion': 'off' },
 	},
 	{ files: TEST_FILES, rules: { 'max-lines': maxLines(MAX_LINES.tests) } },
-	// Last, so a file's own cap wins.
-	...codeBaseline.map(([file, cap]) => ({
-		files: [file],
-		rules: { 'max-lines': maxLines(cap) },
-	})),
 );

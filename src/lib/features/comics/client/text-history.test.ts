@@ -3,7 +3,8 @@ import { Effect, Layer, Ref } from 'effect';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Comic } from '#lib/types/comic.ts';
-import { ComicRepository, restoreText } from './comic-commands';
+import { ComicRepository } from './comic-repository';
+import { restoreText } from './comic-commands';
 import { ComicPersistence } from './comic-persistence';
 import { layoutPageIn, movePanelIn, pagesOf, withPages } from './comic-pages';
 import {

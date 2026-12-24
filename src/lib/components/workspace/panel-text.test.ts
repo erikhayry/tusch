@@ -5,7 +5,7 @@ import path from 'node:path';
 import { Component } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
-import { applyPanelTextChange } from '#lib/features/comics/client/comic-commands.ts';
+import { applyPanelTextChange } from '#lib/features/comics/client/panel-commands.ts';
 import {
 	ChangePanelText,
 	ChangePanelTextFailure,

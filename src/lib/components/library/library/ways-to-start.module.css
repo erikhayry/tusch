@@ -1,0 +1,43 @@
+/* The cards that start a comic. */
+@layer components {
+	/* Two cards a row on a phone; as many as fit beside each other on a wide screen. */
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.card {
+		display: grid;
+		gap: var(--space-1);
+		align-content: start;
+		block-size: 100%;
+		padding: var(--space-4);
+		background: var(--paper);
+		color: var(--on-paper);
+		border: var(--border-thin) solid var(--border);
+		border-radius: var(--radius-card);
+		text-decoration: none;
+	}
+
+	.card:hover {
+		background: var(--muted);
+		color: var(--on-muted);
+	}
+
+	.cardTitle {
+		font-weight: var(--weight-semibold);
+	}
+
+	.cardHint {
+		font-size: var(--text-sm);
+	}
+
+	@media (min-width: 48em) {
+		.cards {
+			grid-template-columns: repeat(auto-fill, minmax(min(var(--size-tile), 100%), 1fr));
+		}
+	}
+}

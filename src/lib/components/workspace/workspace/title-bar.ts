@@ -9,6 +9,7 @@ import { shareMenu } from '../../share-menu/share-menu';
 import titleBarStyles from './title-bar.module.css';
 import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import type { Frame } from './frame';
 import { WorkspaceMessage } from './messages';
@@ -49,7 +50,7 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 								.attrs({ href: AppRoute.Library.href(), 'aria-label': m.library() }),
 						)
 						.children(icon(h, LibraryBig)),
-					tip.positioner(h.div).children(tip.popup(h.div.class(kit.tip)).children(m.library())),
+					tip.positioner(h.div).children(tip.popup(h.div.class(surface.tip)).children(m.library())),
 				),
 	});
 
@@ -73,7 +74,7 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 								.on('click', WorkspaceMessage.ToggledSidePanels()),
 						)
 						.children(icon(h, sidePanels === 'hidden' ? PanelLeftOpen : PanelLeftClose)),
-					tip.positioner(h.div).children(tip.popup(h.div.class(kit.tip)).children(toggleName)),
+					tip.positioner(h.div).children(tip.popup(h.div.class(surface.tip)).children(toggleName)),
 				),
 	});
 

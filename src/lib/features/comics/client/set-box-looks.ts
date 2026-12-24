@@ -3,7 +3,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { SetBoxLooksInputSchema } from '#lib/features/comics/contracts/set-box-looks.ts';
-import { ComicRepository, setBoxLooks } from './comic-commands';
+import { ComicRepository } from './comic-repository';
+import { setBoxLooks } from './comic-commands';
 import { ComicsTag } from './list-comics';
 
 /** The looks couldn't be kept: the comic is gone, or this browser refused the write. */

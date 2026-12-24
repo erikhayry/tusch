@@ -23,10 +23,11 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   (`import kit from '../kit/controls.module.css'`) and names one class from:
   `kit.button` (outline, most buttons), `kit.primary` (the main action, one per region),
   `kit.danger` (Delete, and an AlertDialog's confirm), `kit.iconButton` (with its name in a
-  Tooltip whose popup is `kit.tip`), `kit.field` (inputs and selects), `kit.textarea`,
-  `kit.switch` with `kit.thumb`, and `kit.radio` with `kit.dot`. Overlays come from the
-  same module: `kit.popup` and `kit.item` for menus and popovers, `kit.backdrop` and
-  `kit.dialog` for dialogs and alert dialogs, and `kit.toast`. A Slider is `kit.slider` (its control) with
+  Tooltip whose popup is `surface.tip`), `kit.field` (inputs and selects), `kit.textarea`,
+  `kit.switch` with `kit.thumb`, `kit.radio` with `kit.dot`, and `kit.item` in a menu. What opens over the page comes from
+  `kit/surfaces.module.css`, imported as `surface`: `surface.popup` for menus and popovers,
+  `surface.backdrop` and `surface.dialog` for dialogs and alert dialogs, `surface.tip` and
+  `surface.toast`. A Slider is `kit.slider` (its control) with
   `kit.track`, `kit.range` and `kit.sliderThumb`. A bottom sheet keeps its
   own layout class, for the safe areas, with the same look.
 - A screen's own module holds only layout: where a control sits, never how it looks.

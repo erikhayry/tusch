@@ -12,6 +12,7 @@ import textStyles from '../text.module.css';
 import coverStyles from './cover-settings.module.css';
 import sheetsStyles from './sheets.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { type FormatStatusSchema, WorkspaceDef, type WorkspaceModel } from './model';
 import { WorkspaceMessage } from './messages';
 import type { Frame } from './frame';
@@ -173,7 +174,7 @@ export const detailsSheet = WorkspaceDef.fragment(
 						drawer
 							.portal(h.div)
 							?.children(
-								drawer.backdrop(h.div.class(kit.backdrop)),
+								drawer.backdrop(h.div.class(surface.backdrop)),
 								drawer
 									.viewport(h.div.class(sheetsStyles.sheetViewport))
 									.children(

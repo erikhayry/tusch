@@ -4,12 +4,14 @@ import { Effect, Struct } from 'effect';
 import {
 	ComicNotFoundError,
 	ComicRepository,
+} from '#lib/features/comics/client/comic-repository.ts';
+import {
 	removeCover,
 	keepCover,
 	restoreCover,
 	setCover,
 	setCoverVariants,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/cover-commands.ts';
 import { runAssetWorkflow } from '#lib/features/comics/client/workflows/asset-workflow.ts';
 import { storeImage } from '#lib/features/comics/client/workflows/save-new-comic.ts';
 import type { ImageVariant, ResponsivePanelImage } from '#lib/types/comic.ts';

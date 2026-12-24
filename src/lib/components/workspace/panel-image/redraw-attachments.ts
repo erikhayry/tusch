@@ -10,6 +10,7 @@ import attachedStyles from './attachments.module.css';
 import textStyles from '../text.module.css';
 import panelTextStyles from '../panel-text.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { type Drawer, IMAGE_TYPES, PanelImageMessage } from './model';
 import { AttachButton } from './focus';
 
@@ -77,7 +78,7 @@ export const referencesField = (h: Html.H<PanelImageMessage>, comic: Comic, draw
 									),
 								),
 							parts.positioner(h.div.class(attachedStyles.menuPositioner)).children(
-								parts.popup(h.div.class(kit.popup)).children(
+								parts.popup(h.div.class(surface.popup)).children(
 									parts.radioGroup(h.div).children(
 										items.map(({ value, label }) => {
 											const crop = crops.find(({ image }) => image.id === value);

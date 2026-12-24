@@ -4,7 +4,7 @@ import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
-import type { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
+import type { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { COVER_ID, ImageVariantSchema } from '#lib/types/comic.ts';
 import { uploadCoverImage } from './workflows/save-cover-image';

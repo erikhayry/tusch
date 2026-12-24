@@ -12,7 +12,7 @@ import type { Ids } from '#lib/client/ids.ts';
 import { comicsApi, panelImagePayload } from '#lib/features/panels/client/panel-image-request.ts';
 import { savePanelImage } from '#lib/features/panels/client/workflows/save-panel-image.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import type { ComicRepository } from './comic-commands';
+import type { ComicRepository } from './comic-repository';
 import { GenerationFailure, toGenerationFailure } from './generation-failure';
 import { ComicsTag } from './list-comics';
 import { comicRequest } from './comic-request';

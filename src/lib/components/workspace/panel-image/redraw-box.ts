@@ -12,6 +12,7 @@ import overlayStyles from '../overlay.module.css';
 import boxStyles from '../box.module.css';
 import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { BRIEF, IMAGE_TYPES, PanelImageMessage, type PanelImageModel, type Step } from './model';
 import type { slotOf } from './slot';
 import { BOX_ID, Instructions, SendButton } from './focus';
@@ -107,7 +108,7 @@ export const redrawBox = (
 		view: (parts) =>
 			h.div.children(
 				parts.portal(h.div)?.children(
-					parts.backdrop(h.div.class(kit.backdrop, overlayStyles.boxBackdrop)) ?? null,
+					parts.backdrop(h.div.class(surface.backdrop, overlayStyles.boxBackdrop)) ?? null,
 					parts.positioner(h.div.class(boxStyles.boxPositioner)).children(
 						parts
 							.popup(h.div.class(boxStyles.drawer))

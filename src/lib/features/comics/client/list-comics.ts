@@ -1,7 +1,7 @@
 import { Effect, Schema } from 'effect';
 import { Query } from 'effect/ui';
 import { ComicSchema } from '#lib/types/comic.ts';
-import { ComicRepository } from './comic-commands';
+import { ComicRepository } from './comic-repository';
 import { ComicStorageError } from './comic-persistence';
 
 /** Every query that reads the comics; a command that changes them invalidates it. */

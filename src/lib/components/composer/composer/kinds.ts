@@ -7,6 +7,7 @@ import { ComposerModeSchema } from '../composer-input';
 import { waitingStrip } from '../../waiting-strip/waiting-strip';
 import styles from '../composer.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { ComposerMessage, type ModeTab } from './messages';
 import { ComposerDef, type ComposerModel, stepOf } from './model';
 import { styleChoice } from './style-choice';
@@ -135,7 +136,7 @@ export const episodePicker = ComposerDef.fragment((h, model: ComposerModel) => {
 								.positioner(h.div)
 								.children(
 									select
-										.popup(h.div.class(kit.popup))
+										.popup(h.div.class(surface.popup))
 										.children(
 											model.episodePickerOpen &&
 												choices.map(({ id, title }) =>

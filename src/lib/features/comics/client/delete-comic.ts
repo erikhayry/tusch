@@ -3,7 +3,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
-import { type ComicRepository, deleteComic } from './comic-commands';
+import { type ComicRepository } from './comic-repository';
+import { deleteComic } from './comic-commands';
 import { ComicsTag } from './list-comics';
 import { runAssetWorkflow } from './workflows/asset-workflow';
 

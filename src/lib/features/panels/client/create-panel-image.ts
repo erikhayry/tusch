@@ -8,11 +8,11 @@ import type { AssetStore } from '#lib/client/assets/asset-store.ts';
 import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
 import { notifyIfHidden } from '#lib/client/notifications.ts';
+import { changePanelText } from '#lib/features/comics/client/panel-commands.ts';
 import {
-	changePanelText,
 	type ComicRepository,
 	PanelNotFoundError,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/comic-repository.ts';
 import {
 	GenerationFailure,
 	toGenerationFailure,

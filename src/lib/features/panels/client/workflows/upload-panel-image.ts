@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { ImageCrop, type Size } from '#lib/client/crop.ts';
-import { setPanelImage } from '#lib/features/comics/client/comic-commands.ts';
+import { setPanelImage } from '#lib/features/comics/client/panel-image-commands.ts';
 import {
 	runAssetWorkflow,
 	type Stage,

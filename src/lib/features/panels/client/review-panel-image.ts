@@ -3,7 +3,7 @@
 import { Effect, Schema, Struct } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';
-import type { ComicRepository } from '#lib/features/comics/client/comic-commands.ts';
+import type { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { type PanelReviewResult, PanelReviewResultSchema } from '../contracts/panel-review';
 import { asDataUrl, comicsApi, currentImage, panelPrompt } from './panel-image-request';
 import { findComic } from './workflows/save-cover-image';

@@ -12,7 +12,7 @@ import {
 	ComicPageSchema,
 	type Panel,
 } from '#lib/types/comic.ts';
-import { applyPanelTextChange } from './comic-commands';
+import { applyPanelTextChange } from './panel-commands';
 import { pagesOf } from './comic-pages';
 
 /** What a step changed, for "Undid: caption of panel 1". */

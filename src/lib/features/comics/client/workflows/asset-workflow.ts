@@ -1,7 +1,7 @@
 import { Effect, Exit, Ref } from 'effect';
 import { AssetStore, type AssetStorageError } from '#lib/client/assets/asset-store.ts';
 import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
-import { ComicRepository } from '../comic-commands';
+import { ComicRepository } from '../comic-repository';
 
 /** Every image file the comics refer to. */
 function assetIdsOf(comics: ReadonlyArray<Comic>): Set<string> {

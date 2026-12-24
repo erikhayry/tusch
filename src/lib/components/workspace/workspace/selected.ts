@@ -12,6 +12,7 @@ import { hrefOf, panelPlace, selectionKey } from '../selection';
 import styles from '../workspace.module.css';
 import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import type { Frame } from './frame';
 import { WorkspaceMessage } from './messages';
@@ -64,7 +65,7 @@ const deletePanel = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type,
 							.children(icon(h, Trash2)),
 						tip
 							.positioner(h.div)
-							.children(tip.popup(h.div.class(kit.tip)).children(m.deletePanel())),
+							.children(tip.popup(h.div.class(surface.tip)).children(m.deletePanel())),
 					),
 		}),
 		confirmDialog(h, {
@@ -157,7 +158,7 @@ export const selectedTools = WorkspaceDef.fragment(
 						root: styles.moveMenu,
 						trigger: kit.button,
 						positioner: styles.movePositioner,
-						popup: kit.popup,
+						popup: surface.popup,
 						item: kit.item,
 					},
 					onOpen: () => WorkspaceMessage.OpenedMove(),

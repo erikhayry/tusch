@@ -2,7 +2,8 @@
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { RestoreTextInputSchema } from '#lib/features/comics/contracts/restore-text.ts';
-import { ComicRepository, restoreText } from './comic-commands';
+import { ComicRepository } from './comic-repository';
+import { restoreText } from './comic-commands';
 import { ComicsTag } from './list-comics';
 
 /** The step couldn't be taken: its panel is gone, or this browser refused the write. */

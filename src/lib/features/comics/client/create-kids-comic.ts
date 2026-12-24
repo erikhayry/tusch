@@ -7,7 +7,8 @@ import {
 	type KidsComicInput,
 	KidsComicInputSchema,
 } from '#lib/features/comics/contracts/kids-comic.ts';
-import { addComic, type ComicRepository } from './comic-commands';
+import { addComic } from './comic-commands';
+import { type ComicRepository } from './comic-repository';
 import { ComicsTag } from './list-comics';
 
 /**

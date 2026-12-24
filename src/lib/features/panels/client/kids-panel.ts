@@ -3,13 +3,13 @@
 import { Duration, Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { Ids } from '#lib/client/ids.ts';
+import { addCastCharacter } from '#lib/features/comics/client/character-commands.ts';
+import { type ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import {
-	addCastCharacter,
-	type ComicRepository,
 	insertPanel,
 	setPanelCast,
 	setPanelScene,
-} from '#lib/features/comics/client/comic-commands.ts';
+} from '#lib/features/comics/client/panel-commands.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { CharacterInputSchema } from '#lib/features/comics/contracts/written-comic.ts';
 

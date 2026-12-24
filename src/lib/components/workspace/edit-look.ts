@@ -20,6 +20,7 @@ import textStyles from './text.module.css';
 import lookStyles from './edit-look.module.css';
 import dialogStyles from './dialog.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 
 const PartsSchema = Schema.Struct({
 	age: Schema.String,
@@ -251,9 +252,9 @@ export const EditLookFormNoDeps = Html.component({
 							)
 							.children(m.editLook()),
 						dialog.portal(h.div)?.children(
-							dialog.backdrop(h.div.class(kit.backdrop)),
+							dialog.backdrop(h.div.class(surface.backdrop)),
 							dialog.viewport(h.div.class(dialogStyles.dialogViewport)).children(
-								dialog.popup(h.div.class(kit.dialog)).children(
+								dialog.popup(h.div.class(surface.dialog)).children(
 									dialog
 										.title(h.h2.class(textStyles.heading))
 										.children(m.editLookOf({ name: character.name })),

@@ -15,6 +15,7 @@ import tabStyles from '../tabs.module.css';
 import sheetsStyles from './sheets.module.css';
 import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
+import surface from '../../kit/surfaces.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 import { type Frame, listName } from './frame';
 import { detailsSheet } from './cover-settings';
@@ -192,7 +193,7 @@ export const listSheet = WorkspaceDef.fragment(
 						drawer
 							.portal(h.div)
 							?.children(
-								drawer.backdrop(h.div.class(kit.backdrop)),
+								drawer.backdrop(h.div.class(surface.backdrop)),
 								drawer
 									.viewport(h.div.class(sheetsStyles.sheetViewport))
 									.children(

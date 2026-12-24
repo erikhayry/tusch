@@ -23,10 +23,8 @@ stylelint, the limits in `scripts/file-sizes.mjs`).
   its Layers) and puts the rest in a folder named after it: `model.ts` has the Model, the
   Messages and the definition (`PanelImageDef`), and each `*-updates.ts` a record of handlers
   about one thing, written with `PanelImageDef.update('Tag', …)` and spread into `update`.
-- The files in `file-size-baseline.json` predate the rule, each with a cap of its own.
-  Never raise a cap or add a file. When a change needs room in one, move something out
-  first, and lower its cap. `pnpm run lint:file-sizes` fails until a file that is back
-  within the normal limit is removed from the list.
+- Every file is within the limits; there is no list of exceptions. When a change needs room,
+  move something out first.
 - Never pass by disabling the rule, deleting useful comments or squeezing code together.
 
 ## Effect APIs

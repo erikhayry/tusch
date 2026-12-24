@@ -7,7 +7,8 @@ import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { DeleteComic, DeleteComicFailure } from '#lib/features/comics/client/delete-comic.ts';
 import type { Comic } from '#lib/types/comic.ts';
-import { LibraryMessage, LibraryNoDeps } from './library';
+import { LibraryMessage } from './library/model';
+import { LibraryNoDeps } from './library';
 
 const comics = JSON.parse(
 	readFileSync(

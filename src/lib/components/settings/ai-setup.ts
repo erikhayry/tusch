@@ -10,6 +10,7 @@ import { KeyForm } from './key-form';
 import { ModelsDialog } from './models-form';
 import styles from './settings.module.css';
 import kit from '../kit/controls.module.css';
+import surface from '../kit/surfaces.module.css';
 
 export const NeededByAiSchema = Schema.Literals(['key', 'models']);
 type NeededByAi = typeof NeededByAiSchema.Type;
@@ -78,8 +79,8 @@ export const aiSetupDialog = <M>(
 			view: (dialog) =>
 				h.div(
 					dialog.portal(h.div)?.children(
-						dialog.backdrop(h.div.class(kit.backdrop)) ?? null,
-						dialog.popup(h.div.class(kit.dialog)).children(
+						dialog.backdrop(h.div.class(surface.backdrop)) ?? null,
+						dialog.popup(h.div.class(surface.dialog)).children(
 							dialog.title(h.h2.class(styles.groupTitle)).children(m.keyStepTitle()),
 							KeyForm(h, {
 								props: { place: 'composer' },

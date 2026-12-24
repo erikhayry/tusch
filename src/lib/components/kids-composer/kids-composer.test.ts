@@ -5,7 +5,8 @@ import { HtmlCommand } from 'effect/ui/html';
 import { Story } from 'effect/ui/testing';
 import { CreateKidsComic } from '#lib/features/comics/client/create-kids-comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { KidsComposerMessage, KidsComposerNoDeps, kidsErrors } from './kids-composer';
+import { KidsComposerMessage, kidsErrors } from './kids-composer/model';
+import { KidsComposerNoDeps } from './kids-composer';
 
 const english = { locale: 'en', theme: 'system', provider: 'openai' } as const;
 

@@ -1,10 +1,8 @@
 // One edit to a panel's captions or dialogue from the inspector (REQ-019, REQ-020).
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
-import {
-	changePanelText,
-	type ComicRepository,
-} from '#lib/features/comics/client/comic-commands.ts';
+import { changePanelText } from '#lib/features/comics/client/panel-commands.ts';
+import { type ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { PanelTextChangeSchema } from '../contracts/panel-text';
 
