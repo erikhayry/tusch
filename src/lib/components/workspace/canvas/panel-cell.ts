@@ -12,6 +12,7 @@ import { hasOutOfDateLandscape } from '../needs-image';
 import { sketchOf } from '../sketch';
 import styles from '../canvas.module.css';
 import panelStyles from './panel.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import type { Canvas } from './canvas-options';
 import { boxes, editableBoxes } from './boxes';
@@ -125,9 +126,10 @@ export const panelCell = <M>(
 							type: 'button',
 							'aria-haspopup': 'dialog',
 							'aria-label': m.drawPanelNoImage({ number: found.index + 1 }),
+							...usesAi(),
 						})
 						.on('click', edits.onDraw(panelId))
-						.children(m.draw())
+						.children(aiLabel(h, m.draw()))
 				: null,
 			// Its portrait was redrawn after its landscape was made (#883).
 			!drawing && hasOutOfDateLandscape(comic, found.panel)

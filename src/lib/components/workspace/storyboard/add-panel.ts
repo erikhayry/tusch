@@ -16,6 +16,7 @@ import boxStyles from '../box.module.css';
 import textStyles from '../text.module.css';
 import dialogStyles from '../dialog.module.css';
 import type { PartsOf } from '../../kit/parts';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { StoryboardDef, StoryboardMessage, type StoryboardModel } from './model';
 import { FocusAddButton, InstructionField, REDRAWN, focusOn, thumbRef } from './focus';
@@ -141,14 +142,17 @@ export const addBox = StoryboardDef.fragment(
 											.attr('id', 'add-panel-error')
 											.children(m.sceneEmpty())
 									: null,
-								h.div
-									.class(dialogStyles.dialogActions)
-									.children(
-										h.button.class(kit.button).attr('type', 'submit').children(m.addPanel()),
-										parts
-											.close(h.button.class(kit.button).attr('type', 'button'))
-											.children(m.cancel()),
-									),
+								h.div.class(dialogStyles.dialogActions).children(
+									byHand(comic, h.reads.preferences.ai)
+										? h.button.class(kit.button).attr('type', 'submit').children(m.addPanel())
+										: h.button
+												.class(kit.button)
+												.attrs({ type: 'submit', ...usesAi() })
+												.children(aiLabel(h, m.addPanel())),
+									parts
+										.close(h.button.class(kit.button).attr('type', 'button'))
+										.children(m.cancel()),
+								),
 							),
 					),
 				),

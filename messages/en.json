@@ -770,5 +770,6 @@
 	"writeMyOwnNoAiHint": "Write the panels, captions and speech bubbles yourself, and upload your own pictures.",
 	"welcomeSentenceNoAi": "Make your first comic: write it yourself and upload your own pictures.",
 	"panelPicture": "Picture",
-	"kidsNoPicture": "No picture yet"
+	"kidsNoPicture": "No picture yet",
+	"usesAi": "Uses AI"
 }

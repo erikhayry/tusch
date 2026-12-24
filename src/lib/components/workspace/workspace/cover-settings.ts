@@ -12,6 +12,7 @@ import { panelsNeedingLandscape } from '../needs-image';
 import textStyles from '../text.module.css';
 import coverStyles from './cover-settings.module.css';
 import sheetsStyles from './sheets.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import surface from '../../kit/surfaces.module.css';
 import { type FormatStatusSchema, WorkspaceDef, type WorkspaceModel } from './model';
@@ -59,8 +60,13 @@ export const draftRow = WorkspaceDef.fragment(
 					.on('input', ({ value }) => WorkspaceMessage.ChangedDraft({ text: value })),
 				h.button
 					.class(kit.primary)
-					.attrs({ type: 'submit', id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' })
-					.children(image === undefined ? m.draw() : m.redraw()),
+					.attrs({
+						type: 'submit',
+						id: DRAW_BUTTON_ID,
+						'aria-haspopup': 'dialog',
+						...usesAi(),
+					})
+					.children(aiLabel(h, image === undefined ? m.draw() : m.redraw())),
 			);
 		return row;
 	},
@@ -123,10 +129,11 @@ export const coverSettings = WorkspaceDef.fragment(
 								.class(kit.button)
 								.attrs({
 									type: 'button',
+									...usesAi(),
 									...(h.props.drawing !== null && { 'aria-disabled': 'true' }),
 								})
 								.on('click', WorkspaceMessage.PressedDrawLandscapes())
-								.children(m.drawAllLandscapes()),
+								.children(aiLabel(h, m.drawAllLandscapes())),
 					);
 		const settings = [
 			// On a phone the cover's sheet starts with its drawing, as a panel's does.

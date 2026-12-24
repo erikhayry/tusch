@@ -11,6 +11,7 @@ import { RevealStage } from '../reveal-stage';
 import overlayStyles from '../overlay.module.css';
 import boxStyles from '../box.module.css';
 import textStyles from '../text.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import surface from '../../kit/surfaces.module.css';
 import { BRIEF, IMAGE_TYPES, PanelImageMessage, type PanelImageModel, type Step } from './model';
@@ -216,8 +217,10 @@ export const redrawBox = (
 																		h.button
 																			.class(kit.primary)
 																			.ref(SendButton)
-																			.attr('type', 'submit')
-																			.children(asks ? m.next() : image ? m.redraw() : m.draw()),
+																			.attrs({ type: 'submit', ...usesAi() })
+																			.children(
+																				aiLabel(h, asks ? m.next() : image ? m.redraw() : m.draw()),
+																			),
 																	),
 																	imageChanges(h, model, slot, comic),
 																]),

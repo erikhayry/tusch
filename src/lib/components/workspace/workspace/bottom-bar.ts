@@ -9,6 +9,7 @@ import { icon } from '../../icon/icon';
 import { type LeftTab, panelPlace, ADD_BUTTON_ID, DRAW_BUTTON_ID } from '../selection';
 import textStyles from '../text.module.css';
 import barStyles from './bottom-bar.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import surface from '../../kit/surfaces.module.css';
 import { WorkspaceDef, type WorkspaceModel } from './model';
@@ -188,18 +189,18 @@ export const bottomBar = WorkspaceDef.fragment(
 								// Opens the Redraw box, which gives focus back here (#802).
 								element: parts.button({
 									element: h.button
-										.class(kit.primary)
-										.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog' }),
+										.class(kit.primary, barStyles.tight)
+										.attrs({ id: DRAW_BUTTON_ID, 'aria-haspopup': 'dialog', ...usesAi() }),
 									value: 'draw',
 								}),
 								onPress: WorkspaceMessage.PressedDraw(),
-							}).children(drawnImage === undefined ? m.draw() : m.redraw())
+							}).children(aiLabel(h, drawnImage === undefined ? m.draw() : m.redraw()))
 						: null,
 					// Always offered: it adds where the selection says (#805).
 					Button(h, {
 						element: parts.button({
 							element: h.button
-								.class(kit.button)
+								.class(kit.button, barStyles.tight)
 								.attrs({ id: ADD_BUTTON_ID, 'aria-haspopup': 'dialog' }),
 							value: 'add',
 						}),
@@ -232,7 +233,7 @@ export const bottomBar = WorkspaceDef.fragment(
 								Button(h, {
 									element: parts.button({
 										element: h.button
-											.class(kit.button, barStyles.zoomValue)
+											.class(kit.button, barStyles.zoomValue, barStyles.tight)
 											.attr('aria-label', m.zoomFit({ percent: `${model.zoom}%` })),
 										value: 'zoomFit',
 									}),

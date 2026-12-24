@@ -21,6 +21,7 @@ import { Library } from '../library/library';
 import { NotFound } from '../not-found/not-found';
 import { PreferencesLive, PreferencesModel, PreferencesNoDeps } from '../preferences/preferences';
 import { Settings } from '../settings/settings';
+import { usesAiWords } from '../ai-mark/ai-mark';
 import styles from './app.module.css';
 import {
 	LIBRARY,
@@ -328,9 +329,12 @@ export const AppNoDeps = Html.component({
 		// doesn't have shows in the shell's main instead (REQ-024).
 		const overlaid =
 			isOverlay(route) && (route._tag !== 'Composer' || composerShown(route, h.queries.comics));
-		return overlaid
-			? h.div.class(styles.shell).children(...pageOf(under ?? LIBRARY), screenOf(route, key))
-			: h.div.class(styles.shell).children(...pageOf(route));
+		return h.div
+			.class(styles.shell)
+			.children(
+				...(overlaid ? [...pageOf(under ?? LIBRARY), screenOf(route, key)] : pageOf(route)),
+				usesAiWords(h),
+			);
 	},
 });
 

@@ -9,6 +9,7 @@ import { QuestionList } from '../../questions/question-list';
 import { canAddRow, type OutlineRow } from '../outline';
 import styles from '../composer.module.css';
 import storyStyles from './story-steps.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { ComposerDef, type ComposerModel } from './model';
 import { ComposerMessage, type StoryCheckItem } from './messages';
@@ -218,7 +219,10 @@ export const outlineStep = ComposerDef.fragment(
 								: ComposerMessage.LeftOutline(),
 						)
 						.children(m.backToForm()),
-					h.button.class(kit.primary).attr('type', 'submit').children(m.writePanels()),
+					h.button
+						.class(kit.primary)
+						.attrs({ type: 'submit', ...usesAi() })
+						.children(aiLabel(h, m.writePanels())),
 				),
 			);
 	},
@@ -258,10 +262,13 @@ export const questionsStep = ComposerDef.fragment(
 						.children(m.backToForm()),
 					h.button
 						.class(kit.button)
-						.attr('type', 'button')
+						.attrs({ type: 'button', ...usesAi() })
 						.on('click', ComposerMessage.AnsweredStory({ skipped: true }))
-						.children(m.skipQuestions()),
-					h.button.class(kit.primary).attr('type', 'submit').children(m.makeOutline()),
+						.children(aiLabel(h, m.skipQuestions())),
+					h.button
+						.class(kit.primary)
+						.attrs({ type: 'submit', ...usesAi() })
+						.children(aiLabel(h, m.makeOutline())),
 				),
 			);
 	},

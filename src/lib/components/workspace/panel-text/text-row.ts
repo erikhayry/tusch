@@ -6,6 +6,7 @@ import type { Panel } from '#lib/types/comic.ts';
 import { StoredImage } from '../../stored-image/stored-image';
 import panelTextStyles from '../panel-text.module.css';
 import textStyles from '../text.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { type Button, PanelTextDef, PanelTextMessage, type PanelTextModel } from './model';
 import { EditField, buttonRef } from './focus';
@@ -115,13 +116,19 @@ export const row = PanelTextDef.fragment(
 		if (editing) {
 			return editField(h, editing);
 		}
-		const button = (name: Button, label: string, visible: string, message: PanelTextMessage) =>
+		const button = (
+			name: Button,
+			label: string,
+			visible: string,
+			message: PanelTextMessage,
+			byAi = false,
+		) =>
 			h.button
 				.class(kit.button)
 				.ref(buttonRef(kind, name, index))
-				.attrs({ type: 'button', 'aria-label': label })
+				.attrs({ type: 'button', 'aria-label': label, ...(byAi ? usesAi() : {}) })
 				.on('click', message)
-				.children(visible);
+				.children(byAi ? aiLabel(h, visible) : visible);
 		return h.div
 			.class(panelTextStyles.textRow)
 			.children(
@@ -163,6 +170,7 @@ export const row = PanelTextDef.fragment(
 									words.suggest({ number }),
 									m.suggest(),
 									PanelTextMessage.PressedSuggest({ kind, index }),
+									true,
 								)
 							: null,
 					),

@@ -10,6 +10,7 @@ import { STYLES } from '../../comic-styles/comic-styles';
 import { confirmDialog } from '../../confirm-dialog/confirm-dialog';
 import styles from '../composer.module.css';
 import cardStyles from '../style-cards.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { CUSTOM, ComposerDef, type ComposerModel } from './model';
 import { ComposerMessage } from './messages';
@@ -109,10 +110,12 @@ const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 			: h.div.class(cardStyles.styleActions).children(
 					h.button
 						.class(kit.button)
-						.attr('type', 'button')
+						.attrs({ type: 'button', ...usesAi() })
 						.ref(GenerateButton)
 						.on('click', ComposerMessage.RequestedStyle())
-						.children(model.generated === null ? m.generateStyle() : m.generateStyleAgain()),
+						.children(
+							aiLabel(h, model.generated === null ? m.generateStyle() : m.generateStyleAgain()),
+						),
 					// Only a generated style can be saved: it has a name and a picture (REQ-604-2).
 					model.generated === null
 						? null

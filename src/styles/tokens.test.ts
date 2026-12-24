@@ -125,6 +125,17 @@ describe('tokens.css contrast (REQ-035, REQ-038)', () => {
 			assert.isAtLeast(value, 3, `--${role} on --paper: ${value.toFixed(2)}:1`);
 		});
 
+		it.each([
+			['ai', 'paper'],
+			['ai', 'surface'],
+			['ai', 'card'],
+			['ai', 'muted'],
+			['ai-on-primary', 'primary'],
+		])('the AI mark, --%s, is at least 3:1 on --%s (REQ-1027-1)', (mark, background) => {
+			const value = ratio(mark, background, scheme);
+			assert.isAtLeast(value, 3, `--${mark} on --${background}: ${value.toFixed(2)}:1`);
+		});
+
 		it.each(COMIC_ROLES)('--on-%s is at least 4.5:1 on --%s', (role) => {
 			const value = ratio(`on-${role}`, role, scheme);
 			assert.isAtLeast(value, 4.5, `--on-${role} on --${role}: ${value.toFixed(2)}:1`);

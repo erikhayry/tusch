@@ -184,6 +184,8 @@ When(
 	async ({ page, ctx }) => {
 		await suggest(page, ctx, 'caption', 1, { hold: true });
 		await expect(ways(page)).toContainText(m.thinkingOfOtherWays());
+		// It says so before the request has gone out, and there must be one to stop.
+		await expect.poll(() => ctx.requests!.bodies.length).toBe(1);
 		await activate(page, ways(page).getByRole('button', { name: m.cancel(), exact: true }));
 	},
 );

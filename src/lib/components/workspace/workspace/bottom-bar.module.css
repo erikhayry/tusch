@@ -44,6 +44,13 @@
 			padding-block-start: var(--space-3);
 		}
 
+		/* Narrower buttons, so Draw's AI mark leaves the bar on one row at 1280 px, in Swedish
+		   too (#1027). */
+		.toolbar .tight {
+			gap: var(--space-1);
+			padding-inline: var(--space-2);
+		}
+
 		[data-gone] .toolbar {
 			grid-area: 3 / 1;
 		}

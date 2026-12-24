@@ -6,6 +6,7 @@ import { missingOf, type Missing } from '../composer-input';
 import { aiNeedsLine, neededByAi } from '../../settings/ai-setup';
 import styles from '../composer.module.css';
 import submitStyles from '../submit-bar.module.css';
+import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { ComposerDef, type ComposerModel, byHand } from './model';
 import { ComposerMessage } from './messages';
@@ -86,12 +87,15 @@ export const submitBar = ComposerDef.fragment((h, model: ComposerModel) => {
 							.class(kit.primary)
 							.attrs({
 								type: 'submit',
-								...(missing === null
-									? {}
-									: { 'data-incomplete': 'true', 'aria-describedby': 'composer-missing' }),
+								...(missing === null ? {} : { 'data-incomplete': 'true' }),
+								...(hand
+									? missing === null
+										? {}
+										: { 'aria-describedby': 'composer-missing' }
+									: usesAi(missing === null ? null : 'composer-missing')),
 							})
 							.ref(SubmitButton)
-							.children(m.createComicSubmit()),
+							.children(hand ? m.createComicSubmit() : aiLabel(h, m.createComicSubmit())),
 					],
 	);
 });

@@ -77,7 +77,7 @@ Then(
 		const kids = new KidsPanelPage(page);
 		expect(button).toBe(m.kidsDrawPicture());
 		await expect(kids.draw).toBeDisabled();
-		await expect(kids.draw).toHaveAccessibleDescription(hint);
+		await expect(kids.draw).toHaveAccessibleDescription(`${hint} ${m.usesAi()}`);
 	},
 );
 
