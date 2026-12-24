@@ -137,7 +137,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   another from their portraits, in the status bar; Cancel or closing a failure ends the run.
   The pages sit in rows on a scroll box that moves by dragging its empty space; its layer
   zooms from the bottom bar (CSS `zoom`, so Tab and bringing into view still work), and a
-  page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`).
+  page draws its pictures once it comes near the view (#797, `workspace/canvas-mounts.ts`). Until
+  then its panels are neither styled nor laid out (`content-visibility`), so a comic of 100
+  panels opens fast (#1035); they keep their size, Tab and screen readers.
   `/comic/{id}/page/{n}` opens the canvas at that page with the page selected (`?mode=edit`, from
   page edit mode's time, still decodes and opens the same, #810). The selected
   panel's captions and lines are edited in place on the canvas, and the canvas marks a panel being
