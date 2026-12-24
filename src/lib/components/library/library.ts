@@ -4,7 +4,6 @@ import { Command, Component, Head } from 'effect/ui';
 import { FileDrop } from 'effect/ui/kit';
 import { DeleteComic } from '#lib/features/comics/client/delete-comic.ts';
 import { ImportComic } from '#lib/features/comics/client/import-comic-file.ts';
-import type { ImportFailureReason } from '#lib/features/comics/contracts/comic-file.ts';
 import { seriesOf } from '#lib/features/comics/client/series.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
@@ -18,16 +17,9 @@ import { Heading, deleteUpdates } from './library/delete-updates';
 import { Navigation, importUpdates } from './library/import-updates';
 import { TileActionSchema, shelf } from './library/tile';
 import { COMIC_FILE_TYPES, sidePanel } from './library/side-panel';
+import { importNotices } from './library/import-notices';
 import { cards } from './library/ways-to-start';
 import { banner } from './library/banner';
-
-/** Each refusal in its own words, with what to do next. */
-const IMPORT_FAILURES = {
-	notComicFile: () => m.importNotComicFile(),
-	damaged: () => m.importDamagedFile(),
-	newerVersion: () => m.importNewerVersion(),
-	noStorage: () => m.importNoStorage(),
-} satisfies Record<ImportFailureReason, () => string>;
 
 /** Asks before a comic is deleted. */
 const deleteDialog = LibraryDef.fragment((h, model: LibraryModel, comics: ReadonlyArray<Comic>) => {
@@ -61,6 +53,7 @@ export const LibraryNoDeps = LibraryDef.make({
 		failed: false,
 		importing: false,
 		importError: null,
+		restored: null,
 		openSeries: null,
 		filter: ALL_COMICS,
 		fanned: null,
@@ -130,16 +123,7 @@ export const LibraryNoDeps = LibraryDef.make({
 										.children(count === 1 ? m.comicCountOne() : m.comicCount({ count })),
 								),
 							),
-						model.importError === null
-							? null
-							: h.p
-									.class(styles.alert)
-									.attr('role', 'alert')
-									.children(IMPORT_FAILURES[model.importError]()),
-						h.p
-							.class(styles.visuallyHidden)
-							.attr('role', 'status')
-							.children(model.importing ? m.importing() : ''),
+						importNotices(h, model),
 						model.failed
 							? h.p.class(styles.alert).attr('role', 'alert').children(m.comicNotDeleted())
 							: null,

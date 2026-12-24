@@ -2,6 +2,7 @@
 import { Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
 import { Html } from 'effect/ui/html';
+import { RestoredBackupSchema } from '#lib/features/comics/contracts/library-backup.ts';
 import { ImportFailureReasonSchema } from '#lib/features/comics/contracts/comic-file.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { PreferencesNoDeps } from '../../preferences/preferences';
@@ -25,6 +26,8 @@ export const LibraryMessage = UiSchema.TaggedEnum({
 	PickedImport: { file: Schema.instanceOf(File) },
 	RejectedImport: {},
 	Imported: { comicId: Schema.String, copy: Schema.Boolean },
+	/** A backup was read: how many of its comics came in (#290). */
+	RestoredBackup: RestoredBackupSchema.fields,
 	FailedImport: { reason: ImportFailureReasonSchema },
 	ToggledSeries: { key: Schema.String, open: Schema.Boolean },
 	ChoseImport: {},
@@ -50,6 +53,8 @@ export const LibraryModel = Schema.Struct({
 	importing: Schema.Boolean,
 	/** Why the last file wasn't imported, until the next one (REQ-493-3 … REQ-493-6). */
 	importError: Schema.NullOr(ImportFailureReasonSchema),
+	/** What the last file brought in when it was a backup, until the next one (#290). */
+	restored: Schema.NullOr(RestoredBackupSchema),
 	/** The series whose episodes are listed, by its group. */
 	openSeries: Schema.NullOr(Schema.String),
 	/**

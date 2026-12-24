@@ -13,7 +13,7 @@ import type { CharacterImage, Comic, Panel, ResponsivePanelImage } from '#lib/ty
 import { addComic } from '../comic-commands';
 import { ComicRepository } from '../comic-repository';
 import { StoredComicSchema, withSlots } from '../comic-persistence';
-import { runAssetWorkflow } from './asset-workflow';
+import { runAssetWorkflow, type Stage } from './asset-workflow';
 
 const refuse = (reason: ImportFailureReason) => new ImportComicFailure({ reason });
 
@@ -122,7 +122,7 @@ const mapImages = Effect.fn('mapImages')(function* (comic: Comic, map: StoreSour
  * pages at them. Other ids only have to be unique within the comic. An imported comic stands
  * alone: the link to the series it came from is dropped (REQ-533).
  */
-const asCopy = Effect.fn('asCopy')(function* (comic: Comic) {
+export const asCopy = Effect.fn('asCopy')(function* (comic: Comic) {
 	const ids = yield* Ids;
 	const comicId = yield* ids.next;
 	const renewed = new Map<string, string>();
@@ -148,6 +148,14 @@ const asCopy = Effect.fn('asCopy')(function* (comic: Comic) {
 	} satisfies Comic;
 });
 
+/** The comic with the images its file carries stored in this browser. */
+export const storeImages = (comic: Comic, stage: Stage) =>
+	mapImages(comic, (src) =>
+		Effect.flatMap(blobOf(src), (blob) =>
+			stage(blob).pipe(Effect.mapError(() => refuse('noStorage'))),
+		),
+	);
+
 /**
  * Reads a comic file and adds it as a new copy: its images go into OPFS, then one write adds
  * the comic (REQ-025). A full disk refuses it with nothing kept (REQ-493-6).
@@ -158,12 +166,7 @@ export const importComic = Effect.fn('importComic')(
 		const had = (yield* (yield* ComicRepository).all).some(({ id }) => id === comic.id);
 		const comicId = yield* runAssetWorkflow((stage) =>
 			Effect.gen(function* () {
-				const stored = yield* mapImages(comic, (src) =>
-					Effect.flatMap(blobOf(src), (blob) =>
-						stage(blob).pipe(Effect.mapError(() => refuse('noStorage'))),
-					),
-				);
-				const copy = yield* asCopy(stored);
+				const copy = yield* asCopy(yield* storeImages(comic, stage));
 				yield* addComic(copy);
 				return copy.id;
 			}),

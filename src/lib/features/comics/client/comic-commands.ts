@@ -21,6 +21,12 @@ export const addComic = Effect.fn('addComic')(function* (comic: Comic) {
 	);
 });
 
+/** Brings a comic back from a backup as it was, its own time and all (#290). */
+export const restoreComic = Effect.fn('restoreComic')(function* (comic: Comic) {
+	const repository = yield* ComicRepository;
+	yield* repository.change((comics) => Effect.succeed([...comics, comic]), { restoring: true });
+});
+
 export const deleteComic = Effect.fn('deleteComic')(function* (comicId: string) {
 	const repository = yield* ComicRepository;
 	yield* repository.change((comics) =>
