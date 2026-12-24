@@ -317,6 +317,8 @@ export const COVER_ID = 'cover';
 export const ComicFields = {
 	id: Uuid,
 	title: Schema.String,
+	/** Who made it, as typed, under the title on the cover (#1030); unset says nothing. */
+	writer: Schema.optionalKey(Schema.String),
 	source: Schema.optionalKey(SourceUrlSchema),
 	/** The first comic of the group this one was made in (REQ-533); unset starts no group. */
 	groupId: Schema.optionalKey(Uuid),

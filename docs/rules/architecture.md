@@ -142,7 +142,7 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   page edit mode's time, still decodes and opens the same, #810). The selected
   panel's captions and lines are edited in place on the canvas, and the canvas marks a panel being
   drawn
-  there. With the cover selected the right panel is "Cover and settings": the title, image format and
+  there. With the cover selected the right panel is "Cover and settings": the title, writer, image format and
   box looks, each applied at once, and what was fixed when the comic was made; a phone and a quick
   strip open it as a sheet (#806, `comic-details/`). For a selected panel the right panel holds only the panel's
   own settings (#891), ending with "Take out of the comic" or "Put back in the comic"; a panel out of the comic waits in its own
@@ -299,6 +299,8 @@ Critical and serious review findings here block a PR (`db-expert`).
   set it: a portrait redrawn alone keeps the landscape and what it named (`savePanelImage`
   with `keepLandscape`), and a landscape drawn from the portrait names that one
   (`savePanelVariant`). Old comics have none, and none is ever marked.
+- A comic's `writer` (#1030) is the name or names typed in Cover and settings, shown as "By …"
+  under the title wherever the title is drawn over the cover. An empty one takes the key away.
 - Saved styles are kept as v1 kept them: a JSON list under `saved_styles_db` in
   `localStorage`, each style's example picture a file in OPFS
   (`features/comics/client/saved-style-store.ts`, REQ-604). A style that doesn't decode is

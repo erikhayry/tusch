@@ -9,7 +9,7 @@ import {
 } from '#lib/types/comic.ts';
 
 /**
- * What a step of Undo or Redo puts back: one panel's text, the comic's title, its pages (their
+ * What a step of Undo or Redo puts back: one panel's text, the comic's title or writer, its pages (their
  * layouts and where each panel is), the looks of its boxes, or its image format. `null` is a
  * look or a format that was never chosen. A step only holds data: no image is made or removed.
  */
@@ -21,6 +21,8 @@ export const TextStateSchema = Schema.TaggedUnion({
 		visualDescription: Schema.String,
 	},
 	Title: { title: Schema.String },
+	/** Empty for none. */
+	Writer: { writer: Schema.String },
 	Pages: { pages: Schema.Array(ComicPageSchema) },
 	Looks: { boxLooks: Schema.NullOr(BoxLooksSchema) },
 	ImageFormat: { imageFormat: Schema.NullOr(ImageFormatSchema) },

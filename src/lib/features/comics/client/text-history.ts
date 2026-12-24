@@ -21,6 +21,7 @@ export const TextChangeKindSchema = Schema.Literals([
 	'line',
 	'scene',
 	'title',
+	'writer',
 	'layout',
 	'move',
 	'takeOut',
@@ -174,8 +175,8 @@ const pagesStep = (
 };
 
 /**
- * The steps a change to the comic made that its own components don't report: its pages, the
- * looks of its boxes and its image format (#809). Adding or deleting a panel or a page is no
+ * The steps a change to the comic made that its own components don't report: its pages, its
+ * writer (#1030), the looks of its boxes and its image format (#809). Adding or deleting a panel or a page is no
  * step, as Undo doesn't cover it.
  */
 export const comicSteps = (previous: Comic, next: Comic): ReadonlyArray<TextStep> => {
@@ -186,11 +187,21 @@ export const comicSteps = (previous: Comic, next: Comic): ReadonlyArray<TextStep
 		next.panels.map(({ id }) => id).toSorted(byText),
 	);
 	const looks = { before: previous.boxLooks ?? null, after: next.boxLooks ?? null };
+	const writer = { before: previous.writer ?? '', after: next.writer ?? '' };
 	const format = { before: previous.imageFormat ?? null, after: next.imageFormat ?? null };
 	return [
 		...(samePanels && was.length === now.length && !samePages(was, now)
 			? [pagesStep(previous, was, now)]
 			: []),
+		...(writer.before === writer.after
+			? []
+			: [
+					{
+						kind: 'writer',
+						before: { _tag: 'Writer', writer: writer.before },
+						after: { _tag: 'Writer', writer: writer.after },
+					} as const,
+				]),
 		...(sameLooks(looks.before, looks.after)
 			? []
 			: [

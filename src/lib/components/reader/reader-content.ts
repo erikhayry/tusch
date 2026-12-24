@@ -8,7 +8,7 @@ import {
 	type Panel,
 	type ResponsivePanelImage,
 } from '#lib/types/comic.ts';
-import { boxLookOf } from '../box-looks/box-looks';
+import { boxLookOf, bylineOf } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { ReaderPicture } from './reader-picture';
 import {
@@ -47,6 +47,7 @@ export const ReaderContent = Html.component({
 	update: ($) => $.model,
 	view: (h) => {
 		const { comic, title } = h.props;
+		const byline = bylineOf(comic);
 		const format = imageFormatOf(comic);
 		const panelsOnly = isPanelsComic(comic);
 
@@ -54,6 +55,7 @@ export const ReaderContent = Html.component({
 			caption: boxLookOf(comic, 'caption'),
 			speech: boxLookOf(comic, 'speech'),
 			title: boxLookOf(comic, 'title'),
+			writer: boxLookOf(comic, 'writer'),
 		};
 
 		/** A tall cell shows the portrait image on every screen; others pick by orientation. */
@@ -133,6 +135,7 @@ export const ReaderContent = Html.component({
 		if (comic.layout === 'strip') {
 			return h.div.class(styles.content).children(
 				h.h1.class(styles.stripTitle).children(title),
+				byline === null ? null : h.p.class(styles.stripWriter).children(byline),
 				h.div.class(styles.strip).children(
 					readPanels(comic).map(({ panel, number }) =>
 						h.section
@@ -161,6 +164,9 @@ export const ReaderContent = Html.component({
 							.class(styles.title)
 							.children(
 								styled(h.h1.class(...looks.title.classes), looks.title.style).children(title),
+								byline === null
+									? null
+									: styled(h.p.class(...looks.writer.classes), looks.writer.style).children(byline),
 							),
 					),
 				),
