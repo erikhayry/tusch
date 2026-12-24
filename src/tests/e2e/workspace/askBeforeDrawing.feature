@@ -54,3 +54,24 @@ Feature: The AI asks before it draws
     Then the "Before I draw panel 1" box says the brief couldn't be read, with focus on "Draw", and nothing is drawn yet
     When I press "Draw" in the "Before I draw" box
     Then panel 1 is drawn with the instruction "At night", and no error shows
+
+  @REQ-1020-1
+  Scenario: Pressing an answer picks it and moves on to the next question
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "mock-ask" and press "Next"
+    Then each of the 2 questions has 3 buttons to answer with
+    When I press the answer "Early morning"
+    Then it is the one answer picked to its question, with focus on the next question's "Close up"
+    When I press the answer "Wide shot"
+    Then it is the one answer picked to its question, with focus on "Draw"
+    And no image was asked for
+
+  @REQ-1020-2
+  Scenario: An answer can be changed before Draw
+    Given I made a comic from the article "https://example.com/article"
+    When I open Draw on panel 1, write "mock-ask" and press "Next"
+    And I press the answer "Early morning"
+    And I go back and press the answer "Late evening"
+    Then it is the one answer picked to its question, with focus on the next question's "Close up"
+    When I press "Draw" in the "Before I draw" box
+    Then the image request's instruction has "What time of day is it? Late evening" and "How close is the camera? Close up"

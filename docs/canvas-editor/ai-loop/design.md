@@ -22,7 +22,7 @@ It works the way Tusch's own agent pipeline does: plan, ask, build, review. Text
 **Rules**
 
 - **Only ask when something is unclear.** With nothing to ask, the box still says in one line what will be drawn, and nothing is drawn before "Draw" (#980). "Change the brief" goes back.
-- **Three questions at most**, each with two or three answers. The first is the recommendation and is picked from the start. "Skip questions" draws with the recommendations.
+- **Three questions at most**, each with three answers (two when a third would be filler), a button per answer. The first is the recommendation and is picked from the start. Pressing one picks it and moves on to the next question, and after the last to "Draw" (#1020). "Skip questions" draws with the recommendations.
 - **Questions come from things the AI can see:** the scene against a character's look, continuity with the panels around it (time of day, clothes, who is there), a character in the scene with no look attached, a vague instruction.
 - **Answers are kept.** They go into the instruction that is sent, and into the scene where they change it, so the next redraw starts from them.
 - **The review never blocks.** "Keep it" closes it. A failed review shows nothing.

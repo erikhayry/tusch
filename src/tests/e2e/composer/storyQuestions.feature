@@ -67,3 +67,12 @@ Feature: The AI asks about the story before it writes a comic
       | comic                                                   |
       | a comic from a story                                    |
       | a quick strip from the article "https://example.com/article" |
+
+  @REQ-1020-3
+  Scenario: The questions about the story are answered with the same buttons
+    When I ask for a comic from the article "https://example.com/article" with the instructions "mock-ask"
+    And I press the answer "A reporter"
+    Then it is the one answer picked to its question, with focus on the next question's "With the shots"
+    When I press the answer "With what came after"
+    Then it is the one answer picked to its question, with focus on "Make the outline"
+    And the form is out of sight, and no comic is being written yet

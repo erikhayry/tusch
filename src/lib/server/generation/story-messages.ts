@@ -126,7 +126,7 @@ const STORY_QUESTIONS = {
 	HOWS: [
 		'FOUND: In "found", say in one short sentence what the source is about, as you read it.',
 		'WHAT TO ASK: Ask only about choices that change the story and that the source leaves open: whose story it is, how it ends, what to leave out. When the source leaves nothing open, return an empty "questions" array.',
-		'FEW QUESTIONS: Ask at most 3 questions, each short, with 2 or 3 short answers. Put the answer you recommend first.',
+		'FEW QUESTIONS: Ask at most 3 questions, each short, with exactly 3 short answers that differ clearly. Give 2 only when a third would be filler. Put the answer you recommend first.',
 		'OUTPUT LANGUAGE: Write what you found, the questions and the answers in the language of the source.',
 	],
 };

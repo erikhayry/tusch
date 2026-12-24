@@ -20,7 +20,7 @@ import {
 	OpenComicButton,
 	StoryFixButton,
 } from './story-updates';
-import { FirstStoryAnswer } from './focus';
+import { MakeOutlineButton, StoryAnswer } from './focus';
 
 /** The story check (#886): what a reader would notice, each with its fix and Ignore. */
 export const checkStep = ComposerDef.fragment(
@@ -251,7 +251,7 @@ export const questionsStep = ComposerDef.fragment(
 						questions: story.questions,
 						picks: story.picks,
 						onPick: (question, answer) => ComposerMessage.PickedStoryAnswer({ question, answer }),
-						first: FirstStoryAnswer,
+						picked: StoryAnswer,
 					}),
 				),
 				h.div.class(storyStyles.storyActions).children(
@@ -267,6 +267,7 @@ export const questionsStep = ComposerDef.fragment(
 						.children(aiLabel(h, m.skipQuestions())),
 					h.button
 						.class(kit.primary)
+						.ref(MakeOutlineButton)
 						.attrs({ type: 'submit', ...usesAi() })
 						.children(aiLabel(h, m.makeOutline())),
 				),

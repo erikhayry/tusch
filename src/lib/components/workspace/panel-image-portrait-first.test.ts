@@ -160,6 +160,7 @@ describe('PanelImage portrait first (#882)', () => {
 			s.send(PanelImageMessage.SkippedQuestions());
 			assert.strictEqual(s.pending.length, 0);
 			s.send(PanelImageMessage.PickedAnswer({ question: 0, answer: 1 }))
+				.resolve(HtmlCommand.Focus, { found: true })
 				.send(PanelImageMessage.Submitted())
 				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
 				.expectExact(CreatePanelImage);

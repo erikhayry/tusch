@@ -105,6 +105,8 @@ export type Ctx = {
 	exploration?: { code: number | null; output: string; trace: string };
 	/** What a scenario typed into the request it started: a source, a key or instructions. */
 	typed?: string;
+	/** The answer to an AI's question a scenario pressed last (#1020). */
+	answer?: string;
 	/** Each description a scenario tried, and what the composer said to it (REQ-97-2, REQ-602-2). */
 	tries?: { text: string; message: string; sent: number; onComposer: boolean }[];
 	/** Whether "Describe your style" still showed after a preset was chosen again (REQ-97-1). */

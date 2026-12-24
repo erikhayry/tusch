@@ -13,7 +13,7 @@ import boxStyles from '../box.module.css';
 import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type Step } from './model';
-import { FirstAnswer, ReadingCancel, SendButton } from './focus';
+import { Answer, ReadingCancel, SendButton } from './focus';
 
 /** What the AI will draw, which describes Draw when there is nothing to ask (#980). */
 const PLAN_ID = 'panel-image-plan';
@@ -162,7 +162,7 @@ export const questionsStep = (
 			})),
 			picks,
 			onPick: (question, answer) => PanelImageMessage.PickedAnswer({ question, answer }),
-			first: FirstAnswer,
+			picked: Answer,
 		}),
 		h.div
 			.class(boxStyles.drawerActions)

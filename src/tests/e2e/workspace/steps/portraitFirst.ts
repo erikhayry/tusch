@@ -6,6 +6,7 @@ import type { Ctx } from '../../bdd';
 import { Then, When } from '../../bdd';
 import { activate, typeInto } from '../../keyboard';
 import { panelFiles, stored } from '../../panelImages';
+import { expectQuestions, pickNext } from '../../questions';
 import { WorkspacePage } from '../pages/workspacePage';
 import { selectOnCanvas } from '../canvas';
 import { expectDrawn, sendBrief } from '../drawBrief';
@@ -81,11 +82,7 @@ Then(
 		await expect(box).toBeVisible();
 		await expect(box.getByText(m.landscapeFramingHint())).toBeVisible();
 		await expect(box.getByText(MOCK_FRAMING_QUESTION.question)).toBeVisible();
-		await expect(box.getByRole('radiogroup')).toHaveCount(1);
-		const first = box.getByRole('radio').first();
-		await expect(first).toHaveAttribute('aria-checked', 'true');
-		await expect(first).toContainText(m.recommended());
-		await expect(first).toBeFocused();
+		await expectQuestions(box, 1);
 		// The approved portrait was sent to be looked at.
 		const asked = ctx.questionRequests!.bodies.at(-1)!;
 		expect(asked).toContain('"framing":true');
@@ -96,10 +93,7 @@ Then(
 
 When('I pick the next answer and press "Draw landscape"', async ({ page }) => {
 	const box = framingBox(page);
-	const picked = box.getByRole('radio', { name: MOCK_FRAMING_QUESTION.answers[1].text });
-	await expect(box.getByRole('radio').first()).toBeFocused();
-	await page.keyboard.press('ArrowDown');
-	await expect(picked).toHaveAttribute('aria-checked', 'true');
+	await pickNext(page, box, MOCK_FRAMING_QUESTION.answers[1].text);
 	await activate(page, box.getByRole('button', { name: m.drawLandscape(), exact: true }));
 });
 

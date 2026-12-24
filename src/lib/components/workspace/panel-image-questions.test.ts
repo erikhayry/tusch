@@ -125,9 +125,9 @@ describe('PanelImage questions (#880)', () => {
 				ASKED.plan,
 				[0, 0],
 			]);
-			s.send(PanelImageMessage.PickedAnswer({ question: 0, answer: 1 })).send(
-				PanelImageMessage.Submitted(),
-			);
+			s.send(PanelImageMessage.PickedAnswer({ question: 0, answer: 1 }))
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelImageMessage.Submitted());
 			assert.deepStrictEqual(drawn(s), {
 				request: {
 					...BRIEF,
@@ -144,9 +144,9 @@ describe('PanelImage questions (#880)', () => {
 	it.effect('REQ-880-3: Skip questions draws with the recommendations, whatever was picked', () =>
 		Effect.gen(function* () {
 			const s = yield* asked;
-			s.send(PanelImageMessage.PickedAnswer({ question: 0, answer: 1 })).send(
-				PanelImageMessage.SkippedQuestions(),
-			);
+			s.send(PanelImageMessage.PickedAnswer({ question: 0, answer: 1 }))
+				.resolve(HtmlCommand.Focus, { found: true })
+				.send(PanelImageMessage.SkippedQuestions());
 			assert.deepStrictEqual(drawn(s), {
 				request: {
 					...BRIEF,

@@ -142,11 +142,9 @@ When("I change page 2's line to {string} and go back", async ({ page }, text: st
 Then('the questions show again with {string} picked', async ({ page }, answer: string) => {
 	const form = questions(page);
 	await expect(outline(page)).toHaveCount(0);
-	await expect(form.getByRole('radio', { name: answer, exact: true })).toHaveAttribute(
-		'aria-checked',
-		'true',
-	);
-	await expect(form.getByRole('radio').first()).toBeFocused();
+	const picked = form.getByRole('button', { name: answer, exact: true });
+	await expect(picked).toHaveAttribute('aria-pressed', 'true');
+	await expect(picked).toBeFocused();
 });
 
 When('I press "Make the outline" again', async ({ page }) => {
