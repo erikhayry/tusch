@@ -41,11 +41,15 @@ Then(
 		await expect(box).toBeVisible();
 		await expect(box.getByLabel(m.whatShouldChange(), { exact: true })).toBeFocused();
 		await expect(workspace.instructions).toBeFocused();
-		const [shown, panel] = [
-			await box.boundingBox(),
-			await canvasPanel(page, Number(number)).boundingBox(),
-		];
-		expect(shown && panel && !overlaps(shown, panel)).toBe(true);
+		// Where they come to rest: the canvas may still be gliding the panel into view, and the box
+		// moves along with it.
+		await expect
+			.poll(async () => {
+				const shown = await box.boundingBox();
+				const panel = await canvasPanel(page, Number(number)).boundingBox();
+				return shown !== null && panel !== null && !overlaps(shown, panel);
+			})
+			.toBe(true);
 	},
 );
 
