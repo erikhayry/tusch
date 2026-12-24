@@ -22,6 +22,22 @@ import { redrawBox } from './redraw-box';
 
 const VariantTabs = makeTabs({ value: ImageVariantSchema });
 
+/**
+ * The portrait was redrawn after the landscape was made (#883): said in words, with the one way
+ * to make them match again, unless AI is switched off (#1028).
+ */
+const outOfDateNote = (h: Html.H<PanelImageMessage>, ai: boolean, disabled: boolean) =>
+	h.div.class(imageStyles.outOfDate).children(
+		h.p.children(h.strong.children(m.landscapeOutOfDate()), ' ', m.landscapeOutOfDateNote()),
+		ai &&
+			h.button
+				.class(kit.button)
+				.attrs({ type: 'button', ...usesAi() })
+				.disabled(disabled)
+				.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
+				.children(aiLabel(h, m.redrawLandscapeToMatch())),
+	);
+
 /** The panel's image with its actions and drawer, or the activity card while one is made. */
 export const stage = (
 	h: Html.H<PanelImageMessage>,
@@ -142,26 +158,11 @@ export const stage = (
 				// Once, under the tabs: Redraw opens the box for the image as a whole.
 				h.div.class(imageStyles.imageActions).children(ai ? generate : null, upload),
 				ai ? null : imageChanges(h, model, slot, comic, false),
-				// The portrait was redrawn after the landscape was made (#883): said in words, with
-				// the one way to make them match again.
 				hasOutOfDateLandscape(
 					comic,
 					comic.panels.find(({ id }) => id === slot.id),
 				)
-					? h.div.class(imageStyles.outOfDate).children(
-							h.p.children(
-								h.strong.children(m.landscapeOutOfDate()),
-								' ',
-								m.landscapeOutOfDateNote(),
-							),
-							ai &&
-								h.button
-									.class(kit.button)
-									.attrs({ type: 'button', ...usesAi() })
-									.disabled(busy || uploading)
-									.on('click', PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
-									.children(aiLabel(h, m.redrawLandscapeToMatch())),
-						)
+					? outOfDateNote(h, ai, busy || uploading)
 					: null,
 				elsewhere ? h.p.attr('id', 'panel-image-busy').children(m.imageBusy()) : null,
 				uploading ? h.p.attr('role', 'status').children(m.uploadingImage()) : null,
