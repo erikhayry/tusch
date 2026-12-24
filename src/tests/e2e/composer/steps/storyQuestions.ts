@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { type Ctx, Given, Then, When } from '../../bdd';
 import { setUpAi } from '../../createdComic';
 import { activate } from '../../keyboard';
+import { answers, expectQuestions, pickNext } from '../../questions';
 import { control, type Plan } from '../../requests';
 import { SettingsPage } from '../../settings/pages/settingsPage';
 import { STORY } from '../../steps/comics';
@@ -78,15 +79,7 @@ Then(
 		const form = questions(page);
 		await expect(form).toBeVisible();
 		await expect(form.getByText(m.storyFound())).toBeVisible();
-		const groups = form.getByRole('radiogroup');
-		await expect(groups).toHaveCount(2);
-		for (const group of await groups.all()) {
-			const first = group.getByRole('radio').first();
-			await expect(first).toHaveAttribute('aria-checked', 'true');
-			await expect(first).toContainText(m.recommended());
-			await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
-		}
-		await expect(groups.first().getByRole('radio').first()).toBeFocused();
+		await expectQuestions(form, 2);
 	},
 );
 
@@ -137,11 +130,7 @@ When(
 	/^I pick the next answer about the story, "([^"]*)", and press "(Make the outline|Skip questions)"$/,
 	async ({ page }, answer: string, button: string) => {
 		const form = questions(page);
-		const picked = form.getByRole('radio', { name: answer, exact: true });
-		await expect(form.getByRole('radio').first()).toBeFocused();
-		await page.keyboard.press('ArrowDown');
-		await expect(picked).toBeFocused();
-		await expect(picked).toHaveAttribute('aria-checked', 'true');
+		await pickNext(page, form, answer);
 		await activate(
 			page,
 			form.getByRole('button', {
@@ -179,7 +168,7 @@ Then('the AI read the article once, and the comic was written with no answers', 
 
 When(/^I leave the questions with (Back|Escape)$/, async ({ page }, way: string) => {
 	const form = questions(page);
-	await expect(form.getByRole('radio').first()).toBeFocused();
+	await expect(answers(form).first()).toBeFocused();
 	if (way === 'Escape') {
 		await page.keyboard.press('Escape');
 		return;

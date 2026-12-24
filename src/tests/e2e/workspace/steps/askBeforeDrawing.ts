@@ -8,6 +8,7 @@ import { activate } from '../../keyboard';
 import { panelFiles, stored } from '../../panelImages';
 import { WorkspacePage } from '../pages/workspacePage';
 import { openWide } from '../canvas';
+import { expectQuestions, pickNext } from '../../questions';
 import { expectDrawn, sendBrief, sentInstruction } from '../drawBrief';
 
 const questionsBox = (page: Page) =>
@@ -38,7 +39,7 @@ When(
 async function expectWaiting(page: Page, ctx: Ctx, line: string) {
 	const box = questionsBox(page);
 	await expect(box.getByText(line)).toBeVisible();
-	await expect(box.getByRole('radiogroup')).toHaveCount(0);
+	await expect(box.getByRole('group')).toHaveCount(0);
 	const draw = box.getByRole('button', { name: m.draw(), exact: true });
 	await expect(draw).toBeFocused();
 	await expect(draw).toHaveAccessibleDescription(new RegExp(line));
@@ -99,15 +100,7 @@ Then(
 		const box = questionsBox(page);
 		await expect(box).toBeVisible();
 		await expect(box.getByText(m.drawPlan())).toBeVisible();
-		const groups = box.getByRole('radiogroup');
-		await expect(groups).toHaveCount(2);
-		for (const group of await groups.all()) {
-			const first = group.getByRole('radio').first();
-			await expect(first).toHaveAttribute('aria-checked', 'true');
-			await expect(first).toContainText(m.recommended());
-			await expect(group.getByRole('radio', { checked: true })).toHaveCount(1);
-		}
-		await expect(groups.first().getByRole('radio').first()).toBeFocused();
+		await expectQuestions(box, 2);
 	},
 );
 
@@ -115,11 +108,7 @@ When(
 	/^I pick the next answer, "([^"]*)", and press "(Draw|Skip questions)"$/,
 	async ({ page }, answer: string, button: string) => {
 		const box = questionsBox(page);
-		const picked = box.getByRole('radio', { name: answer, exact: true });
-		await expect(box.getByRole('radio').first()).toBeFocused();
-		await page.keyboard.press('ArrowDown');
-		await expect(picked).toBeFocused();
-		await expect(picked).toHaveAttribute('aria-checked', 'true');
+		await pickNext(page, box, answer);
 		await activate(
 			page,
 			box.getByRole('button', {

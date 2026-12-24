@@ -11,4 +11,6 @@ export const TitleField = Html.ref('Composer.title', 'input');
 
 export const SubmitButton = Html.ref('Composer.submit', 'button');
 export const focusSubmit = HtmlCommand.focus(SubmitButton, () => Component.noop);
-export const FirstStoryAnswer = Html.ref('Composer.firstStoryAnswer', 'button');
+/** The picked answer of each question about the story, by its number. */
+export const StoryAnswer = Html.ref('Composer.storyAnswer', 'button');
+export const MakeOutlineButton = Html.ref('Composer.makeOutline', 'button');

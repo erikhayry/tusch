@@ -86,6 +86,7 @@ describe('Composer story questions (#884)', () => {
 			assert.isFalse(s.model.running);
 			assert.deepStrictEqual(s.model.story, { ...ASKED, picks: [0, 0] });
 			s.send(ComposerMessage.PickedStoryAnswer({ question: 1, answer: 1 }))
+				.resolve(HtmlCommand.Focus, { found: true })
 				.send(ComposerMessage.AnsweredStory({ skipped: false }))
 				.resolve(OutlineStory, NO_OUTLINE)
 				.expectExact(CreateComic);
@@ -111,6 +112,7 @@ describe('Composer story questions (#884)', () => {
 		Effect.gen(function* () {
 			const s = yield* asked;
 			s.send(ComposerMessage.PickedStoryAnswer({ question: 0, answer: 2 }))
+				.resolve(HtmlCommand.Focus, { found: true })
 				.send(ComposerMessage.AnsweredStory({ skipped: true }))
 				.resolve(OutlineStory, NO_OUTLINE)
 				.expectExact(CreateComic);
@@ -298,6 +300,7 @@ describe('Composer story questions (#884)', () => {
 				assert.isNotNull(s.model.story);
 				// On again asks for no new outline, and sends the answers as they now are.
 				s.send(ComposerMessage.PickedStoryAnswer({ question: 0, answer: 1 }))
+					.resolve(HtmlCommand.Focus, { found: true })
 					.send(ComposerMessage.AnsweredStory({ skipped: false }))
 					.expectExact(HtmlCommand.Focus)
 					.resolve(HtmlCommand.Focus, { found: true });

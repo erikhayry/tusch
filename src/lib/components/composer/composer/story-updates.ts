@@ -11,8 +11,11 @@ import type { Comic } from '#lib/types/comic.ts';
 import { addRow, changeRow, deleteRow, moveRow, outlineFrom, rowsOf } from '../outline';
 import { ComposerDef, episodeArgs, stepOf, withState } from './model';
 import { ComposerEvents, ComposerMessage, type StoryCheckItem } from './messages';
-import { FirstStoryAnswer } from './focus';
+import { MakeOutlineButton, StoryAnswer } from './focus';
 import { createComic, fixing, goTo } from './create-updates';
+
+const focusStoryAnswer = (question: number) =>
+	HtmlCommand.focus(StoryAnswer.at(String(question)), () => Component.noop);
 
 const cut = (text: string) => text.slice(0, STORY_ANSWER_MAX_LENGTH);
 
@@ -53,7 +56,7 @@ export const storyUpdates = {
 			: $.evolve({
 					running: false,
 					story: { found, questions, picks: questions.map(() => 0) },
-				}).run(HtmlCommand.focus(FirstStoryAnswer, () => Component.noop));
+				}).run(focusStoryAnswer(0));
 	}),
 	PickedStoryAnswer: ComposerDef.update('PickedStoryAnswer', ($, { question, answer }) =>
 		$.model.story === null
@@ -63,7 +66,12 @@ export const storyUpdates = {
 						...$.model.story,
 						picks: $.model.story.picks.map((pick, index) => (index === question ? answer : pick)),
 					},
-				}),
+				}).run(
+					// On to the next question, and after the last to the button that sends them (#1020).
+					question + 1 < $.model.story.questions.length
+						? focusStoryAnswer(question + 1)
+						: HtmlCommand.focus(MakeOutlineButton, () => Component.noop),
+				),
 	),
 	AnsweredStory: ComposerDef.update('AnsweredStory', ($, { skipped }) => {
 		const { pending, story } = $.model;
@@ -132,9 +140,7 @@ export const storyUpdates = {
 	LeftOutline: ComposerDef.update('LeftOutline', ($) =>
 		$.model.story === null
 			? $.model
-			: $.evolve({ onOutline: false, outlineEmpty: false }).run(
-					HtmlCommand.focus(FirstStoryAnswer, () => Component.noop),
-				),
+			: $.evolve({ onOutline: false, outlineEmpty: false }).run(focusStoryAnswer(0)),
 	),
 	WroteOutline: ComposerDef.update('WroteOutline', ($) => {
 		const { pending, outline } = $.model;

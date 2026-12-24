@@ -17,11 +17,12 @@ export const RemoveButton = Html.ref('PanelImage.remove', 'button');
 /** The box's own Draw or Redraw, which focus goes to after a removal or a restore (#803). */
 export const SendButton = Html.ref('PanelImage.send', 'button');
 export const focusSend = HtmlCommand.focus(SendButton, () => Component.noop);
-/** Cancel while the AI reads the brief, and the first answer of its first question (#880). */
+/** Cancel while the AI reads the brief (#880), and the picked answer of each question, by its number. */
 export const ReadingCancel = Html.ref('PanelImage.readingCancel', 'button');
 export const focusReadingCancel = HtmlCommand.focus(ReadingCancel, () => Component.noop);
-export const FirstAnswer = Html.ref('PanelImage.firstAnswer', 'button');
-export const focusFirstAnswer = HtmlCommand.focus(FirstAnswer, () => Component.noop);
+export const Answer = Html.ref('PanelImage.answer', 'button');
+export const focusAnswer = (question: number) =>
+	HtmlCommand.focus(Answer.at(String(question)), () => Component.noop);
 /** The brief's field, which a check with nothing off can lead back to (#881). */
 export const Instructions = Html.ref('PanelImage.instructions', 'textarea');
 export const focusInstructions = HtmlCommand.focus(Instructions, () => Component.noop);

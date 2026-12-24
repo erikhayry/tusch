@@ -16,7 +16,7 @@ import {
 import {
 	BoxClosing,
 	REDRAW_ID,
-	focusFirstAnswer,
+	focusAnswer,
 	focusGenerate,
 	focusReadingCancel,
 	focusSend,
@@ -102,22 +102,20 @@ export const questionUpdates = {
 					framing,
 				},
 			}),
-		}).run(questions.length === 0 ? focusSend : focusFirstAnswer);
+		}).run(questions.length === 0 ? focusSend : focusAnswer(0));
 	}),
-	PickedAnswer: PanelImageDef.update('PickedAnswer', ($, { question, answer }) =>
-		$.evolve({
-			drawer: (drawer) =>
-				drawer?.step._tag === 'Questions'
-					? {
-							...drawer,
-							step: {
-								...drawer.step,
-								picks: drawer.step.picks.map((pick, index) => (index === question ? answer : pick)),
-							},
-						}
-					: drawer,
-		}),
-	),
+	// On to the next question, and after the last to Draw (#1020). Any answer can still be changed.
+	PickedAnswer: PanelImageDef.update('PickedAnswer', ($, { question, answer }) => {
+		const { drawer } = $.model;
+		if (drawer?.step._tag !== 'Questions') {
+			return $.model;
+		}
+		const { step } = drawer;
+		const picks = step.picks.map((pick, index) => (index === question ? answer : pick));
+		return $.evolve({ drawer: () => ({ ...drawer, step: { ...step, picks } }) }).run(
+			question + 1 < step.questions.length ? focusAnswer(question + 1) : focusSend,
+		);
+	}),
 	// Skip questions draws with the recommendations, whatever was picked.
 	SkippedQuestions: PanelImageDef.update('SkippedQuestions', ($) => {
 		const { drawer } = $.model;

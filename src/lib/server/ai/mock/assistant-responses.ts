@@ -15,6 +15,7 @@ export const MOCK_PANEL_QUESTIONS = {
 			answers: [
 				{ text: 'As in the scene', scene: null },
 				{ text: 'Early morning', scene: 'It is early morning, with low light.' },
+				{ text: 'Late evening', scene: 'It is late evening, and the lamps are lit.' },
 			],
 		},
 		{
@@ -35,6 +36,7 @@ export const MOCK_FRAMING_QUESTION = {
 	answers: [
 		{ text: 'More of the place', scene: null },
 		{ text: 'Keep it close', scene: null },
+		{ text: 'More people', scene: null },
 	],
 };
 export const FRAMING_QUESTION_RESPONSE = textResponse({

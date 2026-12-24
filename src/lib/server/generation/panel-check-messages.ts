@@ -12,7 +12,7 @@ const PANEL_QUESTIONS = {
 	HOWS: [
 		'PLAN: In "plan", say in one short sentence what you will draw: who, where, when and how it is framed.',
 		'ONLY ASK WHEN UNCLEAR: Ask only about what is unclear in what you can see: the scene against a character\'s look, continuity with the panel before and the panel after (time of day, clothes, who is there), a character in the scene whose look is not attached, or a vague USER INSTRUCTION. When nothing is unclear, return an empty "questions" array.',
-		'FEW QUESTIONS: Ask at most 3 questions, each short, with 2 or 3 short answers. Put the answer you recommend first.',
+		'FEW QUESTIONS: Ask at most 3 questions, each short, with exactly 3 short answers that differ clearly. Give 2 only when a third would be filler. Put the answer you recommend first.',
 		'SCENE: For each answer, set "scene" to one short sentence to add to the scene description when the answer changes what the scene says. Set it to null when the scene stands as it is.',
 		"OUTPUT LANGUAGE: Write the plan, the questions and the answers in the language of the panel's text.",
 	],
@@ -23,7 +23,7 @@ const LANDSCAPE_FRAMING = {
 	WHAT: 'The attached portrait image of a comic panel is approved. A landscape version will be drawn from it, with the same people, colours and moment in a wider frame. Decide whether to ask the user what the wider frame shows. You draw nothing in this step.',
 	HOWS: [
 		'PLAN: In "plan", say in one short sentence what the wider frame will show.',
-		'ONE QUESTION AT MOST: Ask one short question about the framing only, with 2 or 3 short answers, when the scene leaves open what goes beside the portrait. Put the answer you recommend first. When the scene makes it plain, return an empty "questions" array.',
+		'ONE QUESTION AT MOST: Ask one short question about the framing only, with exactly 3 short answers that differ clearly, when the scene leaves open what goes beside the portrait. Give 2 only when a third would be filler. Put the answer you recommend first. When the scene makes it plain, return an empty "questions" array.',
 		'SCENE: Set "scene" to null for every answer.',
 		"OUTPUT LANGUAGE: Write the plan, the question and the answers in the language of the panel's text.",
 	],

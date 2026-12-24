@@ -5,6 +5,29 @@
 		gap: var(--space-1);
 	}
 
+	/* Every question's buttons are as wide, and no wider than reads as one group. */
+	.answers {
+		max-inline-size: var(--size-inspector);
+	}
+
+	/* A long answer wraps instead of pushing its box wider than a phone. */
+	.answer {
+		justify-content: flex-start;
+		justify-self: stretch;
+		padding-block: var(--space-1);
+		white-space: normal;
+		text-align: start;
+	}
+
+	.check {
+		display: inline-flex;
+		visibility: hidden;
+	}
+
+	.answer[aria-pressed='true'] .check {
+		visibility: visible;
+	}
+
 	.label {
 		margin: 0;
 		font-weight: var(--weight-bold);

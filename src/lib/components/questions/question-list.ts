@@ -1,14 +1,17 @@
 import type { Renderer } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
-import { RadioGroup } from 'effect/ui/kit';
+import { ToggleGroup } from 'effect/ui/kit';
+import { Check } from 'lucide';
 import { m } from '#lib/paraglide/messages.js';
+import { icon } from '../icon/icon';
 import kit from '../kit/controls.module.css';
 import styles from './questions.module.css';
 
 /**
  * What the AI asks before it makes something (docs/canvas-editor/ai-loop/design.md): each
- * question a radio group, its first answer the recommendation, marked and picked from the
- * start. The arrow keys move and pick.
+ * question has a button per answer, its first the recommendation, marked and picked from the
+ * start (#1020). Pressing one picks it, and the owner moves focus on to the next question. Each
+ * question is one Tab stop, and the arrow keys move between its answers without picking.
  */
 export const QuestionList = <M>(
 	h: Html.H<M>,
@@ -22,40 +25,45 @@ export const QuestionList = <M>(
 		/** The answer picked per question; a question with none has its first. */
 		readonly picks: ReadonlyArray<number>;
 		readonly onPick: (question: number, answer: number) => M;
-		/** The ref focus goes to when the questions show: the first question's first answer. */
-		readonly first: Renderer.Ref<HTMLButtonElement>;
+		/** Each question's picked answer has this ref at its number: where focus comes to it. */
+		readonly picked: Renderer.Ref<HTMLButtonElement>;
 	},
 ) =>
 	options.questions.map(({ question, answers }, index) => {
 		const labelId = `${options.id}-${index}`;
+		const pick = options.picks[index] ?? 0;
 		return h.div
 			.class(styles.question)
 			.key(labelId)
 			.children(
 				h.p.class(styles.label).attr('id', labelId).children(question),
-				RadioGroup(h, {
+				ToggleGroup(h, {
 					key: labelId,
 					props: {
-						value: String(options.picks[index] ?? 0),
+						value: [String(pick)],
 						items: answers.map((_, answer) => ({ value: String(answer) })),
+						orientation: 'vertical',
 					},
-					onEmit: { Picked: ({ value }) => options.onPick(index, Number(value)) },
+					// Pressing the picked answer asks for none: it stays picked, and counts as an answer.
+					onEmit: ({ value: [value] }) =>
+						options.onPick(index, value === undefined ? pick : Number(value)),
 					view: (group) =>
 						group.root(h.div.class(styles.answers).attr('aria-labelledby', labelId)).children(
 							answers.map((text, answer) => {
 								// A button in a form submits it unless it says otherwise.
-								const radio = h.button.class(kit.radio).attr('type', 'button').key(String(answer));
+								const button = h.button
+									.class(kit.button, styles.answer)
+									.attr('type', 'button')
+									.key(String(answer));
 								return group
-									.radio({
-										element: index === 0 && answer === 0 ? radio.ref(options.first) : radio,
+									.item({
+										element:
+											answer === pick ? button.ref(options.picked.at(String(index))) : button,
 										value: String(answer),
 									})
 									.children(
-										group.indicator({
-											element: h.span.class(kit.dot),
-											value: String(answer),
-											keepMounted: true,
-										}),
+										// Always there, so a picked answer keeps its width; only the picked one's shows.
+										h.span.class(styles.check).children(icon(h, Check)),
 										text,
 										answer === 0
 											? h.span.class(styles.recommended).children(m.recommended())
