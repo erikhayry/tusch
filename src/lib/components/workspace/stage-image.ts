@@ -1,7 +1,7 @@
 import type { Renderer } from 'effect/ui';
 import type { Html } from 'effect/ui/html';
 import type { Comic, ImageVariant } from '#lib/types/comic.ts';
-import { lookBox } from '../box-looks/box-looks';
+import { bylineOf, lookBox } from '../box-looks/box-looks';
 import { StoredImage } from '../stored-image/stored-image';
 import { shownVariant } from './selection';
 import styles from './stage-image.module.css';
@@ -21,17 +21,21 @@ export const stageImage = <M>(
 	options: {
 		readonly ref?: Renderer.Ref<HTMLDivElement>;
 		readonly variant?: ImageVariant;
-		/** The comic whose title box is drawn over the image, as the cover carries it. */
-		readonly title?: Pick<Comic, 'title' | 'style' | 'boxLooks'> | null;
+		/** The comic whose title box, with its writer's, is drawn over the image, as the cover carries it. */
+		readonly title?: Pick<Comic, 'title' | 'writer' | 'style' | 'boxLooks'> | null;
 	} = {},
 ) => {
 	const shown = options.variant ? image?.[options.variant] : shownVariant(image);
+	const byline = options.title ? bylineOf(options.title) : null;
 	const frame = h.div.class(styles.frame).attrs({ tabindex: '-1', [STAGE_IMAGE]: '' });
 	return (options.ref ? frame.ref(options.ref) : frame).children(
 		options.title
 			? h.div
 					.class(styles.coverTitle)
-					.children(lookBox(h, options.title, 'title', options.title.title))
+					.children(
+						lookBox(h, options.title, 'title', options.title.title),
+						byline === null ? null : lookBox(h, options.title, 'writer', byline),
+					)
 			: null,
 		shown && image
 			? StoredImage(h, {

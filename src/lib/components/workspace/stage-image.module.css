@@ -14,6 +14,8 @@
 		position: absolute;
 		inset-block-start: var(--space-3);
 		inset-inline-start: var(--space-3);
+		display: grid;
+		justify-items: start;
 		max-inline-size: var(--size-cover-title);
 	}
 

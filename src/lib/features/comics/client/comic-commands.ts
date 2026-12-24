@@ -40,6 +40,13 @@ export const renameComic = Effect.fn('renameComic')(function* (comicId: string, 
 	yield* changeComic(comicId, (comic) => Effect.succeed({ ...comic, title }));
 });
 
+/** Keeps who made the comic (#1030); an empty name takes the key away. */
+export const setWriter = Effect.fn('setWriter')(function* (comicId: string, writer: string) {
+	yield* changeComic(comicId, (comic) =>
+		Effect.succeed(writer === '' ? Struct.omit(comic, ['writer']) : { ...comic, writer }),
+	);
+});
+
 /** Changes the variants a comic's images are made in from now on (REQ-103-1). */
 export const setImageFormat = Effect.fn('setImageFormat')(function* (
 	comicId: string,
@@ -78,6 +85,8 @@ export const restoreText = Effect.fn('restoreText')(function* (comicId: string, 
 	switch (state._tag) {
 		case 'Title':
 			return yield* renameComic(comicId, state.title);
+		case 'Writer':
+			return yield* setWriter(comicId, state.writer);
 		// The panels as they were placed: a panel added or deleted since makes the step fail.
 		case 'Pages':
 			return yield* changePages(comicId, (pages) =>

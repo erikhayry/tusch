@@ -21,6 +21,8 @@ const changeWords = (comic: Comic, { kind, before, number: at }: TextStep) => {
 	switch (before._tag) {
 		case 'Title':
 			return m.changeTitle();
+		case 'Writer':
+			return m.changeWriter();
 		case 'Looks':
 			return m.changeLooks();
 		case 'ImageFormat':

@@ -3,6 +3,7 @@ import type { Html } from 'effect/ui/html';
 import { Drawer } from 'effect/ui/kit';
 import { BoxLooksForm } from '../../comic-details/box-looks-form';
 import { ComicFacts } from '../../comic-details/comic-facts';
+import { WriterForm } from '../../comic-details/writer-form';
 import { m } from '#lib/paraglide/messages.js';
 import { type Comic, type ComicMode, modeOf } from '#lib/types/comic.ts';
 import { ChoiceGroup } from '../../settings/choice-group';
@@ -130,6 +131,10 @@ export const coverSettings = WorkspaceDef.fragment(
 			// On a phone the cover's sheet starts with its drawing, as a panel's does.
 			phone && comic.layout !== 'strip' ? draftRow(h, model, comic.cover) : null,
 			titleField,
+			WriterForm(h, {
+				key: 'writer',
+				props: { comicId: comic.id, writer: comic.writer ?? '' },
+			}),
 			ChoiceGroup(h, {
 				id: 'image-format',
 				title: m.comicMode(),

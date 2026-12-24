@@ -80,9 +80,14 @@
 	}
 
 	/* The title box: the caption look with its colours swapped (REQ-498-5). */
-	.title {
+	.title,
+	.writer {
 		background: var(--box-text);
 		color: var(--box-colour);
+	}
+
+	/* The writer's, under the title's, has a caption's size (#1030). */
+	.title {
 		font-family: var(--comic-font-display);
 		font-size: var(--comic-text-title);
 	}

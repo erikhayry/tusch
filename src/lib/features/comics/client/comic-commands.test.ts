@@ -9,7 +9,14 @@ import {
 	setCharacterCrop,
 	undoCharacterCropFix,
 } from './character-commands';
-import { addComic, deleteComic, renameComic, setBoxLooks } from './comic-commands';
+import {
+	addComic,
+	deleteComic,
+	renameComic,
+	restoreText,
+	setBoxLooks,
+	setWriter,
+} from './comic-commands';
 import {
 	changePanelText,
 	changePanel,
@@ -204,6 +211,26 @@ describe('domain commands', () => {
 			const error = yield* Effect.flip(command).pipe(Effect.provide(layer));
 			assert.strictEqual(error._tag, tag);
 			assert.lengthOf(yield* Ref.get(writes), 0);
+		}),
+	);
+
+	it.effect('REQ-1030-4: an empty writer takes the key away; Undo puts the name back', () =>
+		Effect.gen(function* () {
+			const { writes, layer } = yield* storage();
+			const writers = yield* Effect.gen(function* () {
+				const seen: Array<string | undefined> = [];
+				for (const change of [
+					setWriter(firstId, 'Erik'),
+					setWriter(firstId, ''),
+					restoreText(firstId, { _tag: 'Writer', writer: 'Erik' }),
+				]) {
+					yield* change;
+					seen.push((yield* allComics)[0]?.writer);
+				}
+				return seen;
+			}).pipe(Effect.provide(layer));
+			assert.deepStrictEqual(writers, ['Erik', undefined, 'Erik']);
+			assert.lengthOf(yield* Ref.get(writes), 3);
 		}),
 	);
 
