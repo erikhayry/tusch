@@ -28,14 +28,18 @@ export const pageSelection = (comic: Comic, page: number): Selection => {
 };
 
 /** One string per selection, to tell whether it changed. */
-export const selectionKey = (selection: Selection) =>
-	selection._tag === 'Panel'
-		? `panel:${selection.panelId}`
-		: selection._tag === 'Character'
-			? `character:${selection.characterId}`
-			: selection._tag === 'Page'
-				? `page:${selection.page}`
-				: 'cover';
+export const selectionKey = (selection: Selection) => {
+	switch (selection._tag) {
+		case 'Panel':
+			return `panel:${selection.panelId}`;
+		case 'Character':
+			return `character:${selection.characterId}`;
+		case 'Page':
+			return `page:${selection.page}`;
+		default:
+			return 'cover';
+	}
+};
 
 /** Where a panel sits in reading order, and its neighbours, for "Panel 3 of 12". */
 export type PanelPlace = {
@@ -110,14 +114,15 @@ export const tabFor = (selection: Selection): LeftTab =>
 export const ComicKindSchema = Schema.Literals(['generated', 'strip', 'written', 'kids']);
 export type ComicKind = typeof ComicKindSchema.Type;
 
-export const kindOf = (comic: Comic): ComicKind =>
-	comic.kids
-		? 'kids'
-		: comic.written
-			? 'written'
-			: comic.layout === 'strip'
-				? 'strip'
-				: 'generated';
+export const kindOf = (comic: Comic): ComicKind => {
+	if (comic.kids) {
+		return 'kids';
+	}
+	if (comic.written) {
+		return 'written';
+	}
+	return comic.layout === 'strip' ? 'strip' : 'generated';
+};
 
 /**
  * What the comic's own address opens on. A quick strip has no cover (REQ-583-2, REQ-585-1), so
@@ -153,12 +158,12 @@ export const hrefOf = (comicId: string, selection: Selection) => {
  * Whose image the workspace's stage makes: the selected panel, or the cover. A strip has no
  * cover to make (REQ-583), and a character or a panel the comic lacks has none.
  */
-export const panelImageTarget = (comic: Comic, selection: Selection): string | null =>
-	selection._tag === 'Panel'
-		? (comic.panels.find(({ id }) => id === selection.panelId)?.id ?? null)
-		: selection._tag === 'Cover' && comic.layout !== 'strip'
-			? COVER_ID
-			: null;
+export const panelImageTarget = (comic: Comic, selection: Selection): string | null => {
+	if (selection._tag === 'Panel') {
+		return comic.panels.find(({ id }) => id === selection.panelId)?.id ?? null;
+	}
+	return selection._tag === 'Cover' && comic.layout !== 'strip' ? COVER_ID : null;
+};
 
 /** The brief's label: what should change in an image, or what to add before the first (#983). */
 export const briefLabel = (image: Comic['cover']) =>

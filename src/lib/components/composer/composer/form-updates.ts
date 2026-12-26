@@ -21,12 +21,8 @@ export const formUpdates = {
 		if (episodeOf !== null && !picking) {
 			return $.evolve({ mode });
 		}
-		const search =
-			mode === 'full'
-				? {}
-				: mode === 'episode'
-					? { mode, ...(episodeOf === null ? {} : { episodeOf: episodeOf.id }) }
-					: { mode };
+		const named = mode === 'episode' && episodeOf !== null ? { episodeOf: episodeOf.id } : {};
+		const search = mode === 'full' ? {} : { mode, ...named };
 		return $.evolve({ mode }).run(Navigation.Composer.replace({ search }).pipe(Command.asNoop));
 	}),
 	Closed: ComposerDef.update('Closed', ($) =>

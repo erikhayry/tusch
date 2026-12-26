@@ -58,21 +58,23 @@ export const storyUpdates = {
 					story: { found, questions, picks: questions.map(() => 0) },
 				}).run(focusStoryAnswer(0));
 	}),
-	PickedStoryAnswer: ComposerDef.update('PickedStoryAnswer', ($, { question, answer }) =>
-		$.model.story === null
-			? $.model
-			: $.evolve({
-					story: {
-						...$.model.story,
-						picks: $.model.story.picks.map((pick, index) => (index === question ? answer : pick)),
-					},
-				}).run(
-					// On to the next question, and after the last to the button that sends them (#1020).
-					question + 1 < $.model.story.questions.length
-						? focusStoryAnswer(question + 1)
-						: HtmlCommand.focus(MakeOutlineButton, () => Component.noop),
-				),
-	),
+	PickedStoryAnswer: ComposerDef.update('PickedStoryAnswer', ($, { question, answer }) => {
+		const { story } = $.model;
+		if (story === null) {
+			return $.model;
+		}
+		return $.evolve({
+			story: {
+				...story,
+				picks: story.picks.map((pick, index) => (index === question ? answer : pick)),
+			},
+		}).run(
+			// On to the next question, and after the last to the button that sends them (#1020).
+			question + 1 < story.questions.length
+				? focusStoryAnswer(question + 1)
+				: HtmlCommand.focus(MakeOutlineButton, () => Component.noop),
+		);
+	}),
 	AnsweredStory: ComposerDef.update('AnsweredStory', ($, { skipped }) => {
 		const { pending, story } = $.model;
 		if (pending === null || story === null || stepOf($.model) !== 'questions') {

@@ -74,7 +74,8 @@ export const insertPanelIn = (
 		: -1;
 	const page = pages[at];
 	if (ownPage) {
-		const where = page === undefined ? pages.length : neighbour?.before ? at : at + 1;
+		const beside = neighbour?.before ? at : at + 1;
+		const where = page === undefined ? pages.length : beside;
 		return [...pages.slice(0, where), pageOf(panelId), ...pages.slice(where)];
 	}
 	if (!neighbour || !page) {
@@ -127,9 +128,12 @@ export const fillSlotIn = (
  * before that slot, so its number follows reading order; first when none comes before it.
  */
 export const indexAt = (comic: Comic, { page, slot }: PanelPlace): number => {
-	const before = pagesOf(comic).flatMap((each, at) =>
-		at < page ? each.slots : at === page ? each.slots.slice(0, slot ?? each.slots.length) : [],
-	);
+	const before = pagesOf(comic).flatMap((each, at) => {
+		if (at < page) {
+			return each.slots;
+		}
+		return at === page ? each.slots.slice(0, slot ?? each.slots.length) : [];
+	});
 	const indices = before.flatMap((id) => {
 		const index = comic.panels.findIndex((panel) => panel.id === id);
 		return index === -1 ? [] : [index];
@@ -292,13 +296,17 @@ export const deletePageIn = (
 	if (page === undefined || !isEmptyPage(page)) {
 		return undefined;
 	}
-	const heir = page.side.length === 0 ? undefined : index > 0 ? index - 1 : index + 1;
+	const beside = index > 0 ? index - 1 : index + 1;
+	const heir = page.side.length === 0 ? undefined : beside;
 	if (heir !== undefined && pages[heir] === undefined) {
 		return undefined;
 	}
-	return pages.flatMap((each, at) =>
-		at === index ? [] : at === heir ? [{ ...each, side: [...each.side, ...page.side] }] : [each],
-	);
+	return pages.flatMap((each, at) => {
+		if (at === index) {
+			return [];
+		}
+		return at === heir ? [{ ...each, side: [...each.side, ...page.side] }] : [each];
+	});
 };
 
 /**

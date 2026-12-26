@@ -23,6 +23,9 @@ import { removeMark, saveCropFix, undoCropFix } from './workflows/character-crop
 
 const CropArgs = { comicId: Schema.String, characterId: Schema.String, imageId: Schema.String };
 
+/** What the crop workflows need from the root, captured once per command. */
+type CropServices = AssetStore | ComicRepository | ImageCrop | Ids;
+
 /** The crop wasn't changed: it is gone, or this browser refused the write. */
 export class CropChangeFailure extends Schema.TaggedError<CropChangeFailure>()(
 	'CropChangeFailure',
@@ -37,7 +40,7 @@ export class FixCharacterCrop extends Command.Service<FixCharacterCrop>()(
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const httpClient = yield* HttpClient.HttpClient;
-			const services = yield* Effect.context<AssetStore | ComicRepository | ImageCrop | Ids>();
+			const services = yield* Effect.context<CropServices>();
 			const api = yield* HttpApiClient.group(TuschApi, {
 				group: 'comics',
 				httpClient,
@@ -85,7 +88,7 @@ export class UndoCropFix extends Command.Service<UndoCropFix>()('tusch/panels/Un
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
-			const services = yield* Effect.context<AssetStore | ComicRepository | ImageCrop | Ids>();
+			const services = yield* Effect.context<CropServices>();
 			return ({ comicId, characterId, imageId }) =>
 				undoCropFix(comicId, characterId, imageId).pipe(
 					Effect.mapError(() => new CropChangeFailure()),
@@ -102,7 +105,7 @@ export class RemoveCharacterMark extends Command.Service<RemoveCharacterMark>()(
 ) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
-			const services = yield* Effect.context<AssetStore | ComicRepository | ImageCrop | Ids>();
+			const services = yield* Effect.context<CropServices>();
 			return ({ comicId, characterId, imageId }) =>
 				removeMark(comicId, characterId, imageId).pipe(
 					Effect.mapError(() => new CropChangeFailure()),
@@ -123,7 +126,7 @@ export class SaveCropBox extends Command.Service<SaveCropBox>()('tusch/panels/Sa
 }) {
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
-			const services = yield* Effect.context<AssetStore | ComicRepository | ImageCrop | Ids>();
+			const services = yield* Effect.context<CropServices>();
 			return ({ comicId, characterId, imageId, boxes }) =>
 				Effect.gen(function* () {
 					const comic = (yield* (yield* ComicRepository).all).find(({ id }) => id === comicId);

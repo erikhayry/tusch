@@ -17,4 +17,4 @@ export const FixCharacterCropInputSchema = Schema.Struct({
 });
 export type FixCharacterCropInput = typeof FixCharacterCropInputSchema.Type;
 
-export const FixCharacterCropResultSchema = CharacterBoxesSchema;
+export { CharacterBoxesSchema as FixCharacterCropResultSchema } from '#lib/types/comic.ts';

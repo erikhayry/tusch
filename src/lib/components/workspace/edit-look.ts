@@ -15,7 +15,7 @@ import { CharacterLookSchema } from '#lib/features/comics/contracts/written-comi
 import { m } from '#lib/paraglide/messages.js';
 import { CHARACTER_LOOK_MAX_LENGTH, CharacterSchema, type Character } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../preferences/preferences';
-import { characterErrors } from './add-character';
+import { characterErrors, lookErrorText } from './add-character';
 import textStyles from './text.module.css';
 import lookStyles from './edit-look.module.css';
 import dialogStyles from './dialog.module.css';
@@ -182,12 +182,7 @@ export const EditLookFormNoDeps = Html.component({
 		const written = character.description === undefined;
 		const id = `edit-look-${character.id}`;
 		const lookLength = model.look.trim().length;
-		const lookError =
-			model.lookError === 'missing'
-				? m.lookMissing()
-				: model.lookError === 'tooLong'
-					? m.lookTooLong({ max: CHARACTER_LOOK_MAX_LENGTH })
-					: null;
+		const lookError = lookErrorText(model.lookError);
 
 		const writtenField = [
 			h.label.class(textStyles.label).attr('for', `${id}-look`).children(m.characterLook()),

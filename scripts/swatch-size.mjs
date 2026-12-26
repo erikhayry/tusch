@@ -38,7 +38,7 @@ export async function openSwatchResizer() {
 				const buffer = new Uint8Array(await out.arrayBuffer());
 				let binary = '';
 				for (const byte of buffer) {
-					binary += String.fromCharCode(byte);
+					binary += String.fromCodePoint(byte);
 				}
 				return btoa(binary);
 			},

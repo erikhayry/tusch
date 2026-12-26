@@ -7,7 +7,7 @@ import type { ImageCrop } from '#lib/client/crop.ts';
 import type { Ids } from '#lib/client/ids.ts';
 import type { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
 import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
-import { COVER_ID, ImageVariantSchema } from '#lib/types/comic.ts';
+import { COVER_ID, type ImageVariant, ImageVariantSchema } from '#lib/types/comic.ts';
 import { removeCoverFiles, removeCoverVariant } from './workflows/save-cover-image';
 import { removePanelImageFiles, removePanelVariant } from './workflows/save-panel-image';
 
@@ -16,6 +16,16 @@ export class RemovePanelImageFailure extends Schema.TaggedError<RemovePanelImage
 	'RemovePanelImageFailure',
 	{},
 ) {}
+
+/** The cover's or a panel's image, whole or one variant of it. */
+const removal = (comicId: string, panelId: string, variant: ImageVariant | null) => {
+	if (panelId === COVER_ID) {
+		return variant === null ? removeCoverFiles(comicId) : removeCoverVariant(comicId, variant);
+	}
+	return variant === null
+		? removePanelImageFiles(comicId, panelId)
+		: removePanelVariant(comicId, panelId, variant);
+};
 
 export class RemovePanelImage extends Command.Service<RemovePanelImage>()(
 	'tusch/panels/RemovePanelImage',
@@ -36,14 +46,7 @@ export class RemovePanelImage extends Command.Service<RemovePanelImage>()(
 			// The library and its files come from the root, captured once.
 			const services = yield* Effect.context<AssetStore | ComicRepository | ImageCrop | Ids>();
 			return ({ comicId, panelId, variant }) =>
-				(panelId === COVER_ID
-					? variant === null
-						? removeCoverFiles(comicId)
-						: removeCoverVariant(comicId, variant)
-					: variant === null
-						? removePanelImageFiles(comicId, panelId)
-						: removePanelVariant(comicId, panelId, variant)
-				).pipe(
+				removal(comicId, panelId, variant).pipe(
 					Effect.mapError(() => new RemovePanelImageFailure()),
 					Effect.provideContext(services),
 				);

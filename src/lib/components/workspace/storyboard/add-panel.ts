@@ -40,12 +40,12 @@ export const addAnchor = (comic: Comic, index: number, place: PanelPlace | undef
 };
 
 /** The add button's name: the empty comic's only one is plain "Add panel" (REQ-445-7). */
-const addLabel = (comic: Comic, index: number) =>
-	comic.panels.length === 0
-		? m.addPanel()
-		: index === 0
-			? m.addPanelBefore({ number: 1 })
-			: m.addPanelAfter({ number: index });
+const addLabel = (comic: Comic, index: number) => {
+	if (comic.panels.length === 0) {
+		return m.addPanel();
+	}
+	return index === 0 ? m.addPanelBefore({ number: 1 }) : m.addPanelAfter({ number: index });
+};
 
 /** Whether the user writes a new panel's scene: a written comic, or AI switched off (#1028). */
 const byHand = (comic: Comic, ai: boolean) => comic.written === true || !ai;

@@ -73,15 +73,18 @@ export const draftRow = WorkspaceDef.fragment(
 );
 
 /** Cover and settings (#806), in the right panel or a sheet. */
+/** What the title's field says is wrong, if anything. */
+const titleErrorText = (error: typeof WorkspaceModel.Type.titleError) => {
+	if (error === null) {
+		return null;
+	}
+	return error === 'empty' ? m.titleRequired() : m.titleNotSaved();
+};
+
 export const coverSettings = WorkspaceDef.fragment(
 	(h, model: typeof WorkspaceModel.Type, at: Frame) => {
 		const { comic, phone } = at;
-		const titleError =
-			model.titleError === 'empty'
-				? m.titleRequired()
-				: model.titleError === 'notSaved'
-					? m.titleNotSaved()
-					: null;
+		const titleError = titleErrorText(model.titleError);
 		// The title, renamed in Cover and settings (#806): Enter or leaving the field saves it.
 		const titleField = h.form
 			.class(coverStyles.titleForm)

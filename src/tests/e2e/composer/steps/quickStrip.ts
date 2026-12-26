@@ -174,7 +174,7 @@ Then(
 		await activate(page, failed.getByRole('button', { name: m.close(), exact: true }));
 		await expect(failed).toHaveCount(0);
 		await expect(page).toHaveURL(/\/new\?mode=strip$/);
-		expect((await storedComics(page)).length).toBe(ctx.comicsBefore);
+		expect(await storedComics(page)).toHaveLength(ctx.comicsBefore!);
 		const composer = new ComposerPage(page);
 		await expect(composer.quickStrip).toHaveAttribute('aria-selected', 'true');
 		await expect(composer.source).toHaveValue(new RegExp(UPSTREAM_FAILURE));

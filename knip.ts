@@ -1,7 +1,7 @@
 import type { KnipConfig } from 'knip';
 
 /** `@import 'x' layer(y);` → `import 'x';`, so knip counts packages a stylesheet imports. */
-const CSS_IMPORT = /@import\s+(?:url\()?\s*['"]([^'"]+)['"]/g;
+const CSS_IMPORT = /@import\s+(?:url\(\s*)?['"]([^'"]+)['"]/g;
 
 const config: KnipConfig = {
 	entry: [

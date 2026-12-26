@@ -52,26 +52,33 @@ const fields = ComposerDef.fragment(
 	(h, model: ComposerModel, initial: View.Part<string, [], never>) => {
 		const { ai } = h.reads.preferences;
 		const hand = byHand(model.mode, ai);
+		const handHint = ai ? m.writeMyOwnHint() : m.writeMyOwnNoAiHint();
+		// A written comic starts from its title (REQ-494-1); a continued episode from the
+		// earlier panels (REQ-499-4); the others from a source.
+		const start = () => {
+			if (hand) {
+				return titleField(h, model, initial);
+			}
+			return model.mode === 'episode' && model.storyKind === 'continue'
+				? null
+				: sourceField(h, model, initial);
+		};
+		// The panel count, image format and instructions, always shown (#789). A quick strip
+		// has none: no title, instructions, panel count or image format (REQ-583-1).
+		const options = () => {
+			if (model.mode === 'strip') {
+				return null;
+			}
+			return hand
+				? formatField(h, model)
+				: [panelCountField(h, model), formatField(h, model), instructionsField(h, model)];
+		};
 		return [
 			model.mode === 'strip' ? h.p.class(styles.hint).children(m.quickStripHint()) : null,
-			hand
-				? h.p.class(styles.hint).children(ai ? m.writeMyOwnHint() : m.writeMyOwnNoAiHint())
-				: null,
+			hand ? h.p.class(styles.hint).children(handHint) : null,
 			model.mode === 'episode' && !hand ? storyKindField(h, model) : null,
-			// A written comic starts from its title (REQ-494-1); a continued episode from the
-			// earlier panels (REQ-499-4); the others from a source.
-			hand
-				? titleField(h, model, initial)
-				: model.mode === 'episode' && model.storyKind === 'continue'
-					? null
-					: sourceField(h, model, initial),
-			// The panel count, image format and instructions, always shown (#789). A quick strip
-			// has none: no title, instructions, panel count or image format (REQ-583-1).
-			model.mode === 'strip'
-				? null
-				: hand
-					? formatField(h, model)
-					: [panelCountField(h, model), formatField(h, model), instructionsField(h, model)],
+			start(),
+			options(),
 		];
 	},
 );

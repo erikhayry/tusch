@@ -122,52 +122,59 @@ function fixCropAnswer(messages: ReadonlyArray<string>, apiKey: string): OpenAiO
 const cannotReadSource = ({ messages, webSearch }: AiTextRequest) =>
 	webSearch !== true && messages.some((message) => message.startsWith(SOURCE_URL_PREFIX));
 
-function textAnswer(request: AiTextRequest): OpenAiOutput {
-	const { schemaName, messages } = request;
-	const text = messages.join('\n');
-	if (text.includes(INVALID_TEXT)) {
-		return INVALID_TEXT_RESPONSE;
-	}
-	if (schemaName === TEXT_SCHEMA.styleDescription) {
+interface Asked {
+	readonly text: string;
+	readonly request: AiTextRequest;
+}
+
+/** What each kind of text request is answered with; words in the request pick the canned answer. */
+const TEXT_ANSWERS: Partial<Record<AiTextRequest['schemaName'], (asked: Asked) => OpenAiOutput>> = {
+	[TEXT_SCHEMA.styleDescription]: ({ request: { messages } }) => {
 		const words = messages.find((message) => message.startsWith(STYLE_WORDS_PREFIX));
 		return createStyleResponse(words?.slice(STYLE_WORDS_PREFIX.length) ?? '');
-	}
-	if (schemaName === TEXT_SCHEMA.initComic) {
-		return createComicResponse(
+	},
+	[TEXT_SCHEMA.initComic]: ({ text, request }) =>
+		createComicResponse(
 			text.includes(EMPTY_TITLE) ? '' : CANNED_COMIC_TITLE,
-			text.includes(NO_PANELS) || cannotReadSource(request) ? 0 : requestedPanelCount(messages),
+			text.includes(NO_PANELS) || cannotReadSource(request)
+				? 0
+				: requestedPanelCount(request.messages),
 			requestedCharacterCount(text),
-			charactersOnLine(messages, EARLIER_CHARACTERS_PREFIX) ?? [],
-		);
-	}
-	if (schemaName === TEXT_SCHEMA.storyQuestions) {
-		return text.includes(ASK) ? STORY_QUESTIONS_RESPONSE : NO_STORY_QUESTIONS_RESPONSE;
-	}
-	if (schemaName === TEXT_SCHEMA.storyOutline) {
-		return text.includes(OUTLINE) ? OUTLINE_RESPONSE : NO_OUTLINE_RESPONSE;
-	}
-	if (schemaName === TEXT_SCHEMA.storyCheck) {
+			charactersOnLine(request.messages, EARLIER_CHARACTERS_PREFIX) ?? [],
+		),
+	[TEXT_SCHEMA.storyQuestions]: ({ text }) =>
+		text.includes(ASK) ? STORY_QUESTIONS_RESPONSE : NO_STORY_QUESTIONS_RESPONSE,
+	[TEXT_SCHEMA.storyOutline]: ({ text }) =>
+		text.includes(OUTLINE) ? OUTLINE_RESPONSE : NO_OUTLINE_RESPONSE,
+	[TEXT_SCHEMA.storyCheck]: ({ text }) => {
 		if (text.includes(ONE_STORY_CHECK)) {
 			return ONE_STORY_CHECK_RESPONSE;
 		}
 		return text.includes(STORY_CHECK) ? STORY_CHECK_RESPONSE : NO_STORY_CHECK_RESPONSE;
-	}
-	if (schemaName === TEXT_SCHEMA.textSuggestions) {
-		return text.includes(NO_SUGGESTIONS) ? NO_TEXT_SUGGESTIONS_RESPONSE : TEXT_SUGGESTIONS_RESPONSE;
-	}
-	if (schemaName === TEXT_SCHEMA.panelQuestions) {
+	},
+	[TEXT_SCHEMA.textSuggestions]: ({ text }) =>
+		text.includes(NO_SUGGESTIONS) ? NO_TEXT_SUGGESTIONS_RESPONSE : TEXT_SUGGESTIONS_RESPONSE,
+	[TEXT_SCHEMA.panelQuestions]: ({ text }) => {
 		if (text.includes(FRAMING_REQUEST)) {
 			return text.includes(FRAME) ? FRAMING_QUESTION_RESPONSE : NO_QUESTIONS_RESPONSE;
 		}
 		return text.includes(ASK) ? PANEL_QUESTIONS_RESPONSE : NO_QUESTIONS_RESPONSE;
-	}
-	if (schemaName === TEXT_SCHEMA.panelReview) {
+	},
+	[TEXT_SCHEMA.panelReview]: ({ text }) => {
 		if (text.includes(MISS)) {
 			return REVIEW_MISS_RESPONSE;
 		}
 		return text.includes(REVIEW) ? REVIEW_RIGHT_RESPONSE : NO_REVIEW_RESPONSE;
+	},
+};
+
+function textAnswer(request: AiTextRequest): OpenAiOutput {
+	const text = request.messages.join('\n');
+	if (text.includes(INVALID_TEXT)) {
+		return INVALID_TEXT_RESPONSE;
 	}
-	return createPanelResponse();
+	const answer = TEXT_ANSWERS[request.schemaName];
+	return answer ? answer({ text, request }) : createPanelResponse();
 }
 
 function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {

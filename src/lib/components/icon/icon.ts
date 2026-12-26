@@ -7,7 +7,7 @@ const shape = <M>(h: Html.H<M>, [tag, attrs]: IconNode[number]) => {
 	const values: Record<string, string> = {};
 	for (const [name, value] of Object.entries(attrs)) {
 		if (value !== undefined) {
-			values[name] = String(value);
+			values[name] = typeof value === 'number' ? value.toString() : value;
 		}
 	}
 	switch (tag) {

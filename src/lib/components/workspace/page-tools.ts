@@ -88,6 +88,14 @@ const Props = Schema.Struct({
 });
 
 /** The selected panel's place on the pages, if it is on any. */
+/** How many places a page has left. */
+const emptyPlacesText = (empty: number) => {
+	if (empty === 0) {
+		return m.everyPlaceFilled();
+	}
+	return empty === 1 ? m.emptyPlacesOne() : m.emptyPlaces({ count: empty });
+};
+
 const placeOfPanel = (props: typeof Props.Type) =>
 	props.panelId === null ? undefined : placeOf(pagesOf(props.comic), props.panelId);
 
@@ -144,9 +152,10 @@ export const PageToolsNoDeps = Html.component({
 		// The pressed button is gone: focus goes to the one that replaced it.
 		Changed: ($, { focus }) => {
 			const done = $.evolve({ busy: false });
-			return focus === null
-				? done
-				: done.run(focusOn(focus === 'takeOut' ? TakeOutButton : PutBackButton));
+			if (focus === null) {
+				return done;
+			}
+			return done.run(focusOn(focus === 'takeOut' ? TakeOutButton : PutBackButton));
 		},
 		Failed: ($, { change }) => $.evolve({ busy: false, failed: () => change }),
 		// Only an empty page goes, so no panel is lost with it (REQ-593-8).
@@ -283,15 +292,7 @@ export const PageToolsNoDeps = Html.component({
 										),
 								),
 							),
-				h.p
-					.class(styles.help)
-					.children(
-						empty === 0
-							? m.everyPlaceFilled()
-							: empty === 1
-								? m.emptyPlacesOne()
-								: m.emptyPlaces({ count: empty }),
-					),
+				h.p.class(styles.help).children(emptyPlacesText(empty)),
 				empty === 0
 					? null
 					: h.button

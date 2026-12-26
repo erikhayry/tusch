@@ -16,21 +16,23 @@ import { dropAttrs, dropLabel, entered, landed, left, loose, snapOf } from './dr
 /** The cover: a link that selects it. A quick strip has none. */
 const coverView = <M>(h: Html.H<M>, at: Canvas<M>) => {
 	const { comic, selection } = at;
-	return comic.layout === 'strip'
-		? null
-		: h.a
-				.key(`cover-${selection._tag === 'Cover' ? 'selected' : 'idle'}`)
-				.class(styles.panel, styles.cover)
-				.attrs({
-					id: CANVAS_COVER_ID,
-					[OPENING.cover]: '',
-					href: hrefOf(comic.id, { _tag: 'Cover' }),
-					...(selection._tag === 'Cover' ? { 'aria-current': 'true' } : {}),
-				})
-				.children(
-					h.span.class(styles.visuallyHidden).children(m.cover()),
-					picture(h, comic.cover, true),
-				);
+	if (comic.layout === 'strip') {
+		return null;
+	}
+	const chosen = selection._tag === 'Cover';
+	return h.a
+		.key(chosen ? 'cover-selected' : 'cover-idle')
+		.class(styles.panel, styles.cover)
+		.attrs({
+			id: CANVAS_COVER_ID,
+			[OPENING.cover]: '',
+			href: hrefOf(comic.id, { _tag: 'Cover' }),
+			...(chosen ? { 'aria-current': 'true' } : {}),
+		})
+		.children(
+			h.span.class(styles.visuallyHidden).children(m.cover()),
+			picture(h, comic.cover, true),
+		);
 };
 
 /** A panel out of the comic, by title and with no number: readers never see it (#798, Decision 2). */
@@ -47,8 +49,9 @@ const outPanel = <M>(h: Html.H<M>, at: Canvas<M>, panelId: string) => {
 		panel.captions[0]?.trim() ||
 		panel.dialogue[0]?.text.trim() ||
 		m.notInComic();
+	const shownAs = selected ? `selected-${zoom}` : 'idle';
 	const link = h.a
-		.key(`${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
+		.key(`${panelId}-${shownAs}`)
 		.class(placeStyles.outPanel)
 		.ref(canvasPanelRef(panelId))
 		.attrs({

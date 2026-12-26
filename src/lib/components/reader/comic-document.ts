@@ -35,7 +35,8 @@ const STYLESHEET = [
 /** Nothing may load from elsewhere: only the pictures, fonts and styles inside it. */
 const POLICY = "default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'";
 
-const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+const escapeHtml = (text: string) =>
+	text.replace(/[&<>"]/g, (char) => `&#${char.codePointAt(0) ?? 0};`);
 
 /** The whole document around the comic's rendered markup. */
 export const comicDocument = ({

@@ -16,7 +16,7 @@ const MODULE_IMPORT = /import\s+(\w+)\s+from\s+['"](\.{1,2}\/[^'"]+\.module\.css
 async function filesUnder(dir) {
 	const entries = await readdir(dir, { withFileTypes: true });
 	const nested = await Promise.all(
-		entries.map((entry) => {
+		entries.map(async (entry) => {
 			const full = path.join(dir, entry.name);
 			if (entry.isDirectory()) {
 				return full === GENERATED_DIR ? [] : filesUnder(full);
@@ -73,7 +73,7 @@ for (const file of files.filter((file) => file.endsWith('.module.css'))) {
 }
 
 const problems = [];
-for (const file of files.filter((file) => /\.ts$/.test(file))) {
+for (const file of files.filter((file) => file.endsWith('.ts'))) {
 	const code = await readFile(file, 'utf8');
 	for (const [, name, specifier] of code.matchAll(MODULE_IMPORT)) {
 		const target = path.join(path.dirname(file), specifier);

@@ -41,12 +41,12 @@ export const KidsComposerMessage = UiSchema.TaggedEnum({
 
 export type LookError = 'missing' | 'tooLong';
 
-const lookError = (look: string): LookError | null =>
-	look.trim() === ''
-		? 'missing'
-		: look.trim().length > CHARACTER_LOOK_MAX_LENGTH
-			? 'tooLong'
-			: null;
+const lookError = (look: string): LookError | null => {
+	if (look.trim() === '') {
+		return 'missing';
+	}
+	return look.trim().length > CHARACTER_LOOK_MAX_LENGTH ? 'tooLong' : null;
+};
 
 /** What is missing or wrong, field by field; the view shows it once Start writing is pressed. */
 export const kidsErrors = (model: Pick<KidsComposerModel, 'title' | 'characters'>) => ({

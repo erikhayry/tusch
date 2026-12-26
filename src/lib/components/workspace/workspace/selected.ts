@@ -80,10 +80,42 @@ const deletePanel = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type,
 	return control;
 });
 
+type Shown = NonNullable<Frame['shown']>;
+
+/** The panel's place in the comic, above its title. */
+const placeText = (shown: Shown) =>
+	shown.number === null
+		? m.notInComic()
+		: m.panelOfTotal({ number: shown.number, total: shown.total });
+
+/** What is selected, by name; an untitled panel is named by its number (REQ-298-1). */
+const nameOf = ({ character, detailsInRight, selectedPage, shown }: Frame) => {
+	if (shown) {
+		const numbered =
+			shown.number === null ? m.notInComic() : m.panelNumber({ number: shown.number });
+		return shown.panel.editorialTitle.trim() || numbered;
+	}
+	if (selectedPage !== null) {
+		return m.pageNumber({ number: selectedPage });
+	}
+	if (character !== undefined) {
+		return character.name;
+	}
+	return detailsInRight ? m.coverAndSettings() : m.cover();
+};
+
+/** The heading over a panel's picture: what its button does, or with AI off, what it is. */
+const pictureHeading = (ai: boolean, image: Shown['panel']['image']) => {
+	if (!ai) {
+		return m.panelPicture();
+	}
+	return image ? m.redraw() : m.draw();
+};
+
 /** What is selected, above its image's controls. */
 export const selectedHead = WorkspaceDef.fragment(
 	(h, model: typeof WorkspaceModel.Type, at: Frame) => {
-		const { character, detailsInRight, phone, selectedPage, shown } = at;
+		const { phone, shown } = at;
 		const deleteTitle = (place: NonNullable<typeof shown>) =>
 			place.number === null
 				? m.deleteOutPanelTitle({ title: place.panel.editorialTitle })
@@ -92,27 +124,9 @@ export const selectedHead = WorkspaceDef.fragment(
 		// wide screen at the top of the right panel, beside the canvas (#796).
 		const head = [
 			// The panel's place above its title; an untitled panel is named by its number (REQ-298-1).
-			shown
-				? h.p
-						.class(textStyles.position)
-						.children(
-							shown.number === null
-								? m.notInComic()
-								: m.panelOfTotal({ number: shown.number, total: shown.total }),
-						)
-				: null,
+			shown ? h.p.class(textStyles.position).children(placeText(shown)) : null,
 			h.div.class(textStyles.headRow).children(
-				h.h2
-					.class(textStyles.heading)
-					.attr('id', 'workspace-stage')
-					.children(
-						shown
-							? shown.panel.editorialTitle.trim() ||
-									(shown.number === null ? m.notInComic() : m.panelNumber({ number: shown.number }))
-							: selectedPage !== null
-								? m.pageNumber({ number: selectedPage })
-								: (character?.name ?? (detailsInRight ? m.coverAndSettings() : m.cover())),
-					),
+				h.h2.class(textStyles.heading).attr('id', 'workspace-stage').children(nameOf(at)),
 				// A panel's Delete sits beside its name, first of its settings (#801).
 				shown ? deletePanel(h, model, deleteTitle(shown)) : null,
 			),
@@ -123,9 +137,7 @@ export const selectedHead = WorkspaceDef.fragment(
 			// The panel's image and its controls, where the Redraw box comes (row 13). A phone's
 			// sheet places the image itself, as it may be closing.
 			shown
-				? h.h2
-						.class(textStyles.heading)
-						.children(!at.ai ? m.panelPicture() : shown.panel.image ? m.redraw() : m.draw())
+				? h.h2.class(textStyles.heading).children(pictureHeading(at.ai, shown.panel.image))
 				: null,
 			phone ? null : h.slots.panelImage,
 		];
@@ -168,6 +180,8 @@ export const selectedTools = WorkspaceDef.fragment(
 					onPick: (value) => WorkspaceMessage.PickedMove({ panelId: shown.panel.id, value }),
 				})
 			: null;
+		const nothing =
+			selectedPage === null ? h.p.class(textStyles.hint).children(m.pickPanelHint()) : null;
 		const panelTab = shown
 			? [
 					PanelText(h, {
@@ -176,9 +190,7 @@ export const selectedTools = WorkspaceDef.fragment(
 						onEmit: { Changed: ({ step }) => WorkspaceMessage.RecordedStep({ step }) },
 					}),
 				]
-			: selectedPage !== null
-				? null
-				: h.p.class(textStyles.hint).children(m.pickPanelHint());
+			: nothing;
 		return { panelTab, pageTools, moveTo };
 	},
 );

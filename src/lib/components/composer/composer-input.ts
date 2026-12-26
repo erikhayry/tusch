@@ -110,6 +110,50 @@ export const customStyleError = (text: string): CustomStyleError =>
 
 const formatIssues = SchemaIssue.makeFormatterStandardSchemaV1();
 
+type Source = ReturnType<typeof splitSource>;
+
+/** What the contract is given to decode: the fields the picked kind asks for. */
+const requestOf = (fields: ComposerFields, source: Source) => {
+	// A quick strip asks only for the source and the style: its panels have portrait
+	// images, and the AI picks 3 or 4 of them (REQ-583-1, REQ-583-3).
+	if (fields.mode === 'strip') {
+		return { ...source, style: fields.stripStyle, imageFormat: 'portrait', layout: 'strip' };
+	}
+	// A continued episode follows on from the earlier panels and needs no source
+	// (REQ-499-4); a new story does (REQ-499-5).
+	const continued = fields.mode === 'episode' && fields.storyKind === 'continue';
+	return {
+		...(continued ? {} : source),
+		...(fields.mode === 'episode' && { storyKind: fields.storyKind }),
+		style: fields.style,
+		// Only a custom style sends its description (REQ-97-1).
+		...(fields.style === 'custom' && { customStyle: fields.customStyle }),
+		...(fields.panelCount !== null && { panelCount: fields.panelCount }),
+		imageFormat: fields.imageFormat,
+		...(fields.instructions.trim() !== '' && { comicInstructions: fields.instructions }),
+	};
+};
+
+/** The field an issue of the contract marks, and how. */
+const errorFor = (field: unknown, fields: ComposerFields, source: Source): Partial<FieldErrors> => {
+	switch (field) {
+		case 'panelCount':
+			return { panelCount: true };
+		case 'comicInstructions':
+			return { instructions: true };
+		case 'customStyle':
+			return { customStyle: customStyleError(fields.customStyle) };
+		case 'story':
+			return {
+				source: (source.story?.length ?? 0) < STORY_MIN_LENGTH ? 'tooShort' : 'tooLong',
+			};
+		case 'url':
+			return { source: 'missing' };
+		default:
+			return {};
+	}
+};
+
 /**
  * The request the fields make, decoded with the contract, or the fields it marks. Nothing
  * is sent for invalid input (docs/rules/forms.md, "The path").
@@ -120,45 +164,20 @@ export function toRequest(
 	| { readonly _tag: 'Valid'; readonly input: CreateComicInput }
 	| { readonly _tag: 'Invalid'; readonly errors: FieldErrors } {
 	const source = splitSource(fields.source);
-	const instructions = fields.instructions.trim();
-	const decoded = Schema.decodeUnknownResult(CreateComicInputSchema)(
-		// A quick strip asks only for the source and the style: its panels have portrait
-		// images, and the AI picks 3 or 4 of them (REQ-583-1, REQ-583-3).
-		fields.mode === 'strip'
-			? { ...source, style: fields.stripStyle, imageFormat: 'portrait', layout: 'strip' }
-			: {
-					// A continued episode follows on from the earlier panels and needs no source
-					// (REQ-499-4); a new story does (REQ-499-5).
-					...(fields.mode === 'episode' && fields.storyKind === 'continue' ? {} : source),
-					...(fields.mode === 'episode' && { storyKind: fields.storyKind }),
-					style: fields.style,
-					// Only a custom style sends its description (REQ-97-1).
-					...(fields.style === 'custom' && { customStyle: fields.customStyle }),
-					...(fields.panelCount !== null && { panelCount: fields.panelCount }),
-					imageFormat: fields.imageFormat,
-					...(instructions !== '' && { comicInstructions: fields.instructions }),
-				},
-		{ errors: 'all' },
-	);
+	const decoded = Schema.decodeUnknownResult(CreateComicInputSchema)(requestOf(fields, source), {
+		errors: 'all',
+	});
 	if (decoded._tag === 'Success') {
 		return { _tag: 'Valid', input: decoded.success };
 	}
-	const errors = { ...NO_ERRORS };
-	for (const { path } of formatIssues(decoded.failure.issue).issues) {
-		const [first] = path ?? [];
-		const field = typeof first === 'object' && first !== null ? first.key : first;
-		if (field === 'panelCount') {
-			errors.panelCount = true;
-		} else if (field === 'comicInstructions') {
-			errors.instructions = true;
-		} else if (field === 'customStyle') {
-			errors.customStyle = customStyleError(fields.customStyle);
-		} else if (field === 'story') {
-			errors.source = (source.story?.length ?? 0) < STORY_MIN_LENGTH ? 'tooShort' : 'tooLong';
-		} else if (field === 'url') {
-			errors.source = 'missing';
-		}
-	}
+	const errors = formatIssues(decoded.failure.issue).issues.reduce<FieldErrors>(
+		(marked, { path }) => {
+			const [first] = path ?? [];
+			const field = typeof first === 'object' && first !== null ? first.key : first;
+			return { ...marked, ...errorFor(field, fields, source) };
+		},
+		NO_ERRORS,
+	);
 	return { _tag: 'Invalid', errors };
 }
 

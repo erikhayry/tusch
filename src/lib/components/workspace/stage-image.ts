@@ -26,16 +26,13 @@ export const stageImage = <M>(
 	} = {},
 ) => {
 	const shown = options.variant ? image?.[options.variant] : shownVariant(image);
-	const byline = options.title ? bylineOf(options.title) : null;
+	const { title } = options;
+	const byline = title ? bylineOf(title) : null;
+	const writerBox = title && byline !== null ? lookBox(h, title, 'writer', byline) : null;
 	const frame = h.div.class(styles.frame).attrs({ tabindex: '-1', [STAGE_IMAGE]: '' });
 	return (options.ref ? frame.ref(options.ref) : frame).children(
-		options.title
-			? h.div
-					.class(styles.coverTitle)
-					.children(
-						lookBox(h, options.title, 'title', options.title.title),
-						byline === null ? null : lookBox(h, options.title, 'writer', byline),
-					)
+		title
+			? h.div.class(styles.coverTitle).children(lookBox(h, title, 'title', title.title), writerBox)
 			: null,
 		shown && image
 			? StoredImage(h, {

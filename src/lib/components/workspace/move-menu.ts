@@ -183,14 +183,13 @@ export const moveMenu = <M>(
 	// Only the open menu lists its places: every closed menu holding every slot and tray made
 	// the storyboard redraw panels × places items on each change.
 	const here = open ? placeOf(pages, panelId) : undefined;
-	const items =
-		here === undefined
-			? []
-			: isPanelsComic(comic)
-				? orderItems(pages, panelId, here)
-				: placesOf(pages)
-						.filter((place) => here.page !== place.page || here.slot !== place.slot)
-						.map((place) => ({ value: placeValue(place), label: placeLabel(place) }));
+	const places = (from: NonNullable<typeof here>) =>
+		isPanelsComic(comic)
+			? orderItems(pages, panelId, from)
+			: placesOf(pages)
+					.filter((place) => from.page !== place.page || from.slot !== place.slot)
+					.map((place) => ({ value: placeValue(place), label: placeLabel(place) }));
+	const items = here === undefined ? [] : places(here);
 	return pickMenu(h, {
 		key: `move-${panelId}`,
 		label: number === null ? m.moveThisPanelTo() : m.movePanelTo({ number }),

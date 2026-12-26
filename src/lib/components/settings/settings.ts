@@ -97,6 +97,11 @@ export const SettingsNoDeps = Html.component({
 		const { ai } = h.reads.preferences;
 		const status = AsyncResult.isSuccess(h.queries.status) ? h.queries.status.value : null;
 
+		const badge = status?.hasKey ? m.keyBadgeSaved() : m.keyBadgeMissing();
+		const models = (known: NonNullable<typeof status>) =>
+			known.hasKey
+				? ModelsOnPage(h, known.provider)
+				: h.p.class(styles.hint).children(m.noKeyModelsHint());
 		const keyGroup = h.section
 			.class(styles.group)
 			.attr('aria-labelledby', 'settings-key-title')
@@ -108,11 +113,7 @@ export const SettingsNoDeps = Html.component({
 							.class(styles.groupTitle)
 							.attr('id', 'settings-key-title')
 							.children(m.keyCardTitle()),
-						status === null
-							? null
-							: h.span
-									.class(styles.badge)
-									.children(status.hasKey ? m.keyBadgeSaved() : m.keyBadgeMissing()),
+						status === null ? null : h.span.class(styles.badge).children(badge),
 					),
 				status?.hasKey ? h.p.class(styles.hint).children(m.keyStatus()) : null,
 				KeyForm(h, {
@@ -126,11 +127,7 @@ export const SettingsNoDeps = Html.component({
 			.attr('aria-labelledby', 'settings-models-title')
 			.children(
 				h.h3.class(styles.groupTitle).attr('id', 'settings-models-title').children(m.config()),
-				status === null
-					? null
-					: status.hasKey
-						? ModelsOnPage(h, status.provider)
-						: h.p.class(styles.hint).children(m.noKeyModelsHint()),
+				status === null ? null : models(status),
 			);
 
 		// Busy until the key status answers: every group waits for it.

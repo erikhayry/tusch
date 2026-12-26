@@ -43,15 +43,26 @@ export const AddCharacterMessage = UiSchema.TaggedEnum({
 	Failed: {},
 });
 
+/** What is wrong with a typed look, if anything. */
+const lookErrorOf = (look: string) => {
+	if (look.trim() === '') {
+		return 'missing';
+	}
+	return look.trim().length > CHARACTER_LOOK_MAX_LENGTH ? 'tooLong' : null;
+};
+
+/** What the look's field says is wrong with it. */
+export const lookErrorText = (error: ReturnType<typeof lookErrorOf>) => {
+	if (error === null) {
+		return null;
+	}
+	return error === 'missing' ? m.lookMissing() : m.lookTooLong({ max: CHARACTER_LOOK_MAX_LENGTH });
+};
+
 /** The fields a typed character marks, or none when it is valid (REQ-494-5). */
 export const characterErrors = (name: string, look: string): FieldErrors => ({
 	name: name.trim() === '',
-	look:
-		look.trim() === ''
-			? 'missing'
-			: look.trim().length > CHARACTER_LOOK_MAX_LENGTH
-				? 'tooLong'
-				: null,
+	look: lookErrorOf(look),
 });
 
 /**
@@ -110,12 +121,7 @@ export const AddCharacterFormNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const lookLength = model.look.trim().length;
-		const lookError =
-			model.errors.look === 'missing'
-				? m.lookMissing()
-				: model.errors.look === 'tooLong'
-					? m.lookTooLong({ max: CHARACTER_LOOK_MAX_LENGTH })
-					: null;
+		const lookError = lookErrorText(model.errors.look);
 		return Dialog(h, {
 			props: { open: model.open, triggerId: model.open ? TRIGGER_ID : null },
 			onEmit: {

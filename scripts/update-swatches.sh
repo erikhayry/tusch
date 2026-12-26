@@ -12,12 +12,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ -z "${OPENAI_API_KEY:-}" ] && [ -f .env ]; then
+if [[ -z "${OPENAI_API_KEY:-}" ]] && [[ -f .env ]]; then
 	# Read only the one variable; .env isn't sourced, so nothing else in it runs.
 	OPENAI_API_KEY=$(grep -E '^VITE_OPENAI_API_KEY=' .env | tail -1 | cut -d= -f2- | tr -d "\"'")
 	export OPENAI_API_KEY
 fi
-if [ -z "${OPENAI_API_KEY:-}" ]; then
+if [[ -z "${OPENAI_API_KEY:-}" ]]; then
 	echo "Set OPENAI_API_KEY, or VITE_OPENAI_API_KEY in .env, then run this again." >&2
 	exit 1
 fi

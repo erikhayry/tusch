@@ -65,17 +65,21 @@ export const composerShown = (
 	(AsyncResult.isSuccess(comics) && comics.value.some(({ id }) => id === route.search.episodeOf));
 
 /** What the workspace shows for a route of one comic (docs/v2/ux-proposal.md). */
-export const selectionOf = (route: AppRoute, comic: Comic): Selection | null =>
-	route._tag === 'Comic'
-		? openingSelection(comic)
-		: route._tag === 'Panel'
-			? { _tag: 'Panel', panelId: route.params.panelId }
-			: route._tag === 'Cast'
-				? { _tag: 'Character', characterId: route.params.characterId }
-				: // A page's address opens the canvas there, with the page selected (#796, #798).
-					route._tag === 'Page'
-					? pageSelection(comic, route.params.page)
-					: null;
+export const selectionOf = (route: AppRoute, comic: Comic): Selection | null => {
+	switch (route._tag) {
+		case 'Comic':
+			return openingSelection(comic);
+		case 'Panel':
+			return { _tag: 'Panel', panelId: route.params.panelId };
+		case 'Cast':
+			return { _tag: 'Character', characterId: route.params.characterId };
+		// A page's address opens the canvas there, with the page selected (#796, #798).
+		case 'Page':
+			return pageSelection(comic, route.params.page);
+		default:
+			return null;
+	}
+};
 
 /**
  * The kind of comic New comic opens on. With AI switched off only Write it yourself and New
@@ -85,5 +89,9 @@ export const kindOf = (
 	asked: ComposerMode | undefined,
 	fromComic: boolean,
 	ai: boolean,
-): ComposerMode =>
-	fromComic || asked === 'episode' ? 'episode' : ai ? (asked ?? 'full') : 'written';
+): ComposerMode => {
+	if (fromComic || asked === 'episode') {
+		return 'episode';
+	}
+	return ai ? (asked ?? 'full') : 'written';
+};

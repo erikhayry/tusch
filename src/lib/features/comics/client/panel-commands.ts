@@ -56,7 +56,10 @@ const changeAt = <A>(
 		if (other === undefined) {
 			return null;
 		}
-		return items.map((each, at) => (at === index ? other : at === target ? item : each));
+		const swapped = [...items];
+		swapped[index] = other;
+		swapped[target] = item;
+		return swapped;
 	}
 	return next.to === null
 		? items.filter((_, at) => at !== index)

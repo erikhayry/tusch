@@ -33,18 +33,13 @@ const thumb = CastTabDef.fragment(
 	) => {
 		const { comic, layout } = h.props;
 
+		// The right panel numbers every thumbnail, as its panel is not beside it, and
+		// still says which are previews (REQ-472-3, #807).
+		const preview = layout === 'one' ? m.panelPreview({ number: tile.number }) : m.cropPreview();
 		const label = h.span
 			.class(castStyles.castTileLabel)
 			.attr('aria-hidden', 'true')
-			.children(
-				// The right panel numbers every thumbnail, as its panel is not beside it, and
-				// still says which are previews (REQ-472-3, #807).
-				tile._tag === 'Preview'
-					? layout === 'one'
-						? m.panelPreview({ number: tile.number })
-						: m.cropPreview()
-					: m.panelNumber({ number: tile.number }),
-			);
+			.children(tile._tag === 'Preview' ? preview : m.panelNumber({ number: tile.number }));
 		return tile._tag === 'Stored'
 			? dialog
 					.trigger(
@@ -84,18 +79,19 @@ const thumb = CastTabDef.fragment(
 
 /** A character's look, in the user's words or in the AI's parts. */
 const lookOf = CastTabDef.fragment((h, character: Character) => {
+	if (character.look !== undefined) {
+		return h.p.class(castStyles.look).children(character.look);
+	}
 	const look = lookParts(character);
-	return character.look !== undefined
-		? h.p.class(castStyles.look).children(character.look)
-		: look.length > 0
-			? h.dl
-					.class(castStyles.lookParts)
-					.children(
-						look.map(({ key, value }) =>
-							h.div.key(key).children(h.dt.children(LOOK_LABELS[key]()), h.dd.children(value)),
-						),
-					)
-			: null;
+	return look.length > 0
+		? h.dl
+				.class(castStyles.lookParts)
+				.children(
+					look.map(({ key, value }) =>
+						h.div.key(key).children(h.dt.children(LOOK_LABELS[key]()), h.dd.children(value)),
+					),
+				)
+		: null;
 });
 
 /** A character's heads, one per panel it is in. */

@@ -112,6 +112,7 @@ export const sourceField = ComposerDef.fragment(
 		const sourceError = model.errors.source === null ? null : SOURCE_ERRORS[model.errors.source]();
 		const showCount = storyCountShown(model.source, STORY_MAX_LENGTH);
 		const storyLength = model.source.trim().length;
+		const countClass = storyLength > STORY_MAX_LENGTH ? styles.countOver : styles.hint;
 		const number = new Intl.NumberFormat(getLocale());
 		return h.div.class(styles.field).children(
 			h.label.class(styles.label).attr('for', 'composer-source').children(m.source()),
@@ -137,7 +138,7 @@ export const sourceField = ComposerDef.fragment(
 			// Part of the description and no live region: it follows typing (REQ-307-1).
 			showCount
 				? h.p
-						.class(storyLength > STORY_MAX_LENGTH ? styles.countOver : styles.hint)
+						.class(countClass)
 						.attr('id', 'composer-source-count')
 						.children(
 							m.createComicStoryCount({

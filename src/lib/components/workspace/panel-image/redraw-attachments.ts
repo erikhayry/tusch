@@ -109,8 +109,10 @@ const photoNote = (drawer: Drawer) => {
  * only and are never stored (REQ-354, REQ-551). A refused file says why next to the button
  * (REQ-354-7).
  */
-export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
-	FileDrop(h, {
+export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) => {
+	const describedBy =
+		drawer.photoState === 'refused' ? 'panel-image-photo-error' : 'panel-image-photo-note';
+	return FileDrop(h, {
 		props: { accept: IMAGE_TYPES, multiple: true, disabled: drawer.photoState === 'preparing' },
 		onEmit: {
 			Picked: ({ files }) =>
@@ -140,12 +142,7 @@ export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 					? drop
 							.trigger(h.button.class(kit.button))
 							.ref(AttachButton)
-							.attr(
-								'aria-describedby',
-								drawer.photoState === 'refused'
-									? 'panel-image-photo-error'
-									: 'panel-image-photo-note',
-							)
+							.attr('aria-describedby', describedBy)
 							.children(m.attachPhoto())
 					: null,
 				h.p
@@ -160,3 +157,4 @@ export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) =>
 					: null,
 			),
 	});
+};

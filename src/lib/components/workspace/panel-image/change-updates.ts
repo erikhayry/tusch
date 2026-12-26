@@ -145,7 +145,8 @@ export const changeUpdates = {
 		const shown = $.model.restoring === $.props.panelId;
 		const done = $.evolve({ restoring: () => null });
 		// A kids panel's last picture is back, with Talk to the AI under it (#757).
-		const target = $.props.comic.kids ? focusTalk : $.model.drawer ? focusSend : focusGenerate;
+		const adult = $.model.drawer ? focusSend : focusGenerate;
+		const target = $.props.comic.kids ? focusTalk : adult;
 		return shown ? done.run(target) : done;
 	}),
 	FailedRestore: PanelImageDef.update('FailedRestore', ($) => {

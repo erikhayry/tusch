@@ -91,7 +91,10 @@ const outlineRow = ComposerDef.fragment(
 
 		const number = at + 1;
 		const lineId = `composer-outline-line-${id}`;
-		const input = h.input.class(kit.field);
+		const plain = h.input.class(kit.field);
+		// The ends have refs, for focus after a page is added or removed.
+		const ended = at === rows.length - 1 ? plain.ref(LastOutlineLine) : plain;
+		const input = at === 0 ? plain.ref(FirstOutlineLine) : ended;
 		const mover = (by: -1 | 1, label: string, text: string) =>
 			h.button
 				.class(kit.button)
@@ -108,12 +111,7 @@ const outlineRow = ComposerDef.fragment(
 			.key(String(id))
 			.children(
 				h.label.class(styles.label).attr('for', lineId).children(m.pageNumber({ number })),
-				(at === 0
-					? input.ref(FirstOutlineLine)
-					: at === rows.length - 1
-						? input.ref(LastOutlineLine)
-						: input
-				)
+				input
 					.attrs({
 						id: lineId,
 						type: 'text',

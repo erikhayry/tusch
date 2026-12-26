@@ -43,7 +43,10 @@ export const moveRow = (rows: Rows, id: number, by: -1 | 1): Rows => {
 	if (moved === undefined || other === undefined) {
 		return rows;
 	}
-	return rows.map((row, at) => (at === from ? other : at === to ? moved : row));
+	const swapped = [...rows];
+	swapped[from] = other;
+	swapped[to] = moved;
+	return swapped;
 };
 
 /** The outline as the comic's request takes it: the pages that have a line, each cut to its longest. */

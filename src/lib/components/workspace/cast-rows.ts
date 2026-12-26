@@ -31,30 +31,35 @@ const face = <M>(
 	character: Character,
 	tile: CastTile | undefined,
 	frame: string = castStyles.castFace,
-) =>
-	Avatar(h, {
+) => {
+	const head = (tile: CastTile) =>
+		tile._tag === 'Stored'
+			? StoredImage(h, {
+					key: tile.head.src,
+					props: {
+						src: tile.head.src,
+						alt: '',
+						width: tile.head.width,
+						height: tile.head.height,
+					},
+				})
+			: CropPreview(h, {
+					key: `${tile.src}-${character.id}`,
+					props: { src: tile.src, ...tile.box },
+				});
+	return Avatar(h, {
 		key: `face-${character.id}`,
 		props: {},
 		view: (avatar) =>
-			avatar.root(h.span.class(frame).attr('aria-hidden', 'true')).children(
-				tile === undefined
-					? avatar.fallback(h.span)?.children(initialsOf(character.name))
-					: tile._tag === 'Stored'
-						? StoredImage(h, {
-								key: tile.head.src,
-								props: {
-									src: tile.head.src,
-									alt: '',
-									width: tile.head.width,
-									height: tile.head.height,
-								},
-							})
-						: CropPreview(h, {
-								key: `${tile.src}-${character.id}`,
-								props: { src: tile.src, ...tile.box },
-							}),
-			),
+			avatar
+				.root(h.span.class(frame).attr('aria-hidden', 'true'))
+				.children(
+					tile === undefined
+						? avatar.fallback(h.span)?.children(initialsOf(character.name))
+						: head(tile),
+				),
 	});
+};
 
 /** Each character as a link to its address, the chosen one marked as current. */
 export const castRows = <M>(h: Html.H<M>, comic: Comic, currentId: string | null) =>
