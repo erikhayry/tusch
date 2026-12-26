@@ -24,17 +24,19 @@ trap 'rm -rf "$work"' EXIT
 
 # make_tree <dir> <ci version> <peppeli.config.json version> <locked version>
 make_tree() {
-	mkdir -p "$1/.github/workflows"
-	printf 'jobs:\n  test:\n    runs-on: ubuntu-latest\n    container: mcr.microsoft.com/playwright:v%s-noble\n' "$2" > "$1/.github/workflows/ci.yml"
-	printf '{ "container": "mcr.microsoft.com/playwright:v%s-noble" }\n' "$3" > "$1/peppeli.config.json"
-	printf "packages:\n\n  '@playwright/test@%s':\n    resolution: {}\n" "$4" > "$1/pnpm-lock.yaml"
+	local dir=$1 ci=$2 config=$3 locked=$4
+	mkdir -p "$dir/.github/workflows"
+	printf 'jobs:\n  test:\n    runs-on: ubuntu-latest\n    container: mcr.microsoft.com/playwright:v%s-noble\n' "$ci" > "$dir/.github/workflows/ci.yml"
+	printf '{ "container": "mcr.microsoft.com/playwright:v%s-noble" }\n' "$config" > "$dir/peppeli.config.json"
+	printf "packages:\n\n  '@playwright/test@%s':\n    resolution: {}\n" "$locked" > "$dir/pnpm-lock.yaml"
 }
 
 # expect <name> <pass|fail> <ci> <config> <lock> [strings the output must contain…]
 expect() {
 	name=$1
 	want=$2
-	make_tree "$work/$name" "$3" "$4" "$5"
+	local ci=$3 config=$4 locked=$5
+	make_tree "$work/$name" "$ci" "$config" "$locked"
 	shift 5
 	out=$(bash "$script" "$work/$name" 2>&1)
 	code=$?

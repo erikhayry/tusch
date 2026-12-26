@@ -42,16 +42,15 @@ const pagesList = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type, a
 	// A quick strip has no cover, so its Pages list has a button for them: from 48em a sheet,
 	// on a phone one outside the list, which closes as it opens. Any other comic's list starts
 	// with its "Cover and settings" row, which selects the cover (#806, #892).
-	const details =
-		comic.layout !== 'strip'
-			? null
-			: model.wide
-				? detailsSheet(h, model, at, true)
-				: h.button
-						.class(kit.button)
-						.attr('type', 'button')
-						.on('click', WorkspaceMessage.OpenedDetails())
-						.children(m.coverAndSettings());
+	const stripDetails = () =>
+		model.wide
+			? detailsSheet(h, model, at, true)
+			: h.button
+					.class(kit.button)
+					.attr('type', 'button')
+					.on('click', WorkspaceMessage.OpenedDetails())
+					.children(m.coverAndSettings());
+	const details = comic.layout === 'strip' ? stripDetails() : null;
 
 	const storyboard = Storyboard(h, {
 		key: 'storyboard',

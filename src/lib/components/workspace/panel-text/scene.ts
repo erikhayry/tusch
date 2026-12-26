@@ -13,74 +13,70 @@ import { suggestionsFor } from './suggestions';
 /** The scene: a field in a written comic, whose scene is the user's (REQ-524-5), else as the AI described it (#801). */
 export const sceneOf = PanelTextDef.fragment((h, model: PanelTextModel, panel: Panel) => {
 	const { comic } = h.props;
-	const sceneView = !comic.written
-		? h.section
-				.attr('aria-labelledby', 'panel-text-scene')
+	if (!comic.written) {
+		return h.section
+			.attr('aria-labelledby', 'panel-text-scene')
+			.children(
+				h.h2.class(textStyles.heading).attr('id', 'panel-text-scene').children(m.sceneByAi()),
+				h.p.class(panelTextStyles.sceneText).children(panel.visualDescription),
+			);
+	}
+	return h.form
+		.class(panelTextStyles.textEdit)
+		.attrs({ novalidate: '', 'aria-labelledby': 'panel-text-scene' })
+		.on('submit', PanelTextMessage.SubmittedScene())
+		.children(
+			h.h2
+				.class(textStyles.heading)
 				.children(
-					h.h2.class(textStyles.heading).attr('id', 'panel-text-scene').children(m.sceneByAi()),
-					h.p.class(panelTextStyles.sceneText).children(panel.visualDescription),
-				)
-		: h.form
-				.class(panelTextStyles.textEdit)
-				.attrs({ novalidate: '', 'aria-labelledby': 'panel-text-scene' })
-				.on('submit', PanelTextMessage.SubmittedScene())
-				.children(
-					h.h2
-						.class(textStyles.heading)
+					h.label
+						.attrs({ id: 'panel-text-scene', for: 'panel-text-scene-field' })
+						.children(m.scene()),
+				),
+			h.textarea
+				.class(kit.textarea)
+				.ref(SceneField)
+				.attrs({
+					id: 'panel-text-scene-field',
+					rows: '3',
+					...(model.scene?.empty
+						? { 'aria-invalid': 'true', 'aria-describedby': 'panel-text-scene-error' }
+						: {}),
+				})
+				.value(model.scene?.text ?? panel.visualDescription)
+				.on('input', ({ value }) => PanelTextMessage.ChangedScene({ text: value }))
+				.on('keydown', ({ key }) =>
+					key === 'Escape' ? PanelTextMessage.CancelledScene() : undefined,
+				),
+			model.scene?.empty
+				? h.p.class(textStyles.error).attr('id', 'panel-text-scene-error').children(m.sceneEmpty())
+				: null,
+			// Suggestions are for the scene as it is kept, so the button waits for Save or Cancel.
+			model.scene === null && h.reads.preferences.ai
+				? h.div.class(panelTextStyles.textActions).children(
+						h.button
+							.class(kit.button)
+							.ref(SceneSuggestButton)
+							.attrs({ type: 'button', 'aria-label': m.suggestForScene(), ...usesAi() })
+							.on('click', PanelTextMessage.PressedSuggest({ kind: 'scene', index: 0 }))
+							.children(aiLabel(h, m.suggest())),
+					)
+				: null,
+			suggestionsFor(h, model, 'scene', 0),
+			// Save and Cancel show once the scene has changed.
+			model.scene === null
+				? null
+				: h.div
+						.class(panelTextStyles.textActions)
 						.children(
-							h.label
-								.attrs({ id: 'panel-text-scene', for: 'panel-text-scene-field' })
-								.children(m.scene()),
+							h.button.class(kit.button).attr('type', 'submit').children(m.save()),
+							h.button
+								.class(kit.button)
+								.attr('type', 'button')
+								.on('click', PanelTextMessage.CancelledScene())
+								.children(m.cancel()),
 						),
-					h.textarea
-						.class(kit.textarea)
-						.ref(SceneField)
-						.attrs({
-							id: 'panel-text-scene-field',
-							rows: '3',
-							...(model.scene?.empty
-								? { 'aria-invalid': 'true', 'aria-describedby': 'panel-text-scene-error' }
-								: {}),
-						})
-						.value(model.scene?.text ?? panel.visualDescription)
-						.on('input', ({ value }) => PanelTextMessage.ChangedScene({ text: value }))
-						.on('keydown', ({ key }) =>
-							key === 'Escape' ? PanelTextMessage.CancelledScene() : undefined,
-						),
-					model.scene?.empty
-						? h.p
-								.class(textStyles.error)
-								.attr('id', 'panel-text-scene-error')
-								.children(m.sceneEmpty())
-						: null,
-					// Suggestions are for the scene as it is kept, so the button waits for Save or Cancel.
-					model.scene === null && h.reads.preferences.ai
-						? h.div.class(panelTextStyles.textActions).children(
-								h.button
-									.class(kit.button)
-									.ref(SceneSuggestButton)
-									.attrs({ type: 'button', 'aria-label': m.suggestForScene(), ...usesAi() })
-									.on('click', PanelTextMessage.PressedSuggest({ kind: 'scene', index: 0 }))
-									.children(aiLabel(h, m.suggest())),
-							)
-						: null,
-					suggestionsFor(h, model, 'scene', 0),
-					// Save and Cancel show once the scene has changed.
-					model.scene === null
-						? null
-						: h.div
-								.class(panelTextStyles.textActions)
-								.children(
-									h.button.class(kit.button).attr('type', 'submit').children(m.save()),
-									h.button
-										.class(kit.button)
-										.attr('type', 'button')
-										.on('click', PanelTextMessage.CancelledScene())
-										.children(m.cancel()),
-								),
-				);
-
-	return sceneView;
+		);
 });
 
 /** The panel's time, place and season. A written comic has none (REQ-524-2). */

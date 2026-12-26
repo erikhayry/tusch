@@ -17,6 +17,16 @@ export const SeriesButton = Html.ref('Library.seriesButton', 'button');
 const focusMenuButton = (comicId: string) => HtmlCommand.focus(MenuButton.at(comicId), settled);
 
 /** Deleting a comic: asking first, and where focus goes after. */
+/** Where focus goes once a comic is gone: the comic after it, its closed series, or the heading. */
+const refocusAfter = (next: string | null, series: string | undefined, open: string | null) => {
+	if (next === null) {
+		return { target: 'heading' as const, id: '' };
+	}
+	return series !== undefined && series !== open
+		? { target: 'series' as const, id: series }
+		: { target: 'menu' as const, id: next };
+};
+
 export const deleteUpdates = {
 	// Focus goes back to the menu button the dialog was opened from (REQ-454-1).
 	CancelledDelete: LibraryDef.update('CancelledDelete', ($) => {
@@ -48,12 +58,7 @@ export const deleteUpdates = {
 		const rest = comics.filter(({ id }) => id !== comicId);
 		const stacked = activeFilterOf(comics, $.model.filter) === ALL_COMICS;
 		const series = next === null || !stacked ? undefined : seriesOf(rest, next);
-		const refocus =
-			next === null
-				? { target: 'heading' as const, id: '' }
-				: series && series.key !== $.model.openSeries
-					? { target: 'series' as const, id: series.key }
-					: { target: 'menu' as const, id: next };
+		const refocus = refocusAfter(next, series?.key, $.model.openSeries);
 		return $.evolve({ deleting: true }).run(
 			DeleteComic.make({ comicId }).pipe(
 				Command.match({
@@ -83,12 +88,13 @@ export const deleteUpdates = {
 		if (refocus === null) {
 			return next;
 		}
+		if (refocus.target === 'heading') {
+			return next.run(HtmlCommand.focus(Heading, settled));
+		}
 		return next.run(
-			refocus.target === 'heading'
-				? HtmlCommand.focus(Heading, settled)
-				: refocus.target === 'series'
-					? HtmlCommand.focus(SeriesButton.at(refocus.id), settled)
-					: focusMenuButton(refocus.id),
+			refocus.target === 'series'
+				? HtmlCommand.focus(SeriesButton.at(refocus.id), settled)
+				: focusMenuButton(refocus.id),
 		);
 	}),
 	Settled: LibraryDef.update('Settled', ($) => $.model),

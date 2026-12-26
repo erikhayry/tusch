@@ -54,10 +54,12 @@ run_case() {
 }
 
 expect_call() {
-	grep -qxF -- "$2" "$calls" || fail "$1" "missing call: $2"
+	local name=$1 call=$2
+	grep -qxF -- "$call" "$calls" || fail "$name" "missing call: $call"
 }
 expect_no_call() {
-	if grep -qE -- "$2" "$calls"; then fail "$1" "unexpected call matching: $2"; fi
+	local name=$1 pattern=$2
+	if grep -qE -- "$pattern" "$calls"; then fail "$name" "unexpected call matching: $pattern"; fi
 }
 
 # In place: both variables set

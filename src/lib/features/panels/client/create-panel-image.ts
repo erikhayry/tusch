@@ -21,7 +21,7 @@ import { ComicsTag } from '#lib/features/comics/client/list-comics.ts';
 import { readGlobalInstructions } from '#lib/features/settings/client/preferences.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
-import { COVER_ID, type ImageVariant, ImageVariantSchema } from '#lib/types/comic.ts';
+import { COVER_ID, type Comic, type ImageVariant, ImageVariantSchema } from '#lib/types/comic.ts';
 import { asDataUrl, comicsApi, currentImage, panelImagePayload } from './panel-image-request';
 import { findComic, saveCoverImage, saveCoverVariant } from './workflows/save-cover-image';
 import { savePanelImage, savePanelVariant } from './workflows/save-panel-image';
@@ -56,6 +56,17 @@ type PanelImageRequest = typeof PanelImageRequestSchema.Type;
 
 /** What came back: everything asked for, or all but `failedVariant` (REQ-103-3). */
 const PanelImageMadeSchema = Schema.Struct({ failedVariant: Schema.NullOr(ImageVariantSchema) });
+
+/** A chosen crop's full body with its character's name, or nothing when either is gone. */
+const referenceOf = Effect.fn('referenceOf')(function* (
+	comic: Comic,
+	{ characterId, imageId }: { readonly characterId: string; readonly imageId: string },
+) {
+	const character = comic.characters.find(({ id }) => id === characterId);
+	const crop = character?.images.find(({ id }) => id === imageId);
+	const image = crop ? yield* asDataUrl(crop.full) : undefined;
+	return character && image ? [{ characterId, characterName: character.name, image }] : [];
+});
 
 const other = (variant: ImageVariant): ImageVariant =>
 	variant === 'portrait' ? 'landscape' : 'portrait';
@@ -155,17 +166,8 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 						: undefined;
 					// Each chosen crop's full body, named, so the prompt says whose look it shows
 					// (REQ-412-1). A crop gone since it was chosen, or a bundled one, sends nothing.
-					const characterReferences = yield* Effect.forEach(
-						references,
-						({ characterId, imageId }) =>
-							Effect.gen(function* () {
-								const character = comic.characters.find(({ id }) => id === characterId);
-								const crop = character?.images.find(({ id }) => id === imageId);
-								const image = crop ? yield* asDataUrl(crop.full) : undefined;
-								return character && image
-									? [{ characterId, characterName: character.name, image }]
-									: [];
-							}),
+					const characterReferences = yield* Effect.forEach(references, (reference) =>
+						referenceOf(comic, reference),
 					).pipe(Effect.map((all) => all.flat()));
 					// Each photo goes ahead in a request of its own, so each stays under Vercel's cap; the image
 					// request only points to them. A photo that fails to go sends no image request (REQ-551).
@@ -185,18 +187,14 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 							},
 						})
 						.pipe(
-							Effect.tap((made) =>
-								variant
-									? savePanelVariant(comicId, panelId, variant, made.image)
-									: // A written comic's looks are the user's words, which an image never rewrites (REQ-524-7).
-										savePanelImage(
-											comicId,
-											panelId,
-											made.image,
-											comic.written ? [] : made.characterLooks,
-											portraitOnly === true,
-										),
-							),
+							Effect.tap((made) => {
+								if (variant) {
+									return savePanelVariant(comicId, panelId, variant, made.image);
+								}
+								// A written comic's looks are the user's words, which an image never rewrites (REQ-524-7).
+								const looks = comic.written ? [] : made.characterLooks;
+								return savePanelImage(comicId, panelId, made.image, looks, portraitOnly === true);
+							}),
 							// A failure tells a hidden tab too; a cancel isn't one (REQ-92-2).
 							Effect.tapError(() => notifyIfHidden(m.notifyPanelImageFailed(), body, href)),
 						);

@@ -46,8 +46,15 @@ const changed = [
 ].filter(isChecked);
 
 run('paraglide-js', [
-	...['compile', '--project', './project.inlang', '--outdir', './src/lib/paraglide'],
-	...['--strategy', 'localStorage', 'preferredLanguage', 'baseLocale'],
+	'compile',
+	'--project',
+	'./project.inlang',
+	'--outdir',
+	'./src/lib/paraglide',
+	'--strategy',
+	'localStorage',
+	'preferredLanguage',
+	'baseLocale',
 ]);
 run('tsc', ['--noEmit']);
 run('tsc', ['--noEmit', '-p', 'src/service-worker']);

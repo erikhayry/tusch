@@ -1,11 +1,13 @@
 // New comic's Model and its definition, which its handlers and the parts of its view are written with.
 import { Schema } from 'effect';
 import { Html } from 'effect/ui/html';
-import { CreateComicInputSchema } from '#lib/features/comics/contracts/create-comic.ts';
+import {
+	CreateComicInputSchema,
+	StoryKindSchema,
+} from '#lib/features/comics/contracts/create-comic.ts';
 import { StoryQuestionsResultSchema } from '#lib/features/comics/contracts/story-questions.ts';
 import { ListSavedStyles } from '#lib/features/comics/client/saved-style-store.ts';
 import { GenerationFailureReasonSchema } from '#lib/features/comics/client/generation-failure.ts';
-import { StoryKindSchema } from '#lib/features/comics/contracts/create-comic.ts';
 import { GetSettingsStatus } from '#lib/features/settings/client/settings-api.ts';
 import { AppRoute } from '#lib/routes.ts';
 import {
@@ -126,16 +128,18 @@ export const withState = (
 ) => items.map((item) => (item.id === id ? { ...item, state } : item));
 
 /** Which of the AI's steps shows in the form's place, if any (#884, #885, #886). */
-export const stepOf = (model: ComposerModel): 'questions' | 'outline' | 'check' | null =>
-	model.running
-		? null
-		: model.check !== null
-			? 'check'
-			: model.onOutline && model.outline !== null
-				? 'outline'
-				: model.story !== null
-					? 'questions'
-					: null;
+export const stepOf = (model: ComposerModel): 'questions' | 'outline' | 'check' | null => {
+	if (model.running) {
+		return null;
+	}
+	if (model.check !== null) {
+		return 'check';
+	}
+	if (model.onOutline && model.outline !== null) {
+		return 'outline';
+	}
+	return model.story === null ? null : 'questions';
+};
 
 /**
  * Whether the user makes this comic by hand: Write it yourself, and a new episode while AI is

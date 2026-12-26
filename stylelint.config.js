@@ -4,7 +4,7 @@ import { MAX_LINES } from './scripts/file-sizes.mjs';
 const COLOR_FUNCTIONS = /\b(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\(/i;
 const HEX_COLOR = /#[0-9a-f]{3,8}\b/i;
 // Any percentage except 100%.
-const PERCENTAGE = /(?<![\w.])(?!100%)\d*\.?\d+%/;
+const PERCENTAGE = /(?<![\w.])(?!100%)(?:\d+(?:\.\d+)?|\.\d+)%/;
 
 // Absolute and font/viewport-relative lengths; `s`, `ms` and `deg` are not lengths.
 const LENGTH_UNITS = [

@@ -37,59 +37,60 @@ const cropPicture = CastTabDef.fragment(
 	(h, model: CastModel, dialog: PartsOf<typeof Dialog>, shown: Inspected) => {
 		const { character, number, source, boxes } = shown;
 		const head = model.box ?? boxes?.head;
-		return source
-			? h.div.class(inspectorStyles.cropSource).children(
-					StoredImage(h, {
-						key: source.src,
-						props: {
-							src: source.src,
-							alt: m.characterPanelImageAlt({ name: character.name, number }),
-							width: source.width,
-							height: source.height,
-						},
-					}),
-					boxes
-						? h.span.class(inspectorStyles.fullMark).attrs({
-								'aria-hidden': 'true',
-								style: boxStyle(boxes.full, source.width, source.height),
-							})
-						: null,
-					head
-						? dialog
-								.initialFocus(
-									h.button.class(inspectorStyles.headMark).attrs({
-										type: 'button',
-										style: boxStyle(head, source.width, source.height),
-										'aria-label': m.cropBox(),
-										'aria-describedby': 'crop-box-help',
-									}),
-								)
-								.on(
-									'keydown',
-									({ key, shift }) => {
-										const arrow = ARROWS[key];
-										if (!arrow) {
-											return undefined;
-										}
-										return shift
-											? CastMessage.MovedBox({
-													dx: 0,
-													dy: 0,
-													dw: arrow.x * BOX_STEP,
-													dh: arrow.y * BOX_STEP,
-												})
-											: CastMessage.MovedBox({
-													dx: arrow.x * BOX_STEP,
-													dy: arrow.y * BOX_STEP,
-													dw: 0,
-													dh: 0,
-												});
-									},
-									{ preventDefault: true },
-								)
-						: null,
-				)
-			: null;
+		if (!source) {
+			return null;
+		}
+		return h.div.class(inspectorStyles.cropSource).children(
+			StoredImage(h, {
+				key: source.src,
+				props: {
+					src: source.src,
+					alt: m.characterPanelImageAlt({ name: character.name, number }),
+					width: source.width,
+					height: source.height,
+				},
+			}),
+			boxes
+				? h.span.class(inspectorStyles.fullMark).attrs({
+						'aria-hidden': 'true',
+						style: boxStyle(boxes.full, source.width, source.height),
+					})
+				: null,
+			head
+				? dialog
+						.initialFocus(
+							h.button.class(inspectorStyles.headMark).attrs({
+								type: 'button',
+								style: boxStyle(head, source.width, source.height),
+								'aria-label': m.cropBox(),
+								'aria-describedby': 'crop-box-help',
+							}),
+						)
+						.on(
+							'keydown',
+							({ key, shift }) => {
+								const arrow = ARROWS[key];
+								if (!arrow) {
+									return undefined;
+								}
+								return shift
+									? CastMessage.MovedBox({
+											dx: 0,
+											dy: 0,
+											dw: arrow.x * BOX_STEP,
+											dh: arrow.y * BOX_STEP,
+										})
+									: CastMessage.MovedBox({
+											dx: arrow.x * BOX_STEP,
+											dy: arrow.y * BOX_STEP,
+											dw: 0,
+											dh: 0,
+										});
+							},
+							{ preventDefault: true },
+						)
+				: null,
+		);
 	},
 );
 

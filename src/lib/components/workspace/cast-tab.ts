@@ -47,14 +47,14 @@ export const CastTabNoDeps = CastTabDef.make({
 			},
 			view: (dialog) => {
 				const chosen = comic.characters.find(({ id }) => id === currentId);
+				const all = () =>
+					comic.characters.length === 0
+						? h.p.class(textStyles.hint).children(m.noCharacters())
+						: h.ul
+								.class(castStyles.castCards)
+								.children(comic.characters.map((character) => card(h, model, dialog, character)));
 				return h.div.children(
-					layout === 'one'
-						? chosen && one(h, model, dialog, chosen)
-						: comic.characters.length === 0
-							? h.p.class(textStyles.hint).children(m.noCharacters())
-							: h.ul
-									.class(castStyles.castCards)
-									.children(comic.characters.map((character) => card(h, model, dialog, character))),
+					layout === 'one' ? chosen && one(h, model, dialog, chosen) : all(),
 					dialog
 						.portal(h.div)
 						?.children(

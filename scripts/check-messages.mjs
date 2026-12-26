@@ -31,7 +31,7 @@ async function sourceFiles(dir) {
 			if (entry.isDirectory()) {
 				return full === GENERATED_DIR ? [] : sourceFiles(full);
 			}
-			return /\.ts$/.test(entry.name) ? [full] : [];
+			return entry.name.endsWith('.ts') ? [full] : [];
 		}),
 	);
 	return nested.flat();

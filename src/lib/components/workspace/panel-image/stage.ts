@@ -38,6 +38,62 @@ const outOfDateNote = (h: Html.H<PanelImageMessage>, ai: boolean, disabled: bool
 				.children(aiLabel(h, m.redrawLandscapeToMatch())),
 	);
 
+type Slot = NonNullable<ReturnType<typeof slotOf>>;
+
+/** A variant that didn't come, offered again (REQ-103-3). */
+const partialCard = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	slot: Slot,
+) => {
+	const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
+	if (partial === null) {
+		return null;
+	}
+	return ActivityCard(h, {
+		key: `panel-image-${model.runs}-partial`,
+		props: {
+			activity: {
+				_tag: 'Partial',
+				note: VARIANT_WORDS[partial].failed(),
+				retryLabel: slot.words.create[partial](),
+			},
+		},
+		onEmit: {
+			Cancelled: () => undefined,
+			TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
+			Closed: () => undefined,
+		},
+	});
+};
+
+/** Asks before the image, or one version of it, is removed. */
+const removeDialog = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	{ id, words }: Slot,
+) => {
+	const removing = model.removing?.panelId === id ? model.removing : null;
+	const variant = removing?.variant ?? null;
+	const asked = variant
+		? {
+				title: VARIANT_WORDS[variant].removeTitle(),
+				description: m.removeVersionDescription(),
+				confirm: m.removeThisVersion(),
+			}
+		: {
+				title: words.removeTitle(),
+				description: words.removeDescription(),
+				confirm: words.remove(),
+			};
+	return confirmDialog(h, {
+		open: removing !== null && !removing.confirmed,
+		...asked,
+		onCancel: () => PanelImageMessage.CancelledRemove(),
+		onConfirm: PanelImageMessage.ConfirmedRemove(),
+	});
+};
+
 /** The panel's image with its actions and drawer, or the activity card while one is made. */
 export const stage = (
 	h: Html.H<PanelImageMessage>,
@@ -132,28 +188,8 @@ export const stage = (
 						})
 					: variantBody(singleVariant(format, image));
 
-			const partial = model.partial?.panelId === slot.id ? model.partial.variant : null;
-			const removing = model.removing?.panelId === slot.id ? model.removing : null;
-
 			return drop.root(h.div.class(imageStyles.stageBody)).children(
-				partial
-					? ActivityCard(h, {
-							key: `panel-image-${model.runs}-partial`,
-							props: {
-								activity: {
-									_tag: 'Partial',
-									note: VARIANT_WORDS[partial].failed(),
-									retryLabel: slotWords.create[partial](),
-								},
-							},
-							onEmit: {
-								Cancelled: () => undefined,
-								// Try again makes the variant that didn't come (REQ-103-3).
-								TriedAgain: () => PanelImageMessage.CreatedVariant({ variant: partial }),
-								Closed: () => undefined,
-							},
-						})
-					: null,
+				partialCard(h, model, slot),
 				body,
 				// Once, under the tabs: Redraw opens the box for the image as a whole.
 				h.div.class(imageStyles.imageActions).children(ai ? generate : null, upload),
@@ -173,18 +209,7 @@ export const stage = (
 							.children(UPLOAD_ERRORS[uploadError]())
 					: null,
 				changeError(h, model, slot.id),
-				confirmDialog(h, {
-					open: removing !== null && !removing.confirmed,
-					title: removing?.variant
-						? VARIANT_WORDS[removing.variant].removeTitle()
-						: slotWords.removeTitle(),
-					description: removing?.variant
-						? m.removeVersionDescription()
-						: slotWords.removeDescription(),
-					confirm: removing?.variant ? m.removeThisVersion() : slotWords.remove(),
-					onCancel: () => PanelImageMessage.CancelledRemove(),
-					onConfirm: PanelImageMessage.ConfirmedRemove(),
-				}),
+				removeDialog(h, model, slot),
 				ai && redrawBox(h, model, slot, comic, asksFirst(loop, comic, slot.id)),
 			);
 		},

@@ -104,46 +104,51 @@ export const suggestionsFor = PanelTextDef.fragment(
 				.attr('type', 'button')
 				.on('click', PanelTextMessage.ClosedSuggestions())
 				.children(label);
-		const body = asked.asking
-			? [h.p.attr('role', 'status').children(m.thinkingOfOtherWays()), close(m.cancel())]
-			: asked.failure !== null
-				? [
-						h.p
-							.class(textStyles.error)
-							.attr('role', 'alert')
-							.children(
-								Object.values(failureWords(asked.failure, h.reads.preferences.provider)).join(' '),
-							),
-						close(m.close()),
-					]
-				: asked.suggestions.length === 0
-					? [h.p.attr('role', 'status').children(m.noSuggestions()), close(m.close())]
-					: [
-							h.ul
-								.class(panelTextStyles.lines)
-								.attr('aria-labelledby', titleId)
-								.children(
-									asked.suggestions.map(({ text, note }, at) =>
-										h.li.key(`suggestion-${at}`).children(
-											h.button
-												.class(panelTextStyles.suggestion)
-												.ref(SuggestionButton.at(String(at)))
-												.attr('type', 'button')
-												.on('click', PanelTextMessage.PickedSuggestion({ at }))
-												.children(
-													h.span.children(text),
-													// The note reads after the text, apart from it.
-													h.span.class(panelTextStyles.suggestionNote).children(note),
-												),
-										),
+		const body = () => {
+			if (asked.asking) {
+				return [h.p.attr('role', 'status').children(m.thinkingOfOtherWays()), close(m.cancel())];
+			}
+			if (asked.failure !== null) {
+				return [
+					h.p
+						.class(textStyles.error)
+						.attr('role', 'alert')
+						.children(
+							Object.values(failureWords(asked.failure, h.reads.preferences.provider)).join(' '),
+						),
+					close(m.close()),
+				];
+			}
+			if (asked.suggestions.length === 0) {
+				return [h.p.attr('role', 'status').children(m.noSuggestions()), close(m.close())];
+			}
+			return [
+				h.ul
+					.class(panelTextStyles.lines)
+					.attr('aria-labelledby', titleId)
+					.children(
+						asked.suggestions.map(({ text, note }, at) =>
+							h.li.key(`suggestion-${at}`).children(
+								h.button
+									.class(panelTextStyles.suggestion)
+									.ref(SuggestionButton.at(String(at)))
+									.attr('type', 'button')
+									.on('click', PanelTextMessage.PickedSuggestion({ at }))
+									.children(
+										h.span.children(text),
+										// The note reads after the text, apart from it.
+										h.span.class(panelTextStyles.suggestionNote).children(note),
 									),
-								),
-							h.p.class(panelTextStyles.suggestionHint).children(SUGGESTION_HINTS[kind]()),
-							close(m.close()),
-						];
+							),
+						),
+					),
+				h.p.class(panelTextStyles.suggestionHint).children(SUGGESTION_HINTS[kind]()),
+				close(m.close()),
+			];
+		};
 		return h.div
 			.class(panelTextStyles.suggestions)
 			.attrs({ role: 'group', 'aria-labelledby': titleId })
-			.children(h.p.class(textStyles.label).attr('id', titleId).children(m.otherWays()), ...body);
+			.children(h.p.class(textStyles.label).attr('id', titleId).children(m.otherWays()), ...body());
 	},
 );

@@ -66,7 +66,7 @@ const tokenFunction = (primary) => (root, result) => {
 		// The light values in `:root`, the dark ones in `:root[data-theme='dark']` or a
 		// `prefers-color-scheme` block around `:root` (docs/rules/styling.md, "Dark mode").
 		const [rule] = ancestorRules(decl);
-		if (rule && rule.selectors.every((selector) => selector.trim().startsWith(':root'))) {
+		if (rule?.selectors.every((selector) => selector.trim().startsWith(':root'))) {
 			return;
 		}
 		stylelint.utils.report({

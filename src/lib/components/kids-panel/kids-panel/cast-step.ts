@@ -19,68 +19,63 @@ const characterForm = KidsPanelDef.fragment((h, model: KidsPanelModel) => {
 	const draft = model.newCharacter;
 	const nameMissing = draft !== null && draft.checked && draft.name.trim() === '';
 	const lookMissing = draft !== null && draft.checked && draft.look.trim() === '';
-	return draft === null
-		? null
-		: h.div.class(styles.newForm).children(
-				h.div.class(styles.field).children(
-					h.label.class(styles.label).attr('for', 'kids-new-name').children(m.characterName()),
-					h.input
-						.class(kit.field)
-						.ref(CharacterNameField)
-						.attrs({
-							id: 'kids-new-name',
-							type: 'text',
-							...(nameMissing && {
-								'aria-invalid': 'true',
-								'aria-describedby': 'kids-new-name-error',
-							}),
-						})
-						.value(draft.name)
-						.on('input', ({ value }) => KidsPanelMessage.ChangedCharacterName({ text: value })),
-					nameMissing
-						? h.p
-								.class(styles.error)
-								.attr('id', 'kids-new-name-error')
-								.children(m.kidsNameMissing())
-						: null,
-				),
-				h.div.class(styles.field).children(
-					h.label.class(styles.label).attr('for', 'kids-new-look').children(m.kidsCharacterLook()),
-					h.textarea
-						.class(kit.textarea)
-						.ref(CharacterLookField)
-						.attrs({
-							id: 'kids-new-look',
-							rows: '2',
-							...(lookMissing && {
-								'aria-invalid': 'true',
-								'aria-describedby': 'kids-new-look-error',
-							}),
-						})
-						.value(draft.look)
-						.on('input', ({ value }) => KidsPanelMessage.ChangedCharacterLook({ text: value })),
-					lookMissing
-						? h.p
-								.class(styles.error)
-								.attr('id', 'kids-new-look-error')
-								.children(m.kidsLookMissing())
-						: null,
-				),
-				h.div
-					.class(styles.actions)
-					.children(
-						h.button
-							.class(kit.primary)
-							.attr('type', 'button')
-							.on('click', KidsPanelMessage.SubmittedCharacter())
-							.children(m.kidsAddCharacterHere()),
-						h.button
-							.class(kit.button)
-							.attr('type', 'button')
-							.on('click', KidsPanelMessage.CancelledCharacter())
-							.children(m.cancel()),
-					),
-			);
+	if (draft === null) {
+		return null;
+	}
+	return h.div.class(styles.newForm).children(
+		h.div.class(styles.field).children(
+			h.label.class(styles.label).attr('for', 'kids-new-name').children(m.characterName()),
+			h.input
+				.class(kit.field)
+				.ref(CharacterNameField)
+				.attrs({
+					id: 'kids-new-name',
+					type: 'text',
+					...(nameMissing && {
+						'aria-invalid': 'true',
+						'aria-describedby': 'kids-new-name-error',
+					}),
+				})
+				.value(draft.name)
+				.on('input', ({ value }) => KidsPanelMessage.ChangedCharacterName({ text: value })),
+			nameMissing
+				? h.p.class(styles.error).attr('id', 'kids-new-name-error').children(m.kidsNameMissing())
+				: null,
+		),
+		h.div.class(styles.field).children(
+			h.label.class(styles.label).attr('for', 'kids-new-look').children(m.kidsCharacterLook()),
+			h.textarea
+				.class(kit.textarea)
+				.ref(CharacterLookField)
+				.attrs({
+					id: 'kids-new-look',
+					rows: '2',
+					...(lookMissing && {
+						'aria-invalid': 'true',
+						'aria-describedby': 'kids-new-look-error',
+					}),
+				})
+				.value(draft.look)
+				.on('input', ({ value }) => KidsPanelMessage.ChangedCharacterLook({ text: value })),
+			lookMissing
+				? h.p.class(styles.error).attr('id', 'kids-new-look-error').children(m.kidsLookMissing())
+				: null,
+		),
+		h.div
+			.class(styles.actions)
+			.children(
+				h.button
+					.class(kit.primary)
+					.attr('type', 'button')
+					.on('click', KidsPanelMessage.SubmittedCharacter())
+					.children(m.kidsAddCharacterHere()),
+				h.button
+					.class(kit.button)
+					.attr('type', 'button')
+					.on('click', KidsPanelMessage.CancelledCharacter())
+					.children(m.cancel()),
+			),
+	);
 });
 
 /** 2. Who is in it: a toggle per character, and a new one written here. */

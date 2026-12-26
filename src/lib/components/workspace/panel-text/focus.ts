@@ -62,7 +62,10 @@ export const focusAfter = (count: number, change: PanelTextChange): Focus => {
 	}
 	if (change._tag === 'Move') {
 		const to = index + change.by;
-		const button = change.by === -1 ? (to > 0 ? 'up' : 'down') : to < count - 1 ? 'down' : 'up';
+		// The pressed button stays under focus unless the row reached that end.
+		const afterUp = to > 0 ? 'up' : 'down';
+		const afterDown = to < count - 1 ? 'down' : 'up';
+		const button = change.by === -1 ? afterUp : afterDown;
 		return { _tag: 'Button', kind, button, index: to };
 	}
 	const left = count - 1;

@@ -3,37 +3,32 @@ import { AssetStore, type AssetStorageError } from '#lib/client/assets/asset-sto
 import type { Comic, ResponsivePanelImage } from '#lib/types/comic.ts';
 import { ComicRepository } from '../comic-repository';
 
+type Crops = { readonly head: { readonly src: string }; readonly full: { readonly src: string } };
+
+/** The files of an image's variants. */
+const variantFiles = (image: ResponsivePanelImage | undefined) =>
+	[image?.portrait, image?.landscape].flatMap((variant) => (variant ? [variant.src] : []));
+
+/** The files of a character's crops. */
+const cropFiles = (crops: Crops | undefined) => (crops ? [crops.head.src, crops.full.src] : []);
+
+/** Every image file one comic refers to. */
+const assetIdsIn = (comic: Comic) => [
+	...variantFiles(comic.cover),
+	...variantFiles(comic.previousCover),
+	...comic.panels.flatMap((panel) => [
+		...variantFiles(panel.image),
+		...variantFiles(panel.previousImage?.image),
+	]),
+	// `previous` is the one undo step of a crop fix; its files go with the image.
+	...comic.characters.flatMap((character) =>
+		character.images.flatMap((image) => [...cropFiles(image), ...cropFiles(image.previous)]),
+	),
+];
+
 /** Every image file the comics refer to. */
-function assetIdsOf(comics: ReadonlyArray<Comic>): Set<string> {
-	const ids = new Set<string>();
-	const addImage = (image: ResponsivePanelImage | undefined) => {
-		for (const variant of [image?.portrait, image?.landscape]) {
-			if (variant) {
-				ids.add(variant.src);
-			}
-		}
-	};
-	for (const comic of comics) {
-		addImage(comic.cover);
-		addImage(comic.previousCover);
-		for (const panel of comic.panels) {
-			addImage(panel.image);
-			addImage(panel.previousImage?.image);
-		}
-		for (const character of comic.characters) {
-			for (const image of character.images) {
-				// `previous` is the one undo step of a crop fix; its files go with the image.
-				for (const crops of [image, image.previous]) {
-					if (crops) {
-						ids.add(crops.head.src);
-						ids.add(crops.full.src);
-					}
-				}
-			}
-		}
-	}
-	return ids;
-}
+const assetIdsOf = (comics: ReadonlyArray<Comic>): Set<string> =>
+	new Set(comics.flatMap(assetIdsIn));
 
 /** Stores an image for the workflow and returns its name, to put in the comic. */
 export type Stage = (blob: Blob) => Effect.Effect<string, AssetStorageError>;

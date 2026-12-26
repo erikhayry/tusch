@@ -16,7 +16,7 @@ import { UploadPanelImage } from '#lib/features/panels/client/upload-panel-image
 import { m } from '#lib/paraglide/messages.js';
 import { OfferRestore, withRestoreToast } from '../restore-toast/restore-toast';
 import cardStyles from '../activity-card/activity-card.module.css';
-import { PanelImageDef, PanelImageMessage } from './panel-image/model';
+import { PanelImageDef, PanelImageMessage, type PanelImageModel } from './panel-image/model';
 import { briefUpdates } from './panel-image/brief-updates';
 import { questionUpdates } from './panel-image/question-updates';
 import { reviewUpdates } from './panel-image/review-updates';
@@ -27,13 +27,23 @@ import { kidsStage } from './panel-image/kids-stage';
 import { stage } from './panel-image/stage';
 import { statusBar } from './panel-image/request-card';
 
+/** What a screen reader hears of a panel whose picture is checked or ready. */
+const heard = ({ checked, ready }: typeof PanelImageModel.Type) => {
+	if (checked !== null) {
+		return m.panelChecked({ number: checked });
+	}
+	return ready === null ? '' : m.panelReady({ number: ready });
+};
+
 export const PanelImageNoDeps = PanelImageDef.make({
-	onPropsChange: (props, previous) =>
-		(props.drawLandscapes ?? 0) > (previous.drawLandscapes ?? 0)
-			? PanelImageMessage.AskedLandscapes()
-			: (props.focusControls ?? 0) > (previous.focusControls ?? 0)
-				? PanelImageMessage.AskedFocusControls()
-				: undefined,
+	onPropsChange: (props, previous) => {
+		if ((props.drawLandscapes ?? 0) > (previous.drawLandscapes ?? 0)) {
+			return PanelImageMessage.AskedLandscapes();
+		}
+		return (props.focusControls ?? 0) > (previous.focusControls ?? 0)
+			? PanelImageMessage.AskedFocusControls()
+			: undefined;
+	},
 	init: () => ({
 		drawer: null,
 		request: null,
@@ -77,16 +87,7 @@ export const PanelImageNoDeps = PanelImageDef.make({
 						stage(h, model, h.props, h.queries.loop, h.reads.preferences.ai),
 						statusBar(h, model, h.props.comic, h.reads.preferences.provider),
 						// Always drawn, so a panel that is ready while focus is elsewhere is heard.
-						h.p
-							.class(cardStyles.visuallyHidden)
-							.attr('role', 'status')
-							.children(
-								model.checked !== null
-									? m.panelChecked({ number: model.checked })
-									: model.ready === null
-										? ''
-										: m.panelReady({ number: model.ready }),
-							),
+						h.p.class(cardStyles.visuallyHidden).attr('role', 'status').children(heard(model)),
 					],
 			onRestore: PanelImageMessage.PressedRestore({ panelId: model.offered ?? '' }),
 			onDismissed: () => PanelImageMessage.DismissedOffer(),

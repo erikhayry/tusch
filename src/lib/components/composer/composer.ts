@@ -161,6 +161,23 @@ export const ComposerNoDeps = ComposerDef.make({
 
 		const { episodeOf } = h.props;
 		const step = stepOf(model);
+		const fromLine = (title: string) =>
+			h.p
+				.class(styles.from)
+				.children(
+					h.span.class(styles.fromLabel).children(m.charactersFrom()),
+					' ',
+					h.strong.children(title),
+				);
+		const earlier = () => {
+			if (h.props.picking) {
+				return model.mode === 'episode' ? episodePicker(h, model) : null;
+			}
+			if (episodeOf !== null) {
+				return fromLine(titleOf(episodeOf));
+			}
+			return model.mode === 'episode' ? fromLine('') : null;
+		};
 		return shell((initial) => [
 			// The closed dialog still draws its wrapper; this keeps it out of the grid's gaps.
 			h.div.class(styles.dialogHost).children(deleteStyleDialog(h, model)),
@@ -169,17 +186,7 @@ export const ComposerNoDeps = ComposerDef.make({
 				: null,
 			// The earlier comic, whose characters the new one keeps (REQ-499-1): chosen in a picker
 			// when New episode was opened from the library (#791).
-			model.mode !== 'episode' && !(episodeOf !== null && !h.props.picking)
-				? null
-				: h.props.picking
-					? episodePicker(h, model)
-					: h.p
-							.class(styles.from)
-							.children(
-								h.span.class(styles.fromLabel).children(m.charactersFrom()),
-								' ',
-								h.strong.children(episodeOf === null ? '' : titleOf(episodeOf)),
-							),
+			earlier(),
 			model.mode === 'episode' && episodeOf !== null
 				? h.ul
 						.class(styles.cast)

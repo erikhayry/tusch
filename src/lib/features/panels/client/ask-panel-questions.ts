@@ -53,11 +53,9 @@ export class AskPanelQuestions extends Command.Service<AskPanelQuestions>()(
 					const before = comic.panels[index - 1];
 					const after = comic.panels[index + 1];
 					const globalInstructions = yield* readGlobalInstructions;
-					const image = framing
-						? yield* asDataUrl(panel.image?.portrait)
-						: useCurrentImage
-							? yield* currentImage(panel.image)
-							: undefined;
+					const current =
+						useCurrentImage && !framing ? yield* currentImage(panel.image) : undefined;
+					const image = framing ? yield* asDataUrl(panel.image?.portrait) : current;
 					// No portrait to look at: nothing to ask about its landscape.
 					if (framing && !image) {
 						return NOTHING_TO_ASK;

@@ -10,8 +10,13 @@ export type NotifyState = typeof NotifyStateSchema.Type;
 
 const supported = () => typeof globalThis.Notification === 'function';
 
-const stateOf = (permission: NotificationPermission): NotifyState =>
-	permission === 'granted' ? 'on' : permission === 'denied' ? 'blocked' : 'off';
+const STATES: Record<NotificationPermission, NotifyState> = {
+	granted: 'on',
+	denied: 'blocked',
+	default: 'off',
+};
+
+const stateOf = (permission: NotificationPermission): NotifyState => STATES[permission];
 
 const currentState = Effect.sync((): NotifyState =>
 	supported() ? stateOf(Notification.permission) : 'unsupported',

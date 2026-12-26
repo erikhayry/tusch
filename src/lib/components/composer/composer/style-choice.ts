@@ -36,6 +36,51 @@ const styleActivity = ComposerDef.fragment((h, model: ComposerModel, activity: A
 	});
 });
 
+/** A style being made, or why it wasn't. */
+const styleProgress = ComposerDef.fragment((h, model: ComposerModel) => {
+	if (model.generating) {
+		return styleActivity(h, model, {
+			_tag: 'Running',
+			description: m.generatingStyle(),
+			announcement: m.generatingStyleAnnouncement(),
+			note: m.stayOnPage(),
+			notify: false,
+		});
+	}
+	if (model.styleFailure === null) {
+		return null;
+	}
+	return styleActivity(h, model, {
+		_tag: 'Failed',
+		title: m.generationFailedStyleTitle(),
+		...failureWords(model.styleFailure.reason, h.reads.preferences.provider),
+		details: model.styleFailure.details,
+	});
+});
+
+/** Generate style, and Save style once there is one. */
+const styleActions = ComposerDef.fragment((h, model: ComposerModel) => {
+	const generate = model.generated === null ? m.generateStyle() : m.generateStyleAgain();
+	const saving = model.savingStyle ? 'true' : 'false';
+	return h.div.class(cardStyles.styleActions).children(
+		h.button
+			.class(kit.button)
+			.attrs({ type: 'button', ...usesAi() })
+			.ref(GenerateButton)
+			.on('click', ComposerMessage.RequestedStyle())
+			.children(aiLabel(h, generate)),
+		// Only a generated style can be saved: it has a name and a picture (REQ-604-2).
+		model.generated === null
+			? null
+			: h.button
+					.class(kit.button)
+					.attr('type', 'button')
+					.attr('aria-disabled', saving)
+					.on('click', ComposerMessage.RequestedSaveStyle())
+					.children(m.saveStyle()),
+	);
+});
+
 /** The Custom card's description, and Generate style beside it (REQ-97-1, REQ-602). */
 const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 	const { ai } = h.reads.preferences;
@@ -88,44 +133,9 @@ const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 		model.pictureFailed
 			? h.p.class(cardStyles.notice).attr('role', 'status').children(m.stylePictureFailed())
 			: null,
-		model.generating
-			? styleActivity(h, model, {
-					_tag: 'Running',
-					description: m.generatingStyle(),
-					announcement: m.generatingStyleAnnouncement(),
-					note: m.stayOnPage(),
-					notify: false,
-				})
-			: model.styleFailure === null
-				? null
-				: styleActivity(h, model, {
-						_tag: 'Failed',
-						title: m.generationFailedStyleTitle(),
-						...failureWords(model.styleFailure.reason, h.reads.preferences.provider),
-						details: model.styleFailure.details,
-					}),
+		styleProgress(h, model),
 		// While it works, the card stands in for the button, so it can't be pressed again.
-		model.generating || !ai
-			? null
-			: h.div.class(cardStyles.styleActions).children(
-					h.button
-						.class(kit.button)
-						.attrs({ type: 'button', ...usesAi() })
-						.ref(GenerateButton)
-						.on('click', ComposerMessage.RequestedStyle())
-						.children(
-							aiLabel(h, model.generated === null ? m.generateStyle() : m.generateStyleAgain()),
-						),
-					// Only a generated style can be saved: it has a name and a picture (REQ-604-2).
-					model.generated === null
-						? null
-						: h.button
-								.class(kit.button)
-								.attr('type', 'button')
-								.attr('aria-disabled', model.savingStyle ? 'true' : 'false')
-								.on('click', ComposerMessage.RequestedSaveStyle())
-								.children(m.saveStyle()),
-				),
+		model.generating || !ai ? null : styleActions(h, model),
 	);
 });
 

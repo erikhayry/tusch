@@ -82,6 +82,15 @@ export const rightPanel = WorkspaceDef.fragment(
 	(h, model: typeof WorkspaceModel.Type, at: Frame) => {
 		const { castInRight, comic, currentId, detailsInRight, medium, panel } = at;
 		const { panelTab, pageTools, moveTo } = selectedTools(h, model, at);
+		const top = () => {
+			if (castInRight && currentId !== null) {
+				return [castPeek(h, comic, currentId), castTab(h, model, at), h.slots.panelImage];
+			}
+			if (!model.wide) {
+				return [];
+			}
+			return [...selectedHead(h, model, at), panel ? panelMoves(h, model, at, panel) : null];
+		};
 		const right = h.section
 			.class(styles.right)
 			.attr('aria-label', m.inspector())
@@ -91,11 +100,7 @@ export const rightPanel = WorkspaceDef.fragment(
 				h.div.class(styles.widthSlot).children(
 					// The panel image slot stays drawn: it owns a drawing's status bar, which a panel
 					// being drawn keeps while a character is chosen (#804).
-					...(castInRight && currentId !== null
-						? [castPeek(h, comic, currentId), castTab(h, model, at), h.slots.panelImage]
-						: model.wide
-							? [...selectedHead(h, model, at), panel ? panelMoves(h, model, at, panel) : null]
-							: []),
+					...top(),
 					// The cover, or nothing picked, shows the comic's own settings (#796, #806).
 					...(detailsInRight ? coverSettings(h, model, at) : []),
 				),

@@ -42,20 +42,21 @@ export const picture = <M>(
 	panel?: Panel,
 ) => {
 	const variant = variantOf(image, tall);
-	return variant === undefined
-		? panel === undefined
-			? h.span.class(panelStyles.emptyFrame).attr('aria-hidden', 'true')
-			: sketch(h, panel)
-		: StoredImage(h, {
-				key: variant.src,
-				props: {
-					src: variant.src,
-					alt: '',
-					width: variant.width,
-					height: variant.height,
-					copy: !shown,
-				},
-			});
+	if (variant !== undefined) {
+		return StoredImage(h, {
+			key: variant.src,
+			props: {
+				src: variant.src,
+				alt: '',
+				width: variant.width,
+				height: variant.height,
+				copy: !shown,
+			},
+		});
+	}
+	return panel === undefined
+		? h.span.class(panelStyles.emptyFrame).attr('aria-hidden', 'true')
+		: sketch(h, panel);
 };
 
 const inkedIn = <M>(at: Canvas<M>, panelId: string, tall: boolean) =>
@@ -78,10 +79,11 @@ export const panelCell = <M>(
 	const selected = panelId === selectedId;
 	const drawing = edits.drawing === panelId;
 	const inked = inkedIn(at, panelId, tall);
+	// Keyed by whether it is selected, and the zoom, so it is brought into view each time it
+	// is chosen and each time the zoom changes (#797).
+	const shownAs = selected ? `selected-${zoom}` : 'idle';
 	const link = h.a
-		// Keyed by whether it is selected, and the zoom, so it is brought into view each time it
-		// is chosen and each time the zoom changes (#797).
-		.key(`${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
+		.key(`${panelId}-${shownAs}`)
 		.class(styles.panel)
 		.ref(canvasPanelRef(panelId))
 		.attrs({
@@ -107,7 +109,7 @@ export const panelCell = <M>(
 		);
 	// The frame is what comes into view, so it is keyed as its link is (#797).
 	const frame = h.div
-		.key(`frame-${panelId}-${selected ? `selected-${zoom}` : 'idle'}`)
+		.key(`frame-${panelId}-${shownAs}`)
 		.class(styles.panelFrame)
 		.attr('data-drawing', drawing ? '' : undefined)
 		.attrs(loose(at, panelId))

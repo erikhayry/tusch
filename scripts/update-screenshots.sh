@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PLAYWRIGHT_SCREENSHOTS:-}" = 1 ]; then
+if [[ "${GITHUB_ACTIONS:-}" = true ]] && [[ "${PLAYWRIGHT_SCREENSHOTS:-}" = 1 ]]; then
 	pnpm exec bddgen
 	if ! pnpm exec playwright test screenshots --update-snapshots=changed; then
 		echo "The screenshot run failed; the Playwright output above says which views differ." >&2
@@ -22,7 +22,7 @@ if [ "${GITHUB_ACTIONS:-}" = true ] && [ "${PLAYWRIGHT_SCREENSHOTS:-}" = 1 ]; th
 fi
 
 branch=$(git branch --show-current)
-if [ -n "$(git log "origin/$branch..HEAD" 2>/dev/null)" ] || ! git rev-parse --verify -q "origin/$branch" >/dev/null; then
+if [[ -n "$(git log "origin/$branch..HEAD" 2>/dev/null)" ]] || ! git rev-parse --verify -q "origin/$branch" >/dev/null; then
 	echo "Push '$branch' first; CI renders the committed code." >&2
 	exit 1
 fi
@@ -31,7 +31,7 @@ echo "Starting CI screenshot update for ${branch}…"
 # gh prints the new run's URL; take its id so we never pick up an older run.
 url=$(gh workflow run ci.yml --ref "$branch" -f update_screenshots=true 2>&1 | grep -Eo 'https://[^ ]+/actions/runs/[0-9]+' | tail -1)
 run=${url##*/}
-if [ -z "$run" ]; then
+if [[ -z "$run" ]]; then
 	echo "Couldn't read the run id from 'gh workflow run'; update the GitHub CLI so it prints the run URL, then retry." >&2
 	exit 1
 fi

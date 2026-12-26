@@ -164,12 +164,8 @@ export const KeyFormNoDeps = Html.component({
 		const { address, placeholder } = PROVIDERS[provider];
 		// Settings opens over the Library, whose welcome section can show the form as well.
 		const providerLabelId = `key-provider-${h.props.place}`;
-		const keyError =
-			model.keyFieldError === 'required'
-				? m.byokRequired()
-				: model.keyFieldError === 'invalidKey'
-					? m.invalidKey(named(provider))
-					: null;
+		const rejected = model.keyFieldError === 'invalidKey' ? m.invalidKey(named(provider)) : null;
+		const keyError = model.keyFieldError === 'required' ? m.byokRequired() : rejected;
 
 		// Keyed per check and state, so each starts its clock at 0:00 and takes focus.
 		const keyCard = () => {

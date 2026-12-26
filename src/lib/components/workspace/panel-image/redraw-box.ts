@@ -1,29 +1,21 @@
 // The Redraw box: the brief a drawing starts from, in the top layer beside its panel (#802).
 import type { Html } from 'effect/ui/html';
-import { FileDrop, Popover, Switch } from 'effect/ui/kit';
+import { Popover } from 'effect/ui/kit';
 import { X } from 'lucide';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
-import { briefLabel, canvasAnchorId } from '../selection';
+import { canvasAnchorId } from '../selection';
 import { icon } from '../../icon/icon';
-import cardStyles from '../../activity-card/activity-card.module.css';
 import { RevealStage } from '../reveal-stage';
 import overlayStyles from '../overlay.module.css';
 import boxStyles from '../box.module.css';
-import textStyles from '../text.module.css';
-import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import surface from '../../kit/surfaces.module.css';
-import { BRIEF, IMAGE_TYPES, PanelImageMessage, type PanelImageModel, type Step } from './model';
+import { BRIEF, PanelImageMessage, type PanelImageModel, type Step } from './model';
 import type { slotOf } from './slot';
-import { BOX_ID, Instructions, SendButton } from './focus';
+import { BOX_ID } from './focus';
 import { questionsStep, readingStep, reviewStep } from './redraw-steps';
-import { photoField, referencesField } from './redraw-attachments';
-import { imageChanges } from './image-changes';
-import { running } from './drawing';
-
-/** What a first image is drawn from, which describes the field under it (#983). */
-const DRAWN_FROM_ID = 'panel-image-drawn-from';
+import { briefStep, type BriefAt } from './redraw-brief';
 
 /** The box's name: what it draws, or "Before I draw" over the AI's questions (#880). */
 const boxTitle = (step: Step, cover: boolean, drawn: boolean, number: number | string) => {
@@ -62,18 +54,10 @@ export const redrawBox = (
 	asks: boolean,
 ) => {
 	const drawer = model.drawer?.panelId === slot.id ? model.drawer : null;
-	const { panel: place, words: slotWords, image } = slot;
+	const { panel: place, image } = slot;
 	const number = place?.number ?? '';
 	const step = drawer?.step ?? BRIEF;
 	const title = boxTitle(step, place === null, image !== undefined, number);
-	// With no image there is nothing to change (#983): the box says what the AI draws from, and
-	// the field is what the user may add to it.
-	const source = place ? place.panel.visualDescription.trim() : m.coverDrawnFrom();
-	const drawnFrom = image !== undefined || source === '' ? null : source;
-	const describedBy = [
-		...(drawnFrom === null ? [] : [DRAWN_FROM_ID]),
-		...(place ? ['panel-image-look-note'] : []),
-	].join(' ');
 	return Popover(h, {
 		props: {
 			open: drawer !== null,
@@ -131,99 +115,14 @@ export const redrawBox = (
 															.attrs({ type: 'button', 'aria-label': m.close() })
 															.children(icon(h, X)),
 													),
-												...(step._tag === 'Reading'
-													? readingStep(h, number, step.framing)
-													: step._tag === 'Questions'
-														? questionsStep(h, step, image !== undefined)
-														: step._tag === 'Review'
-															? reviewStep(
-																	h,
-																	step,
-																	number,
-																	parts.initialFocus,
-																	slot.image?.landscape !== undefined,
-																)
-															: [
-																	drawnFrom === null
-																		? null
-																		: h.p
-																				.class(boxStyles.drawnFrom)
-																				.attr('id', DRAWN_FROM_ID)
-																				.children(
-																					place
-																						? [h.strong.children(`${m.scene()}:`), ' ', drawnFrom]
-																						: drawnFrom,
-																				),
-																	h.label
-																		.class(textStyles.label)
-																		.attr('for', 'panel-image-instructions')
-																		.children(briefLabel(image)),
-																	parts.initialFocus(
-																		h.textarea
-																			.class(kit.textarea)
-																			.ref(Instructions)
-																			.attrs({
-																				id: 'panel-image-instructions',
-																				rows: image === undefined ? '2' : '3',
-																				...(describedBy !== '' && {
-																					'aria-describedby': describedBy,
-																				}),
-																			})
-																			.value(drawer.instructions)
-																			.on('input', ({ value }) =>
-																				PanelImageMessage.ChangedInstructions({ text: value }),
-																			),
-																	),
-																	// A cover changes no one's look and takes no references or photo: it
-																	// draws from the comic as a whole (docs/v2/ux-proposal.md, "Cover").
-																	place
-																		? h.p
-																				.class(textStyles.hint)
-																				.attr('id', 'panel-image-look-note')
-																				.children(
-																					comic.written ? m.writtenLookNote() : m.lookNote(),
-																				)
-																		: null,
-																	// Hidden when there is no image to start from (#781).
-																	image
-																		? Switch(h, {
-																				props: { checked: drawer.useCurrentImage },
-																				onToggle: () => PanelImageMessage.ToggledCurrentImage(),
-																				view: (switchParts) =>
-																					h.div.children(
-																						h.label.class(cardStyles.notify).children(
-																							switchParts
-																								.root(h.button.class(kit.switch))
-																								.attr(
-																									'aria-describedby',
-																									'panel-image-current-hint',
-																								)
-																								.children(
-																									switchParts.thumb(h.span.class(kit.thumb)),
-																								),
-																							slotWords.useCurrent(),
-																						),
-																						h.p
-																							.class(textStyles.hint)
-																							.attr('id', 'panel-image-current-hint')
-																							.children(m.redrawCurrentHint()),
-																					),
-																			})
-																		: null,
-																	place ? referencesField(h, comic, drawer) : null,
-																	place ? photoField(h, drawer) : null,
-																	h.div.class(boxStyles.drawerActions).children(
-																		boxUpload(h, model),
-																		h.button
-																			.class(kit.primary)
-																			.ref(SendButton)
-																			.attrs({ type: 'submit', ...usesAi() })
-																			.children(
-																				aiLabel(h, asks ? m.next() : image ? m.redraw() : m.draw()),
-																			),
-																	),
-																	imageChanges(h, model, slot, comic),
-																]),
+												...stepBody(h, step, {
+													model,
+													slot,
+													comic,
+													drawer,
+													asks,
+													initialFocus: parts.initialFocus,
+												}),
 											),
 							),
 					),
@@ -232,20 +131,18 @@ export const redrawBox = (
 	});
 };
 
-/** Upload in the box: the user's own picture instead of a drawn one (REQ-584). */
-const boxUpload = (h: Html.H<PanelImageMessage>, model: typeof PanelImageModel.Type) =>
-	FileDrop(h, {
-		props: {
-			accept: IMAGE_TYPES,
-			disabled: running(model.request) || model.uploading !== null,
-		},
-		onEmit: {
-			Picked: ({ files: [file] }) =>
-				file === undefined ? undefined : PanelImageMessage.PickedUpload({ file }),
-			Rejected: () => PanelImageMessage.RejectedUpload(),
-		},
-		view: (drop) =>
-			drop
-				.root(h.span)
-				.children(drop.trigger(h.button.class(kit.button)).children(m.uploadImage())),
-	});
+/** What the box holds under its name: the brief, or the AI's step after it. */
+const stepBody = (h: Html.H<PanelImageMessage>, step: Step, at: BriefAt) => {
+	const { slot } = at;
+	const number = slot.panel?.number ?? '';
+	if (step._tag === 'Reading') {
+		return readingStep(h, number, step.framing);
+	}
+	if (step._tag === 'Questions') {
+		return questionsStep(h, step, slot.image !== undefined);
+	}
+	if (step._tag === 'Review') {
+		return reviewStep(h, step, number, at.initialFocus, slot.image?.landscape !== undefined);
+	}
+	return briefStep(h, at);
+};

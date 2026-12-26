@@ -4,10 +4,63 @@ import { ReviewPanelImage } from '#lib/features/panels/client/review-panel-image
 import { CreatePanelImage } from '#lib/features/panels/client/create-panel-image.ts';
 import { panelPlace } from '../selection';
 import { panelsNeedingLandscape } from '../needs-image';
-import { BRIEF, PanelImageDef, PanelImageEvents, PanelImageMessage } from './model';
+import type { ImageVariant } from '#lib/types/comic.ts';
+import {
+	BRIEF,
+	PanelImageDef,
+	PanelImageEvents,
+	PanelImageMessage,
+	type Request,
+	type ReviewPart,
+} from './model';
 import { requestImage, reviewPart, running, startVariant, variantRequest } from './drawing';
 import { offerRestore } from './restore-offer';
 import { REDRAW_ID, SettleDrawing, focusGenerate, focusImage, focusTalk } from './focus';
+
+/** A portrait drawn alone waits for approval, and then for its landscape (#882). */
+const nowWaiting = (panelId: string) => ({
+	waiting: (waiting: ReadonlyArray<string>) => [...waiting.filter((id) => id !== panelId), panelId],
+});
+
+/**
+ * The panel whose earlier picture is offered back in a toast. A kids redraw shows both
+ * pictures to choose from instead (#757).
+ */
+const replacedBy = (request: Request | null, kids: boolean) =>
+	request?.replaces && !kids ? request.panelId : null;
+
+/** The tab shows what came; a variant that didn't come is offered again (REQ-103-3). */
+const partly = (panelId: string, failed: ImageVariant) => {
+	const made: ImageVariant = failed === 'portrait' ? 'landscape' : 'portrait';
+	return { partial: () => ({ panelId, variant: failed }), tab: () => made };
+};
+
+/**
+ * The AI's look at what it drew: its answer comes as a check beside the panel. A landscape is
+ * checked against the portrait it was drawn from, with what both were asked with (#882).
+ */
+const reviewOf = (comicId: string, request: Request, part: ReviewPart) => {
+	const brief = request.brief ?? '';
+	const landscape = part === 'landscape';
+	const both = [brief, request.instructions].filter((line) => line !== '').join('\n');
+	return ReviewPanelImage.make({
+		comicId,
+		panelId: request.panelId,
+		instructions: landscape ? both : request.instructions,
+		references: request.references.map(({ characterId }) => characterId),
+		...(landscape && { fromPortrait: true }),
+	}).pipe(
+		Command.map(({ checks }) =>
+			PanelImageMessage.GotReview({
+				panelId: request.panelId,
+				references: request.references,
+				checks,
+				instructions: landscape ? brief : request.instructions,
+				part,
+			}),
+		),
+	);
+};
 
 /** The image request: how it goes, ends, fails and is tried again. */
 export const requestUpdates = {
@@ -56,9 +109,7 @@ export const requestUpdates = {
 				.emit(PanelImageEvents.Drawing({ panelId: following }));
 		}
 		const drawn = request?.panelId === $.props.panelId;
-		const made = failedVariant === 'portrait' ? 'landscape' : 'portrait';
-		// A kids redraw shows both pictures to choose from instead of the toast (#757).
-		const replaced = request?.replaces && !$.props.comic.kids ? request.panelId : null;
+		const replaced = replacedBy(request, $.props.comic.kids === true);
 		// The AI looks at what it drew (#881): not at a version that failed, nor during a run.
 		const part =
 			request && failedVariant === null && landscapes === null
@@ -67,23 +118,9 @@ export const requestUpdates = {
 		const done = $.evolve({
 			request: () => null,
 			landscapes: () => null,
-			// A portrait drawn alone waits for approval, and then for its landscape (#882).
-			...(request && part === 'portrait'
-				? {
-						waiting: (waiting: ReadonlyArray<string>) => [
-							...waiting.filter((id) => id !== request.panelId),
-							request.panelId,
-						],
-					}
-				: {}),
+			...(request && part === 'portrait' ? nowWaiting(request.panelId) : {}),
 			...(replaced === null ? {} : { offered: () => replaced }),
-			// The tab shows what came; a variant that didn't come is offered again (REQ-103-3).
-			...(failedVariant && request
-				? {
-						partial: () => ({ panelId: request.panelId, variant: failedVariant }),
-						tab: () => made,
-					}
-				: {}),
+			...(failedVariant && request ? partly(request.panelId, failedVariant) : {}),
 		})
 			.run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]))
 			.emit(PanelImageEvents.Drawing({ panelId: null }));
@@ -98,31 +135,7 @@ export const requestUpdates = {
 		if (part === null) {
 			return settled;
 		}
-		// Its answer comes as a check beside the panel. A landscape is checked against the
-		// portrait it was drawn from, with what both were asked with (#882).
-		const brief = request.brief ?? '';
-		return settled.run(
-			ReviewPanelImage.make({
-				comicId: $.props.comic.id,
-				panelId: request.panelId,
-				instructions:
-					part === 'landscape'
-						? [brief, request.instructions].filter((line) => line !== '').join('\n')
-						: request.instructions,
-				references: request.references.map(({ characterId }) => characterId),
-				...(part === 'landscape' && { fromPortrait: true }),
-			}).pipe(
-				Command.map(({ checks }) =>
-					PanelImageMessage.GotReview({
-						panelId: request.panelId,
-						references: request.references,
-						checks,
-						instructions: part === 'landscape' ? brief : request.instructions,
-						part,
-					}),
-				),
-			),
-		);
+		return settled.run(reviewOf($.props.comic.id, request, part));
 	}),
 	SettledDrawing: PanelImageDef.update('SettledDrawing', ($, { panelId, still }) => {
 		if (still && panelId === $.props.panelId) {

@@ -35,7 +35,12 @@ export const StoryOutlineResultSchema = Schema.Struct({ pages: Schema.Array(Outl
 export type StoryOutlineResult = typeof StoryOutlineResultSchema.Type;
 
 /** The panel count nearest to what the model said, among those a page may have. */
-const panelsOf = (count: number): OutlinePanels => (count <= 1 ? 1 : count === 2 ? 2 : 4);
+const panelsOf = (count: number): OutlinePanels => {
+	if (count <= 1) {
+		return 1;
+	}
+	return count === 2 ? 2 : 4;
+};
 
 /**
  * The pages worth showing, whatever the model returned: those with a line, each cut to its

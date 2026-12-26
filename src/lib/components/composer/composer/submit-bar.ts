@@ -20,11 +20,44 @@ const MISSING: Record<Missing, () => string> = {
 	anyComic: () => m.episodeNeedsComic(),
 };
 
+/** Which of the AI's steps a run is on: the story check, the comic, its outline or the article. */
+type Stage = 'check' | 'create' | 'outline' | 'read';
+
+const stageOf = (model: ComposerModel): Stage => {
+	if (model.made !== null) {
+		return 'check';
+	}
+	if (model.pending === null) {
+		return 'create';
+	}
+	return model.outlining ? 'outline' : 'read';
+};
+
+/** What a running card says and announces at each step. */
+const RUNNING: Record<Stage, { description: () => string; announcement: () => string }> = {
+	check: {
+		description: () => m.checkingStory(),
+		announcement: () => m.checkingStoryAnnouncement(),
+	},
+	create: {
+		description: () => m.creatingComicProgress(),
+		announcement: () => m.creatingComicAnnouncement(),
+	},
+	outline: {
+		description: () => m.writingOutline(),
+		announcement: () => m.writingOutlineAnnouncement(),
+	},
+	read: {
+		description: () => m.readingArticle(),
+		announcement: () => m.readingArticleAnnouncement(),
+	},
+};
+
 /** The AI's progress or failure, in Create comic's place. */
 export const card = ComposerDef.fragment((h, model: ComposerModel, activity: Activity) => {
 	return ActivityCard(h, {
 		// Reading the article and writing the comic are two cards, each announced (#884).
-		key: `${model.made !== null ? 'check' : model.pending === null ? 'create' : model.outlining ? 'outline' : 'read'}-${model.runs}-${activity._tag}`,
+		key: `${stageOf(model)}-${model.runs}-${activity._tag}`,
 		props: { activity },
 		onEmit: {
 			Cancelled: () => ComposerMessage.CancelledCreate(),
@@ -34,68 +67,61 @@ export const card = ComposerDef.fragment((h, model: ComposerModel, activity: Act
 	});
 });
 
-/** The footer, pinned so a phone sees it without scrolling past the styles (REQ-296-2): Create
- * comic, or the AI's progress or failure in its place (#790). */
-export const submitBar = ComposerDef.fragment((h, model: ComposerModel) => {
+/** Create comic, with what it still needs above it. */
+const submit = ComposerDef.fragment((h, model: ComposerModel) => {
 	const hand = byHand(model.mode, h.reads.preferences.ai);
+	const asWritten = hand ? { ...model, mode: 'written' as const } : model;
 	// A new episode from the library needs its comic first, or a comic to exist (#791).
+	const noComic: Missing = h.props.choices.length === 0 ? 'anyComic' : 'comic';
 	const missing: Missing | null =
-		model.mode === 'episode' && h.props.episodeOf === null
-			? h.props.choices.length === 0
-				? 'anyComic'
-				: 'comic'
-			: missingOf(hand ? { ...model, mode: 'written' } : model);
+		model.mode === 'episode' && h.props.episodeOf === null ? noComic : missingOf(asWritten);
 	// A written comic is made without the AI; the others would only fail (#1001).
 	const needed = hand ? null : neededByAi(h.queries.status);
-	return h.div.class(submitStyles.submitBar).children(
-		model.running
-			? card(h, model, {
-					_tag: 'Running',
-					description:
-						model.made !== null
-							? m.checkingStory()
-							: model.pending === null
-								? m.creatingComicProgress()
-								: model.outlining
-									? m.writingOutline()
-									: m.readingArticle(),
-					announcement:
-						model.made !== null
-							? m.checkingStoryAnnouncement()
-							: model.pending === null
-								? m.creatingComicAnnouncement()
-								: model.outlining
-									? m.writingOutlineAnnouncement()
-									: m.readingArticleAnnouncement(),
-					note: m.stayOnPage(),
-					notify: true,
-				})
-			: model.failure !== null
-				? card(h, model, {
-						_tag: 'Failed',
-						title: m.generationFailedComicTitle(),
-						...failureWords(model.failure.reason, h.reads.preferences.provider),
-						details: model.failure.details,
-					})
-				: [
-						aiNeedsLine(h, needed, (step) => ComposerMessage.OpenedAiSetup({ step })),
-						// Dimmed, yet it can be focused and pressed, to say why (#789).
-						missing === null
-							? null
-							: h.p.class(styles.hint).attr('id', 'composer-missing').children(MISSING[missing]()),
-						h.button
-							.class(kit.primary)
-							.attrs({
-								type: 'submit',
-								...(missing === null ? {} : { 'data-incomplete': 'true' }),
-								...(hand
-									? missing === null
-										? {}
-										: { 'aria-describedby': 'composer-missing' }
-									: usesAi(missing === null ? null : 'composer-missing')),
-							})
-							.ref(SubmitButton)
-							.children(hand ? m.createComicSubmit() : aiLabel(h, m.createComicSubmit())),
-					],
-	);
+	const missingId = missing === null ? null : 'composer-missing';
+	const plain = missingId === null ? {} : { 'aria-describedby': missingId };
+	return [
+		aiNeedsLine(h, needed, (step) => ComposerMessage.OpenedAiSetup({ step })),
+		// Dimmed, yet it can be focused and pressed, to say why (#789).
+		missing === null
+			? null
+			: h.p.class(styles.hint).attr('id', 'composer-missing').children(MISSING[missing]()),
+		h.button
+			.class(kit.primary)
+			.attrs({
+				type: 'submit',
+				...(missing === null ? {} : { 'data-incomplete': 'true' }),
+				...(hand ? plain : usesAi(missingId)),
+			})
+			.ref(SubmitButton)
+			.children(hand ? m.createComicSubmit() : aiLabel(h, m.createComicSubmit())),
+	];
 });
+
+/** What the footer holds: the running card, the failure, or Create comic. */
+const inside = ComposerDef.fragment((h, model: ComposerModel) => {
+	if (model.running) {
+		const words = RUNNING[stageOf(model)];
+		return card(h, model, {
+			_tag: 'Running',
+			description: words.description(),
+			announcement: words.announcement(),
+			note: m.stayOnPage(),
+			notify: true,
+		});
+	}
+	if (model.failure !== null) {
+		return card(h, model, {
+			_tag: 'Failed',
+			title: m.generationFailedComicTitle(),
+			...failureWords(model.failure.reason, h.reads.preferences.provider),
+			details: model.failure.details,
+		});
+	}
+	return submit(h, model);
+});
+
+/** The footer, pinned so a phone sees it without scrolling past the styles (REQ-296-2): Create
+ * comic, or the AI's progress or failure in its place (#790). */
+export const submitBar = ComposerDef.fragment((h, model: ComposerModel) =>
+	h.div.class(submitStyles.submitBar).children(inside(h, model)),
+);

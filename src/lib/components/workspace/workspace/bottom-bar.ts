@@ -183,6 +183,7 @@ export const bottomBar = WorkspaceDef.fragment(
 						}).children(icon(h, Plus), m.addPanel()),
 					);
 				}
+				const drawLabel = drawnImage === undefined ? m.draw() : m.redraw();
 				return root.children(
 					drawn
 						? Button(h, {
@@ -194,7 +195,7 @@ export const bottomBar = WorkspaceDef.fragment(
 									value: 'draw',
 								}),
 								onPress: WorkspaceMessage.PressedDraw(),
-							}).children(aiLabel(h, drawnImage === undefined ? m.draw() : m.redraw()))
+							}).children(aiLabel(h, drawLabel))
 						: null,
 					// Always offered: it adds where the selection says (#805).
 					Button(h, {

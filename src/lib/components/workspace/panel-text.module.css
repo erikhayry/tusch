@@ -137,10 +137,4 @@
 		border-radius: var(--radius-full);
 		background: var(--surface);
 	}
-
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-	}
 }

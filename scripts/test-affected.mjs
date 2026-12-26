@@ -36,7 +36,7 @@ const EVERYTHING = [
 	/^src\/styles\//,
 	/^src\/lib\/components\/app\//,
 	// The harness: bdd.ts, gotoHydrated, the keyboard and storage helpers, shared steps.
-	new RegExp(`^${E2E}/[^/]+\\.ts$`),
+	new RegExp(String.raw`^${E2E}/[^/]+\.ts$`),
 	new RegExp(`^${E2E}/steps/`),
 	/^static\//,
 	/^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$/,
@@ -62,7 +62,7 @@ const MAX_FAST_AREAS = 2;
 const VIEW_CHECKS = `${SCENARIOS_OUT}/app/`;
 
 const areaOf = (file) => file.slice(E2E.length + 1).split('/')[0];
-const isMarkup = (file) => /\.css$/.test(file) || file.startsWith('src/lib/components/');
+const isMarkup = (file) => file.endsWith('.css') || file.startsWith('src/lib/components/');
 const componentOf = (file) => /^src\/lib\/components\/([^/]+)\//.exec(file)?.[1];
 const hasArea = (area) => existsSync(`${E2E}/${area}`);
 
@@ -113,6 +113,29 @@ function importers(files) {
 	return JSON.parse(out).modules.map(({ source }) => source);
 }
 
+/** What a changed E2E file runs, and why: its own scenarios, or its area's. */
+const e2eTarget = (file) =>
+	file.endsWith('.feature')
+		? [`${SCENARIOS_OUT}/${file.slice(E2E.length + 1)}.spec.js`, 'changed']
+		: [`${SCENARIOS_OUT}/${areaOf(file)}/`, `${file} changed`];
+
+/** What a changed source file runs, each with why, and whether any area imports it. */
+function reachedBy(file, fast) {
+	const areas = importers([file])
+		.map(componentOf)
+		.filter((name) => name && name !== 'app' && hasArea(name));
+	const reached = new Set(areas);
+	const mapped = areas.length > 0;
+	if (fast && reached.size > MAX_FAST_AREAS && hasArea('app')) {
+		return { mapped, targets: [[VIEW_CHECKS, `${file} reaches ${reached.size} areas`]] };
+	}
+	const targets = [...reached].map((area) => [
+		`${SCENARIOS_OUT}/${area}/`,
+		`${file} reaches the ${area} components`,
+	]);
+	return { mapped, targets };
+}
+
 function plan(changed, fast) {
 	const reasons = new Map();
 	const add = (target, why) => reasons.set(target, reasons.get(target) ?? why);
@@ -134,28 +157,17 @@ function plan(changed, fast) {
 		add(VIEW_CHECKS, `${markup} changes markup or styles`);
 	}
 	for (const file of relevant.filter((file) => file.startsWith(`${E2E}/`))) {
-		if (file.endsWith('.feature')) {
-			add(`${SCENARIOS_OUT}/${file.slice(E2E.length + 1)}.spec.js`, 'changed');
-		} else {
-			add(`${SCENARIOS_OUT}/${areaOf(file)}/`, `${file} changed`);
-		}
+		add(...e2eTarget(file));
 	}
 	const sources = relevant.filter((file) => file.startsWith('src/') && !file.startsWith(`${E2E}/`));
 	const unmapped = [];
 	for (const file of sources) {
-		const areas = importers([file])
-			.map(componentOf)
-			.filter((name) => name && name !== 'app' && hasArea(name));
-		if (areas.length === 0) {
+		const { mapped, targets } = reachedBy(file, fast);
+		if (!mapped) {
 			unmapped.push(file);
 		}
-		const reached = new Set(areas);
-		if (fast && reached.size > MAX_FAST_AREAS && hasArea('app')) {
-			add(VIEW_CHECKS, `${file} reaches ${reached.size} areas`);
-			continue;
-		}
-		for (const area of reached) {
-			add(`${SCENARIOS_OUT}/${area}/`, `${file} reaches the ${area} components`);
+		for (const target of targets) {
+			add(...target);
 		}
 	}
 	if (unmapped.length > 0 && !fast) {

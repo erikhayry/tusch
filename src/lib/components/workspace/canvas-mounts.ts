@@ -263,14 +263,14 @@ export const DragCanvas = Mount.makeStream('DragCanvas', {}, (node: HTMLElement)
 					event.preventDefault();
 				};
 				const move = (event: PointerEvent) => {
-					if (from === null || event.pointerId !== from.id) {
+					if (event.pointerId !== from?.id) {
 						return;
 					}
 					node.scrollLeft = from.left - (event.clientX - from.x);
 					node.scrollTop = from.top - (event.clientY - from.y);
 				};
 				const up = (event: PointerEvent) => {
-					if (from === null || event.pointerId !== from.id) {
+					if (event.pointerId !== from?.id) {
 						return;
 					}
 					from = null;
@@ -326,7 +326,7 @@ export const LiftDragged = Mount.makeStream('LiftDragged', {}, (node: HTMLElemen
 						letGo();
 						return;
 					}
-					if (held === null || held.panel !== panel) {
+					if (held?.panel !== panel) {
 						letGo();
 						held = { panel, x: event.clientX, y: event.clientY, last: event.clientX };
 					}

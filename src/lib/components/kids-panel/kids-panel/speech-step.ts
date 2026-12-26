@@ -42,81 +42,97 @@ const newTextForm = KidsPanelDef.fragment((h, model: KidsPanelModel, panel: Pane
 	const { comic } = h.props;
 	const newText = model.newText;
 	const speakers = castOf(comic, panel).length > 0 ? castOf(comic, panel) : comic.characters;
-	return newText === null
-		? null
-		: h.div.class(styles.newForm).children(
-				newText.kind === 'line'
-					? RadioGroup(h, {
-							key: 'kids-speaker',
-							props: {
-								value: newText.characterId ?? '',
-								items: speakers.map(({ id }) => ({ value: id })),
-							},
-							onEmit: {
-								Picked: ({ value }) => KidsPanelMessage.PickedSpeaker({ characterId: value }),
-							},
-							view: (group) =>
-								h.div.class(styles.field).children(
-									h.span
-										.class(styles.label)
-										.attr('id', 'kids-speaker-label')
-										.children(m.kidsWhoSays()),
-									group
-										.root(h.div.class(styles.chips).attr('aria-labelledby', 'kids-speaker-label'))
-										.children(
-											speakers.map((character) =>
-												group
-													.radio({
-														element: h.button.class(kit.button, styles.chip).key(character.id),
-														value: character.id,
-													})
-													.children(character.name),
-											),
-										),
+	if (newText === null) {
+		return null;
+	}
+	const missing = newText.kind === 'line' ? m.kidsSpeechMissing() : m.kidsBoxMissing();
+	return h.div.class(styles.newForm).children(
+		newText.kind === 'line'
+			? RadioGroup(h, {
+					key: 'kids-speaker',
+					props: {
+						value: newText.characterId ?? '',
+						items: speakers.map(({ id }) => ({ value: id })),
+					},
+					onEmit: {
+						Picked: ({ value }) => KidsPanelMessage.PickedSpeaker({ characterId: value }),
+					},
+					view: (group) =>
+						h.div.class(styles.field).children(
+							h.span.class(styles.label).attr('id', 'kids-speaker-label').children(m.kidsWhoSays()),
+							group
+								.root(h.div.class(styles.chips).attr('aria-labelledby', 'kids-speaker-label'))
+								.children(
+									speakers.map((character) =>
+										group
+											.radio({
+												element: h.button.class(kit.button, styles.chip).key(character.id),
+												value: character.id,
+											})
+											.children(character.name),
+									),
 								),
-						})
-					: null,
-				h.div.class(styles.field).children(
-					h.label
-						.class(styles.label)
-						.attr('for', 'kids-new-text')
-						.children(newText.kind === 'line' ? m.kidsWhatSay() : m.kidsBoxText()),
-					h.input
-						.class(kit.field)
-						.ref(newText.kind === 'line' ? SpeechField : BoxField)
-						.attrs({
-							id: 'kids-new-text',
-							type: 'text',
-							...(newText.empty && {
-								'aria-invalid': 'true',
-								'aria-describedby': 'kids-new-text-error',
-							}),
-						})
-						.value(newText.text)
-						.on('input', ({ value }) => KidsPanelMessage.ChangedNewText({ text: value })),
-					newText.empty
-						? h.p
-								.class(styles.error)
-								.attr('id', 'kids-new-text-error')
-								.children(newText.kind === 'line' ? m.kidsSpeechMissing() : m.kidsBoxMissing())
-						: null,
-				),
-				h.div
-					.class(styles.actions)
-					.children(
-						h.button
-							.class(kit.primary)
-							.attr('type', 'button')
-							.on('click', KidsPanelMessage.SubmittedNewText())
-							.children(m.kidsAdd()),
-						h.button
-							.class(kit.button)
-							.attr('type', 'button')
-							.on('click', KidsPanelMessage.CancelledNewText())
-							.children(m.cancel()),
-					),
-			);
+						),
+				})
+			: null,
+		h.div.class(styles.field).children(
+			h.label
+				.class(styles.label)
+				.attr('for', 'kids-new-text')
+				.children(newText.kind === 'line' ? m.kidsWhatSay() : m.kidsBoxText()),
+			h.input
+				.class(kit.field)
+				.ref(newText.kind === 'line' ? SpeechField : BoxField)
+				.attrs({
+					id: 'kids-new-text',
+					type: 'text',
+					...(newText.empty && {
+						'aria-invalid': 'true',
+						'aria-describedby': 'kids-new-text-error',
+					}),
+				})
+				.value(newText.text)
+				.on('input', ({ value }) => KidsPanelMessage.ChangedNewText({ text: value })),
+			newText.empty
+				? h.p.class(styles.error).attr('id', 'kids-new-text-error').children(missing)
+				: null,
+		),
+		h.div
+			.class(styles.actions)
+			.children(
+				h.button
+					.class(kit.primary)
+					.attr('type', 'button')
+					.on('click', KidsPanelMessage.SubmittedNewText())
+					.children(m.kidsAdd()),
+				h.button
+					.class(kit.button)
+					.attr('type', 'button')
+					.on('click', KidsPanelMessage.CancelledNewText())
+					.children(m.cancel()),
+			),
+	);
 });
+
+/** Add speech, with someone to say it, and Add a box of words. */
+const addButtons = KidsPanelDef.fragment((h, speech: boolean) =>
+	h.div.class(styles.actions).children(
+		speech
+			? h.button
+					.class(kit.button)
+					.ref(AddSpeechButton)
+					.attr('type', 'button')
+					.on('click', KidsPanelMessage.OpenedNewText({ kind: 'line' }))
+					.children(m.kidsAddSpeech())
+			: null,
+		h.button
+			.class(kit.button)
+			.ref(AddBoxButton)
+			.attr('type', 'button')
+			.on('click', KidsPanelMessage.OpenedNewText({ kind: 'caption' }))
+			.children(m.kidsAddBox()),
+	),
+);
 
 /** 3. What they say: speech and boxes of words, typed by the child. */
 export const speechStep = KidsPanelDef.fragment((h, model: KidsPanelModel, panel: Panel) => {
@@ -155,23 +171,6 @@ export const speechStep = KidsPanelDef.fragment((h, model: KidsPanelModel, panel
 				),
 			),
 			newTextForm(h, model, panel),
-			newText === null
-				? h.div.class(styles.actions).children(
-						comic.characters.length > 0
-							? h.button
-									.class(kit.button)
-									.ref(AddSpeechButton)
-									.attr('type', 'button')
-									.on('click', KidsPanelMessage.OpenedNewText({ kind: 'line' }))
-									.children(m.kidsAddSpeech())
-							: null,
-						h.button
-							.class(kit.button)
-							.ref(AddBoxButton)
-							.attr('type', 'button')
-							.on('click', KidsPanelMessage.OpenedNewText({ kind: 'caption' }))
-							.children(m.kidsAddBox()),
-					)
-				: null,
+			newText === null ? addButtons(h, comic.characters.length > 0) : null,
 		);
 });

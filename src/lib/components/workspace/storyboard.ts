@@ -101,15 +101,17 @@ const list = StoryboardDef.fragment((h, model: StoryboardModel, parts: PartsOf<t
  * panel is written by the AI where it goes, with the activity card in its place (REQ-445).
  */
 export const StoryboardNoDeps = StoryboardDef.make({
-	onPropsChange: (props, previous) =>
-		props.add !== null && props.add.seq !== previous.add?.seq
-			? StoryboardMessage.OpenedAdd({
-					index: props.add.index,
-					...(props.add.place ? { place: props.add.place } : {}),
-				})
-			: props.focus !== null && props.focus.seq !== previous.focus?.seq
-				? StoryboardMessage.AskedFocus({ target: props.focus.target })
-				: undefined,
+	onPropsChange: (props, previous) => {
+		if (props.add !== null && props.add.seq !== previous.add?.seq) {
+			return StoryboardMessage.OpenedAdd({
+				index: props.add.index,
+				...(props.add.place ? { place: props.add.place } : {}),
+			});
+		}
+		return props.focus !== null && props.focus.seq !== previous.focus?.seq
+			? StoryboardMessage.AskedFocus({ target: props.focus.target })
+			: undefined;
+	},
 	// "Add panel" from the Cast tab draws the storyboard anew, already asked to add (#805).
 	init: ($): StoryboardModel => ({
 		adding:

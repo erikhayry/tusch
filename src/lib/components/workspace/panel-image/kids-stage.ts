@@ -69,7 +69,7 @@ export const kidsStage = (
 	}
 	const request = model.request?.panelId === slot.id ? model.request : null;
 	if (request) {
-		return requestCard(h, model, slot, request, provider, 'portrait', true);
+		return requestCard(h, model, slot, request, provider, { format: 'portrait', kids: true });
 	}
 	const busy = running(model.request);
 	const previous = slot.panel ? slot.panel.panel.previousImage?.image : comic.previousCover;
@@ -90,30 +90,29 @@ export const kidsStage = (
 	if (slot.panel === null) {
 		return kidsCoverDraw(h, busy);
 	}
-	const missing = Math.max(0, WORDS_TO_DRAW - countWords(slot.panel.panel.visualDescription));
+	return kidsPanelDraw(h, slot.panel.panel.visualDescription, busy);
+};
+
+/** A kids panel with no picture yet: Draw my picture, once enough words are written. */
+const kidsPanelDraw = (h: Html.H<PanelImageMessage>, description: string, busy: boolean) => {
+	const missing = Math.max(0, WORDS_TO_DRAW - countWords(description));
+	const needs =
+		missing === 1 ? m.kidsDrawNeedsWordOne() : m.kidsDrawNeedsWordsMany({ count: missing });
 	return h.div.class(styles.stageBody).children(
-		stageImage(h, slot.image, m.kidsPictureEmpty(), { ref: ImageFrame, variant: 'portrait' }),
-		slot.image
-			? null
-			: h.div.class(styles.imageActions).children(
-					h.button
-						.class(kit.button)
-						.ref(GenerateButton)
-						.attrs({
-							type: 'button',
-							...usesAi(missing > 0 ? 'kids-draw-hint' : null),
-						})
-						.disabled(missing > 0 || busy)
-						.on('click', PanelImageMessage.RequestedDrawing())
-						.children(aiLabel(h, m.kidsDrawPicture())),
-				),
-		missing > 0
-			? h.p
-					.attr('id', 'kids-draw-hint')
-					.children(
-						missing === 1 ? m.kidsDrawNeedsWordOne() : m.kidsDrawNeedsWordsMany({ count: missing }),
-					)
-			: null,
+		stageImage(h, undefined, m.kidsPictureEmpty(), { ref: ImageFrame, variant: 'portrait' }),
+		h.div.class(styles.imageActions).children(
+			h.button
+				.class(kit.button)
+				.ref(GenerateButton)
+				.attrs({
+					type: 'button',
+					...usesAi(missing > 0 ? 'kids-draw-hint' : null),
+				})
+				.disabled(missing > 0 || busy)
+				.on('click', PanelImageMessage.RequestedDrawing())
+				.children(aiLabel(h, m.kidsDrawPicture())),
+		),
+		missing > 0 ? h.p.attr('id', 'kids-draw-hint').children(needs) : null,
 		busy ? h.p.children(m.imageBusy()) : null,
 	);
 };

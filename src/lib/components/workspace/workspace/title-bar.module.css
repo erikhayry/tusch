@@ -72,9 +72,12 @@
 			border: var(--border-thin) solid var(--border);
 		}
 
+		/* The left panel's header (#900): Library, the title over "Saved in this browser", and
+		   the toggle, on one row. The title is cut to one line in the body font. */
 		.barStart {
 			grid-area: 1 / 1;
-			align-items: flex-start;
+			flex-wrap: nowrap;
+			align-items: center;
 			border-block-end: 0;
 			border-start-start-radius: var(--radius-lg);
 			border-start-end-radius: var(--radius-lg);
@@ -105,13 +108,6 @@
 
 		[data-medium] .barEnd {
 			grid-area: 1 / 2;
-		}
-
-		/* The left panel's header (#900): Library, the title over "Saved in this browser", and
-		   the toggle, on one row. The title is cut to one line in the body font. */
-		.barStart {
-			flex-wrap: nowrap;
-			align-items: center;
 		}
 
 		.titleRow {

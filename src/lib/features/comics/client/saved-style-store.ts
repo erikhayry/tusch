@@ -46,7 +46,9 @@ const writeSavedStyles = Effect.fn('writeSavedStyles')(function* (
 
 /** The server's base64 WebP as a file to keep. */
 const pictureBlob = (base64: string) =>
-	new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type: 'image/webp' });
+	new Blob([Uint8Array.from(atob(base64), (char) => char.codePointAt(0) ?? 0)], {
+		type: 'image/webp',
+	});
 
 export class ListSavedStyles extends Query.Service<ListSavedStyles>()(
 	'tusch/comics/ListSavedStyles',

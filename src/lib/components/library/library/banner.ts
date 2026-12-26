@@ -12,6 +12,14 @@ import { LibraryDef, type LibraryModel } from './model';
 /** The banner's title, which describes its two links. */
 const BANNER_TITLE_ID = 'library-banner-title';
 
+/** How many of the comic's panels have no image yet. */
+const missingText = (missing: number) => {
+	if (missing === 0) {
+		return m.everyPanelDrawn();
+	}
+	return missing === 1 ? m.panelsWithoutImageOne() : m.panelsWithoutImageMany({ count: missing });
+};
+
 /** The comic made last, over the comics (#826). Its pictures are decoration. */
 export const banner = LibraryDef.fragment((h, model: LibraryModel, value: ReadonlyArray<Comic>) => {
 	const found = activeFilterOf(value, model.filter) === ALL_COMICS ? bannerOf(value) : null;
@@ -27,13 +35,7 @@ export const banner = LibraryDef.fragment((h, model: LibraryModel, value: Readon
 		.children(
 			h.div.class(styles.bannerText).children(
 				h.p.class(styles.bannerTitle).attr('id', BANNER_TITLE_ID).children(titleOf(comic)),
-				h.p.children(
-					missing === 0
-						? m.everyPanelDrawn()
-						: missing === 1
-							? m.panelsWithoutImageOne()
-							: m.panelsWithoutImageMany({ count: missing }),
-				),
+				h.p.children(missingText(missing)),
 				h.div.class(styles.actions).children(
 					h.a
 						.class(kit.button, kit.primary)

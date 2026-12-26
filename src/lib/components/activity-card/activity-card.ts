@@ -184,15 +184,16 @@ const ActivityCardNoDeps = Html.component({
 						),
 					)
 				: $.model,
-		Settled: ($, { free }) =>
-			!free
-				? $.model
-				: $.run(
-						HtmlCommand.focus(
-							$.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton,
-							() => ActivityCardMessage.Focused(),
-						),
-					),
+		Settled: ($, { free }) => {
+			if (!free) {
+				return $.model;
+			}
+			return $.run(
+				HtmlCommand.focus($.props.activity._tag === 'Failed' ? TryAgainButton : CancelButton, () =>
+					ActivityCardMessage.Focused(),
+				),
+			);
+		},
 		Focused: ($) => $.model,
 	},
 	// The clock runs only while the request does: cancelled or done, it stops. Time comes

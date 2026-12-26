@@ -208,6 +208,11 @@ export const ModelsFormNoDeps = Html.component({
 			});
 		};
 
+		const saved = model.modelsNotice === 'saved' ? m.modelsSaved() : '';
+		const noticeText = (notice: Exclude<typeof model.modelsNotice, null | 'saved'>) =>
+			notice === 'missing'
+				? m.chooseBothModels()
+				: FAILURE_TEXT[notice](named(status?.provider ?? OPENAI_PROVIDER));
 		return h.div.class(styles.stack).children(
 			// Without a key the lists fail; the owner shows this form only once a key is saved.
 			AsyncResult.isFailure(h.queries.models)
@@ -221,14 +226,7 @@ export const ModelsFormNoDeps = Html.component({
 					picker('textModel'),
 					picker('imageModel'),
 					model.modelsNotice !== null && model.modelsNotice !== 'saved'
-						? h.p
-								.class(styles.error)
-								.attr('role', 'alert')
-								.children(
-									model.modelsNotice === 'missing'
-										? m.chooseBothModels()
-										: FAILURE_TEXT[model.modelsNotice](named(status?.provider ?? OPENAI_PROVIDER)),
-								)
+						? h.p.class(styles.error).attr('role', 'alert').children(noticeText(model.modelsNotice))
 						: null,
 					h.button
 						.class(kit.primary)
@@ -237,15 +235,7 @@ export const ModelsFormNoDeps = Html.component({
 						.children(m.saveConfig()),
 				),
 			// Says the save started and how it ended, each once (REQ-041, REQ-043).
-			h.p
-				.attr('role', 'status')
-				.children(
-					model.savingModels
-						? m.loadingSaveSettings()
-						: model.modelsNotice === 'saved'
-							? m.modelsSaved()
-							: '',
-				),
+			h.p.attr('role', 'status').children(model.savingModels ? m.loadingSaveSettings() : saved),
 		);
 	},
 });

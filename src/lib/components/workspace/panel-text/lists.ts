@@ -29,99 +29,95 @@ export const newLineForm = PanelTextDef.fragment((h, model: PanelTextModel) => {
 		newLine.noSpeaker ? 'panel-text-speaker-error' : null,
 		newLine.empty ? 'panel-text-new-line-error' : null,
 	].filter((id) => id !== null);
-	const addLine = !comic.written
-		? null
-		: speakers.length === 0
-			? h.p.class(textStyles.hint).children(m.addCharacterFirst())
-			: h.form
-					.class(panelTextStyles.textEdit)
-					.attr('novalidate', '')
-					.on('submit', PanelTextMessage.SubmittedNewLine())
-					.children(
-						Select(h, {
-							key: 'speaker',
-							props: {
-								open: model.speakersOpen,
-								items: speakers,
-								placeholder: m.chooseSpeaker(),
-								...(newLine.characterId !== null && { value: newLine.characterId }),
-							},
-							onEmit: {
-								RequestedOpen: () => PanelTextMessage.OpenedSpeakers(),
-								RequestedClose: () => PanelTextMessage.ClosedSpeakers(),
-								Picked: ({ value }) =>
-									PanelTextMessage.PickedSpeaker({ characterId: String(value) }),
-								Settled: () => undefined,
-							},
-							view: (select) =>
-								h.div.class(panelTextStyles.field).children(
-									select.label(h.div.class(textStyles.label)).children(m.speaker()),
-									select
-										.trigger(
-											h.button.class(kit.field).attrs({
-												type: 'button',
-												...(newLine.noSpeaker
-													? {
-															'aria-invalid': 'true',
-															'aria-describedby': 'panel-text-speaker-error',
-														}
-													: {}),
-											}),
-										)
-										.children(select.value(h.span)),
-									newLine.noSpeaker
-										? h.p
-												.class(textStyles.error)
-												.attr('id', 'panel-text-speaker-error')
-												.children(m.speakerMissing())
-										: null,
-									select.positioner(h.div).children(
-										select.popup(h.div.class(panelTextStyles.options)).children(
-											model.speakersOpen &&
-												speakers.map((item) =>
-													select
-														.item({
-															element: h.div.class(panelTextStyles.option),
-															value: item.value,
-														})
-														.children(select.itemText(h.div).children(item.label)),
-												),
-										),
-									),
-								),
-						}),
-						h.label
-							.class(textStyles.label)
-							.attr('for', 'panel-text-new-line')
-							.children(m.newLine()),
-						h.input
-							.class(kit.field)
-							.ref(NewLineField)
-							.attrs({
-								id: 'panel-text-new-line',
-								type: 'text',
-								...(newLine.empty
-									? { 'aria-invalid': 'true', 'aria-describedby': 'panel-text-new-line-error' }
-									: {}),
-							})
-							.value(newLine.text)
-							.on('input', ({ value }) => PanelTextMessage.ChangedNewLine({ text: value })),
-						newLine.empty
+	if (!comic.written) {
+		return null;
+	}
+	if (speakers.length === 0) {
+		return h.p.class(textStyles.hint).children(m.addCharacterFirst());
+	}
+	return h.form
+		.class(panelTextStyles.textEdit)
+		.attr('novalidate', '')
+		.on('submit', PanelTextMessage.SubmittedNewLine())
+		.children(
+			Select(h, {
+				key: 'speaker',
+				props: {
+					open: model.speakersOpen,
+					items: speakers,
+					placeholder: m.chooseSpeaker(),
+					...(newLine.characterId !== null && { value: newLine.characterId }),
+				},
+				onEmit: {
+					RequestedOpen: () => PanelTextMessage.OpenedSpeakers(),
+					RequestedClose: () => PanelTextMessage.ClosedSpeakers(),
+					Picked: ({ value }) => PanelTextMessage.PickedSpeaker({ characterId: String(value) }),
+					Settled: () => undefined,
+				},
+				view: (select) =>
+					h.div.class(panelTextStyles.field).children(
+						select.label(h.div.class(textStyles.label)).children(m.speaker()),
+						select
+							.trigger(
+								h.button.class(kit.field).attrs({
+									type: 'button',
+									...(newLine.noSpeaker
+										? {
+												'aria-invalid': 'true',
+												'aria-describedby': 'panel-text-speaker-error',
+											}
+										: {}),
+								}),
+							)
+							.children(select.value(h.span)),
+						newLine.noSpeaker
 							? h.p
 									.class(textStyles.error)
-									.attr('id', 'panel-text-new-line-error')
-									.children(m.textEmpty())
+									.attr('id', 'panel-text-speaker-error')
+									.children(m.speakerMissing())
 							: null,
-						h.button
-							.class(kit.button)
-							.attrs({
-								type: 'submit',
-								...(lineErrors.length > 0 && { 'aria-describedby': lineErrors.join(' ') }),
-							})
-							.children(m.addLine()),
-					);
-
-	return addLine;
+						select.positioner(h.div).children(
+							select.popup(h.div.class(panelTextStyles.options)).children(
+								model.speakersOpen &&
+									speakers.map((item) =>
+										select
+											.item({
+												element: h.div.class(panelTextStyles.option),
+												value: item.value,
+											})
+											.children(select.itemText(h.div).children(item.label)),
+									),
+							),
+						),
+					),
+			}),
+			h.label.class(textStyles.label).attr('for', 'panel-text-new-line').children(m.newLine()),
+			h.input
+				.class(kit.field)
+				.ref(NewLineField)
+				.attrs({
+					id: 'panel-text-new-line',
+					type: 'text',
+					...(newLine.empty
+						? { 'aria-invalid': 'true', 'aria-describedby': 'panel-text-new-line-error' }
+						: {}),
+				})
+				.value(newLine.text)
+				.on('input', ({ value }) => PanelTextMessage.ChangedNewLine({ text: value })),
+			newLine.empty
+				? h.p
+						.class(textStyles.error)
+						.attr('id', 'panel-text-new-line-error')
+						.children(m.textEmpty())
+				: null,
+			h.button
+				.class(kit.button)
+				.attrs({
+					type: 'submit',
+					...(lineErrors.length > 0 && { 'aria-describedby': lineErrors.join(' ') }),
+				})
+				.children(m.addLine()),
+		);
 });
 
 /** The panel's captions, and the field for a new one. */

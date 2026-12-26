@@ -42,8 +42,11 @@
 		border-color: var(--primary);
 	}
 
-	/* No border until hover. */
+	/* Square, with its name in a Tooltip (docs/rules/styling.md, "Feedback and focus").
+	   No border until hover. */
 	.iconButton {
+		min-inline-size: var(--size-control);
+		padding-inline: 0;
 		background: transparent;
 		border-color: transparent;
 	}
@@ -51,12 +54,6 @@
 	/* Delete, and the confirm button of an AlertDialog: a danger-coloured label. */
 	.danger {
 		color: var(--danger);
-	}
-
-	/* Square, with its name in a Tooltip (docs/rules/styling.md, "Feedback and focus"). */
-	.iconButton {
-		min-inline-size: var(--size-control);
-		padding-inline: 0;
 	}
 
 	/* It uses the AI (#1027, `components/ai-mark/`): a border and a sparkle in the AI's own colour. */

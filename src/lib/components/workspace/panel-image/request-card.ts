@@ -31,10 +31,21 @@ export const requestCard = (
 	{ panel: place, words: slotWords }: NonNullable<ReturnType<typeof slotOf>>,
 	request: Request,
 	provider: AiProvider,
-	format: ImageFormat,
-	kids = false,
-	takeFocus = true,
+	{
+		format,
+		kids = false,
+		takeFocus = true,
+	}: { readonly format: ImageFormat; readonly kids?: boolean; readonly takeFocus?: boolean },
 ) => {
+	// A panel out of the comic has no number (#798).
+	const drawingPanel = (panel: NonNullable<typeof place>) =>
+		panel.number === null
+			? m.drawingOutPanelImage({ title: panel.panel.editorialTitle, variants })
+			: m.drawingPanelImage({
+					number: panel.number,
+					title: panel.panel.editorialTitle,
+					variants,
+				});
 	const failure = request.failure;
 	const refusedChild = kids && failure?.reason === 'refused';
 	const words =
@@ -49,19 +60,10 @@ export const requestCard = (
 				failure === null || words === null
 					? {
 							_tag: 'Running',
-							// A panel out of the comic has no number (#798); Draw all landscapes says how
-							// far it has come (#898).
+							// Draw all landscapes says how far it has come (#898).
 							description: inLandscapes(
 								model,
-								place
-									? place.number === null
-										? m.drawingOutPanelImage({ title: place.panel.editorialTitle, variants })
-										: m.drawingPanelImage({
-												number: place.number,
-												title: place.panel.editorialTitle,
-												variants,
-											})
-									: m.generatingCover({ variants }),
+								place ? drawingPanel(place) : m.generatingCover({ variants }),
 							),
 							announcement: slotWords.announcement(),
 							note: m.stayInComic(),
@@ -145,6 +147,9 @@ export const statusBar = (
 		.attrs({ id: STATUS_ID, popover: 'manual' })
 		.onMount(TopLayer())
 		.children(
-			requestCard(h, model, slot, request, provider, comic.imageFormat ?? 'both', false, false),
+			requestCard(h, model, slot, request, provider, {
+				format: comic.imageFormat ?? 'both',
+				takeFocus: false,
+			}),
 		);
 };

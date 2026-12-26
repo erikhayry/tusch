@@ -198,10 +198,6 @@
 			background: var(--surface);
 			color: var(--on-surface);
 			border: var(--border-thin) solid var(--border);
-		}
-
-		.left,
-		.right {
 			grid-row: 2 / span 2;
 			overflow-y: auto;
 			border-block-start: 0;

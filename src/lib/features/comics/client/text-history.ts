@@ -97,11 +97,10 @@ export const rewriteStep = (
 	if (sameState(before, after)) {
 		return null;
 	}
-	const kind = sameState(before, panelState({ ...panel, dialogue: text.dialogue }))
-		? sameState(before, panelState({ ...panel, captions: text.captions }))
-			? 'scene'
-			: 'caption'
-		: 'line';
+	const sameWith = (part: Partial<typeof text>) =>
+		sameState(before, panelState({ ...panel, ...part }));
+	const boxKind = sameWith({ captions: text.captions }) ? 'scene' : 'caption';
+	const kind = sameWith({ dialogue: text.dialogue }) ? boxKind : 'line';
 	return { kind, before, after };
 };
 
