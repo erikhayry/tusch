@@ -80,6 +80,48 @@ function input(
 	];
 }
 
+/**
+ * What a text request sends. Its answer is asked for as JSON in the request's schema, as
+ * every answer the app reads is (docs/rules/code-style.md, "AI answers").
+ */
+export const textParams = (
+	{ schemaName, responseSchema, messages, imageUrls, webSearch }: AiTextRequest,
+	credentials: AiCredentials,
+): ResponseCreateParamsNonStreaming => ({
+	model: credentials.textModel,
+	input: input(messages, imageUrls),
+	// The model reads the page a link names itself: the server never fetches it.
+	...(webSearch && { tools: [{ type: 'web_search' as const }] }),
+	text: { format: strictTextFormat(schemaName, responseSchema) },
+});
+
+/**
+ * What an image request sends. The image tool is forced: without it the model sometimes
+ * answers in text alone (#185). Covered by review only; E2E never calls OpenAI.
+ */
+export const imageParams = (
+	{ schemaName, responseSchema, messages, imageUrls, fileIds, size }: AiImageRequest,
+	credentials: AiCredentials,
+): ResponseCreateParamsNonStreaming => ({
+	model: credentials.textModel,
+	input: input(messages, imageUrls, fileIds),
+	tools: [
+		{
+			type: 'image_generation',
+			model: credentials.imageModel,
+			quality: 'low',
+			output_format: 'webp',
+			background: 'opaque',
+			moderation: 'auto',
+			size,
+		},
+	],
+	tool_choice: { type: 'image_generation' },
+	store: true,
+	include: [],
+	text: { format: strictTextFormat(schemaName, responseSchema) },
+});
+
 /** The provider keeps a stored photo for at least an hour; the server deletes it sooner. */
 const PHOTO_EXPIRES_AFTER_SECONDS = 3600;
 
@@ -137,40 +179,8 @@ export const openAiGateway = AiGateway.of({
 			try: () => new OpenAI({ apiKey: credentials.apiKey }).files.delete(fileId),
 			catch: toGatewayError,
 		}).pipe(Effect.asVoid),
-	text: (
-		{ schemaName, responseSchema, messages, imageUrls, webSearch }: AiTextRequest,
-		credentials: AiCredentials,
-	) =>
-		create(credentials.apiKey, () => ({
-			model: credentials.textModel,
-			input: input(messages, imageUrls),
-			// The model reads the page a link names itself: the server never fetches it.
-			...(webSearch && { tools: [{ type: 'web_search' as const }] }),
-			text: { format: strictTextFormat(schemaName, responseSchema) },
-		})),
-	// The image tool is forced: without it the model sometimes answers in text alone
-	// (#185). Covered by review only; E2E never calls OpenAI.
-	image: (
-		{ schemaName, responseSchema, messages, imageUrls, fileIds, size }: AiImageRequest,
-		credentials: AiCredentials,
-	) =>
-		create(credentials.apiKey, () => ({
-			model: credentials.textModel,
-			input: input(messages, imageUrls, fileIds),
-			tools: [
-				{
-					type: 'image_generation',
-					model: credentials.imageModel,
-					quality: 'low',
-					output_format: 'webp',
-					background: 'opaque',
-					moderation: 'auto',
-					size,
-				},
-			],
-			tool_choice: { type: 'image_generation' },
-			store: true,
-			include: [],
-			text: { format: strictTextFormat(schemaName, responseSchema) },
-		})),
+	text: (request, credentials) =>
+		create(credentials.apiKey, () => textParams(request, credentials)),
+	image: (request, credentials) =>
+		create(credentials.apiKey, () => imageParams(request, credentials)),
 });
