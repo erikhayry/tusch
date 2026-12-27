@@ -147,7 +147,6 @@ export const KeyFormNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const provider = providerOf(model, h.queries.status);
-		const address = KEY_ADDRESSES[provider];
 		// Settings opens over the Library, whose welcome section can show the form as well.
 		const providerLabelId = `key-provider-${h.props.place}`;
 		const keyError = keyErrorWords(model.keyFieldError, provider);
@@ -226,7 +225,7 @@ export const KeyFormNoDeps = Html.component({
 								),
 								field
 									.description(h.p.class(styles.hint))
-									.children(m.keyHint({ ...named(provider), address })),
+									.children(m.keyHint({ ...named(provider), address: KEY_ADDRESSES[provider] })),
 								field.error(h.p.class(styles.error))?.children(keyError),
 							),
 					}),

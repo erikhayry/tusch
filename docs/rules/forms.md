@@ -87,7 +87,8 @@ Both sides import the contract, and the contract imports neither side.
   `NewKey` (`components/settings/new-key.ts`). It saves as Settings does (`SaveKey`), then the
   failed action is tried again at once; with no models chosen it points to Settings instead. A
   link to Settings closes New comic and loses what was typed, so its cards pass `choosesModels`:
-  the failure closes and New comic's own models dialog opens (#1001).
+  the failure closes and New comic's own models dialog opens (#1001), and closing that gives focus back to
+  Create comic or Generate style, whichever failed.
   It is no `<form>`, as a failure can show inside one. A new place that shows `failureWords`
   draws it too.
 - Errors persist as an Alert until the next submission, never as a toast. Toasts

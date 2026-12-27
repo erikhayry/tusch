@@ -7,6 +7,7 @@ import { AppRoute } from '#lib/routes.ts';
 import { ComicModeSchema } from '#lib/types/comic.ts';
 import { ComposerDef, clearError } from './model';
 import { FIELD_REFS, focusSubmit } from './focus';
+import { GenerateButton } from './style-updates';
 
 export const Navigation = Router.navigable(AppRoute);
 
@@ -29,7 +30,7 @@ export const formUpdates = {
 		$.run(Router.replace(AppRoute, $.props.returnTo).pipe(Command.asNoop)),
 	),
 	OpenedAiSetup: ComposerDef.update('OpenedAiSetup', ($, { step }) =>
-		$.evolve({ settingUpAi: () => step }),
+		$.evolve({ settingUpAi: () => step, setupFromStyle: false }),
 	),
 	SavedAiKey: ComposerDef.update('SavedAiKey', ($, { modelsSaved }) =>
 		modelsSaved
@@ -40,10 +41,17 @@ export const formUpdates = {
 		$.evolve({
 			...(card === 'create' ? { failure: () => null } : { styleFailure: () => null }),
 			settingUpAi: () => 'models' as const,
+			setupFromStyle: card === 'style',
 		}),
 	),
 	ClosedAiSetup: ComposerDef.update('ClosedAiSetup', ($, { step }) =>
-		$.model.settingUpAi === step ? $.evolve({ settingUpAi: () => null }).run(focusSubmit) : $.model,
+		$.model.settingUpAi === step
+			? $.evolve({ settingUpAi: () => null }).run(
+					$.model.setupFromStyle
+						? HtmlCommand.focus(GenerateButton, () => Component.noop)
+						: focusSubmit,
+				)
+			: $.model,
 	),
 	OpenedEpisodePicker: ComposerDef.update('OpenedEpisodePicker', ($) =>
 		$.evolve({ episodePickerOpen: true }),

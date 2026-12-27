@@ -12,30 +12,26 @@ import { AppRoute } from '#lib/routes.ts';
 import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
 import { Composer } from './composer';
 
-const REJECTED = {
-	status: 401,
-	body: { _tag: 'ProviderAuthError', code: 'provider_auth', message: 'no' },
-};
+const rejected = () =>
+	Response.json(
+		{ _tag: 'ProviderAuthError', code: 'provider_auth', message: 'no' },
+		{ status: 401 },
+	);
 
 /** A key is saved, with no models, and the provider refuses it, for a style and for a comic. */
-const ANSWERS: Record<string, { status: number; body: unknown }> = {
-	'GET /api/settings/status': {
-		status: 200,
-		body: { hasKey: true, provider: 'openai', textModel: null, imageModel: null },
-	},
-	'POST /api/comics/style': REJECTED,
-	'POST /api/comics': REJECTED,
-	'POST /api/settings/key': { status: 200, body: { modelsSaved: false } },
-	'GET /api/settings/models': { status: 200, body: { text: ['writer'], image: ['artist'] } },
+const ANSWERS: Record<string, () => Response> = {
+	'GET /api/settings/status': () =>
+		Response.json({ hasKey: true, provider: 'openai', textModel: null, imageModel: null }),
+	'POST /api/comics/style': rejected,
+	'POST /api/comics': rejected,
+	'POST /api/settings/key': () => Response.json({ modelsSaved: false }),
+	'GET /api/settings/models': () => Response.json({ text: ['writer'], image: ['artist'] }),
 };
 
 const server = HttpClient.make((request, url) => {
 	const answer = ANSWERS[`${request.method} ${url.pathname}`];
 	return Effect.succeed(
-		HttpClientResponse.fromWeb(
-			request,
-			Response.json(answer?.body ?? {}, { status: answer?.status ?? 404 }),
-		),
+		HttpClientResponse.fromWeb(request, answer?.() ?? Response.json({}, { status: 404 })),
 	);
 });
 
@@ -109,6 +105,9 @@ describe('A new key in New comic with no models chosen (REQ-1056-6)', () => {
 				yield* play.expect(HtmlLocator.role('dialog', { name: m.modelsDialogTitle() })).toExist();
 				yield* play.expect(HtmlLocator.role('link', { name: m.settings() })).toBeAbsent();
 				yield* play.expect(field).toHaveValue(typed);
+				// Closing the dialog goes back to what was pressed: Generate style or Create comic.
+				yield* play.click(button(m.later()));
+				yield* play.expect(start).toBeFocused();
 			}).pipe(Effect.scoped, Effect.provide(platform)),
 		);
 	}

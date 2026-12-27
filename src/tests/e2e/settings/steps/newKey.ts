@@ -3,7 +3,6 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { MOCK_GOOGLE_MODELS } from '#lib/server/ai/mock/responses.ts';
 import { SETTINGS_COOKIE } from '#lib/server/api/settings.ts';
-import { activityCard } from '../../activityCard';
 import { type Ctx, Given, Then, When } from '../../bdd';
 import { ComposerPage } from '../../composer/pages/composerPage';
 import { ARTICLE, createComic, setUpAi, submitComic } from '../../createdComic';
@@ -14,6 +13,7 @@ import { openWide, selectOnCanvas } from '../../workspace/canvas';
 import { button, openCrop } from '../../workspace/crops';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
 import { addPanel } from '../../workspace/steps/panels';
+import { FailurePage } from '../pages/failurePage';
 import { keepKey, keyCookie, SettingsPage } from '../pages/settingsPage';
 import { saveGoogleKey } from './provider';
 
@@ -23,12 +23,6 @@ const REVOKED_KEY = 'sk-mock-error:auth';
 const NEW_KEY = 'sk-new-key';
 /** What is typed by the words the scenario uses; the mock rejects a key containing "invalid". */
 const TYPED_KEYS = { 'a new key': NEW_KEY, 'an invalid key': 'sk-invalid-new-key', 'no key': '' };
-
-const failureOf = (page: Page, ctx: Ctx) =>
-	ctx.failure ?? activityCard(page, ctx.card ?? 'panel', 'failed');
-
-const keyField = (page: Page, ctx: Ctx, provider = 'OpenAI') =>
-	failureOf(page, ctx).getByLabel(m.newKeyLabel({ provider }), { exact: true });
 
 const revoke = (context: BrowserContext) => keepKey(context, REVOKED_KEY);
 
@@ -66,26 +60,27 @@ Given(
 		}
 		await revoke(context);
 		await startImage(page, ctx, {});
-		await expect(failureOf(page, ctx)).toBeVisible({ timeout: 30_000 });
+		await expect(new FailurePage(page, ctx).failure).toBeVisible({ timeout: 30_000 });
 	},
 );
 
 Then(
 	'the failure has a field {string} and a {string} button',
 	async ({ page, ctx }, label: string, name: string) => {
-		const failure = failureOf(page, ctx);
-		await expect(failure).toBeVisible({ timeout: 30_000 });
-		const field = failure.getByLabel(label, { exact: true });
+		const card = new FailurePage(page, ctx);
+		await expect(card.failure).toBeVisible({ timeout: 30_000 });
+		const field = card.field(label);
 		await expect(field).toBeVisible();
 		await expect(field).toHaveAttribute('type', 'password');
-		await expect(failure.getByRole('button', { name, exact: true })).toBeVisible();
+		await expect(card.button(name)).toBeVisible();
 	},
 );
 
 When(
 	/^I type (a new key|an invalid key|no key) and press "([^"]*)"$/,
 	async ({ page, ctx }, what: keyof typeof TYPED_KEYS, name: string) => {
-		const field = keyField(page, ctx);
+		const card = new FailurePage(page, ctx);
+		const field = card.keyField();
 		// Checked first, so a missing field says so rather than Tab running out of time.
 		await expect(field).toBeVisible();
 		await typeInto(page, field, TYPED_KEYS[what]);
@@ -96,7 +91,7 @@ When(
 				visited.push(new URL(frame.url()).pathname);
 			}
 		});
-		await activate(page, failureOf(page, ctx).getByRole('button', { name, exact: true }));
+		await activate(page, card.button(name));
 	},
 );
 
@@ -118,8 +113,9 @@ Then(
 Then(
 	/^"([^"]*)" shows under the field with focus in it, and nothing is drawn$/,
 	async ({ page, ctx }, message: string) => {
-		const field = keyField(page, ctx);
-		const error = failureOf(page, ctx).getByText(message, { exact: true });
+		const card = new FailurePage(page, ctx);
+		const field = card.keyField();
+		const error = card.text(message);
 		await expect(error).toBeVisible();
 		await expect(field).toBeFocused();
 		await expect(field).toHaveAttribute('aria-invalid', 'true');
@@ -166,7 +162,7 @@ const ACTIONS: Record<string, Action> = {
 			page,
 			inspector.getByRole('button', { name: m.suggestForCaption({ number: 1 }), exact: true }),
 		);
-		ctx.failure = inspector.getByRole('group', { name: m.otherWays(), exact: true });
+		ctx.failure = FailurePage.otherWays(inspector);
 		await expect(ctx.failure).toContainText(m.failedNotSetUp({ provider: 'OpenAI' }));
 	},
 	"fixing a character's crop": async (page, context, ctx) => {
@@ -181,10 +177,7 @@ const ACTIONS: Record<string, Action> = {
 		const composer = new ComposerPage(page);
 		await composer.goto();
 		await composer.startStyle(`Loose ink drawings for ${ARTICLE}`);
-		ctx.failure = page.getByRole('region', {
-			name: m.generationFailedStyleTitle(),
-			exact: true,
-		});
+		ctx.failure = FailurePage.styleFailure(page);
 	},
 };
 
@@ -194,33 +187,30 @@ When(
 		// Some actions need a comic and an image of it first.
 		$testInfo.setTimeout(30_000);
 		await ACTIONS[action]!(page, context, ctx);
-		await expect(failureOf(page, ctx)).toBeVisible({ timeout: 30_000 });
+		await expect(new FailurePage(page, ctx).failure).toBeVisible({ timeout: 30_000 });
 	},
 );
 
 When("panel 1's drawing fails because of a rate limit", async ({ page, ctx }) => {
 	await startImage(page, ctx, {}, 1, 'mock-error:rate-limit');
-	await expect(failureOf(page, ctx)).toBeVisible({ timeout: 30_000 });
+	await expect(new FailurePage(page, ctx).failure).toBeVisible({ timeout: 30_000 });
 });
 
 Then('the failure has {string} and no field for a key', async ({ page, ctx }, name: string) => {
-	const failure = failureOf(page, ctx);
-	await expect(failure).toContainText(m.errorRateLimited());
-	await expect(failure.getByRole('button', { name, exact: true })).toBeVisible();
-	await expect(failure.getByLabel(/^New .* key$/)).toHaveCount(0);
-	await expect(failure.locator('input')).toHaveCount(0);
-	await expect(failure.getByRole('button', { name: m.saveKeyAndRetry() })).toHaveCount(0);
+	const card = new FailurePage(page, ctx);
+	await expect(card.failure).toContainText(m.errorRateLimited());
+	await expect(card.button(name)).toBeVisible();
+	await expect(card.anyKeyField).toHaveCount(0);
+	await expect(card.inputs).toHaveCount(0);
+	await expect(card.saveKeyButton).toHaveCount(0);
 });
 
 Then(
 	'the failure says {string} with a link to Settings, and nothing is drawn',
 	async ({ page, ctx }, words: string) => {
-		const failure = failureOf(page, ctx);
-		await expect(failure).toContainText(words);
-		await expect(failure.getByRole('link', { name: m.settings(), exact: true })).toHaveAttribute(
-			'href',
-			'/settings',
-		);
+		const card = new FailurePage(page, ctx);
+		await expect(card.failure).toContainText(words);
+		await expect(card.settingsLink).toHaveAttribute('href', '/settings');
 		await expectNothingDrawn(page, ctx);
 	},
 );

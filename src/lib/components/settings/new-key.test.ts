@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Redacted } from 'effect';
+import type { Command } from 'effect/ui';
 import { HtmlCommand } from 'effect/ui/html';
 import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Story } from 'effect/ui/testing';
@@ -32,7 +33,7 @@ describe('NewKey', () => {
 				const s = yield* submit(' AIza-new ');
 				s.expectExact(SaveKey);
 				const args = s.pending[0]?.command.args as
-					{ key: Redacted.Redacted<string>; provider: string } | undefined;
+					Command.Definition.Args<typeof SaveKey> | undefined;
 				assert.deepStrictEqual(args && [Redacted.value(args.key), args.provider], [
 					'AIza-new',
 					'google',

@@ -127,12 +127,7 @@ export const NewKeyNoDeps = Html.component({
 	view: (h, model) => {
 		const { provider, label } = h.props;
 		const rejected = keyErrorWords(model.error, provider);
-		const other =
-			model.failure === null || model.failure === 'invalidKey' ? null : KEY_FAILURES[model.failure];
-		// Only a key that was refused or missing is wrong; a busy provider or a lost connection is
-		// described under the field, which isn't marked invalid.
-		const trouble =
-			other === null ? null : `${other.message(named(provider))} ${other.next(named(provider))}`;
+		const trouble = troubleWords(model.failure, provider);
 		return h.div.class(styles.form).children(
 			model.needsModels
 				? null
@@ -184,6 +179,18 @@ export const NewKeyNoDeps = Html.component({
 		);
 	},
 });
+
+/**
+ * A save that failed for another reason than the key. Only a key that was refused or missing is
+ * wrong, so this is described under the field, which isn't marked invalid.
+ */
+const troubleWords = (failure: NewKeyModel['failure'], provider: AiProvider) => {
+	if (failure === null || failure === 'invalidKey') {
+		return null;
+	}
+	const { message, next } = KEY_FAILURES[failure];
+	return `${message(named(provider))} ${next(named(provider))}`;
+};
 
 const statusWords = (model: NewKeyModel) => {
 	if (model.checking) {

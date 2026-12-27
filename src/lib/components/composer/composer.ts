@@ -76,6 +76,7 @@ export const ComposerNoDeps = ComposerDef.make({
 		title: '',
 		titleMissing: false,
 		settingUpAi: null,
+		setupFromStyle: false,
 		writing: false,
 		writeFailed: false,
 		panelCount: null,

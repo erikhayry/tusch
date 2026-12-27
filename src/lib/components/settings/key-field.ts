@@ -33,7 +33,7 @@ export const keyErrorWords = (
 /** A key check that failed for another reason than the key: why, and what to do next (REQ-447-1). */
 export const KEY_FAILURES: Record<
 	Exclude<SettingsFailureReason, 'invalidKey'>,
-	Record<'message' | 'next', (inputs: { provider: string }) => string>
+	Record<'message' | 'next', (inputs: ReturnType<typeof named>) => string>
 > = {
 	rateLimited: { message: m.errorRateLimited, next: m.failedRateLimitedNext },
 	permission: { message: m.failedPermission, next: m.failedPermissionNext },

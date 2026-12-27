@@ -11,7 +11,7 @@ import { NewKey, newKeyProps } from '../../settings/new-key';
 import panelTextStyles from '../panel-text.module.css';
 import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
-import { PanelTextDef, PanelTextMessage, type PanelTextModel } from './model';
+import { PanelTextDef, PanelTextMessage, type PanelTextModel, type SuggestedPlace } from './model';
 import { SuggestionButton, suggestRef } from './focus';
 import { keep } from './text-updates';
 
@@ -21,11 +21,8 @@ const SUGGESTION_HINTS = {
 	scene: m.suggestionHintScene,
 };
 
-const askFor = (
-	{ comic, panelId }: { readonly comic: { readonly id: string }; readonly panelId: string },
-	place: { readonly kind: SuggestedText; readonly index: number },
-) =>
-	SuggestTexts.make({ comicId: comic.id, panelId, place }).pipe(
+const askFor = (comicId: string, panelId: string, place: SuggestedPlace) =>
+	SuggestTexts.make({ comicId, panelId, place }).pipe(
 		Command.match({
 			onSuccess: (suggestions) => PanelTextMessage.GotSuggestions({ suggestions }),
 			onFailure: ({ reason }) => PanelTextMessage.FailedSuggestions({ reason }),
@@ -41,7 +38,7 @@ export const suggestions = {
 			? $.model
 			: $.evolve({
 					suggesting: () => ({ place, asking: true, suggestions: [], failure: null }),
-				}).run(askFor($.props, place));
+				}).run(askFor($.props.comic.id, $.props.panelId, place));
 	}),
 	// A new key was accepted, so the same text is asked about again (#1056). The field goes,
 	// so focus returns to "Suggest".
@@ -50,7 +47,7 @@ export const suggestions = {
 		return asked === null || asked.asking
 			? $.model
 			: $.evolve({ suggesting: () => ({ ...asked, asking: true, failure: null }) }).run(
-					askFor($.props, asked.place),
+					askFor($.props.comic.id, $.props.panelId, asked.place),
 					HtmlCommand.focus(suggestRef(asked.place), () => Component.noop),
 				);
 	}),
