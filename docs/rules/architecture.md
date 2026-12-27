@@ -269,8 +269,10 @@ Critical and serious review findings here block a PR (`db-expert`).
   none is OpenAI's: the key's own cookie is still called `tusch_openai_key`, so earlier keys
   stay. Saving the other provider's key drops the chosen models. `/api/generate/*` is OpenAI
   only. The browser keeps the name of the last saved provider as `ai_provider` in
-  `localStorage`, shared by `Preferences`, only so a message can say "Google" or "OpenAI"
-  (`failureWords`, `named`); no request reads it.
+  `localStorage`, shared by `Preferences`, so a message can say "Google" or "OpenAI"
+  (`failureWords`, `named`). The one request that sends it is the save of a new key typed in a
+  failure (`NewKey`, #1056), which is for that provider; which provider an AI request goes to
+  is still read from the cookie.
 - Drawing with Gemini takes two calls (#777, `gemini-images.ts`): the image model draws, then
   the text model writes the description and the boxes from the picture.
 - A backup of the whole library (#290) is one `.json` file: a first line with its format, version

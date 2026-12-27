@@ -24,4 +24,6 @@ const FAILURES: Record<
 export const failureWords = (reason: GenerationFailureReason, provider: AiProvider) => ({
 	message: FAILURES[reason].message(named(provider)),
 	nextStep: FAILURES[reason].next(named(provider)),
+	// A key that wasn't accepted is put right where the failure shows (#1056).
+	...(reason === 'notSetUp' ? { newKey: provider } : {}),
 });

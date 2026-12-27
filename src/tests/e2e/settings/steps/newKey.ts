@@ -1,5 +1,4 @@
-// A new key typed where a rejected key's failure shows (#1056). The words the steps name are
-// the ticket's, quoted until the messages exist.
+// A new key typed where a rejected key's failure shows (#1056).
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { MOCK_GOOGLE_MODELS } from '#lib/server/ai/mock/responses.ts';
@@ -29,7 +28,7 @@ const failureOf = (page: Page, ctx: Ctx) =>
 	ctx.failure ?? activityCard(page, ctx.card ?? 'panel', 'failed');
 
 const keyField = (page: Page, ctx: Ctx, provider = 'OpenAI') =>
-	failureOf(page, ctx).getByLabel(`New ${provider} key`, { exact: true });
+	failureOf(page, ctx).getByLabel(m.newKeyLabel({ provider }), { exact: true });
 
 const revoke = (context: BrowserContext) => keepKey(context, REVOKED_KEY);
 
@@ -210,7 +209,7 @@ Then('the failure has {string} and no field for a key', async ({ page, ctx }, na
 	await expect(failure.getByRole('button', { name, exact: true })).toBeVisible();
 	await expect(failure.getByLabel(/^New .* key$/)).toHaveCount(0);
 	await expect(failure.locator('input')).toHaveCount(0);
-	await expect(failure.getByRole('button', { name: 'Save key and try again' })).toHaveCount(0);
+	await expect(failure.getByRole('button', { name: m.saveKeyAndRetry() })).toHaveCount(0);
 });
 
 Then(
@@ -218,7 +217,7 @@ Then(
 	async ({ page, ctx }, words: string) => {
 		const failure = failureOf(page, ctx);
 		await expect(failure).toContainText(words);
-		await expect(failure.getByRole('link', { name: /Settings/ })).toHaveAttribute(
+		await expect(failure.getByRole('link', { name: m.settings(), exact: true })).toHaveAttribute(
 			'href',
 			'/settings',
 		);

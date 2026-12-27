@@ -87,14 +87,17 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* The columns can shrink below a field's own width, as in a failure on a phone (#1056). */
 	.form {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-3);
 		justify-items: start;
 	}
 
 	.field {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-1);
 		inline-size: 100%;
 	}

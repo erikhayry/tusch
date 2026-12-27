@@ -55,6 +55,7 @@ export const PanelTextMessage = UiSchema.TaggedEnum({
 	PressedSuggest: SuggestedPlaceSchema.fields,
 	GotSuggestions: { suggestions: Schema.Array(TextSuggestionSchema) },
 	FailedSuggestions: { reason: GenerationFailureReasonSchema },
+	SavedNewKey: {},
 	PickedSuggestion: { at: Schema.Number },
 	ClosedSuggestions: {},
 });
