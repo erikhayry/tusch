@@ -41,7 +41,8 @@ export type Activity = typeof ActivitySchema.Type;
 export const ActivityCardEvents = UiSchema.TaggedEnum({
 	Cancelled: {},
 	TriedAgain: {},
-	Closed: {},
+	/** `chooseModels`: a new key was saved with no models, and the owner asks for them (#1056). */
+	Closed: { chooseModels: Schema.optional(Schema.Boolean) },
 });
 
 export const ActivityCardMessage = UiSchema.TaggedEnum({
@@ -56,6 +57,7 @@ export const ActivityCardMessage = UiSchema.TaggedEnum({
 	Settled: { free: Schema.Boolean },
 	Focused: {},
 	SavedNewKey: {},
+	SavedKeyWithoutModels: {},
 });
 
 /** Blot as a splat, bundled (docs/canvas-editor/playful/design.md, "Blot"). */
@@ -143,6 +145,8 @@ const ActivityCardNoDeps = Html.component({
 		 * comic stays usable while it draws, so focus stays with the user (#804).
 		 */
 		takeFocus: Schema.optional(Schema.Boolean),
+		/** The owner has its own models dialog, to open when a new key is saved with none. */
+		choosesModels: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({
 		elapsed: Schema.Number,
@@ -202,6 +206,7 @@ const ActivityCardNoDeps = Html.component({
 		Focused: ($) => $.model,
 		// An accepted key tries the action again at once (#1056).
 		SavedNewKey: ($) => $.emit(ActivityCardEvents.TriedAgain()),
+		SavedKeyWithoutModels: ($) => $.emit(ActivityCardEvents.Closed({ chooseModels: true })),
 	},
 	// The clock runs only while the request does: cancelled or done, it stops. Time comes
 	// from the Clock, so a test moves it with TestClock.
@@ -291,8 +296,11 @@ const ActivityCardNoDeps = Html.component({
 								activity.newKey
 									? NewKey(h, {
 											key: 'new-key',
-											props: newKeyProps(activity.newKey),
-											onEmit: { Saved: () => ActivityCardMessage.SavedNewKey() },
+											props: newKeyProps(activity.newKey, h.props.choosesModels),
+											onEmit: {
+												Saved: () => ActivityCardMessage.SavedNewKey(),
+												NeededModels: () => ActivityCardMessage.SavedKeyWithoutModels(),
+											},
 										})
 									: null,
 								h.div

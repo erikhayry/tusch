@@ -131,7 +131,10 @@ export const suggestionsFor = PanelTextDef.fragment(
 						? NewKey(h, {
 								key: 'new-key',
 								props: newKeyProps(newKey),
-								onEmit: { Saved: () => PanelTextMessage.SavedNewKey() },
+								onEmit: {
+									Saved: () => PanelTextMessage.SavedNewKey(),
+									NeededModels: () => undefined,
+								},
 							})
 						: null,
 					close(m.close()),

@@ -1,7 +1,9 @@
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Redacted } from 'effect';
 import { HtmlCommand } from 'effect/ui/html';
+import { HtmlLocator, HtmlScene } from 'effect/ui/html/testing';
 import { Story } from 'effect/ui/testing';
+import { m } from '#lib/paraglide/messages.js';
 import { SaveKey, SettingsFailure } from '#lib/features/settings/client/settings-api.ts';
 import { NewKeyEvents, NewKeyMessage, NewKeyNoDeps, newKeyProps } from './new-key';
 
@@ -67,6 +69,37 @@ describe('NewKey', () => {
 			});
 			assert.deepStrictEqual([s.model.error, s.model.failure], [null, 'rateLimited']);
 			assert.strictEqual(Redacted.value(s.model.key), 'AIza-new');
+		}),
+	);
+
+	it.effect('asks its owner for models, where it has a dialog for them (REQ-1056-6)', () =>
+		Effect.gen(function* () {
+			const s = yield* Story.make(NewKeyNoDeps, newKeyProps('google', true));
+			s.send(typed('AIza-new')).send(NewKeyMessage.SubmittedKey());
+			s.resolve(SaveKey, { modelsSaved: false }).emitted(NewKeyEvents.NeededModels()).expectNone();
+			assert.isFalse(s.model.needsModels);
+		}),
+	);
+
+	it.effect('marks the field invalid for a refused key only, not a rate limit', () =>
+		Effect.gen(function* () {
+			const scene = yield* HtmlScene.make(NewKeyNoDeps, newKeyProps('openai'));
+			const field = HtmlLocator.label(m.newKeyLabel({ provider: m.providerOpenAi() }));
+			const submitted = () =>
+				scene.click(HtmlLocator.role('button', { name: m.saveKeyAndRetry() }));
+			scene.type(field, 'sk-new');
+			submitted()
+				.fail(SaveKey, new SettingsFailure({ reason: 'rateLimited' }))
+				.resolve(HtmlCommand.Focus, { found: true })
+				.expect(field)
+				.toHaveAttribute('aria-invalid', false)
+				.expect(HtmlLocator.role('alert'))
+				.toHaveText(/limit/i);
+			submitted()
+				.fail(SaveKey, new SettingsFailure({ reason: 'invalidKey' }))
+				.resolve(HtmlCommand.Focus, { found: true })
+				.expect(field)
+				.toHaveAttribute('aria-invalid', 'true');
 		}),
 	);
 });

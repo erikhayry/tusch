@@ -6,7 +6,6 @@ import { Field } from 'effect/ui/kit';
 import { named } from '#lib/features/settings/client/saved-provider.ts';
 import {
 	SaveKey,
-	type SettingsFailureReason,
 	SettingsFailureReasonSchema,
 } from '#lib/features/settings/client/settings-api.ts';
 import { type AiProvider, AiProviderSchema } from '#lib/features/settings/contracts/provider.ts';
@@ -31,8 +30,22 @@ export const NewKeyMessage = UiSchema.TaggedEnum({
 	Focused: {},
 });
 
-/** Told to the failure once the key is accepted and the action can be tried again. */
-export const NewKeyEvents = UiSchema.TaggedEnum({ Saved: {} });
+/**
+ * Told to the failure once the key is accepted: `Saved` when the action can be tried again, and
+ * `NeededModels` when no models are chosen and the owner asks for them where the user is.
+ */
+export const NewKeyEvents = UiSchema.TaggedEnum({ Saved: {}, NeededModels: {} });
+
+const NewKeyModelSchema = Schema.Struct({
+	key: Secret,
+	error: Schema.NullOr(KeyFieldErrorSchema),
+	/** A save that failed for another reason than the key, such as a rate limit. */
+	failure: Schema.NullOr(SettingsFailureReasonSchema),
+	checking: Schema.Boolean,
+	/** Saved, but no models are chosen, so the action can't be tried yet. */
+	needsModels: Schema.Boolean,
+});
+type NewKeyModel = typeof NewKeyModelSchema.Type;
 
 const KeyField = Html.ref('NewKey.field', 'input');
 const SettingsLink = Html.ref('NewKey.settings', 'a');
@@ -45,16 +58,16 @@ const focusField = HtmlCommand.focus(KeyField, () => NewKeyMessage.Focused());
 export const NewKeyNoDeps = Html.component({
 	name: 'NewKey',
 	// The label is the failure's, in its language, so a switch redraws the field (REQ-294-3).
-	props: Schema.Struct({ provider: AiProviderSchema, label: Schema.String }),
-	model: Schema.Struct({
-		key: Secret,
-		error: Schema.NullOr(KeyFieldErrorSchema),
-		/** A save that failed for another reason than the key, such as a rate limit. */
-		failure: Schema.NullOr(SettingsFailureReasonSchema),
-		checking: Schema.Boolean,
-		/** Saved, but no models are chosen, so the action can't be tried yet. */
-		needsModels: Schema.Boolean,
+	props: Schema.Struct({
+		provider: AiProviderSchema,
+		label: Schema.String,
+		/**
+		 * The owner has its own models dialog, as New comic does (#1001): the link to Settings
+		 * would leave it, and lose what was typed there.
+		 */
+		asksModels: Schema.Boolean,
 	}),
+	model: NewKeyModelSchema,
 	message: NewKeyMessage,
 	events: NewKeyEvents,
 }).make({
@@ -88,17 +101,18 @@ export const NewKeyNoDeps = Html.component({
 		},
 		// The typed key goes as soon as it is saved, so the page holds it no longer.
 		SavedKey: ($, { modelsSaved }) => {
-			const saved = $.evolve({
-				checking: false,
-				key: () => EMPTY_KEY,
-				needsModels: !modelsSaved,
-			});
-			return modelsSaved
-				? saved.emit(NewKeyEvents.Saved())
-				: saved.run(HtmlCommand.focus(SettingsLink, () => NewKeyMessage.Focused()));
+			const saved = $.evolve({ checking: false, key: () => EMPTY_KEY });
+			if (modelsSaved) {
+				return saved.emit(NewKeyEvents.Saved());
+			}
+			return $.props.asksModels
+				? saved.emit(NewKeyEvents.NeededModels())
+				: saved
+						.evolve({ needsModels: true })
+						.run(HtmlCommand.focus(SettingsLink, () => NewKeyMessage.Focused()));
 		},
 		FailedKey: ($, { reason }) => {
-			const failed: { error: 'invalidKey' | null; failure: SettingsFailureReason | null } =
+			const failed: Pick<NewKeyModel, 'error' | 'failure'> =
 				reason === 'invalidKey'
 					? { error: 'invalidKey', failure: null }
 					: { error: null, failure: reason };
@@ -115,15 +129,15 @@ export const NewKeyNoDeps = Html.component({
 		const rejected = keyErrorWords(model.error, provider);
 		const other =
 			model.failure === null || model.failure === 'invalidKey' ? null : KEY_FAILURES[model.failure];
-		const error =
-			other === null
-				? rejected
-				: `${other.message(named(provider))} ${other.next(named(provider))}`;
+		// Only a key that was refused or missing is wrong; a busy provider or a lost connection is
+		// described under the field, which isn't marked invalid.
+		const trouble =
+			other === null ? null : `${other.message(named(provider))} ${other.next(named(provider))}`;
 		return h.div.class(styles.form).children(
 			model.needsModels
 				? null
 				: Field(h, {
-						props: { invalid: error !== null },
+						props: { invalid: rejected !== null, described: trouble !== null },
 						view: (field) =>
 							field.root(h.div.class(styles.field)).children(
 								field.label(h.label.class(styles.label)).children(label),
@@ -146,7 +160,12 @@ export const NewKeyNoDeps = Html.component({
 											{ preventDefault: true },
 										),
 								),
-								field.error(h.p.class(styles.error))?.children(error),
+								trouble === null
+									? null
+									: field
+											.description(h.p.class(styles.error).attr('role', 'alert'))
+											.children(trouble),
+								field.error(h.p.class(styles.error))?.children(rejected),
 							),
 					}),
 			// Dimmed while checking rather than disabled, so it keeps focus.
@@ -166,7 +185,7 @@ export const NewKeyNoDeps = Html.component({
 	},
 });
 
-const statusWords = (model: { readonly checking: boolean; readonly needsModels: boolean }) => {
+const statusWords = (model: NewKeyModel) => {
 	if (model.checking) {
 		return m.checkingKeyProgress();
 	}
@@ -174,8 +193,9 @@ const statusWords = (model: { readonly checking: boolean; readonly needsModels: 
 };
 
 /** The field's props for this provider's key, in the language shown now. */
-export const newKeyProps = (provider: AiProvider) => ({
+export const newKeyProps = (provider: AiProvider, asksModels = false) => ({
 	provider,
+	asksModels,
 	label: m.newKeyLabel(named(provider)),
 });
 

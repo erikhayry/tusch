@@ -36,6 +36,12 @@ export const formUpdates = {
 			? $.evolve({ settingUpAi: () => null }).run(focusSubmit)
 			: $.evolve({ settingUpAi: () => 'models' as const }),
 	),
+	NeededModels: ComposerDef.update('NeededModels', ($, { card }) =>
+		$.evolve({
+			...(card === 'create' ? { failure: () => null } : { styleFailure: () => null }),
+			settingUpAi: () => 'models' as const,
+		}),
+	),
 	ClosedAiSetup: ComposerDef.update('ClosedAiSetup', ($, { step }) =>
 		$.model.settingUpAi === step ? $.evolve({ settingUpAi: () => null }).run(focusSubmit) : $.model,
 	),

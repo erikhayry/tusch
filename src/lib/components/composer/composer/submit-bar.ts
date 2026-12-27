@@ -58,11 +58,15 @@ export const card = ComposerDef.fragment((h, model: ComposerModel, activity: Act
 	return ActivityCard(h, {
 		// Reading the article and writing the comic are two cards, each announced (#884).
 		key: `${stageOf(model)}-${model.runs}-${activity._tag}`,
-		props: { activity },
+		// Following a link to Settings would close New comic and lose the story (#1056).
+		props: { activity, choosesModels: true },
 		onEmit: {
 			Cancelled: () => ComposerMessage.CancelledCreate(),
 			TriedAgain: () => ComposerMessage.Submitted(),
-			Closed: () => ComposerMessage.ClosedFailure(),
+			Closed: ({ chooseModels }) =>
+				chooseModels
+					? ComposerMessage.NeededModels({ card: 'create' })
+					: ComposerMessage.ClosedFailure(),
 		},
 	});
 });
@@ -123,5 +127,7 @@ const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 /** The footer, pinned so a phone sees it without scrolling past the styles (REQ-296-2): Create
  * comic, or the AI's progress or failure in its place (#790). */
 export const submitBar = ComposerDef.fragment((h, model: ComposerModel) =>
-	h.div.class(submitStyles.submitBar).children(inside(h, model)),
+	h.div
+		.class(submitStyles.submitBar)
+		.children(h.div.class(submitStyles.submitScroll).children(inside(h, model))),
 );
