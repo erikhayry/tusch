@@ -114,6 +114,7 @@ export const readingStep = (
 	h: Html.H<PanelImageMessage>,
 	number: number | string,
 	framing: boolean,
+	initialFocus: View.Part<string, [], never>,
 ) => [
 	h.p.class(boxStyles.reading).attr('role', 'status').children(m.readingPanel({ number })),
 	h.p.class(textStyles.hint).children(framing ? m.readingFramingHint() : m.readingPanelHint()),
@@ -123,10 +124,8 @@ export const readingStep = (
 		.class(boxStyles.drawerActions)
 		.key('reading-actions')
 		.children(
-			h.button
-				.class(kit.button)
-				.ref(ReadingCancel)
-				.attr('type', 'button')
+			// Focus is here also when the box opens on this step, from Draw on the Landscape tab (#1057).
+			initialFocus(h.button.class(kit.button).ref(ReadingCancel).attr('type', 'button'))
 				.on('click', PanelImageMessage.WentBackToBrief())
 				.children(m.cancel()),
 		),
