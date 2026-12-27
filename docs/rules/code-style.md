@@ -62,6 +62,21 @@ API from memory:
   services, each with a `Context` tag and a `Layer`. The data they pass is
   Schema.
 
+## AI answers
+
+- Every AI request whose answer the app reads names a response schema
+  (`responseSchema` on `AiTextRequest` and `AiImageRequest`), and the gateway sends
+  it as the provider's JSON response format: OpenAI's `text.format` of type
+  `json_schema`, strict (`strictTextFormat`), and Gemini's
+  `responseMimeType: 'application/json'` with `responseJsonSchema` (`answerIn`).
+  Never ask for JSON in the prompt alone, and never read an answer out of free text.
+- One request returns everything one step shows: a round's questions come with
+  their answers, never in a second request.
+- The two calls with no schema are Gemini's web search and its image model, which
+  take none; a second call with the schema writes the answer the app reads.
+- Why: without the format a model answers in prose now and then, the answer fails
+  to decode, and the user sees nothing to choose from.
+
 ## Fixed value sets
 
 - A fixed set of values (error codes, Message names, statuses, image formats) is

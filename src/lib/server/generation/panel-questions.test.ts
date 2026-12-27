@@ -92,6 +92,15 @@ describe('panel questions (#880)', () => {
 		assert.strictEqual(kept.length, QUESTIONS_MAX);
 	});
 
+	it('the request asks for questions every time, and only one before a landscape', () => {
+		const messages = buildPanelQuestionsMessages(input('At night')).join('\n');
+		assert.include(messages, 'Ask 2 or 3 questions, never none');
+		assert.notInclude(messages, 'return an empty "questions" array');
+		const framing = buildPanelQuestionsMessages({ ...input('At night'), framing: true }).join('\n');
+		assert.include(framing, 'ONE QUESTION AT MOST');
+		assert.notInclude(framing, 'never none');
+	});
+
 	it('the request names the panel, the one before it, the attached looks and the instruction', () => {
 		const messages = buildPanelQuestionsMessages(input('Make it rain')).join('\n');
 		for (const part of [
