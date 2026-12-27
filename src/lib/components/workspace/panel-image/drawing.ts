@@ -178,9 +178,13 @@ export const boxRequest = (comic: Comic, drawer: Drawer, picks: ReadonlyArray<nu
 	};
 };
 
-/** How the model starts the box's request: the box closes and the status bar takes over. */
+/**
+ * How the model starts the box's request: the box closes and the status bar takes over. A
+ * portrait drawn alone shows its tab, not the Landscape tab it has nothing on (#1057).
+ */
 export const startDrawing = (request: Request) => ({
 	request: () => request,
+	...(request.portraitOnly && { tab: () => 'portrait' as const }),
 	drawer: () => null,
 	partial: () => null,
 	runs: (n: number) => n + 1,

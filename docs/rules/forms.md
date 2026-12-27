@@ -146,6 +146,7 @@ Both sides import the contract, and the contract imports neither side.
   On a Landscape tab with a portrait and no landscape, the heading and the button say "Draw",
   and Draw is "Approve portrait" without the check: it sends the same Message (#1057). The
   panel image draws that heading itself, since it follows the variant tab.
+  Drawing a portrait alone switches to the Portrait tab, so what came is what shows.
   Two or more portraits drawn this way and left unapproved show "Approve all" in the status
   bar, which approves them in one write and draws their landscapes one after another.
 - A portrait redrawn alone keeps the landscape the panel had, marked "Landscape out of date"

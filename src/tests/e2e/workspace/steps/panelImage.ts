@@ -19,7 +19,6 @@ import {
 	makeImage,
 	openComic,
 	openPanel,
-	VARIANT_TABS,
 	panelFiles,
 	startImage,
 	stored,
@@ -272,9 +271,9 @@ export async function pressWhileWorking(page: Page, ctx: Ctx, button: string) {
 			await expect(workspace.generate).toHaveText(button);
 			await startImage(page, ctx, { hold: true });
 		} else {
-			// A missing variant is made from its own tab (REQ-279-1).
+			// The Redraw box offers it, from the Portrait tab: a Landscape tab with no image has
+			// Draw instead, which opens no such box (#1057).
 			const workspace = await openPanel(page, ctx, 1);
-			await workspace.pickVariant(VARIANT_TABS[variant]());
 			ctx.requests = await control(page, 'panelImage', { hold: true });
 			ctx.card = 'panel';
 			await workspace.startVariant(variant);

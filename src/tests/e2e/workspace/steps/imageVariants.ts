@@ -112,8 +112,15 @@ Then(
 		await check();
 		await gotoHydrated(page, page.url());
 		await check();
-		// The missing variant is offered on its own tab.
+		// The missing variant is offered on its own tab: a portrait in the Redraw box, a
+		// landscape by Draw under the picture, which draws it from the portrait (#1057).
 		await workspace.pickVariant(VARIANT_TABS[failed]());
+		if (failed === 'landscape') {
+			await expect(
+				workspace.stage.getByRole('button', { name: m.draw(), exact: true }),
+			).toBeVisible();
+			return;
+		}
 		await workspace.openBox();
 		await expect(workspace.createVariant).toBeVisible();
 	},

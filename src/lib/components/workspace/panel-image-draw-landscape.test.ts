@@ -82,4 +82,16 @@ describe('PanelImage draw on the Landscape tab (#1057)', () => {
 			assert.strictEqual(s.pending.length, 0);
 		}),
 	);
+
+	it.effect('REQ-1057-1: a portrait drawn alone shows the Portrait tab', () =>
+		Effect.gen(function* () {
+			const s = yield* landscapeTab(false);
+			s.send(PanelImageMessage.ToggledDrawer())
+				.send(PanelImageMessage.Submitted())
+				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.expectExact(CreatePanelImage);
+			assert.strictEqual(s.model.tab, 'portrait');
+			cancel(s);
+		}),
+	);
 });
