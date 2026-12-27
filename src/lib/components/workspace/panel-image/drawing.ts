@@ -132,6 +132,29 @@ export const singleVariant = (format: ImageFormat, image: ResponsivePanelImage |
 	return image && !image[wanted] ? other(wanted) : wanted;
 };
 
+/** The variant the stage shows: the picked tab's while there are tabs, else the one there is. */
+export const shownVariant = (
+	comic: Comic,
+	image: ResponsivePanelImage | undefined,
+	tab: ImageVariant,
+) => {
+	const format = comic.imageFormat ?? 'both';
+	return format === 'both' && image ? tab : singleVariant(format, image);
+};
+
+/**
+ * Whether the stage shows a panel's Landscape tab with a portrait and no landscape: its Draw
+ * then draws the landscape from that portrait (#1057).
+ */
+export const drawsFromPortrait = (comic: Comic, panelId: string, tab: ImageVariant) => {
+	const image = panelPlace(comic, panelId)?.panel.image;
+	return (
+		shownVariant(comic, image, tab) === 'landscape' &&
+		image?.portrait !== undefined &&
+		image.landscape === undefined
+	);
+};
+
 export const running = (request: Request | null) => request !== null && request.failure === null;
 
 /**

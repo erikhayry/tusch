@@ -136,7 +136,7 @@ const stepBody = (h: Html.H<PanelImageMessage>, step: Step, at: BriefAt) => {
 	const { slot } = at;
 	const number = slot.panel?.number ?? '';
 	if (step._tag === 'Reading') {
-		return readingStep(h, number, step.framing);
+		return readingStep(h, number, step.framing, at.initialFocus);
 	}
 	if (step._tag === 'Questions') {
 		return questionsStep(h, step, slot.image !== undefined);

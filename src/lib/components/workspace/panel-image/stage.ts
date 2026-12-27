@@ -14,7 +14,15 @@ import textStyles from '../text.module.css';
 import { aiLabel, usesAi } from '../../ai-mark/ai-mark';
 import kit from '../../kit/controls.module.css';
 import { IMAGE_TYPES, PanelImageMessage, type PanelImageModel } from './model';
-import { type Loop, VARIANT_ORDER, asksFirst, running, singleVariant } from './drawing';
+import {
+	type Loop,
+	VARIANT_ORDER,
+	asksFirst,
+	drawsFromPortrait,
+	running,
+	shownVariant,
+	singleVariant,
+} from './drawing';
 import { UPLOAD_ERRORS, VARIANT_WORDS, changeError, slotOf } from './slot';
 import { BOX_ID, GenerateButton, ImageFrame, REDRAW_ID } from './focus';
 import { imageChanges } from './image-changes';
@@ -94,6 +102,25 @@ const removeDialog = (
 	});
 };
 
+/**
+ * The heading over a panel's picture: what its button does, or with AI off, what it is. Drawn
+ * here, not by the workspace, since it follows the variant tab (#1057).
+ */
+export const pictureHeading = (
+	h: Html.H<PanelImageMessage>,
+	model: typeof PanelImageModel.Type,
+	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+	ai: boolean,
+) => {
+	const place = slotOf(comic, panelId)?.panel;
+	if (!place) {
+		return null;
+	}
+	const { image } = place.panel;
+	const word = image?.[shownVariant(comic, image, model.tab)] ? m.redraw() : m.draw();
+	return h.h2.class(textStyles.heading).children(ai ? word : m.panelPicture());
+};
+
 /** The panel's image with its actions and drawer, or the activity card while one is made. */
 export const stage = (
 	h: Html.H<PanelImageMessage>,
@@ -115,6 +142,12 @@ export const stage = (
 	const image = slot.image;
 	const busyId = elsewhere ? 'panel-image-busy' : null;
 	const busyNote = busyId === null ? {} : { 'aria-describedby': busyId };
+	// A panel's words follow the variant shown (#1057); the cover's, whether it has a picture.
+	const drawn = place ? image?.[shownVariant(comic, image, model.tab)] : image;
+	// Draw on a Landscape tab with no image draws it from the portrait (#1057). It opens the
+	// box only when the AI asks about the framing first.
+	const fromPortrait = drawer === null && drawsFromPortrait(comic, slot.id, model.tab);
+	const opensBox = !fromPortrait || asksFirst(loop, comic, slot.id);
 	// Focusable while it draws: the box gives focus back here as the drawing starts (#804).
 	const generate = h.button
 		.class(kit.button)
@@ -122,14 +155,19 @@ export const stage = (
 		.attrs({
 			id: REDRAW_ID,
 			type: 'button',
-			'aria-haspopup': 'dialog',
-			'aria-expanded': drawer ? 'true' : 'false',
-			'aria-controls': BOX_ID,
+			...(opensBox && {
+				'aria-haspopup': 'dialog',
+				'aria-expanded': drawer ? 'true' : 'false',
+				'aria-controls': BOX_ID,
+			}),
 			'aria-disabled': busy ? 'true' : undefined,
 			...usesAi(busyId),
 		})
-		.on('click', PanelImageMessage.ToggledDrawer())
-		.children(aiLabel(h, image ? slotWords.generate() : slotWords.add()));
+		.on(
+			'click',
+			fromPortrait ? PanelImageMessage.PressedApprove() : PanelImageMessage.ToggledDrawer(),
+		)
+		.children(aiLabel(h, drawn ? slotWords.generate() : slotWords.add()));
 
 	const uploading = model.uploading !== null;
 	const uploadError = model.uploadError?.panelId === slot.id ? model.uploadError.reason : null;

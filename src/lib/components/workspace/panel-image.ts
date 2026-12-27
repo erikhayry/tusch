@@ -24,7 +24,7 @@ import { kidsUpdates } from './panel-image/kids-updates';
 import { requestUpdates } from './panel-image/request-updates';
 import { changeUpdates } from './panel-image/change-updates';
 import { kidsStage } from './panel-image/kids-stage';
-import { stage } from './panel-image/stage';
+import { pictureHeading, stage } from './panel-image/stage';
 import { statusBar } from './panel-image/request-card';
 
 /** What a screen reader hears of a panel whose picture is checked or ready. */
@@ -84,6 +84,7 @@ export const PanelImageNoDeps = PanelImageDef.make({
 			body: h.props.comic.kids
 				? kidsStage(h, model, h.props, h.reads.preferences.provider, h.reads.preferences.ai)
 				: [
+						pictureHeading(h, model, h.props, h.reads.preferences.ai),
 						stage(h, model, h.props, h.queries.loop, h.reads.preferences.ai),
 						statusBar(h, model, h.props.comic, h.reads.preferences.provider),
 						// Always drawn, so a panel that is ready while focus is elsewhere is heard.

@@ -104,14 +104,6 @@ const nameOf = ({ character, detailsInRight, selectedPage, shown }: Frame) => {
 	return detailsInRight ? m.coverAndSettings() : m.cover();
 };
 
-/** The heading over a panel's picture: what its button does, or with AI off, what it is. */
-const pictureHeading = (ai: boolean, image: Shown['panel']['image']) => {
-	if (!ai) {
-		return m.panelPicture();
-	}
-	return image ? m.redraw() : m.draw();
-};
-
 /** What is selected, above its image's controls. */
 export const selectedHead = WorkspaceDef.fragment(
 	(h, model: typeof WorkspaceModel.Type, at: Frame) => {
@@ -134,11 +126,8 @@ export const selectedHead = WorkspaceDef.fragment(
 				? h.p.class(textStyles.error).attr('role', 'alert').children(m.panelNotDeleted())
 				: null,
 			shown && phone && at.ai ? draftRow(h, model, shown.panel.image) : null,
-			// The panel's image and its controls, where the Redraw box comes (row 13). A phone's
-			// sheet places the image itself, as it may be closing.
-			shown
-				? h.h2.class(textStyles.heading).children(pictureHeading(at.ai, shown.panel.image))
-				: null,
+			// The panel's image and its controls, under their heading, where the Redraw box comes
+			// (row 13). A phone's sheet places the image itself, as it may be closing.
 			phone ? null : h.slots.panelImage,
 		];
 		return head;

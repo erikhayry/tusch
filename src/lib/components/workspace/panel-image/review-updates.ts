@@ -1,11 +1,13 @@
 import { Command } from 'effect/ui';
 import { ApprovePanelImage } from '#lib/features/panels/client/approve-panel-image.ts';
 import { AskPanelQuestions } from '#lib/features/panels/client/ask-panel-questions.ts';
+import type { Comic } from '#lib/types/comic.ts';
 import { fixesOf } from '../panel-answers';
 import { panelPlace } from '../selection';
-import { PanelImageDef, PanelImageEvents, PanelImageMessage } from './model';
+import { PanelImageDef, PanelImageEvents, PanelImageMessage, type PanelImageModel } from './model';
 import {
 	asksFirst,
+	drawsFromPortrait,
 	landscapeRequest,
 	openBox,
 	portraitFirst,
@@ -24,6 +26,28 @@ import {
 	focusInstructions,
 	focusReadingCancel,
 } from './focus';
+
+/**
+ * The box a portrait is approved from: the check that is open, or for Draw on the Landscape tab
+ * (#1057), which opens none, one as that check would be. `null` while neither is there, so a
+ * repeat starts nothing.
+ */
+const approving = (
+	{ drawer, request, tab }: typeof PanelImageModel.Type,
+	{ comic, panelId }: { readonly comic: Comic; readonly panelId: string | null },
+) => {
+	if (drawer !== null && drawer.panelId === panelId) {
+		const { step } = drawer;
+		return step._tag === 'Review' ? { ...drawer, step } : null;
+	}
+	if (panelId === null || running(request) || !drawsFromPortrait(comic, panelId, tab)) {
+		return null;
+	}
+	return {
+		...openBox(comic, panelId, REDRAW_ID),
+		step: { _tag: 'Review' as const, checks: [], part: 'portrait' as const },
+	};
+};
 
 /** What the AI found in the picture it drew, and approving it (#881, #882). */
 export const reviewUpdates = {
@@ -79,9 +103,11 @@ export const reviewUpdates = {
 			.run(requestImage($.props.comic.id, request))
 			.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
 	}),
+	// Approve portrait, in its check, or Draw on a Landscape tab with no image (#1057): the same
+	// approval, and the landscape drawn from the portrait.
 	PressedApprove: PanelImageDef.update('PressedApprove', ($) => {
-		const { drawer } = $.model;
-		if (drawer?.step._tag !== 'Review') {
+		const drawer = approving($.model, $.props);
+		if (drawer === null) {
 			return $.model;
 		}
 		const { panelId } = drawer;
