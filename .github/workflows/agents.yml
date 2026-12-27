@@ -4,8 +4,10 @@
 name: Agents
 
 on:
+  # opened and edited are for the gates: an issue needs a goal and a definition of done
+  # (peppeli's docs/upkeep.md, "Gates").
   issues:
-    types: [labeled]
+    types: [labeled, opened, edited]
   issue_comment:
     types: [created]
   pull_request_review:
