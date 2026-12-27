@@ -1,6 +1,13 @@
 import type { ElementHandle, Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
+/**
+ * Pages whose controls `tabTo` focuses without Tab: Safari's engine (`safari.ts`), where what Tab
+ * reaches follows the computer's settings, so the walk would differ between a Mac and CI. The
+ * keyboard path itself is proven in Chromium (REQ-037).
+ */
+export const focusedDirectly = new WeakSet<Page>();
+
 /** Enough for the busiest view; a bound turns an unreachable control into a clear failure. */
 const MAX_TABS = 80;
 
@@ -157,6 +164,11 @@ export async function arrowTo(page: Page, target: Locator, max = 10): Promise<vo
  */
 export async function tabTo(page: Page, target: Locator, max = MAX_TABS): Promise<void> {
 	await recordFocus(page);
+	if (focusedDirectly.has(page)) {
+		await target.focus();
+		await expectFocus(page, target);
+		return;
+	}
 	const focused = focusCheck(target);
 	for (let presses = 0; presses <= max; presses++) {
 		if (await focused()) {
