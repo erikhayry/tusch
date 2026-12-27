@@ -1,4 +1,4 @@
-import { chromium, type Page } from '@playwright/test';
+import { chromium, type Locator, type Page } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -139,6 +139,10 @@ export type Ctx = {
 	lost?: string;
 	/** "Another browser": its own context, with none of this one's storage (REQ-493-1). */
 	another?: Page;
+	/** Where a failure shows, when it isn't the activity card of `card` (#1056). */
+	failure?: Locator;
+	/** The addresses the page went to since a new key was sent from a failure (#1056). */
+	visited?: string[];
 };
 
 /** A saved comic file: its name, and the envelope it holds. */

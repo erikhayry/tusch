@@ -17,7 +17,7 @@ const GOOGLE = 'Google';
 /** A key the mock accepts. */
 const GOOGLE_KEY = 'AIza-my-key';
 
-async function saveGoogleKey(page: Page, key = GOOGLE_KEY) {
+export async function saveGoogleKey(page: Page, key = GOOGLE_KEY) {
 	const settings = new SettingsPage(page);
 	await settings.choose('Provider', GOOGLE);
 	await settings.saveKey(key);
