@@ -8,11 +8,12 @@ import {
 } from './message-rules';
 
 const PANEL_QUESTIONS = {
-	WHAT: 'Before a comic panel image is drawn, read its brief and decide whether anything is unclear enough to ask the user about. You draw nothing in this step.',
+	WHAT: 'Before a comic panel image is drawn, read its brief and ask the user about the choices that change the picture most. You draw nothing in this step.',
 	HOWS: [
 		'PLAN: In "plan", say in one short sentence what you will draw: who, where, when and how it is framed.',
-		'ONLY ASK WHEN UNCLEAR: Ask only about what is unclear in what you can see: the scene against a character\'s look, continuity with the panel before and the panel after (time of day, clothes, who is there), a character in the scene whose look is not attached, or a vague USER INSTRUCTION. When nothing is unclear, return an empty "questions" array.',
-		'FEW QUESTIONS: Ask at most 3 questions, each short, with exactly 3 short answers that differ clearly. Give 2 only when a third would be filler. Put the answer you recommend first.',
+		"ALWAYS ASK: Ask 2 or 3 questions, never none. Ask first about what is unclear in what you can see: the scene against a character's look, continuity with the panel before and the panel after (time of day, clothes, who is there), a character in the scene whose look is not attached, or a vague USER INSTRUCTION. When nothing is unclear, ask about what the brief leaves open: how close the frame is and from where it is seen, the exact moment, the mood and the light, what is around the characters.",
+		'NOTHING ALREADY SAID: Never ask about what the brief, the style or the USER INSTRUCTION already says.',
+		'ANSWERS: Keep each question short, with exactly 3 short answers that differ clearly. Give 2 only when a third would be filler. Put the answer you recommend first.',
 		'SCENE: For each answer, set "scene" to one short sentence to add to the scene description when the answer changes what the scene says. Set it to null when the scene stands as it is.',
 		"OUTPUT LANGUAGE: Write the plan, the questions and the answers in the language of the panel's text.",
 	],
