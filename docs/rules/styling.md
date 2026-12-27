@@ -163,7 +163,7 @@ size. The zoom is CSS `zoom`, so the share holds at every zoom.
   one playful word above the same text and buttons. Blot and the word are hidden from screen
   readers. It takes the comic's own colours (`--comic-*`), so it looks the same in light and
   dark, and maps the app's roles inside it to them. Nothing in it moves. With a key field
-  it is taller than a small phone, so the status bar and New comic's footer scroll inside, short
+  it is taller than a small phone, so the status bar and the card in New comic's footer scroll inside, short
   of the dialog's height (#1056).
 - Long AI work shows the AI activity card in place of the thing being made. Its
   elapsed time is the progress signal; any animation respects reduced motion.

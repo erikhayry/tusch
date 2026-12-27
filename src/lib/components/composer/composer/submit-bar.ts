@@ -101,11 +101,16 @@ const submit = ComposerDef.fragment((h, model: ComposerModel) => {
 	];
 });
 
+/** A card in the footer, scrolling in a box of its own when it is taller than the screen. */
+const scrolling = ComposerDef.fragment((h, model: ComposerModel, activity: Activity) =>
+	h.div.class(submitStyles.cardScroll).children(card(h, model, activity)),
+);
+
 /** What the footer holds: the running card, the failure, or Create comic. */
 const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 	if (model.running) {
 		const words = RUNNING[stageOf(model)];
-		return card(h, model, {
+		return scrolling(h, model, {
 			_tag: 'Running',
 			description: words.description(),
 			announcement: words.announcement(),
@@ -114,7 +119,7 @@ const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 		});
 	}
 	if (model.failure !== null) {
-		return card(h, model, {
+		return scrolling(h, model, {
 			_tag: 'Failed',
 			title: m.generationFailedComicTitle(),
 			...failureWords(model.failure.reason, h.reads.preferences.provider),
@@ -127,7 +132,5 @@ const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 /** The footer, pinned so a phone sees it without scrolling past the styles (REQ-296-2): Create
  * comic, or the AI's progress or failure in its place (#790). */
 export const submitBar = ComposerDef.fragment((h, model: ComposerModel) =>
-	h.div
-		.class(submitStyles.submitBar)
-		.children(h.div.class(submitStyles.submitScroll).children(inside(h, model))),
+	h.div.class(submitStyles.submitBar).children(inside(h, model)),
 );
