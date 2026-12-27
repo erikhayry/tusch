@@ -58,11 +58,15 @@ export const card = ComposerDef.fragment((h, model: ComposerModel, activity: Act
 	return ActivityCard(h, {
 		// Reading the article and writing the comic are two cards, each announced (#884).
 		key: `${stageOf(model)}-${model.runs}-${activity._tag}`,
-		props: { activity },
+		// Following a link to Settings would close New comic and lose the story (#1056).
+		props: { activity, choosesModels: true },
 		onEmit: {
 			Cancelled: () => ComposerMessage.CancelledCreate(),
 			TriedAgain: () => ComposerMessage.Submitted(),
-			Closed: () => ComposerMessage.ClosedFailure(),
+			Closed: ({ chooseModels }) =>
+				chooseModels
+					? ComposerMessage.NeededModels({ card: 'create' })
+					: ComposerMessage.ClosedFailure(),
 		},
 	});
 });
@@ -97,11 +101,16 @@ const submit = ComposerDef.fragment((h, model: ComposerModel) => {
 	];
 });
 
+/** A card in the footer, scrolling in a box of its own when it is taller than the screen. */
+const scrolling = ComposerDef.fragment((h, model: ComposerModel, activity: Activity) =>
+	h.div.class(submitStyles.cardScroll).children(card(h, model, activity)),
+);
+
 /** What the footer holds: the running card, the failure, or Create comic. */
 const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 	if (model.running) {
 		const words = RUNNING[stageOf(model)];
-		return card(h, model, {
+		return scrolling(h, model, {
 			_tag: 'Running',
 			description: words.description(),
 			announcement: words.announcement(),
@@ -110,7 +119,7 @@ const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 		});
 	}
 	if (model.failure !== null) {
-		return card(h, model, {
+		return scrolling(h, model, {
 			_tag: 'Failed',
 			title: m.generationFailedComicTitle(),
 			...failureWords(model.failure.reason, h.reads.preferences.provider),

@@ -81,6 +81,8 @@ export const ComposerModel = Schema.Struct({
 	titleMissing: Schema.Boolean,
 	/** The dialog open for a missing key or models (#1001). */
 	settingUpAi: Schema.NullOr(NeededByAiSchema),
+	/** Models are asked for from the style card's failure, so focus goes back there (#1056). */
+	setupFromStyle: Schema.Boolean,
 	/** A written comic is being kept, or couldn't be (REQ-494-2). */
 	writing: Schema.Boolean,
 	writeFailed: Schema.Boolean,

@@ -82,6 +82,15 @@ Both sides import the contract, and the contract imports neither side.
   comic stays usable: the panel being drawn shows a pencil sketch on the canvas, with
   "Drawing" and the time, and a failure stays in the status bar until the user tries again
   or closes it (#804).
+- A key the provider didn't accept (`notSetUp`) is put right in the failure itself (#1056):
+  `failureWords` names the provider saved last, and the card, or "Other ways to say it", draws
+  `NewKey` (`components/settings/new-key.ts`). It saves as Settings does (`SaveKey`), then the
+  failed action is tried again at once; with no models chosen it points to Settings instead. A
+  link to Settings closes New comic and loses what was typed, so its cards pass `choosesModels`:
+  the failure closes and New comic's own models dialog opens (#1001), and closing that gives focus back to
+  Create comic or Generate style, whichever failed.
+  It is no `<form>`, as a failure can show inside one. A new place that shows `failureWords`
+  draws it too.
 - Errors persist as an Alert until the next submission, never as a toast. Toasts
   are only for non-errors, such as the "Restore previous" offer.
 - Removals ask first with an AlertDialog whose confirm button repeats the action

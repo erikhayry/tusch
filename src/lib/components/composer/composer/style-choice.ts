@@ -27,11 +27,14 @@ const CUSTOM_STYLE_ERRORS: Record<CustomStyleError, () => string> = {
 const styleActivity = ComposerDef.fragment((h, model: ComposerModel, activity: Activity) => {
 	return ActivityCard(h, {
 		key: `style-${model.styleRuns}-${activity._tag}`,
-		props: { activity },
+		props: { activity, choosesModels: true },
 		onEmit: {
 			Cancelled: () => ComposerMessage.CancelledStyle(),
 			TriedAgain: () => ComposerMessage.RequestedStyle(),
-			Closed: () => ComposerMessage.ClosedStyleFailure(),
+			Closed: ({ chooseModels }) =>
+				chooseModels
+					? ComposerMessage.NeededModels({ card: 'style' })
+					: ComposerMessage.ClosedStyleFailure(),
 		},
 	});
 });

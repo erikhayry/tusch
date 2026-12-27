@@ -257,8 +257,14 @@ export const MockGatewayLive = Layer.effect(
 				Effect.gen(function* () {
 					strictTextFormat(request.schemaName, request.responseSchema);
 					yield* serves(credentials);
-					// An image request is made by the text model, with the image model as its tool.
-					yield* fail([credentials.textModel, credentials.imageModel, ...request.messages]);
+					// An image request is made by the text model, with the image model as its tool. The
+					// key counts too, as a provider rejects a bad one on every request (#1056).
+					yield* fail([
+						credentials.apiKey,
+						credentials.textModel,
+						credentials.imageModel,
+						...request.messages,
+					]);
 					const live = yield* Ref.get(stored);
 					if ((request.fileIds ?? []).some((fileId) => !live.has(fileId))) {
 						return yield* new AiGatewayError({

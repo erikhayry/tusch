@@ -1,6 +1,7 @@
 // Whose key was saved last, kept in `localStorage` as `ai_provider`, so a message can name the
-// provider without asking the server. It is only for words: which provider a request goes to is
-// read on the server, from the cookie beside the key (`src/lib/server/api/settings.ts`).
+// provider without asking the server. A new key typed in a failure is saved for it too (#1056).
+// Which provider an AI request goes to is read on the server, from the cookie beside the key
+// (`src/lib/server/api/settings.ts`).
 import { Effect, Option, Schema } from 'effect';
 import { KeyValueStore } from 'effect/persistence';
 import { Command } from 'effect/ui';

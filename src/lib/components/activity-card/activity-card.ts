@@ -3,7 +3,9 @@ import { Command, Component, Subscription, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Collapsible, Switch } from 'effect/ui/kit';
 import { NotifyStateSchema, ReadNotifyState, RequestNotify } from '#lib/client/notifications.ts';
+import { AiProviderSchema } from '#lib/features/settings/contracts/provider.ts';
 import { m } from '#lib/paraglide/messages.js';
+import { NewKey, newKeyProps } from '../settings/new-key';
 import styles from './activity-card.module.css';
 import kit from '../kit/controls.module.css';
 
@@ -28,6 +30,8 @@ export const ActivitySchema = Schema.TaggedUnion({
 		message: Schema.String,
 		nextStep: Schema.String,
 		details: Schema.NullOr(Schema.String),
+		/** The key wasn't accepted: a new one for this provider can be typed here (#1056). */
+		newKey: Schema.optional(AiProviderSchema),
 	},
 	/** Part of the result came, part didn't: the owner shows the part beside the card. */
 	Partial: { note: Schema.String, retryLabel: Schema.String },
@@ -37,7 +41,8 @@ export type Activity = typeof ActivitySchema.Type;
 export const ActivityCardEvents = UiSchema.TaggedEnum({
 	Cancelled: {},
 	TriedAgain: {},
-	Closed: {},
+	/** `chooseModels`: a new key was saved with no models, and the owner asks for them (#1056). */
+	Closed: { chooseModels: Schema.optional(Schema.Boolean) },
 });
 
 export const ActivityCardMessage = UiSchema.TaggedEnum({
@@ -51,6 +56,8 @@ export const ActivityCardMessage = UiSchema.TaggedEnum({
 	/** The beat is over; `free` says focus is still where the card found it (#840). */
 	Settled: { free: Schema.Boolean },
 	Focused: {},
+	SavedNewKey: {},
+	SavedKeyWithoutModels: {},
 });
 
 /** Blot as a splat, bundled (docs/canvas-editor/playful/design.md, "Blot"). */
@@ -138,6 +145,8 @@ const ActivityCardNoDeps = Html.component({
 		 * comic stays usable while it draws, so focus stays with the user (#804).
 		 */
 		takeFocus: Schema.optional(Schema.Boolean),
+		/** The owner has its own models dialog, to open when a new key is saved with none. */
+		choosesModels: Schema.optional(Schema.Boolean),
 	}),
 	model: Schema.Struct({
 		elapsed: Schema.Number,
@@ -171,7 +180,7 @@ const ActivityCardNoDeps = Html.component({
 		Ticked: ($) => $.evolve({ elapsed: (elapsed) => elapsed + 1 }),
 		PressedCancel: ($) => $.emit(ActivityCardEvents.Cancelled()),
 		PressedTryAgain: ($) => $.emit(ActivityCardEvents.TriedAgain()),
-		PressedClose: ($) => $.emit(ActivityCardEvents.Closed()),
+		PressedClose: ($) => $.emit(ActivityCardEvents.Closed({})),
 		ToggledDetails: ($, { open }) => $.evolve({ detailsOpen: open }),
 		ReadNotify: ($, { state }) => $.evolve({ notify: () => state }),
 		// Turning it on asks the browser once; an allowed switch stays on, since only the
@@ -195,6 +204,9 @@ const ActivityCardNoDeps = Html.component({
 			);
 		},
 		Focused: ($) => $.model,
+		// An accepted key tries the action again at once (#1056).
+		SavedNewKey: ($) => $.emit(ActivityCardEvents.TriedAgain()),
+		SavedKeyWithoutModels: ($) => $.emit(ActivityCardEvents.Closed({ chooseModels: true })),
 	},
 	// The clock runs only while the request does: cancelled or done, it stops. Time comes
 	// from the Clock, so a test moves it with TestClock.
@@ -281,6 +293,16 @@ const ActivityCardNoDeps = Html.component({
 														details.panel(h.pre.class(styles.details))?.children(activity.details),
 													),
 										}),
+								activity.newKey
+									? NewKey(h, {
+											key: 'new-key',
+											props: newKeyProps(activity.newKey, h.props.choosesModels),
+											onEmit: {
+												Saved: () => ActivityCardMessage.SavedNewKey(),
+												NeededModels: () => ActivityCardMessage.SavedKeyWithoutModels(),
+											},
+										})
+									: null,
 								h.div
 									.class(styles.actions)
 									.children(

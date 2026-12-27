@@ -310,6 +310,25 @@ describe('PanelText', () => {
 		}),
 	);
 
+	it.effect('a new key asks about the same text again, with focus on Suggest (REQ-1056-4)', () =>
+		Effect.gen(function* () {
+			const s = yield* suggestFor({ kind: 'line', index: 1 });
+			s.fail(SuggestTexts, new GenerationFailure({ reason: 'notSetUp', details: null }))
+				.send(PanelTextMessage.SavedNewKey())
+				.expectExact(SuggestTexts, HtmlCommand.Focus);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				comicId: comic?.id,
+				panelId: panel.id,
+				place: { kind: 'line', index: 1 },
+			});
+			assert.deepStrictEqual(
+				[s.model.suggesting?.asking, s.model.suggesting?.failure],
+				[true, null],
+			);
+			s.resolve(HtmlCommand.Focus, { found: true }).resolve(SuggestTexts, []);
+		}),
+	);
+
 	it.effect('REQ-887-6: Close and Cancel put the list away, and focus goes back to Suggest', () =>
 		Effect.gen(function* () {
 			const s = yield* suggestFor({ kind: 'caption', index: 0 });

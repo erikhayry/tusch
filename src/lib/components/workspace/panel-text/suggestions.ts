@@ -7,10 +7,11 @@ import { PanelTextSchema } from '#lib/features/panels/contracts/panel-text.ts';
 import type { SuggestedText } from '#lib/features/panels/contracts/text-suggestions.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { failureWords } from '../../activity-card/failures';
+import { NewKey, newKeyProps } from '../../settings/new-key';
 import panelTextStyles from '../panel-text.module.css';
 import textStyles from '../text.module.css';
 import kit from '../../kit/controls.module.css';
-import { PanelTextDef, PanelTextMessage, type PanelTextModel } from './model';
+import { PanelTextDef, PanelTextMessage, type PanelTextModel, type SuggestedPlace } from './model';
 import { SuggestionButton, suggestRef } from './focus';
 import { keep } from './text-updates';
 
@@ -19,6 +20,14 @@ const SUGGESTION_HINTS = {
 	line: m.suggestionHintLine,
 	scene: m.suggestionHintScene,
 };
+
+const askFor = (comicId: string, panelId: string, place: SuggestedPlace) =>
+	SuggestTexts.make({ comicId, panelId, place }).pipe(
+		Command.match({
+			onSuccess: (suggestions) => PanelTextMessage.GotSuggestions({ suggestions }),
+			onFailure: ({ reason }) => PanelTextMessage.FailedSuggestions({ reason }),
+		}),
+	);
 
 /** Other ways to say a text, from the AI (#887). */
 export const suggestions = {
@@ -29,17 +38,17 @@ export const suggestions = {
 			? $.model
 			: $.evolve({
 					suggesting: () => ({ place, asking: true, suggestions: [], failure: null }),
-				}).run(
-					SuggestTexts.make({
-						comicId: $.props.comic.id,
-						panelId: $.props.panelId,
-						place,
-					}).pipe(
-						Command.match({
-							onSuccess: (suggestions) => PanelTextMessage.GotSuggestions({ suggestions }),
-							onFailure: ({ reason }) => PanelTextMessage.FailedSuggestions({ reason }),
-						}),
-					),
+				}).run(askFor($.props.comic.id, $.props.panelId, place));
+	}),
+	// A new key was accepted, so the same text is asked about again (#1056). The field goes,
+	// so focus returns to "Suggest".
+	SavedNewKey: PanelTextDef.update('SavedNewKey', ($) => {
+		const asked = $.model.suggesting;
+		return asked === null || asked.asking
+			? $.model
+			: $.evolve({ suggesting: () => ({ ...asked, asking: true, failure: null }) }).run(
+					askFor($.props.comic.id, $.props.panelId, asked.place),
+					HtmlCommand.focus(suggestRef(asked.place), () => Component.noop),
 				);
 	}),
 	// Focus goes to the result, the first suggestion; with none it stays on Suggest.
@@ -109,13 +118,22 @@ export const suggestionsFor = PanelTextDef.fragment(
 				return [h.p.attr('role', 'status').children(m.thinkingOfOtherWays()), close(m.cancel())];
 			}
 			if (asked.failure !== null) {
+				const { message, nextStep, newKey } = failureWords(
+					asked.failure,
+					h.reads.preferences.provider,
+				);
 				return [
-					h.p
-						.class(textStyles.error)
-						.attr('role', 'alert')
-						.children(
-							Object.values(failureWords(asked.failure, h.reads.preferences.provider)).join(' '),
-						),
+					h.p.class(textStyles.error).attr('role', 'alert').children(`${message} ${nextStep}`),
+					newKey
+						? NewKey(h, {
+								key: 'new-key',
+								props: newKeyProps(newKey),
+								onEmit: {
+									Saved: () => PanelTextMessage.SavedNewKey(),
+									NeededModels: () => undefined,
+								},
+							})
+						: null,
 					close(m.close()),
 				];
 			}

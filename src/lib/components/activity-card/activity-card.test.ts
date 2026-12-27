@@ -1,5 +1,6 @@
 import { assert, describe, it } from '@effect/vitest';
-import { Effect, Schema } from 'effect';
+import { Effect, Layer, Schema } from 'effect';
+import { FetchHttpClient } from 'effect/http';
 import { TestClock } from 'effect/testing';
 import { Command, Component, UiSchema } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
@@ -15,6 +16,8 @@ import {
 	formatElapsed,
 	Settle,
 } from './activity-card';
+import { failureWords } from './failures';
+import { NewKey, NewKeyEvents } from '../settings/new-key';
 
 const running: Activity = {
 	_tag: 'Running',
@@ -35,6 +38,9 @@ const partial: Activity = {
 	note: "Landscape didn't work.",
 	retryLabel: 'Try again for landscape',
 };
+
+// The card can save a new key, so it needs a client even where no test sends one.
+const host = Layer.merge(TestHost.layer(), FetchHttpClient.layer);
 
 const button = (name: string) => HtmlLocator.role('button', { name });
 
@@ -89,9 +95,30 @@ describe('ActivityCard states (REQ-375-1)', () => {
 					.click(button(m.tryAgain()))
 					.emitted(ActivityCardEvents.TriedAgain())
 					.click(button(m.close()))
-					.emitted(ActivityCardEvents.Closed());
+					.emitted(ActivityCardEvents.Closed({}));
 			}),
 	);
+
+	it.effect(
+		'a failure with a new key field tries again once the key is accepted (REQ-1056-2)',
+		() =>
+			Effect.gen(function* () {
+				const scene = yield* HtmlScene.make(ActivityCard, {
+					activity: { ...failed, newKey: 'openai' },
+				});
+				scene
+					.resolve(Settle, ActivityCardMessage.Settled({ free: true }))
+					.resolve(HtmlCommand.Focus, { found: true })
+					.childEmit(NewKey, 'new-key', NewKeyEvents.Saved())
+					.emitted(ActivityCardEvents.TriedAgain());
+			}),
+	);
+
+	it('only a key that was not accepted gets the field (REQ-1056-5)', () => {
+		assert.strictEqual(failureWords('notSetUp', 'google').newKey, 'google');
+		assert.isUndefined(failureWords('rateLimited', 'openai').newKey);
+		assert.isUndefined(failureWords('permission', 'openai').newKey);
+	});
 
 	// The details sit in a Kit Collapsible, a headless child a Scene doesn't run.
 	it.effect('failed: "Show details" opens the technical details', () =>
@@ -101,7 +128,7 @@ describe('ActivityCard states (REQ-375-1)', () => {
 			yield* play.click(button(m.showDetails()));
 			yield* play.expect(button(m.showDetails())).toHaveAttribute('aria-expanded', 'true');
 			yield* play.expect(Locator.text('rate_limited')).toHaveText('rate_limited');
-		}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+		}).pipe(Effect.scoped, Effect.provide(host)),
 	);
 
 	it.effect('failed with no details has no "Show details"', () =>
@@ -198,7 +225,7 @@ describe('ActivityCard focus (REQ-375-2)', () => {
 			const failedCard = yield* HtmlPlay.make(ActivityCard, { activity: failed });
 			yield* TestClock.adjust('400 millis');
 			yield* failedCard.expect(button(m.tryAgain())).toBeFocused();
-		}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+		}).pipe(Effect.scoped, Effect.provide(host)),
 	);
 });
 
@@ -291,7 +318,7 @@ describe('An AI request with its card', () => {
 			// A new request starts its clock again from 0:00.
 			yield* play.click(button('Generate'));
 			yield* play.expect(elapsed('0:00')).toHaveText(m.elapsedSoFar({ time: '0:00' }));
-		}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+		}).pipe(Effect.scoped, Effect.provide(host)),
 	);
 
 	it.effect('a second Generate while one runs starts nothing (REQ-032)', () =>
@@ -306,6 +333,6 @@ describe('An AI request with its card', () => {
 			yield* play.expect(elapsed('0:06')).toHaveText(m.elapsedSoFar({ time: '0:06' }));
 			yield* TestClock.adjust('1 minute');
 			yield* play.expect(Locator.text('done')).toHaveText('done');
-		}).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+		}).pipe(Effect.scoped, Effect.provide(host)),
 	);
 });

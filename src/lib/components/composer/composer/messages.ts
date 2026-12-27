@@ -71,6 +71,8 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	Closed: {},
 	OpenedAiSetup: { step: NeededByAiSchema },
 	SavedAiKey: { modelsSaved: Schema.Boolean },
+	/** A key typed in a failure was saved with no models: that card goes, and they are asked for. */
+	NeededModels: { card: Schema.Literals(['create', 'style']) },
 	ClosedAiSetup: { step: NeededByAiSchema },
 	ChangedWide: { wide: Schema.Boolean },
 	/** `check`: the AI wrote it, so its story is checked before it opens (#886). */

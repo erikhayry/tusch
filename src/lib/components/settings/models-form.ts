@@ -253,6 +253,8 @@ export const ModelsDialog = <M>(
 	options: { readonly open: boolean; readonly onClose: () => M },
 ) =>
 	Dialog(h, {
+		// New comic draws it inside its own dialog: the two need telling apart.
+		key: 'models-dialog',
 		props: { open: options.open },
 		onEmit: {
 			RequestedOpen: () => undefined,

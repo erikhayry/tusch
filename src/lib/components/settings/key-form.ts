@@ -7,7 +7,6 @@ import { named } from '#lib/features/settings/client/saved-provider.ts';
 import {
 	GetSettingsStatus,
 	SaveKey,
-	type SettingsFailureReason,
 	SettingsFailureReasonSchema,
 } from '#lib/features/settings/client/settings-api.ts';
 import {
@@ -15,21 +14,23 @@ import {
 	AiProviderSchema,
 	OPENAI_PROVIDER,
 } from '#lib/features/settings/contracts/provider.ts';
-import { SaveKeyInputSchema } from '#lib/features/settings/contracts/save-key.ts';
 import type { SettingsStatus } from '#lib/features/settings/contracts/settings-status.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { ActivityCard } from '../activity-card/activity-card';
 import { FocusOnMount } from '../focus/focus-on-mount';
 import { PreferencesMessage, PreferencesNoDeps } from '../preferences/preferences';
 import { Choices } from './choice-group';
+import {
+	EMPTY_KEY,
+	KEY_FAILURES,
+	KeyFieldErrorSchema,
+	keyErrorWords,
+	keyInputAttrs,
+	Secret,
+	typedKey,
+} from './key-field';
 import styles from './settings.module.css';
 import kit from '../kit/controls.module.css';
-
-const Secret = Schema.Redacted(Schema.String);
-const EMPTY_KEY = Redacted.make('');
-
-/** What the key field says under itself: the provider's answer, or nothing typed. */
-const KeyFieldErrorSchema = Schema.Literals(['required', 'invalidKey']);
 
 export const KeyFormMessage = UiSchema.TaggedEnum({
 	PickedProvider: { value: Schema.String },
@@ -57,21 +58,10 @@ const KeyFormModel = Schema.Struct({
 	keySaved: Schema.Boolean,
 });
 
-/** A failed key check in the activity card: why, and what to do next (REQ-447-1). */
-const KEY_FAILURES: Record<
-	Exclude<SettingsFailureReason, 'invalidKey'>,
-	Record<'message' | 'next', (inputs: { provider: string }) => string>
-> = {
-	rateLimited: { message: m.errorRateLimited, next: m.failedRateLimitedNext },
-	permission: { message: m.failedPermission, next: m.failedPermissionNext },
-	provider: { message: m.failedProvider, next: m.failedProviderNext },
-	connection: { message: m.failedConnection, next: m.failedConnectionNext },
-};
-
-/** What the form says of each provider: where its keys are made and how they start. */
-const PROVIDERS: Record<AiProvider, { address: string; placeholder: () => string }> = {
-	openai: { address: 'platform.openai.com/api-keys', placeholder: m.keyPlaceholder },
-	google: { address: 'aistudio.google.com/apikey', placeholder: m.keyPlaceholderGoogle },
+/** Where each provider's keys are made. */
+const KEY_ADDRESSES: Record<AiProvider, string> = {
+	openai: 'platform.openai.com/api-keys',
+	google: 'aistudio.google.com/apikey',
 };
 
 const SaveKeyButton = Html.ref('KeyForm.save', 'button');
@@ -119,14 +109,10 @@ export const KeyFormNoDeps = Html.component({
 				return $.model;
 			}
 			const provider = providerOf($.model, $.queries.status);
-			const decoded = Schema.decodeUnknownOption(SaveKeyInputSchema)({
-				key: Redacted.value($.model.key),
-				provider,
-			});
-			return Option.match(decoded, {
+			return Option.match(typedKey($.model.key, provider), {
 				onNone: () =>
 					$.evolve({ keyFieldError: () => 'required' as const, keyFailure: () => null }),
-				onSome: ({ key }) =>
+				onSome: (key) =>
 					$.evolve({
 						...idle,
 						provider: () => provider,
@@ -134,7 +120,7 @@ export const KeyFormNoDeps = Html.component({
 						keySaved: false,
 						keyChecks: (n) => n + 1,
 					}).run(
-						SaveKey.make({ key: Redacted.make(key), provider }).pipe(
+						SaveKey.make({ key, provider }).pipe(
 							Command.match({
 								onSuccess: ({ modelsSaved }) => KeyFormMessage.SavedKey({ provider, modelsSaved }),
 								onFailure: ({ reason }) => KeyFormMessage.FailedKey({ reason }),
@@ -161,11 +147,9 @@ export const KeyFormNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const provider = providerOf(model, h.queries.status);
-		const { address, placeholder } = PROVIDERS[provider];
 		// Settings opens over the Library, whose welcome section can show the form as well.
 		const providerLabelId = `key-provider-${h.props.place}`;
-		const rejected = model.keyFieldError === 'invalidKey' ? m.invalidKey(named(provider)) : null;
-		const keyError = model.keyFieldError === 'required' ? m.byokRequired() : rejected;
+		const keyError = keyErrorWords(model.keyFieldError, provider);
 
 		// Keyed per check and state, so each starts its clock at 0:00 and takes focus.
 		const keyCard = () => {
@@ -232,12 +216,7 @@ export const KeyFormNoDeps = Html.component({
 								field.control(
 									(h.props.place === 'first-run' ? h.input.onMount(FocusOnMount()) : h.input)
 										.class(kit.field)
-										.attrs({
-											type: 'password',
-											autocomplete: 'off',
-											spellcheck: 'false',
-											placeholder: placeholder(),
-										})
+										.attrs(keyInputAttrs(provider))
 										.value(Redacted.value(model.key))
 										.disabled(model.checking)
 										.on('input', ({ value }) =>
@@ -246,7 +225,7 @@ export const KeyFormNoDeps = Html.component({
 								),
 								field
 									.description(h.p.class(styles.hint))
-									.children(m.keyHint({ ...named(provider), address })),
+									.children(m.keyHint({ ...named(provider), address: KEY_ADDRESSES[provider] })),
 								field.error(h.p.class(styles.error))?.children(keyError),
 							),
 					}),

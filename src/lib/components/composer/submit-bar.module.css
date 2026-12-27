@@ -15,6 +15,17 @@
 		border-block-start: var(--border-thin) solid var(--border);
 	}
 
+	/* A failure with a key field is taller than a small phone, so the card scrolls (#1056).
+	   Only the card: a scroll box around Create comic would clip its focus ring. The padding,
+	   taken back by the margin, gives the card's own rings room and leaves it where it was. */
+	.cardScroll {
+		justify-self: stretch;
+		max-block-size: calc(var(--size-dialog-max) - var(--size-control) * 3);
+		overflow-y: auto;
+		margin: calc(-1 * var(--space-2));
+		padding: var(--space-2);
+	}
+
 	@media (min-width: 48em) {
 		.submitBar {
 			inset-block-end: 0;

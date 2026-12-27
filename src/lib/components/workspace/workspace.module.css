@@ -122,7 +122,8 @@
 		max-inline-size: var(--size-prose);
 		margin: 0 auto;
 		padding: 0;
-		overflow: visible;
+		max-block-size: calc(var(--size-dialog-max) - var(--size-control) * 2);
+		overflow: hidden auto;
 		color: inherit;
 		background: transparent;
 		border: 0;
