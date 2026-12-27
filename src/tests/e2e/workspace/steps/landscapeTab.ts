@@ -6,11 +6,20 @@ import { Given, Then, When } from '../../bdd';
 import { activate } from '../../keyboard';
 import { openPanel, panelFiles, VARIANT_TABS } from '../../panelImages';
 import { expectDrawn, sendBrief } from '../drawBrief';
-import { WorkspacePage } from '../pages/workspacePage';
+import { outsideBox, WorkspacePage } from '../pages/workspacePage';
 import { checkBox } from './checkAfterDrawing';
 
 /** The words a scenario quotes for the heading and the button. */
 const WORDS: Record<string, () => string> = { Draw: m.draw, Redraw: m.redraw };
+
+/**
+ * The button under the picture, by its name alone: the one that draws a landscape from its
+ * portrait need not open a box.
+ */
+const buttonUnder = (page: Page, word: string) =>
+	new WorkspacePage(page).stage
+		.getByRole('button', { name: word, exact: true })
+		.and(outsideBox(page));
 
 /** The heading over the picture and the button under it, which say the same. */
 async function expectWords(page: Page, quoted: string) {
@@ -18,13 +27,12 @@ async function expectWords(page: Page, quoted: string) {
 	await expect(
 		page.getByRole('main').getByRole('heading', { level: 2, name: word, exact: true }),
 	).toBeVisible();
-	await expect(new WorkspacePage(page).generate).toHaveText(word);
+	await expect(buttonUnder(page, word)).toBeVisible();
 }
 
 async function openLandscape(page: Page, ctx: Ctx) {
 	const workspace = await openPanel(page, ctx, 1);
 	await workspace.pickVariant(VARIANT_TABS.landscape());
-	return workspace;
 }
 
 Given('I drew panel 1\'s portrait and closed the "Portrait drawn" box', async ({ page, ctx }) => {
@@ -47,9 +55,10 @@ When('I choose "Portrait"', async ({ page }) => {
 });
 
 When('I open panel 1, choose "Landscape" and press "Draw"', async ({ page, ctx }) => {
-	const workspace = await openLandscape(page, ctx);
-	await expect(workspace.generate).toHaveText(m.draw());
-	await activate(page, workspace.generate);
+	await openLandscape(page, ctx);
+	const draw = buttonUnder(page, m.draw());
+	await expect(draw).toBeVisible();
+	await activate(page, draw);
 });
 
 Then(
