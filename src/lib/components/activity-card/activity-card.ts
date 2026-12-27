@@ -180,7 +180,7 @@ const ActivityCardNoDeps = Html.component({
 		Ticked: ($) => $.evolve({ elapsed: (elapsed) => elapsed + 1 }),
 		PressedCancel: ($) => $.emit(ActivityCardEvents.Cancelled()),
 		PressedTryAgain: ($) => $.emit(ActivityCardEvents.TriedAgain()),
-		PressedClose: ($) => $.emit(ActivityCardEvents.Closed()),
+		PressedClose: ($) => $.emit(ActivityCardEvents.Closed({})),
 		ToggledDetails: ($, { open }) => $.evolve({ detailsOpen: open }),
 		ReadNotify: ($, { state }) => $.evolve({ notify: () => state }),
 		// Turning it on asks the browser once; an allowed switch stays on, since only the

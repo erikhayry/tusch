@@ -95,7 +95,7 @@ describe('ActivityCard states (REQ-375-1)', () => {
 					.click(button(m.tryAgain()))
 					.emitted(ActivityCardEvents.TriedAgain())
 					.click(button(m.close()))
-					.emitted(ActivityCardEvents.Closed());
+					.emitted(ActivityCardEvents.Closed({}));
 			}),
 	);
 

@@ -6,11 +6,7 @@ import { KeyValueStore } from 'effect/persistence';
 import { Component, Router } from 'effect/ui';
 import { HtmlLocator, HtmlPlay } from 'effect/ui/html/testing';
 import { TestHost } from 'effect/ui/testing';
-import { AssetStore } from '#lib/client/assets/asset-store.ts';
-import { ImageCrop } from '#lib/client/crop.ts';
-import { Ids } from '#lib/client/ids.ts';
-import { ComicPersistence } from '#lib/features/comics/client/comic-persistence.ts';
-import { ComicRepository } from '#lib/features/comics/client/comic-repository.ts';
+import { ComicsLive } from '#lib/client/layers.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import { PreferencesLive, PreferencesNoDeps } from '../preferences/preferences';
@@ -60,12 +56,9 @@ const Hosted = Composer.pipe(
 
 const platform = Layer.mergeAll(
 	TestHost.layer(),
-	Router.memory({ routes: AppRoute, initial: '/new' }),
-	ComicRepository.layer.pipe(Layer.provide(ComicPersistence.layer)),
-	AssetStore.layerMemory,
-	ImageCrop.layer,
+	Router.memory({ routes: AppRoute, url: '/new' }),
+	ComicsLive,
 ).pipe(
-	Layer.provideMerge(Ids.layer),
 	Layer.provideMerge(KeyValueStore.layerMemory),
 	Layer.provideMerge(Layer.succeed(HttpClient.HttpClient, server)),
 );
