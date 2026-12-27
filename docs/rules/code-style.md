@@ -74,6 +74,10 @@ API from memory:
   their answers, never in a second request.
 - The two calls with no schema are Gemini's web search and its image model, which
   take none; a second call with the schema writes the answer the app reads.
+- Each provider has a test per answer that its request carries the format
+  (`openai-gateway.test.ts`, `gemini-response-format.test.ts`). A new answer is
+  added to `ANSWER_SCHEMAS` (`src/lib/server/generation/answer-schemas.ts`), which
+  the typecheck asks for, and is then tested with the others.
 - Why: without the format a model answers in prose now and then, the answer fails
   to decode, and the user sees nothing to choose from.
 
