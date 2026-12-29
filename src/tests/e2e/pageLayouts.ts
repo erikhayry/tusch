@@ -169,13 +169,20 @@ export const layoutPicker = (page: Page) =>
 	page.getByRole('main').getByRole('group', { name: m.layout(), exact: true });
 
 /** Picks `layout` by keyboard: Tab to the group's one stop, then the arrow keys to it. */
-export async function chooseLayout(page: Page, layout: string, picker = layoutPicker(page)) {
+export async function chooseLayout(
+	page: Page,
+	layout: string,
+	picker = layoutPicker(page),
+	kept = true,
+) {
 	const target = picker.getByRole('button', { name: layout, exact: true });
 	await expect(target).toBeVisible();
 	await tabTo(page, picker.locator('button[tabindex="0"]'));
 	await arrowTo(page, target);
 	await page.keyboard.press('Enter');
-	await expect(target).toHaveAttribute('aria-pressed', 'true');
+	if (kept) {
+		await expect(target).toHaveAttribute('aria-pressed', 'true');
+	}
 }
 
 /** The selected panel's Move to… in its settings, named by its number or, out of the comic, not. */
@@ -236,6 +243,8 @@ export async function storedLayoutIs(page: Page, ctx: Ctx, number: number, layou
 /** Sets page `number`'s layout from the right panel, where it applies at once (#798). */
 export async function setPageLayout(page: Page, ctx: Ctx, number: number, layout: string) {
 	await selectPage(page, ctx, number);
-	await chooseLayout(page, layout, pageLayoutPicker(page, number));
-	await storedLayoutIs(page, ctx, number, layout);
+	await chooseLayout(page, layout, pageLayoutPicker(page, number), !ctx.cannotSave);
+	if (!ctx.cannotSave) {
+		await storedLayoutIs(page, ctx, number, layout);
+	}
 }

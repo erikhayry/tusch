@@ -255,7 +255,8 @@ export class WorkspacePage {
 	 * Picks an image format in the open Comic details and waits until it is saved: Tab reaches
 	 * the chosen one, and the arrows move and pick, each pick saved at once.
 	 */
-	async chooseFormat(format: ImageFormat) {
+	/** `kept` is false when nothing can be saved: the choice is pressed once and not waited for. */
+	async chooseFormat(format: ImageFormat, kept = true) {
 		if (await this.outsideModes(format)) {
 			await this.storeFormat(format);
 			return;
@@ -265,8 +266,15 @@ export class WorkspacePage {
 			return;
 		}
 		await tabTo(this.page, this.formatGroup.locator('[role="radio"][aria-checked="true"]'));
-		for (let step = 0; step < 3 && (await target.getAttribute('aria-checked')) !== 'true'; step++) {
+		for (
+			let step = 0;
+			step < (kept ? 3 : 1) && (await target.getAttribute('aria-checked')) !== 'true';
+			step++
+		) {
 			await this.page.keyboard.press('ArrowRight');
+		}
+		if (!kept) {
+			return;
 		}
 		await expect(target).toHaveAttribute('aria-checked', 'true');
 		// The looks form has a status line of its own.
