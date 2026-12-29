@@ -38,7 +38,7 @@ export const confirmDialog = <M>(
 		view: (parts) =>
 			h.div.children(
 				parts
-					.portal(h.div)
+					.portal(h.div.class(styles.portal))
 					?.children(
 						parts.backdrop(h.div.class(surface.backdrop)),
 						parts
