@@ -1,5 +1,5 @@
 // A kids comic's panel screen: write first, then draw (#755).
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
@@ -170,37 +170,49 @@ Then(
 	},
 );
 
+/** The child's speech and then a box of words, each kept with its Add button. */
+async function addSpeechAndBox(page: Page, speech: string, name: string, box: string) {
+	const kids = new KidsPanelPage(page);
+	await activate(page, kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }));
+	const speaker = kids.speech
+		.getByRole('radiogroup', { name: m.kidsWhoSays() })
+		.getByRole('radio', { name, exact: true });
+	await expect(kids.speech.getByLabel(m.kidsWhatSay(), { exact: true })).toBeFocused();
+	if ((await speaker.getAttribute('aria-checked')) !== 'true') {
+		await page.keyboard.press('Shift+Tab');
+		for (
+			let step = 0;
+			step < 4 && (await speaker.getAttribute('aria-checked')) !== 'true';
+			step++
+		) {
+			await page.keyboard.press('ArrowRight');
+		}
+	}
+	await expect(speaker).toHaveAttribute('aria-checked', 'true');
+	await typeInto(page, kids.speech.getByLabel(m.kidsWhatSay(), { exact: true }), speech);
+	await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
+	const addBox = kids.speech.getByRole('button', { name: m.kidsAddBox(), exact: true });
+	await expect(
+		kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }),
+	).toBeFocused();
+	await activate(page, addBox);
+	await expect(kids.speech.getByLabel(m.kidsBoxText(), { exact: true })).toBeFocused();
+	await page.keyboard.type(box);
+	await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
+	await expect(addBox).toBeFocused();
+}
+
 When(
 	'I add speech {string} for {string} and a box of words {string}',
 	async ({ page }, speech: string, name: string, box: string) => {
-		const kids = new KidsPanelPage(page);
-		await activate(page, kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }));
-		const speaker = kids.speech
-			.getByRole('radiogroup', { name: m.kidsWhoSays() })
-			.getByRole('radio', { name, exact: true });
-		await expect(kids.speech.getByLabel(m.kidsWhatSay(), { exact: true })).toBeFocused();
-		if ((await speaker.getAttribute('aria-checked')) !== 'true') {
-			await page.keyboard.press('Shift+Tab');
-			for (
-				let step = 0;
-				step < 4 && (await speaker.getAttribute('aria-checked')) !== 'true';
-				step++
-			) {
-				await page.keyboard.press('ArrowRight');
-			}
-		}
-		await expect(speaker).toHaveAttribute('aria-checked', 'true');
-		await typeInto(page, kids.speech.getByLabel(m.kidsWhatSay(), { exact: true }), speech);
-		await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
-		const addBox = kids.speech.getByRole('button', { name: m.kidsAddBox(), exact: true });
-		await expect(
-			kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }),
-		).toBeFocused();
-		await activate(page, addBox);
-		await expect(kids.speech.getByLabel(m.kidsBoxText(), { exact: true })).toBeFocused();
-		await page.keyboard.type(box);
-		await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
-		await expect(addBox).toBeFocused();
+		await addSpeechAndBox(page, speech, name, box);
+	},
+);
+
+Given(
+	'I added speech {string} for {string} and a box of words {string}',
+	async ({ page }, speech: string, name: string, box: string) => {
+		await addSpeechAndBox(page, speech, name, box);
 	},
 );
 
@@ -277,4 +289,56 @@ Then('nothing on the panel is wider than the phone', async ({ page }) => {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
+});
+
+// REQ-1078-6
+
+When('I change the speech to {string}', async ({ page, ctx }, text: string) => {
+	const kids = new KidsPanelPage(page);
+	await typeInto(page, kids.speech.getByLabel(m.kidsSpeechOf({ name: 'Cat' })), text);
+	await expect(kids.speech.getByLabel(m.kidsSpeechOf({ name: 'Cat' }))).toHaveValue(text);
+	// The field keeps its words when its change is committed.
+	await page.keyboard.press('Enter');
+	await expect
+		.poll(async () => (await storedComic(page, ctx.comicUrl!)).panels[0]?.dialogue[0]?.text)
+		.toBe(text);
+});
+
+Then(
+	'the panel keeps {string}, said by {string}',
+	async ({ page, ctx }, text: string, name: string) => {
+		const kids = new KidsPanelPage(page);
+		await expect(kids.speech.getByLabel(m.kidsSpeechOf({ name }))).toHaveValue(text);
+		const comic = await storedComic(page, ctx.comicUrl!);
+		const [line] = comic.panels[0]?.dialogue ?? [];
+		expect(line?.text).toBe(text);
+		expect(comic.characters.find(({ id }) => id === line?.characterId)?.name).toBe(name);
+	},
+);
+
+Then("only the box of words is left, with focus on the step's heading", async ({ page, ctx }) => {
+	const kids = new KidsPanelPage(page);
+	await expect(kids.speech.getByLabel(m.kidsSpeechOf({ name: 'Cat' }))).toHaveCount(0);
+	await expect(kids.speech.getByLabel(m.kidsBoxNumber({ number: 1 }))).toHaveValue(
+		'Meanwhile in the park',
+	);
+	await expect(
+		kids.speech.getByRole('heading', { level: 2, name: m.kidsStepSpeech(), exact: true }),
+	).toBeFocused();
+	const [panel] = (await storedComic(page, ctx.comicUrl!)).panels;
+	expect(panel?.dialogue).toEqual([]);
+	expect(panel?.captions).toEqual(['Meanwhile in the park']);
+});
+
+Then('the panel has no speech and no box of words, also after a reload', async ({ page, ctx }) => {
+	const check = async () => {
+		const kids = new KidsPanelPage(page);
+		await expect(kids.speech.getByLabel(m.kidsBoxNumber({ number: 1 }))).toHaveCount(0);
+		await expect(kids.speech.getByLabel(m.kidsSpeechOf({ name: 'Cat' }))).toHaveCount(0);
+		const [panel] = (await storedComic(page, ctx.comicUrl!)).panels;
+		expect([panel?.dialogue, panel?.captions]).toEqual([[], []]);
+	};
+	await check();
+	await new KidsPanelPage(page).goto(ctx.comicUrl!);
+	await check();
 });
