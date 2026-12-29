@@ -100,6 +100,10 @@ jobs:
     needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # issues: read is for the issue gate below, which reads the PR's issue and its labels.
+    permissions:
+      contents: read
+      issues: read
     # Same image everywhere, so screenshot baselines render identically.
     # scripts/check-container-tags.sh keeps every tag equal to @playwright/test and to
     # `container` in peppeli.config.json (agent and regenerate jobs).
@@ -131,6 +135,14 @@ jobs:
         env:
           RANGE: ${{ needs.scope.outputs.range }}
         run: pnpm exec peppeli check-agent-commits "$RANGE"
+
+      # The gate behind the local hooks (peppeli's docs/upkeep.md, "Gates"): an issue branch's
+      # issue was approved, and each scenario it promises has a tagged test.
+      - name: The PR's issue has a goal, was approved and has its tests
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: pnpm exec peppeli check-issue --pr
 
       - name: Typecheck
         run: pnpm run check
