@@ -7,7 +7,6 @@ import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import type { CardRequest } from './activityCard';
 import type { Controlled } from './requests';
-import { openSafari } from './safari';
 
 /** What one step leaves for the next within a scenario; issues add fields as steps need them. */
 export type Ctx = {
@@ -144,8 +143,6 @@ export type Ctx = {
 	failure?: Locator;
 	/** The addresses the page went to since a new key was sent from a failure (#1056). */
 	visited?: string[];
-	/** The app open in Safari's engine, where a dialog is measured (#1065). */
-	safari?: Page;
 };
 
 /** A saved comic file: its name, and the envelope it holds. */
@@ -155,11 +152,7 @@ export type ComicFile = {
 };
 
 /** The `test` every scenario runs with; playwright-bdd's generated tests import it. */
-export const test = base.extend<{
-	ctx: Ctx;
-	installed: Page;
-	safari: (screen: { width: number; height: number }) => Promise<Page>;
-}>({
+export const test = base.extend<{ ctx: Ctx; installed: Page }>({
 	// Playwright reads the fixtures a fixture needs from this pattern; `ctx` needs none.
 	// eslint-disable-next-line no-empty-pattern
 	ctx: async ({}, use) => {
@@ -184,18 +177,6 @@ export const test = base.extend<{
 		await use(page);
 		await context.close();
 		await rm(profile, { recursive: true, force: true });
-	},
-	/** Opens what `page` has stored in Safari's engine (#1065); closed after the scenario. */
-	safari: async ({ page, baseURL }, use, testInfo) => {
-		// A second browser starts and takes a copy of the storage.
-		testInfo.slow();
-		const closers: (() => Promise<void>)[] = [];
-		await use(async (screen) => {
-			const opened = await openSafari(page, baseURL ?? '', screen);
-			closers.push(opened.close);
-			return opened.page;
-		});
-		await Promise.all(closers.map((close) => close()));
 	},
 });
 

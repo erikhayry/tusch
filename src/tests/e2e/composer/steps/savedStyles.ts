@@ -28,7 +28,7 @@ const styleMenuButton = (page: Page, ctx: Ctx) =>
 	page.getByRole('button', { name: m.moreForStyle({ name: ctx.savedStyle!.name }), exact: true });
 
 /** Generates a style on the composer and saves it; the new card is chosen. */
-export async function saveStyle(page: Page, ctx: Ctx, words: string) {
+async function saveStyle(page: Page, ctx: Ctx, words: string) {
 	await setUpAi(page);
 	const composer = new ComposerPage(page);
 	await composer.goto();
@@ -45,7 +45,7 @@ async function expectSaved(page: Page) {
 }
 
 /** Opens the saved card's menu by keyboard and picks Delete style, which asks first. */
-export async function chooseDelete(page: Page, ctx: Ctx) {
+async function chooseDelete(page: Page, ctx: Ctx) {
 	const composer = new ComposerPage(page);
 	if (!(await composer.submit.isVisible())) {
 		await composer.goto();
