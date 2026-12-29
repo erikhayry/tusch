@@ -1540,12 +1540,13 @@ Scenario: A disabled button keeps the default cursor
 
 ### REQ-006
 
-#641. Moved from #635: v2 shows the format in Comic details, which #641 opens with the image format. Reworded in #895: a new comic is Panels.
+#641. Moved from #635: v2 shows the format in Comic details, which #641 opens with the image format. Reworded in #895: a new comic is Panels. Reworded in #1075: the cover is drawn by hand after the comic opens.
 
 ```gherkin
 @REQ-006
-Scenario: A new comic is Panels and gets only a portrait cover
+Scenario: A new comic is Panels and its cover is drawn as a portrait only
   When I make a comic from the article "https://example.com/article" without changing the format
+  And I select its cover and press "Draw"
   Then its Cover and settings show the image format "Portrait only"
   And its cover has a portrait image and no landscape image
 ```
@@ -1627,8 +1628,9 @@ Scenario Outline: Either variant of a panel image can be removed alone
 
 ```gherkin
 @REQ-416-2
-Scenario: A Pages comic gets a portrait and a landscape cover
+Scenario: A Pages comic's cover is drawn as a portrait and a landscape
   When I make a comic from the article "https://example.com/article" in the format "Pages"
+  And I select its cover and press "Draw"
   Then its Cover and settings show the image format "Portrait and landscape"
   And its cover has a portrait and a landscape image
 ```

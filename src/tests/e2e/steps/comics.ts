@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../bdd';
 import { createComic, submitComic } from '../createdComic';
+import { createComicWithCover } from '../coveredComic';
 import { gotoHydrated } from '../gotoHydrated';
 import { SettingsPage } from '../settings/pages/settingsPage';
 import { WorkspacePage } from '../workspace/pages/workspacePage';
@@ -15,7 +16,7 @@ export const STORY =
 Given(
 	/^I made a (Pages )?comic (?:with (\d+) panels )?from the article "([^"]*)"$/,
 	async ({ page, ctx }, pages: unknown, panels: unknown, url: string) => {
-		ctx.comicUrl = await createComic(page, {
+		await createComicWithCover(page, ctx, {
 			source: url,
 			...(pages ? { format: 'both' as const } : {}),
 			// A number capture arrives as a number.
