@@ -48,10 +48,10 @@ const TEXTS = Object.fromEntries(
 );
 
 // The texts in the language the app will choose: the stored one, or the browser's first that
-// it has (Paraglide's `localStorage` and `preferredLanguage`). They are written in after the
+// it has, by language (Paraglide's `localStorage` and `custom-browser`, src/lib/client/browser-language.ts). They are written in after the
 // live region exists, or a screen reader wouldn't announce them. An iPhone's page starts under
 // the status bar and its launch picture doesn't: the "T" moves up by half the difference.
-const SCRIPT = `(function(){var s=document.getElementById('startup'),t=${JSON.stringify(TEXTS)},l;try{l=localStorage.getItem(${JSON.stringify(localStorageKey)})}catch(e){}l=[l].concat(navigator.languages).map(function(x){x=String(x).toLowerCase();return t[x]?x:x.split('-')[0]}).filter(function(x){return t[x]})[0]||'en';if(navigator.standalone&&innerHeight>innerWidth)s.style.setProperty('--startup-up',screen.height-innerHeight+'px');s.lang=l;s.querySelector('a').textContent=t[l][2];s.querySelector('b').replaceWith(t[l][1]);setTimeout(function(){s.querySelector('p').textContent=t[l][0]})})()`;
+const SCRIPT = `(function(){var s=document.getElementById('startup'),t=${JSON.stringify(TEXTS)},l;try{l=localStorage.getItem(${JSON.stringify(localStorageKey)})}catch(e){}l=[l].concat(navigator.languages).map(function(x){x=String(x).toLowerCase();return Object.keys(t).filter(function(k){return k===x||k.split('-')[0]===x.split('-')[0]})[0]}).filter(Boolean)[0]||'en';if(navigator.standalone&&innerHeight>innerWidth)s.style.setProperty('--startup-up',screen.height-innerHeight+'px');s.lang=l;s.querySelector('a').textContent=t[l][2];s.querySelector('b').replaceWith(t[l][1]);setTimeout(function(){s.querySelector('p').textContent=t[l][0]})})()`;
 
 // "Reload" is a plain link to this address, so it works when no script of the app's came.
 const SCREEN = `<div id="startup">${SCENE}<p role="status"></p><p role="status"><b></b><a href=""></a></p></div><script>${SCRIPT}</script>`;
