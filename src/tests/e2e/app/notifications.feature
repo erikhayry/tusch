@@ -48,3 +48,14 @@ Feature: Notifications when AI work is done
       | browser                              | action               | shows                                                     |
       | my browser has blocked notifications | an image for panel 1 | "Notifications are blocked in your browser" and no switch |
       | my browser can't show notifications  | an image for panel 1 | neither a switch nor a note                               |
+
+  @REQ-1080-5
+  Scenario Outline: A cover finished in a hidden tab shows one notification
+    Given my browser allows notifications
+    When I redraw the cover of a comic I made, in a hidden tab<and>
+    Then one notification "<title>" shows, naming the comic
+
+    Examples:
+      | and              | title        |
+      |                  | Cover ready  |
+      | , and it fails   | Cover failed |
