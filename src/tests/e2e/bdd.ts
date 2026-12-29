@@ -115,6 +115,8 @@ export type Ctx = {
 	savedStyle?: { name: string; description: string };
 	/** What was stored before a step changed it, for "… is as it was" and "… the same". */
 	before?: unknown;
+	/** The button a scenario pressed to ask for a removal, which Cancel gives focus back to (REQ-1079-3). */
+	asked?: Locator;
 	/** The address a dialog was opened from, to come back to (#807). */
 	openedFrom?: string;
 	/** The character a scenario chose in the Cast tab, by name (#807). */
