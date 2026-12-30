@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test';
 import type { Comic } from '#lib/types/comic.ts';
 import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { LibraryPage } from '../../library/pages/libraryPage';
 import { storedExamples } from '../../examples';
@@ -103,7 +103,7 @@ Then('no file is added, and nothing stored changes', async ({ page, ctx }) => {
 // REQ-036
 
 Given('I made a comic whose image files the browser lost', async ({ page, ctx }) => {
-	ctx.comicUrl = await createComic(page);
+	await createComicWithCover(page, ctx);
 	await makeImage(page, ctx);
 	await loseStoredFiles(page);
 	// Away from the comic, so the next view reads its images afresh.

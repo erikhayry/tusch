@@ -6,7 +6,8 @@ import { Given, Then, When, type Ctx } from '../../bdd';
 import { ARTICLE, setUpAi } from '../../createdComic';
 import { activate } from '../../keyboard';
 import { LibraryPage } from '../../library/pages/libraryPage';
-import { makeImage, stored } from '../../panelImages';
+import { makeCover } from '../../workspace/steps/cover';
+import { makeImage } from '../../panelImages';
 import { control } from '../../requests';
 import { ComposerPage } from '../pages/composerPage';
 import { expectStyleFact } from './customStyle';
@@ -165,12 +166,13 @@ Then(
 	`the comic's cover and panel images are made with the saved description in place of a preset style`,
 	async ({ page, ctx }) => {
 		const { description } = ctx.savedStyle!;
-		// The cover is made with the comic; the mock draws none without exactly one style.
 		expect(JSON.parse(ctx.requests!.bodies[0]!)).toMatchObject({
 			style: 'custom',
 			customStyle: description,
 		});
-		expect((await stored(page, ctx)).cover).toBeDefined();
+		// The mock draws none without exactly one style.
+		await makeCover(page, ctx);
+		expect(JSON.parse(ctx.requests!.bodies[0]!)).toMatchObject({ customStyle: description });
 		const images = await control(page, 'panelImage');
 		await makeImage(page, ctx, 1);
 		expect(JSON.parse(images.bodies[0]!)).toMatchObject({ customStyle: description });

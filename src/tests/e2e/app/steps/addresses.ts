@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { storedComic } from '../../storage';
 import { positionOf } from '../../workspace/pages/workspacePage';
@@ -11,8 +11,8 @@ const MISSING = '00000000-0000-4000-8000-000000000000';
 
 Given('I made two comics from the article {string}', async ({ page, ctx }, url: string) => {
 	ctx.comicUrls = [
-		await createComic(page, { source: url }),
-		await createComic(page, { source: url }),
+		await createComicWithCover(page, ctx, { source: url }),
+		await createComicWithCover(page, ctx, { source: url }),
 	];
 });
 
