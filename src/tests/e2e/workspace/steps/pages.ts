@@ -18,7 +18,7 @@ import {
 	trayIds,
 	was,
 } from '../../pageLayouts';
-import { formatNamed, openComic, stored } from '../../panelImages';
+import { openComic, stored } from '../../panelImages';
 import { storeComics } from '../../storage';
 
 // Moving
@@ -220,10 +220,6 @@ Given(
 		await setPageLayout(page, ctx, Number(number), layout);
 	},
 );
-
-Given('I saved {string} as its image format', async ({ page, ctx }, name: string) => {
-	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
-});
 
 /** The panel ids in page `number`'s slots, in order, with null for an empty slot. */
 async function slotsOf(page: Page, number: number) {

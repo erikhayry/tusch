@@ -10,10 +10,10 @@ Feature: Drawing and failures in the status bar
     And no other loader shows
 
     Examples:
-      | made as                | now                    | button                 | variants               |
-      | Portrait only          | Portrait only          | Redraw                 | portrait               |
-      | Portrait and landscape | Portrait and landscape | Redraw                 | portrait and landscape |
-      | Portrait only          | Portrait and landscape | Create landscape image | landscape              |
+      | made as | now    | button                 | variants               |
+      | Panels  | Panels | Redraw                 | portrait               |
+      | Pages   | Pages  | Redraw                 | portrait and landscape |
+      | Panels  | Pages  | Create landscape image | landscape              |
 
   @REQ-804-2
   Scenario: Focus stays with me while it draws, and goes to the new image only from the box

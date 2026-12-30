@@ -23,7 +23,7 @@ Feature: Upload my own image
 
   @REQ-584-3
   Scenario: The other shape can be made from an uploaded image
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    Given I made a comic in "Pages" format from the article "https://example.com/article"
     When I open panel 1 and upload a 300 by 400 PNG image
     Then it offers "Create landscape image"
 

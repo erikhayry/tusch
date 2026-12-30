@@ -9,7 +9,7 @@ Feature: Pages and layouts on the canvas
 
   @REQ-798-2
   Scenario: A page's layout is kept after a reload
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    Given I made a comic in "Pages" format from the article "https://example.com/article"
     And I set page 1's layout to "2 stacked"
     When I reload the comic page
     Then page 1's layout is "2 stacked"
