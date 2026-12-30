@@ -18,12 +18,17 @@
 		}
 	}
 
-	/* Beside the kind and the rest, the styles' column may hold fewer than three cards at a
-	   readable width: as many as fit at two fifths of the rest column (about 141 px) or more, so
-	   three where the column is as wide as on a desktop and two where it is narrower (#1090). */
-	@container composer-panel (min-width: 48em) {
-		.styleGrid {
-			grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-composer-rest) * 0.4), 1fr));
+	/* Beside the rest, the styles' column may hold fewer than three cards at a readable width:
+	   as many as fit at two fifths of the rest column (about 141 px) or more, so three where
+	   the column is as wide as on a desktop, two or one where it is narrower (#1090). */
+	@media (min-width: 48em) {
+		@container composer (min-width: 48em) {
+			.styleGrid {
+				grid-template-columns: repeat(
+					auto-fill,
+					minmax(calc(var(--size-composer-rest) * 0.4), 1fr)
+				);
+			}
 		}
 	}
 
