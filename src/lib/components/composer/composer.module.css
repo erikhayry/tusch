@@ -10,6 +10,7 @@
 		padding: var(--space-4);
 		overflow-y: auto;
 		pointer-events: auto;
+		container: composer / inline-size;
 		background: var(--paper);
 		color: var(--on-paper);
 		/* A control that takes focus scrolls clear of the pinned bar, never under it (REQ-485-1). */
@@ -160,6 +161,12 @@
 		display: contents;
 	}
 
+	/* The form's columns follow the panel's own width, not the window's (#1090). */
+	.modePanel {
+		container: composer-panel / inline-size;
+		min-block-size: 0;
+	}
+
 	.styleColumn,
 	.rest {
 		display: grid;
@@ -174,21 +181,22 @@
 		display: none;
 	}
 
-	/* Three columns: the kind, the style and the rest. The styles and the rest scroll on their
-	   own, so Create comic stays in view (#789). */
-
+	/* From a tablet the dialog is a box over the library, and its screen scrolls as one. */
 	@media (min-width: 48em) {
 		.dialog {
 			inline-size: min(var(--size-content), calc(100% - 2 * var(--gutter)));
 			block-size: var(--size-dialog-max);
 			margin: auto;
 			padding: var(--space-5);
-			overflow: hidden;
 			border: var(--border-thin) solid var(--divider);
 			border-radius: var(--radius-lg);
 			box-shadow: var(--shadow-popover);
 		}
+	}
 
+	/* The kind sits beside the form once the dialog has room for it: the containers measure what
+	   they hold, not the window, so the fixed kind and rest columns never squeeze the cards (#1090). */
+	@container composer (min-width: 48em) {
 		.modes {
 			flex: 1;
 			grid-template-columns: var(--size-kinds) minmax(0, 1fr);
@@ -219,15 +227,15 @@
 			font-weight: var(--weight-regular);
 		}
 
-		/* Each kind's form scrolls its own columns, so the panel only holds them. */
-		.modePanel {
-			min-block-size: 0;
-		}
-
 		.kidsForm {
 			block-size: 100%;
 		}
+	}
 
+	/* Three columns: the kind, the style and the rest. The styles and the rest scroll on their
+	   own, so Create comic stays in view (#789). They need the form's own width, which is the
+	   dialog's less the kind, before the cards have room (#1090). */
+	@container composer-panel (min-width: 48em) {
 		/* The footer sits under the rest, beside the styles. */
 		.form {
 			grid-template-rows: minmax(0, 1fr) auto;

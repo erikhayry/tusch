@@ -18,6 +18,15 @@
 		}
 	}
 
+	/* Beside the kind and the rest, the styles' column may hold fewer than three cards at a
+	   readable width: as many as fit at two fifths of the rest column (about 141 px) or more, so
+	   three where the column is as wide as on a desktop and two where it is narrower (#1090). */
+	@container composer-panel (min-width: 48em) {
+		.styleGrid {
+			grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-composer-rest) * 0.4), 1fr));
+		}
+	}
+
 	.styleCard {
 		display: grid;
 		align-content: start;
@@ -62,8 +71,12 @@
 		font-weight: var(--weight-bold);
 	}
 
+	/* A description wraps at its spaces only: a hyphen splits a word across lines, which a
+	   card at a tablet's width did for "shadows," (#1090). A word too long for the card still
+	   breaks, as the last resort, through overflow-wrap. */
 	.styleDescription {
 		font-size: var(--text-sm);
+		hyphens: manual;
 	}
 
 	/* The 4:3 frame a style without a picture shows, the size a picture would be (REQ-344-2). */
