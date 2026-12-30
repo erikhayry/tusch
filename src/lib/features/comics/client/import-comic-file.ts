@@ -1,5 +1,5 @@
 // Import from the Library: a chosen or dropped comic file is read, then added as a copy
-// (docs/v2/ux-proposal.md, "Import"). Each refusal comes back as its reason (REQ-493).
+// (docs/v2/ux-proposal.md, "Import"). Each refusal comes back as its reason.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { HtmlFiles } from 'effect/ui/html';

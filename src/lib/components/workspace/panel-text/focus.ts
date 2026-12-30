@@ -43,7 +43,7 @@ export const countOf = (panel: Panel, kind: PanelTextKind) =>
 
 /**
  * Where focus goes after an edit: a removed text's place goes to the text that took it, else
- * the one before it, else the heading (REQ-225); a moved one keeps its button if it still has
+ * the one before it, else the heading; a moved one keeps its button if it still has
  * one; an edited one goes back to its Edit button.
  */
 export const focusAfter = (count: number, change: PanelTextChange): Focus => {

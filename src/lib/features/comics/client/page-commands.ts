@@ -31,7 +31,7 @@ export const changePages = (
 			: Effect.succeed(withPages(comic, pages));
 	});
 
-/** Moves a panel to a slot or a tray; the panels' numbers follow their pages (REQ-593). */
+/** Moves a panel to a slot or a tray; the panels' numbers follow their pages. */
 export const movePanel = Effect.fn('movePanel')(function* (
 	comicId: string,
 	panelId: string,
@@ -59,12 +59,12 @@ export const addPage = Effect.fn('addPage')(function* (comicId: string) {
 	yield* changePages(comicId, addPageIn);
 });
 
-/** Deletes an empty page (REQ-593-8). */
+/** Deletes an empty page (REQ-798-6). */
 export const deletePage = Effect.fn('deletePage')(function* (comicId: string, page: number) {
 	yield* changePages(comicId, (pages) => deletePageIn(pages, page));
 });
 
-/** Sets a page's layout, at once, in one write (REQ-594-3, #798). */
+/** Sets a page's layout, at once, in one write (#798). */
 export const setPageLayout = Effect.fn('setPageLayout')(function* (
 	comicId: string,
 	page: number,

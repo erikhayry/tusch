@@ -43,7 +43,7 @@ export const currentCrops = (comic: Comic, character: Character) =>
 	});
 
 /**
- * A character's tiles, one per panel and in panel order (REQ-472-1): its stored crop, or a
+ * A character's tiles, one per panel and in panel order: its stored crop, or a
  * preview when the panel image places the character with no crop stored (REQ-472-3). The
  * appearance count is the number of tiles.
  */

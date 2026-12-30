@@ -377,7 +377,7 @@ Then('each example fits the field', async ({ ctx }) => {
 	expect(ctx.examples?.map(({ fits }) => fits)).toEqual([true, true]);
 });
 
-// REQ-962: New comic at 320 px, where the form is as wide as its column.
+// New comic at 320 px, where the form is as wide as its column.
 
 Then(
 	'the fields have the same margin on the left and the right, and nothing in the form reaches past the screen',

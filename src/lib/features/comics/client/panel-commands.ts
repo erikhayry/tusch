@@ -158,7 +158,7 @@ export const insertPanel = Effect.fn('insertPanel')(function* (
 
 /**
  * Deletes a panel with its character crops, in one write; its slot on a stored page stays
- * empty (REQ-013, REQ-496-4). The asset workflow then deletes the files nothing refers to.
+ * empty (REQ-323-5, REQ-496-4). The asset workflow then deletes the files nothing refers to.
  */
 export const deletePanel = Effect.fn('deletePanel')(function* (comicId: string, panelId: string) {
 	yield* changeComic(comicId, (comic) =>

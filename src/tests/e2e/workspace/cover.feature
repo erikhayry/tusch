@@ -8,12 +8,12 @@ Feature: The cover
     Then <result>
 
     Examples:
-      | format                 | and                                      | result                                                                      |
-      | Portrait and landscape |                                          | a portrait and a landscape cover show                                       |
-      | Landscape only         |                                          | only a landscape cover shows, and my library's card shows it                |
-      | Portrait and landscape | , and the AI's first answer has no image | a portrait and a landscape cover show                                       |
-      | Portrait and landscape | , and the landscape image fails          | only the portrait cover shows, with the error that the landscape one failed |
-      | Portrait and landscape | , and no answer has an image             | a friendly error with details shows, and no cover or file is saved          |
+      | format                        | and                                      | result                                                                      |
+      | Pages                         |                                          | a portrait and a landscape cover show                                       |
+      | Landscape only, saved earlier |                                          | only a landscape cover shows, and my library's card shows it                |
+      | Pages                         | , and the AI's first answer has no image | a portrait and a landscape cover show                                       |
+      | Pages                         | , and the landscape image fails          | only the portrait cover shows, with the error that the landscape one failed |
+      | Pages                         | , and no answer has an image             | a friendly error with details shows, and no cover or file is saved          |
 
   @REQ-012
   Scenario: A cover can be deleted

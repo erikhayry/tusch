@@ -102,19 +102,19 @@ describe('POST /api/generate/* input (REQ-71-3)', () => {
 });
 
 describe('POST /api/generate/comic (REQ-71-1)', () => {
-	it.effect('makes a comic with the panels asked for and a cover', () =>
+	it.effect('REQ-1075-2: makes a comic with the panels asked for and no cover', () =>
 		Effect.gen(function* () {
 			const answer = yield* post('comic', comicRequest());
 			assert.strictEqual(answer.status, 200);
 			const comic = comicOf(answer);
 			assert.strictEqual(comic.style, 'anime');
 			assert.lengthOf(comic.panels, 2);
-			assert.isString(comic.cover?.portrait?.src);
+			assert.isUndefined(comic.cover);
 			assert.notProperty(answer.body, 'output');
 		}),
 	);
 
-	it.effect('a quick strip has at most 4 panels and no cover (REQ-583)', () =>
+	it.effect('a quick strip has at most 4 panels and no cover', () =>
 		Effect.gen(function* () {
 			const comic = comicOf(yield* post('comic', comicRequest({ layout: 'strip' })));
 			assert.isAtMost(comic.panels.length, 4);
@@ -137,36 +137,15 @@ describe('POST /api/generate/comic (REQ-71-1)', () => {
 		}),
 	);
 
-	// The cover prompt doesn't carry the story; the comic's instructions reach both requests.
-	it.effect('answers 502 ai_no_image when the cover has no image on either try', () =>
+	// `no-image` fails every image request, so a 200 shows none was made.
+	it.effect('REQ-1075-2: asks the AI for no image', () =>
 		Effect.gen(function* () {
 			const answer = yield* post(
 				'comic',
 				comicRequest({ comicInstructions: 'mock-error:no-image' }),
 			);
-			assert.strictEqual(answer.status, 502);
-			assert.strictEqual(answer.body.code, 'ai_no_image');
-		}),
-	);
-
-	it.effect('retries an image once when the first answer has none (REQ-185-1)', () =>
-		Effect.gen(function* () {
-			const answer = yield* post(
-				'comic',
-				comicRequest({ comicInstructions: 'mock-error:no-image-once' }),
-			);
 			assert.strictEqual(answer.status, 200);
-		}),
-	);
-
-	it.effect('a failed variant still keeps the other (REQ-103-3)', () =>
-		Effect.gen(function* () {
-			const answer = yield* post(
-				'comic',
-				comicRequest({ imageFormat: 'both', comicInstructions: 'mock-error:no-landscape' }),
-			);
-			assert.strictEqual(answer.status, 200);
-			assert.strictEqual(answer.body.failedVariant, 'landscape');
+			assert.isUndefined(comicOf(answer).cover);
 		}),
 	);
 });

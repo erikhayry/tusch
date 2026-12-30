@@ -185,7 +185,7 @@ describe('PanelImage photos, uploads and restoring', () => {
 			.resolve(OfferRestore, Component.noop)
 			.resolve(HtmlCommand.Focus, { found: true });
 
-	it.effect('REQ-048: a replacement offers to restore, once, and focus goes to Generate', () =>
+	it.effect('a replacement offers to restore, once, and focus goes to Generate', () =>
 		Effect.gen(function* () {
 			const s = yield* drawnStage();
 			replaced(s);

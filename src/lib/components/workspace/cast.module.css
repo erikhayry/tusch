@@ -195,7 +195,7 @@
 		font-weight: var(--weight-bold);
 	}
 
-	/* Same-size square thumbnails that wrap, each with its panel under it (REQ-472-1). */
+	/* Same-size square thumbnails that wrap, each with its panel under it. */
 	.castTiles {
 		display: flex;
 		flex-wrap: wrap;

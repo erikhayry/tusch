@@ -1,5 +1,5 @@
-// Character references in the Redraw box: what they offer and what the AI gets (REQ-100, REQ-323-4,
-// REQ-354-4, REQ-412-1, REQ-439).
+// Character references in the Redraw box: what they offer and what the AI gets (REQ-323-4,
+// REQ-354-4, REQ-412-1).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
@@ -47,7 +47,7 @@ Given('I removed the image of panel 1', async ({ page, ctx }) => {
 	await workspace.removeWholeImage();
 });
 
-// REQ-100-1, REQ-323-4, REQ-439
+// REQ-100-1, REQ-323-4
 
 When(/^I open panel (\d+) and open (?:Draw|Redraw)$/, async ({ page, ctx }, number: string) => {
 	await openPanel(page, ctx, Number(number));
@@ -274,7 +274,7 @@ When('I generate a new image', async ({ page, ctx }) => {
 
 Then('the request has the photo, the current image and the character', async ({ ctx }) => {
 	const body = await sent(ctx);
-	// The photo went ahead in a request of its own (REQ-551); the image request points to it.
+	// The photo went ahead in a request of its own; the image request points to it.
 	expect(body.photoIds).toHaveLength(1);
 	expect(body.includeImage).toBe(true);
 	expect(body.image).toMatch(/^data:image\//);

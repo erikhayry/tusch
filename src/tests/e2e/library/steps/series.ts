@@ -1,4 +1,4 @@
-// Series in the Library: comics made from each other as one stack (REQ-533, REQ-581-3).
+// Series in the Library: comics made from each other as one stack (REQ-581-3).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When, type Ctx } from '../../bdd';
@@ -134,3 +134,19 @@ Then('I see no stack, and the new episode is an ordinary tile', async ({ page, c
 		new URL(ctx.comicUrls![1]!).pathname,
 	);
 });
+
+When('I choose "Delete" for the first comic in my library', async ({ page, ctx }) => {
+	ctx.titles = await Promise.all(ctx.comicUrls!.map((_, at) => titleOf(page, ctx, at + 1)));
+	const library = await libraryOf(page);
+	const episodes = await library.openSeries(ctx.titles[0]!);
+	await library.chooseDelete(episodes.getByRole('listitem').first());
+});
+
+Then(
+	'the dialog says that the second comic becomes the first episode of the series',
+	async ({ page, ctx }) => {
+		await expect(new LibraryPage(page).dialog).toContainText(
+			m.deleteSeriesHead({ title: ctx.titles![1]! }),
+		);
+	},
+);

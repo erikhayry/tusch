@@ -7,7 +7,7 @@ import styles from './places.module.css';
 import type { Canvas } from './canvas-options';
 
 // A drag over a slot or "Not in comic" outlines it and says "Drop here"; the handlers send
-// only once a press has become a drag, so hovering stays out of the log (REQ-713).
+// only once a press has become a drag, so hovering stays out of the log.
 const isOver = <M>(at: Canvas<M>, place: PanelPlace) => {
 	const { drag } = at.moves;
 	return drag?.over !== null && drag?.over !== undefined && samePlace(drag.over, place);

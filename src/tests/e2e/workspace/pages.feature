@@ -41,14 +41,6 @@ Feature: Pages in the storyboard
     Then page 4's layout is "1 panel" and it has no panels
     And I can move a panel to "Page 4, slot 1"
 
-  @REQ-593-8
-  Scenario: Delete an empty page
-    Given I made a Pages comic with 3 panels from the article "https://example.com/article"
-    And I moved panel 3 to "Page 1, not in comic"
-    When I delete page 3 and confirm
-    Then the comic has 2 pages
-    And "Delete page" is disabled for pages 1 and 2, which hold panels
-
   @REQ-593-10
   Scenario: A new panel after a full page gets a page of its own
     Given I made a Pages comic from the article "https://example.com/article"
@@ -101,23 +93,20 @@ Feature: Pages in the storyboard
     Then its layout picker offers <layouts>, in that order
 
     Examples:
-      | format                 | layouts                                                                         |
-      | Landscape only         | "1 panel" and "2 stacked"                                                       |
-      | Portrait and landscape | "1 panel", "2 stacked", "2 side by side", "1 big and 2 small" and "4 in a grid" |
+      | format                        | layouts                                                                         |
+      | Landscape only, saved earlier | "1 panel" and "2 stacked"                                                       |
+      | Pages                         | "1 panel", "2 stacked", "2 side by side", "1 big and 2 small" and "4 in a grid" |
 
   @REQ-595-2
-  Scenario: A page keeps a layout that no longer fits its image format, with a warning
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side"
-    When I save "Landscape only" as its image format and reload the page
+  Scenario: A page keeps a layout that doesn't fit its landscape images, with a warning
+    Given my browser stores a comic saved as "Landscape only", whose page 1 has the layout "2 side by side"
+    When I open it
     Then page 1's layout is still "2 side by side", with a warning icon and "This layout doesn't fit landscape-only images"
     And page 2 has no warning
 
   @REQ-595-3
   Scenario: Picking a layout that fits removes the note
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
-    And I set page 1's layout to "2 side by side"
-    And I saved "Landscape only" as its image format
+    Given my browser stores a comic saved as "Landscape only", whose page 1 has the layout "2 side by side"
     When I set page 1's layout to "2 stacked"
     Then page 1 has no note and its layout no longer offers "2 side by side"
 

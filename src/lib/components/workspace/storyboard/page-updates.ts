@@ -67,7 +67,7 @@ export const pageUpdates = {
 		$.evolve({ wide: () => wide, drag: () => (wide ? $.model.drag : null) }),
 	),
 	// The page tools' Delete page, asked and confirmed there: the address loses its value at once,
-	// so a reload deletes nothing more, and only an empty page goes (REQ-593-8).
+	// so a reload deletes nothing more, and only an empty page goes (REQ-798-6).
 	ArrivedToDelete: StoryboardDef.update('ArrivedToDelete', ($, { page }) => {
 		const { comic } = $.props;
 		const cleared = Navigation.Comic.replace({ params: { comicId: comic.id } }).pipe(

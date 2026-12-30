@@ -1,4 +1,4 @@
-// Pages in the storyboard and page mode (REQ-496, REQ-593, REQ-594, REQ-595, REQ-374-1).
+// Pages in the storyboard and page mode.
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -8,10 +8,8 @@ import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import {
-	deletePageButton,
 	moveButton,
 	movePanel,
-	openPageSettings,
 	pageLayoutPicker,
 	Pages,
 	panelIds,
@@ -20,7 +18,7 @@ import {
 	trayIds,
 	was,
 } from '../../pageLayouts';
-import { formatNamed, openComic, stored } from '../../panelImages';
+import { openComic, stored } from '../../panelImages';
 import { storeComics } from '../../storage';
 
 // Moving
@@ -46,15 +44,6 @@ When(
 
 When('I reload the comic page', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
-});
-
-When('I delete page {int} and confirm', async ({ page }, number: number) => {
-	await openPageSettings(page, number);
-	await activate(page, deletePageButton(page, number));
-	const dialog = page.getByRole('alertdialog');
-	await expect(dialog).toBeVisible();
-	await activate(page, dialog.getByRole('button', { name: m.deletePage(), exact: true }));
-	await expect(dialog).toHaveCount(0);
 });
 
 Then('I can move a panel to {string}', async ({ page, ctx }, place: string) => {
@@ -146,21 +135,6 @@ Then(
 	},
 );
 
-Then('the comic has {int} pages', async ({ page, ctx }, count: number) => {
-	await expect(new Pages(page).all).toHaveCount(count);
-	await expect.poll(async () => (await stored(page, ctx)).pages?.length).toBe(count);
-});
-
-Then(
-	/^"Delete page" is disabled for pages (\d+) and (\d+), which hold panels$/,
-	async ({ page }, first: string, second: string) => {
-		for (const number of [first, second].map(Number)) {
-			await openPageSettings(page, number);
-			await expect(deletePageButton(page, number)).toBeDisabled();
-		}
-	},
-);
-
 Then(
 	/^page (\d+) holds only the new panel and its layout is "([^"]*)"$/,
 	async ({ page, ctx }, number: string, layout: string) => {
@@ -215,8 +189,6 @@ Then(/^page 1 holds panels 1 and 2 and page 2 holds panel 3$/, async ({ page, ct
 	await expect(pages.grid(2).locator(`a[href$="/panel/${was(ctx, 3)}"]`)).toHaveCount(1);
 });
 
-// REQ-594-1
-
 Then(
 	"the storyboard shows pages 1, 2 and 3, each a grid of one slot holding its panel's thumbnail",
 	async ({ page, ctx }) => {
@@ -240,8 +212,7 @@ Then('selecting a thumbnail shows that panel on the stage', async ({ page, ctx }
 	await expect(pages.thumbOf(second!)).toHaveAttribute('aria-current', 'page');
 });
 
-// Page mode (REQ-496-2 … REQ-496-4, REQ-593-1, REQ-593-2, REQ-593-9, REQ-594-2 … REQ-594-4,
-// REQ-595)
+// Page mode (REQ-496-4, REQ-593-2, REQ-593-9, REQ-594-4).
 
 Given(
 	/^I set page (\d+)'s layout to "([^"]+)"$/,
@@ -249,10 +220,6 @@ Given(
 		await setPageLayout(page, ctx, Number(number), layout);
 	},
 );
-
-Given('I saved {string} as its image format', async ({ page, ctx }, name: string) => {
-	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
-});
 
 /** The panel ids in page `number`'s slots, in order, with null for an empty slot. */
 async function slotsOf(page: Page, number: number) {
@@ -308,7 +275,7 @@ Then(/^page (\d+)'s layout is "([^"]*)"$/, async ({ page }, number: string, layo
 	).toBeVisible();
 });
 
-// REQ-594-2: the cells' boxes, as the storyboard draws them.
+// the cells' boxes, as the storyboard draws them.
 Then(
 	/^page (\d+)'s grid shows panel (\d+)'s thumbnail (and "Empty" side by side|above "Empty")$/,
 	async ({ page, ctx }, number: string, panel: string, how: string) => {
@@ -351,8 +318,6 @@ Then(
 		}
 	},
 );
-
-// REQ-595
 
 Then(/^its layout picker offers (.+), in that order$/, async ({ page }, list: string) => {
 	const names = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name!);

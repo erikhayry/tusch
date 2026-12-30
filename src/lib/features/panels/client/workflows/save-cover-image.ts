@@ -26,7 +26,7 @@ export const findComic = Effect.fn('findComic')(function* (comicId: string) {
 	return comic;
 });
 
-/** Keeps a cover the server made; the one it replaces can be restored (REQ-413-1). */
+/** Keeps a cover the server made; the one it replaces can be restored. */
 export const saveCoverImage = (comicId: string, image: ResponsivePanelImage) =>
 	runAssetWorkflow((stage) =>
 		Effect.gen(function* () {
@@ -35,7 +35,7 @@ export const saveCoverImage = (comicId: string, image: ResponsivePanelImage) =>
 		}),
 	);
 
-/** Adds the variant the cover lacked; the other stays the same file (REQ-280-1). */
+/** Adds the variant the cover lacked; the other stays the same file. */
 export const saveCoverVariant = (
 	comicId: string,
 	variant: ImageVariant,

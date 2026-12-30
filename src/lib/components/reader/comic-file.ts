@@ -7,7 +7,7 @@ import { endCount } from './reading-order';
 import styles from './reader.module.css';
 
 /**
- * The comic as the downloaded file shows it (REQ-88): the Reader's comic and its end card,
+ * The comic as the downloaded file shows it: the Reader's comic and its end card,
  * with nothing to press, since the file has no script. Its pictures are in the comic.
  */
 export const ComicFile = Html.component({

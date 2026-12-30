@@ -1,4 +1,4 @@
-// Adding and deleting panels (REQ-013, REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2, REQ-298-1,
+// Adding and deleting panels (REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2, REQ-298-1,
 // REQ-323-5, REQ-445-2 … REQ-445-6, REQ-449-3, REQ-805-2, REQ-805-4).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
@@ -12,6 +12,7 @@ import { comicOf, filesOf, openComic, openPanel, stored } from '../../panelImage
 import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
+import { KidsPanelPage } from '../../kids/pages/kidsPanelPage';
 import { canvasPanel } from '../canvas';
 import { pressSidePanelToggle } from '../tabs';
 import { inBar, pressInBar } from '../toolbar';
@@ -129,27 +130,20 @@ export async function deletePanel(page: Page, ctx: Ctx, number: number) {
 	ctx.before = ctx.comic.panels.map(({ id }) => id);
 	await openPanel(page, ctx, number);
 	await deleteOpenPanel(page);
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect
 		.poll(async () => (await panelIds(page, ctx)).length)
 		.toBe((ctx.before as string[]).length - 1);
 }
 
-// REQ-013, REQ-225-4
+// REQ-225-4
 
 When(
 	/^I delete panel (\d+)(?: on the comic's page| and confirm)?$/,
 	async ({ page, ctx }, number: string) => {
 		await deletePanel(page, ctx, Number(number));
-	},
-);
-
-Then(
-	'the comic has one panel fewer, and panel 2 is the one that was panel 3',
-	async ({ page, ctx }) => {
-		const before = ctx.before as string[];
-		const ids = await panelIds(page, ctx);
-		expect(ids).toEqual(before.filter((_, index) => index !== 1));
-		expect(ids[1]).toBe(before[2]);
 	},
 );
 
@@ -296,8 +290,6 @@ Then(
 	},
 );
 
-// REQ-445
-
 Then(
 	/^I see the "([^"]*)" popup with the field "([^"]*)", an "([^"]*)" button and a "([^"]*)" button$/,
 	async ({ page }, name: string, field: string, add: string, cancel: string) => {
@@ -402,6 +394,12 @@ When('I press {string}', async ({ page }, name: string) => {
 	const button = inBar(page, name);
 	if (await button.isVisible()) {
 		await pressInBar(page, button);
+		return;
+	}
+	// A kids comic's panel screen has its Remove buttons in the speech step.
+	const kidsRemove = new KidsPanelPage(page).speech.getByRole('button', { name, exact: true });
+	if (await kidsRemove.isVisible()) {
+		await activate(page, kidsRemove);
 		return;
 	}
 	const target = pathname.includes('/page/')

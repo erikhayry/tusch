@@ -177,7 +177,7 @@ const unplaced = (image: ResponsivePanelImage, characterId: string): ResponsiveP
 };
 
 /**
- * Says a crop isn't the character (REQ-497): the character's crops from that panel go, and
+ * Says a crop isn't the character: the character's crops from that panel go, and
  * the panel's image no longer places them, so the panel leaves their card, their lines show
  * no head, and it isn't offered as their reference.
  */

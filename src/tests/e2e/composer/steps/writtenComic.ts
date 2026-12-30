@@ -86,3 +86,16 @@ Then('"Title" says "Enter a title" and no comic is made', async ({ page, ctx }) 
 	await expect(page).toHaveURL(/\/new(\?|$)/);
 	expect(await storedComics(page)).toHaveLength(ctx.comicsBefore ?? 0);
 });
+
+// REQ-1077-4: a comic this browser can't keep.
+
+When('I write a comic myself titled {string}', async ({ page }, title: string) => {
+	const composer = new ComposerPage(page);
+	await composer.goto();
+	await composer.fill({ mode: 'written', title });
+	await composer.create();
+});
+
+Then('the title still reads {string}', async ({ page }, title: string) => {
+	await expect(new ComposerPage(page).title).toHaveValue(title);
+});

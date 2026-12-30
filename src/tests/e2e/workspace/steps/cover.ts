@@ -1,5 +1,5 @@
 // The cover on the stage: made, remade, restored, uploaded and removed like a panel image
-// (docs/v2/ux-proposal.md, "Cover"; REQ-011, REQ-012, REQ-280-1, REQ-413, REQ-414, REQ-584-8).
+// (docs/v2/ux-proposal.md, "Cover"; REQ-011, REQ-012, REQ-584-8).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
@@ -189,7 +189,7 @@ Then('it offers {string} and nothing to restore', async ({ page, ctx }, name: st
 	expect((await stored(page, ctx)).previousCover).toBeUndefined();
 });
 
-// REQ-235-2, REQ-413-9, REQ-414
+// REQ-235-2, REQ-413-9
 
 Given('I removed its cover', async ({ page, ctx }) => {
 	await deleteCover(page, ctx);
@@ -260,8 +260,6 @@ Then('a comic without instructions sends the same requests as before', async ({ 
 	}
 });
 
-// REQ-413
-
 Given(/^I generated a new cover( twice)?$/, async ({ page, ctx }, twice: string | undefined) => {
 	const original = await coverOf(page, ctx);
 	await makeCover(page, ctx);
@@ -328,8 +326,6 @@ Then('it offers {string} and {string}', async ({ page }, first: string, second: 
 	await expect(await boxButton(page, first)).toBeVisible();
 	await expect(stageButton(page, second)).toBeVisible();
 });
-
-// REQ-414
 
 When('I add a cover', async ({ page, ctx }) => {
 	await startCover(page, ctx, { plan: { hold: true } });

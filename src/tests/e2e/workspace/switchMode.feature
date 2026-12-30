@@ -44,3 +44,12 @@ Feature: Switch a comic between Panels and Pages
     And I chose "Pages" as its format in Cover and settings
     When I press "Draw all landscapes" while the AI holds each answer, and cancel the first
     Then nothing more is drawn, and both panels still need a landscape image
+
+  @REQ-1080-4
+  Scenario: Closing a failure stops Draw all landscapes
+    Given I made a comic with 2 panels from the article "https://example.com/article"
+    And panels 1 and 2 have a portrait image
+    And I chose "Pages" as its format in Cover and settings
+    When I press "Draw all landscapes" and the first one fails
+    And I choose "Close" in the status bar
+    Then nothing more is drawn, and both panels still say "Needs landscape"

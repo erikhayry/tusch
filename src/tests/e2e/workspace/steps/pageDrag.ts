@@ -1,4 +1,4 @@
-// Dragging a panel's thumbnail in the storyboard with the pointer (REQ-713).
+// Dragging a panel's thumbnail in the storyboard with the pointer.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When, type Ctx } from '../../bdd';

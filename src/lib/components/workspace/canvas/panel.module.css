@@ -148,7 +148,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	/* The panel whose image is being drawn (REQ-301): text, not colour alone. */
+	/* The panel whose image is being drawn: text, not colour alone. */
 	.badge {
 		position: absolute;
 		inset-block-start: var(--space-1);

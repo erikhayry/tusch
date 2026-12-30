@@ -156,7 +156,7 @@ export const hrefOf = (comicId: string, selection: Selection) => {
 
 /**
  * Whose image the workspace's stage makes: the selected panel, or the cover. A strip has no
- * cover to make (REQ-583), and a character or a panel the comic lacks has none.
+ * cover to make, and a character or a panel the comic lacks has none.
  */
 export const panelImageTarget = (comic: Comic, selection: Selection): string | null => {
 	if (selection._tag === 'Panel') {

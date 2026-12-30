@@ -45,7 +45,7 @@ const drawnFromOf = ({ panel: place, image }: Slot) => {
 	return image !== undefined || source === '' ? null : source;
 };
 
-/** Upload in the box: the user's own picture instead of a drawn one (REQ-584). */
+/** Upload in the box: the user's own picture instead of a drawn one. */
 const boxUpload = (h: Html.H<PanelImageMessage>, model: typeof PanelImageModel.Type) =>
 	FileDrop(h, {
 		props: {

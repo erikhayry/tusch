@@ -1,5 +1,5 @@
 // A panel image's portrait and landscape variants on the stage (REQ-018, REQ-103-2 to
-// REQ-103-4, REQ-279-1 to REQ-279-3).
+// REQ-103-4).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageVariant } from '#lib/types/comic.ts';
@@ -158,8 +158,6 @@ Then(
 	},
 );
 
-// REQ-279-1
-
 When(
 	/^I open panel 1 ?(, choose the "(?:Portrait|Landscape)" tab and create the (?:portrait|landscape) image(?:, which fails)?|and look at both tabs|and look at the stage)$/,
 	async ({ page, ctx }, action: string) => {
@@ -209,24 +207,6 @@ Then(
 		await expect(activityCard(page, 'panel', 'failed')).toBeVisible();
 		expect(await panel1(page, ctx)).toEqual(ctx.panelBefore);
 		expect((await storedFiles(page)).sort()).toEqual([...(ctx.filesBefore ?? [])].sort());
-	},
-);
-
-// REQ-279-2
-
-Then(
-	/^only the (portrait|landscape) image is left, the (portrait|landscape) file is deleted, and nothing is offered to restore$/,
-	async ({ page, ctx }, kept: ImageVariant, removed: ImageVariant) => {
-		const removedFile = ctx.panelBefore?.image?.[removed]?.src ?? '';
-		expect(removedFile).not.toBe('');
-		await expect.poll(async () => (await panel1(page, ctx))?.image?.[removed]).toBeUndefined();
-		const panel = await panel1(page, ctx);
-		expect(panel?.image?.[kept]?.src).toBe(ctx.panelBefore?.image?.[kept]?.src);
-		expect(panel?.previousImage).toEqual(ctx.panelBefore?.previousImage);
-		await expect.poll(() => storedFiles(page)).not.toContain(removedFile);
-		const workspace = new WorkspacePage(page);
-		await expect(workspace.image).toBeVisible();
-		await expect(workspace.stage.getByRole('button', { name: /restore/i })).toHaveCount(0);
 	},
 );
 

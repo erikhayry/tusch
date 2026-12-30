@@ -101,7 +101,7 @@ When('I read it in the viewer', async ({ page, ctx }) => {
 });
 
 Then(
-	// The third panel sits on a page's side, which the viewer leaves out (REQ-593).
+	// The third panel sits on a page's side, which the viewer leaves out.
 	'the viewer shows its cover and the {int} panels on its pages, each image loaded',
 	async ({ page, ctx }, panels: number) => {
 		const reader = new ReaderPage(page, ctx.comicUrl!);

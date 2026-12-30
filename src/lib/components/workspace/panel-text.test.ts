@@ -67,7 +67,7 @@ describe('editing a panel text (REQ-019, REQ-020)', () => {
 	});
 });
 
-describe('focus after an edit (REQ-225)', () => {
+describe('focus after an edit', () => {
 	const remove = (index: number) => ({ _tag: 'Remove', kind: 'caption', index }) as const;
 	it('REQ-225-1: a removed caption gives its place to the next one', () => {
 		assert.deepStrictEqual(focusAfter(3, remove(0)), {
@@ -95,7 +95,7 @@ describe('focus after an edit (REQ-225)', () => {
 	});
 });
 
-describe('the setting chips (REQ-495)', () => {
+describe('the setting chips', () => {
 	it('names each part the panel has, and leaves out the rest', () => {
 		const chips = settingOf({ ...panel, year: 1931, timeOfDay: 'morning', season: 'spring' });
 		const shown = chips.map(({ label, value }) => [label(), value()]);

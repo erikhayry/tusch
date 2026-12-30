@@ -2,6 +2,7 @@ import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
 import { Component, Head, Router } from 'effect/ui';
 import { Html, HtmlHead } from 'effect/ui/html';
+import { partLoaded } from '#lib/client/chunk-reload.ts';
 import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
@@ -38,23 +39,24 @@ import { AppMessage, AppModel } from './model';
 
 // The workspace, the kids cover and panel screens and the Reader load on demand, so the Library stays inside its
 // web vitals budget (REQ-039). Nothing else may import their modules.
+// A part that loads clears the failed-chunk mark, so a later failure may reload once (chunk-reload.ts).
 const Workspace = Component.lazy('Workspace', () =>
-	import('../workspace/workspace').then((module) => module.Workspace),
+	import('../workspace/workspace').then((module) => partLoaded(module.Workspace)),
 );
 const Reader = Component.lazy('Reader', () =>
-	import('../reader/reader').then((module) => module.Reader),
+	import('../reader/reader').then((module) => partLoaded(module.Reader)),
 );
 // A kids comic's cover screen (#758).
 const KidsCover = Component.lazy('KidsCover', () =>
-	import('../kids-cover/kids-cover').then((module) => module.KidsCover),
+	import('../kids-cover/kids-cover').then((module) => partLoaded(module.KidsCover)),
 );
 // A kids comic's panel screen, where the child writes and the AI draws (#755).
 const KidsPanel = Component.lazy('KidsPanel', () =>
-	import('../kids-panel/kids-panel').then((module) => module.KidsPanel),
+	import('../kids-panel/kids-panel').then((module) => partLoaded(module.KidsPanel)),
 );
 // A comic's panel image, which the workspace shows and the App holds (#738).
 const PanelImage = Component.lazy('PanelImage', () =>
-	import('../workspace/panel-image').then((module) => module.PanelImage),
+	import('../workspace/panel-image').then((module) => partLoaded(module.PanelImage)),
 );
 
 /**

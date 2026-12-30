@@ -30,7 +30,7 @@ export const keyErrorWords = (
 	return error === 'required' ? m.byokRequired() : m.invalidKey(named(provider));
 };
 
-/** A key check that failed for another reason than the key: why, and what to do next (REQ-447-1). */
+/** A key check that failed for another reason than the key: why, and what to do next (REQ-828-1). */
 export const KEY_FAILURES: Record<
 	Exclude<SettingsFailureReason, 'invalidKey'>,
 	Record<'message' | 'next', (inputs: ReturnType<typeof named>) => string>

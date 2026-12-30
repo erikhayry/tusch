@@ -1,4 +1,4 @@
-// The styles the user saved from a generated one, kept only in this browser (REQ-604).
+// The styles the user saved from a generated one, kept only in this browser.
 import { Schema } from 'effect';
 import { CustomStyleSchema } from './create-comic';
 import { StyleNameSchema } from './generate-style';

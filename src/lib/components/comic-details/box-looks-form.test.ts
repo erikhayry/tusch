@@ -90,7 +90,7 @@ describe('BoxLooksForm', () => {
 		}),
 	);
 
-	it.effect('REQ-540-1: keeps an own colour as upper-case #RRGGBB, written on Enter', () =>
+	it.effect('keeps an own colour as upper-case #RRGGBB, written on Enter', () =>
 		Effect.gen(function* () {
 			const s = yield* form();
 			s.send(BoxLooksFormMessage.ToggledOwn({ kind: 'speech' })).resolve(

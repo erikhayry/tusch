@@ -3,7 +3,6 @@ import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../../bdd';
 import { openPanel } from '../../panelImages';
-import { panelDialog } from '../../writtenComic';
 import { WorkspacePage } from '../pages/workspacePage';
 import { pressSidePanelToggle, sidePanelToggle } from '../tabs';
 import { bottomBar, inBar, pressInBar } from '../toolbar';
@@ -35,27 +34,11 @@ Then('panel 1\'s box opens, with focus in "What should change?"', async ({ page 
 	await expect(workspace.instructions).toBeFocused();
 });
 
-// REQ-795-3
-
 When(
 	'I select panel {int} and press "Add panel" in the bottom bar',
 	async ({ page, ctx }, number: number) => {
 		await openPanel(page, ctx, number);
 		await pressInBar(page, inBar(page, m.addPanel()));
-	},
-);
-
-Then(
-	'the "Add panel" popup opens for a panel after panel {int}',
-	async ({ page }, number: number) => {
-		const dialog = panelDialog(page, m.addPanelAfter({ number }));
-		await expect(dialog).toBeVisible();
-		// A written comic asks what happens; the others what the AI should write.
-		await expect(
-			dialog
-				.getByLabel(m.whatHappens(), { exact: true })
-				.or(dialog.getByLabel(m.addPanelInstruction(), { exact: true })),
-		).toBeFocused();
 	},
 );
 

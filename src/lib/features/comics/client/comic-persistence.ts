@@ -16,7 +16,7 @@ export const COMICS_KEY = 'comics_db';
 /** Where a snapshot that fails to decode is kept, so nothing the user made is lost (REQ-026). */
 export const INVALID_COMICS_KEY = `${COMICS_KEY}_invalid`;
 
-/** Version 2 stores each page's slots and side (REQ-593). */
+/** Version 2 stores each page's slots and side. */
 const COMIC_SNAPSHOT_VERSION = 2;
 
 const ComicSnapshotSchema = Schema.Struct({
@@ -103,7 +103,7 @@ function normalized(comic: Comic): Comic {
 
 /**
  * A comic as any version of Tusch stored or exported it: with each page's slots, or with
- * only its layout, as version 1 had (REQ-593). `withSlots` reads either as today's.
+ * only its layout, as version 1 had. `withSlots` reads either as today's.
  */
 export const StoredComicSchema = Schema.Union([ComicSchema, V1ComicSchema]);
 type StoredComic = typeof StoredComicSchema.Type;

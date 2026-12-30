@@ -1,4 +1,4 @@
-// Making a comic: from a source URL or a story, in a style, with a cover (REQ-71-1).
+// Making a comic: from a source URL or a story, in a style (REQ-71-1).
 import { Schema } from 'effect';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -8,7 +8,6 @@ import {
 	ComicStyleSchema,
 	CUSTOM_STYLE_MAX_LENGTH,
 	ImageFormatSchema,
-	ImageVariantSchema,
 } from '#lib/types/comic.ts';
 import { CharacterPromptSchema, GlobalInstructionsSchema, PanelPromptSchema } from './prompts';
 import { StoryOutlineSchema } from './story-outline';
@@ -20,11 +19,11 @@ export const CUSTOM_STYLE_MIN_LENGTH = 10;
 const PANEL_COUNT_MIN = 1;
 const PANEL_COUNT_MAX = 100;
 
-/** A quick strip (REQ-583) keeps no more than this many panels, whatever the model returns. */
+/** A quick strip keeps no more than this many panels, whatever the model returns. */
 export const STRIP_PANEL_MAX = 4;
 
 /**
- * A comic made from an earlier one (REQ-499): its characters always carry over, its panels
+ * A comic made from an earlier one: its characters always carry over, its panels
  * only when the story continues, and only then may the new comic have no URL or story.
  */
 export const StoryKindSchema = Schema.Literals(['continue', 'new']);
@@ -75,7 +74,7 @@ export const CreateComicInputSchema = Schema.Struct({
 	imageFormat: Schema.optionalKey(ImageFormatSchema),
 	globalInstructions: GlobalInstructionsSchema,
 	storyKind: Schema.optionalKey(StoryKindSchema),
-	/** A quick strip: the layout decides the panel count, and it has no cover (REQ-583). */
+	/** A quick strip: the layout decides the panel count, and it has no cover. */
 	layout: Schema.optionalKey(Schema.Literal('strip')),
 	previousCharacters: Schema.optionalKey(Schema.Array(CharacterPromptSchema)),
 	previousPanels: Schema.optionalKey(Schema.Array(PanelPromptSchema)),
@@ -108,7 +107,6 @@ export const CreateComicInputSchema = Schema.Struct({
 export type CreateComicInput = typeof CreateComicInputSchema.Type;
 
 export const CreateComicResultSchema = Schema.Struct({
+	/** With no cover: the user draws it when they want one (REQ-1075-1). */
 	comic: ComicSchema,
-	/** Set when one cover variant couldn't be made and the other was saved (REQ-011). */
-	failedVariant: Schema.optionalKey(ImageVariantSchema),
 });

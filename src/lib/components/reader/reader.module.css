@@ -97,7 +97,7 @@
 		object-fit: cover;
 	}
 
-	/* On a landscape screen a portrait-only picture is a centred phone screen (REQ-417, REQ-459). */
+	/* On a landscape screen a portrait-only picture is a centred phone screen. */
 	@media screen and (orientation: landscape) {
 		.phone {
 			inline-size: auto;
@@ -172,7 +172,7 @@
 		margin-block-start: auto;
 	}
 
-	/* A quick strip: its title, then its panels in one row that wraps on a phone (REQ-585). */
+	/* A quick strip: its title, then its panels in one row that wraps on a phone. */
 	/* Under the strip's title (#1030), so the title's own space goes above it. */
 	.stripTitle:has(+ .stripWriter) {
 		margin-block-end: 0;

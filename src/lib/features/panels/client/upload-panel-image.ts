@@ -1,4 +1,4 @@
-// Using one's own picture as a panel's image or the cover (REQ-584): local only, no request.
+// Using one's own picture as a panel's image or the cover: local only, no request.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';

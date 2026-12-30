@@ -1,18 +1,22 @@
 # Agent instructions
 
 Tusch v2 is built with Effect and Effect UI; `docs/v2/` is the spec. The project
-rules live in `docs/rules/`. Read them before changing code:
+rules live in `docs/rules/`.
 
-- `docs/rules/architecture.md`: the stack, where code goes, routes, dependency
-  rules, server, storage and security
-- `docs/rules/code-style.md`: Effect APIs, Schema first, tagged errors, Effect UI
+Read these before changing anything:
+
+- `docs/rules/architecture.md`: the stack, dependency rules, data flow, routes,
+  server, storage and security
+- `docs/rules/code-style.md`: Effect APIs, Schema first, errors, Effect UI
   components, naming and text
-- `docs/rules/forms.md`: a user action, from Message to domain command
-- `docs/rules/styling.md`: the Kit, CSS Modules, cascade layers and tokens
-- `docs/rules/testing.md`: playwright-bdd scenarios, Effect tests, mocked AI
 - `docs/rules/workflow.md`: issues, labels, branches, PRs, CI
-- `docs/rules/pipeline.md`: Tusch's steps for each role of the agent pipeline, whose
-  protocol and skills come from [peppeli](https://github.com/erikhayry/peppeli),
-  and the rules for the v2 issues
 
-`CLAUDE.md` imports the same files for Claude Code.
+Read these before the work they cover:
+
+- `docs/rules/forms.md`: before adding or changing a user action or a form field
+- `docs/rules/styling.md`: before touching CSS, tokens, a Kit component or
+  anything visual
+- `docs/rules/testing.md`: before writing or running any test
+- `docs/rules/pipeline.md`: before acting as a role of the agent pipeline
+  ([peppeli](https://github.com/erikhayry/peppeli)) or working a v2 issue
+- `docs/rules/review-lessons.md`: before reviewing a PR

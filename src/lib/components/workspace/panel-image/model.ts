@@ -18,7 +18,7 @@ import { PreferencesNoDeps } from '../../preferences/preferences';
 const DraftFields = {
 	instructions: Schema.String,
 	useCurrentImage: Schema.Boolean,
-	/** Photos attached for this request only, as data URLs, at most PANEL_PHOTO_MAX (REQ-354, REQ-551). */
+	/** Photos attached for this request only, as data URLs, at most PANEL_PHOTO_MAX. */
 	photos: Schema.Array(Schema.String),
 	/** The crop chosen for each character's reference; a character left off has none (REQ-100-2). */
 	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
@@ -63,9 +63,9 @@ const FailureSchema = Schema.Struct({
 const RequestSchema = Schema.Struct({
 	panelId: Schema.String,
 	...DraftFields,
-	/** Set when the request makes only the variant the image lacks (REQ-279-1). */
+	/** Set when the request makes only the variant the image lacks. */
 	variant: Schema.NullOr(ImageVariantSchema),
-	/** Set when it replaces an image, which can then be restored (REQ-048). */
+	/** Set when it replaces an image, which can then be restored. */
 	replaces: Schema.Boolean,
 	failure: Schema.NullOr(FailureSchema),
 	/** The scene as the answers to the AI's questions left it, kept as the drawing starts (#880). */
@@ -183,7 +183,7 @@ export const PanelImageModel = Schema.Struct({
 			step: StepSchema,
 		}),
 	),
-	/** An upload running on a panel, and the last one that failed and why (REQ-584). */
+	/** An upload running on a panel, and the last one that failed and why. */
 	uploading: Schema.NullOr(Schema.Struct({ panelId: Schema.String, replaces: Schema.Boolean })),
 	uploadError: Schema.NullOr(
 		Schema.Struct({ panelId: Schema.String, reason: UploadFailureReasonSchema }),
@@ -207,7 +207,7 @@ export const PanelImageModel = Schema.Struct({
 	restoring: Schema.NullOr(Schema.String),
 	/** The panel the toast offers to restore, while it shows. */
 	offered: Schema.NullOr(Schema.String),
-	/** The last removal or restore that failed; it says so until the next one (REQ-279-2). */
+	/** The last removal or restore that failed; it says so until the next one. */
 	changeFailed: Schema.NullOr(
 		Schema.Struct({
 			panelId: Schema.String,

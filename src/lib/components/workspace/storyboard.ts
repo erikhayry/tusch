@@ -37,7 +37,7 @@ const list = StoryboardDef.fragment((h, model: StoryboardModel, parts: PartsOf<t
 		h.nav
 			.class(styles.storyboard)
 			.attr('aria-labelledby', 'workspace-storyboard')
-			// Only a press that hasn't become a drag yet hears its moves (REQ-713).
+			// Only a press that hasn't become a drag yet hears its moves.
 			.on('pointermove', ({ x, y }) =>
 				model.drag !== null && !model.drag.moved
 					? StoryboardMessage.MovedPointer({ x, y })
@@ -97,8 +97,8 @@ const list = StoryboardDef.fragment((h, model: StoryboardModel, parts: PartsOf<t
 
 /**
  * The storyboard (docs/v2/ux-proposal.md, "Storyboard (left)"): the cover, then every panel in
- * reading order, with an add button before the first and after each (REQ-021, REQ-323-2). A new
- * panel is written by the AI where it goes, with the activity card in its place (REQ-445).
+ * reading order, with an add button before the first and after each. A new
+ * panel is written by the AI where it goes, with the activity card in its place.
  */
 export const StoryboardNoDeps = StoryboardDef.make({
 	onPropsChange: (props, previous) => {

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { exportComicData, importFile, jsonFile } from '../../comicFile';
 import { activate, tabTo } from '../../keyboard';
 import { stored } from '../../panelImages';
@@ -323,7 +323,7 @@ Given(
 	async ({ page, ctx }, source: string, total: number) => {
 		// Making the comic, and importing a hundred panels' images.
 		test.info().setTimeout(test.info().timeout + 60_000);
-		ctx.comicUrl = await createComic(page, { source });
+		ctx.comicUrl = await createComicWithCover(page, ctx, { source });
 		const file = await exportComicData(page, ctx.comicUrl);
 		const json = file.json as unknown as {
 			comic: Record<string, unknown> & { panels: Record<string, unknown>[]; cover: unknown };

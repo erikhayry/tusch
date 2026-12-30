@@ -1,4 +1,4 @@
-// One photo attached to a panel image, stored at the AI provider ahead of the image request (REQ-551).
+// One photo attached to a panel image, stored at the AI provider ahead of the image request.
 import { Schema } from 'effect';
 import { DataUrlSchema } from '../../comics/contracts/prompts';
 

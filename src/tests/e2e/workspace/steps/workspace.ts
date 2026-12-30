@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { escapeRegExp, makeImage } from '../../panelImages';
@@ -20,7 +20,11 @@ Given(
 	/^I made (a comic without panel images|a one-panel comic|a complete comic) from the article "([^"]*)"$/,
 	async ({ page, ctx }, comic: string, url: string) => {
 		const panels = COMICS[comic];
-		ctx.comicUrl = await createComic(page, panels ? { source: url, panels } : { source: url });
+		ctx.comicUrl = await createComicWithCover(
+			page,
+			ctx,
+			panels ? { source: url, panels } : { source: url },
+		);
 		if (comic === 'a complete comic') {
 			// Complete: every panel has its image, made on the stage as a user makes them.
 			const { panels: made } = await storedComic(page, ctx.comicUrl);
@@ -127,7 +131,7 @@ Then('the page has no empty heading', async ({ page }) => {
 	}
 });
 
-// REQ-298: the stage's Previous and Next.
+// the stage's Previous and Next.
 
 const WHICH = { first: 0, second: 1 } as const;
 

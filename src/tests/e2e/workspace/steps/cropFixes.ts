@@ -1,4 +1,4 @@
-// Fix crop, its undo and the crop's marks on the panel image (REQ-219, REQ-228, REQ-647-1).
+// Fix crop, its undo and the crop's marks on the panel image (REQ-647-1).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';

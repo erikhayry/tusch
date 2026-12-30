@@ -1,5 +1,4 @@
-// A style of the user's own: described, or generated from a few words (REQ-97, REQ-344-2,
-// REQ-499-3, REQ-602).
+// A style of the user's own: described, or generated from a few words (REQ-344-2).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When, type Ctx } from '../../bdd';
@@ -252,8 +251,6 @@ Then('its tile in my library shows the style {string}', async ({ page }, style: 
 	await library.goto();
 	await expect(library.tiles.first()).toContainText(`${style} · `);
 });
-
-// REQ-602
 
 When(
 	'I type {string} in "Describe your style" and press "Generate style"',

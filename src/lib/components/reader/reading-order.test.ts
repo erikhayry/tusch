@@ -39,7 +39,7 @@ describe('readPanels', () => {
 	});
 });
 
-describe('isPhoneShaped (REQ-417, REQ-459)', () => {
+describe('isPhoneShaped', () => {
 	const asset = { src: 'x.webp', width: 2, height: 3 };
 
 	it('is phone-shaped without a landscape version', () => {
@@ -54,7 +54,7 @@ describe('isPhoneShaped (REQ-417, REQ-459)', () => {
 		assert.isFalse(isPhoneShaped(undefined, 'landscape'));
 	});
 
-	it('reads a comic without a saved format as both (REQ-103-1)', () => {
+	it('reads a comic without a saved format as both', () => {
 		assert.strictEqual(imageFormatOf({}), 'both');
 		assert.strictEqual(imageFormatOf({ imageFormat: 'portrait' }), 'portrait');
 	});

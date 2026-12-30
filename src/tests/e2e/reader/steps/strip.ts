@@ -1,5 +1,5 @@
 // Reading a quick strip: its title above one row of panels that wraps on a phone, on screen,
-// in the downloaded file and in print, while other comics read as before (REQ-585).
+// in the downloaded file and in print, while other comics read as before.
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';

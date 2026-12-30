@@ -5,7 +5,14 @@ import { UploadPanelImage } from '#lib/features/panels/client/upload-panel-image
 import { PanelImageDef, PanelImageMessage } from './model';
 import { hasImage, other, running } from './drawing';
 import { offerRestore, withdrawOffer } from './restore-offer';
-import { focusGenerate, focusImage, focusRemove, focusSend, focusTalk } from './focus';
+import {
+	focusGenerate,
+	focusImage,
+	focusRemove,
+	focusSend,
+	focusTalk,
+	focusVersionRemove,
+} from './focus';
 
 /** Changes to the image with no AI: an upload, a removal and going back to the last one. */
 export const changeUpdates = {
@@ -64,9 +71,13 @@ export const changeUpdates = {
 			changeFailed: () => null,
 		});
 	}),
-	CancelledRemove: PanelImageDef.update('CancelledRemove', ($) =>
-		$.evolve({ removing: () => null }).run(focusRemove),
-	),
+	// Focus goes back to the button that asked: "Remove this version" or the whole image's (#1079).
+	CancelledRemove: PanelImageDef.update('CancelledRemove', ($) => {
+		const variant = $.model.removing?.variant ?? null;
+		return $.evolve({ removing: () => null }).run(
+			variant === null ? focusRemove : focusVersionRemove,
+		);
+	}),
 	// A second confirm while the first is removing does nothing.
 	ConfirmedRemove: PanelImageDef.update('ConfirmedRemove', ($) => {
 		const removing = $.model.removing;
@@ -140,7 +151,7 @@ export const changeUpdates = {
 			),
 		);
 	}),
-	// "Restore previous" is gone with its step, so focus goes to Generate (REQ-176-1).
+	// "Restore previous" is gone with its step, so focus goes to Generate (REQ-803-4).
 	Restored: PanelImageDef.update('Restored', ($) => {
 		const shown = $.model.restoring === $.props.panelId;
 		const done = $.evolve({ restoring: () => null });

@@ -62,7 +62,7 @@ export const panelView = StoryboardDef.fragment(
 				selection._tag === 'Panel' && selection.panelId === panelId,
 			)
 				// Pointer drags are mouse and pen only (touch scrolls), and the browser's own
-				// drag of a link or image would cancel the pointer's (REQ-713).
+				// drag of a link or image would cancel the pointer's.
 				.on('pointerdown', ({ button, pointerType, x, y }) =>
 					button === 0 && pointerType !== 'touch'
 						? StoryboardMessage.PressedThumb({ panelId, x, y })

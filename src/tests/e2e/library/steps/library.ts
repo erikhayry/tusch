@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { styleName } from '#lib/components/comic-styles/comic-styles.ts';
 import { Given, Then, When } from '../../bdd';
 import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { storedExamples } from '../../examples';
 import { activate } from '../../keyboard';
 import { storeComics, storedComic, storedComics } from '../../storage';
@@ -22,7 +23,7 @@ Given(
 		$testInfo.setTimeout($testInfo.timeout + 60_000);
 		ctx.comicUrls = [];
 		for (let made = 0; made < 5; made++) {
-			ctx.comicUrls.push(await createComic(page, { source: url }));
+			ctx.comicUrls.push(await createComicWithCover(page, ctx, { source: url }));
 		}
 	},
 );
@@ -153,7 +154,7 @@ Then('only the first four covers load right away; the later ones load lazily', a
 	expect(loading).toEqual(['eager', 'eager', 'eager', 'eager', 'lazy']);
 });
 
-// REQ-295: what a tile and the heading say.
+// what a tile and the heading say.
 
 Given(
 	'I made a comic with {int} panel in the {string} style from the article {string}',
@@ -186,7 +187,21 @@ When('I delete it from my library', async ({ page, ctx }) => {
 	if (new URL(page.url()).pathname !== '/') {
 		await library.goto();
 	}
+	if (ctx.cannotSave) {
+		// Nothing can go, so the tile stays and there is no count to wait for (#1077).
+		await library.chooseDelete(library.tile(ctx.originalTitle));
+		await activate(page, library.dialog.getByRole('button', { name: m.deleteComicConfirm() }));
+		return;
+	}
 	await library.delete(library.tile(ctx.originalTitle));
+});
+
+Then('my library still shows it, with its cover', async ({ page, ctx }) => {
+	const cover = new LibraryPage(page).tile(ctx.originalTitle!).locator('img').first();
+	await expect(cover).toBeVisible();
+	await expect
+		.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
 });
 
 Then('my library no longer shows it', async ({ page, ctx }) => {
@@ -266,7 +281,7 @@ Then('focus is on the "Your comics" heading', async ({ page }) => {
 	await expect(new LibraryPage(page).heading).toBeFocused();
 });
 
-// REQ-326: v1's example comics from an earlier visit.
+// v1's example comics from an earlier visit.
 
 Given(
 	'my browser also stores the three bundled example comics from an earlier visit',
@@ -321,7 +336,7 @@ Then('"Tusch" shows only once on the page, as the side panel\'s wordmark', async
 	await expect(new LibraryPage(page).side.getByText(m.tusch(), { exact: true })).toBeVisible();
 });
 
-// REQ-398-1 and REQ-008
+// Making a comic keeps the comics I already have (REQ-008).
 
 Then('my library shows {string}', async ({ page }, title: string) => {
 	const library = new LibraryPage(page);
@@ -346,7 +361,7 @@ Then('my library lists both comics', async ({ page, ctx }) => {
 	expect((await storedComics(page)).map((comic) => comic.id).sort()).toEqual(ids.sort());
 });
 
-// REQ-1003: the browser gives a popover a 3 px black border, which showed around every menu.
+// the browser gives a popover a 3 px black border, which showed around every menu.
 
 When("I open its tile's menu in my library", async ({ page, ctx }) => {
 	const library = new LibraryPage(page);

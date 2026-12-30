@@ -65,8 +65,6 @@ export const card = (page: Page, ctx: Ctx, state: 'running' | 'failed') =>
 export const alertText = async (page: Page, ctx: Ctx) =>
 	((await card(page, ctx, 'failed').getByRole('alert').innerText()) ?? '').replace(/\s+/g, ' ');
 
-// REQ-447, REQ-449
-
 /** How "… and it fails" and "… and it fails the first time" plan the request. */
 export const failurePlan = (firstOnly: string | undefined): Plan =>
 	firstOnly ? { failFirst: 1, hold: true } : { failFirst: Number.MAX_SAFE_INTEGER };

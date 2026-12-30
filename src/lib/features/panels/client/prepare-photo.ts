@@ -1,4 +1,4 @@
-// Photos attached in the Generate drawer, made ready to send once (REQ-354): never stored.
+// Photos attached in the Generate drawer, made ready to send once: never stored.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { ImageCrop } from '#lib/client/crop.ts';

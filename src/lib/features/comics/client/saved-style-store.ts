@@ -1,5 +1,5 @@
 // The saved styles: read from v1's key, saved with their picture in OPFS, and deleted with it
-// (REQ-604). A comic made in a saved style keeps its own copy of the description (REQ-604-4).
+// A comic made in a saved style keeps its own copy of the description (REQ-604-4).
 import { Effect, Option, Schema } from 'effect';
 import { KeyValueStore } from 'effect/persistence';
 import { Command, Query } from 'effect/ui';

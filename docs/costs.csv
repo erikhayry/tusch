@@ -1376,3 +1376,65 @@ date,issue,skill,target,model,turns,input_tokens,output_tokens,cache_read_tokens
 2026-12-21,864,plan,864,claude-opus-5-5,19,22,3791,627447,53437,0.6289,47,success,https://github.com/erikhayry/tusch/actions/runs/50746329157
 2026-12-21,869,plan,869,claude-opus-5-5,21,30,4768,944445,63861,0.7953,47,success,https://github.com/erikhayry/tusch/actions/runs/50774676236
 2026-12-21,872,plan,872,claude-opus-5-5,19,26,4304,776927,61626,0.7346,48,success,https://github.com/erikhayry/tusch/actions/runs/50804646265
+2026-12-21,,tech-lead,audit,claude-sonnet-5-5,15,18,3248,464643,47709,0.2698,283,success,https://github.com/erikhayry/tusch/actions/runs/50818326740
+2026-12-21,,automate,audit,claude-sonnet-5-5,19,30,5089,844567,51620,0.3419,42,success,https://github.com/erikhayry/tusch/actions/runs/50818326740
+2026-12-21,902,plan,902,claude-opus-5-5,21,24,4158,754636,67594,0.7749,41,success,https://github.com/erikhayry/tusch/actions/runs/50833300309
+2026-12-21,902,plan,902,claude-opus-5-5,32,30,9347,1003697,34881,0.6668,87,success,https://github.com/erikhayry/tusch/actions/runs/50833952669
+2026-12-21,900,plan,900,claude-opus-5-5,28,32,5564,1108578,77636,0.9542,53,success,https://github.com/erikhayry/tusch/actions/runs/50836994063
+2026-12-21,903,plan,903,claude-opus-5-5,16,22,3327,618899,51812,0.6049,36,success,https://github.com/erikhayry/tusch/actions/runs/50837610299
+2026-12-21,900,plan,900,claude-opus-5-5,27,36,8474,1303419,37230,0.7281,77,success,https://github.com/erikhayry/tusch/actions/runs/50838308266
+2026-12-21,902,test,902,claude-sonnet-5-5,34,68,23282,3083956,98807,0.9366,1033,success,https://github.com/erikhayry/tusch/actions/runs/50836826661
+2026-12-21,907,plan,907,claude-opus-5-5,24,26,5174,782779,57869,0.7231,49,success,https://github.com/erikhayry/tusch/actions/runs/50847520185
+2026-12-21,904,plan,904,claude-opus-5-5,20,26,4658,782034,60001,0.7297,47,success,https://github.com/erikhayry/tusch/actions/runs/50850530732
+2026-12-21,902,develop,902,claude-haiku-5-5,75,150,79200,11591296,210084,0.8627,4173,success,https://github.com/erikhayry/tusch/actions/runs/50840578715
+2026-12-21,904,plan,904,claude-opus-5-5,18,24,4672,723038,58396,0.7053,43,success,https://github.com/erikhayry/tusch/actions/runs/50855226363
+2026-12-21,902,develop,902,claude-haiku-5-5,26,44,12993,1745230,82946,0.0405,885,success,https://github.com/erikhayry/tusch/actions/runs/50854849897
+2026-12-21,912,plan,912,claude-opus-5-5,23,26,5746,878471,72566,0.8712,54,success,https://github.com/erikhayry/tusch/actions/runs/50862826285
+2026-12-21,914,plan,914,claude-opus-5-5,21,32,3880,938727,62269,0.7636,39,success,https://github.com/erikhayry/tusch/actions/runs/50864547314
+2026-12-21,914,plan,914,claude-opus-5-5,33,38,9373,1283666,71387,1.0154,88,success,https://github.com/erikhayry/tusch/actions/runs/50866777081
+2026-12-21,916,plan,916,claude-opus-5-5,16,24,3178,687288,53182,0.6266,35,success,https://github.com/erikhayry/tusch/actions/runs/50868378968
+2026-12-21,914,test,914,claude-sonnet-5-5,14,28,6524,849650,57681,0.3810,414,success,https://github.com/erikhayry/tusch/actions/runs/50867512057
+2026-12-21,900,test,900,claude-sonnet-5-5,52,102,33768,5323234,127671,1.3809,1475,success,https://github.com/erikhayry/tusch/actions/runs/50864273424
+2026-12-21,,tech-lead,reconcile 775,claude-sonnet-5-5,4,8,848,125617,24474,0.1190,10,success,https://github.com/erikhayry/tusch/actions/runs/50871366120
+2026-12-21,902,develop,902,claude-haiku-5-5,70,134,38609,6401101,120005,0.3139,5164,success,https://github.com/erikhayry/tusch/actions/runs/50860655710
+2026-12-21,912,test,912,claude-sonnet-5-5,27,52,7759,1438072,54577,0.4398,895,success,https://github.com/erikhayry/tusch/actions/runs/50876586666
+2026-12-21,914,develop,914,claude-haiku-5-5,71,126,35803,6317943,114024,0.3442,3818,success,https://github.com/erikhayry/tusch/actions/runs/50869120953
+2026-12-21,914,develop,914,claude-haiku-5-5,42,64,25263,2196000,78779,0.0504,1307,success,https://github.com/erikhayry/tusch/actions/runs/50881423269
+2026-12-21,900,develop,900,,,,,,,,,cancelled,https://github.com/erikhayry/tusch/actions/runs/50869268983
+2026-12-21,914,reviewer,914,claude-sonnet-5-5,9,18,2196,382857,35625,0.2028,74,success,https://github.com/erikhayry/tusch/actions/runs/50885744546
+2026-12-21,902,develop,902,claude-haiku-5-5,70,112,31746,4950118,111270,0.2659,4424,success,https://github.com/erikhayry/tusch/actions/runs/50877187139
+2026-12-21,914,develop,914,claude-haiku-5-5,31,52,14837,1556734,61444,0.0353,1112,success,https://github.com/erikhayry/tusch/actions/runs/50888063548
+2026-12-21,912,develop,912,claude-haiku-5-5,54,102,26468,4215049,92416,0.1302,3921,success,https://github.com/erikhayry/tusch/actions/runs/50879752535
+2026-12-21,912,develop,912,claude-haiku-5-5,83,150,46797,7611472,133638,0.4158,2299,success,https://github.com/erikhayry/tusch/actions/runs/50892256502
+2026-12-21,912,reviewer,912,claude-sonnet-5-5,10,18,2375,363347,35321,0.2014,66,success,https://github.com/erikhayry/tusch/actions/runs/50899859464
+2026-12-22,930,plan,930,claude-opus-5-5,21,26,5174,610361,55653,0.6709,48,success,https://github.com/erikhayry/tusch/actions/runs/51002836285
+2026-12-22,933,plan,933,claude-opus-5-5,25,32,6963,931745,65023,0.8459,69,success,https://github.com/erikhayry/tusch/actions/runs/51028393278
+2026-12-22,936,plan,936,claude-opus-5-5,23,32,5614,806993,48835,0.6645,54,success,https://github.com/erikhayry/tusch/actions/runs/51064505386
+2026-12-22,938,plan,938,claude-opus-5-5,22,36,4541,876121,49453,0.6618,47,success,https://github.com/erikhayry/tusch/actions/runs/51078901796
+2026-12-22,943,plan,943,claude-opus-5-5,23,28,5712,684548,48228,0.6371,63,success,https://github.com/erikhayry/tusch/actions/runs/51108122484
+2026-12-22,947,plan,947,claude-opus-5-5,18,22,4268,521818,47425,0.5692,49,success,https://github.com/erikhayry/tusch/actions/runs/51121631214
+2026-12-22,,tech-lead,reconcile 946,claude-sonnet-5-5,4,8,681,131815,28377,0.1335,14,success,https://github.com/erikhayry/tusch/actions/runs/51123376625
+2026-12-22,,tech-lead,reconcile 950,claude-sonnet-5-5,4,8,750,133836,29226,0.1378,12,success,https://github.com/erikhayry/tusch/actions/runs/51141004519
+2026-12-22,962,plan,962,claude-opus-5-5,24,34,5364,899622,53115,0.7123,66,success,https://github.com/erikhayry/tusch/actions/runs/51165818845
+2026-12-22,964,plan,964,claude-opus-5-5,21,32,5000,824394,49238,0.6589,57,success,https://github.com/erikhayry/tusch/actions/runs/51175402658
+2026-12-22,966,plan,966,claude-opus-5-5,24,28,5460,714046,53462,0.6798,63,success,https://github.com/erikhayry/tusch/actions/runs/51179190388
+2026-12-22,971,plan,971,claude-opus-5-5,26,34,6551,999978,60970,0.8189,75,success,https://github.com/erikhayry/tusch/actions/runs/51190891449
+2026-12-23,,tech-lead,reconcile 965,claude-sonnet-5-5,6,10,1137,177010,30479,0.1510,11,success,https://github.com/erikhayry/tusch/actions/runs/51279188375
+2026-12-23,984,plan,984,claude-opus-5-5,16,26,4940,562001,43192,0.5568,55,success,https://github.com/erikhayry/tusch/actions/runs/51357822985
+2026-12-23,988,plan,988,claude-opus-5-5,26,32,6317,817661,52945,0.7136,72,success,https://github.com/erikhayry/tusch/actions/runs/51420136654
+2026-12-23,991,plan,991,claude-opus-5-5,14,16,2665,348804,41299,0.4535,30,success,https://github.com/erikhayry/tusch/actions/runs/51425248547
+2026-12-23,992,plan,992,claude-opus-5-5,12,16,2357,341082,36958,0.4111,27,success,https://github.com/erikhayry/tusch/actions/runs/51425761289
+2026-12-23,993,plan,993,claude-opus-5-5,20,34,5071,791852,44726,0.6177,57,success,https://github.com/erikhayry/tusch/actions/runs/51426748357
+2026-12-23,997,plan,997,claude-opus-5-5,19,28,4147,693989,43723,0.5716,49,success,https://github.com/erikhayry/tusch/actions/runs/51434612407
+2026-12-23,1020,plan,1020,claude-opus-5-5,21,24,4281,579794,49681,0.5991,46,success,https://github.com/erikhayry/tusch/actions/runs/51444892204
+2026-12-23,1027,plan,1027,claude-opus-5-5,16,22,3038,551391,51198,0.5807,36,success,https://github.com/erikhayry/tusch/actions/runs/51453399278
+2026-12-23,1028,plan,1028,claude-opus-5-5,25,34,4061,861119,49602,0.6504,49,success,https://github.com/erikhayry/tusch/actions/runs/51453499332
+2026-12-23,1030,plan,1030,claude-opus-5-5,17,22,3508,531539,45321,0.5391,37,success,https://github.com/erikhayry/tusch/actions/runs/51453674991
+2026-12-23,1029,plan,1029,claude-opus-5-5,22,28,5065,651507,46392,0.6028,53,success,https://github.com/erikhayry/tusch/actions/runs/51453585587
+2026-12-23,1031,plan,1031,claude-opus-5-5,16,18,3053,417941,45526,0.5089,33,success,https://github.com/erikhayry/tusch/actions/runs/51453858402
+2026-12-27,,tech-lead,reconcile 1060,claude-sonnet-5-5,5,10,1227,190225,34227,0.1682,14,success,https://github.com/erikhayry/tusch/actions/runs/52150121709
+2026-12-27,,tech-lead,reconcile 1061,claude-sonnet-5-5,4,8,652,145523,30703,0.1439,9,success,https://github.com/erikhayry/tusch/actions/runs/52150240798
+2026-12-27,1059,test,1059,claude-sonnet-5-5,31,62,8899,2002025,66349,0.5547,708,success,https://github.com/erikhayry/tusch/actions/runs/52150329200
+2026-12-27,920,develop,920,claude-haiku-5-5,17,30,5968,678583,39768,0.0177,865,success,https://github.com/erikhayry/tusch/actions/runs/52150350764
+2026-12-27,1068,plan,1068,claude-opus-5-5,33,42,7296,1247217,62240,0.8935,79,success,https://github.com/erikhayry/tusch/actions/runs/52170743900
+2026-12-27,1069,plan,1069,claude-opus-5-5,23,38,5707,898035,43406,0.6411,66,success,https://github.com/erikhayry/tusch/actions/runs/52173397686

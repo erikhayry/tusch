@@ -6,7 +6,7 @@ import { keepCover, removeCover, restoreCover, setCover, setCoverVariants } from
 import { approvePanelImages, keepPanelImage } from './panel-image-commands';
 import { allComics, first, firstId, firstPanelId, storage } from './stored-library.fixture';
 
-describe('the cover (REQ-413)', () => {
+describe('the cover', () => {
 	const cover = (src: string) => ({ alt: 'Cover', portrait: { src, width: 2, height: 3 } });
 	const run = <A, E>(effect: Effect.Effect<A, E, ComicRepository>) =>
 		Effect.gen(function* () {
@@ -83,7 +83,7 @@ describe('the cover (REQ-413)', () => {
 		}),
 	);
 
-	it.effect('REQ-280-1: a variant change keeps the step of undo as it was', () =>
+	it.effect('a variant change keeps the step of undo as it was', () =>
 		Effect.gen(function* () {
 			const { result } = yield* run(
 				Effect.gen(function* () {

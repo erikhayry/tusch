@@ -64,7 +64,7 @@ const reasonOf = (exit: Exit.Exit<unknown, { readonly reason: string }>) =>
 		? exit.cause.reasons[0].error.reason
 		: null;
 
-describe('importing a comic file (REQ-493)', () => {
+describe('importing a comic file', () => {
 	it.effect(
 		'REQ-493-1: a file v1 exported becomes a comic of its own, with its images stored',
 		() =>
@@ -83,7 +83,7 @@ describe('importing a comic file (REQ-493)', () => {
 				const sources = sourcesOf(comic);
 				assert.strictEqual(sources.length, sourcesOf(original).length);
 				assert.deepStrictEqual([...new Set(sources)].sort(), [...stored].sort());
-				// An imported comic stands alone: no series (REQ-533).
+				// An imported comic stands alone: no series.
 				assert.isUndefined(comic?.groupId);
 			}),
 	);
@@ -123,7 +123,7 @@ describe('importing a comic file (REQ-493)', () => {
 		}),
 	);
 
-	it.effect('REQ-593: a file whose pages only name their layout fills them as v1 did', () =>
+	it.effect('a file whose pages only name their layout fills them as v1 did', () =>
 		Effect.gen(function* () {
 			const file = v1File();
 			file.comic.pages = [{ layout: 'two-stacked' }, { layout: 'one' }];

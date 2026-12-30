@@ -23,7 +23,7 @@ Feature: Upload my own image
 
   @REQ-584-3
   Scenario: The other shape can be made from an uploaded image
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    Given I made a comic in "Pages" format from the article "https://example.com/article"
     When I open panel 1 and upload a 300 by 400 PNG image
     Then it offers "Create landscape image"
 
@@ -65,3 +65,9 @@ Feature: Upload my own image
     And I uploaded a PNG image as the cover and as panel 1's image
     When I read the comic
     Then the cover and panel 1 show my images
+
+  @REQ-1080-3
+  Scenario: A picture dropped on a panel becomes its image
+    Given I made a comic from the article "https://example.com/article"
+    When I open panel 1 and drop a PNG image on its image in the right panel
+    Then panel 1 shows my image, and no request was sent to the server

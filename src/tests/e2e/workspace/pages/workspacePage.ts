@@ -13,11 +13,10 @@ import type { FilePayload } from '../../pictures';
  * only the two modes (#898); "Landscape only" is a comic stored that way.
  */
 export const FORMAT_NAMES: Readonly<Record<string, ImageFormat>> = {
-	'Portrait and landscape': 'both',
 	Pages: 'both',
-	'Portrait only': 'portrait',
 	Panels: 'portrait',
 	'Landscape only': 'landscape',
+	'Landscape only, saved earlier': 'landscape',
 };
 
 /** The modes by the names Cover and settings gives them. */
@@ -73,14 +72,14 @@ export class WorkspacePage {
 	readonly imageFrame: Locator;
 	/** The variant tabs, when the format asks for both (REQ-103-4). */
 	readonly variantTabs: Locator;
-	/** "Create portrait image" and "Create landscape image" (REQ-279-1). */
+	/** "Create portrait image" and "Create landscape image". */
 	readonly createVariant: Locator;
 	readonly removeVersion: Locator;
 	/** The dialog that asks before a version goes, and its confirm button. */
 	readonly removeDialog: Locator;
 	/** The Pages list's "Cover and settings": a link to the cover from 48em, a phone's sheet's button. */
 	readonly detailsButton: Locator;
-	/** Upload on the stage, and "Attach a photo" with its preview in the box (REQ-584, REQ-354). */
+	/** Upload on the stage, and "Attach a photo" with its preview in the box. */
 	readonly upload: Locator;
 	readonly attachPhoto: Locator;
 	/** Every attached photo's preview and Remove button, and the first of each. */
@@ -88,11 +87,11 @@ export class WorkspacePage {
 	readonly photoPreview: Locator;
 	readonly removePhotos: Locator;
 	readonly removePhoto: Locator;
-	/** The line that says no more photos fit (REQ-551). */
+	/** The line that says no more photos fit. */
 	readonly photoLimit: Locator;
 	/** What a refused upload or photo says. */
 	readonly chooseImage: Locator;
-	/** Remove image, and Restore previous on the stage, not in its toast (REQ-017, REQ-048). */
+	/** Remove image, and Restore previous on the stage, not in its toast. */
 	readonly removeImage: Locator;
 	readonly restore: Locator;
 	/** The toast that offers Restore previous after a replacement. */
@@ -163,7 +162,7 @@ export class WorkspacePage {
 			.getByRole('button', { name: t(m.uploadImage), exact: true })
 			.and(outsideBox(page));
 		this.attachPhoto = this.box.getByRole('button', { name: t(m.attachPhoto), exact: true });
-		// Each photo is numbered: "Attached photo 2", "Remove photo 2" (REQ-551).
+		// Each photo is numbered: "Attached photo 2", "Remove photo 2".
 		this.photoPreviews = this.box.getByRole('img', {
 			name: numbered(m.attachedPhoto({ n: 0 }, { locale })),
 		});
@@ -180,7 +179,7 @@ export class WorkspacePage {
 		this.restore = this.box.getByRole('button', { name: t(m.restorePrevious), exact: true });
 	}
 
-	/** The Remove button of photo `n`, whose name carries its number (REQ-551). */
+	/** The Remove button of photo `n`, whose name carries its number. */
 	removePhotoNumber(n: number) {
 		return this.box.getByRole('button', {
 			name: m.removePhoto({ n }, { locale: this.locale }),
@@ -253,9 +252,10 @@ export class WorkspacePage {
 
 	/**
 	 * Picks an image format in the open Comic details and waits until it is saved: Tab reaches
-	 * the chosen one, and the arrows move and pick, each pick saved at once.
+	 * the chosen one, and the arrows move and pick, each pick saved at once. `kept` is false when
+	 * nothing can be saved: the choice is pressed once and not waited for.
 	 */
-	async chooseFormat(format: ImageFormat) {
+	async chooseFormat(format: ImageFormat, kept = true) {
 		if (await this.outsideModes(format)) {
 			await this.storeFormat(format);
 			return;
@@ -265,8 +265,15 @@ export class WorkspacePage {
 			return;
 		}
 		await tabTo(this.page, this.formatGroup.locator('[role="radio"][aria-checked="true"]'));
-		for (let step = 0; step < 3 && (await target.getAttribute('aria-checked')) !== 'true'; step++) {
+		for (
+			let step = 0;
+			step < (kept ? 3 : 1) && (await target.getAttribute('aria-checked')) !== 'true';
+			step++
+		) {
 			await this.page.keyboard.press('ArrowRight');
+		}
+		if (!kept) {
+			return;
 		}
 		await expect(target).toHaveAttribute('aria-checked', 'true');
 		// The looks form has a status line of its own.
@@ -390,7 +397,7 @@ export class WorkspacePage {
 		await expect(this.removeDialog).toHaveCount(0);
 	}
 
-	/** Presses Remove image in the Redraw box and confirms it (REQ-017). */
+	/** Presses Remove image in the Redraw box and confirms it. */
 	async removeWholeImage() {
 		await this.openBox();
 		await activate(this.page, this.removeImage);
@@ -442,7 +449,7 @@ export class WorkspacePage {
 		await expect(this.image).toBeVisible();
 	}
 
-	/** Changes "Title" in Cover and settings and saves it with Enter (REQ-398, #806). */
+	/** Changes "Title" in Cover and settings and saves it with Enter (#806). */
 	async rename(title: string) {
 		await this.openDetails();
 		await tabTo(this.page, this.titleField);

@@ -1,5 +1,5 @@
 // What the AI activity card says while a new panel is written, or why it wasn't: the
-// storyboard's add buttons and page mode's "Add panel here" show the same card (REQ-445).
+// storyboard's add buttons and page mode's "Add panel here" show the same card.
 import type { GenerationFailureReason } from '#lib/features/comics/client/generation-failure.ts';
 import type { AiProvider } from '#lib/features/settings/contracts/provider.ts';
 import { m } from '#lib/paraglide/messages.js';

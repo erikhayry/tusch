@@ -1,5 +1,4 @@
-// A panel image's portrait and landscape: adding one, drawing one again, and what each leaves (REQ-279,
-// #883).
+// A panel image's portrait and landscape: adding one, drawing one again, and what each leaves (#883).
 import { assert, describe, it } from '@effect/vitest';
 import { Effect, Ref } from 'effect';
 import { type Comic, landscapeOutOfDate, type ResponsivePanelImage } from '#lib/types/comic.ts';
@@ -13,30 +12,28 @@ import { both, comic, cropsOf, files, made, panelId, setup, wide } from './image
 
 const landscape: ResponsivePanelImage = { alt: 'A fox, wide', landscape: wide };
 
-describe('the variants of a panel image (REQ-279)', () => {
-	it.effect(
-		'a missing landscape image is added, and the portrait one and its crops stay (REQ-279-1)',
-		() =>
-			Effect.gen(function* () {
-				const { saved, layer } = yield* setup();
-				const left = yield* Effect.gen(function* () {
-					yield* savePanelImage(comic.id, panelId, made, []);
-					const [before] = yield* Ref.get(saved);
-					yield* savePanelVariant(comic.id, panelId, 'landscape', landscape);
-					return { before, files: yield* files };
-				}).pipe(Effect.provide(layer));
-				const [after] = yield* Ref.get(saved);
-				const panel = after?.panels[0];
-				const earlier = left.before?.panels[0];
-				assert.strictEqual(panel?.image?.portrait?.src, earlier?.image?.portrait?.src);
-				assert.isDefined(panel?.image?.landscape);
-				assert.strictEqual(panel?.image?.alt, 'A fox');
-				assert.deepStrictEqual(panel?.imageCropIds, earlier?.imageCropIds);
-				assert.deepStrictEqual(cropsOf(after), cropsOf(left.before));
-				// Nothing becomes a step of undo.
-				assert.isUndefined(panel?.previousImage);
-				assert.strictEqual(left.files.length, 6);
-			}),
+describe('the variants of a panel image', () => {
+	it.effect('a missing landscape image is added, and the portrait one and its crops stay', () =>
+		Effect.gen(function* () {
+			const { saved, layer } = yield* setup();
+			const left = yield* Effect.gen(function* () {
+				yield* savePanelImage(comic.id, panelId, made, []);
+				const [before] = yield* Ref.get(saved);
+				yield* savePanelVariant(comic.id, panelId, 'landscape', landscape);
+				return { before, files: yield* files };
+			}).pipe(Effect.provide(layer));
+			const [after] = yield* Ref.get(saved);
+			const panel = after?.panels[0];
+			const earlier = left.before?.panels[0];
+			assert.strictEqual(panel?.image?.portrait?.src, earlier?.image?.portrait?.src);
+			assert.isDefined(panel?.image?.landscape);
+			assert.strictEqual(panel?.image?.alt, 'A fox');
+			assert.deepStrictEqual(panel?.imageCropIds, earlier?.imageCropIds);
+			assert.deepStrictEqual(cropsOf(after), cropsOf(left.before));
+			// Nothing becomes a step of undo.
+			assert.isUndefined(panel?.previousImage);
+			assert.strictEqual(left.files.length, 6);
+		}),
 	);
 
 	it.effect('a missing portrait image is added, and the crops come from it (REQ-279-3)', () =>
@@ -62,7 +59,7 @@ describe('the variants of a panel image (REQ-279)', () => {
 	);
 
 	it.effect(
-		'removing the portrait image deletes its file and crops from the landscape one (REQ-279-2, REQ-279-3)',
+		'removing the portrait image deletes its file and crops from the landscape one (REQ-279-3)',
 		() =>
 			Effect.gen(function* () {
 				const { saved, layer } = yield* setup();

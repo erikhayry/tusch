@@ -42,7 +42,7 @@ const stored = Effect.flatMap(KeyValueStore.KeyValueStore, (store) =>
 	store.get(SAVED_STYLES_STORAGE_KEY),
 );
 
-describe('saved styles (REQ-604)', () => {
+describe('saved styles', () => {
 	it.effect('reads the styles v1 saved, leaving out one that does not decode', () =>
 		Effect.gen(function* () {
 			const store = yield* KeyValueStore.KeyValueStore;

@@ -100,16 +100,16 @@ Feature: What the Reader shows
   @REQ-88-3
   Scenario Outline: The downloaded file switches between image variants
     Given I made a comic from the article "https://example.com/article"
-    And I set its image format to "<format>"
+    And its format is "<format>"
     And I created the first panel's image
     When I download it and open the file with no network
     Then panel 1 shows the <landscape> image on a landscape screen and the <portrait> image on a portrait one
 
     Examples:
-      | format                | landscape | portrait  |
-      | Portrait and landscape | landscape | portrait  |
-      | Portrait only          | portrait  | portrait  |
-      | Landscape only         | landscape | landscape |
+      | format                        | landscape | portrait  |
+      | Pages                         | landscape | portrait  |
+      | Panels                        | portrait  | portrait  |
+      | Landscape only, saved earlier | landscape | landscape |
 
   @REQ-88-4
   Scenario: A missing image file is exported without an image

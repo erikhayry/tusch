@@ -29,6 +29,7 @@
 			"command": "pnpm exec bddgen && pnpm exec playwright test screenshots --update-snapshots=changed"
 		}
 	},
+	"gates": true,
 	"wipLimit": 10,
 	"agentTimeout": 90,
 	"roles": { "develop": { "model": "sonnet" } },

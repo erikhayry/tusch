@@ -1,4 +1,4 @@
-// Comic details and the image format (REQ-006, REQ-103-1, REQ-416-2, REQ-416-3).
+// Comic details and the image format (REQ-006, REQ-416-2, REQ-416-3).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -65,12 +65,9 @@ When('I open it', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
 });
 
-Then(
-	'its Cover and settings show the image format {string}',
-	async ({ page, ctx }, name: string) => {
-		await expectFormat(page, ctx, formatNamed(name));
-	},
-);
+Then('its Cover and settings show {string} as its format', async ({ page, ctx }, name: string) => {
+	await expectFormat(page, ctx, formatNamed(name));
+});
 
 Then(
 	/^its cover has (a portrait image and no landscape image|a portrait and a landscape image|a landscape image and no portrait one)$/,
@@ -81,9 +78,12 @@ Then(
 	},
 );
 
-Given('I set its image format to {string}', async ({ page, ctx }, name: string) => {
-	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
-});
+Given(
+	/^(?:I set its image format to|its format is) "([^"]*)"$/,
+	async ({ page, ctx }, name: string) => {
+		await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
+	},
+);
 
 When('I open its Cover and settings', async ({ page, ctx }) => {
 	await openDetails(page, ctx);
@@ -98,13 +98,6 @@ async function chooseFormatAndReload(page: Page, ctx: Ctx, name: string) {
 	await workspace.chooseFormat(formatNamed(name));
 	await gotoHydrated(page, page.url());
 }
-
-When(
-	'I save {string} as its image format and reload the page',
-	async ({ page, ctx }, name: string) => {
-		await chooseFormatAndReload(page, ctx, name);
-	},
-);
 
 When(
 	'I choose {string} as its image format in Cover and settings and reload the page',
@@ -141,7 +134,7 @@ type BoxKind = 'caption' | 'speech';
 /** "captions" or "speech bubbles", as a scenario names them. */
 const kindNamed = (which: string): BoxKind => (which === 'captions' ? 'caption' : 'speech');
 
-/** Each box's own-colour switch and colour code field (REQ-540). */
+/** Each box's own-colour switch and colour code field. */
 const OWN_COLOUR = {
 	caption: { switch: m.ownCaptionColour, code: m.captionColourCode },
 	speech: { switch: m.ownBubbleColour, code: m.speechColourCode },
@@ -155,6 +148,9 @@ const storedLooks = async (page: Page, ctx: Ctx) =>
 async function written(page: Page, ctx: Ctx, change: () => Promise<void>) {
 	const before = await storedLooks(page, ctx);
 	await change();
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect.poll(() => storedLooks(page, ctx)).not.toBe(before);
 }
 

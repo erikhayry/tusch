@@ -40,7 +40,8 @@ Feature: The AI provider
   Scenario: Make a comic with Google
     Given I saved my Google key and the models "gemini-luna" and "gemini-flare-image"
     When I make a comic from the article "https://example.com/article"
-    Then the comic is made as usual, with its cover picture
+    And I select its cover and press "Draw"
+    Then the comic is made as usual, and its cover picture is drawn
 
   @REQ-60-6
   Scenario Outline: Errors name the provider

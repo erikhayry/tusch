@@ -54,7 +54,12 @@ import {
 	LOOK_UPDATE_RULE,
 	SOURCE_URL_PREFIX,
 } from '../generation/message-rules';
-import { COVER_IMAGE, STYLE_IMAGE_WHAT } from '../generation/image-messages';
+import {
+	COVER_IMAGE,
+	OTHER_SHAPE_KEEP,
+	OTHER_SHAPE_PREFIX,
+	STYLE_IMAGE_WHAT,
+} from '../generation/image-messages';
 import { EARLIER_CHARACTERS_PREFIX } from '../generation/comic-context';
 import { STYLE_WORDS_PREFIX } from '../generation/messages';
 import {
@@ -178,12 +183,17 @@ function textAnswer(request: AiTextRequest): OpenAiOutput {
 }
 
 function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
-	// The prompt isn't visible in the UI: no image without the rule proves it is there (REQ-423).
+	// The prompt isn't visible in the UI: no image without the rule proves it is there.
 	// A style's example picture has no text, so no clear areas; it still needs the style (REQ-602-1).
 	if (messages[0] === STYLE_IMAGE_WHAT) {
 		return hasSoundStyle(messages)
 			? createLandscapeImageResponse([])
 			: IMAGE_WITHOUT_IMAGE_RESPONSE;
+	}
+	// A picture attached from the other shape is drawn only with the rule about keeping it.
+	const attachesOtherShape = messages.some((message) => message.startsWith(OTHER_SHAPE_PREFIX));
+	if (attachesOtherShape && !messages.some((message) => message.includes(OTHER_SHAPE_KEEP))) {
+		return IMAGE_WITHOUT_IMAGE_RESPONSE;
 	}
 	const isCover = messages[0] === COVER_IMAGE.WHAT;
 	if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {
@@ -215,7 +225,7 @@ function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
 const imageCalls = new WeakMap<AiCredentials, number>();
 
 /**
- * Each mock Layer keeps its own stored photos (REQ-551): an image request that names a photo
+ * Each mock Layer keeps its own stored photos: an image request that names a photo
  * the server has deleted fails, as the provider's would.
  */
 export const MockGatewayLive = Layer.effect(

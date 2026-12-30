@@ -1,4 +1,4 @@
-// The generation endpoints (REQ-71): the middleware checks the request's key and models,
+// The generation endpoints: the middleware checks the request's key and models,
 // and each handler runs one use case with them.
 import { Effect, Layer } from 'effect';
 import { HttpServerRequest } from 'effect/http';

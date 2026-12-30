@@ -57,8 +57,22 @@ Specific to Tusch:
   issue back to `/peppeli:develop` with the findings.
 - Only a **human** adding `type:bug` starts the planner. Bugs that agents file as
   follow-ups wait for you to add a `status:*` label. To skip planning for a bug
-  with clear reproduction steps, add `status:needs-tests` at the same time (or
-  instead): an issue that already has a `status:*` label isn't planned.
+  with clear reproduction steps, write its Goal and Done when yourself and add
+  `status:approved`: an issue that already has a `status:*` label isn't planned.
+  (`status:needs-tests` on an issue nobody approved fails the PR's issue gate.)
+- **Gates are on** (`gates` in the config; peppeli's `docs/upkeep.md`, "Gates"). Every
+  issue has a **Goal** and a **Done when**: Given/When/Then scenarios, or, when a
+  scenario doesn't fit, one line saying why and checks that each end in "Verified by:".
+  An issue without them gets a comment and loses its `status:*` label. A PR from an
+  `issue-<n>-…` branch fails `scope` unless its issue was approved and each scenario
+  it promises has a tagged test (`peppeli check-issue --pr`).
+- **Local work goes through the same steps.** In Claude Code, a hook
+  (`.claude/settings.json`) blocks `gh issue create` with no Goal and Done when, a
+  commit or PR on an issue branch whose issue isn't approved, and edits there that
+  don't come from a role's subagent. Run `/peppeli:run <issue>`: it starts each role as
+  its own agent and asks you for the approval, which it records as `status:approved`
+  with `local`, the label that keeps the GitHub agents off the issue. Every question,
+  answer and handoff is a comment on the issue.
 - **WIP limit: ten issues in progress** (#183; `wipLimit` in the config). An
   eleventh approved issue gets the `queued` label and starts when a slot frees up.
   Scenarios waiting for your approval take no slot.
@@ -114,7 +128,7 @@ only when they all did:
 
 | Job      | Does                                                                                                       |
 | -------- | ---------------------------------------------------------------------------------------------------------- |
-| `scope`  | Decides full or light (below)                                                                              |
+| `scope`  | Decides full or light (below), and the issue gate                                                          |
 | `checks` | Typecheck, lint, Effect tests, the requirement ids, changelog entries, knip and the pipeline script checks |
 | `e2e`    | The E2E suite in 4 shards, one runner each                                                                 |
 | `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                                  |

@@ -159,7 +159,7 @@ Then(
 	},
 );
 
-// REQ-798-6, REQ-798-7
+// REQ-798-6, REQ-890-5
 
 When('I select page {int}', async ({ page, ctx }, number: number) => {
 	await selectPage(page, ctx, number);
@@ -185,9 +185,3 @@ Then(
 		await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
 	},
 );
-
-Then('"Delete page" is disabled', async ({ page }) => {
-	await expect(
-		rightPanel(page).getByRole('button', { name: m.deletePageNumber({ number: 1 }), exact: true }),
-	).toBeDisabled();
-});

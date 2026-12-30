@@ -1,5 +1,5 @@
 // What a panel image request sends, from the comic as stored. The stage's Generate drawer and
-// a quick strip, which draws its panels as soon as it is written (REQ-583), both send it.
+// a quick strip, which draws its panels as soon as it is written, both send it.
 import { Effect, Schema, Struct } from 'effect';
 import { HttpClient } from 'effect/http';
 import { HttpApiClient } from 'effect/http-api';

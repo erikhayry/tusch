@@ -27,7 +27,7 @@
 		color: var(--on-surface);
 	}
 
-	/* A missing landscape version keeps the landscape shape (REQ-279-1). */
+	/* A missing landscape version keeps the landscape shape. */
 	.emptyFrame[data-variant='landscape'] {
 		aspect-ratio: 3 / 2;
 	}

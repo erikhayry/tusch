@@ -1,5 +1,5 @@
-// Steps for an AI request that failed: its card, "Try again" and "Close" (REQ-447, REQ-449), and
-// Blot's speech bubble around the error (REQ-828).
+// Steps for an AI request that failed: its card, "Try again" and "Close", and
+// Blot's speech bubble around the error.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
@@ -86,7 +86,7 @@ Then(
 		await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBe(2);
 		const bodies = ctx.requests?.bodies ?? [];
 		if (input.endsWith('photo')) {
-			// The photo goes ahead again with each try, so each image request names a new file (REQ-551).
+			// The photo goes ahead again with each try, so each image request names a new file.
 			await expect.poll(() => ctx.photoRequests?.bodies.length ?? 0).toBe(2);
 			expect(bodies[1]).toMatch(/"photoIds":\[/);
 		} else {
@@ -106,7 +106,7 @@ Then(
 	},
 );
 
-// REQ-828: a failure in Blot's speech bubble.
+// a failure in Blot's speech bubble.
 
 /** The failed card, whatever it is named in the language shown. */
 const failedCard = (page: Page) => page.locator('section[data-state="failed"]');

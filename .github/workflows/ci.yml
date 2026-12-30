@@ -40,6 +40,10 @@ jobs:
   scope:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # issues: read is for the issue gate below, which reads the PR's issue and its labels.
+    permissions:
+      contents: read
+      issues: read
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
       range: ${{ steps.scope.outputs.range }}
@@ -74,6 +78,15 @@ jobs:
           echo "Scope: $scope ($range)"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "range=$range" >> "$GITHUB_OUTPUT"
+
+      # The gate behind the local hooks (peppeli's docs/upkeep.md, "Gates"): an issue branch's
+      # issue was approved, and each scenario it promises has a tagged test. Here, not in
+      # `checks`: it reads GitHub with `gh`, which the Playwright container doesn't have.
+      - name: The PR's issue has a goal, was approved and has its tests
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .peppeli/bin/peppeli.mjs check-issue --pr
 
       # How long each test took in the newest run on main that saved it (`test`, below).
       # Handed on as an artifact, so every shard deals from the same file: restored per

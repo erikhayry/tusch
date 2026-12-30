@@ -9,7 +9,7 @@ Feature: Pages and layouts on the canvas
 
   @REQ-798-2
   Scenario: A page's layout is kept after a reload
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    Given I made a comic in "Pages" format from the article "https://example.com/article"
     And I set page 1's layout to "2 stacked"
     When I reload the comic page
     Then page 1's layout is "2 stacked"
@@ -43,8 +43,3 @@ Feature: Pages and layouts on the canvas
     When I select page 3 and delete it and confirm
     Then the comic has 2 pages, with focus on "Add page"
 
-  @REQ-798-7
-  Scenario: A page that holds panels can't be deleted
-    Given I made a Pages comic from the article "https://example.com/article"
-    When I select page 1
-    Then "Delete page" is disabled

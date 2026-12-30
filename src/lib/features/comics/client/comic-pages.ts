@@ -278,13 +278,13 @@ export const putBackIn = (
 };
 
 /**
- * Whether a page shows no panel: only such a page can be deleted (REQ-593-8). Panels out of the
+ * Whether a page shows no panel: only such a page can be deleted (REQ-798-6). Panels out of the
  * comic are kept in a page's tray, but readers and the canvas never show them there (#798).
  */
 export const isEmptyPage = ({ slots }: ComicPage) => slots.every((id) => id === null);
 
 /**
- * The pages without page `index` (REQ-593-8); none when it isn't there or shows a panel. The
+ * The pages without page `index` (REQ-798-6); none when it isn't there or shows a panel. The
  * panels kept out of the comic in its tray stay out, in the tray of the page before it, or else
  * the one after; with no other page, it can't go.
  */
@@ -310,7 +310,7 @@ export const deletePageIn = (
 };
 
 /**
- * The page in another layout (REQ-496-2, REQ-593-1): its panels keep their order, extra slots
+ * The page in another layout: its panels keep their order, extra slots
  * are left empty, and the panels that no longer fit go to its tray, in front of those there.
  */
 export const layoutPage = (page: ComicPage, layout: PageLayout): ComicPage => {

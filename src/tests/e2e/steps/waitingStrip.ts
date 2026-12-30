@@ -1,4 +1,4 @@
-// Steps for the comic strip to read while a comic is written (REQ-823).
+// Steps for the comic strip to read while a comic is written.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When } from '../bdd';
@@ -7,7 +7,7 @@ import { activate } from '../keyboard';
 import { WorkspacePage } from '../workspace/pages/workspacePage';
 import { card, startComic } from '../startedRequest';
 
-// REQ-823: a comic strip to read while the comic is written.
+// a comic strip to read while the comic is written.
 
 /** The strip's panels, by their bundled drawings: decoration, so they have no role or name. */
 const stripPanels = (page: Page) => page.getByRole('dialog').locator('img[src^="/strip/"]');

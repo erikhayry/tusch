@@ -63,7 +63,7 @@ export interface AiImageRequest {
 	readonly size: ImageSize;
 	/** Reference images, as data URLs; empty for a request from text alone. */
 	readonly imageUrls: ReadonlyArray<string>;
-	/** Photos stored with `upload` ahead of this request, by file id (REQ-551). */
+	/** Photos stored with `upload` ahead of this request, by file id. */
 	readonly fileIds?: ReadonlyArray<string>;
 }
 
@@ -94,7 +94,7 @@ export class AiGateway extends Context.Service<
 			request: AiImageRequest,
 			credentials: AiCredentials,
 		) => Effect.Effect<OpenAiOutput, AiGatewayError>;
-		/** Stores a photo, as a data URL, for the requests that name its file id (REQ-551). */
+		/** Stores a photo, as a data URL, for the requests that name its file id. */
 		readonly upload: (
 			photo: string,
 			credentials: AiCredentials,

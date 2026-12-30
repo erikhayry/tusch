@@ -1,5 +1,5 @@
 // The Cast tab: a card per character with its look, count and thumbnails (REQ-014, REQ-047,
-// REQ-297-3, REQ-472-1, REQ-472-3).
+// REQ-297-3, REQ-472-3).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
@@ -140,7 +140,7 @@ Then(
 	},
 );
 
-// REQ-472-1, REQ-297-3
+// REQ-297-3
 
 Given('its first two panels have an image', async ({ page, ctx }) => {
 	await makeImage(page, ctx, 1);
@@ -263,7 +263,7 @@ const inPanels = (count: number) =>
 /**
  * Says a character is in `count` panels, in the words of where it is shown: "In…" in a Cast tab
  * row, "Appears in…" on the chosen character's card (#900). For steps whose scenarios are about
- * something else (REQ-497).
+ * something else.
  */
 export const panelCount = (count: number) =>
 	new RegExp(

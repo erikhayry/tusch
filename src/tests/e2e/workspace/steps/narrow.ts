@@ -1,4 +1,4 @@
-// The Redraw box's sheet on a phone (#802), and what sticks below its header (REQ-539).
+// The Redraw box's sheet on a phone (#802), and what sticks below its header.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When, type Ctx } from '../../bdd';
@@ -75,7 +75,7 @@ Then('focus is back on the button that opened it', async ({ page }) => {
 	await expect(new WorkspacePage(page).generate).toBeFocused();
 });
 
-// What sticks below the header (REQ-539-3, REQ-539-4).
+// What sticks below the header.
 
 /**
  * Scrolls to the bottom, again on every try: right after the viewport changes, layout may not

@@ -28,7 +28,7 @@ export const canvasView = <M>(h: Html.H<M>, options: CanvasOptions<M>) => {
 			.class(styles.canvas)
 			// A group, not a region: the selection's own region stays the first one in the main.
 			.attrs({ role: 'group', 'aria-label': m.canvasLabel(), 'data-canvas': '' })
-			// Only a press that hasn't become a drag yet hears its moves (REQ-713).
+			// Only a press that hasn't become a drag yet hears its moves.
 			.on('pointermove', ({ x, y }) =>
 				drag !== null && !drag.moved ? at.moves.onMove(x, y) : undefined,
 			)

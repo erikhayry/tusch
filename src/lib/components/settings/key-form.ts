@@ -42,7 +42,7 @@ export const KeyFormMessage = UiSchema.TaggedEnum({
 	ClosedKeyFailure: {},
 });
 
-/** Told to the owner once the provider accepted the key, so it can ask for models (REQ-480). */
+/** Told to the owner once the provider accepted the key, so it can ask for models. */
 export const KeyFormEvents = UiSchema.TaggedEnum({ Saved: { modelsSaved: Schema.Boolean } });
 
 const KeyFormModel = Schema.Struct({
@@ -78,8 +78,7 @@ const providerOf = (
 
 /**
  * The AI provider and its key, on Settings and in the first run's key step. The key goes to the
- * server, which checks it with that provider and keeps it where the page can't read it (REQ-028,
- * REQ-029); the check shows the AI activity card like any other request (REQ-449).
+ * server, which checks it with that provider and keeps it where the page can't read it (REQ-028, REQ-029); the check shows the AI activity card like any other request.
  */
 export const KeyFormNoDeps = Html.component({
 	name: 'KeyForm',

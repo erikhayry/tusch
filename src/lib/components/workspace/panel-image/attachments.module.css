@@ -1,6 +1,6 @@
 /* What is sent with a drawing: reference chips and photos. */
 @layer components {
-	/* "Attach a photo", or the photo with its Remove button (REQ-354). */
+	/* "Attach a photo", or the photo with its Remove button. */
 	.photo {
 		display: grid;
 		gap: var(--space-2);

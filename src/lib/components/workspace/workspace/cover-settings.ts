@@ -104,7 +104,7 @@ export const coverSettings = WorkspaceDef.fragment(
 					.value(model.draftTitle ?? comic.title)
 					.on('input', ({ value }) => WorkspaceMessage.ChangedTitle({ text: value }))
 					.on('change', () => WorkspaceMessage.SubmittedTitle())
-					// Escape abandons the change (REQ-398-3).
+					// Escape abandons the change.
 					.on('keydown', ({ key }) =>
 						key === 'Escape' ? WorkspaceMessage.CancelledTitle() : undefined,
 					),
@@ -116,8 +116,8 @@ export const coverSettings = WorkspaceDef.fragment(
 							.children(titleError),
 			);
 
-		// Cover and settings (#806): the title, the image format (REQ-103-1) and the looks of its
-		// boxes (REQ-498), each applied at once, then what was fixed when the comic was made.
+		// Cover and settings (#806): the title, the image format and the looks of its
+		// boxes, each applied at once, then what was fixed when the comic was made.
 		// A phone's sheets wait for the breakpoint, so none opens on a wide screen (#810).
 		// Panels with a portrait and no landscape, after a switch to Pages (#898): how many, and a
 		// way to draw them all. Nothing draws by itself, since each landscape costs a drawing.

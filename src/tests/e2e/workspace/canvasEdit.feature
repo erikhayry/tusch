@@ -27,8 +27,3 @@ Feature: Editing a page on the canvas
     When the AI answers
     Then panel 1 on the canvas shows its new image
 
-  @REQ-800-4
-  Scenario: A page's address on a wide screen has no page edit mode
-    Given I made a Pages comic from the article "https://example.com/article"
-    When I open its page 1 by its address on a 1280 px wide screen
-    Then the canvas shows page 1 in view, and page edit mode doesn't open
