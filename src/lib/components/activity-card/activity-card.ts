@@ -103,7 +103,7 @@ export const formatElapsed = (seconds: number) =>
 
 /**
  * "Notify me when it's done": off until the user asks, then on for good. Blocked
- * notifications get a note instead, and a browser without them gets nothing (REQ-92).
+ * notifications get a note instead, and a browser without them gets nothing.
  */
 const notifySwitch = (
 	h: Html.H<typeof ActivityCardMessage.Type>,

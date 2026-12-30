@@ -1,5 +1,5 @@
 // A panel image's portrait and landscape variants on the stage (REQ-018, REQ-103-2 to
-// REQ-103-4, REQ-279-1 to REQ-279-3).
+// REQ-103-4).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageVariant } from '#lib/types/comic.ts';
@@ -157,8 +157,6 @@ Then(
 		expect((width ?? 0) > (height ?? 0)).toBe(variant === 'landscape');
 	},
 );
-
-// REQ-279-1
 
 When(
 	/^I open panel 1 ?(, choose the "(?:Portrait|Landscape)" tab and create the (?:portrait|landscape) image(?:, which fails)?|and look at both tabs|and look at the stage)$/,

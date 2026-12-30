@@ -131,7 +131,7 @@ Then('the page has no empty heading', async ({ page }) => {
 	}
 });
 
-// REQ-298: the stage's Previous and Next.
+// the stage's Previous and Next.
 
 const WHICH = { first: 0, second: 1 } as const;
 

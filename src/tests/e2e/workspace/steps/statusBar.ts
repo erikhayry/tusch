@@ -34,7 +34,7 @@ async function boxOf(locator: Locator) {
 /** A panel's frame on the canvas: its link, with its mark beside it. */
 const canvasFrame = (page: Page, number: number) => canvasPanel(page, number).locator('xpath=..');
 
-// The browser has notifications, not yet allowed, so the status bar offers them (REQ-92).
+// The browser has notifications, not yet allowed, so the status bar offers them.
 When(
 	/^I open Redraw on panel 1 and press "([^"]*)" while the AI is still working$/,
 	async ({ page, ctx }, button: string) => {

@@ -48,7 +48,7 @@ export const CreateCoverImageInputSchema = Schema.Struct({
 	includeImage: Schema.optionalKey(Schema.Boolean),
 	/** The variants to make (REQ-011); both when left out, as API callers always got. */
 	imageFormat: Schema.optionalKey(ImageFormatSchema),
-	/** The variant the cover already has, when this request makes the other (REQ-280-1). */
+	/** The variant the cover already has, when this request makes the other. */
 	existingImage: Schema.optionalKey(DataUrlSchema),
 	/** Set for a kids comic: the prompt gets the kid-safe rule (#756). */
 	kids: Schema.optionalKey(Schema.Literal(true)),

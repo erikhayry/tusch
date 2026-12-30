@@ -217,7 +217,7 @@ describe('PanelImage', () => {
 		}),
 	);
 
-	it.effect('Remove this version asks first and removes once (REQ-279-2)', () =>
+	it.effect('Remove this version asks first and removes once', () =>
 		Effect.gen(function* () {
 			const s = yield* stage();
 			s.send(PanelImageMessage.PickedVariant({ variant: 'landscape' }))

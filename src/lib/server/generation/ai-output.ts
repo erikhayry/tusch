@@ -14,8 +14,7 @@ import {
 import type { OpenAiOutput } from '../ai/ai-gateway';
 
 /**
- * The AI always gives a panel its place and time. A panel the user wrote may lack them
- * (REQ-524), but strict mode rejects optional keys, so here they are required.
+ * The AI always gives a panel its place and time. A panel the user wrote may lack them, but strict mode rejects optional keys, so here they are required.
  */
 export const AiPanelSchema = Schema.Struct({
 	id: Uuid,
@@ -29,7 +28,7 @@ export const AiPanelSchema = Schema.Struct({
 	year: Schema.Int,
 });
 
-/** The AI always describes a character; `look` is only for the ones the user wrote (REQ-494). */
+/** The AI always describes a character; `look` is only for the ones the user wrote. */
 export const AiCharacterSchema = Schema.Struct({
 	id: Uuid,
 	name: Schema.String,

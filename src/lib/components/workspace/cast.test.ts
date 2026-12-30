@@ -33,7 +33,7 @@ describe('the Cast tab', () => {
 		);
 	});
 
-	it('shows a stored crop in its panel and counts one tile per panel (REQ-472-1, REQ-297-3)', () => {
+	it('shows a stored crop in its panel and counts one tile per panel (REQ-297-3)', () => {
 		const [mara] = comic.characters;
 		const [first] = comic.panels;
 		if (!mara || !first) {

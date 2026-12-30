@@ -14,7 +14,7 @@ export type ReadPanel = { readonly panel: Panel; readonly number: number };
 
 /**
  * The panels a reader reads, in order. Once the user has set up pages, only the panels on a
- * page are read: those on a page's side are kept but left out (REQ-593). A panel keeps its
+ * page are read: those on a page's side are kept but left out. A panel keeps its
  * number in the comic, which follows its page.
  */
 export const readPanels = (comic: Comic): ReadonlyArray<ReadPanel> => {
@@ -73,12 +73,12 @@ export const isTallCell = (layout: PageLayout, slot: number) =>
 	layout === 'four-grid' ||
 	(layout === 'big-and-two-small' && slot > 0);
 
-/** A comic without a saved format means both (REQ-103-1). */
+/** A comic without a saved format means both. */
 export const imageFormatOf = (comic: Pick<Comic, 'imageFormat'>): ImageFormat =>
 	comic.imageFormat ?? 'both';
 
 /**
- * Whether a picture is shown phone-shaped on a landscape screen (REQ-417, REQ-459): an image
+ * Whether a picture is shown phone-shaped on a landscape screen: an image
  * with no landscape variant, or an empty frame in a portrait-only comic.
  */
 export const isPhoneShaped = (image: ResponsivePanelImage | undefined, format: ImageFormat) =>

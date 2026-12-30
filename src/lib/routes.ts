@@ -13,7 +13,7 @@ export const AppRoute = Route.union({
 	Library: Route.make('/'),
 	// The first run opens the composer with the cursor in its source field
 	// (docs/v2/ux-proposal.md, "First run and settings"); `mode=strip` opens it on Quick strip,
-	// `mode=kids` on Kids comic, and `episodeOf` on New episode, with that comic's characters (REQ-499).
+	// `mode=kids` on Kids comic, and `episodeOf` on New episode, with that comic's characters.
 	Composer: Route.make('/new', {
 		search: {
 			from: Schema.optional(Schema.Literals(['first-run'])),
@@ -76,7 +76,7 @@ export function resolveComicRoute(route: ComicRoute, comics: ReadonlyArray<Comic
 				? { _tag: 'Found', comic }
 				: missing('character');
 		case 'Page':
-			// Without stored pages, every panel is on a page of its own (REQ-593).
+			// Without stored pages, every panel is on a page of its own.
 			return route.params.page <= (comic.pages?.length ?? comic.panels.length)
 				? { _tag: 'Found', comic }
 				: missing('page');

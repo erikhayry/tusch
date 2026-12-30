@@ -38,7 +38,7 @@ describe('workspace selection', () => {
 		assert.strictEqual(panelImageTarget(comic, { _tag: 'Panel', panelId }), panelId);
 		assert.isNull(panelImageTarget(comic, { _tag: 'Panel', panelId: 'gone' }));
 		assert.strictEqual(panelImageTarget(comic, { _tag: 'Cover' }), COVER_ID);
-		// A strip has no cover to make (REQ-583).
+		// A strip has no cover to make.
 		assert.isNull(panelImageTarget({ ...comic, layout: 'strip' }, { _tag: 'Cover' }));
 		assert.isNull(panelImageTarget(comic, { _tag: 'Character', characterId: 'any' }));
 	});

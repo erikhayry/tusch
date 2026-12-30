@@ -174,7 +174,7 @@ export const stage = (
 	// The cover carries the comic's title, as the Reader shows it (docs/v2/ux-proposal.md, "Cover").
 	const title = place === null ? comic : null;
 
-	// The user's own picture, by the button or a drop on the stage (REQ-584).
+	// The user's own picture, by the button or a drop on the stage.
 	return FileDrop(h, {
 		props: { accept: IMAGE_TYPES, disabled: busy || uploading },
 		onEmit: {

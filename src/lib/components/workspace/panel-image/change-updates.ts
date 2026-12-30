@@ -151,7 +151,7 @@ export const changeUpdates = {
 			),
 		);
 	}),
-	// "Restore previous" is gone with its step, so focus goes to Generate (REQ-176-1).
+	// "Restore previous" is gone with its step, so focus goes to Generate (REQ-803-4).
 	Restored: PanelImageDef.update('Restored', ($) => {
 		const shown = $.model.restoring === $.props.panelId;
 		const done = $.evolve({ restoring: () => null });

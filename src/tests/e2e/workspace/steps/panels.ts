@@ -1,4 +1,4 @@
-// Adding and deleting panels (REQ-013, REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2, REQ-298-1,
+// Adding and deleting panels (REQ-190-1, REQ-225-4, REQ-237-1, REQ-238-2, REQ-298-1,
 // REQ-323-5, REQ-445-2 … REQ-445-6, REQ-449-3, REQ-805-2, REQ-805-4).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
@@ -138,22 +138,12 @@ export async function deletePanel(page: Page, ctx: Ctx, number: number) {
 		.toBe((ctx.before as string[]).length - 1);
 }
 
-// REQ-013, REQ-225-4
+// REQ-225-4
 
 When(
 	/^I delete panel (\d+)(?: on the comic's page| and confirm)?$/,
 	async ({ page, ctx }, number: string) => {
 		await deletePanel(page, ctx, Number(number));
-	},
-);
-
-Then(
-	'the comic has one panel fewer, and panel 2 is the one that was panel 3',
-	async ({ page, ctx }) => {
-		const before = ctx.before as string[];
-		const ids = await panelIds(page, ctx);
-		expect(ids).toEqual(before.filter((_, index) => index !== 1));
-		expect(ids[1]).toBe(before[2]);
 	},
 );
 
@@ -299,8 +289,6 @@ Then(
 		}
 	},
 );
-
-// REQ-445
 
 Then(
 	/^I see the "([^"]*)" popup with the field "([^"]*)", an "([^"]*)" button and a "([^"]*)" button$/,

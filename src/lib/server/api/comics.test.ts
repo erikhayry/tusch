@@ -146,7 +146,7 @@ describe('POST /api/comics/crop-fix (REQ-219-1)', () => {
 	);
 });
 
-describe('POST /api/comics/cover-image (REQ-413-1)', () => {
+describe('POST /api/comics/cover-image', () => {
 	const comic = Effect.map(create(request, SAVED), (answer) =>
 		toCoverPrompt(Schema.decodeUnknownSync(CreateComicResultSchema)(answer.body).comic),
 	);
@@ -189,7 +189,7 @@ const style = (body: unknown) =>
 		return { status: response.status, body: (await response.json()) as Record<string, unknown> };
 	});
 
-describe('POST /api/comics/style (REQ-602)', () => {
+describe('POST /api/comics/style', () => {
 	it.effect('REQ-602-1: makes a name, a description and a picture from a few words', () =>
 		Effect.gen(function* () {
 			const answer = yield* style({ words: 'moody 90s neon cyberpunk' });

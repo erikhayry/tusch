@@ -1,15 +1,15 @@
 // The shapes of the Reader's cover and panels, and which variant of a picture they show
-// (REQ-283-4, REQ-417, REQ-459, REQ-103-5, REQ-280-2).
+// (REQ-283-4, REQ-103-5, REQ-280-2).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Then, type Ctx } from '../../bdd';
 import { boxOf, type Box } from '../pages/readerPage';
 import { comicIn, readerOf } from '../reading';
 
-/** A phone screen's 9:16, and a picture's share of the screen's height (REQ-417). */
+/** A phone screen's 9:16, and a picture's share of the screen's height. */
 const PHONE_RATIO = 9 / 16;
 const PICTURE_SHARE = 0.9;
 
-// Shapes (REQ-283-4, REQ-417, REQ-459)
+// Shapes (REQ-283-4)
 
 async function expectPhoneShapedAndCentred(page: Page, box: Box) {
 	const viewport = page.viewportSize();

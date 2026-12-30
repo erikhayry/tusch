@@ -34,9 +34,9 @@ const PanelImageRequestSchema = Schema.Struct({
 	instructions: Schema.String,
 	/** "Use current image as a starting point" (REQ-354-2). */
 	useCurrentImage: Schema.Boolean,
-	/** Set to make only the variant the image lacks, drawn to match the other (REQ-279-1). */
+	/** Set to make only the variant the image lacks, drawn to match the other. */
 	variant: Schema.NullOr(ImageVariantSchema),
-	/** Photos attached for this request only, as data URLs; never stored (REQ-354, REQ-551). */
+	/** Photos attached for this request only, as data URLs; never stored. */
 	photos: Schema.Array(Schema.String),
 	/** The crop chosen for each character's reference (REQ-100-2). */
 	references: Schema.Array(Schema.Struct({ characterId: Schema.String, imageId: Schema.String })),
@@ -88,14 +88,14 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 				AssetStore | ComicRepository | ImageCrop | Ids | KeyValueStore.KeyValueStore
 			>();
 			const api = yield* comicsApi;
-			// The cover is made like a panel image, from what the comic is about (REQ-413-1).
+			// The cover is made like a panel image, from what the comic is about.
 			const drawCover = ({ comicId, instructions, useCurrentImage, variant }: PanelImageRequest) =>
 				Effect.gen(function* () {
 					const comic = yield* findComic(comicId);
 					const href = AppRoute.Comic.href({ params: { comicId } });
 					const globalInstructions = yield* readGlobalInstructions;
 					const image = useCurrentImage ? yield* currentImage(comic.cover) : undefined;
-					// The variant there is, so the new one shows the same picture (REQ-280-1). When its
+					// The variant there is, so the new one shows the same picture. When its
 					// file is gone there is nothing to match: no request, and nothing changes.
 					const existingImage = variant
 						? yield* asDataUrl(comic.cover?.[other(variant)]).pipe(
@@ -160,7 +160,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 					// Read at the moment of sending, so a change in Settings counts at once (REQ-051).
 					const globalInstructions = yield* readGlobalInstructions;
 					const image = useCurrentImage ? yield* currentImage(panel.image) : undefined;
-					// The variant there is, so the new one shows the same picture (REQ-279-1).
+					// The variant there is, so the new one shows the same picture.
 					const existingImage = variant
 						? yield* asDataUrl(panel.image?.[other(variant)])
 						: undefined;
@@ -170,7 +170,7 @@ export class CreatePanelImage extends Command.Service<CreatePanelImage>()(
 						referenceOf(comic, reference),
 					).pipe(Effect.map((all) => all.flat()));
 					// Each photo goes ahead in a request of its own, so each stays under Vercel's cap; the image
-					// request only points to them. A photo that fails to go sends no image request (REQ-551).
+					// request only points to them. A photo that fails to go sends no image request.
 					const photoIds = yield* Effect.forEach(photos, (photo) =>
 						api.photo({ payload: { photo } }).pipe(Effect.map(({ fileId }) => fileId)),
 					);

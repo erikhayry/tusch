@@ -1,4 +1,4 @@
-// Series in the Library: comics made from each other as one stack (REQ-533, REQ-581-3).
+// Series in the Library: comics made from each other as one stack (REQ-581-3).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When, type Ctx } from '../../bdd';

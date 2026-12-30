@@ -1,4 +1,4 @@
-// v1 put three example comics in a new visitor's library (REQ-004, removed by #326). A
+// v1 put three example comics in a new visitor's library (removed by #326). A
 // returning visitor may still have them stored: an example they didn't change is dropped
 // on load, and one they changed is an ordinary comic (REQ-326-2, REQ-326-3). Only the ids
 // and fingerprints ship; the comics stay in `src/tests/fixtures/` for the tests.

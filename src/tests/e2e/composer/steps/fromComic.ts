@@ -1,4 +1,4 @@
-// A new comic with an earlier comic's characters: the New episode tab (REQ-499, REQ-581).
+// A new comic with an earlier comic's characters: the New episode tab.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
@@ -32,7 +32,7 @@ const lastRequest = (ctx: Ctx) =>
 const charactersFrom = (page: Page) =>
 	page.getByRole('dialog').getByText(m.charactersFrom(), { exact: true }).locator('xpath=..');
 
-// REQ-499-1, REQ-791: New episode in the New comic dialog.
+// REQ-499-1, New episode in the New comic dialog.
 
 /** The characters a new episode takes, listed under "Characters from" (#791). */
 const castOf = (page: Page, title: string) =>
@@ -328,8 +328,6 @@ Then(
 		});
 	},
 );
-
-// REQ-581
 
 When(
 	'I start a new comic with its characters and choose "Write it yourself"',

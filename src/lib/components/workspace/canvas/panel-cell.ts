@@ -92,7 +92,7 @@ export const panelCell = <M>(
 			...(selected ? { 'aria-current': 'true' } : {}),
 		})
 		// A press is a drag once it moves (#799): mouse and pen only, as touch scrolls, and the
-		// browser's own drag of a link would take the pointer (REQ-713).
+		// browser's own drag of a link would take the pointer.
 		.on('pointerdown', ({ button, pointerType, x, y }) =>
 			button === 0 && pointerType !== 'touch' ? moves.onPress(panelId, x, y) : undefined,
 		)
@@ -116,7 +116,7 @@ export const panelCell = <M>(
 		.children(
 			link,
 			selected ? editableBoxes(h, at, found.panel) : null,
-			// Beside the link, so its name stays the panel's number (REQ-301).
+			// Beside the link, so its name stays the panel's number.
 			// The time isn't in a live region: the status bar announces the drawing once.
 			drawing ? drawingMark(h, edits.drawingTime) : null,
 			// A panel with no image offers to draw it, where the sketch is (#830).

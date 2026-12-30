@@ -42,14 +42,14 @@ export const PresetStyleSchema = Schema.Literals([
 
 export type PresetStyle = typeof PresetStyleSchema.Type;
 
-/** A preset, or `custom`: the user's own words, kept on the comic as `customStyle` (REQ-97). */
+/** A preset, or `custom`: the user's own words, kept on the comic as `customStyle`. */
 export const ComicStyleSchema = Schema.Literals([...PresetStyleSchema.literals, 'custom']);
 export type ComicStyle = typeof ComicStyleSchema.Type;
 
 export const CUSTOM_STYLE_MAX_LENGTH = 500;
 /** The user's instructions for a comic, added to every generation for it (REQ-372-3). */
 export const COMIC_INSTRUCTIONS_MAX_LENGTH = 500;
-/** The longest look a user writes for a character by hand (REQ-494). */
+/** The longest look a user writes for a character by hand. */
 export const CHARACTER_LOOK_MAX_LENGTH = 500;
 
 const ComicStyleDescriptionSchema = Schema.Struct({
@@ -112,7 +112,7 @@ const CharacterImageSchema = Schema.Struct({
 
 export type CharacterImage = typeof CharacterImageSchema.Type;
 
-/** A comic's image format (REQ-103-1). A comic without one saved is `both`. */
+/** A comic's image format. A comic without one saved is `both`. */
 export const ImageFormatSchema = Schema.Literals(['both', 'portrait', 'landscape']);
 
 export const ResponsivePanelImageSchema = Schema.Struct({
@@ -199,7 +199,7 @@ export const CharacterSchema = Schema.Struct({
 	name: Schema.String,
 	/** The AI's structured look. A character the user wrote has `look` instead. */
 	description: Schema.optionalKey(CharacterDescriptionSchema),
-	/** The user's own words for the look, kept as typed (REQ-494). */
+	/** The user's own words for the look, kept as typed. */
 	look: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(CHARACTER_LOOK_MAX_LENGTH))),
 	images: Schema.Array(CharacterImageSchema),
 });
@@ -220,7 +220,7 @@ export const PanelSchema = Schema.Struct({
 	visualDescription: Schema.String,
 	captions: Schema.Array(Schema.String),
 	dialogue: Schema.Array(DialogueSchema),
-	// Left out by a panel the user wrote (REQ-524); the AI's panels always have them.
+	// Left out by a panel the user wrote; the AI's panels always have them.
 	year: Schema.optionalKey(Schema.Int),
 	place: Schema.optionalKey(Schema.String),
 	timeOfDay: Schema.optionalKey(TimeOfDaySchema),
@@ -268,7 +268,7 @@ export const LAYOUTS_PER_FORMAT: Record<ImageFormat, ReadonlyArray<PageLayout>> 
 };
 
 /**
- * A page the user set up (REQ-593). Its slots hold the panel in each cell, by id, or null for
+ * A page the user set up. Its slots hold the panel in each cell, by id, or null for
  * an empty cell; its side holds panels that are kept but not read. The comic's panels are in
  * page order (each page's slots, then its side), so a panel's number follows its page.
  */
@@ -283,7 +283,7 @@ export const ComicPageSchema = Schema.Struct({
 );
 export type ComicPage = typeof ComicPageSchema.Type;
 
-/** A colour the user typed or picked for a box, as `#RRGGBB` (REQ-540-1). */
+/** A colour the user typed or picked for a box, as `#RRGGBB`. */
 export const HexColourSchema = Schema.String.check(Schema.isPattern(/^#[0-9A-Fa-f]{6}$/));
 
 /** A box's own corner radius in px, 0 to 24 (#786). Unset, the look's own corners show. */
@@ -291,7 +291,7 @@ export const BoxRadiusSchema = Schema.Int.check(Schema.isBetween({ minimum: 0, m
 
 /**
  * The preset style whose look a caption and a speech bubble take (REQ-498-1). A set colour
- * replaces the look's own colour (REQ-540-1, REQ-540-2), and a set radius its corners (#786).
+ * replaces the look's own colour (REQ-540-2), and a set radius its corners (#786).
  */
 export const BoxLooksSchema = Schema.Struct({
 	caption: PresetStyleSchema,
@@ -320,10 +320,10 @@ export const ComicFields = {
 	/** Who made it, as typed, under the title on the cover (#1030); unset says nothing. */
 	writer: Schema.optionalKey(Schema.String),
 	source: Schema.optionalKey(SourceUrlSchema),
-	/** The first comic of the group this one was made in (REQ-533); unset starts no group. */
+	/** The first comic of the group this one was made in; unset starts no group. */
 	groupId: Schema.optionalKey(Uuid),
 	story: Schema.optionalKey(Schema.String),
-	/** Has the variants the comic's format asks for, like a panel image (REQ-280-1). */
+	/** Has the variants the comic's format asks for, like a panel image. */
 	cover: Schema.optionalKey(ResponsivePanelImageSchema),
 	/** The cover shown just before the latest replacement; one step of undo (REQ-413-3). */
 	previousCover: Schema.optionalKey(ResponsivePanelImageSchema),
@@ -334,18 +334,18 @@ export const ComicFields = {
 	instructions: Schema.optionalKey(
 		Schema.String.check(Schema.isMaxLength(COMIC_INSTRUCTIONS_MAX_LENGTH)),
 	),
-	/** Unset for older comics, which mean `both` (REQ-103-1). */
+	/** Unset for older comics, which mean `both`. */
 	imageFormat: Schema.optionalKey(ImageFormatSchema),
 	/** Set when the user picks other looks for captions or bubbles (REQ-498-1). */
 	boxLooks: Schema.optionalKey(BoxLooksSchema),
-	/** Set for a comic the user wrote without the AI (REQ-494). */
+	/** Set for a comic the user wrote without the AI. */
 	written: Schema.optionalKey(Schema.Literal(true)),
 	/**
 	 * Set for a kids comic, which is also written and portrait: the child writes every word
 	 * and the AI only draws (docs/v2/ux-proposal.md, "Kids mode").
 	 */
 	kids: Schema.optionalKey(Schema.Literal(true)),
-	/** Set for a quick strip: 3 or 4 panels in a row and no cover (REQ-583). */
+	/** Set for a quick strip: 3 or 4 panels in a row and no cover. */
 	layout: Schema.optionalKey(Schema.Literal('strip')),
 	panels: Schema.Array(PanelSchema),
 	setting: Schema.optionalKey(SettingSchema),
@@ -360,7 +360,7 @@ export const ComicFields = {
 
 export const ComicSchema = Schema.Struct({
 	...ComicFields,
-	/** Set once the user changes a page; unset means every panel is on a page of its own (REQ-593). */
+	/** Set once the user changes a page; unset means every panel is on a page of its own. */
 	pages: Schema.optionalKey(Schema.Array(ComicPageSchema)),
 });
 export type Comic = typeof ComicSchema.Type;

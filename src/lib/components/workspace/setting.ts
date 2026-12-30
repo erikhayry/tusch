@@ -1,4 +1,4 @@
-// A panel's setting as the inspector's chips show it (REQ-495): year, place, time of day and
+// A panel's setting as the inspector's chips show it: year, place, time of day and
 // season, each with its name, in the language shown. Pure, so it is tested on its own.
 import { m } from '#lib/paraglide/messages.js';
 import type { Panel } from '#lib/types/comic.ts';

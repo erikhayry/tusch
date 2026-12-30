@@ -73,8 +73,6 @@ Then(
 	},
 );
 
-// REQ-419
-
 Then(
 	/^the page (?:turns|is) (light|dark)(?: right away| again)?$/,
 	async ({ page }, scheme: string) => {

@@ -1,4 +1,4 @@
-// When the AI fails while making a comic or a panel image (REQ-009, REQ-185-2, REQ-373-1).
+// When the AI fails while making a comic or a panel image (REQ-009, REQ-185-2).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { activityCard } from '../../activityCard';
@@ -125,7 +125,7 @@ Then('the AI error is gone', async ({ page, ctx }) => {
 	);
 });
 
-// REQ-762-2 (changes REQ-373-1)
+// REQ-762-2 (changes )
 
 When(
 	'the AI answers making a comic from the article {string} with no panels',

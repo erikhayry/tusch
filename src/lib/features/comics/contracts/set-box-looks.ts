@@ -1,5 +1,4 @@
-// Choosing the looks of a comic's captions and speech bubbles in Comic details (REQ-498-4,
-// REQ-540). Local only: no request.
+// Choosing the looks of a comic's captions and speech bubbles in Comic details (REQ-498-4). Local only: no request.
 import { Schema } from 'effect';
 import { BoxLooksSchema, HexColourSchema } from '#lib/types/comic.ts';
 

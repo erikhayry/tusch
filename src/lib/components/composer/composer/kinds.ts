@@ -31,7 +31,7 @@ const MODES: ReadonlyArray<ModeTab> = [
 	{ value: 'kids', label: m.kidsComic, hint: m.kidsComicCardHint },
 	{ value: 'episode', label: m.newEpisode, hint: m.newEpisodeCardHint },
 ];
-/** From a comic, the composer makes its next episode, by the AI or by hand (REQ-499, REQ-581). */
+/** From a comic, the composer makes its next episode, by the AI or by hand. */
 const EPISODE_MODES: ReadonlyArray<ModeTab> = [
 	{ value: 'episode', label: m.newEpisode },
 	{ value: 'written', label: m.writeMyOwn },

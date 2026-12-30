@@ -30,7 +30,7 @@ export const stageUpload = Effect.fn('stageUpload')(function* (file: Blob, stage
 });
 
 /**
- * Makes the user's own picture a panel's image (REQ-584): scaled down to the AI's sizes,
+ * Makes the user's own picture a panel's image: scaled down to the AI's sizes,
  * stored in OPFS and kept in one write, with the image it replaces as the one to restore. The
  * panel's scene describes it. Nothing is sent to the server, and no crops come from it, so
  * no head beside the lines is a crop of the image it replaced (REQ-584-4, REQ-584-5).

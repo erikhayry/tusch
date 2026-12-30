@@ -25,8 +25,8 @@ export function splitSource(text: string): { url?: string; story?: string } {
 
 /**
  * The composer's modes (docs/v2/ux-proposal.md, "Creating a comic: one composer"): a full
- * comic, a quick strip of 3 or 4 panels with their images (REQ-583), a comic the user
- * writes themselves, with no AI (REQ-494), or the next episode of a comic (REQ-499).
+ * comic, a quick strip of 3 or 4 panels with their images, a comic the user
+ * writes themselves, with no AI, or the next episode of a comic.
  */
 export const ComposerModeSchema = Schema.Literals(['full', 'strip', 'written', 'kids', 'episode']);
 export type ComposerMode = typeof ComposerModeSchema.Type;
@@ -43,7 +43,7 @@ export type ComposerFields = {
 	readonly mode: ComposerMode;
 	readonly source: string;
 	readonly style: ComicStyle;
-	/** The custom style's description: typed, generated, or a saved style's (REQ-97, REQ-604-3). */
+	/** The custom style's description: typed, generated, or a saved style's (REQ-604-3). */
 	readonly customStyle: string;
 	/** A quick strip's style, kept apart so each mode keeps its own choice. */
 	readonly stripStyle: PresetStyle;

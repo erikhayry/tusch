@@ -31,7 +31,7 @@ const ModelsNoticeSchema = Schema.Union([
 	SettingsFailureReasonSchema,
 ]);
 
-/** Where the form is: on Settings, or in the dialog that asks after a new key (REQ-480). */
+/** Where the form is: on Settings, or in the dialog that asks after a new key. */
 const PlaceSchema = Schema.Literals(['page', 'dialog']);
 
 export const ModelsFormMessage = UiSchema.TaggedEnum({
@@ -246,7 +246,7 @@ const ModelsForm = ModelsFormNoDeps.pipe(
 
 /**
  * The dialog that asks for models right after a key is saved, when none are saved yet
- * (REQ-480). "Later" closes it; saving closes it too.
+ * "Later" closes it; saving closes it too.
  */
 export const ModelsDialog = <M>(
 	h: Html.H<M>,

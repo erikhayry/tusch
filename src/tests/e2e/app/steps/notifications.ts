@@ -1,4 +1,4 @@
-// Notifications when AI work is done (REQ-92). The browser's Notification API is replaced
+// Notifications when AI work is done. The browser's Notification API is replaced
 // before the app loads (`page.addInitScript`, a test-only hook), so a scenario can count the
 // permission prompts and the notifications shown.
 import { expect, type Page } from '@playwright/test';

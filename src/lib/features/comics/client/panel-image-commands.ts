@@ -15,7 +15,7 @@ export type CharacterCrop = { readonly characterId: string; readonly image: Char
 
 /**
  * Gives a panel its new image, the crops of its characters and the looks its instruction
- * changed, in one write (REQ-015, REQ-016, REQ-412-2). The image it replaces becomes the one
+ * changed, in one write (REQ-015, REQ-802-2, REQ-412-2). The image it replaces becomes the one
  * step of undo; the one before goes, and its crops with it. A look only changes a character
  * the AI described: one the user wrote keeps their words (REQ-524-7).
  */
@@ -63,8 +63,7 @@ export const setPanelImage = Effect.fn('setPanelImage')(function* (
 });
 
 /**
- * Gives a panel's image a variant it lacked, or takes one of two away (REQ-279-1,
- * REQ-279-2), in one write. Nothing becomes a step of undo: the other variant stays as it
+ * Gives a panel's image a variant it lacked, or takes one of two away, in one write. Nothing becomes a step of undo: the other variant stays as it
  * was. `crops` is set when the variant the crops come from changed; they then replace the
  * crops of the panel's image (REQ-279-3).
  */
@@ -112,7 +111,7 @@ export const setPanelVariants = Effect.fn('setPanelVariants')(function* (
 });
 
 /**
- * Takes a panel's image away (REQ-017), with the one kept to restore and every crop made
+ * Takes a panel's image away, with the one kept to restore and every crop made
  * from the panel: nothing is left to undo.
  */
 export const removePanelImage = Effect.fn('removePanelImage')(function* (
@@ -138,7 +137,7 @@ export const removePanelImage = Effect.fn('removePanelImage')(function* (
 });
 
 /**
- * Brings a panel's previous image back with its crops (REQ-048, REQ-049). The image it
+ * Brings a panel's previous image back with its crops (REQ-049). The image it
  * replaces goes, crops and all: there is one step of undo, and no redo.
  */
 export const restorePanelImage = Effect.fn('restorePanelImage')(function* (

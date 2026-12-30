@@ -1,5 +1,5 @@
 // A comic the user wrote: its characters and its panels, added by hand with no AI, and the
-// images drawn from their words (REQ-494-4 … 8, REQ-524).
+// images drawn from their words (REQ-494-4 … 8).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Panel } from '#lib/types/comic.ts';
@@ -183,8 +183,6 @@ Then(
 		await expect(tab.getByText(/The AI casts this comic/)).toHaveCount(0);
 	},
 );
-
-// REQ-524
 
 When('I press "Add panel" on the comic page', async ({ page, ctx }) => {
 	await openAddBox(page, ctx, m.addPanel());

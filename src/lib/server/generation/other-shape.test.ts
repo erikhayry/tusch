@@ -91,7 +91,7 @@ const assertRule = (
 	assert.match(request?.messages.at(-1) ?? '', /^USER INSTRUCTION:/);
 };
 
-describe('a picture drawn from the other shape keeps what is in it (REQ-1073)', () => {
+describe('a picture drawn from the other shape keeps what is in it', () => {
 	it.effect('REQ-1073-1: a landscape drawn with its portrait attached gets the rule', () => {
 		const requests: AiImageRequest[] = [];
 		return Effect.gen(function* () {

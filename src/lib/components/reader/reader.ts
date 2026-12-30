@@ -36,7 +36,7 @@ export const ReaderMessage = UiSchema.TaggedEnum({
 /**
  * The Reader: the finished comic as a reader sees it, with nothing to edit
  * (docs/v2/ux-proposal.md, "Reader"). Its own bar fades while reading; the comic follows
- * (`ReaderContent`), then an end card with the bar's actions (REQ-299).
+ * (`ReaderContent`), then an end card with the bar's actions.
  */
 export const ReaderNoDeps = Html.component({
 	name: 'Reader',

@@ -44,7 +44,7 @@ describe('KeyForm', () => {
 		}),
 	);
 
-	it.effect('tells its owner whether models are saved, so it can ask for them (REQ-480)', () =>
+	it.effect('tells its owner whether models are saved, so it can ask for them', () =>
 		Effect.gen(function* () {
 			for (const modelsSaved of [false, true]) {
 				const s = yield* keyForm();
@@ -57,7 +57,7 @@ describe('KeyForm', () => {
 	);
 
 	it.effect(
-		'shows a rejected key under the field and any other failure in the card (REQ-447-1)',
+		'shows a rejected key under the field and any other failure in the card (REQ-828-1)',
 		() =>
 			Effect.gen(function* () {
 				const s = yield* keyForm();

@@ -1,4 +1,4 @@
-// The photos attached to a panel image (REQ-551), kept in Gemini's Files API for as long as the
+// The photos attached to a panel image, kept in Gemini's Files API for as long as the
 // requests that use them. Gemini deletes what is left after 48 hours.
 import { Effect, Schema } from 'effect';
 import { type HttpClient, HttpClientRequest } from 'effect/http';

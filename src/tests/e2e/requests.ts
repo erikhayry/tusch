@@ -16,7 +16,7 @@ export const API_PATHS = {
 	panelReview: '/api/comics/panel-review',
 	/** Other ways to say a caption, a line or a scene (#887). */
 	textSuggestions: '/api/comics/text-suggestions',
-	/** One attached photo, sent ahead of the panel image request (REQ-551). */
+	/** One attached photo, sent ahead of the panel image request. */
 	photo: '/api/comics/photo',
 	coverImage: '/api/comics/cover-image',
 	style: '/api/comics/style',

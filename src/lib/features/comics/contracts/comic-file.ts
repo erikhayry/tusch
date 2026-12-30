@@ -1,4 +1,4 @@
-// The comic file "Back up or move to another browser" saves and Import reads (REQ-90, REQ-493).
+// The comic file "Back up or move to another browser" saves and Import reads.
 // v1 wrote the same envelope, so its files import too.
 import { Schema } from 'effect';
 

@@ -20,7 +20,7 @@ describe('box looks', () => {
 		assert.deepStrictEqual(boxLookStylesOf({ style: 'anime', boxLooks }), boxLooks);
 	});
 
-	it('REQ-540-1: black text on a light colour, white on a dark one', () => {
+	it('black text on a light colour, white on a dark one', () => {
 		assert.strictEqual(ownTextColour('#FFB3C6'), '#000000');
 		assert.strictEqual(ownTextColour('#1E3A8A'), '#ffffff');
 	});

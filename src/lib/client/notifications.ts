@@ -1,4 +1,4 @@
-// Browser notifications for AI work that finishes while the tab is hidden (REQ-92). The
+// Browser notifications for AI work that finishes while the tab is hidden. The
 // user opts in from the activity card; the browser's permission is the only state, so a
 // granted permission keeps the switch on everywhere, and nothing here is stored.
 import { Effect, Schema } from 'effect';

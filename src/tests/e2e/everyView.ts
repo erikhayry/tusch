@@ -85,9 +85,9 @@ export async function settled(page: Page) {
 
 /**
  * How a view with a dialog opens it, so the checks "with its dialog open" see the dialog
- * and the view behind it. Settings asks for models once a key is saved (REQ-480), the
+ * and the view behind it. Settings asks for models once a key is saved, the
  * Library asks before it deletes a comic (REQ-454-1), and a comic opens its Comic details
- * sheet, an overlay with no address of its own (REQ-103-1). A page's address opens its own
+ * sheet, an overlay with no address of its own. A page's address opens its own
  * sheet on a phone (#810).
  */
 const DIALOGS: Partial<Record<ViewName, (page: Page) => Promise<void>>> = {

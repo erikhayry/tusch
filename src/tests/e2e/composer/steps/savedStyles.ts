@@ -1,4 +1,4 @@
-// Saved styles: a generated style kept as a card of its own, and deleted from its menu (REQ-604).
+// Saved styles: a generated style kept as a card of its own, and deleted from its menu.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { SAVED_STYLES_STORAGE_KEY } from '#lib/features/comics/contracts/saved-style.ts';

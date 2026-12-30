@@ -1,5 +1,5 @@
-// Removing a panel's image and restoring the previous one (REQ-017, REQ-048, REQ-049,
-// REQ-162-1, REQ-176-1, REQ-176-2, REQ-584-2).
+// Removing a panel's image and restoring the previous one (REQ-049,
+// REQ-162-1, REQ-803-4, REQ-176-2, REQ-584-2).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
@@ -56,7 +56,7 @@ Then(
 	},
 );
 
-// REQ-048: the first replacement makes both variants, so restoring brings both back.
+// the first replacement makes both variants, so restoring brings both back.
 /** Presses Restore previous in the Redraw box and waits for it to go: one step back. */
 async function restore(page: Page) {
 	const workspace = new WorkspacePage(page);
@@ -88,13 +88,6 @@ When('I open panel 1, replace its image and restore the previous image', async (
 	await replace(page, ctx);
 	ctx.typed = JSON.stringify(await stored(page, ctx));
 	await restore(page);
-});
-
-Then('the first image is back and focus is on "Next"', async ({ page, ctx }) => {
-	// The box's own Redraw: Restore previous was pressed there (#803).
-	await expect(new WorkspacePage(page).send).toBeFocused();
-	await expect(new WorkspacePage(page).send).toHaveText(m.next());
-	expect((await stored(page, ctx)).panels[0]?.image).toEqual(ctx.panelBefore?.image);
 });
 
 Then(

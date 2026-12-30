@@ -16,7 +16,7 @@ import { PreferencesNoDeps } from '../../preferences/preferences';
 const ButtonSchema = Schema.Literals(['edit', 'delete', 'up', 'down', 'suggest']);
 export type Button = typeof ButtonSchema.Type;
 
-/** Where focus goes once an edit is kept (docs/rules/forms.md, REQ-225). */
+/** Where focus goes once an edit is kept (docs/rules/forms.md). */
 const FocusSchema = Schema.TaggedUnion({
 	Button: { kind: PanelTextKindSchema, button: ButtonSchema, index: Schema.Number },
 	Heading: { kind: PanelTextKindSchema },

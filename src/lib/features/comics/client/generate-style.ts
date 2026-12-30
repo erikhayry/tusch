@@ -1,4 +1,4 @@
-// A custom style from a few words, for the composer's Custom card (REQ-602): the server writes
+// A custom style from a few words, for the composer's Custom card: the server writes
 // it and draws its example picture with the key and models saved in Settings.
 import { Effect, Schema } from 'effect';
 import type { KeyValueStore } from 'effect/persistence';

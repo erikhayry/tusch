@@ -1,5 +1,5 @@
 // Adding a panel from the storyboard: the server writes it with the key and models saved in
-// Settings, then one domain command puts it in the comic (REQ-445).
+// Settings, then one domain command puts it in the comic.
 import { Effect, Schema, Struct } from 'effect';
 import { HttpClient } from 'effect/http';
 import { HttpApiClient } from 'effect/http-api';

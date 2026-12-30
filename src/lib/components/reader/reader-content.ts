@@ -34,9 +34,9 @@ const TONES = [styles.tone1, styles.tone2, styles.tone3] as const;
  * The comic as a reader sees it: the cover with the title over it, then each panel in
  * reading order (docs/v2/ux-proposal.md, "Reader"). Every picture is about a screen tall and
  * as wide as the Reader, cropped to fill; on a landscape screen a portrait-only picture is a
- * centred box in a phone's shape (REQ-417, REQ-459). Captions sit over the top of a picture
- * and speech over its bottom, in the comic's box looks (REQ-283, REQ-482). The Reader and the
- * downloaded file both draw it, so they match (REQ-88).
+ * centred box in a phone's shape. Captions sit over the top of a picture
+ * and speech over its bottom, in the comic's box looks. The Reader and the
+ * downloaded file both draw it, so they match.
  */
 export const ReaderContent = Html.component({
 	name: 'ReaderContent',

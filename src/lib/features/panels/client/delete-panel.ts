@@ -1,4 +1,4 @@
-// Deleting a panel from the inspector (REQ-013, REQ-323-5): local only, no request.
+// Deleting a panel from the inspector (REQ-323-5): local only, no request.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';

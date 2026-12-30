@@ -198,8 +198,6 @@ Then('the error is gone', async ({ page }) => {
 	await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0);
 });
 
-// REQ-201
-
 const FIELDS = {
 	'a story shorter than 20 characters': 'story',
 	'an empty API key': 'key',

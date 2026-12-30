@@ -1,4 +1,4 @@
-// A comic the user writes, and the characters they add to it, without the AI (REQ-494).
+// A comic the user writes, and the characters they add to it, without the AI.
 // Local only: the composer and the Cast tab decode their fields with these schemas.
 import { Schema } from 'effect';
 import {

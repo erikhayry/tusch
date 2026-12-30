@@ -46,13 +46,6 @@ Feature: An outline to change before the panels are written
     Then its comic page opens
     And no error shows
 
-  @REQ-885-7
-  Scenario: With "Ask before drawing" off, no outline is made
-    Given I switched off "Ask before drawing" in Settings
-    When I ask for a comic from the article "https://example.com/article" with the instructions "mock-outline"
-    Then its comic page opens
-    And the AI never read the article first
-
   @REQ-885-8
   Scenario: An outline with no lines says why and writes nothing
     When I ask for a comic from the article "https://example.com/article" with the instructions "mock-outline"

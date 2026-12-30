@@ -1,5 +1,5 @@
 // Import: a comic file becomes a new copy in the library, with its own id and its own stored
-// images, so deleting either copy never removes the other's files (REQ-493). Nothing is saved
+// images, so deleting either copy never removes the other's files. Nothing is saved
 // when the file is refused.
 import { Effect, Schema, Struct } from 'effect';
 import { Ids } from '#lib/client/ids.ts';
@@ -120,7 +120,7 @@ const mapImages = Effect.fn('mapImages')(function* (comic: Comic, map: StoreSour
 /**
  * Gives the comic a new id and every panel a new one, and points its character images and
  * pages at them. Other ids only have to be unique within the comic. An imported comic stands
- * alone: the link to the series it came from is dropped (REQ-533).
+ * alone: the link to the series it came from is dropped.
  */
 export const asCopy = Effect.fn('asCopy')(function* (comic: Comic) {
 	const ids = yield* Ids;

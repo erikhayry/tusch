@@ -8,7 +8,7 @@ import styles from './stage-image.module.css';
 
 /**
  * The image the stage shows, large, in a frame that keeps its shape; `empty` says there is
- * none yet. The frame can take focus, so focus can go to a new image (REQ-301-2). With a
+ * none yet. The frame can take focus, so focus can go to a new image. With a
  * `variant`, it shows that one, and an empty frame in its shape when the image lacks it.
  */
 /** Marks the frame a new image takes focus in, so a later check knows focus is still there (#881). */

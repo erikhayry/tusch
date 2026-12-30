@@ -1,5 +1,4 @@
-// Captions and speech bubbles in the Reader take the comic's box looks (REQ-482-1, REQ-498,
-// REQ-540): one table drives the stage, the Reader and the downloaded file
+// Captions and speech bubbles in the Reader take the comic's box looks (REQ-482-1): one table drives the stage, the Reader and the downloaded file
 // (docs/rules/styling.md, "Box looks").
 import { expect, type Locator, type Page } from '@playwright/test';
 import { Then, type Ctx } from '../../bdd';
@@ -130,7 +129,7 @@ export async function expectWordLook(page: Page, box: Locator, word: string, res
 	expect(actual.color, 'text colour').toBe(await cssColour(page, `var(${text})`));
 }
 
-/** Checks a box in a user's own colour, which stays the same in dark mode (REQ-540). */
+/** Checks a box in a user's own colour, which stays the same in dark mode. */
 export async function expectOwnColourLook(page: Page, box: Locator, hex: string, rest: string) {
 	const actual = await expectShape(page, box, lookIn(rest));
 	expect(actual.background, 'background').toBe(await cssColour(page, hex));

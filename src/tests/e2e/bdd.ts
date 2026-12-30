@@ -38,7 +38,7 @@ export type Ctx = {
 	comic?: Comic;
 	/** Lets the app's code through, held back while the first frame shows (#834). */
 	releaseCode?: () => void;
-	/** The place a drag is held over, for "that slot is outlined" (REQ-713). */
+	/** The place a drag is held over, for "that slot is outlined". */
 	hovered?: string;
 	/** How many images a screen reader reached on a page of the canvas (#902). */
 	heard?: number;
@@ -64,7 +64,7 @@ export type Ctx = {
 	headers?: { width: number; top: number; scrolled: number }[];
 	/** A panel's captions and line texts before a scenario edited them (REQ-019, REQ-020). */
 	panelText?: { captions: ReadonlyArray<string>; lines: ReadonlyArray<string> };
-	/** The page a scenario was on before it added a panel (REQ-021, REQ-237-1). */
+	/** The page a scenario was on before it added a panel (REQ-237-1). */
 	openedAt?: string;
 	/** A deleted panel's id and its image files (REQ-323-5). */
 	deleted?: string;
@@ -97,7 +97,7 @@ export type Ctx = {
 	reviewRequests?: Controlled;
 	/** A panel's image files before it is redrawn (#802). */
 	panelFilesBefore?: string[];
-	/** The photo requests sent ahead of the panel image request (REQ-551). */
+	/** The photo requests sent ahead of the panel image request. */
 	photoRequests?: Controlled;
 	/** How many comics the library held before a request that should make none. */
 	comicsBefore?: number;
@@ -115,7 +115,7 @@ export type Ctx = {
 	tries?: { text: string; message: string; sent: number; onComposer: boolean }[];
 	/** Whether "Describe your style" still showed after a preset was chosen again (REQ-97-1). */
 	customStyleShown?: boolean;
-	/** The saved style's description, as stored (REQ-604). */
+	/** The saved style's description, as stored. */
 	savedStyle?: { name: string; description: string };
 	/** What was stored before a step changed it, for "… is as it was" and "… the same". */
 	before?: unknown;
@@ -136,9 +136,9 @@ export type Ctx = {
 	pictureBytes?: number;
 	/** The API requests the browser sent since a step started listening (REQ-584-5). */
 	apiCalls?: string[];
-	/** The cover the comic was made with, and the first one a scenario made (REQ-413). */
+	/** The cover the comic was made with, and the first one a scenario made. */
 	covers?: { original?: Comic['cover']; firstMade?: Comic['cover'] };
-	/** The comic file a scenario exported, or the one it will import (REQ-90, REQ-493). */
+	/** The comic file a scenario exported, or the one it will import. */
 	exported?: ComicFile;
 	/** The comic left whole in a backup that has a damaged one (#1081). */
 	survivor?: Comic;

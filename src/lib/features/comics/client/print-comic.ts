@@ -1,4 +1,4 @@
-// Printing the comic, or saving it as a PDF, through the browser's own dialog (REQ-89).
+// Printing the comic, or saving it as a PDF, through the browser's own dialog.
 import { Effect } from 'effect';
 import { Command } from 'effect/ui';
 

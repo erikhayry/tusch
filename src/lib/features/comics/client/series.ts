@@ -1,4 +1,4 @@
-// Series: comics made from each other share a group, keyed by the first comic's id (REQ-533).
+// Series: comics made from each other share a group, keyed by the first comic's id.
 // Pure, so the Library and the episode commands share one rule.
 import { Struct } from 'effect';
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';

@@ -31,7 +31,7 @@ const PageToolsModel = Schema.Struct({
 	/** A change is being written, so another waits (REQ-032). */
 	busy: Schema.Boolean,
 	failed: Schema.NullOr(FailedSchema),
-	/** "Delete page" is asking first (REQ-593-8). */
+	/** "Delete page" is asking first (REQ-798-6). */
 	deletingPage: Schema.Boolean,
 });
 type PageToolsModel = typeof PageToolsModel.Type;
@@ -158,7 +158,7 @@ export const PageToolsNoDeps = Html.component({
 			return done.run(focusOn(focus === 'takeOut' ? TakeOutButton : PutBackButton));
 		},
 		Failed: ($, { change }) => $.evolve({ busy: false, failed: () => change }),
-		// Only an empty page goes, so no panel is lost with it (REQ-593-8).
+		// Only an empty page goes, so no panel is lost with it (REQ-798-6).
 		AskedDeletePage: ($) => {
 			const { page } = $.props;
 			const target = page === null ? undefined : pagesOf($.props.comic)[page - 1];
@@ -169,7 +169,7 @@ export const PageToolsNoDeps = Html.component({
 		CancelledDeletePage: ($) => $.evolve({ deletingPage: false }).run(focusOn(DeletePageButton)),
 		/**
 		 * The comic's address goes first, and the storyboard deletes the page there and moves
-		 * focus to "Add page" (REQ-721-1). Deleting here first would leave
+		 * focus to "Add page". Deleting here first would leave
 		 * this address naming a page that is gone.
 		 */
 		ConfirmedDeletePage: ($) => {
@@ -301,8 +301,8 @@ export const PageToolsNoDeps = Html.component({
 							.on('click', PageToolsMessage.PressedAddPanel())
 							.children(icon(h, Plus), m.addPanelToPage()),
 			),
-			// Only an empty page can go, so no panel is lost with it (REQ-593-8), and a page that
-			// can't says why (REQ-798-7).
+			// Only an empty page can go, so no panel is lost with it (REQ-798-6), and a page that
+			// can't says why (REQ-890-5).
 			h.button
 				.class(kit.button)
 				.ref(DeletePageButton)

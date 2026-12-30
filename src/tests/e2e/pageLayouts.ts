@@ -1,5 +1,5 @@
 // Pages as a scenario reads them: the storyboard's pages, moving a panel with its Move menu,
-// and page mode's layout picker (REQ-593, REQ-594, REQ-595).
+// and page mode's layout picker.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';

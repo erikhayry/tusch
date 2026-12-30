@@ -64,9 +64,9 @@ export type CastMessage = typeof CastMessage.Type;
 
 /**
  * The Cast tab (docs/v2/ux-proposal.md, "Cast"): a card per character with its name, how many
- * panels it is in, its look, and a thumbnail for each of those panels (REQ-472-1, REQ-297-3).
+ * panels it is in, its look, and a thumbnail for each of those panels (REQ-297-3).
  * A stored crop opens the crop inspector: the panel image with the crop marked, the full-body
- * crop, and Fix crop, Undo crop fix and Not this character (REQ-472-2, REQ-219, REQ-497). A
+ * crop, and Fix crop, Undo crop fix and Not this character (REQ-472-2). A
  * crop never stored is a preview with a dashed border that opens its panel (REQ-472-3).
  */
 const CastLayoutSchema = Schema.Literals(['cards', 'one']);

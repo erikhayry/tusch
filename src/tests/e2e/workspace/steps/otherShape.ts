@@ -1,6 +1,6 @@
 // A picture drawn from the image's other shape is sent that picture and told to keep what is in
 // it (#1073). The prompt isn't visible in the UI: the mock gateway draws no image from a request
-// that attaches the other shape without the rule (REQ-423), so a picture that arrives proves it.
+// that attaches the other shape without the rule, so a picture that arrives proves it.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from '../../bdd';
@@ -50,7 +50,7 @@ Then(
 		const asked = lastAsked(ctx);
 		expect(asked.imageFormat).toBe(shape.drawn);
 		expect(asked.existingImage).toMatch(/^data:image\//);
-		// The picture only comes back when the prompt had the rule (the mock, REQ-423).
+		// The picture only comes back when the prompt had the rule (the mock).
 		await expect
 			.poll(async () => (await drawnImage(page, ctx, attached))?.[shape.drawn]?.src, {
 				timeout: 30_000,

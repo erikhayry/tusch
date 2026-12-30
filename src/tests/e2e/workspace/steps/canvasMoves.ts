@@ -42,7 +42,7 @@ export async function changingPages(page: Page, ctx: Ctx, act: () => Promise<voi
 		.not.toBe(before);
 }
 
-// REQ-799-1, REQ-799-2
+// REQ-799-1, REQ-829-3
 
 When(
 	"I drag panel {int} on the canvas onto page {int}'s empty slot",
@@ -136,7 +136,7 @@ Then("panel {int}'s slot says {string}", async ({ page }, panel: number, words: 
 	await expect(canvas(page).getByText(words, { exact: true })).toHaveCount(1);
 });
 
-// REQ-799-5
+// REQ-829-5
 
 When(
 	'I select panel {int} on the canvas and choose {string} from its "Move to…" menu',
@@ -165,7 +165,7 @@ Then(
 	},
 );
 
-// REQ-799-6, REQ-799-7
+// REQ-799-6
 
 When(
 	`I select page 1's empty slot on the canvas and move panel {int} into it with "Move a panel here"`,

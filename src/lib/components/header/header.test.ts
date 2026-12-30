@@ -7,7 +7,7 @@ import { HeaderHeight } from './header-height';
 
 const link = (name: string) => HtmlLocator.role('link', { name });
 
-describe('Header (REQ-294-2)', () => {
+describe('Header', () => {
 	it.effect('links the library and Settings, marking neither as the current page (#793)', () =>
 		Effect.gen(function* () {
 			const scene = yield* HtmlScene.make(Header, {});
@@ -18,7 +18,7 @@ describe('Header (REQ-294-2)', () => {
 				.toHaveAttributes({ 'aria-current': false, href: '/settings' })
 				.expect(link(m.tusch()))
 				.toHaveAttribute('href', '/')
-				// It keeps the page's --header-height for as long as it is drawn (REQ-539-3).
+				// It keeps the page's --header-height for as long as it is drawn.
 				.expectMount(HeaderHeight());
 		}),
 	);

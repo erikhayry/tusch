@@ -29,7 +29,7 @@ export const modeNamed = (name: string): ComicMode => {
 export type ComicFields = {
 	/** Quick strip; left out, the composer stays on Full comic. */
 	readonly mode?: 'strip' | 'written';
-	/** Write my own's title (REQ-494). */
+	/** Write my own's title. */
 	readonly title?: string;
 	/** A new episode's story: Continue the story, or a New story (REQ-499-4, REQ-499-5). */
 	readonly storyKind?: 'continue' | 'new';

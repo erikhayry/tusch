@@ -41,14 +41,6 @@ Feature: Pages in the storyboard
     Then page 4's layout is "1 panel" and it has no panels
     And I can move a panel to "Page 4, slot 1"
 
-  @REQ-593-8
-  Scenario: Delete an empty page
-    Given I made a Pages comic with 3 panels from the article "https://example.com/article"
-    And I moved panel 3 to "Page 1, not in comic"
-    When I delete page 3 and confirm
-    Then the comic has 2 pages
-    And "Delete page" is disabled for pages 1 and 2, which hold panels
-
   @REQ-593-10
   Scenario: A new panel after a full page gets a page of its own
     Given I made a Pages comic from the article "https://example.com/article"
