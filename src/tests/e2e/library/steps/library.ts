@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { styleName } from '#lib/components/comic-styles/comic-styles.ts';
 import { Given, Then, When } from '../../bdd';
 import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { storedExamples } from '../../examples';
 import { activate } from '../../keyboard';
 import { storeComics, storedComic, storedComics } from '../../storage';
@@ -22,7 +23,7 @@ Given(
 		$testInfo.setTimeout($testInfo.timeout + 60_000);
 		ctx.comicUrls = [];
 		for (let made = 0; made < 5; made++) {
-			ctx.comicUrls.push(await createComic(page, { source: url }));
+			ctx.comicUrls.push(await createComicWithCover(page, ctx, { source: url }));
 		}
 	},
 );
@@ -186,7 +187,21 @@ When('I delete it from my library', async ({ page, ctx }) => {
 	if (new URL(page.url()).pathname !== '/') {
 		await library.goto();
 	}
+	if (ctx.cannotSave) {
+		// Nothing can go, so the tile stays and there is no count to wait for (#1077).
+		await library.chooseDelete(library.tile(ctx.originalTitle));
+		await activate(page, library.dialog.getByRole('button', { name: m.deleteComicConfirm() }));
+		return;
+	}
 	await library.delete(library.tile(ctx.originalTitle));
+});
+
+Then('my library still shows it, with its cover', async ({ page, ctx }) => {
+	const cover = new LibraryPage(page).tile(ctx.originalTitle!).locator('img').first();
+	await expect(cover).toBeVisible();
+	await expect
+		.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
 });
 
 Then('my library no longer shows it', async ({ page, ctx }) => {

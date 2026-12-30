@@ -5,6 +5,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When } from '../../bdd';
 import { addLandscapeCover, removeWholeCover } from '../../covers';
 import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { makeImage, stored } from '../../panelImages';
 import { removeAllText } from '../../workspace/steps/panelText';
 import { deletePanel } from '../../workspace/steps/panels';
@@ -15,7 +16,7 @@ import { type SCREENS, comicIn, expectEmptyFrame, read, readerOf, textsOf } from
 // As v1 made it: "Portrait and landscape", with both versions of the cover and of panel 1's
 // image, so its pictures fill a landscape screen.
 Given('I made a comic with a cover and an image for its first panel', async ({ page, ctx }) => {
-	ctx.comicUrl = await createComic(page);
+	await createComicWithCover(page, ctx);
 	await addLandscapeCover(page, ctx);
 	await makeImage(page, ctx);
 });
@@ -23,7 +24,7 @@ Given('I made a comic with a cover and an image for its first panel', async ({ p
 Given(
 	/^I made (a comic with a cover and an image for its first panel|a comic without a cover or panel images|a comic whose panels I all deleted) from the article "([^"]*)"$/,
 	async ({ page, ctx }, comic: string, url: string) => {
-		ctx.comicUrl = await createComic(page, { source: url });
+		await createComicWithCover(page, ctx, { source: url });
 		await addLandscapeCover(page, ctx);
 		if (comic.includes('an image for its first panel')) {
 			await makeImage(page, ctx);

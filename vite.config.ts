@@ -157,8 +157,10 @@ export default defineConfig(() => {
 				// `virtual:` URLs, so keep real files on disk.
 				outputStructure: 'message-modules',
 				// v2's addresses carry no language: the choice is kept in this browser, and a first
-				// visit follows the browser's language (docs/v2/ux-proposal.md, "Settings").
-				strategy: ['localStorage', 'preferredLanguage', 'baseLocale'],
+				// visit follows the browser's language (docs/v2/ux-proposal.md, "Settings"). Paraglide's
+				// own `preferredLanguage` can't match `sv` to `sv-se`, so `custom-browser` does it
+				// (src/lib/client/browser-language.ts).
+				strategy: ['localStorage', 'custom-browser', 'baseLocale'],
 			}),
 		],
 		test: {

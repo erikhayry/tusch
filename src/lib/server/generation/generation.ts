@@ -7,7 +7,6 @@ import {
 	CreateComicResultSchema,
 	STRIP_PANEL_MAX,
 } from '#lib/features/comics/contracts/create-comic.ts';
-import { toCoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
 import {
 	type GenerateStyleInput,
@@ -41,7 +40,7 @@ import {
 import { buildStyleImageMessages } from './image-messages';
 import { asResult, toGenerationError } from './results';
 import { pagesFromOutline } from './story';
-import { createCoverImage, drawImage } from './images';
+import { drawImage } from './images';
 
 /**
  * The earlier comic's characters come first, exactly as given: the model may echo them
@@ -117,28 +116,8 @@ export const createComic = Effect.fn('createComic')(function* (
 			),
 		}),
 	};
-	// A quick strip has no cover: its panel images are made one request each (REQ-583).
-	if (input.layout === 'strip') {
-		return yield* asResult(CreateComicResultSchema, { comic });
-	}
-	// A comic's cover has the variants its format asks for (REQ-006, REQ-416-2).
-	const { image, failedVariant } = yield* createCoverImage(
-		{
-			comic: toCoverPrompt(comic),
-			instructions: '',
-			imageFormat,
-			...(ownStyle !== undefined && { customStyle: ownStyle }),
-			...(input.globalInstructions !== undefined && {
-				globalInstructions: input.globalInstructions,
-			}),
-			...(input.comicInstructions !== undefined && { comicInstructions: input.comicInstructions }),
-		},
-		credentials,
-	);
-	return yield* asResult(CreateComicResultSchema, {
-		comic: { ...comic, cover: image },
-		...(failedVariant && { failedVariant }),
-	});
+	// No image is asked of the AI: the user draws the cover, and a strip has none (REQ-1075-1).
+	return yield* asResult(CreateComicResultSchema, { comic });
 });
 
 export const createPanel = Effect.fn('createPanel')(function* (

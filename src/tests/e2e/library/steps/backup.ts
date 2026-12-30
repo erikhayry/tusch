@@ -4,7 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { activePage } from '../../comicFile';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { SettingsPage } from '../../settings/pages/settingsPage';
@@ -38,10 +38,24 @@ async function backUp(page: Page, ctx: Ctx) {
 
 Given('I have a backup of my library with two comics', async ({ page, ctx, $testInfo }) => {
 	$testInfo.setTimeout($testInfo.timeout + 30_000);
-	await createComic(page, { source: ARTICLE });
-	await createComic(page, { source: ARTICLE });
+	await createComicWithCover(page, ctx, { source: ARTICLE });
+	await createComicWithCover(page, ctx, { source: ARTICLE });
 	await backUp(page, ctx);
 });
+
+Given(
+	'I have a backup of my library with two comics, and one of them is damaged',
+	async ({ page, ctx, $testInfo }) => {
+		$testInfo.setTimeout($testInfo.timeout + 30_000);
+		await createComicWithCover(page, ctx, { source: ARTICLE });
+		await createComicWithCover(page, ctx, { source: ARTICLE });
+		await backUp(page, ctx);
+		// Each comic is a line of its own: cut the first one short, as a bad copy would.
+		const [head, first, ...rest] = ctx.importFile!.buffer.toString().split('\n');
+		ctx.survivor = (JSON.parse(rest[0]!.replace(/,$/, '')) as Backup['comics'][number]).comic;
+		ctx.importFile!.buffer = Buffer.from([head, `${first!.slice(0, 40)}`, ...rest].join('\n'));
+	},
+);
 
 Given(
 	'one of them is a later version in the backup, called {string}',
@@ -129,6 +143,24 @@ Then(
 		await listsBoth(target);
 	},
 );
+
+Then('I see {string} and {string}', async ({ page, ctx }, added: string, damaged: string) => {
+	const target = activePage(page, ctx);
+	await expect(statusOf(target)).toHaveText(added);
+	await expect(target.getByRole('main').getByRole('alert')).toHaveText(damaged);
+});
+
+Then('my library lists the other comic with its cover', async ({ page, ctx }) => {
+	const target = activePage(page, ctx);
+	const library = new LibraryPage(target);
+	await expect(library.tiles).toHaveCount(1);
+	await expect(library.tile(ctx.survivor!.title)).toHaveCount(1);
+	const cover = library.tiles.locator('img').first();
+	await cover.scrollIntoViewIfNeeded();
+	await expect
+		.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
+});
 
 Then('they are still there after I reload', async ({ page, ctx }) => {
 	const target = activePage(page, ctx);

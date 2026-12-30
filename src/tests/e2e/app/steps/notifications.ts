@@ -8,6 +8,7 @@ import { Given, Then, When } from '../../bdd';
 import type { Ctx } from '../../bdd';
 import { ARTICLE, createComic, setUpAi, submitComic } from '../../createdComic';
 import { activate, tabTo } from '../../keyboard';
+import { openCover } from '../../covers';
 import { makeImage, startImage } from '../../panelImages';
 import { control } from '../../requests';
 import { positionOf, WorkspacePage } from '../../workspace/pages/workspacePage';
@@ -170,6 +171,29 @@ Then(
 Then('no notification shows', async ({ page }) => {
 	expect((await recorded(page)).shown).toEqual([]);
 });
+
+When(
+	/^I redraw the cover of a comic I made, in a hidden tab(, and it fails)?$/,
+	async ({ page, ctx }, fails: string | undefined) => {
+		ctx.comicUrl = await createComic(page);
+		const workspace = await openCover(page, ctx);
+		ctx.requests = await control(
+			page,
+			'coverImage',
+			fails ? { failFirst: Number.MAX_SAFE_INTEGER } : {},
+		);
+		ctx.card = 'cover';
+		await workspace.openBox();
+		await hideTab(page);
+		await activate(page, workspace.send);
+		await expect(activityCard(page, 'cover', fails ? 'failed' : 'running')).toBeVisible({
+			timeout: 30_000,
+		});
+		if (!fails) {
+			await expect(activityCard(page, 'cover', 'running')).toHaveCount(0);
+		}
+	},
+);
 
 When('I go on to its comic page and then click the notification', async ({ page }) => {
 	const workspace = new WorkspacePage(page);

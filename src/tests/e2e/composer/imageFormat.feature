@@ -8,15 +8,29 @@ Feature: Creating a comic
     And "Panels" is described by "One portrait image per panel, read one after another. Best on phones."
     And "Pages" is described by "Panels on pages, read as pages on wide screens. Two images per panel: the landscape is drawn after you approve each portrait."
 
+  @REQ-1075-1
+  Scenario Outline: A new AI comic opens with no cover and draws none by itself
+    When I make a comic <from>
+    Then its comic page opens with its panels, shows no cover and offers "Draw"
+    And no cover is being drawn
+
+    Examples:
+      | from                                           |
+      | from the article "https://example.com/article" |
+      | from a typed story                             |
+      | as a new episode of a comic I made             |
+
   @REQ-006
-  Scenario: A new comic is Panels and gets only a portrait cover
+  Scenario: A new comic is Panels and its cover is drawn as a portrait only
     When I make a comic from the article "https://example.com/article" without changing the format
+    And I select its cover and press "Draw"
     Then its Cover and settings show the image format "Portrait only"
     And its cover has a portrait image and no landscape image
 
   @REQ-416-2
-  Scenario: A Pages comic gets a portrait and a landscape cover
+  Scenario: A Pages comic's cover is drawn as a portrait and a landscape
     When I make a comic from the article "https://example.com/article" in the format "Pages"
+    And I select its cover and press "Draw"
     Then its Cover and settings show the image format "Portrait and landscape"
     And its cover has a portrait and a landscape image
 

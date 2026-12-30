@@ -97,7 +97,12 @@ export const textUpdates = {
 			),
 		);
 	}),
-	// An emptied text keeps its words: removing is its own button.
+	// The draft is the Model's, so a redraw while typing doesn't reset the field (#1078).
+	ChangedEditText: KidsPanelDef.update('ChangedEditText', ($, { kind, index, text }) =>
+		$.evolve({ editing: () => ({ kind, index, text }) }),
+	),
+	// Kept when the field is left. The draft stays until the change is kept, so the field
+	// doesn't flash back to the old words in between.
 	EditedText: KidsPanelDef.update('EditedText', ($, { kind, index, text }) => {
 		const change = Schema.decodeUnknownOption(PanelTextChangeSchema)({
 			_tag: 'Edit',
@@ -105,13 +110,29 @@ export const textUpdates = {
 			index,
 			text,
 		});
-		return change._tag === 'None'
-			? $.model
-			: $.run(changeText($.props.comic.id, $.props.panelId, change.value, 'none'));
+		if (change._tag === 'None') {
+			// An emptied text keeps its words: removing is its own button.
+			return $.evolve({ editing: () => null });
+		}
+		return $.run(
+			ChangePanelText.make({
+				comicId: $.props.comic.id,
+				panelId: $.props.panelId,
+				change: change.value,
+			}).pipe(
+				Command.match({
+					onSuccess: () => KidsPanelMessage.EditKept(),
+					onFailure: () => KidsPanelMessage.FailedChange(),
+				}),
+			),
+		);
 	}),
+	EditKept: KidsPanelDef.update('EditKept', ($) =>
+		$.evolve({ editing: () => null, failed: false }),
+	),
 	// The removed text's button goes, so focus goes to the step's heading (forms.md).
 	RemovedText: KidsPanelDef.update('RemovedText', ($, { kind, index }) =>
-		$.run(
+		$.evolve({ editing: () => null }).run(
 			changeText(
 				$.props.comic.id,
 				$.props.panelId,

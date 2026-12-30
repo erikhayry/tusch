@@ -48,3 +48,11 @@ Feature: A backup of the whole library
       | language |
       | English  |
       | Swedish  |
+
+  @REQ-1081-3
+  Scenario: A damaged comic in a backup doesn't stop the rest
+    Given I have a backup of my library with two comics, and one of them is damaged
+    And I open my library in another browser
+    When I import that file from my library
+    Then I see "1 comic added" and "1 comic in the backup is damaged and wasn't added."
+    And my library lists the other comic with its cover

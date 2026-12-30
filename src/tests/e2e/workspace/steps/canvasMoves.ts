@@ -34,6 +34,9 @@ const slotsOf = async (page: Page, ctx: Ctx, number: number) =>
 export async function changingPages(page: Page, ctx: Ctx, act: () => Promise<void>) {
 	const before = JSON.stringify((await stored(page, ctx)).pages ?? null);
 	await act();
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect
 		.poll(async () => JSON.stringify((await stored(page, ctx)).pages ?? null))
 		.not.toBe(before);

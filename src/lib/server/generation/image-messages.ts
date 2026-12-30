@@ -2,7 +2,7 @@
 // the one that finds a character in an image again.
 import type { CoverPrompt } from '#lib/features/comics/contracts/create-cover-image.ts';
 import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
-import type { CharacterBoxes, ComicStyle } from '#lib/types/comic.ts';
+import type { CharacterBoxes, ComicStyle, ImageVariant } from '#lib/types/comic.ts';
 import {
 	COVER_CLEAR_AREA_RULE,
 	GLOBAL_HOWS,
@@ -26,6 +26,25 @@ export const IMAGE = {
 	HOWS: [...GLOBAL_HOWS.IMAGE, PANEL_CLEAR_AREAS_RULE],
 };
 
+/**
+ * A picture drawn from its other shape gets that picture attached as a reference (REQ-1073). The
+ * fact line always comes with it, so the mock gateway can tell an attached picture from a redraw
+ * (`includeImage`) without the rule; the rule is the instruction about what to keep.
+ */
+export const OTHER_SHAPE_PREFIX = 'ATTACHED OTHER SHAPE: ';
+export const OTHER_SHAPE_KEEP = 'keep what is in it';
+
+/** The rule for the picture drawn as `drawn` from the other shape, before the user's instruction. */
+function otherShapeMessages(subject: 'panel' | 'cover', drawn: ImageVariant): string[] {
+	const attached = subject === 'cover' ? 'cover' : drawn === 'landscape' ? 'portrait' : 'landscape';
+	const shape = drawn === 'landscape' ? 'wider' : 'taller';
+	const against = subject === 'cover' ? 'comic' : 'scene';
+	return [
+		`${OTHER_SHAPE_PREFIX}${attached}`,
+		`The attached ${attached} is the picture to draw again, in the ${shape} shape: ${OTHER_SHAPE_KEEP}, add nothing it lacks, and follow the picture where it differs from the ${against}. The USER INSTRUCTION below still wins: a framing answer or a fix from a check asks for a change on purpose.`,
+	];
+}
+
 /** The example picture of a custom style: no text, so it needs no clear areas (REQ-602-1). */
 export const STYLE_IMAGE_WHAT =
 	'WHAT: Draw one example picture of a comic scene in the MANDATORY CUSTOM STYLE below. No text, letters or speech bubbles.';
@@ -47,12 +66,15 @@ export function buildCoverImageMessages({
 	globalInstructions = '',
 	comicInstructions = '',
 	kids = false,
+	drawn,
 }: {
 	comic: CoverPrompt;
 	customStyle?: string | undefined;
 	globalInstructions?: string | undefined;
 	comicInstructions?: string | undefined;
 	kids?: boolean | undefined;
+	/** The shape drawn while the other one is attached as a reference (REQ-1073). */
+	drawn?: ImageVariant | undefined;
 }): string[] {
 	return [
 		COVER_IMAGE.WHAT,
@@ -63,6 +85,7 @@ export function buildCoverImageMessages({
 		`PANELS: ${JSON.stringify(comic.panels)}`,
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
+		...(drawn ? otherShapeMessages('cover', drawn) : []),
 	];
 }
 
@@ -76,6 +99,7 @@ export function buildPanelImageMessages({
 	globalInstructions = '',
 	comicInstructions = '',
 	kids = false,
+	drawn,
 }: {
 	panel: PanelMeta;
 	instructions: string;
@@ -87,6 +111,8 @@ export function buildPanelImageMessages({
 	comicInstructions?: string | undefined;
 	/** A kids comic: kid-safe, and the child's looks are never rewritten (#756). */
 	kids?: boolean | undefined;
+	/** The shape drawn while the other one is attached as a reference (REQ-1073). */
+	drawn?: ImageVariant | undefined;
 }): string[] {
 	const meta = panelMeta(panel);
 
@@ -106,6 +132,7 @@ export function buildPanelImageMessages({
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
+		...(drawn ? otherShapeMessages('panel', drawn) : []),
 		`USER INSTRUCTION: ${instructions}`,
 	];
 }

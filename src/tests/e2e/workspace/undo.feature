@@ -49,3 +49,17 @@ Feature: Undo and redo text
     And I changed panel 1's first caption to "The harbour wakes."
     When I press "Undo"
     Then a screen reader hears "Undid: caption of panel 1" once, and "Redo" is enabled
+
+  @REQ-1078-4
+  Scenario: Undo and Redo a line of speech
+    Given I made a comic from the article "https://example.com/article"
+    When I change panel 2's first line to "Over here!" and press "Undo"
+    Then the line is as it was, and a screen reader hears "Undid: line of panel 2"
+    When I press "Redo"
+    Then the line is "Over here!" again, and a screen reader hears "Redid: line of panel 2"
+
+  @REQ-1078-5
+  Scenario: Undo a scene I wrote
+    Given I wrote a comic myself with a panel where "Mira unfolds an old map"
+    When I change what happens to "Mira burns the map" and press "Undo"
+    Then panel 1's scene is "Mira unfolds an old map" again, also after a reload
