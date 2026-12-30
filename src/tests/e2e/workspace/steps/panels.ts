@@ -129,6 +129,9 @@ export async function deletePanel(page: Page, ctx: Ctx, number: number) {
 	ctx.before = ctx.comic.panels.map(({ id }) => id);
 	await openPanel(page, ctx, number);
 	await deleteOpenPanel(page);
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect
 		.poll(async () => (await panelIds(page, ctx)).length)
 		.toBe((ctx.before as string[]).length - 1);

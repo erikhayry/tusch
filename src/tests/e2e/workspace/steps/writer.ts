@@ -16,6 +16,9 @@ async function write(page: Page, ctx: Ctx, writer: string) {
 	await new WorkspacePage(page).openDetails();
 	await typeInto(page, writerField(page), writer);
 	await page.keyboard.press('Enter');
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect.poll(async () => (await stored(page, ctx)).writer).toBe(writer || undefined);
 }
 
