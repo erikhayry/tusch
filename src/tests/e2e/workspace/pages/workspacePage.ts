@@ -13,11 +13,10 @@ import type { FilePayload } from '../../pictures';
  * only the two modes (#898); "Landscape only" is a comic stored that way.
  */
 export const FORMAT_NAMES: Readonly<Record<string, ImageFormat>> = {
-	'Portrait and landscape': 'both',
 	Pages: 'both',
-	'Portrait only': 'portrait',
 	Panels: 'portrait',
 	'Landscape only': 'landscape',
+	'Landscape only, saved earlier': 'landscape',
 };
 
 /** The modes by the names Cover and settings gives them. */

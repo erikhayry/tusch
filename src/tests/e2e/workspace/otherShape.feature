@@ -19,7 +19,7 @@ Feature: A picture drawn from the other shape keeps what is in it
   @REQ-1073-3
   Scenario: A portrait drawn from a landscape keeps what is in it
     Given I made a comic from the article "https://example.com/article"
-    And panel 1 has a "Landscape only" image and the comic is now "Portrait and landscape"
+    And panel 1 has a "Landscape only, saved earlier" image and the comic is now "Pages"
     When I open panel 1 and press "Create portrait image"
     Then the image request asks to draw the attached landscape again in the taller shape: keep what is in it, add nothing it lacks, and follow the picture where it differs from the scene
 

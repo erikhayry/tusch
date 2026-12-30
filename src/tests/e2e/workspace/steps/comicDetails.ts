@@ -65,12 +65,9 @@ When('I open it', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
 });
 
-Then(
-	'its Cover and settings show the image format {string}',
-	async ({ page, ctx }, name: string) => {
-		await expectFormat(page, ctx, formatNamed(name));
-	},
-);
+Then('its Cover and settings show {string} as its format', async ({ page, ctx }, name: string) => {
+	await expectFormat(page, ctx, formatNamed(name));
+});
 
 Then(
 	/^its cover has (a portrait image and no landscape image|a portrait and a landscape image|a landscape image and no portrait one)$/,
@@ -81,9 +78,12 @@ Then(
 	},
 );
 
-Given('I set its image format to {string}', async ({ page, ctx }, name: string) => {
-	await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
-});
+Given(
+	/^(?:I set its image format to|its format is) "([^"]*)"$/,
+	async ({ page, ctx }, name: string) => {
+		await (await openComic(page, ctx)).setImageFormat(formatNamed(name));
+	},
+);
 
 When('I open its Cover and settings', async ({ page, ctx }) => {
 	await openDetails(page, ctx);
@@ -98,13 +98,6 @@ async function chooseFormatAndReload(page: Page, ctx: Ctx, name: string) {
 	await workspace.chooseFormat(formatNamed(name));
 	await gotoHydrated(page, page.url());
 }
-
-When(
-	'I save {string} as its image format and reload the page',
-	async ({ page, ctx }, name: string) => {
-		await chooseFormatAndReload(page, ctx, name);
-	},
-);
 
 When(
 	'I choose {string} as its image format in Cover and settings and reload the page',

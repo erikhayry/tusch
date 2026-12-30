@@ -24,18 +24,25 @@ Feature: Creating a comic
   Scenario: A new comic is Panels and its cover is drawn as a portrait only
     When I make a comic from the article "https://example.com/article" without changing the format
     And I select its cover and press "Draw"
-    Then its Cover and settings show the image format "Portrait only"
+    Then its Cover and settings show "Panels" as its format
     And its cover has a portrait image and no landscape image
 
   @REQ-416-2
   Scenario: A Pages comic's cover is drawn as a portrait and a landscape
     When I make a comic from the article "https://example.com/article" in the format "Pages"
     And I select its cover and press "Draw"
-    Then its Cover and settings show the image format "Portrait and landscape"
+    Then its Cover and settings show "Pages" as its format
     And its cover has a portrait and a landscape image
 
+  @REQ-1083-1
+  Scenario: A comic saved as landscape only opens as Pages
+    Given my browser stores a comic saved as "Landscape only", with an image for panel 1
+    When I open it
+    Then its Cover and settings show "Pages" as its format
+    And panel 1 shows its landscape image on its page
+
   @REQ-416-3
-  Scenario: Comics saved before image formats keep "Portrait and landscape"
+  Scenario: Comics saved before image formats open as Pages
     Given my browser stores a comic saved before comics had an image format
     When I open it
-    Then its Cover and settings show the image format "Portrait and landscape"
+    Then its Cover and settings show "Pages" as its format

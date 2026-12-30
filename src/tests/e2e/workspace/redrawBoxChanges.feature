@@ -3,7 +3,7 @@ Feature: Versions, removing and restoring in the Redraw box
   @REQ-803-1
   Scenario Outline: The Redraw box offers to make a missing version
     Given I made a comic from the article "https://example.com/article"
-    And panel 1 has a "<made as>" image and the comic is now "Portrait and landscape"
+    And panel 1 has a "<made as>" image and the comic is now "Pages"
     When I open Redraw on panel 1
     Then it offers "<button>"
     When I press it
@@ -11,12 +11,12 @@ Feature: Versions, removing and restoring in the Redraw box
 
     Examples:
       | made as        | button                 |
-      | Portrait only  | Create landscape image |
-      | Landscape only | Create portrait image  |
+      | Panels         | Create landscape image |
+      | Landscape only, saved earlier | Create portrait image  |
 
   @REQ-803-2
   Scenario Outline: Either version can be removed alone from the Redraw box
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    Given I made a comic in "Pages" format from the article "https://example.com/article"
     And I generated an image for panel 1
     When I open Redraw on panel 1 and remove the <removed> image and confirm
     Then panel 1 keeps its <kept> image only, and the <removed> file is deleted
@@ -29,7 +29,7 @@ Feature: Versions, removing and restoring in the Redraw box
   @REQ-1080-1
   Scenario: A missing version that can't be made leaves the other as it was
     Given I made a comic from the article "https://example.com/article"
-    And panel 1 has a "Portrait only" image and the comic is now "Portrait and landscape"
+    And panel 1 has a "Panels" image and the comic is now "Pages"
     When I create its landscape image and it fails
     Then the status bar says "Couldn't generate the image", and panel 1 keeps the same portrait image
 

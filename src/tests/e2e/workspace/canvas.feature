@@ -6,7 +6,7 @@ Feature: The comic on the canvas
 
   @REQ-796-1
   Scenario: The canvas shows the cover and every page
-    Given I made a comic in "Portrait and landscape" format from the article "https://example.com/article"
+    Given I made a comic in "Pages" format from the article "https://example.com/article"
     And I set page 1's layout to "2 side by side"
     When I open its comic page on a 1280 px wide screen
     Then the canvas shows the cover, then each page labelled with its name and layout
