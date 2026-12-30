@@ -178,7 +178,7 @@ Then("it gets 200 and the endpoint's result as JSON", async ({ $testInfo }) => {
 	if (endpoint === 'comic') {
 		const comic = decodeComic(json);
 		expect(comic.panels.length).toBeGreaterThan(0);
-		expect(comic.cover).toBeDefined();
+		expect(comic.cover).toBeUndefined();
 	}
 });
 
@@ -216,4 +216,35 @@ Then("the new comic's custom style is {string}", async ({ $testInfo }, style: st
 	const response = answer($testInfo.testId);
 	expect(response.status()).toBe(200);
 	expect(decodeComic(await response.json()).customStyle).toBe(style);
+});
+
+// REQ-1075-2
+
+When(
+	'a script posts a valid body to "comic" with its key and models',
+	async ({ request, $testInfo }) => {
+		const body = { story: STORY, style: 'anime', panelCount: PANEL_COUNT };
+		answers.set($testInfo.testId, await post(request, 'comic', body));
+	},
+);
+
+Then('it gets 200 and a comic with no cover as JSON', async ({ $testInfo }) => {
+	const response = answer($testInfo.testId);
+	expect(response.status()).toBe(200);
+	const comic = decodeComic(await response.json());
+	expect(comic.panels.length).toBeGreaterThan(0);
+	expect(comic.cover).toBeUndefined();
+});
+
+// An image request made with this image model fails (docs/rules/testing.md), so a comic
+// made with it proves that none was asked.
+Then('no image was asked of the AI', async ({ request }) => {
+	const response = await post(
+		request,
+		'comic',
+		{ story: STORY, style: 'anime', panelCount: PANEL_COUNT },
+		{ ...credentials, [IMAGE_MODEL_HEADER]: 'mock-error:rate-limit' },
+	);
+	expect(response.status()).toBe(200);
+	expect(decodeComic(await response.json()).cover).toBeUndefined();
 });

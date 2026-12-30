@@ -54,7 +54,8 @@ describe('POST /api/comics (REQ-029)', () => {
 			assert.strictEqual(answer.status, 200);
 			const { comic } = Schema.decodeUnknownSync(CreateComicResultSchema)(answer.body);
 			assert.strictEqual(comic.panels.length, 2);
-			assert.isDefined(comic.cover?.portrait);
+			// The cover is drawn on its own, when the user asks (REQ-1075-2).
+			assert.isUndefined(comic.cover);
 		}),
 	);
 

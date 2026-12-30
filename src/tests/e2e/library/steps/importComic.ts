@@ -3,7 +3,7 @@ import type { Locale } from '#lib/features/settings/contracts/language.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When } from '../../bdd';
 import { activePage, exportComicData, importFile, jsonFile, v1ComicFile } from '../../comicFile';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { makeImage } from '../../panelImages';
 import { expectSmallCopiesBeside } from '../../smallCopies';
@@ -33,7 +33,7 @@ Given(
 	async ({ page, ctx, $testInfo }, url: string) => {
 		// A comic, its first panel's image and the export, through the UI.
 		$testInfo.setTimeout($testInfo.timeout + 30_000);
-		ctx.comicUrl = await createComic(page, { source: url });
+		ctx.comicUrl = await createComicWithCover(page, ctx, { source: url });
 		await makeImage(page, ctx);
 		ctx.comic = await storedComic(page, ctx.comicUrl);
 		ctx.exported = await exportComicData(page, ctx.comicUrl);

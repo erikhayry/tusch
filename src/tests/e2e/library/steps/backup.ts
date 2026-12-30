@@ -4,7 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { activePage } from '../../comicFile';
-import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import { SettingsPage } from '../../settings/pages/settingsPage';
@@ -38,8 +38,8 @@ async function backUp(page: Page, ctx: Ctx) {
 
 Given('I have a backup of my library with two comics', async ({ page, ctx, $testInfo }) => {
 	$testInfo.setTimeout($testInfo.timeout + 30_000);
-	await createComic(page, { source: ARTICLE });
-	await createComic(page, { source: ARTICLE });
+	await createComicWithCover(page, ctx, { source: ARTICLE });
+	await createComicWithCover(page, ctx, { source: ARTICLE });
 	await backUp(page, ctx);
 });
 
@@ -47,8 +47,8 @@ Given(
 	'I have a backup of my library with two comics, and one of them is damaged',
 	async ({ page, ctx, $testInfo }) => {
 		$testInfo.setTimeout($testInfo.timeout + 30_000);
-		await createComic(page, { source: ARTICLE });
-		await createComic(page, { source: ARTICLE });
+		await createComicWithCover(page, ctx, { source: ARTICLE });
+		await createComicWithCover(page, ctx, { source: ARTICLE });
 		await backUp(page, ctx);
 		// Each comic is a line of its own: cut the first one short, as a bad copy would.
 		const [head, first, ...rest] = ctx.importFile!.buffer.toString().split('\n');
