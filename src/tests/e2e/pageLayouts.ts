@@ -193,6 +193,16 @@ export const moveButton = (page: Page) =>
 		),
 	});
 
+/** Opens page `number`'s settings with its button in the Pages list (#892). */
+export async function openPageSettings(page: Page, number: number) {
+	const button = new WorkspacePage(page).storyboard.getByRole('link', {
+		name: m.pageSettings({ number }),
+		exact: true,
+	});
+	await activate(page, button);
+	await expect(button).toHaveAttribute('aria-current', 'page');
+}
+
 /** Page `number`'s Delete page, in its settings in the right panel (#798, #892). */
 export const deletePageButton = (page: Page, number: number) =>
 	page

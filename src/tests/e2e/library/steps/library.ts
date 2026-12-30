@@ -336,7 +336,7 @@ Then('"Tusch" shows only once on the page, as the side panel\'s wordmark', async
 	await expect(new LibraryPage(page).side.getByText(m.tusch(), { exact: true })).toBeVisible();
 });
 
-//  and REQ-008
+// Making a comic keeps the comics I already have (REQ-008).
 
 Then('my library shows {string}', async ({ page }, title: string) => {
 	const library = new LibraryPage(page);
