@@ -9,7 +9,7 @@ import kit from '../../kit/controls.module.css';
 import { PanelImageMessage, type PanelImageModel } from './model';
 import type { slotOf } from './slot';
 import { VARIANT_ORDER, running } from './drawing';
-import { RemoveButton } from './focus';
+import { RemoveButton, VersionRemoveButton } from './focus';
 
 /**
  * Below a separator in the box (#803): make a version the image lacks, remove the version the
@@ -37,34 +37,47 @@ export const imageChanges = (
 			.disabled(busy)
 			.on('click', message)
 			.children(byAi ? aiLabel(h, label) : label);
+	// A removal's button is the ref its cancelled dialog gives focus back to (#1079).
+	const removeButton = (ref: typeof RemoveButton, message: PanelImageMessage, label: string) =>
+		h.button
+			.class(kit.button)
+			.ref(ref)
+			.attr('type', 'button')
+			.disabled(busy)
+			.on('click', message)
+			.children(label);
 	return [
 		// With AI switched off there is no box: these are under the picture itself (#1028).
 		ai ? Separator(h, { element: h.div.class(styles.boxSeparator) }) : null,
-		h.div.class(styles.drawerActions).children(
-			ai && tabbed && image
-				? VARIANT_ORDER.filter((variant) => !image[variant]).map((variant) =>
-						button(
-							PanelImageMessage.CreatedVariant({ variant }),
-							slotWords.create[variant](),
-							true,
-						),
-					)
-				: null,
-			tabbed && both
-				? button(PanelImageMessage.AskedRemove({ variant: model.tab }), m.removeThisVersion())
-				: null,
-			image
-				? h.button
-						.class(kit.button)
-						.ref(RemoveButton)
-						.attr('type', 'button')
-						.disabled(busy)
-						.on('click', PanelImageMessage.AskedRemove({ variant: null }))
-						.children(slotWords.remove())
-				: null,
-			slot.hasPrevious
-				? button(PanelImageMessage.PressedRestore({ panelId: slot.id }), m.restorePrevious())
-				: null,
-		),
+		h.div
+			.class(styles.drawerActions)
+			.children(
+				ai && tabbed && image
+					? VARIANT_ORDER.filter((variant) => !image[variant]).map((variant) =>
+							button(
+								PanelImageMessage.CreatedVariant({ variant }),
+								slotWords.create[variant](),
+								true,
+							),
+						)
+					: null,
+				tabbed && both
+					? removeButton(
+							VersionRemoveButton,
+							PanelImageMessage.AskedRemove({ variant: model.tab }),
+							m.removeThisVersion(),
+						)
+					: null,
+				image
+					? removeButton(
+							RemoveButton,
+							PanelImageMessage.AskedRemove({ variant: null }),
+							slotWords.remove(),
+						)
+					: null,
+				slot.hasPrevious
+					? button(PanelImageMessage.PressedRestore({ panelId: slot.id }), m.restorePrevious())
+					: null,
+			),
 	];
 };
