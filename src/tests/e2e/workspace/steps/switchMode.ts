@@ -236,6 +236,8 @@ When(
 		await drawAll(page, ctx);
 		const card = landscapeCard(page, 1, 2);
 		await expect(card).toBeVisible();
+		// The status bar shows before the request is sent: cancel one the AI is holding.
+		await expect.poll(() => run.held.length).toBe(1);
 		await activate(page, card.getByRole('button', { name: m.cancelGeneration(), exact: true }));
 		await expect(card).toHaveCount(0);
 	},
