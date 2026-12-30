@@ -48,6 +48,7 @@ export type Ctx = {
 	keptStored?: { comics: string; files: string[] };
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
+	emptyPage?: number;
 	/** Where a tile's cover was in the Library before its comic was opened (#832). */
 	coverBefore?: { left: number; top: number; width: number; height: number };
 	/** The characters a scenario started a kids comic with (#754). */
