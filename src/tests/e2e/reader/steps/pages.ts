@@ -1,5 +1,5 @@
 // Only the panels on a page are read (REQ-593-12, REQ-593-13), in its layout (REQ-496-5 …
-// REQ-496-7, REQ-525).
+// REQ-496-7).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, type Ctx } from '../../bdd';

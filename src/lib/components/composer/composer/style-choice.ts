@@ -84,7 +84,7 @@ const styleActions = ComposerDef.fragment((h, model: ComposerModel) => {
 	);
 });
 
-/** The Custom card's description, and Generate style beside it (REQ-97-1, REQ-602). */
+/** The Custom card's description, and Generate style beside it (REQ-97-1). */
 const customField = ComposerDef.fragment((h, model: ComposerModel) => {
 	const { ai } = h.reads.preferences;
 	const customLength = model.customStyle.length;

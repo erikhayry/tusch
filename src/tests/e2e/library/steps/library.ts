@@ -154,7 +154,7 @@ Then('only the first four covers load right away; the later ones load lazily', a
 	expect(loading).toEqual(['eager', 'eager', 'eager', 'eager', 'lazy']);
 });
 
-// REQ-295: what a tile and the heading say.
+// what a tile and the heading say.
 
 Given(
 	'I made a comic with {int} panel in the {string} style from the article {string}',
@@ -281,7 +281,7 @@ Then('focus is on the "Your comics" heading', async ({ page }) => {
 	await expect(new LibraryPage(page).heading).toBeFocused();
 });
 
-// REQ-326: v1's example comics from an earlier visit.
+// v1's example comics from an earlier visit.
 
 Given(
 	'my browser also stores the three bundled example comics from an earlier visit',
@@ -336,7 +336,7 @@ Then('"Tusch" shows only once on the page, as the side panel\'s wordmark', async
 	await expect(new LibraryPage(page).side.getByText(m.tusch(), { exact: true })).toBeVisible();
 });
 
-// REQ-398-1 and REQ-008
+//  and REQ-008
 
 Then('my library shows {string}', async ({ page }, title: string) => {
 	const library = new LibraryPage(page);
@@ -361,7 +361,7 @@ Then('my library lists both comics', async ({ page, ctx }) => {
 	expect((await storedComics(page)).map((comic) => comic.id).sort()).toEqual(ids.sort());
 });
 
-// REQ-1003: the browser gives a popover a 3 px black border, which showed around every menu.
+// the browser gives a popover a 3 px black border, which showed around every menu.
 
 When("I open its tile's menu in my library", async ({ page, ctx }) => {
 	const library = new LibraryPage(page);

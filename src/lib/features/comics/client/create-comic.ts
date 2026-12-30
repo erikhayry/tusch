@@ -26,7 +26,7 @@ import { saveNewComic } from './workflows/save-new-comic';
 export class CreateComic extends Command.Service<CreateComic>()('tusch/comics/CreateComic', {
 	args: {
 		input: CreateComicInputSchema,
-		/** The comic this one is the next episode of, whose characters it keeps (REQ-499). */
+		/** The comic this one is the next episode of, whose characters it keeps. */
 		episodeOf: Schema.optionalKey(Schema.String),
 	},
 	success: Schema.String,
@@ -70,7 +70,7 @@ export class CreateComic extends Command.Service<CreateComic>()('tusch/comics/Cr
 				Effect.gen(function* () {
 					const { payload, earlier, globalInstructions } = yield* comicRequest(input, episodeOf);
 					const { comic: made } = yield* api.create({ payload });
-					// The next episode joins the earlier comic's series, or starts one with it (REQ-533).
+					// The next episode joins the earlier comic's series, or starts one with it.
 					const comic = earlier ? { ...made, groupId: groupKeyOf(earlier) } : made;
 					yield* saveNewComic(comic);
 					if (comic.layout === 'strip') {

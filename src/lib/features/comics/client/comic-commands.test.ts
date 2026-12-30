@@ -274,7 +274,7 @@ describe('domain commands', () => {
 		}),
 	);
 
-	it.effect('REQ-013: deleting a panel drops it and its crops in one write', () =>
+	it.effect('REQ-323-5: deleting a panel drops it and its crops in one write', () =>
 		Effect.gen(function* () {
 			const { writes, layer } = yield* storage();
 			const comics = yield* Effect.gen(function* () {

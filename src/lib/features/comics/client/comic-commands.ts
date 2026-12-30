@@ -47,7 +47,7 @@ export const setWriter = Effect.fn('setWriter')(function* (comicId: string, writ
 	);
 });
 
-/** Changes the variants a comic's images are made in from now on (REQ-103-1). */
+/** Changes the variants a comic's images are made in from now on. */
 export const setImageFormat = Effect.fn('setImageFormat')(function* (
 	comicId: string,
 	imageFormat: ImageFormat,

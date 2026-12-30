@@ -31,7 +31,7 @@
 		border-radius: var(--radius-md);
 		text-decoration: none;
 		cursor: pointer;
-		/* A press that drags the row mustn't select its text (REQ-713). */
+		/* A press that drags the row mustn't select its text. */
 		user-select: none;
 	}
 
@@ -51,7 +51,7 @@
 		font-weight: var(--weight-bold);
 	}
 
-	/* The pages (REQ-594-1): each a row that folds, then its panels, one line each (#892). */
+	/* The pages: each a row that folds, then its panels, one line each (#892). */
 	.pages {
 		display: grid;
 		gap: var(--space-1);
@@ -143,7 +143,7 @@
 		min-inline-size: 0;
 	}
 
-	/* A panel dragged over this slot or tray is outlined and says "Drop here" (REQ-713). */
+	/* A panel dragged over this slot or tray is outlined and says "Drop here". */
 	.cell[data-drop-target],
 	.tray[data-drop-target] {
 		box-shadow: 0 0 0 var(--border-thick) var(--focus);

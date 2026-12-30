@@ -39,7 +39,7 @@ export const addAnchor = (comic: Comic, index: number, place: PanelPlace | undef
 		: canvasAnchorId(comic, COVER_ID);
 };
 
-/** The add button's name: the empty comic's only one is plain "Add panel" (REQ-445-7). */
+/** The add button's name: the empty comic's only one is plain "Add panel". */
 const addLabel = (comic: Comic, index: number) => {
 	if (comic.panels.length === 0) {
 		return m.addPanel();

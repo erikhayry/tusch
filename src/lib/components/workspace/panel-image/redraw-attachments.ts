@@ -106,7 +106,7 @@ const photoNote = (drawer: Drawer) => {
 
 /**
  * "Attach a photo" in the Generate drawer: up to PANEL_PHOTO_MAX photos go with this request
- * only and are never stored (REQ-354, REQ-551). A refused file says why next to the button
+ * only and are never stored. A refused file says why next to the button
  * (REQ-354-7).
  */
 export const photoField = (h: Html.H<PanelImageMessage>, drawer: Drawer) => {

@@ -27,7 +27,7 @@ export const IMAGE = {
 };
 
 /**
- * A picture drawn from its other shape gets that picture attached as a reference (REQ-1073). The
+ * A picture drawn from its other shape gets that picture attached as a reference. The
  * fact line always comes with it, so the mock gateway can tell an attached picture from a redraw
  * (`includeImage`) without the rule; the rule is the instruction about what to keep.
  */
@@ -73,7 +73,7 @@ export function buildCoverImageMessages({
 	globalInstructions?: string | undefined;
 	comicInstructions?: string | undefined;
 	kids?: boolean | undefined;
-	/** The shape drawn while the other one is attached as a reference (REQ-1073). */
+	/** The shape drawn while the other one is attached as a reference. */
 	drawn?: ImageVariant | undefined;
 }): string[] {
 	return [
@@ -111,7 +111,7 @@ export function buildPanelImageMessages({
 	comicInstructions?: string | undefined;
 	/** A kids comic: kid-safe, and the child's looks are never rewritten (#756). */
 	kids?: boolean | undefined;
-	/** The shape drawn while the other one is attached as a reference (REQ-1073). */
+	/** The shape drawn while the other one is attached as a reference. */
 	drawn?: ImageVariant | undefined;
 }): string[] {
 	const meta = panelMeta(panel);

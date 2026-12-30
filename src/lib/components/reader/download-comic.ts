@@ -1,4 +1,4 @@
-// Downloading the comic as one HTML file to read anywhere (REQ-88).
+// Downloading the comic as one HTML file to read anywhere.
 import { Effect, Layer, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import { HtmlFiles, HtmlServer } from 'effect/ui/html';

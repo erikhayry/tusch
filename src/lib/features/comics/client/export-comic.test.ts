@@ -24,7 +24,7 @@ const reading =
 
 const sources = (value: unknown) => JSON.stringify(value).match(/"src":"[^"]*"/g) ?? [];
 
-describe('exporting a comic (REQ-90)', () => {
+describe('exporting a comic', () => {
 	it.effect('REQ-90-2: a versioned envelope with every image embedded as a data URL', () =>
 		Effect.gen(function* () {
 			const data = yield* comicData(complete, reading());

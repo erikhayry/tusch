@@ -139,7 +139,7 @@ export const lookRadiusOf = (looks: BoxLooks, kind: 'caption' | 'speech') =>
 	SHAPE_RADIUS[BOX_LOOKS[looks[kind]][kind].shape];
 
 /**
- * Black or white, whichever has the higher WCAG contrast on `hex` (REQ-540-1), so the text
+ * Black or white, whichever has the higher WCAG contrast on `hex`, so the text
  * stays readable on any colour the user picks.
  */
 export const ownTextColour = (hex: string): '#000000' | '#ffffff' => {
@@ -174,7 +174,7 @@ const BORDERS: Record<BoxBorder, string | null> = {
  * The classes and the inline style of a box in the comic's look for `kind`, for a box drawn
  * as another element (the Reader's title is its `h1`). The title box is the caption look with
  * its colours swapped (REQ-498-5), and the writer's under it is the same (#1030). A user's own colour is an inline background that stays the
- * same in dark mode, with black or white text (REQ-540), and their own radius an inline
+ * same in dark mode, with black or white text, and their own radius an inline
  * `--box-radius` the shape classes read (#786).
  */
 export const boxLookOf = (comic: Pick<Comic, 'style' | 'boxLooks'>, kind: BoxKind) => {

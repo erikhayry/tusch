@@ -1,5 +1,5 @@
-// Removing a panel's image and restoring the previous one (REQ-017, REQ-048, REQ-049,
-// REQ-162-1, REQ-176-1, REQ-176-2, REQ-584-2).
+// Removing a panel's image and restoring the previous one (REQ-049,
+// REQ-162-1, REQ-803-4, REQ-176-2, REQ-584-2).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
@@ -56,7 +56,7 @@ Then(
 	},
 );
 
-// REQ-048: the first replacement makes both variants, so restoring brings both back.
+// the first replacement makes both variants, so restoring brings both back.
 /** Presses Restore previous in the Redraw box and waits for it to go: one step back. */
 async function restore(page: Page) {
 	const workspace = new WorkspacePage(page);

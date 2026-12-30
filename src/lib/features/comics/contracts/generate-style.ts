@@ -1,4 +1,4 @@
-// A custom style made from a few words: a name, a description and an example picture (REQ-602).
+// A custom style made from a few words: a name, a description and an example picture.
 import { Schema } from 'effect';
 import { CUSTOM_STYLE_MAX_LENGTH } from '#lib/types/comic.ts';
 import { CustomStyleSchema } from './create-comic';

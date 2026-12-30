@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-// The colour scheme the user picks under "Appearance" in Settings (REQ-419). The key and
+// The colour scheme the user picks under "Appearance" in Settings. The key and
 // stored values are fixed: index.html reads them before first paint (vite.config.ts
 // injects that script), and a change here would lose every saved choice.
 export const THEME_STORAGE_KEY = 'tusch-theme';

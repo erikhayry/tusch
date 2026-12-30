@@ -44,7 +44,7 @@ export const ComposerModel = Schema.Struct({
 	style: ComicStyleSchema,
 	/** The saved style chosen, by id; the style is then `custom`, with its description (REQ-604-3). */
 	savedStyle: Schema.NullOr(Schema.String),
-	/** The Custom card's description: typed, or generated and then maybe edited (REQ-97, REQ-602). */
+	/** The Custom card's description: typed, or generated and then maybe edited. */
 	customStyle: Schema.String,
 	/** A style is being generated, in the activity card (REQ-602-1). */
 	generating: Schema.Boolean,
@@ -60,7 +60,7 @@ export const ComposerModel = Schema.Struct({
 		Schema.Struct({ reason: GenerationFailureReasonSchema, details: Schema.NullOr(Schema.String) }),
 	),
 	savingStyle: Schema.Boolean,
-	/** A saved style's storage failed: saving or deleting it (REQ-604). */
+	/** A saved style's storage failed: saving or deleting it. */
 	styleStorageFailed: Schema.Boolean,
 	styleMenuFor: Schema.NullOr(Schema.String),
 	confirmingStyle: Schema.NullOr(Schema.String),
@@ -145,7 +145,7 @@ export const stepOf = (model: ComposerModel): 'questions' | 'outline' | 'check' 
 
 /**
  * Whether the user makes this comic by hand: Write it yourself, and a new episode while AI is
- * switched off (#1028), which keeps the earlier comic's characters (REQ-581).
+ * switched off (#1028), which keeps the earlier comic's characters.
  */
 export const byHand = (mode: ComposerModel['mode'], ai: boolean) =>
 	mode === 'written' || (mode === 'episode' && !ai);
@@ -167,7 +167,7 @@ export const ComposerDef = Html.component({
 		title: Schema.String,
 		/** The mode it opens in: `/new?mode=strip` opens Quick strip. */
 		mode: ComposerModeSchema,
-		/** The comic whose next episode this is, with its characters (REQ-499). */
+		/** The comic whose next episode this is, with its characters. */
 		episodeOf: Schema.NullOr(ComicSchema),
 		/** Opened from the library on New episode: a picker chooses the comic (#791). */
 		picking: Schema.Boolean,

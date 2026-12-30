@@ -1,5 +1,4 @@
-// Bringing a panel's previous image or the previous cover back, one step (REQ-048,
-// REQ-413-3): local only, no request.
+// Bringing a panel's previous image or the previous cover back, one step (REQ-413-3): local only, no request.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';

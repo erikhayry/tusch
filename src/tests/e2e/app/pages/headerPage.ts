@@ -4,7 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 /** The header's links, by the English label a scenario names. */
 const LABELS: Record<string, () => string> = { Library: m.library, Settings: m.settings };
 
-/** The shared header (REQ-294), found by its landmarks. */
+/** The shared header, found by its landmarks. */
 export class HeaderPage {
 	constructor(readonly page: Page) {}
 

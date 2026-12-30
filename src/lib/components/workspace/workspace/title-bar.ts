@@ -79,7 +79,7 @@ export const titleBar = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.T
 	});
 
 	// Read and Export, at the top of the right panel. Printing belongs to the Reader, which
-	// prints the comic, not the editor (REQ-89).
+	// prints the comic, not the editor.
 	const actions = h.div.class(titleBarStyles.barEnd).children(
 		h.a
 			.class(kit.button)

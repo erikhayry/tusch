@@ -196,7 +196,7 @@ export const startDrawing = (request: Request) => ({
 export const stopReading = (drawer: Drawer | null) =>
 	drawer?.step._tag === 'Reading' ? [Command.interrupt(AskPanelQuestions)] : [];
 
-/** A request that makes only the variant an image lacks, from it as it is (REQ-279-1). */
+/** A request that makes only the variant an image lacks, from it as it is. */
 export const variantRequest = (panelId: string, variant: ImageVariant): Request => ({
 	panelId,
 	...EMPTY_DRAFT,

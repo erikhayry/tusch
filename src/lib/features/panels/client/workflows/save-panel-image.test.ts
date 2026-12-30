@@ -107,7 +107,7 @@ describe('saving a panel image (REQ-015, REQ-025)', () => {
 	);
 });
 
-describe("uploading the user's own picture as a panel's image (REQ-584)", () => {
+describe("uploading the user's own picture as a panel's image", () => {
 	const upload = (picture?: { width: number; height: number }, options = {}) =>
 		Effect.gen(function* () {
 			const { saved, layer } = yield* setup({ ...options, ...(picture && { picture }) });
@@ -184,7 +184,7 @@ describe("uploading the user's own picture as a panel's image (REQ-584)", () => 
 });
 
 describe("removing and restoring a panel's image", () => {
-	it.effect('REQ-048, REQ-049: restores the last image and its crops, one step back', () =>
+	it.effect('REQ-049: restores the last image and its crops, one step back', () =>
 		Effect.gen(function* () {
 			const { saved, layer } = yield* setup();
 			const { second, left, again } = yield* Effect.gen(function* () {
@@ -209,7 +209,7 @@ describe("removing and restoring a panel's image", () => {
 		}),
 	);
 
-	it.effect('REQ-017: removes the image, the one kept to restore, and all their files', () =>
+	it.effect('removes the image, the one kept to restore, and all their files', () =>
 		Effect.gen(function* () {
 			const { saved, layer } = yield* setup();
 			const left = yield* Effect.gen(function* () {

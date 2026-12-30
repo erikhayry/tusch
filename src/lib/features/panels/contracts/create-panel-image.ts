@@ -60,15 +60,15 @@ export const CreatePanelImageInputSchema = Schema.Struct({
 	characterReferences: Schema.optionalKey(
 		Schema.Array(CharacterReferenceSchema).check(Schema.isMaxLength(MAX_CHARACTER_REFERENCES)),
 	),
-	/** A photo or drawing attached for this request only, never stored (REQ-354). Scripts send it. */
+	/** A photo or drawing attached for this request only, never stored. Scripts send it. */
 	photoImage: Schema.optionalKey(DataUrlSchema),
-	/** Photos the app uploaded ahead of this request, by file id, never stored (REQ-551). */
+	/** Photos the app uploaded ahead of this request, by file id, never stored. */
 	photoIds: Schema.optionalKey(
 		Schema.Array(Schema.String).check(Schema.isMaxLength(PANEL_PHOTO_MAX)),
 	),
 	/** Both when left out, as API callers always got (REQ-103-2). */
 	imageFormat: Schema.optionalKey(ImageFormatSchema),
-	/** The variant the image already has, when this request makes the other (REQ-279-1). */
+	/** The variant the image already has, when this request makes the other. */
 	existingImage: Schema.optionalKey(DataUrlSchema),
 	/** Set for a kids comic: the prompt gets the kid-safe rule (#756). */
 	kids: Schema.optionalKey(Schema.Literal(true)),

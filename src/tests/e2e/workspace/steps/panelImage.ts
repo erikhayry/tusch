@@ -1,5 +1,5 @@
-// Panel images on the stage and their activity card (REQ-015, REQ-016, REQ-185-1, REQ-238-1,
-// REQ-301, REQ-323-6, REQ-412, REQ-423-1, REQ-447-1 to REQ-447-6, REQ-468-4).
+// Panel images on the stage and their activity card (REQ-015, REQ-802-2, REQ-185-1, REQ-238-1,
+// REQ-323-6, REQ-423-1, REQ-828-1, REQ-447-2, REQ-447-3, REQ-447-6, REQ-468-4).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageVariant } from '#lib/types/comic.ts';
@@ -49,7 +49,7 @@ Given(/^panel 1 has (an image|no image)$/, async ({ page, ctx }, image: string) 
 	}
 });
 
-// The image is made in one format, then Comic details changes it, as a user does (REQ-103-1).
+// The image is made in one format, then Comic details changes it, as a user does.
 Given(
 	/^panel 1 has (?:a "([^"]*)" image|no image) and the comic is now "([^"]*)"$/,
 	async ({ page, ctx }, madeAs: string | null, now: string) => {
@@ -70,7 +70,7 @@ When('I move to panel {int}', async ({ page, ctx }, number: number) => {
 	await openPanel(page, ctx, number);
 });
 
-// REQ-015, REQ-016, REQ-185-1, REQ-423-1
+// REQ-015, REQ-802-2, REQ-185-1, REQ-423-1
 
 When(
 	/^I open panel 1 and add its image(?: with the instructions "([^"]*)")?(, and the AI's first answer has no image)?$/,
@@ -178,8 +178,6 @@ Then(
 	},
 );
 
-// REQ-412
-
 When(
 	/^I (?:make|made) the first panel's image with the instruction "([^"]*)"$/,
 	async ({ page, ctx }, instruction: string) => {
@@ -245,7 +243,7 @@ Then(
 	},
 );
 
-// REQ-301, REQ-468-4
+// REQ-468-4
 
 /** Opens panel 1 and starts its image, or a missing version, from the Redraw box; the AI holds it. */
 export async function pressWhileWorking(page: Page, ctx: Ctx, button: string) {
@@ -374,7 +372,7 @@ Then(`its "Draw" button is disabled, says why, and shows the default cursor`, as
 	await expect(generate).toHaveCSS('cursor', 'default');
 });
 
-// REQ-447-1 to REQ-447-6
+// REQ-828-1, REQ-447-2, REQ-447-3, REQ-447-6
 
 When(
 	/^I generate a new image for panel 1 and (it fails|it fails the first time|the AI returns no image)$/,

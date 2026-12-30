@@ -58,7 +58,7 @@ export const StoryboardModel = Schema.Struct({
 	pagesFailed: Schema.Boolean,
 	/** The window is wide enough to drag in: the 48em breakpoint (REQ-713-7). */
 	wide: Schema.Boolean,
-	/** A press on a thumbnail, which is a drag once the pointer has moved (REQ-713). */
+	/** A press on a thumbnail, which is a drag once the pointer has moved. */
 	drag: Schema.NullOr(
 		Schema.Struct({
 			panelId: Schema.String,

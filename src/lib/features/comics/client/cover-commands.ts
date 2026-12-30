@@ -10,7 +10,7 @@ export class NoPreviousCoverError extends Schema.TaggedError<NoPreviousCoverErro
 ) {}
 
 /**
- * Gives the comic a new cover, in one write (REQ-413-1). The cover it replaces becomes the
+ * Gives the comic a new cover, in one write. The cover it replaces becomes the
  * one step of undo; the one before goes (REQ-413-5).
  */
 export const setCover = Effect.fn('setCover')(function* (
@@ -27,7 +27,7 @@ export const setCover = Effect.fn('setCover')(function* (
 });
 
 /**
- * Gives the cover a variant it lacked, or takes one of two away (REQ-280-1), in one write.
+ * Gives the cover a variant it lacked, or takes one of two away, in one write.
  * Nothing becomes a step of undo: the other variant stays as it was.
  */
 export const setCoverVariants = Effect.fn('setCoverVariants')(function* (

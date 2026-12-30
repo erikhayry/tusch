@@ -149,7 +149,7 @@ describe('Storyboard', () => {
 		}),
 	);
 
-	it.effect('REQ-593-8: a page page mode asked to delete goes, and focus goes to Add page', () =>
+	it.effect('REQ-798-6: a page page mode asked to delete goes, and focus goes to Add page', () =>
 		Effect.gen(function* () {
 			// The comic with an empty page after its last.
 			const pages = [
@@ -172,7 +172,7 @@ describe('Storyboard', () => {
 		}),
 	);
 
-	it.effect('REQ-593-8: a page that holds panels is never deleted from the address', () =>
+	it.effect('REQ-798-6: a page that holds panels is never deleted from the address', () =>
 		Effect.gen(function* () {
 			const s = yield* make();
 			s.send(StoryboardMessage.ArrivedToDelete({ page: 1 }))

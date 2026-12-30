@@ -1,4 +1,4 @@
-// New episodes, made from a comic through the UI as a user makes them (REQ-499, REQ-533, REQ-581).
+// New episodes, made from a comic through the UI as a user makes them.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';

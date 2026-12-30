@@ -1,4 +1,4 @@
-// Comic details and the image format (REQ-006, REQ-103-1, REQ-416-2, REQ-416-3).
+// Comic details and the image format (REQ-006, REQ-416-2, REQ-416-3).
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -141,7 +141,7 @@ type BoxKind = 'caption' | 'speech';
 /** "captions" or "speech bubbles", as a scenario names them. */
 const kindNamed = (which: string): BoxKind => (which === 'captions' ? 'caption' : 'speech');
 
-/** Each box's own-colour switch and colour code field (REQ-540). */
+/** Each box's own-colour switch and colour code field. */
 const OWN_COLOUR = {
 	caption: { switch: m.ownCaptionColour, code: m.captionColourCode },
 	speech: { switch: m.ownBubbleColour, code: m.speechColourCode },

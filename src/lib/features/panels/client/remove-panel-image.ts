@@ -1,5 +1,5 @@
-// Removing a panel's image (REQ-017) or the cover (REQ-012), or one variant of either
-// (REQ-279-2, REQ-280-1): local only, no request.
+// Removing a panel's image or the cover (REQ-012), or one variant of either
+// local only, no request.
 import { Effect, Schema } from 'effect';
 import { Command } from 'effect/ui';
 import type { AssetStore } from '#lib/client/assets/asset-store.ts';

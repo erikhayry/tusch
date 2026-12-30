@@ -94,7 +94,7 @@ describe('Library deleting', () => {
 		}),
 	);
 
-	it.effect('REQ-499: New episode in the tile menu opens the composer with that comic', () =>
+	it.effect('New episode in the tile menu opens the composer with that comic', () =>
 		Effect.gen(function* () {
 			const s = yield* library();
 			s.send(LibraryMessage.OpenedMenu({ comicId: first }))

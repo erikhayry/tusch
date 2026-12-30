@@ -67,7 +67,7 @@ const asAsset = ({ src, data }: Drawn) => ({
 /**
  * One request per variant. A failed variant doesn't stop the other (REQ-103-3), and the
  * landscape one is drawn from the portrait one so the two match; when only one is made,
- * `existingImage` (the other variant) is its reference (REQ-279-1).
+ * `existingImage` (the other variant) is its reference.
  */
 const drawVariants = Effect.fn('drawVariants')(function* (
 	format: ImageFormat,

@@ -1,4 +1,4 @@
-// Pages in the storyboard and page mode (REQ-496, REQ-593, REQ-594, REQ-595, REQ-374-1).
+// Pages in the storyboard and page mode.
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -189,8 +189,6 @@ Then(/^page 1 holds panels 1 and 2 and page 2 holds panel 3$/, async ({ page, ct
 	await expect(pages.grid(2).locator(`a[href$="/panel/${was(ctx, 3)}"]`)).toHaveCount(1);
 });
 
-// REQ-594-1
-
 Then(
 	"the storyboard shows pages 1, 2 and 3, each a grid of one slot holding its panel's thumbnail",
 	async ({ page, ctx }) => {
@@ -214,8 +212,7 @@ Then('selecting a thumbnail shows that panel on the stage', async ({ page, ctx }
 	await expect(pages.thumbOf(second!)).toHaveAttribute('aria-current', 'page');
 });
 
-// Page mode (REQ-496-2 … REQ-496-4, REQ-593-1, REQ-593-2, REQ-593-9, REQ-594-2 … REQ-594-4,
-// REQ-595)
+// Page mode (REQ-496-4, REQ-593-2, REQ-593-9, REQ-594-4).
 
 Given(
 	/^I set page (\d+)'s layout to "([^"]+)"$/,
@@ -282,7 +279,7 @@ Then(/^page (\d+)'s layout is "([^"]*)"$/, async ({ page }, number: string, layo
 	).toBeVisible();
 });
 
-// REQ-594-2: the cells' boxes, as the storyboard draws them.
+// the cells' boxes, as the storyboard draws them.
 Then(
 	/^page (\d+)'s grid shows panel (\d+)'s thumbnail (and "Empty" side by side|above "Empty")$/,
 	async ({ page, ctx }, number: string, panel: string, how: string) => {
@@ -325,8 +322,6 @@ Then(
 		}
 	},
 );
-
-// REQ-595
 
 Then(/^its layout picker offers (.+), in that order$/, async ({ page }, list: string) => {
 	const names = [...list.matchAll(/"([^"]+)"/g)].map(([, name]) => name!);

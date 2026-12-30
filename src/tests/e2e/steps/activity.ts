@@ -1,5 +1,5 @@
 // Steps for an AI request's activity card, shared by the composer and Settings: while it runs, when
-// it is cancelled and what is announced (REQ-032, REQ-041 to REQ-043, REQ-375, REQ-449).
+// it is cancelled and what is announced (REQ-032, REQ-041 to REQ-043).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { announcements, anyActivityCard, expectTimerSilent } from '../activityCard';
@@ -173,7 +173,7 @@ Then(
 	},
 );
 
-// REQ-375, REQ-301-6
+// REQ-301-6
 
 When('I start making a comic from the article {string}', async ({ page, ctx }, url: string) => {
 	await startComic(page, ctx, url, { hold: true });

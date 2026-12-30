@@ -41,7 +41,7 @@ export const panelMoves = WorkspaceDef.fragment(
 	},
 );
 
-/** "Delete panel": a danger icon named in a tooltip, and it asks first (REQ-013, #801). */
+/** "Delete panel": a danger icon named in a tooltip, and it asks first (REQ-323-5, #801). */
 const deletePanel = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type, title: string) => {
 	const control = h.span.class(textStyles.tipHost).children(
 		Tooltip(h, {

@@ -44,7 +44,7 @@ const keepHeight = (property: string, covered: Covered) => (node: HTMLElement) =
 
 /**
  * Keeps `--header-height` on the page at the sticky header's height, so what sticks below it
- * (the workspace's tabs on a phone, REQ-539-3) sits just under it. The header wraps to two
+ * (the workspace's tabs on a phone) sits just under it. The header wraps to two
  * rows at 320 px, so no fixed value fits. The Library's side panel uses it too, as its bar.
  */
 export const HeaderHeight = Mount.make(

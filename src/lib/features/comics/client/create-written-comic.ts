@@ -22,7 +22,7 @@ export class CreateWrittenComic extends Command.Service<CreateWrittenComic>()(
 	{
 		args: {
 			input: WrittenComicInputSchema,
-			/** The comic this one is the next episode of, whose characters it keeps (REQ-581). */
+			/** The comic this one is the next episode of, whose characters it keeps. */
 			episodeOf: Schema.optionalKey(Schema.String),
 		},
 		success: Schema.String,

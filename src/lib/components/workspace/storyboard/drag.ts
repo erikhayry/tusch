@@ -1,4 +1,4 @@
-// Dragging a panel to a slot, or out of the comic (REQ-713).
+// Dragging a panel to a slot, or out of the comic.
 import { Command } from 'effect/ui';
 import { MovePanel } from '#lib/features/pages/client/page-commands.ts';
 import { type PanelPlace, samePlace } from '#lib/features/pages/contracts/pages.ts';
@@ -9,11 +9,11 @@ import { StoryboardDef, StoryboardMessage, type StoryboardModel } from './model'
 import { REDRAWN, focusOn, thumbRef } from './focus';
 import { pageEnds } from './page-updates';
 
-/** How far a press travels before it is a drag, in CSS pixels; short of it, a click (REQ-713). */
+/** How far a press travels before it is a drag, in CSS pixels; short of it, a click. */
 const DRAG_THRESHOLD = 6;
 
 /**
- * A drag over a slot or the "Not in comic" area outlines it and says "Drop here" (REQ-713).
+ * A drag over a slot or the "Not in comic" area outlines it and says "Drop here".
  * The handlers send only while a drag has moved, so hovering stays out of the log.
  */
 const isOver = (model: StoryboardModel, place: PanelPlace) => {
@@ -32,7 +32,7 @@ export const dropLabel = StoryboardDef.fragment((h, model: StoryboardModel, plac
 	isOver(model, place) ? h.span.class(rowsStyles.dropHere).children(m.dropHere()) : null,
 );
 
-/** Dragging a panel to a slot, or out of the comic (REQ-713). */
+/** Dragging a panel to a slot, or out of the comic. */
 export const dragUpdates = {
 	// Focus follows the moved panel to its new place.
 	Moved: StoryboardDef.update('Moved', ($, { panelId }) =>

@@ -44,7 +44,7 @@ export class Appearance extends Context.Service<
 					}
 				}),
 			// No reload: a reload would drop what the page holds and interrupt an AI request
-			// (REQ-410). Paraglide reads the stored choice on every message, so text drawn
+			// Paraglide reads the stored choice on every message, so text drawn
 			// after this is in the new language.
 			applyLocale: (locale) =>
 				Effect.sync(() => {

@@ -168,13 +168,13 @@ class ComicsApi extends HttpApiGroup.make('comics')
 			success: FixCharacterCropResultSchema,
 			error: GenerationErrors,
 		}),
-		// A custom style from a few words, for the composer's Custom card (REQ-602).
+		// A custom style from a few words, for the composer's Custom card.
 		HttpApiEndpoint.post('style', '/style', {
 			payload: GenerateStyleInputSchema,
 			success: GenerateStyleResultSchema,
 			error: GenerationErrors,
 		}),
-		// A photo for a panel image, stored at the provider before the image request uses it (REQ-551).
+		// A photo for a panel image, stored at the provider before the image request uses it.
 		HttpApiEndpoint.post('photo', '/photo', {
 			payload: UploadPhotoInputSchema,
 			success: UploadPhotoResultSchema,

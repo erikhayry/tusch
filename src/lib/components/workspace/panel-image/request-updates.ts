@@ -67,7 +67,7 @@ export const requestUpdates = {
 	PickedVariant: PanelImageDef.update('PickedVariant', ($, { variant }) =>
 		$.evolve({ tab: variant }),
 	),
-	// Makes only the variant the image lacks; the other stays as it is (REQ-279-1).
+	// Makes only the variant the image lacks; the other stays as it is.
 	CreatedVariant: PanelImageDef.update('CreatedVariant', ($, { variant }) => {
 		const panelId = $.props.panelId;
 		if (panelId === null || running($.model.request)) {
@@ -191,7 +191,7 @@ export const requestUpdates = {
 		return $.evolve({
 			request: () => null,
 			landscapes: () => null,
-			// It opens again with what was asked, and focus stays on Redraw (REQ-447-4).
+			// It opens again with what was asked, and focus stays on Redraw.
 			drawer: () => ({
 				...draft,
 				opener: REDRAW_ID,

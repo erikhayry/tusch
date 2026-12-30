@@ -62,8 +62,7 @@ const useAi = (h: Html.H<typeof SettingsMessage.Type>, on: boolean) =>
  * Settings (`/settings`), a dialog over the screen it was opened from (#793), with four groups that each save on their own (docs/v2/ux-proposal.md,
  * "Settings"). The key goes to the server, which checks it with its provider and keeps it where the
  * page can't read it (REQ-028, REQ-029). The instructions stay in this browser (REQ-050).
- * The language and theme apply at once, through the Preferences provider (REQ-294-3,
- * REQ-419).
+ * The language and theme apply at once, through the Preferences provider (REQ-294-3).
  */
 export const SettingsNoDeps = Html.component({
 	name: 'Settings',

@@ -1,4 +1,4 @@
-// "Not this character" in the crop inspector (REQ-497).
+// "Not this character" in the crop inspector.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, When, type Ctx } from '../../bdd';
@@ -8,8 +8,6 @@ import { WorkspacePage } from '../pages/workspacePage';
 import { castEntry, panelCount, showCharacter, tilesOf } from './cast';
 import { cropFrom } from '../references';
 import { button, first, inspector, openCrop, openCropIfClosed, thumb } from '../crops';
-
-// REQ-497
 
 When('I press "Not this character" and then "Cancel"', async ({ page, ctx }) => {
 	const { dialog } = await openCropIfClosed(page, ctx);

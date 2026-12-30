@@ -1,4 +1,4 @@
-// A comic the user writes, made and filled in through the UI as a user does (REQ-494, REQ-524).
+// A comic the user writes, made and filled in through the UI as a user does.
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from './bdd';

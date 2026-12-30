@@ -115,7 +115,7 @@ export const savePanelImage = (
 	);
 
 /**
- * Adds the variant a panel's image lacked (REQ-279-1): the other one stays the same file.
+ * Adds the variant a panel's image lacked: the other one stays the same file.
  * When the new variant is the one the characters are cropped from, they are cropped again
  * from it, and the old crops go (REQ-279-3).
  */
@@ -154,7 +154,7 @@ export const savePanelVariant = (
 	);
 
 /**
- * Takes one of a panel image's two variants away (REQ-279-2); its file goes once the write
+ * Takes one of a panel image's two variants away; its file goes once the write
  * is made, and nothing is kept to restore. When it was the variant the characters were
  * cropped from, they are cropped again from the one left (REQ-279-3).
  */
@@ -163,7 +163,7 @@ export const removePanelVariant = (comicId: string, panelId: string, variant: Im
 		Effect.gen(function* () {
 			const { comic, panel } = yield* findPanel(comicId, panelId);
 			const image = panel.image;
-			// The last variant is never removed alone: that is "Remove image" (REQ-017).
+			// The last variant is never removed alone: that is "Remove image".
 			if (!image?.[variant] || !image[variant === 'portrait' ? 'landscape' : 'portrait']) {
 				return;
 			}
@@ -188,11 +188,11 @@ export const removePanelVariant = (comicId: string, panelId: string, variant: Im
 		}),
 	);
 
-/** Takes a panel's whole image away, with its undo step, and deletes their files (REQ-017). */
+/** Takes a panel's whole image away, with its undo step, and deletes their files. */
 export const removePanelImageFiles = (comicId: string, panelId: string) =>
 	runAssetWorkflow(() => removePanelImage(comicId, panelId));
 
-/** Brings the previous image back and deletes the replaced one's files (REQ-048, REQ-049). */
+/** Brings the previous image back and deletes the replaced one's files (REQ-049). */
 export const restorePreviousImage = (comicId: string, panelId: string) =>
 	runAssetWorkflow(() => restorePanelImage(comicId, panelId));
 

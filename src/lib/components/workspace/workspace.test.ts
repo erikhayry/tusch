@@ -77,7 +77,7 @@ describe('Workspace', () => {
 		}),
 	);
 
-	it.effect('Escape puts the title back and saves nothing (REQ-398-3, #806)', () =>
+	it.effect('Escape puts the title back and saves nothing (#806)', () =>
 		Effect.gen(function* () {
 			const s = yield* workspace();
 			s.send(WorkspaceMessage.ChangedTitle({ text: 'Draft' }))

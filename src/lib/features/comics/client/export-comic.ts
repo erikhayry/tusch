@@ -1,5 +1,5 @@
 // "Back up or move to another browser": the comic's data as one .json file, every image in it
-// (REQ-90). A file the browser lost is left out, so the rest still exports (REQ-90-3).
+// A file the browser lost is left out, so the rest still exports (REQ-90-3).
 import { Effect, Layer, Option, Schema, Struct } from 'effect';
 import { Command } from 'effect/ui';
 import { HtmlFiles } from 'effect/ui/html';

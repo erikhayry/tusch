@@ -69,7 +69,7 @@ export const LibraryNoDeps = LibraryDef.make({
 			if (picked._tag === 'None') {
 				return closed;
 			}
-			// New episode opens the composer with this comic's characters (REQ-499).
+			// New episode opens the composer with this comic's characters.
 			return picked.value === 'episode'
 				? closed.run(
 						Navigation.Composer.push({ search: { episodeOf: comicId } }).pipe(Command.asNoop),

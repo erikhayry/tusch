@@ -22,7 +22,7 @@ export const titleUpdates = {
 		$.evolve({ draftTitle: () => text, titleError: () => null }),
 	),
 	// Enter or leaving the field saves, at once (#806); spaces around the title go, and an empty
-	// one is refused next to the field, keeping the old title (REQ-398).
+	// one is refused next to the field, keeping the old title.
 	SubmittedTitle: WorkspaceDef.update('SubmittedTitle', ($) => {
 		const { draftTitle } = $.model;
 		if (draftTitle === null || $.model.renaming) {
@@ -47,7 +47,7 @@ export const titleUpdates = {
 			),
 		);
 	}),
-	// Escape puts the title back, and nothing is saved (REQ-398-3).
+	// Escape puts the title back, and nothing is saved.
 	CancelledTitle: WorkspaceDef.update('CancelledTitle', ($) =>
 		$.evolve({ draftTitle: () => null, titleError: () => null }),
 	),
@@ -91,7 +91,7 @@ export const titleUpdates = {
 			? closed.run(ExportComic.make({ title, comic }))
 			: closed.run(DownloadComic.make({ title, comic }));
 	}),
-	// A pick applies at once, with no Save button, as Settings' choices do (REQ-103-1).
+	// A pick applies at once, with no Save button, as Settings' choices do.
 	PickedImageFormat: WorkspaceDef.update('PickedImageFormat', ($, { value }) => {
 		// A stored "Landscape only" comic is in Pages mode, so picking Pages leaves it be.
 		const format = Schema.decodeUnknownOption(ComicModeSchema)(value);

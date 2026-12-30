@@ -1,4 +1,4 @@
-// The boxes over the Reader's pictures: captions, speech and the title (REQ-283).
+// The boxes over the Reader's pictures: captions, speech and the title.
 import { expect, type Locator } from '@playwright/test';
 import type { Comic } from '#lib/types/comic.ts';
 import { Given, Then, type Ctx } from '../../bdd';
@@ -38,7 +38,7 @@ Given(
 	},
 );
 
-// The boxes over a picture (REQ-283)
+// The boxes over a picture
 
 const boxesOf = async (scope: Locator, texts: ReadonlyArray<string>) => {
 	const boxes: Box[] = [];

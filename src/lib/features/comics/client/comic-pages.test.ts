@@ -23,11 +23,11 @@ const page = (layout: ComicPage['layout'], slots: (string | null)[], side: strin
 	side,
 });
 
-describe("page mode's Add panel here (REQ-720-4)", () => {
+describe("page mode's Add panel here", () => {
 	const comic = (pages: ComicPage[], ids: string[]) =>
 		({ panels: ids.map((id) => ({ id })), pages }) as unknown as Comic;
 
-	it('REQ-720-4: a new panel fills the empty slot it was added in', () => {
+	it('a new panel fills the empty slot it was added in', () => {
 		const pages = [page('two-side-by-side', ['a', null]), page('one', ['b'])];
 		assert.deepStrictEqual(fillSlotIn(pages, 'new', { page: 0, slot: 1 }), [
 			page('two-side-by-side', ['a', 'new']),
@@ -147,7 +147,7 @@ describe('moving panels between pages', () => {
 		assert.deepStrictEqual(addPageIn(three).at(-1), page('one', [null]));
 	});
 
-	it('REQ-593-8: deletes only an empty page', () => {
+	it('REQ-798-6: deletes only an empty page', () => {
 		const pages = [page('one', ['a'], ['c']), page('one', [null])];
 		assert.deepStrictEqual(deletePageIn(pages, 1), [page('one', ['a'], ['c'])]);
 		assert.isUndefined(deletePageIn(pages, 0));
@@ -166,21 +166,21 @@ describe('moving panels between pages', () => {
 });
 
 describe('changing a page layout', () => {
-	it('REQ-496-2: more slots keep the panels and leave the new slots empty', () => {
+	it('more slots keep the panels and leave the new slots empty', () => {
 		assert.deepStrictEqual(
 			layoutPage(page('one', ['a']), 'two-side-by-side'),
 			page('two-side-by-side', ['a', null]),
 		);
 	});
 
-	it('REQ-593-1: fewer slots send the panels that no longer fit to the tray, first', () => {
+	it('fewer slots send the panels that no longer fit to the tray, first', () => {
 		assert.deepStrictEqual(
 			layoutPage(page('two-side-by-side', ['a', 'b'], ['c']), 'one'),
 			page('one', ['a'], ['b', 'c']),
 		);
 	});
 
-	it('REQ-594-3: changes only the page named, and refuses one that is not there', () => {
+	it('changes only the page named, and refuses one that is not there', () => {
 		const pages = [page('one', ['a']), page('one', ['b'])];
 		assert.deepStrictEqual(layoutPageIn(pages, 1, 'two-stacked'), [
 			page('one', ['a']),

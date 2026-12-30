@@ -44,7 +44,7 @@ const write = (comic: Comic, model: BoxLooksFormModel) =>
 const writesOf = (comic: Comic, model: BoxLooksFormModel) => Option.toArray(write(comic, model));
 
 /**
- * The looks of a comic's captions and speech bubbles (REQ-498, REQ-540): a style's look for
+ * The looks of a comic's captions and speech bubbles: a style's look for
  * each, with a live sample, a corner radius and an own colour as `#RRGGBB`. Each change is
  * written at once (#806); a code that isn't a colour is refused next to its field and nothing
  * is written.

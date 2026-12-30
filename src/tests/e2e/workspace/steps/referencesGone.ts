@@ -1,5 +1,5 @@
 // The crops of a panel that was replaced or deleted go from the references, the Cast tab and
-// storage (REQ-411, REQ-497-5).
+// storage (REQ-497-5).
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import { Then, type Ctx } from '../../bdd';
@@ -17,8 +17,6 @@ import {
 	references,
 	speaks,
 } from '../references';
-
-// REQ-411
 
 Then(
 	'panel 2 no longer offers any character from panel 1 as a reference image',

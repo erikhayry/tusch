@@ -90,7 +90,7 @@ export const createComic = Effect.fn('createComic')(function* (
 	if (initial.panels.length === 0) {
 		return yield* new AiNoPanelsError({ code: 'ai_no_panels', message: 'the comic has no panels' });
 	}
-	// A quick strip keeps at most 4 panels, whatever the model returned (REQ-583).
+	// A quick strip keeps at most 4 panels, whatever the model returned.
 	const panels =
 		input.layout === 'strip' ? initial.panels.slice(0, STRIP_PANEL_MAX) : initial.panels;
 	const withIds = yield* Effect.forEach(panels, (panel) =>

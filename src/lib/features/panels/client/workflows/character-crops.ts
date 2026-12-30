@@ -1,4 +1,4 @@
-// A character's crop, fixed, undone or removed (REQ-219, REQ-497). Each runs inside the asset
+// A character's crop, fixed, undone or removed. Each runs inside the asset
 // workflow: a fix stages its new crops and deletes them if the write fails, and every change
 // deletes the files no comic refers to any more (REQ-219-3).
 import { Effect } from 'effect';

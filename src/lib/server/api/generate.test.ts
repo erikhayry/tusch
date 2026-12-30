@@ -114,7 +114,7 @@ describe('POST /api/generate/comic (REQ-71-1)', () => {
 		}),
 	);
 
-	it.effect('a quick strip has at most 4 panels and no cover (REQ-583)', () =>
+	it.effect('a quick strip has at most 4 panels and no cover', () =>
 		Effect.gen(function* () {
 			const comic = comicOf(yield* post('comic', comicRequest({ layout: 'strip' })));
 			assert.isAtMost(comic.panels.length, 4);

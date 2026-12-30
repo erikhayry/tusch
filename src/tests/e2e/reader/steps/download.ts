@@ -1,5 +1,5 @@
 // The downloaded file and printing (docs/v2/ux-proposal.md, "Share and export menu";
-// REQ-88, REQ-89, REQ-417-6, REQ-418-1, REQ-419-7, REQ-459-6, REQ-482-2, REQ-498-6,
+// REQ-417-6, REQ-418-1, REQ-419-7, REQ-459-6, REQ-482-2, REQ-498-6,
 // REQ-540-5). A file opens in the same tab, offline, so the Reader's own checks read it too.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -74,7 +74,7 @@ const editingData = (comic: Comic) =>
 // Making the comic
 
 Given(/^I made a comic titled "(.*)"$/, async ({ page, ctx }, title: string) => {
-	// An empty title is the AI's answer, since a user can't save one (REQ-398).
+	// An empty title is the AI's answer, since a user can't save one.
 	ctx.comicUrl = await createComic(
 		page,
 		title === ''
@@ -92,7 +92,7 @@ Given('the browser has lost its image files', async ({ page }) => {
 	await loseStoredFiles(page);
 });
 
-// Downloading (REQ-88)
+// Downloading
 
 Then(
 	/^its bar and its end card each have "([^"]*)", and the viewer has no form and no button but "([^"]*)"$/,
@@ -229,7 +229,7 @@ Then('it has no image', async ({ page }) => {
 	await expect(page.locator('img')).toHaveCount(0);
 });
 
-// Printing (REQ-89, REQ-418-1)
+// Printing (REQ-418-1)
 
 /** Opens the comic as printed: the Reader, or its saved file, on an A4 page in print media. */
 async function openPrinted(page: Page, ctx: Ctx, target: string, viewport = A4) {

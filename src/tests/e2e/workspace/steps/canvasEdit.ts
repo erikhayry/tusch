@@ -49,7 +49,7 @@ Then(
 	},
 );
 
-// REQ-800-2, REQ-720-3
+// REQ-800-2
 
 When('I select panel 1 on the canvas', async ({ page, ctx }) => {
 	await openWide(page, ctx.comicUrl!);
