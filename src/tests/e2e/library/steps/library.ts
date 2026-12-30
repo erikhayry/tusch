@@ -187,7 +187,21 @@ When('I delete it from my library', async ({ page, ctx }) => {
 	if (new URL(page.url()).pathname !== '/') {
 		await library.goto();
 	}
+	if (ctx.cannotSave) {
+		// Nothing can go, so the tile stays and there is no count to wait for (#1077).
+		await library.chooseDelete(library.tile(ctx.originalTitle));
+		await activate(page, library.dialog.getByRole('button', { name: m.deleteComicConfirm() }));
+		return;
+	}
 	await library.delete(library.tile(ctx.originalTitle));
+});
+
+Then('my library still shows it, with its cover', async ({ page, ctx }) => {
+	const cover = new LibraryPage(page).tile(ctx.originalTitle!).locator('img').first();
+	await expect(cover).toBeVisible();
+	await expect
+		.poll(() => cover.evaluate((img: HTMLImageElement) => img.naturalWidth))
+		.toBeGreaterThan(0);
 });
 
 Then('my library no longer shows it', async ({ page, ctx }) => {

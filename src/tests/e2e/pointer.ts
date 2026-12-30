@@ -30,7 +30,13 @@ export async function dragOver(page: Page, source: Locator, target: Locator) {
 		});
 	for (let turns = 0; turns < 20 && !(await shown()); turns++) {
 		const box = (await target.boundingBox())!;
-		await page.mouse.wheel(0, box.y + box.height / 2 < from.y ? -150 : 150);
+		// The canvas lays its pages out in rows, so the target can also be a row or a page
+		// away sideways: scroll each way it is off by more than the pointer's own wobble.
+		const [across, down] = [box.x + box.width / 2 - from.x, box.y + box.height / 2 - from.y];
+		await page.mouse.wheel(
+			Math.abs(across) > 40 ? Math.sign(across) * 150 : 0,
+			Math.abs(down) > 40 ? Math.sign(down) * 150 : down < 0 ? -150 : 150,
+		);
 		await page.waitForTimeout(50);
 	}
 	const box = (await target.boundingBox())!;

@@ -41,16 +41,31 @@ Then(
 	},
 );
 
+const ADDRESSES = [
+	"a comic that doesn't exist",
+	"the viewer of a comic that doesn't exist",
+	"a panel that doesn't exist in my comic",
+	'my first comic with a panel of my second comic',
+	"a page my comic doesn't have",
+	"a character my comic doesn't have",
+	"an address Tusch doesn't have",
+	"a new episode of a comic that doesn't exist",
+];
+
 When(
-	/^I open (a comic that doesn't exist|the viewer of a comic that doesn't exist|a panel that doesn't exist in my comic|my first comic with a panel of my second comic)$/,
+	new RegExp(`^I open (${ADDRESSES.map((address) => address.replace(/\W/g, '.')).join('|')})$`),
 	async ({ page, ctx }, address: string) => {
-		const [first, second] = ctx.comicUrls!;
+		const [first, second] = ctx.comicUrls ?? [ctx.comicUrl!];
 		const paths: Record<string, () => Promise<string>> = {
 			"a comic that doesn't exist": async () => `/comic/${MISSING}`,
 			"the viewer of a comic that doesn't exist": async () => `/comic/${MISSING}/read`,
 			"a panel that doesn't exist in my comic": async () => `${first}/panel/${MISSING}`,
 			'my first comic with a panel of my second comic': async () =>
 				`${first}/panel/${(await storedComic(page, second!)).panels[0]!.id}`,
+			"a page my comic doesn't have": async () => `${first}/page/999`,
+			"a character my comic doesn't have": async () => `${first}/cast/${MISSING}`,
+			"an address Tusch doesn't have": async () => '/no/such/place',
+			"a new episode of a comic that doesn't exist": async () => `/new?episodeOf=${MISSING}`,
 		};
 		await gotoHydrated(page, await paths[address]!());
 	},
@@ -66,4 +81,28 @@ Then('a 404 page says {string}', async ({ page }, message: string) => {
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(m.notFoundTitle());
 	await expect(page.getByText(REASONS[message]!())).toBeVisible();
 	await expect(page).toHaveTitle(`${m.notFoundTitle()} · ${m.tusch()}`);
+});
+
+Then(
+	'a 404 page says {string}, with a link {string}',
+	async ({ page, ctx }, message: string, back: string) => {
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(m.notFoundTitle());
+		await expect(page.getByRole('main').getByText(message, { exact: true })).toBeVisible();
+		const link = page.getByRole('main').getByRole('link', { name: back, exact: true });
+		const toComic = back === 'Back to the comic';
+		await expect(link).toHaveAttribute('href', toComic ? new URL(ctx.comicUrl!).pathname : '/');
+	},
+);
+
+When("I open the Reader and its part of the app can't be fetched", async ({ page, ctx }) => {
+	// The service worker answers from its cache before a route could, so the page goes past it.
+	const session = await page.context().newCDPSession(page);
+	await session.send('Network.enable');
+	await session.send('Network.setBypassServiceWorker', { bypass: true });
+	await page.route(/\/assets\/reader-[^/]*\.js$/, (route) => route.abort());
+	await gotoHydrated(page, `${ctx.comicUrl}/read`);
+});
+
+Then(/^I see "(This part of Tusch couldn't load[^"]*)"$/, async ({ page }, words: string) => {
+	await expect(page.getByRole('alert')).toHaveText(words);
 });

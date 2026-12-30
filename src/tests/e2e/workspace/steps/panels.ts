@@ -12,6 +12,7 @@ import { comicOf, filesOf, openComic, openPanel, stored } from '../../panelImage
 import { control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
+import { KidsPanelPage } from '../../kids/pages/kidsPanelPage';
 import { canvasPanel } from '../canvas';
 import { pressSidePanelToggle } from '../tabs';
 import { inBar, pressInBar } from '../toolbar';
@@ -129,6 +130,9 @@ export async function deletePanel(page: Page, ctx: Ctx, number: number) {
 	ctx.before = ctx.comic.panels.map(({ id }) => id);
 	await openPanel(page, ctx, number);
 	await deleteOpenPanel(page);
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect
 		.poll(async () => (await panelIds(page, ctx)).length)
 		.toBe((ctx.before as string[]).length - 1);
@@ -402,6 +406,12 @@ When('I press {string}', async ({ page }, name: string) => {
 	const button = inBar(page, name);
 	if (await button.isVisible()) {
 		await pressInBar(page, button);
+		return;
+	}
+	// A kids comic's panel screen has its Remove buttons in the speech step.
+	const kidsRemove = new KidsPanelPage(page).speech.getByRole('button', { name, exact: true });
+	if (await kidsRemove.isVisible()) {
+		await activate(page, kidsRemove);
 		return;
 	}
 	const target = pathname.includes('/page/')

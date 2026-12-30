@@ -42,6 +42,10 @@ export type Ctx = {
 	hovered?: string;
 	/** How many images a screen reader reached on a page of the canvas (#902). */
 	heard?: number;
+	/** Set once "this browser can't save any more": the steps then don't wait for a write (#1077). */
+	cannotSave?: boolean;
+	/** The comics as stored when this browser stopped saving, and the image files then (#1077). */
+	keptStored?: { comics: string; files: string[] };
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
 	/** Where a tile's cover was in the Library before its comic was opened (#832). */
@@ -134,6 +138,8 @@ export type Ctx = {
 	covers?: { original?: Comic['cover']; firstMade?: Comic['cover'] };
 	/** The comic file a scenario exported, or the one it will import (REQ-90, REQ-493). */
 	exported?: ComicFile;
+	/** The comic left whole in a backup that has a damaged one (#1081). */
+	survivor?: Comic;
 	importFile?: { name: string; mimeType: string; buffer: Buffer };
 	/** The id of the character image whose file a scenario lost (REQ-90-3). */
 	lost?: string;

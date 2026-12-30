@@ -54,7 +54,12 @@ import {
 	LOOK_UPDATE_RULE,
 	SOURCE_URL_PREFIX,
 } from '../generation/message-rules';
-import { COVER_IMAGE, STYLE_IMAGE_WHAT } from '../generation/image-messages';
+import {
+	COVER_IMAGE,
+	OTHER_SHAPE_KEEP,
+	OTHER_SHAPE_PREFIX,
+	STYLE_IMAGE_WHAT,
+} from '../generation/image-messages';
 import { EARLIER_CHARACTERS_PREFIX } from '../generation/comic-context';
 import { STYLE_WORDS_PREFIX } from '../generation/messages';
 import {
@@ -184,6 +189,11 @@ function imageAnswer({ messages, size }: AiImageRequest): OpenAiOutput {
 		return hasSoundStyle(messages)
 			? createLandscapeImageResponse([])
 			: IMAGE_WITHOUT_IMAGE_RESPONSE;
+	}
+	// A picture attached from the other shape is drawn only with the rule about keeping it (REQ-1073).
+	const attachesOtherShape = messages.some((message) => message.startsWith(OTHER_SHAPE_PREFIX));
+	if (attachesOtherShape && !messages.some((message) => message.includes(OTHER_SHAPE_KEEP))) {
+		return IMAGE_WITHOUT_IMAGE_RESPONSE;
 	}
 	const isCover = messages[0] === COVER_IMAGE.WHAT;
 	if (!messages.includes(isCover ? COVER_CLEAR_AREA_RULE : PANEL_CLEAR_AREAS_RULE)) {

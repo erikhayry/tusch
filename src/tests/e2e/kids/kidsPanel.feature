@@ -38,6 +38,16 @@ Feature: Writing a kids panel
     Then the panel keeps the speech and the box of words
     And it says "Your story so far: 12 words"
 
+  @REQ-1078-6
+  Scenario: The child changes and removes what they wrote
+    Given I added speech "Hold on!" for "Cat" and a box of words "Meanwhile in the park"
+    When I change the speech to "I'm coming!"
+    Then the panel keeps "I'm coming!", said by "Cat"
+    When I press "Remove what Cat says"
+    Then only the box of words is left, with focus on the step's heading
+    When I press "Remove box of words 1"
+    Then the panel has no speech and no box of words, also after a reload
+
   @REQ-755-6
   Scenario: The child moves between panels, and each keeps its words
     When I write "The cat climbs up" as what happens

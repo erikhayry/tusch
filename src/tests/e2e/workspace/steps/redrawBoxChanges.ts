@@ -2,11 +2,22 @@
 // box (#803).
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
+import type { ImageVariant } from '#lib/types/comic.ts';
+import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
-import { boxButton, coverOf, expectFocusNamed } from '../../covers';
+import { boxButton, coverOf, expectFocusNamed, openCover } from '../../covers';
 import { activate, typeInto } from '../../keyboard';
-import { escapeRegExp, filesOf, makeImage, openPanel, panelFiles, stored } from '../../panelImages';
+import {
+	escapeRegExp,
+	filesOf,
+	makeImage,
+	openPanel,
+	panelFiles,
+	stored,
+	VARIANT_TABS,
+} from '../../panelImages';
 import { control } from '../../requests';
+import { storedFiles } from '../../storage';
 import { WorkspacePage } from '../pages/workspacePage';
 import { canvasCover, openWide } from '../canvas';
 import { inBar, pressInBar } from '../toolbar';
@@ -41,21 +52,50 @@ Then('panel 1 has both versions', async ({ page, ctx }) => {
 });
 
 When(
-	'I open Redraw on panel 1 and remove the landscape image and confirm',
-	async ({ page, ctx }) => {
+	/^I open Redraw on panel 1 and remove the (landscape|portrait) image and confirm$/,
+	async ({ page, ctx }, removed: ImageVariant) => {
 		const workspace = await openPanel(page, ctx, 1);
+		ctx.panelBefore = (await stored(page, ctx)).panels[0];
 		// "Remove this version" removes the version the stage shows.
-		await workspace.pickVariant(m.variantTabLandscape());
+		await workspace.pickVariant(VARIANT_TABS[removed]());
 		await workspace.removeShownVersion();
 	},
 );
 
-Then('panel 1 keeps its portrait image only', async ({ page, ctx }) => {
-	await expect
-		.poll(async () => (await stored(page, ctx)).panels[0]?.image?.landscape)
-		.toBeUndefined();
-	expect((await stored(page, ctx)).panels[0]?.image?.portrait).toBeDefined();
+Then(
+	/^panel 1 keeps its (portrait|landscape) image only, and the (landscape|portrait) file is deleted$/,
+	async ({ page, ctx }, kept: ImageVariant, removed: ImageVariant) => {
+		const removedFile = ctx.panelBefore?.image?.[removed]?.src ?? '';
+		expect(removedFile).not.toBe('');
+		await expect
+			.poll(async () => (await stored(page, ctx)).panels[0]?.image?.[removed])
+			.toBeUndefined();
+		const image = (await stored(page, ctx)).panels[0]?.image;
+		expect(image?.[kept]?.src).toBe(ctx.panelBefore?.image?.[kept]?.src);
+		await expect.poll(() => storedFiles(page)).not.toContain(removedFile);
+	},
+);
+
+// REQ-1080-1
+
+When('I create its landscape image and it fails', async ({ page, ctx }) => {
+	ctx.requests = await control(page, 'panelImage', { failFirst: Number.MAX_SAFE_INTEGER });
+	ctx.card = 'panel';
+	const workspace = await openPanel(page, ctx, 1);
+	ctx.panelBefore = (await stored(page, ctx)).panels[0];
+	await workspace.openBox();
+	await activate(page, workspace.createVariant);
 });
+
+Then(
+	'the status bar says "Couldn\'t generate the image", and panel 1 keeps the same portrait image',
+	async ({ page, ctx }) => {
+		await expect(activityCard(page, 'panel', 'failed')).toBeVisible({ timeout: 30_000 });
+		const image = (await stored(page, ctx)).panels[0]?.image;
+		expect(image?.portrait).toEqual(ctx.panelBefore?.image?.portrait);
+		expect(image?.landscape).toBeUndefined();
+	},
+);
 
 When('I open Redraw on panel 1 and press "Remove image" and confirm', async ({ page, ctx }) => {
 	const workspace = await openRedraw(page, ctx);
@@ -145,3 +185,30 @@ Then(
 		await expect(await boxButton(page, m.restorePrevious())).toBeVisible();
 	},
 );
+
+// REQ-1080-2
+
+When(
+	'I redraw the cover with "Redraw current" on and the instruction {string}',
+	async ({ page, ctx }, text: string) => {
+		const workspace = await openCover(page, ctx);
+		ctx.requests = await control(page, 'coverImage');
+		await workspace.openBox();
+		await expect(workspace.useCurrentImage).toHaveAttribute('aria-checked', 'true');
+		await typeInto(page, workspace.instructions, text);
+		ctx.typed = text;
+		await activate(page, workspace.send);
+	},
+);
+
+Then('the image request has the current cover and the instruction', async ({ ctx }) => {
+	await expect.poll(() => ctx.requests?.bodies.length ?? 0).toBeGreaterThan(0);
+	const body = JSON.parse(ctx.requests!.bodies.at(-1)!) as {
+		instructions?: string;
+		image?: string;
+		includeImage?: boolean;
+	};
+	expect(body.includeImage).toBe(true);
+	expect(body.image).toMatch(/^data:image\//);
+	expect(body.instructions).toContain(ctx.typed);
+});

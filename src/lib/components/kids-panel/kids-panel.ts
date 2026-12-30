@@ -85,6 +85,7 @@ export const KidsPanelNoDeps = KidsPanelDef.make({
 		scene: placeOf($.props.comic, $.props.panelId)?.panel.visualDescription ?? '',
 		newCharacter: null,
 		newText: null,
+		editing: null,
 		addingPanel: false,
 		failed: false,
 	}),

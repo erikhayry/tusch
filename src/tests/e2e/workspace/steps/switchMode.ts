@@ -3,10 +3,11 @@
 import { expect, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
+import { activityCard } from '../../activityCard';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { activate } from '../../keyboard';
 import { escapeRegExp, formatNamed, makeImage, openComic, stored } from '../../panelImages';
-import { API_PATHS } from '../../requests';
+import { API_PATHS, control } from '../../requests';
 import { storedFiles } from '../../storage';
 import { canvas, canvasPage, canvasPanel } from '../canvas';
 import { WorkspacePage } from '../pages/workspacePage';
@@ -17,8 +18,10 @@ async function chooseMode(page: Page, ctx: Ctx, name: string) {
 	const format = formatNamed(name);
 	const workspace = await openComic(page, ctx);
 	await workspace.openDetails();
-	await workspace.chooseFormat(format);
-	await expect.poll(async () => (await stored(page, ctx)).imageFormat).toBe(format);
+	await workspace.chooseFormat(format, !ctx.cannotSave);
+	if (!ctx.cannotSave) {
+		await expect.poll(async () => (await stored(page, ctx)).imageFormat).toBe(format);
+	}
 	return workspace;
 }
 
@@ -247,6 +250,26 @@ Then(
 	'nothing more is drawn, and both panels still need a landscape image',
 	async ({ page, ctx }) => {
 		expect(runs.get(page)!.bodies).toHaveLength(1);
+		const panels = (await stored(page, ctx)).panels.slice(0, 2);
+		expect(panels.map(({ image }) => Boolean(image?.landscape))).toEqual([false, false]);
+		await expect(await needingLandscape(page)).toHaveCount(2);
+	},
+);
+
+// REQ-1080-4
+
+When('I press "Draw all landscapes" and the first one fails', async ({ page, ctx }) => {
+	ctx.requests = await control(page, 'panelImage', { failFirst: Number.MAX_SAFE_INTEGER });
+	await drawAll(page, ctx);
+	await expect(activityCard(page, 'panel', 'failed')).toBeVisible({ timeout: 30_000 });
+});
+
+Then(
+	'nothing more is drawn, and both panels still say "Needs landscape"',
+	async ({ page, ctx }) => {
+		await expect(activityCard(page, 'panel', 'failed')).toHaveCount(0);
+		// Only the first panel was asked: the run ended with the failure.
+		expect(ctx.requests?.bodies).toHaveLength(1);
 		const panels = (await stored(page, ctx)).panels.slice(0, 2);
 		expect(panels.map(({ image }) => Boolean(image?.landscape))).toEqual([false, false]);
 		await expect(await needingLandscape(page)).toHaveCount(2);
