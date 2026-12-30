@@ -75,6 +75,16 @@ async function expectSmallCentred(page: Page, _ctx: Ctx, question: string, max: 
 	expect(Math.abs(box.y + box.height / 2 - view.height / 2)).toBeLessThanOrEqual(2);
 }
 
+// The dialog's rounded corners let what is behind it show through, so the picture would depend
+// on the comic drawn there (#1102). Hide everything but the dialog and give the page one colour.
+async function isolate(page: Page) {
+	await page.addStyleTag({
+		content: `html, body { background: #fff !important; }
+			body * { visibility: hidden !important; }
+			[role='alertdialog'], [role='alertdialog'] * { visibility: visible !important; }`,
+	});
+}
+
 // One baseline per removal: the outline runs both, and each names its file by its confirm
 // button (the last button in the dialog, after Cancel), not by the question, which carries the
 // comic's title.
@@ -91,6 +101,7 @@ Then('the dialog looks as its baseline screenshot', async ({ page, $test }) => {
 		.replace(/^-|-$/g, '')
 		.toLowerCase();
 	await page.evaluate(() => document.fonts.ready);
+	await isolate(page);
 	await expect(dialog, slug).toHaveScreenshot(`removal-confirmation-${slug}.png`);
 });
 
