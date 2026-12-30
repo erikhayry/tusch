@@ -12,7 +12,8 @@ Feature: Draw, not Redraw, where there is nothing to redraw
   @REQ-1059-2
   Scenario: The Draw box on a Portrait tab with no portrait says "Draw"
     Given I made a comic from the article "https://example.com/article"
-    And I set its image format to "Portrait and landscape"
+    And I set its image format to "Pages"
+    And I switched off "Ask before drawing" in Settings, opened over the comic
     And I switched off "Check after drawing" in Settings, opened over the comic
     And I open panel 1 and add its image while the portrait image fails
     When I open panel 1 and choose "Portrait"
