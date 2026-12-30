@@ -53,7 +53,7 @@ run('paraglide-js', [
 	'./src/lib/paraglide',
 	'--strategy',
 	'localStorage',
-	'preferredLanguage',
+	'custom-browser',
 	'baseLocale',
 ]);
 run('tsc', ['--noEmit']);
