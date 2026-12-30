@@ -243,6 +243,24 @@ and no sideways scrolling.
 - An app-wide invariant goes in `spec.ts`.
 - It always runs in CI. Locally it is skipped unless `PLAYWRIGHT_BOMBADIL=1`.
 
+## Stress testing
+
+`pnpm stress` lets several Bombadil robots loose for as long as you like (`--for 8h`), locally
+only; the `stress-test` skill runs it, checks what it finds and files the issues.
+
+- It adds to the CI robot's checks (`src/tests/stress/spec.ts`): stored comics stay readable
+  with every panel in one place, no image loses its file, nothing loads for ever, a dialog
+  fits the screen, a menu opens by its button, no text is crushed to a few letters a line,
+  nothing covers the comic, no raw values, no server defects and no input the server refuses.
+- Each round starts at another place, screen size, language and setting (`scripts/stress-rounds.mjs`),
+  in comics `seed.ts` made through the UI. Robots also drag, import damaged files, resize, and
+  type long words and the mock's failure markers.
+- `stress-results/` (ignored by git, emptied at each start) holds `summary.json` and up to four
+  traces of each kind of violation. Its `seed.json` belongs to those traces: a replay needs both.
+- It runs Playwright's headless shell: in full Chromium every run after a worker's first times
+  out. A file to pick is given by its whole path, or Chromium kills the page.
+- A check that CI should make too moves to `src/tests/e2e/explore/spec.ts`.
+
 ## Performance
 
 - The REQ-039 scenario (`app/webVitals.feature`) audits the Library, a comic and a panel from the
