@@ -253,9 +253,9 @@ export class WorkspacePage {
 
 	/**
 	 * Picks an image format in the open Comic details and waits until it is saved: Tab reaches
-	 * the chosen one, and the arrows move and pick, each pick saved at once.
+	 * the chosen one, and the arrows move and pick, each pick saved at once. `kept` is false when
+	 * nothing can be saved: the choice is pressed once and not waited for.
 	 */
-	/** `kept` is false when nothing can be saved: the choice is pressed once and not waited for. */
 	async chooseFormat(format: ImageFormat, kept = true) {
 		if (await this.outsideModes(format)) {
 			await this.storeFormat(format);
