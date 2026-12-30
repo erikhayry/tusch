@@ -1,4 +1,13 @@
 @layer components {
+	/*
+	 * Shown whatever holds the button that opened it: a phone's panel stage sits in a hidden
+	 * holder while its sheet is closed (sheets.module.css, `.slotHolder`), and visibility is
+	 * inherited, so the dialog would be drawn but unseen and unclickable (#1068).
+	 */
+	.portal {
+		visibility: visible;
+	}
+
 	/* A small box, not the Dialog's prose width: a removal asks one question (design.md). */
 	.popup {
 		inline-size: min(var(--size-alert-dialog), calc(100% - 2 * var(--gutter)));

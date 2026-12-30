@@ -33,3 +33,15 @@ Feature: Asking before a removal
       | a panel's image                |
       | one version of a panel's image |
       | the cover's image              |
+
+  @REQ-1068-1
+  Scenario: The cover's removal asks first on a phone
+    Given I made a comic from the article "https://example.com/article"
+    When I open Cover and settings at 480 by 1100 px, press "Redraw" and then "Remove image"
+    Then a dialog asks "Delete the cover?" with "Cancel" and "Remove image", both fully visible and usable
+
+  @REQ-1068-2
+  Scenario: Confirming removes the cover's image on a phone
+    Given I made a comic from the article "https://example.com/article"
+    When I open Cover and settings at 480 by 1100 px, press "Redraw" and then "Remove image" and confirm
+    Then the cover has no image
