@@ -106,9 +106,9 @@ Feature: What the Reader shows
     Then panel 1 shows the <landscape> image on a landscape screen and the <portrait> image on a portrait one
 
     Examples:
-      | format                | landscape | portrait  |
-      | Pages          | landscape | portrait  |
-      | Panels                 | portrait  | portrait  |
+      | format                        | landscape | portrait  |
+      | Pages                         | landscape | portrait  |
+      | Panels                        | portrait  | portrait  |
       | Landscape only, saved earlier | landscape | landscape |
 
   @REQ-88-4

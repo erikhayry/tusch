@@ -8,7 +8,7 @@ Feature: Panel design
     Then every character who speaks in panel 1 has a head and a full-body crop from it, and each line shows its speaker's head, also after a reload
 
     Examples:
-      | format                 |
-      | Pages          |
-      | Panels                 |
+      | format                        |
+      | Pages                         |
+      | Panels                        |
       | Landscape only, saved earlier |

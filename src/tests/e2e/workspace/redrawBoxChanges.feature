@@ -10,8 +10,8 @@ Feature: Versions, removing and restoring in the Redraw box
     Then panel 1 has both versions
 
     Examples:
-      | made as        | button                 |
-      | Panels         | Create landscape image |
+      | made as                       | button                 |
+      | Panels                        | Create landscape image |
       | Landscape only, saved earlier | Create portrait image  |
 
   @REQ-803-2

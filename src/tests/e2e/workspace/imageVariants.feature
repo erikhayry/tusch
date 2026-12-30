@@ -9,9 +9,9 @@ Feature: Portrait and landscape variants of a panel image
     Then panel 1 has <images>, with head crops next to its lines
 
     Examples:
-      | format                 | images                           |
-      | Pages          | a landscape and a portrait image |
-      | Panels                 | only a portrait image            |
+      | format                        | images                           |
+      | Pages                         | a landscape and a portrait image |
+      | Panels                        | only a portrait image            |
       | Landscape only, saved earlier | only a landscape image           |
 
   @REQ-103-3
@@ -36,9 +36,9 @@ Feature: Portrait and landscape variants of a panel image
     Then <check>
 
     Examples:
-      | format                 | check                                                     |
-      | Pages          | the stage has the tabs "Portrait" and "Landscape"         |
-      | Panels                 | the stage shows the portrait image, with no variant tabs  |
+      | format                        | check                                                     |
+      | Pages                         | the stage has the tabs "Portrait" and "Landscape"         |
+      | Panels                        | the stage shows the portrait image, with no variant tabs  |
       | Landscape only, saved earlier | the stage shows the landscape image, with no variant tabs |
 
   @REQ-279-3
@@ -49,6 +49,6 @@ Feature: Portrait and landscape variants of a panel image
     Then panel 1's character crops are all new, the heads next to its lines are those crops, and the old crop files are deleted
 
     Examples:
-      | made as                | action                    |
+      | made as                       | action                    |
       | Landscape only, saved earlier | create the portrait image |
-      | Pages          | remove the portrait image |
+      | Pages                         | remove the portrait image |

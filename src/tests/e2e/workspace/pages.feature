@@ -93,9 +93,9 @@ Feature: Pages in the storyboard
     Then its layout picker offers <layouts>, in that order
 
     Examples:
-      | format                 | layouts                                                                         |
+      | format                        | layouts                                                                         |
       | Landscape only, saved earlier | "1 panel" and "2 stacked"                                                       |
-      | Pages          | "1 panel", "2 stacked", "2 side by side", "1 big and 2 small" and "4 in a grid" |
+      | Pages                         | "1 panel", "2 stacked", "2 side by side", "1 big and 2 small" and "4 in a grid" |
 
   @REQ-595-2
   Scenario: A page keeps a layout that doesn't fit its landscape images, with a warning

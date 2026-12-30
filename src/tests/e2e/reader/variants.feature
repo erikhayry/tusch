@@ -9,13 +9,13 @@ Feature: The Reader shows the image variant that fits the screen
     Then panel 1 shows its <variant> image<how>
 
     Examples:
-      | format                 | screen    | variant   | how            |
-      | Pages          | landscape | landscape | , from a picture |
-      | Pages          | portrait  | portrait  | , from a picture |
-      | Panels                 | landscape | portrait  |                |
-      | Panels                 | portrait  | portrait  |                |
-      | Landscape only, saved earlier | landscape | landscape |                |
-      | Landscape only, saved earlier | portrait  | landscape |                |
+      | format                        | screen    | variant   | how              |
+      | Pages                         | landscape | landscape | , from a picture |
+      | Pages                         | portrait  | portrait  | , from a picture |
+      | Panels                        | landscape | portrait  |                  |
+      | Panels                        | portrait  | portrait  |                  |
+      | Landscape only, saved earlier | landscape | landscape |                  |
+      | Landscape only, saved earlier | portrait  | landscape |                  |
 
   @REQ-280-2
   Scenario Outline: The viewer shows the cover variant that fits the screen
