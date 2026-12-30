@@ -15,6 +15,12 @@ Feature: The generation API
       | panel       |
       | panel-image |
 
+  @REQ-1075-2
+  Scenario: The generation API makes a comic without a cover
+    When a script posts a valid body to "comic" with its key and models
+    Then it gets 200 and a comic with no cover as JSON
+    And no image was asked of the AI
+
   @REQ-71-2
   Scenario Outline: Generation endpoints take the OpenAI key only from the Authorization header
     Given a script made a comic through the generation API

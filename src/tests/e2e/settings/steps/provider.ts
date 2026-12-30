@@ -136,7 +136,7 @@ Given(
 	},
 );
 
-Then('the comic is made as usual, with its cover picture', async ({ page, ctx }) => {
+Then('the comic is made as usual, and its cover picture is drawn', async ({ page, ctx }) => {
 	await expect.poll(async () => (await stored(page, ctx)).cover, { timeout: 30_000 }).toBeDefined();
 	expect((await stored(page, ctx)).panels.length).toBeGreaterThan(0);
 });
