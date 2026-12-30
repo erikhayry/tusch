@@ -29,6 +29,9 @@ export const focusInstructions = HtmlCommand.focus(Instructions, () => Component
 export const ImageFrame = Html.ref('PanelImage.image', 'div');
 export const focusGenerate = HtmlCommand.focus(GenerateButton, () => Component.noop);
 export const focusRemove = HtmlCommand.focus(RemoveButton, () => Component.noop);
+/** The box's "Remove this version", which focus goes back to when its removal is cancelled (#1079). */
+export const VersionRemoveButton = Html.ref('PanelImage.removeVersion', 'button');
+export const focusVersionRemove = HtmlCommand.focus(VersionRemoveButton, () => Component.noop);
 export const focusImage = HtmlCommand.focus(ImageFrame, () => Component.noop);
 export const TalkField = Html.ref('PanelImage.talk', 'textarea');
 export const focusTalk = HtmlCommand.focus(TalkField, () => Component.noop);
