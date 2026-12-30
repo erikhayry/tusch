@@ -48,6 +48,8 @@
 		gap: var(--space-4);
 		inline-size: min(var(--size-prose), calc(100% - 2 * var(--gutter)));
 		block-size: fit-content;
+		/* Safari's engine stretches the grid rows to the box's full height without this (#1065). */
+		align-content: start;
 		max-block-size: var(--size-dialog-max);
 		margin: auto;
 		padding: var(--space-5);
