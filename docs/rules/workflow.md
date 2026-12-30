@@ -64,7 +64,7 @@ Specific to Tusch:
   issue has a **Goal** and a **Done when**: Given/When/Then scenarios, or, when a
   scenario doesn't fit, one line saying why and checks that each end in "Verified by:".
   An issue without them gets a comment and loses its `status:*` label. A PR from an
-  `issue-<n>-…` branch fails `checks` unless its issue was approved and each scenario
+  `issue-<n>-…` branch fails `scope` unless its issue was approved and each scenario
   it promises has a tagged test (`peppeli check-issue --pr`).
 - **Local work goes through the same steps.** In Claude Code, a hook
   (`.claude/settings.json`) blocks `gh issue create` with no Goal and Done when, a
@@ -126,13 +126,13 @@ Specific to Tusch:
 `ci.yml` runs its jobs side by side, and `test`, the only required check, passes
 only when they all did:
 
-| Job      | Does                                                                                                                       |
-| -------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `scope`  | Decides full or light (below)                                                                                              |
-| `checks` | Typecheck, lint, Effect tests, the requirement ids, changelog entries, knip, the issue gate and the pipeline script checks |
-| `e2e`    | The E2E suite in 4 shards, one runner each                                                                                 |
-| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                                                  |
-| `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots`                               |
+| Job      | Does                                                                                                       |
+| -------- | ---------------------------------------------------------------------------------------------------------- |
+| `scope`  | Decides full or light (below), and the issue gate                                                          |
+| `checks` | Typecheck, lint, Effect tests, the requirement ids, changelog entries, knip and the pipeline script checks |
+| `e2e`    | The E2E suite in 4 shards, one runner each                                                                 |
+| `audit`  | Web vitals and Bombadil, each alone on a runner of its own (`testing.md`)                                  |
+| `test`   | Waits for the others, merges the shards' reports and uploads `ci-failures` and `screenshots`               |
 
 Every check `checks` runs is listed in `docs/v2/engineering-requirements.md`,
 "Checks that fail CI": the typecheck with the Effect language service, Prettier,
