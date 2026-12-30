@@ -104,3 +104,10 @@ Feature: My library
     Then the covers below the screen show blurred small copies
     When I scroll to the last comic
     Then its full cover replaces its blurred copy
+
+  @REQ-1081-4
+  Scenario: Deleting a series' first comic says which one takes its place
+    Given I made a comic from the article "https://example.com/article"
+    And I made a new episode from it
+    When I choose "Delete" for the first comic in my library
+    Then the dialog says that the second comic becomes the first episode of the series

@@ -5,6 +5,7 @@ import '#lib/client/browser-language.ts';
 import { Effect, Layer, Option, Schema } from 'effect';
 import { Router } from 'effect/ui';
 import { BrowserHost, BrowserRouter } from 'effect/ui/html';
+import { reloadOnceForFailedChunk } from '#lib/client/chunk-reload.ts';
 import { BrowserLive } from '#lib/client/layers.ts';
 import { startMonitoring } from '#lib/client/monitoring.ts';
 import { App } from '#lib/components/app/app.ts';
@@ -19,8 +20,8 @@ import { followThemeColor } from './styles/theme-color.ts';
 
 startMonitoring(import.meta.env.PUBLIC_SENTRY_DSN);
 
-// A browser may cache a failed chunk request; reloading fetches it again.
-window.addEventListener('vite:preloadError', () => location.reload());
+// A browser may cache a failed chunk request; reloading fetches it again, once (chunk-reload.ts).
+window.addEventListener('vite:preloadError', () => reloadOnceForFailedChunk());
 
 // Only a production build has a worker (vite.config.ts, `serviceWorker`): in `vite dev`
 // it would serve stale modules. E2E runs the production build, so it is tested. It waits

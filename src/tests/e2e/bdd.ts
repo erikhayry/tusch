@@ -138,6 +138,8 @@ export type Ctx = {
 	covers?: { original?: Comic['cover']; firstMade?: Comic['cover'] };
 	/** The comic file a scenario exported, or the one it will import (REQ-90, REQ-493). */
 	exported?: ComicFile;
+	/** The comic left whole in a backup that has a damaged one (#1081). */
+	survivor?: Comic;
 	importFile?: { name: string; mimeType: string; buffer: Buffer };
 	/** The id of the character image whose file a scenario lost (REQ-90-3). */
 	lost?: string;
