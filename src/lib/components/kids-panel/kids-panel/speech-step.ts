@@ -14,19 +14,35 @@ import {
 	SpeechHeading,
 } from './text-updates';
 
-/** A kept line or box of words: its words to change, and Remove. */
+/**
+ * A kept line or box of words: its words to change, and Remove. While it is typed in, the field
+ * shows the Model's draft, so a redraw doesn't reset what the child has typed (#1078).
+ */
 const textRow = KidsPanelDef.fragment(
-	(h, kind: PanelTextKind, index: number, label: string, text: string, remove: string) => {
+	(
+		h,
+		model: KidsPanelModel,
+		kind: PanelTextKind,
+		index: number,
+		label: string,
+		text: string,
+		remove: string,
+	) => {
 		const id = `kids-${kind}-${index}`;
+		const editing = model.editing;
+		const shown = editing?.kind === kind && editing.index === index ? editing.text : text;
 		return h.div
-			.key(`${kind}-${index}-${text}`)
+			.key(`${kind}-${index}`)
 			.class(styles.textRow)
 			.children(
 				h.label.class(styles.rowLabel).attr('for', id).children(label),
 				h.input
 					.class(kit.field)
 					.attrs({ id, type: 'text' })
-					.value(text)
+					.value(shown)
+					.on('input', ({ value }) =>
+						KidsPanelMessage.ChangedEditText({ kind, index, text: value }),
+					)
 					.on('change', ({ value }) => KidsPanelMessage.EditedText({ kind, index, text: value })),
 				h.button
 					.class(kit.button)
@@ -153,6 +169,7 @@ export const speechStep = KidsPanelDef.fragment((h, model: KidsPanelModel, panel
 			panel.dialogue.map((line, lineIndex) =>
 				textRow(
 					h,
+					model,
 					'line',
 					lineIndex,
 					m.kidsSpeechOf({ name: nameOf(line.characterId) }),
@@ -163,6 +180,7 @@ export const speechStep = KidsPanelDef.fragment((h, model: KidsPanelModel, panel
 			panel.captions.map((caption, captionIndex) =>
 				textRow(
 					h,
+					model,
 					'caption',
 					captionIndex,
 					m.kidsBoxNumber({ number: captionIndex + 1 }),

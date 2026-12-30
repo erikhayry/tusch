@@ -4,7 +4,7 @@
 	"version": "0.0.1",
 	"type": "module",
 	"scripts": {
-		"compile:messages": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage preferredLanguage baseLocale",
+		"compile:messages": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --strategy localStorage custom-browser baseLocale",
 		"dev": "pnpm run compile:messages && vite dev",
 		"build": "pnpm run compile:messages && vite build",
 		"build:vercel": "pnpm run build && node scripts/vercel-output.mjs",

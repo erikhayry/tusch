@@ -72,7 +72,7 @@ const asAsset = ({ src, data }: Drawn) => ({
 const drawVariants = Effect.fn('drawVariants')(function* (
 	format: ImageFormat,
 	existingImage: string | undefined,
-	request: (size: AiImageRequest['size'], reference: string | undefined) => AiImageRequest,
+	request: (variant: ImageVariant, reference: string | undefined) => AiImageRequest,
 	credentials: AiCredentials,
 ) {
 	const drawn: Partial<Record<ImageVariant, Drawn>> = {};
@@ -83,9 +83,7 @@ const drawVariants = Effect.fn('drawVariants')(function* (
 			variant === 'landscape' && drawn.portrait
 				? `data:image/webp;base64,${drawn.portrait.src}`
 				: existingImage;
-		const result = yield* Effect.result(
-			drawImage(request(IMAGE_SIZE[variant], reference), credentials),
-		);
+		const result = yield* Effect.result(drawImage(request(variant, reference), credentials));
 		if (result._tag === 'Success') {
 			drawn[variant] = result.success;
 		} else {
@@ -116,24 +114,24 @@ export const createCoverImage = Effect.fn('createCoverImage')(function* (
 	input: CreateCoverImageInput,
 	credentials: AiCredentials,
 ) {
-	const messages = [
-		...buildCoverImageMessages({
-			comic: input.comic,
-			customStyle: input.customStyle,
-			globalInstructions: input.globalInstructions,
-			comicInstructions: input.comicInstructions,
-			kids: input.kids,
-		}),
-		`USER INSTRUCTION: ${input.instructions}`,
-	];
 	const { image, failedVariant } = yield* drawVariants(
 		input.imageFormat ?? 'both',
 		input.existingImage,
-		(size, reference) => ({
+		(variant, reference) => ({
 			schemaName: IMAGE_SCHEMA,
 			responseSchema: CreateImageSchema,
-			messages,
-			size,
+			messages: [
+				...buildCoverImageMessages({
+					comic: input.comic,
+					customStyle: input.customStyle,
+					globalInstructions: input.globalInstructions,
+					comicInstructions: input.comicInstructions,
+					kids: input.kids,
+					drawn: reference ? variant : undefined,
+				}),
+				`USER INSTRUCTION: ${input.instructions}`,
+			],
+			size: IMAGE_SIZE[variant],
 			imageUrls: [
 				...(input.includeImage && input.image ? [input.image] : []),
 				...(reference ? [reference] : []),
@@ -167,25 +165,25 @@ export const createPanelImage = Effect.fn('createPanelImage')(function* (
 	const gateway = yield* AiGateway;
 	const references = input.characterReferences ?? [];
 	const photoIds = input.photoIds ?? [];
-	const messages = buildPanelImageMessages({
-		panel: input.panel,
-		characters: input.characters,
-		characterReferences: references,
-		instructions: input.instructions,
-		globalInstructions: input.globalInstructions,
-		style: input.style,
-		customStyle: input.customStyle,
-		comicInstructions: input.comicInstructions,
-		kids: input.kids,
-	});
 	const { image, primary, failedVariant } = yield* drawVariants(
 		input.imageFormat ?? 'both',
 		input.existingImage,
-		(size, reference) => ({
+		(variant, reference) => ({
 			schemaName: IMAGE_SCHEMA,
 			responseSchema: CreateImageSchema,
-			messages,
-			size,
+			messages: buildPanelImageMessages({
+				panel: input.panel,
+				characters: input.characters,
+				characterReferences: references,
+				instructions: input.instructions,
+				globalInstructions: input.globalInstructions,
+				style: input.style,
+				customStyle: input.customStyle,
+				comicInstructions: input.comicInstructions,
+				kids: input.kids,
+				drawn: reference ? variant : undefined,
+			}),
+			size: IMAGE_SIZE[variant],
 			imageUrls: [
 				...(input.includeImage && input.image ? [input.image] : []),
 				...references.map(({ image: url }) => url),

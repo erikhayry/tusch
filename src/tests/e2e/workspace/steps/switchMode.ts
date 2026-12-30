@@ -18,8 +18,10 @@ async function chooseMode(page: Page, ctx: Ctx, name: string) {
 	const format = formatNamed(name);
 	const workspace = await openComic(page, ctx);
 	await workspace.openDetails();
-	await workspace.chooseFormat(format);
-	await expect.poll(async () => (await stored(page, ctx)).imageFormat).toBe(format);
+	await workspace.chooseFormat(format, !ctx.cannotSave);
+	if (!ctx.cannotSave) {
+		await expect.poll(async () => (await stored(page, ctx)).imageFormat).toBe(format);
+	}
 	return workspace;
 }
 

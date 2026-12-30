@@ -155,6 +155,9 @@ const storedLooks = async (page: Page, ctx: Ctx) =>
 async function written(page: Page, ctx: Ctx, change: () => Promise<void>) {
 	const before = await storedLooks(page, ctx);
 	await change();
+	if (ctx.cannotSave) {
+		return;
+	}
 	await expect.poll(() => storedLooks(page, ctx)).not.toBe(before);
 }
 

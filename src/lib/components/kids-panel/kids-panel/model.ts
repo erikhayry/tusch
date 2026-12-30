@@ -21,11 +21,20 @@ const NewTextSchema = Schema.Struct({
 	empty: Schema.Boolean,
 });
 
+/** A kept line or box of words being typed in: its draft, kept when the field is left. */
+const EditingTextSchema = Schema.Struct({
+	kind: PanelTextKindSchema,
+	index: Schema.Number,
+	text: Schema.String,
+});
+
 export const KidsPanelModel = Schema.Struct({
 	/** The scene as typed, kept after a pause in typing and when the field is left. */
 	scene: Schema.String,
 	newCharacter: Schema.NullOr(NewCharacterSchema),
 	newText: Schema.NullOr(NewTextSchema),
+	/** The kept text being typed in, so a redraw during typing keeps what the child has typed. */
+	editing: Schema.NullOr(EditingTextSchema),
 	/** A new panel is being added, so another waits (REQ-032). */
 	addingPanel: Schema.Boolean,
 	/** The last change wasn't kept; it says so until the next one. */
@@ -52,7 +61,9 @@ export const KidsPanelMessage = UiSchema.TaggedEnum({
 	ChangedNewText: { text: Schema.String },
 	SubmittedNewText: {},
 	CancelledNewText: {},
+	ChangedEditText: { kind: PanelTextKindSchema, index: Schema.Number, text: Schema.String },
 	EditedText: { kind: PanelTextKindSchema, index: Schema.Number, text: Schema.String },
+	EditKept: {},
 	RemovedText: { kind: PanelTextKindSchema, index: Schema.Number },
 	Kept: { focus: FocusAfterSchema },
 	FailedChange: {},

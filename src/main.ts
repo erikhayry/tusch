@@ -1,4 +1,7 @@
 import './styles/index.css';
+// First, so the browser's language is registered before any message reads the locale
+// (src/lib/client/browser-language.ts).
+import '#lib/client/browser-language.ts';
 import { Effect, Layer, Option, Schema } from 'effect';
 import { Router } from 'effect/ui';
 import { BrowserHost, BrowserRouter } from 'effect/ui/html';
@@ -36,6 +39,9 @@ const program = Effect.gen(function* () {
 		return yield* Effect.die(new Error('index.html has no #app element'));
 	}
 	yield* Effect.promise(stylesLoaded);
+	// index.html says `en`; the page's language is the app's, for screen readers and hyphenation.
+	const locale = getLocale();
+	document.documentElement.lang = locale;
 	// Reads the colour from the stylesheet.
 	followThemeColor();
 	// The script in <head> has already applied a stored theme (src/styles/theme-script.ts);
@@ -49,7 +55,7 @@ const program = Effect.gen(function* () {
 	const props = Router.props(AppRoute).pipe(
 		Effect.map((routed) => ({
 			...routed,
-			preferences: { locale: getLocale(), theme, provider, ai },
+			preferences: { locale, theme, provider, ai },
 		})),
 	);
 	yield* BrowserHost.mountEffect(App, props, container);

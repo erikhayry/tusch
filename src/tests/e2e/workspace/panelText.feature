@@ -52,6 +52,34 @@ Feature: Editing a panel's text in the right panel
     When I delete dialogue line 1 of panel 2
     Then focus is on the Dialogue heading
 
+  @REQ-1078-1
+  Scenario Outline: Captions and lines can change places
+    Given I made a comic from the article "https://example.com/article"
+    When I open panel 2 and move its first <text> down
+    Then its first two <texts> have changed places, with focus on that <text>'s move button, also after a reload
+
+    Examples:
+      | text    | texts    |
+      | caption | captions |
+      | line    | lines    |
+
+  @REQ-1078-2
+  Scenario Outline: Leaving an edit keeps the words
+    Given I made a comic from the article "https://example.com/article"
+    When I start editing panel 1's first caption, type "DRAFT" and press <way out>
+    Then the caption is as it was, and nothing is saved
+
+    Examples:
+      | way out  |
+      | "Cancel" |
+      | Escape   |
+
+  @REQ-1078-3
+  Scenario: A text can't be emptied by editing
+    Given I made a comic from the article "https://example.com/article"
+    When I empty panel 1's first caption and press "Save"
+    Then I see "Write some text, or delete it instead." and the stored caption is as it was
+
   @REQ-423-2
   Scenario: A panel without captions or speech still leaves the room
     Given I made a comic from the article "https://example.com/article"
