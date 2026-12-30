@@ -9,9 +9,10 @@ Feature: Errors in a speech bubble
     And the error is in a speech bubble that starts with "Splat!", beside Blot as a splat
 
     Examples:
-      | start                            | where         | title                       |
-      | create another comic             | activity card | Couldn't create the comic   |
-      | generate a new image for panel 1 | status bar    | Couldn't generate the image |
+      | start                                 | where         | title                       |
+      | create another comic                  | activity card | Couldn't create the comic   |
+      | save the key "sk-new-key" on Settings | activity card | Couldn't check the API key  |
+      | generate a new image for panel 1      | status bar    | Couldn't generate the image |
 
   @REQ-828-2
   Scenario: A screen reader hears the error, and neither Blot nor the playful word

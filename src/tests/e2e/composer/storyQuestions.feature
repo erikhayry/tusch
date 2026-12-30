@@ -45,9 +45,9 @@ Feature: The AI asks about the story before it writes a comic
       | Escape |
 
   @REQ-884-7
-  Scenario: With "Ask before drawing" off, the comic is written as before
+  Scenario: With "Ask before drawing" off, the comic is written with no questions and no outline
     Given I switched off "Ask before drawing" in Settings
-    When I ask for a comic from the article "https://example.com/article" with the instructions "mock-ask"
+    When I ask for a comic from the article "https://example.com/article" with the instructions "mock-ask mock-outline"
     Then its comic page opens
     And the AI never read the article first
 

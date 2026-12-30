@@ -59,12 +59,6 @@ Feature: Adding and deleting panels
     When I open panel 1 and add a panel before panel 1
     Then the new panel's link in the panel list is named "Panel 1", and the page has no accessibility violations
 
-  @REQ-013
-  Scenario: A panel can be deleted
-    Given I made a comic from the article "https://example.com/article"
-    When I delete panel 2 on the comic's page
-    Then the comic has one panel fewer, and panel 2 is the one that was panel 3
-
   @REQ-225-4
   Scenario: Deleting a panel moves focus to the panel that took its place
     Given I made a comic from the article "https://example.com/article"

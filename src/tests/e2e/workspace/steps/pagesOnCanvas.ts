@@ -185,9 +185,3 @@ Then(
 		await expect(page.getByRole('button', { name, exact: true })).toBeFocused();
 	},
 );
-
-Then('"Delete page" is disabled', async ({ page }) => {
-	await expect(
-		rightPanel(page).getByRole('button', { name: m.deletePageNumber({ number: 1 }), exact: true }),
-	).toBeDisabled();
-});

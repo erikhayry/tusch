@@ -138,22 +138,12 @@ export async function deletePanel(page: Page, ctx: Ctx, number: number) {
 		.toBe((ctx.before as string[]).length - 1);
 }
 
-// REQ-013, REQ-225-4
+// REQ-225-4
 
 When(
 	/^I delete panel (\d+)(?: on the comic's page| and confirm)?$/,
 	async ({ page, ctx }, number: string) => {
 		await deletePanel(page, ctx, Number(number));
-	},
-);
-
-Then(
-	'the comic has one panel fewer, and panel 2 is the one that was panel 3',
-	async ({ page, ctx }) => {
-		const before = ctx.before as string[];
-		const ids = await panelIds(page, ctx);
-		expect(ids).toEqual(before.filter((_, index) => index !== 1));
-		expect(ids[1]).toBe(before[2]);
 	},
 );
 

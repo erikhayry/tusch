@@ -8,14 +8,7 @@ import { selectPage } from '../../pageLayouts';
 import { stored } from '../../panelImages';
 import { control } from '../../requests';
 import { WorkspacePage } from '../pages/workspacePage';
-import {
-	canvas,
-	canvasCover,
-	canvasPage,
-	canvasPicture,
-	openWide,
-	selectOnCanvas,
-} from '../canvas';
+import { canvas, canvasCover, canvasPicture, openWide, selectOnCanvas } from '../canvas';
 
 /** A box of the selected panel on the canvas, a button named by its number and text. */
 const captionOn = (page: Page, text: string) =>
@@ -120,19 +113,5 @@ Then(
 		await expect(frame.getByText(m.drawingNow(), { exact: true })).toBeVisible();
 		await expect(new WorkspacePage(page).panels.first()).toContainText(m.drawingNow());
 		expect(ctx.requests?.aborted).toHaveLength(0);
-	},
-);
-
-// REQ-800-4
-
-Then(
-	"the canvas shows page {int} in view, and page edit mode doesn't open",
-	async ({ page }, number: number) => {
-		await expect(canvasPage(page, number)).toBeInViewport();
-		// Page edit mode's page strip and its way back never show.
-		await expect(page.getByRole('navigation', { name: m.pageStrip() })).toHaveCount(0);
-		await expect(page.getByRole('link', { name: m.backToStoryboard(), exact: true })).toHaveCount(
-			0,
-		);
 	},
 );

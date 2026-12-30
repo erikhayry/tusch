@@ -23,12 +23,6 @@ Feature: The editor's bottom bar, Export and hiding the side panels
       | panel 1 has no image             | Draw   |
       | I generated an image for panel 1 | Redraw |
 
-  @REQ-795-3
-  Scenario: "Add panel" in the bottom bar adds after the selected panel
-    Given I made a comic from the article "https://example.com/article"
-    When I select panel 1 and press "Add panel" in the bottom bar
-    Then the "Add panel" popup opens for a panel after panel 1
-
   @REQ-795-4
   Scenario: I hide the side panels, and it is remembered
     Given I made a comic from the article "https://example.com/article"

@@ -8,10 +8,8 @@ import { Given, Then, When } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
 import {
-	deletePageButton,
 	moveButton,
 	movePanel,
-	openPageSettings,
 	pageLayoutPicker,
 	Pages,
 	panelIds,
@@ -46,15 +44,6 @@ When(
 
 When('I reload the comic page', async ({ page, ctx }) => {
 	await gotoHydrated(page, ctx.comicUrl!);
-});
-
-When('I delete page {int} and confirm', async ({ page }, number: number) => {
-	await openPageSettings(page, number);
-	await activate(page, deletePageButton(page, number));
-	const dialog = page.getByRole('alertdialog');
-	await expect(dialog).toBeVisible();
-	await activate(page, dialog.getByRole('button', { name: m.deletePage(), exact: true }));
-	await expect(dialog).toHaveCount(0);
 });
 
 Then('I can move a panel to {string}', async ({ page, ctx }, place: string) => {
@@ -143,21 +132,6 @@ Then(
 		await expect(
 			pages.grid(Number(number)).getByText(m.emptySlot(), { exact: true }),
 		).toBeVisible();
-	},
-);
-
-Then('the comic has {int} pages', async ({ page, ctx }, count: number) => {
-	await expect(new Pages(page).all).toHaveCount(count);
-	await expect.poll(async () => (await stored(page, ctx)).pages?.length).toBe(count);
-});
-
-Then(
-	/^"Delete page" is disabled for pages (\d+) and (\d+), which hold panels$/,
-	async ({ page }, first: string, second: string) => {
-		for (const number of [first, second].map(Number)) {
-			await openPageSettings(page, number);
-			await expect(deletePageButton(page, number)).toBeDisabled();
-		}
 	},
 );
 

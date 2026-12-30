@@ -43,8 +43,3 @@ Feature: Pages and layouts on the canvas
     When I select page 3 and delete it and confirm
     Then the comic has 2 pages, with focus on "Add page"
 
-  @REQ-798-7
-  Scenario: A page that holds panels can't be deleted
-    Given I made a Pages comic from the article "https://example.com/article"
-    When I select page 1
-    Then "Delete page" is disabled

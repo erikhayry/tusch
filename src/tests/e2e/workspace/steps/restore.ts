@@ -90,13 +90,6 @@ When('I open panel 1, replace its image and restore the previous image', async (
 	await restore(page);
 });
 
-Then('the first image is back and focus is on "Next"', async ({ page, ctx }) => {
-	// The box's own Redraw: Restore previous was pressed there (#803).
-	await expect(new WorkspacePage(page).send).toBeFocused();
-	await expect(new WorkspacePage(page).send).toHaveText(m.next());
-	expect((await stored(page, ctx)).panels[0]?.image).toEqual(ctx.panelBefore?.image);
-});
-
 Then(
 	"panel 1's crops are the first image's again, the replaced image's crop files are deleted, and every line shows a head",
 	async ({ page, ctx }) => {

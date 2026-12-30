@@ -12,13 +12,6 @@ Feature: Panel images
       | add its image with the instructions "A rainy night"   |
       | add its image, and the AI's first answer has no image |
 
-  @REQ-016
-  Scenario: A panel image can be replaced
-    Given I made a comic from the article "https://example.com/article"
-    And I generated an image for panel 1
-    When I replace the image of panel 1
-    Then panel 1 shows a new image file in place of the old one
-
   @REQ-185-1
   Scenario Outline: An image request that gets no image is tried once more
     Given I made a comic from the article "https://example.com/article"

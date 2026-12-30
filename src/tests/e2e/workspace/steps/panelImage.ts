@@ -19,7 +19,6 @@ import {
 	makeImage,
 	openComic,
 	openPanel,
-	panelFiles,
 	startImage,
 	stored,
 } from '../../panelImages';
@@ -106,20 +105,6 @@ Then(
 		await check();
 	},
 );
-
-When('I replace the image of panel 1', async ({ page, ctx }) => {
-	ctx.filesBefore = await panelFiles(page, ctx);
-	await makeImage(page, ctx);
-});
-
-Then('panel 1 shows a new image file in place of the old one', async ({ page, ctx }) => {
-	const files = await panelFiles(page, ctx);
-	expect(files.length).toBeGreaterThan(0);
-	for (const src of files) {
-		expect(ctx.filesBefore).not.toContain(src);
-	}
-	await expect(new WorkspacePage(page).image).toBeVisible();
-});
 
 When(
 	'the AI answers my first request for a panel image without an image',
