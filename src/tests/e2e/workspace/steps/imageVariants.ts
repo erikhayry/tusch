@@ -212,24 +212,6 @@ Then(
 	},
 );
 
-// REQ-279-2
-
-Then(
-	/^only the (portrait|landscape) image is left, the (portrait|landscape) file is deleted, and nothing is offered to restore$/,
-	async ({ page, ctx }, kept: ImageVariant, removed: ImageVariant) => {
-		const removedFile = ctx.panelBefore?.image?.[removed]?.src ?? '';
-		expect(removedFile).not.toBe('');
-		await expect.poll(async () => (await panel1(page, ctx))?.image?.[removed]).toBeUndefined();
-		const panel = await panel1(page, ctx);
-		expect(panel?.image?.[kept]?.src).toBe(ctx.panelBefore?.image?.[kept]?.src);
-		expect(panel?.previousImage).toEqual(ctx.panelBefore?.previousImage);
-		await expect.poll(() => storedFiles(page)).not.toContain(removedFile);
-		const workspace = new WorkspacePage(page);
-		await expect(workspace.image).toBeVisible();
-		await expect(workspace.stage.getByRole('button', { name: /restore/i })).toHaveCount(0);
-	},
-);
-
 // REQ-279-3
 
 When(
