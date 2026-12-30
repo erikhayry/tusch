@@ -28,6 +28,8 @@ export interface BriefAt {
 	readonly drawer: Drawer;
 	/** Whether the AI asks before it draws, so the button says Next. */
 	readonly asks: boolean;
+	/** Whether the picture the tab shows is there, so the box says Redraw rather than Draw (#1059). */
+	readonly drawn: boolean;
 	readonly initialFocus: View.Part<string, [], never>;
 }
 
@@ -84,7 +86,7 @@ const useCurrent = (h: Html.H<PanelImageMessage>, drawer: Drawer, label: string)
 
 /** The brief: what should change, Redraw current, photos, Upload, the references and Draw. */
 export const briefStep = (h: Html.H<PanelImageMessage>, at: BriefAt) => {
-	const { model, slot, comic, drawer, asks } = at;
+	const { model, slot, comic, drawer, asks, drawn } = at;
 	const { panel: place, words: slotWords, image } = slot;
 	const drawnFrom = drawnFromOf(slot);
 	const describedBy = [
@@ -93,7 +95,7 @@ export const briefStep = (h: Html.H<PanelImageMessage>, at: BriefAt) => {
 	].join(' ');
 	const fromLine = place ? [h.strong.children(`${m.scene()}:`), ' ', drawnFrom] : drawnFrom;
 	const lookNote = comic.written ? m.writtenLookNote() : m.lookNote();
-	const again = image ? m.redraw() : m.draw();
+	const again = drawn ? m.redraw() : m.draw();
 	return [
 		drawnFrom === null
 			? null

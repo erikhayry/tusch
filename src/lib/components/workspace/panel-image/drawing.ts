@@ -143,6 +143,16 @@ export const shownVariant = (
 };
 
 /**
+ * Whether the picture the stage shows is there (#1059): its Redraw says so only then, and with
+ * nothing there the same button says Draw. A cover has no tabs: it is there at all.
+ */
+export const hasShownPicture = (
+	comic: Comic,
+	image: ResponsivePanelImage | undefined,
+	tab: ImageVariant,
+) => image?.[shownVariant(comic, image, tab)] !== undefined;
+
+/**
  * Whether the stage shows a panel's Landscape tab with a portrait and no landscape: its Draw
  * then draws the landscape from that portrait (#1057).
  */
