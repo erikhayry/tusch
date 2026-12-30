@@ -3,6 +3,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { styleName } from '#lib/components/comic-styles/comic-styles.ts';
 import { Given, Then, When } from '../../bdd';
 import { createComic } from '../../createdComic';
+import { createComicWithCover } from '../../coveredComic';
 import { storedExamples } from '../../examples';
 import { activate } from '../../keyboard';
 import { storeComics, storedComic, storedComics } from '../../storage';
@@ -22,7 +23,7 @@ Given(
 		$testInfo.setTimeout($testInfo.timeout + 60_000);
 		ctx.comicUrls = [];
 		for (let made = 0; made < 5; made++) {
-			ctx.comicUrls.push(await createComic(page, { source: url }));
+			ctx.comicUrls.push(await createComicWithCover(page, ctx, { source: url }));
 		}
 	},
 );

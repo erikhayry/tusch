@@ -1,4 +1,4 @@
-// Making a comic: from a source URL or a story, in a style, with a cover (REQ-71-1).
+// Making a comic: from a source URL or a story, in a style (REQ-71-1).
 import { Schema } from 'effect';
 import { m } from '#lib/paraglide/messages.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -8,7 +8,6 @@ import {
 	ComicStyleSchema,
 	CUSTOM_STYLE_MAX_LENGTH,
 	ImageFormatSchema,
-	ImageVariantSchema,
 } from '#lib/types/comic.ts';
 import { CharacterPromptSchema, GlobalInstructionsSchema, PanelPromptSchema } from './prompts';
 import { StoryOutlineSchema } from './story-outline';
@@ -108,7 +107,6 @@ export const CreateComicInputSchema = Schema.Struct({
 export type CreateComicInput = typeof CreateComicInputSchema.Type;
 
 export const CreateComicResultSchema = Schema.Struct({
+	/** With no cover: the user draws it when they want one (REQ-1075-1). */
 	comic: ComicSchema,
-	/** Set when one cover variant couldn't be made and the other was saved (REQ-011). */
-	failedVariant: Schema.optionalKey(ImageVariantSchema),
 });
