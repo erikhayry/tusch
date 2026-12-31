@@ -35,3 +35,17 @@ Feature: Choosing a comic style
     When I open the "Create New Comic" page
     Then the "Custom" card shows an empty bordered 4:3 frame instead of a picture, which a screen reader skips
     And its name lines up with the names of the other cards in its row
+
+  @REQ-1090-1
+  Scenario Outline: The style cards can be read at every width
+    When I open New comic on "<kind>" on a <width> px wide screen
+    Then each style card shows its picture and its name, and no word is broken across lines
+    And the page doesn't scroll sideways
+
+    Examples:
+      | kind        | width |
+      | Full comic  | 768   |
+      | Full comic  | 820   |
+      | Full comic  | 1024  |
+      | Kids comic  | 768   |
+      | New episode | 768   |
