@@ -63,7 +63,7 @@
 	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
 	   the window, each scrolling inside, so the title and the way back stay in view. */
 
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.subheading {
 			font-family: var(--font-body);
 			font-size: var(--text-lg);
