@@ -108,13 +108,25 @@
 	/* A kept line or box: who says it, the words, and Remove. */
 	.textRow {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
+		/* Remove takes at most half, so a long name leaves room for the words (#1106). */
+		grid-template-columns: minmax(0, 1fr) fit-content(var(--size-half));
 		gap: var(--space-1) var(--space-2);
 		align-items: center;
 	}
 
+	/* Spans the row, so its name with no spaces must wrap too, or it sets the row's width at
+	   320 px (#1106). */
 	.rowLabel {
 		grid-column: 1 / -1;
+		overflow-wrap: anywhere;
+	}
+
+	/* Remove keeps its label on one line in the shared button, so a long name with no spaces
+	   would widen the track; it may wrap instead (#1106). */
+	.remove {
+		max-inline-size: 100%;
+		white-space: normal;
+		overflow-wrap: anywhere;
 	}
 
 	.words {
