@@ -10,6 +10,7 @@
 		padding: var(--space-4);
 		overflow-y: auto;
 		pointer-events: auto;
+		container: composer / inline-size;
 		background: var(--paper);
 		color: var(--on-paper);
 		/* A control that takes focus scrolls clear of the pinned bar, never under it (REQ-485-1). */
@@ -174,85 +175,93 @@
 		display: none;
 	}
 
-	/* Three columns: the kind, the style and the rest. The styles and the rest scroll on their
-	   own, so Create comic stays in view (#789). */
-
+	/* From a tablet the dialog is a box over the library, and its screen scrolls as one. */
 	@media (min-width: 48em) {
 		.dialog {
 			inline-size: min(var(--size-content), calc(100% - 2 * var(--gutter)));
 			block-size: var(--size-dialog-max);
 			margin: auto;
 			padding: var(--space-5);
-			overflow: hidden;
 			border: var(--border-thin) solid var(--divider);
 			border-radius: var(--radius-lg);
 			box-shadow: var(--shadow-popover);
 		}
+	}
 
-		.modes {
-			flex: 1;
-			grid-template-columns: var(--size-kinds) minmax(0, 1fr);
-			align-items: stretch;
-			min-block-size: 0;
-		}
+	/* From 48em of the window, and of the dialog's own width, the kind sits beside the form and
+	   the styles and the rest beside each other: the fixed kind and rest columns leave a style
+	   card 24 px wide at 768 px, so below it all stacks as a phone's does (#1090). The dialog
+	   sets the size of 48em in a container query (its 14 px font, 672 px), so the window's
+	   48em is checked too, and a phone at 767 px keeps two per row. */
+	@media (min-width: 48em) {
+		@container composer (min-width: 48em) {
+			.modes {
+				flex: 1;
+				grid-template-columns: var(--size-kinds) minmax(0, 1fr);
+				align-items: stretch;
+				min-block-size: 0;
+			}
 
-		.modeList {
-			flex-direction: column;
-			align-self: start;
-			max-block-size: 100%;
-			overflow-y: auto;
-			border-radius: var(--radius-lg);
-		}
+			.modeList {
+				flex-direction: column;
+				align-self: start;
+				max-block-size: 100%;
+				overflow-y: auto;
+				border-radius: var(--radius-lg);
+			}
 
-		.mode {
-			flex: none;
-			display: grid;
-			gap: var(--space-1);
-			padding: var(--space-2) var(--space-3);
-			border-radius: var(--radius-md);
-			text-align: start;
-		}
+			.mode {
+				flex: none;
+				display: grid;
+				gap: var(--space-1);
+				padding: var(--space-2) var(--space-3);
+				border-radius: var(--radius-md);
+				text-align: start;
+			}
 
-		.modeHint {
-			display: block;
-			font-size: var(--text-sm);
-			font-weight: var(--weight-regular);
-		}
+			.modeHint {
+				display: block;
+				font-size: var(--text-sm);
+				font-weight: var(--weight-regular);
+			}
 
-		/* Each kind's form scrolls its own columns, so the panel only holds them. */
-		.modePanel {
-			min-block-size: 0;
-		}
+			/* Each kind's form scrolls its own columns, so the panel only holds them. */
+			.modePanel {
+				min-block-size: 0;
+			}
 
-		.kidsForm {
-			block-size: 100%;
-		}
+			.kidsForm {
+				block-size: 100%;
+			}
 
-		/* The footer sits under the rest, beside the styles. */
-		.form {
-			grid-template-rows: minmax(0, 1fr) auto;
-			grid-template-columns: minmax(0, 1fr) var(--size-composer-rest);
-			align-items: stretch;
-			block-size: 100%;
-		}
+			/* Three columns: the kind, the style and the rest. The styles and the rest scroll on their
+		   own, so Create comic stays in view (#789). The footer sits under the rest, beside the
+		   styles. */
+			.form {
+				grid-template-rows: minmax(0, 1fr) auto;
+				grid-template-columns: minmax(0, 1fr) var(--size-composer-rest);
+				align-items: stretch;
+				block-size: 100%;
+			}
 
-		.styleColumn {
-			grid-row: 1 / span 2;
-		}
+			.styleColumn {
+				grid-row: 1 / span 2;
+			}
 
-		.styleColumn,
-		.rest {
-			max-block-size: 100%;
-			/* Room for a focus ring at every edge of the scroll box. */
-			padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
-			overflow-y: auto;
-			scroll-padding-block-end: var(--submit-room);
-		}
+			.styleColumn,
+			.rest {
+				max-block-size: 100%;
+				/* Room for a focus ring at every edge of the scroll box. */
+				padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+				overflow-y: auto;
+				scroll-padding-block-end: var(--submit-room);
+			}
 
-		/* The waiting strip fits its column, which then has nothing to scroll (#823). */
-		.styleColumn[data-waiting] {
-			block-size: 100%;
-			overflow: hidden;
+			/* The waiting strip fits its column, which then has nothing to scroll (#823). */
+			.styleColumn[data-waiting] {
+				block-size: 100%;
+				overflow: hidden;
+			}
 		}
 	}
 }
