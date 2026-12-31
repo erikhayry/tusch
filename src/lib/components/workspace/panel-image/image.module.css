@@ -35,8 +35,11 @@
 		font-size: var(--text-field);
 	}
 
+	/* What the child asked, echoed back: a long word with no space (a pasted link, "aaaa…")
+	   must wrap, or the picture beside it is pushed off a phone (#1093). */
 	.asked {
 		font-style: italic;
+		overflow-wrap: anywhere;
 	}
 
 	/* After a redraw, the last picture and the new one side by side. */
