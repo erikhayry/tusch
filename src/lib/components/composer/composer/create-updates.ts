@@ -62,7 +62,7 @@ export const createComic = (
 	props: { readonly episodeOf: Comic | null },
 ) => {
 	const long = longFor(input);
-	return long === null ? createAtOnce(input, props) : continueLong(long);
+	return long === null ? createAtOnce(input, props) : continueLong(long, props);
 };
 
 /**
@@ -82,7 +82,7 @@ const startOf = (
 	props: { readonly episodeOf: Comic | null },
 ) => {
 	if (goesOn(long, input)) {
-		return { fields: { long }, command: continueLong(long) };
+		return { fields: { long }, command: continueLong(long, props) };
 	}
 	if (asksAboutStory(input)) {
 		return {

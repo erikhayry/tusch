@@ -23,6 +23,7 @@ import {
 	buildComicSoFar,
 	buildEarlierCharacters,
 	buildEarlierPanels,
+	buildEarlierStoryPanels,
 	buildOutline,
 	buildStoryAnswers,
 } from './comic-context';
@@ -158,11 +159,12 @@ export function buildInitialMessages(
 
 /** A later part of a long comic: its source and instructions, the comic so far, and its panels. */
 export function buildMorePanelsMessages({ request, part, ...soFar }: MorePanelsInput): string[] {
-	const { url, story, answers, outline } = request;
+	const { url, story, answers, outline, previousPanels } = request;
 	return [
 		MORE_PANELS_WHAT,
 		...(url ? [`${SOURCE_URL_PREFIX}${url}`] : []),
 		...(story ? [`USER STORY: ${story}`] : []),
+		...buildEarlierStoryPanels(previousPanels),
 		...buildComicSoFar(soFar),
 		...GLOBAL_HOWS.PANEL,
 		NO_ART_STYLE_RULE,

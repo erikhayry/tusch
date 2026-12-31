@@ -10,10 +10,13 @@ import {
 } from '#lib/features/comics/client/write-long-comic.ts';
 import type { CreateComicInput } from '#lib/features/comics/contracts/create-comic.ts';
 import type { GenerationFailure } from '#lib/features/comics/client/generation-failure.ts';
-import { ComposerDef, type ComposerModel } from './model';
+import type { Comic } from '#lib/types/comic.ts';
+import { ComposerDef, type ComposerModel, episodeArgs } from './model';
 import { ComposerMessage } from './messages';
 
 type Long = NonNullable<ComposerModel['long']>;
+/** The composer's props: the earlier comic a new episode is written after, if any. */
+type Episode = { readonly episodeOf: Comic | null };
 
 /** The long comic a request starts, or none when one request writes it. */
 export const longFor = (input: CreateComicInput): Long | null =>
@@ -31,9 +34,9 @@ const onFailure = ({ reason, details }: GenerationFailure) =>
 	ComposerMessage.FailedCreate({ reason, details });
 
 /** The next step of a long comic: its next part, or keeping it once it is whole. */
-export const continueLong = ({ input, written, part }: Long) =>
+export const continueLong = ({ input, written, part }: Long, props: Episode) =>
 	written !== null && partOf(input, part) === null
-		? KeepLongComic.make({ comic: written }).pipe(
+		? KeepLongComic.make({ comic: written, ...episodeArgs(props) }).pipe(
 				Command.match({
 					onSuccess: (comicId) => ComposerMessage.SucceededCreate({ comicId, check: true }),
 					onFailure,
@@ -41,7 +44,7 @@ export const continueLong = ({ input, written, part }: Long) =>
 				// The library has the comic before its address opens, so it is found.
 				Command.afterRefetch('10 seconds'),
 			)
-		: WriteComicPart.make({ input, written, part }).pipe(
+		: WriteComicPart.make({ input, written, part, ...episodeArgs(props) }).pipe(
 				Command.match({
 					onSuccess: (comic) => ComposerMessage.WroteComicPart({ comic }),
 					onFailure,
@@ -55,6 +58,6 @@ export const longComicUpdates = {
 			return $.model;
 		}
 		const next = { ...long, written: comic, part: long.part + 1 };
-		return $.evolve({ long: next }).run(continueLong(next));
+		return $.evolve({ long: next }).run(continueLong(next, $.props));
 	}),
 };

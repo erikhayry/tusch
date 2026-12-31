@@ -223,8 +223,9 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   `writeMorePanels`): one request for all of them runs past the function's time limit. The
   browser asks `POST /api/comics` for the first 20 with `inParts`, then this for each next 20,
   with the request, the title, the characters and every panel so far; it adds the outline's pages
-  and saves the comic once it is whole (`features/comics/client/write-long-comic.ts`). A count
-  the AI picks, a quick strip, a new episode and `/api/generate/comic` are one request.
+  and saves the comic once it is whole (`features/comics/client/write-long-comic.ts`). A new
+  episode is written the same way (#1129), each part also sent the earlier comic's panels when the
+  story continues. A count the AI picks, a quick strip and `/api/generate/comic` are one request.
   `POST /api/comics/story-check` gets a written comic's text, its panels in order, and
   answers with up to three things a reader would notice, each with one panel's new text
   (#886, `checkStory`); it never adds, removes or moves a panel. Any failure is nothing to
