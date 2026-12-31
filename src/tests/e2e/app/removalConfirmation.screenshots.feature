@@ -1,0 +1,17 @@
+Feature: Asking before a removal, as screenshots
+
+  Baselines are Linux-only, like the other screenshots (docs/rules/testing.md, "Screenshots").
+
+  @REQ-914-1
+  Scenario Outline: The removal confirmation is a small box
+    Given I made a comic from the article "https://example.com/article"
+    When I open <place> at 1280 px and <action>
+    Then a dialog in the middle of the screen asks <question>, no wider than 384 px
+    And its title is 16 px text
+    And "Cancel" and <confirm> sit side by side at its bottom right
+    And the dialog looks as its baseline screenshot
+
+    Examples:
+      | place          | action                               | question          | confirm        |
+      | the comic page | press "Delete panel" for panel 1     | "Delete panel 1?" | "Delete panel" |
+      | my library     | choose "Delete" from its tile's menu | the comic's title | "Delete comic" |
