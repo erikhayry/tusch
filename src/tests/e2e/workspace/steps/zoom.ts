@@ -190,6 +190,8 @@ async function pageControlSizes(page: Page) {
 		name: m.pageSettings({ number: 1 }),
 		exact: true,
 	});
+	await expect(label).toBeVisible();
+	await expect(settings).toBeVisible();
 	const [labelBox, settingsBox] = [await label.boundingBox(), await settings.boundingBox()];
 	return {
 		label: { width: labelBox!.width, height: labelBox!.height },
