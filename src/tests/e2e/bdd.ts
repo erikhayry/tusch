@@ -78,6 +78,8 @@ export type Ctx = {
 	locale?: Locale;
 	/** The widths "… on a 320 px wide screen, then on a … px wide screen" names. */
 	widths?: number[];
+	/** The kind New comic was opened on, for the style cards (#1090). */
+	styleKind?: string;
 	/** The source field's example in each language, and whether it fit (REQ-470-1). */
 	examples?: { placeholder: string; fits: boolean }[];
 	/** The requests a scenario sent to make a comic. */
