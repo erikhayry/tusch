@@ -73,6 +73,32 @@ const asksAboutStory = (input: CreateComicInput) =>
 	input.url !== undefined && input.layout !== 'strip';
 
 /**
+ * What a submitted request runs first: the part a long comic failed on (#1074), the questions
+ * about its story, or the writing itself.
+ */
+const startOf = (
+	input: CreateComicInput,
+	long: ComposerModel['long'],
+	props: { readonly episodeOf: Comic | null },
+) => {
+	if (goesOn(long, input)) {
+		return { fields: { long }, command: continueLong(long) };
+	}
+	if (asksAboutStory(input)) {
+		return {
+			fields: { pending: input, long: null },
+			command: AskStoryQuestions.make({ input, ...episodeArgs(props) }).pipe(
+				Command.map((asked) => ComposerMessage.GotStoryQuestions(asked)),
+			),
+		};
+	}
+	return {
+		fields: { pending: null, long: longFor(input) },
+		command: createComic(input, props),
+	};
+};
+
+/**
  * One request at a time: a repeat while one runs starts nothing (REQ-032). A new episode with
  * no comic chosen sends nothing; its footer says why (#791).
  */
@@ -151,30 +177,14 @@ export const createUpdates = {
 				? marked
 				: marked.run(HtmlCommand.focus(invalid, () => Component.noop));
 		}
-		const { long } = $.model;
-		if (goesOn(long, request.input)) {
-			return $.evolve({
-				errors: NO_ERRORS,
-				running: true,
-				failure: null,
-				runs: (runs) => runs + 1,
-			}).run(continueLong(long));
-		}
-		const asks = asksAboutStory(request.input);
+		const { fields, command } = startOf(request.input, $.model.long, $.props);
 		return $.evolve({
 			errors: NO_ERRORS,
 			running: true,
 			failure: null,
 			runs: (runs) => runs + 1,
-			pending: asks ? request.input : null,
-			long: asks ? null : longFor(request.input),
-		}).run(
-			asks
-				? AskStoryQuestions.make({ input: request.input, ...episodeArgs($.props) }).pipe(
-						Command.map((asked) => ComposerMessage.GotStoryQuestions(asked)),
-					)
-				: createComic(request.input, $.props),
-		);
+			...fields,
+		}).run(command);
 	}),
 	// The card goes, so focus goes back to the button that started it (forms.md). The
 	// questions go the same way: Back and Escape leave them for the form (#884).
