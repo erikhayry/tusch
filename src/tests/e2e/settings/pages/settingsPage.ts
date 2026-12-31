@@ -161,7 +161,7 @@ export class SettingsPage {
 	/** A picker opens only once the key's models have loaded: until then it says so (#1140). */
 	async pickersReady(scope: Locator = this.modelsGroup) {
 		for (const kind of ['text', 'image'] as const) {
-			await expect(this.picker(kind, scope)).not.toHaveAttribute('aria-disabled', 'true');
+			await expect(this.picker(kind, scope)).not.toHaveText(this.t(m.loadingModels));
 		}
 	}
 

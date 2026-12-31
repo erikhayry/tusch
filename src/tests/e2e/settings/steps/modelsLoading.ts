@@ -8,8 +8,8 @@ import { SettingsPage } from '../pages/settingsPage';
 /** A key the mock accepts. */
 const KEY = 'sk-loading-key';
 
-/** The mock's whole list of text models, as many as the list has. */
-const TEXT_MODELS_AT_LEAST = 2;
+/** The mock lists one text model (`MOCK_MODELS`), so the open list holds one option. */
+const TEXT_MODELS_AT_LEAST = 1;
 
 Given(
 	/^a saved key with (no models chosen|both models chosen), and its models take (\d+) seconds? to load$/,
@@ -104,6 +104,8 @@ Then(
 When(
 	'I move focus to {string} with the keyboard before they arrive',
 	async ({ page }, name: string) => {
+		// The Given's delay applies to the next visit to Settings, so this scenario's visit is here.
+		await new SettingsPage(page).goto();
 		const picker = pickerNamed(page, name);
 		await expect(picker).toHaveText(LOADING);
 		await tabTo(page, picker);

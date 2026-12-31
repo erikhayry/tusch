@@ -11,6 +11,7 @@ import {
 	SettingsFailureReasonSchema,
 } from '#lib/features/settings/client/settings-api.ts';
 import { named } from '#lib/features/settings/client/saved-provider.ts';
+import { listsOf, loadingLists } from './models-lists';
 import {
 	type ModelKind,
 	ModelKindSchema,
@@ -113,7 +114,9 @@ export const ModelsFormNoDeps = Html.component({
 		modelsNotice: null,
 	}),
 	update: {
-		OpenedPicker: ($, { kind }) => $.evolve({ openPicker: () => kind }),
+		// A picker opens only once the lists are in: the Kit places its popup once, as it opens (#1140).
+		OpenedPicker: ($, { kind }) =>
+			loadingLists($.queries.models) ? $.model : $.evolve({ openPicker: () => kind }),
 		ClosedPicker: ($) => $.evolve({ openPicker: () => null }),
 		PickedModel: ($, { kind, model }) =>
 			$.evolve({
@@ -153,11 +156,8 @@ export const ModelsFormNoDeps = Html.component({
 	},
 	view: (h, model) => {
 		const status = statusOf(h.queries.status);
-		// Not the earlier lists while new ones load: they may be the other provider's (#60).
-		const lists =
-			AsyncResult.isSuccess(h.queries.models) && !h.queries.models.waiting
-				? h.queries.models.value
-				: null;
+		const lists = listsOf(h.queries.models);
+		const loading = loadingLists(h.queries.models);
 		const place = h.props.place;
 
 		const picker = (kind: ModelKind) => {
@@ -188,7 +188,7 @@ export const ModelsFormNoDeps = Html.component({
 								.trigger(
 									h.button.class(kit.field).attrs({ type: 'button', 'aria-describedby': hintId }),
 								)
-								.children(select.value(h.span)),
+								.children(loading ? h.span.children(m.loadingModels()) : select.value(h.span)),
 							h.p.class(styles.hint).attr('id', hintId).children(PICKERS[kind].hint()),
 							select
 								.positioner(h.div)

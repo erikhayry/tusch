@@ -71,6 +71,7 @@
 	"modelsSaved": "Modellerna är sparade.",
 	"modelsUnavailable": "Kunde inte hämta modellerna. Kontrollera nyckeln eller försök igen senare.",
 	"chooseModel": "Välj en modell",
+	"loadingModels": "Laddar modeller…",
 	"settingsUnavailable": "Kunde inte läsa dina inställningar. Ladda om sidan för att försöka igen.",
 	"chooseBothModels": "Välj en textmodell och en bildmodell.",
 	"saveGlobalInstructions": "Spara instruktioner",
