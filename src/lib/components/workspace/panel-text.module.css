@@ -75,11 +75,13 @@
 		color: var(--on-secondary);
 	}
 
+	/* A pasted link or any long word breaks here too, so it never widens the panel's settings (#1107). */
 	.lines {
 		display: grid;
 		gap: var(--space-2);
 		padding: 0;
 		list-style: none;
+		overflow-wrap: anywhere;
 	}
 
 	.speaker {

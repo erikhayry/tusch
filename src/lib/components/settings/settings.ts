@@ -40,6 +40,13 @@ const THEMES = [
 	{ value: 'dark', label: () => m.themeDark() },
 ] as const;
 
+/**
+ * The Settings dialog's id. The Library's Settings link carries it as `data-final-focus`, so
+ * closing the dialog gives focus back to that link after a reload, when nothing had it before
+ * the dialog opened (#1108, as New comic does with its cards, #838).
+ */
+export const SETTINGS_DIALOG_ID = 'settings';
+
 /** "Use AI" (#1028), first of all: off, Settings and the app hide everything that calls the AI. */
 const useAi = (h: Html.H<typeof SettingsMessage.Type>, on: boolean) =>
 	Switch(h, {
@@ -211,7 +218,7 @@ export const SettingsNoDeps = Html.component({
 
 		// Close and Escape go back to the screen underneath; a press outside asks nothing.
 		return Dialog(h, {
-			props: { open: true, disablePointerDismissal: true },
+			props: { open: true, disablePointerDismissal: true, id: SETTINGS_DIALOG_ID },
 			onEmit: {
 				RequestedOpen: () => undefined,
 				RequestedClose: () => SettingsMessage.Closed(),

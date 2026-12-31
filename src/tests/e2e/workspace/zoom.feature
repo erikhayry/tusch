@@ -41,3 +41,22 @@ Feature: Moving and zooming the canvas
     And I added panels until it has 16
     When I choose panel 16 in the Pages list
     Then the canvas jumps to it with no animation
+
+  @REQ-1095-1
+  Scenario Outline: A narrow window draws the comic at its normal size
+    Given I made a Pages comic from the article "https://example.com/article"
+    When I zoom the canvas to <zoom> on a 1280 px wide screen
+    And I make the window 600 px wide
+    Then the page labels and the buttons on the pages have the size they have on a phone
+
+    Examples:
+      | zoom |
+      | 25%  |
+      | 200% |
+
+  @REQ-1095-2
+  Scenario: The zoom comes back when the window is wide again
+    Given I made a Pages comic from the article "https://example.com/article"
+    When I zoom the canvas to 200% on a 1280 px wide screen
+    And I make the window 600 px wide and then 1280 px wide again
+    Then the canvas is at 200%
