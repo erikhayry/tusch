@@ -1,6 +1,7 @@
 // What can happen in New comic.
 import { Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
+import { ComicSchema } from '#lib/types/comic.ts';
 import { StoryOutlineResultSchema } from '#lib/features/comics/contracts/story-outline.ts';
 import { StoryFixSchema } from '#lib/features/comics/client/check-story.ts';
 import { TextStepSchema } from '#lib/features/comics/client/text-history.ts';
@@ -77,6 +78,8 @@ export const ComposerMessage = UiSchema.TaggedEnum({
 	ChangedWide: { wide: Schema.Boolean },
 	/** `check`: the AI wrote it, so its story is checked before it opens (#886). */
 	SucceededCreate: { comicId: Schema.String, check: Schema.Boolean },
+	/** A part of a long comic is written: the comic so far (#1074). */
+	WroteComicPart: { comic: ComicSchema },
 	GotStoryCheck: { checks: Schema.Array(StoryFixSchema) },
 	PressedStoryFix: { id: Schema.Number },
 	AppliedStoryFix: { id: Schema.Number },

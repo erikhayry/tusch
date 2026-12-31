@@ -10,6 +10,7 @@ import type { TEXT_SCHEMA } from '../ai/ai-gateway';
 import {
 	AiPanelSchema,
 	InitialComicSchema,
+	MorePanelsAnswerSchema,
 	OutlineAnswerSchema,
 	StoryCheckAnswerSchema,
 	StyleAnswerSchema,
@@ -18,6 +19,7 @@ import {
 
 export const ANSWER_SCHEMAS = {
 	initComic: InitialComicSchema,
+	morePanels: MorePanelsAnswerSchema,
 	createPanel: AiPanelSchema,
 	fixCharacterCrop: CharacterBoxesSchema,
 	styleDescription: StyleAnswerSchema,

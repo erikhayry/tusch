@@ -2,6 +2,7 @@
 import { m } from '#lib/paraglide/messages.js';
 import { ActivityCard, type Activity } from '../../activity-card/activity-card';
 import { failureWords } from '../../activity-card/failures';
+import { partOf } from '#lib/features/comics/client/write-long-comic.ts';
 import { missingOf, type Missing } from '../composer-input';
 import { aiNeedsLine, neededByAi } from '../../settings/ai-setup';
 import styles from '../composer.module.css';
@@ -52,6 +53,10 @@ const RUNNING: Record<Stage, { description: () => string; announcement: () => st
 		announcement: () => m.readingArticleAnnouncement(),
 	},
 };
+
+/** The panels of a long comic that are written now, or that failed (#1074); none for any other. */
+const partShown = ({ long, made }: ComposerModel) =>
+	long === null || made !== null ? null : partOf(long.input, long.part);
 
 /** The AI's progress or failure, in Create comic's place. */
 export const card = ComposerDef.fragment((h, model: ComposerModel, activity: Activity) => {
@@ -108,11 +113,13 @@ const scrolling = ComposerDef.fragment((h, model: ComposerModel, activity: Activ
 
 /** What the footer holds: the running card, the failure, or Create comic. */
 const inside = ComposerDef.fragment((h, model: ComposerModel) => {
+	const part = partShown(model);
 	if (model.running) {
 		const words = RUNNING[stageOf(model)];
 		return scrolling(h, model, {
 			_tag: 'Running',
-			description: words.description(),
+			// The part changes in the same card: it is announced once, and its clock goes on.
+			description: part === null ? words.description() : m.creatingComicPart(part),
 			announcement: words.announcement(),
 			note: m.stayOnPage(),
 			notify: true,
@@ -121,7 +128,7 @@ const inside = ComposerDef.fragment((h, model: ComposerModel) => {
 	if (model.failure !== null) {
 		return scrolling(h, model, {
 			_tag: 'Failed',
-			title: m.generationFailedComicTitle(),
+			title: part === null ? m.generationFailedComicTitle() : m.generationFailedPartTitle(part),
 			...failureWords(model.failure.reason, h.reads.preferences.provider),
 			details: model.failure.details,
 		});
