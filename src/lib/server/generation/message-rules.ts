@@ -3,6 +3,10 @@
 import type { ComicStyle, Panel } from '#lib/types/comic.ts';
 import { STYLES } from './comic-styles';
 
+/** What a panel shows, never how it is drawn; its images take the style from their own prompt. */
+export const NO_ART_STYLE_RULE =
+	'NO ART STYLE IN DESCRIPTIONS: Visual descriptions ("visualDescription") and alt text MUST NEVER include art style terminology, medium references, rendering techniques, or preset names (e.g., DO NOT write "in anime style", "cel-shaded", "comic book art", "watercolor", "inked lines"). Describe ONLY pure scene content: subject matter, actions, spatial layout, lighting conditions, character expressions, and physical props.';
+
 export const GLOBAL_HOWS = {
 	PANEL: [
 		'OUTPUT LANGUAGE: The output language MUST strictly match the primary language of the source text.',
@@ -10,7 +14,7 @@ export const GLOBAL_HOWS = {
 		'CHARACTER LINKING: Whenever a main character speaks or acts in dialogue, set "characterId" to their exact matching UUID from the comic\'s "characters" array. Do NOT invent new IDs or leave it null if the speaker exists in the characters list.',
 	],
 	COMIC: [
-		'NO ART STYLE IN DESCRIPTIONS: Visual descriptions ("visualDescription") and alt text MUST NEVER include art style terminology, medium references, rendering techniques, or preset names (e.g., DO NOT write "in anime style", "cel-shaded", "comic book art", "watercolor", "inked lines"). Describe ONLY pure scene content: subject matter, actions, spatial layout, lighting conditions, character expressions, and physical props.',
+		NO_ART_STYLE_RULE,
 		'CHARACTERS: Define 1 to 3 primary characters with detailed visual traits (facial features, hair, signature clothing) and add them to the comic\'s "characters" array.',
 	],
 	IMAGE: [

@@ -13,6 +13,7 @@ import { ComposerDef, episodeArgs, stepOf, withState } from './model';
 import { ComposerEvents, ComposerMessage, type StoryCheckItem } from './messages';
 import { MakeOutlineButton, StoryAnswer } from './focus';
 import { createComic, fixing, goTo } from './create-updates';
+import { longFor } from './long-comic-updates';
 
 const focusStoryAnswer = (question: number) =>
 	HtmlCommand.focus(StoryAnswer.at(String(question)), () => Component.noop);
@@ -103,7 +104,7 @@ export const storyUpdates = {
 			return $.model;
 		}
 		return pages.length === 0
-			? $.evolve({ pending: null, story: null, outlining: false }).run(
+			? $.evolve({ pending: null, long: longFor(pending), story: null, outlining: false }).run(
 					createComic(pending, $.props),
 				)
 			: $.evolve({
@@ -150,16 +151,19 @@ export const storyUpdates = {
 			return $.model;
 		}
 		const pages = outlineFrom(outline);
-		return pages.length === 0
-			? $.evolve({ outlineEmpty: true }).run(focusOutline)
-			: $.evolve({
-					running: true,
-					runs: (runs) => runs + 1,
-					pending: null,
-					story: null,
-					outline: null,
-					onOutline: false,
-				}).run(createComic({ ...pending, outline: pages }, $.props));
+		if (pages.length === 0) {
+			return $.evolve({ outlineEmpty: true }).run(focusOutline);
+		}
+		const input = { ...pending, outline: pages };
+		return $.evolve({
+			running: true,
+			long: longFor(input),
+			runs: (runs) => runs + 1,
+			pending: null,
+			story: null,
+			outline: null,
+			onOutline: false,
+		}).run(createComic(input, $.props));
 	}),
 };
 

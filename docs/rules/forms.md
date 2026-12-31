@@ -122,6 +122,11 @@ Both sides import the contract, and the contract imports neither side.
   sends the pages that have a line; with none it says why and sends nothing. Back goes to the
   questions and keeps the outline, and going on from them asks for no new one; with no
   questions Back is the form's. No outline or a failed request writes the comic at once.
+- A comic of more than 20 panels is written part by part (#1074): the same card says "Writing
+  panels 21 to 40 of 100", so it is announced once and its clock goes on. The Model's `long`
+  holds what is written, so "Try again" goes on from the part that failed, as long as the form
+  still asks for the same comic; a changed form or Close starts over, and Cancel drops it.
+  Nothing is saved until every part is written.
 - Once the AI has written a comic, its story is checked before it opens (#886): the card
   says "Checking the story", and "Story check" takes the form's place, with focus on the
   first fix. A fix is one `RestoreText` of its panel's new text; then it says "Fixed" and
