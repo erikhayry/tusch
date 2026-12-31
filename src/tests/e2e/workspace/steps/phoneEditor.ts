@@ -190,7 +190,7 @@ When(
 		const slot = canvasPage(page, ctx.emptyPage!)
 			.getByRole('button', { name: new RegExp(`^${m.selectEmptySlot({ slot: 1 })}$`) })
 			.first();
-		await slot.scrollIntoViewIfNeeded();
+		// Tab brings the slot into view, and finds it again when the workspace redraws after loading.
 		await activate(page, slot);
 		await expect(slot).toHaveAttribute('aria-pressed', 'true');
 	},
