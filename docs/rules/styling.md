@@ -26,8 +26,8 @@ styles. The CSS is plain CSS: CSS Modules, cascade layers and Tusch's own tokens
   Tooltip whose popup is `surface.tip`), `kit.field` (inputs and selects), `kit.textarea`,
   `kit.switch` with `kit.thumb`, `kit.radio` with `kit.dot`, and `kit.item` in a menu. What opens over the page comes from
   `kit/surfaces.module.css`, imported as `surface`: `surface.popup` for menus and popovers,
-  `surface.backdrop` and `surface.dialog` for dialogs and alert dialogs, `surface.tip`. A Toast
-  is `toast.toast` from `kit/toast.module.css`. A Slider is `kit.slider` (its control) with
+  `surface.backdrop` and `surface.dialog` for dialogs and alert dialogs, `surface.tip` and
+  `surface.toast`. A Slider is `kit.slider` (its control) with
   `kit.track`, `kit.range` and `kit.sliderThumb`. A bottom sheet keeps its
   own layout class, for the safe areas, with the same look.
 - A button that sends something to the AI, or opens what does, is marked (#1027): its
