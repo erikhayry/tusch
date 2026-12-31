@@ -4,6 +4,7 @@ import { Given, Then, When } from '../bdd';
 import { activityCard } from '../activityCard';
 import { createComic, setUpAi, submitComic } from '../createdComic';
 import { createComicWithCover } from '../coveredComic';
+import { watchFooter } from '../footerTexts';
 import { gotoHydrated } from '../gotoHydrated';
 import { SettingsPage } from '../settings/pages/settingsPage';
 import { WorkspacePage } from '../workspace/pages/workspacePage';
@@ -57,6 +58,7 @@ When(
 When(
 	'I make a comic with {int} panels from the article {string}',
 	async ({ page, ctx }, panels: number, url: string) => {
+		await watchFooter(page);
 		ctx.comicUrl = await createComic(page, { source: url, panels: String(panels) });
 	},
 );

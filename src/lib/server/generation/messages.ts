@@ -2,11 +2,17 @@
 // message. The mock gateway reads some lines back (the panel count, the earlier characters), so a
 // change to a marked constant changes what E2E proves.
 import type { CharacterPrompt, PanelPrompt } from '#lib/features/comics/contracts/prompts.ts';
-import type { StoryOutline } from '#lib/features/comics/contracts/story-outline.ts';
+import {
+	type MorePanelsInput,
+	partRange,
+	totalPanels,
+} from '#lib/features/comics/contracts/more-panels.ts';
+import { type StoryOutline, outlinePanels } from '#lib/features/comics/contracts/story-outline.ts';
 import type { StoryAnswers } from '#lib/features/comics/contracts/story-questions.ts';
 import type { ComicStyle } from '#lib/types/comic.ts';
 import {
 	GLOBAL_HOWS,
+	NO_ART_STYLE_RULE,
 	SOURCE_URL_PREFIX,
 	buildComicInstructions,
 	buildGlobalInstructions,
@@ -14,17 +20,20 @@ import {
 	buildStyleInstruction,
 } from './message-rules';
 import {
+	buildComicSoFar,
 	buildEarlierCharacters,
 	buildEarlierPanels,
 	buildOutline,
 	buildStoryAnswers,
-	outlinePanels,
 } from './comic-context';
 
 const INIT = {
 	WHAT: 'Create a structured comic script based on the attached URL and context.',
 	HOWS: [...GLOBAL_HOWS.PANEL, ...GLOBAL_HOWS.COMIC],
 };
+
+const MORE_PANELS_WHAT =
+	'Write the next panels of a comic script that is written in parts, based on the attached URL and context.';
 
 /** Start of the panel count line; the E2E mock reads the count from it. */
 export const PANEL_COUNT_PREFIX = 'PANEL COUNT: Generate exactly ';
@@ -64,10 +73,32 @@ export function buildStyleDescriptionMessages(words: string): string[] {
 	return [STYLE_DESCRIPTION.WHAT, `${STYLE_WORDS_PREFIX}${words}`, ...STYLE_DESCRIPTION.HOWS];
 }
 
+/** The panels one part of a long comic writes, and where they are in it (#1074). */
+function partRule(total: number, part: number): string[] {
+	const range = partRange(total, part);
+	if (range === null) {
+		return [];
+	}
+	const { from, to } = range;
+	return [
+		`${PANEL_COUNT_PREFIX}${to - from + 1} sequential panels: panels ${from} to ${to} of a comic with ${total} panels.`,
+		to < total
+			? `PACE: The rest of the comic is written later. Tell only the part of the story that belongs in panels ${from} to ${to}, and do not end the story.`
+			: 'PACE: These are the last panels of the comic. Bring the story to its end.',
+	];
+}
+
 /** The panel-count line of an initial prompt: a quick strip's rule, the user's count, or the AI's choice. */
-function panelCountRule(panelCount: number | undefined, layout: 'strip' | undefined): string[] {
+function panelCountRule(
+	panelCount: number | undefined,
+	layout: 'strip' | undefined,
+	inParts: boolean,
+): string[] {
 	if (layout === 'strip') {
 		return [STRIP_PANEL_COUNT_RULE];
+	}
+	if (inParts && panelCount !== undefined) {
+		return partRule(panelCount, 0);
 	}
 	return [
 		panelCount === undefined
@@ -86,7 +117,10 @@ export function buildInitialMessages(
 		previousPanels,
 		answers,
 		outline,
+		inParts = false,
 	}: {
+		/** Only a long comic's first panels are written (#1074). */
+		inParts?: boolean | undefined;
 		/** The outline the comic follows (#885). */
 		outline?: StoryOutline | undefined;
 		/** What the user answered about the story first (#884). */
@@ -113,10 +147,28 @@ export function buildInitialMessages(
 		...buildEarlierPanels(previousPanels),
 		...INIT.HOWS,
 		// The outline's counts decide how many panels there are (#885).
-		...panelCountRule(outline === undefined ? panelCount : outlinePanels(outline), layout),
+		...panelCountRule(outline === undefined ? panelCount : outlinePanels(outline), layout, inParts),
 		...buildStyleInstruction(style, customStyle),
 		...buildGlobalInstructions(globalInstructions),
 		...buildComicInstructions(comicInstructions),
+		...buildStoryAnswers(answers),
+		...buildOutline(outline),
+	];
+}
+
+/** A later part of a long comic: its source and instructions, the comic so far, and its panels. */
+export function buildMorePanelsMessages({ request, part, ...soFar }: MorePanelsInput): string[] {
+	const { url, story, answers, outline } = request;
+	return [
+		MORE_PANELS_WHAT,
+		...(url ? [`${SOURCE_URL_PREFIX}${url}`] : []),
+		...(story ? [`USER STORY: ${story}`] : []),
+		...buildComicSoFar(soFar),
+		...GLOBAL_HOWS.PANEL,
+		NO_ART_STYLE_RULE,
+		...partRule(totalPanels(request) ?? 0, part),
+		...buildGlobalInstructions(request.globalInstructions ?? ''),
+		...buildComicInstructions(request.comicInstructions ?? ''),
 		...buildStoryAnswers(answers),
 		...buildOutline(outline),
 	];

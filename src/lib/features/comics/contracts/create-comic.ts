@@ -78,6 +78,11 @@ export const CreateComicInputSchema = Schema.Struct({
 	layout: Schema.optionalKey(Schema.Literal('strip')),
 	previousCharacters: Schema.optionalKey(Schema.Array(CharacterPromptSchema)),
 	previousPanels: Schema.optionalKey(Schema.Array(PanelPromptSchema)),
+	/**
+	 * A long comic's first part (#1074): only its first panels are written, and the later parts
+	 * are asked for one by one (`more-panels.ts`). Left out, the whole comic is written at once.
+	 */
+	inParts: Schema.optionalKey(Schema.Literal(true)),
 	/** What the user answered when the AI asked about the story first (#884). */
 	answers: Schema.optionalKey(StoryAnswersSchema),
 	/** The outline the comic is written from: its pages and their panel counts (#885). */

@@ -54,10 +54,11 @@ Then(
 );
 
 When('I choose "Try again"', async ({ page, ctx }) => {
-	await activate(
-		page,
-		card(page, ctx, 'failed').getByRole('button', { name: m.tryAgain(), exact: true }),
+	// A long comic names the part that failed instead of the comic (#1074).
+	const failed = card(page, ctx, 'failed').or(
+		page.getByRole('region', { name: /^Couldn't write panels \d+ to \d+$/ }),
 	);
+	await activate(page, failed.getByRole('button', { name: m.tryAgain(), exact: true }));
 });
 
 When(/^I choose "Close"(?: in the activity card)?$/, async ({ page, ctx }) => {

@@ -196,7 +196,8 @@ describe('PanelImage', () => {
 			// The partial card's Try again sends this.
 			s.send(PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
 				.expectExact(CreatePanelImage)
-				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }));
+				.emitted(PanelImageEvents.Drawing({ panelId: first?.id ?? '' }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }));
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
 				request: {
 					comicId: comic?.id,
@@ -221,6 +222,7 @@ describe('PanelImage', () => {
 		Effect.gen(function* () {
 			const s = yield* stage();
 			s.send(PanelImageMessage.PickedVariant({ variant: 'landscape' }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 				.send(PanelImageMessage.AskedRemove({ variant: 'landscape' }))
 				.expectExact();
 			assert.deepStrictEqual(s.model.removing, {
@@ -236,7 +238,9 @@ describe('PanelImage', () => {
 			});
 			s.keepPending(RemovePanelImage).send(PanelImageMessage.ConfirmedRemove());
 			assert.strictEqual(s.pending.length, 1);
-			s.resolve(RemovePanelImage, Component.noop).resolve(HtmlCommand.Focus, { found: true });
+			s.resolve(RemovePanelImage, Component.noop)
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'portrait' }))
+				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.removing);
 			assert.strictEqual(s.model.tab, 'portrait');
 		}),

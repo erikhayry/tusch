@@ -8,6 +8,7 @@ import {
 } from '#lib/features/comics/client/ask-story-questions.ts';
 import { CheckStory } from '#lib/features/comics/client/check-story.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import { KeepLongComic, WriteComicPart } from '#lib/features/comics/client/write-long-comic.ts';
 import { RestoreText } from '#lib/features/comics/client/restore-text.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import { GenerateStyle } from '#lib/features/comics/client/generate-style.ts';
@@ -31,6 +32,7 @@ import { formUpdates } from './composer/form-updates';
 import { styleUpdates } from './composer/style-updates';
 import { createUpdates } from './composer/create-updates';
 import { checkUpdates, storyUpdates } from './composer/story-updates';
+import { longComicUpdates } from './composer/long-comic-updates';
 import { deleteStyleDialog } from './composer/style-choice';
 import { episodePicker, kinds } from './composer/kinds';
 import { checkStep, outlineStep, questionsStep } from './composer/story-steps';
@@ -87,6 +89,7 @@ export const ComposerNoDeps = ComposerDef.make({
 		running: false,
 		failure: null,
 		pending: null,
+		long: null,
 		story: null,
 		outlining: false,
 		outline: null,
@@ -104,6 +107,7 @@ export const ComposerNoDeps = ComposerDef.make({
 	],
 	update: {
 		...formUpdates,
+		...longComicUpdates,
 		...styleUpdates,
 		...createUpdates,
 		...storyUpdates,
@@ -206,6 +210,8 @@ export const Composer = ComposerNoDeps.pipe(
 	Component.provide(
 		Layer.mergeAll(
 			CreateComic.layer,
+			WriteComicPart.layer,
+			KeepLongComic.layer,
 			AskStoryQuestions.layer,
 			OutlineStory.layer,
 			CheckStory.layer,

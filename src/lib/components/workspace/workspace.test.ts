@@ -34,6 +34,7 @@ const workspace = (selection: Selection = { _tag: 'Cover' }) =>
 		selection,
 		importedCopy: false,
 		drawing: null,
+		imageTab: 'portrait',
 		deletePage: null,
 	}).pipe(
 		Effect.map((s) =>
@@ -362,6 +363,7 @@ describe('Workspace', () => {
 				selection: { _tag: 'Panel', panelId: first?.id ?? '' },
 				importedCopy: false,
 				drawing: null,
+				imageTab: 'portrait',
 				deletePage: null,
 			});
 			assert.strictEqual(s.model.over, 'right');
