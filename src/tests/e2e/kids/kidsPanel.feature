@@ -61,3 +61,16 @@ Feature: Writing a kids panel
     Given I started a kids comic titled "The Brave Cat" with "Bartholomewthelionheartedexplorerofthesevenseas" and "Cat"
     When I look at its first panel on a 320 px wide phone
     Then nothing on the panel is wider than the phone
+
+  @REQ-1106-1
+  Scenario Outline: A speaker's long name doesn't widen the page
+    Given I started a kids comic titled "The Brave Cat" with "Bartholomewthemagnificentflyingdragonkitten" and "Cat"
+    When I add speech "Hello!" for "Bartholomewthemagnificentflyingdragonkitten" on a <width> px wide screen
+    Then the page doesn't scroll sideways
+    And I can read the whole of the button that removes what they say
+
+    Examples:
+      | width |
+      | 320   |
+      | 390   |
+      | 768   |

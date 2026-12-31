@@ -19,6 +19,8 @@ export const API_PATHS = {
 	/** One attached photo, sent ahead of the panel image request. */
 	photo: '/api/comics/photo',
 	coverImage: '/api/comics/cover-image',
+	/** The next 20 panels of a long comic, one request each (#1074). */
+	morePanels: '/api/comics/more-panels',
 	style: '/api/comics/style',
 	key: '/api/settings/key',
 	models: '/api/settings/models',
@@ -33,6 +35,10 @@ export type Plan = {
 	readonly hold?: boolean;
 	/** With `hold`, whether the held send then fails instead of going through. */
 	readonly failOnFinish?: boolean;
+	/** The nth send (1 is the first) fails as if the connection dropped; the others go through. */
+	readonly failAt?: number;
+	/** The nth send is held until `finish()`; the others go through. */
+	readonly holdAt?: number;
 };
 
 /** What the browser sent, and the handle that lets a held request go on. */
@@ -74,10 +80,11 @@ export async function control(page: Page, request: ApiRequest, plan: Plan = {}) 
 				return route.fallback();
 			}
 			controlled.bodies.push(route.request().postData() ?? '');
-			if (controlled.bodies.length <= (plan.failFirst ?? 0)) {
+			const sent = controlled.bodies.length;
+			if (sent <= (plan.failFirst ?? 0) || sent === plan.failAt) {
 				return route.abort('connectionfailed');
 			}
-			const fail = plan.hold ? await gate : false;
+			const fail = plan.hold || sent === plan.holdAt ? await gate : false;
 			// The page may have given up on it meanwhile (Cancel), and then there's nothing to send.
 			await (fail ? route.abort('connectionfailed') : route.continue()).catch(() => undefined);
 		},

@@ -120,8 +120,11 @@
 		text-decoration: none;
 	}
 
+	/* A track that can shrink, in every layout: an automatic one grows with its content, so an
+	   empty slot's buttons would widen the page on a phone (#1092). */
 	.grid {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--comic-space-2);
 		margin: 0;
 		padding: var(--comic-space-3);

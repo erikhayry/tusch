@@ -11,7 +11,7 @@ import {
 } from '#lib/features/comics/client/text-history.ts';
 import { PanelTextKindSchema } from '#lib/features/panels/contracts/panel-text.ts';
 import { PanelPlaceSchema } from '#lib/features/pages/contracts/pages.ts';
-import { ComicSchema, ImageFormatSchema } from '#lib/types/comic.ts';
+import { ComicSchema, ImageFormatSchema, ImageVariantSchema } from '#lib/types/comic.ts';
 import { PreferencesNoDeps } from '../../preferences/preferences';
 import { LeftTabSchema, SelectionSchema } from '../selection';
 import { StoryboardAddSchema, StoryboardFocusSchema } from '../storyboard/model';
@@ -145,6 +145,8 @@ export const WorkspaceDef = Html.component({
 		deletePage: Schema.NullOr(Schema.Number),
 		/** The panel whose image is being drawn, marked in the storyboard (REQ-301-4). */
 		drawing: Schema.NullOr(Schema.String),
+		/** The variant tab the panel image shows: Draw or Redraw of the bottom bar follows it (#1059). */
+		imageTab: ImageVariantSchema,
 		/** Changes made to the comic just before it opened, for Undo: the story check's fixes (#886). */
 		undoable: Schema.optional(Schema.Array(TextStepSchema)),
 		/** A page's address names this page: the canvas opens there (#796). */

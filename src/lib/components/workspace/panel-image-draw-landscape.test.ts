@@ -22,7 +22,11 @@ const cancel = (s: Stage) =>
 /** Panel 1's Landscape tab: it has a portrait and no landscape. */
 const landscapeTab = (ask: boolean) =>
 	stage(true, PANEL, pages, ask).pipe(
-		Effect.map((s) => s.send(PanelImageMessage.PickedVariant({ variant: 'landscape' }))),
+		Effect.map((s) =>
+			s
+				.send(PanelImageMessage.PickedVariant({ variant: 'landscape' }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' })),
+		),
 	);
 
 const LANDSCAPE = {
@@ -89,6 +93,7 @@ describe('PanelImage draw on the Landscape tab (#1057)', () => {
 			s.send(PanelImageMessage.ToggledDrawer())
 				.send(PanelImageMessage.Submitted())
 				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'portrait' }))
 				.expectExact(CreatePanelImage);
 			assert.strictEqual(s.model.tab, 'portrait');
 			cancel(s);

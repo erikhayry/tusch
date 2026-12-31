@@ -45,7 +45,7 @@ const textRow = KidsPanelDef.fragment(
 					)
 					.on('change', ({ value }) => KidsPanelMessage.EditedText({ kind, index, text: value })),
 				h.button
-					.class(kit.button)
+					.class(kit.button, styles.remove)
 					.attr('type', 'button')
 					.on('click', KidsPanelMessage.RemovedText({ kind, index }))
 					.children(remove),

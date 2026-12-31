@@ -16,6 +16,8 @@ import {
 	showsReview,
 	startDrawing,
 	startVariant,
+	tabAfter,
+	tabMoved,
 	variantRequest,
 	waitingPortraits,
 } from './drawing';
@@ -87,7 +89,10 @@ export const reviewUpdates = {
 			const landscape = landscapeRequest(drawer.panelId, drawer.instructions, fixes);
 			return $.evolve(startVariant(landscape))
 				.run(requestImage($.props.comic.id, landscape))
-				.emit(PanelImageEvents.Drawing({ panelId: landscape.panelId }));
+				.emit(
+					PanelImageEvents.Drawing({ panelId: landscape.panelId }),
+					...tabMoved($.model.tab, tabAfter($.model.tab, landscape)),
+				);
 		}
 		const request = portraitFirst($.queries.loop, $.props.comic, {
 			panelId: drawer.panelId,
@@ -101,7 +106,10 @@ export const reviewUpdates = {
 		});
 		return $.evolve(startDrawing(request))
 			.run(requestImage($.props.comic.id, request))
-			.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId: request.panelId }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+			);
 	}),
 	// Approve portrait, in its check, or Draw on a Landscape tab with no image (#1057): the same
 	// approval, and the landscape drawn from the portrait.
@@ -154,7 +162,10 @@ export const reviewUpdates = {
 		const landscape = landscapeRequest(panelId, drawer.instructions);
 		return $.evolve({ ...startVariant(landscape), ...approved })
 			.run(approve, requestImage($.props.comic.id, landscape))
-			.emit(PanelImageEvents.Drawing({ panelId }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, landscape)),
+			);
 	}),
 	// Every portrait that waits is approved in one write, and their landscapes are drawn one
 	// after another, with no question or check each: the user has looked at them all (#882).
@@ -180,7 +191,10 @@ export const reviewUpdates = {
 				),
 				requestImage($.props.comic.id, request),
 			)
-			.emit(PanelImageEvents.Drawing({ panelId: first }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId: first }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+			);
 	}),
 	DismissedWaiting: PanelImageDef.update('DismissedWaiting', ($) =>
 		$.evolve({ waiting: () => [] }),
