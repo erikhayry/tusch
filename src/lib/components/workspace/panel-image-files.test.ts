@@ -142,6 +142,7 @@ describe('PanelImage photos, uploads and restoring', () => {
 			s.keepPending(UploadPanelImage).send(PanelImageMessage.PickedUpload({ file: file() }));
 			assert.strictEqual(s.pending.length, 1);
 			s.resolve(UploadPanelImage, 'landscape')
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 				.resolve(OfferRestore, Component.noop)
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.deepStrictEqual([s.model.uploading, s.model.tab], [null, 'landscape']);

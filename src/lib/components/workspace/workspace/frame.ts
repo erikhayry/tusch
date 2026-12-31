@@ -4,6 +4,7 @@ import type { SidePanels } from '#lib/features/settings/contracts/side-panels.ts
 import { m } from '#lib/paraglide/messages.js';
 import { type Comic, isPanelsComic } from '#lib/types/comic.ts';
 import { type LeftTab, panelPlace } from '../selection';
+import { hasShownPicture } from '../panel-image/drawing';
 import { WorkspaceDef, type WorkspaceModel } from './model';
 
 /** A list's name: a Panels comic's first one lists its panels, not pages (#896). */
@@ -40,7 +41,7 @@ const drawnOf = (ai: boolean, panel: boolean, cover: boolean): 'panel' | 'cover'
 
 /** What the parts of the view share: what is selected, and what the screen has room for. */
 export const frameOf = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Type) => {
-	const { comic, selection } = h.props;
+	const { comic, selection, imageTab } = h.props;
 	const { ai } = h.reads.preferences;
 	// Between a phone and about 80em the side panels open over the canvas (#811).
 	const medium = isMedium(model);
@@ -65,7 +66,10 @@ export const frameOf = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Ty
 
 	const shown = panel ? panelPlace(comic, panel.id) : null;
 	const drawn = drawnOf(ai, panel !== undefined, selection._tag === 'Cover');
-	const drawnImage = panel ? panel.image : comic.cover;
+	// The label says Redraw only over the picture there is: a panel's, as its tab shows it (#1059).
+	const drawnPicture = panel
+		? hasShownPicture(comic, panel.image, imageTab)
+		: comic.cover !== undefined;
 	const selectedPage = selection._tag === 'Page' ? selection.page : null;
 	// On a wide screen the cover's right panel holds Cover and settings; else the Pages tab does.
 	const detailsInRight = model.wide && selection._tag === 'Cover' && comic.layout !== 'strip';
@@ -86,7 +90,7 @@ export const frameOf = WorkspaceDef.fragment((h, model: typeof WorkspaceModel.Ty
 		shown,
 		ai,
 		drawn,
-		drawnImage,
+		drawnPicture,
 		selectedPage,
 		detailsInRight,
 	};

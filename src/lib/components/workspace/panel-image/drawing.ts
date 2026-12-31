@@ -22,6 +22,7 @@ import { slotOf } from './slot';
 import {
 	BRIEF,
 	type Drawer,
+	PanelImageEvents,
 	PanelImageMessage,
 	type PanelImageModel,
 	type Request,
@@ -164,6 +165,18 @@ export const drawsFromPortrait = (comic: Comic, panelId: string, tab: ImageVaria
 		image.landscape === undefined
 	);
 };
+
+/**
+ * The tab a started request leaves shown (#1059): the variant it makes, the portrait when it
+ * draws one alone, else the tab as it was. Each place that starts a request emits it, so the
+ * bottom bar follows the tab; it mirrors what `startVariant` and `startDrawing` set.
+ */
+export const tabAfter = (tab: ImageVariant, request: Request): ImageVariant =>
+	request.portraitOnly ? 'portrait' : (request.variant ?? tab);
+
+/** What the App is told when a change moves the tab (#1059); nothing when it stays where it was. */
+export const tabMoved = (from: ImageVariant, to: ImageVariant) =>
+	from === to ? [] : [PanelImageEvents.ShowedTab({ tab: to })];
 
 export const running = (request: Request | null) => request !== null && request.failure === null;
 
