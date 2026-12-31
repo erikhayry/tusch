@@ -12,6 +12,7 @@ import type { AiGateway } from '../ai/ai-gateway';
 import { askPanelQuestions, reviewPanelImage } from '../generation/panel-checks';
 import { askStoryQuestions, checkStory, suggestTexts, outlineStory } from '../generation/story';
 import { createComic, createPanel, generateStyle } from '../generation/generation';
+import { writeMorePanels } from '../generation/more-panels';
 import { createCoverImage, createPanelImage, uploadPhoto } from '../generation/images';
 import { fixCharacterCrop } from '../generation/crops';
 import type { ServerIds } from '../ids';
@@ -62,6 +63,11 @@ export const ComicsApiLive = HttpApiBuilder.group(
 			.handle('create', ({ payload }) =>
 				RequestCredentials.use((credentials) =>
 					createComic(payload, credentials).pipe(Effect.provideContext(services)),
+				),
+			)
+			.handle('morePanels', ({ payload }) =>
+				RequestCredentials.use((credentials) =>
+					writeMorePanels(payload, credentials).pipe(Effect.provideContext(services)),
 				),
 			)
 			.handle('panel', ({ payload }) =>
