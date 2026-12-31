@@ -24,8 +24,10 @@ const comicsIn = (raw: string | undefined): Effect.Effect<ReadonlyArray<Comic>, 
  */
 const referencedPictures = Effect.gen(function* () {
 	const store = yield* KeyValueStore.KeyValueStore;
-	const invalid = yield* Effect.option(store.get(INVALID_COMICS_KEY));
+	// In this order: another tab that sets the comics aside writes the copy first and empties
+	// `comics_db` after it, so whoever reads the empty comics finds the copy.
 	const raw = yield* Effect.option(store.get(COMICS_KEY));
+	const invalid = yield* Effect.option(store.get(INVALID_COMICS_KEY));
 	if (Option.isNone(invalid) || invalid.value !== undefined || Option.isNone(raw)) {
 		return Option.none<ReadonlySet<string>>();
 	}

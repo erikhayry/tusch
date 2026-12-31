@@ -87,6 +87,31 @@ describe('the sweep for unused pictures (#1100)', () => {
 		}),
 	);
 
+	it.effect(
+		'REQ-1100-3: keeps every picture when another tab sets the comics aside meanwhile',
+		() =>
+			Effect.gen(function* () {
+				const assets = yield* AssetStore;
+				const kv = yield* KeyValueStore.KeyValueStore;
+				const loose = yield* assets.put(picture());
+				yield* kv.set(COMICS_KEY, '{ not json');
+				// What `ComicPersistence.load` does in the other tab, just after this one's first read.
+				let reads = 0;
+				const otherTab = Effect.gen(function* () {
+					yield* kv.set(INVALID_COMICS_KEY, '{ not json');
+					yield* kv.set(COMICS_KEY, yield* encodeComicSnapshot([]));
+				});
+				yield* sweepUnusedPictures.pipe(
+					Effect.provideService(KeyValueStore.KeyValueStore, {
+						...kv,
+						get: (key: string) =>
+							Effect.tap(kv.get(key), () => (reads++ === 0 ? otherTab : Effect.void)),
+					}),
+				);
+				assert.include(yield* assets.list, loose);
+			}).pipe(Effect.provide(layer)),
+	);
+
 	it.effect('REQ-1100-3: keeps every picture while the saved styles can not be read', () =>
 		Effect.gen(function* () {
 			const { loose, left } = yield* sweepWith({ [SAVED_STYLES_STORAGE_KEY]: '{ not json' });
