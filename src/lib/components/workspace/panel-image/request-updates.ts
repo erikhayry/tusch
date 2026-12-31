@@ -13,7 +13,16 @@ import {
 	type Request,
 	type ReviewPart,
 } from './model';
-import { requestImage, reviewPart, running, startVariant, variantRequest } from './drawing';
+import {
+	other,
+	requestImage,
+	reviewPart,
+	running,
+	startVariant,
+	tabAfter,
+	tabMoved,
+	variantRequest,
+} from './drawing';
 import { offerRestore } from './restore-offer';
 import { REDRAW_ID, SettleDrawing, focusGenerate, focusImage, focusTalk } from './focus';
 
@@ -65,7 +74,7 @@ const reviewOf = (comicId: string, request: Request, part: ReviewPart) => {
 /** The image request: how it goes, ends, fails and is tried again. */
 export const requestUpdates = {
 	PickedVariant: PanelImageDef.update('PickedVariant', ($, { variant }) =>
-		$.evolve({ tab: variant }),
+		$.evolve({ tab: variant }).emit(...tabMoved($.model.tab, variant)),
 	),
 	// Makes only the variant the image lacks; the other stays as it is.
 	CreatedVariant: PanelImageDef.update('CreatedVariant', ($, { variant }) => {
@@ -76,7 +85,10 @@ export const requestUpdates = {
 		const request = variantRequest(panelId, variant);
 		return $.evolve(startVariant(request))
 			.run(requestImage($.props.comic.id, request))
-			.emit(PanelImageEvents.Drawing({ panelId }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+			);
 	}),
 	// Each landscape a Pages comic lacks, drawn from its portrait as it is, one after another
 	// (#898): no questions or review, since the portrait was approved already.
@@ -91,7 +103,10 @@ export const requestUpdates = {
 			landscapes: () => ({ next, total: next.length + 1 }),
 		})
 			.run(requestImage($.props.comic.id, request))
-			.emit(PanelImageEvents.Drawing({ panelId: first }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId: first }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+			);
 	}),
 	// Focus goes to the new image only where it shows: the user may be on another panel.
 	Drew: PanelImageDef.update('Drew', ($, { failedVariant }) => {
@@ -106,7 +121,10 @@ export const requestUpdates = {
 				landscapes: () => ({ next: rest, total: landscapes.total }),
 			})
 				.run(requestImage($.props.comic.id, next))
-				.emit(PanelImageEvents.Drawing({ panelId: following }));
+				.emit(
+					PanelImageEvents.Drawing({ panelId: following }),
+					...tabMoved($.model.tab, tabAfter($.model.tab, next)),
+				);
 		}
 		const drawn = request?.panelId === $.props.panelId;
 		const replaced = replacedBy(request, $.props.comic.kids === true);
@@ -115,6 +133,8 @@ export const requestUpdates = {
 			request && failedVariant === null && landscapes === null
 				? reviewPart($.queries.loop, $.props.comic, request)
 				: null;
+		// A variant that failed leaves the tab on the one that came (partly).
+		const tab = failedVariant && request ? other(failedVariant) : $.model.tab;
 		const done = $.evolve({
 			request: () => null,
 			landscapes: () => null,
@@ -123,7 +143,7 @@ export const requestUpdates = {
 			...(failedVariant && request ? partly(request.panelId, failedVariant) : {}),
 		})
 			.run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]))
-			.emit(PanelImageEvents.Drawing({ panelId: null }));
+			.emit(PanelImageEvents.Drawing({ panelId: null }), ...tabMoved($.model.tab, tab));
 		// A kids comic draws in place, where the new picture takes focus (#757).
 		if ($.props.comic.kids) {
 			return drawn ? done.run(focusImage) : done;

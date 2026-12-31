@@ -83,7 +83,7 @@ const wideItems = (
 /** The bottom bar (#795), and what Undo or Redo just did, heard once. */
 export const bottomBar = WorkspaceDef.fragment(
 	(h, model: typeof WorkspaceModel.Type, at: Frame) => {
-		const { comic, drawn, drawnImage, panelsGone, phone, toggleName } = at;
+		const { comic, drawn, drawnPicture, panelsGone, phone, toggleName } = at;
 		// The bottom bar (#795): the selected panel's Draw or Redraw, Add panel, Undo, Redo and the
 		// zoom. One Tab stop, the arrows move along.
 		const steps = liveHistory(model.history, comic);
@@ -183,7 +183,7 @@ export const bottomBar = WorkspaceDef.fragment(
 						}).children(icon(h, Plus), m.addPanel()),
 					);
 				}
-				const drawLabel = drawnImage === undefined ? m.draw() : m.redraw();
+				const drawLabel = drawnPicture ? m.redraw() : m.draw();
 				return root.children(
 					drawn
 						? Button(h, {

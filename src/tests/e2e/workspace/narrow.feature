@@ -79,3 +79,19 @@ Feature: The editor on a phone
     Then panel 2's sheet is open and "Cover and settings" is closed
     When I close the sheet
     Then I see the comic, with no sheet open
+
+  @REQ-1092-1
+  Scenario Outline: A page of empty slots fits the narrowest phone
+    Given I made a Pages comic from the article "https://example.com/article"
+    And I added an empty page as "<layout>"
+    When I open its comic page on a 320 px wide phone and select the page's first empty slot
+    Then nothing on the comic page is wider than the phone
+    And "Select" and "Move a panel here" are fully visible
+
+    Examples:
+      | layout            |
+      | 1 panel           |
+      | 2 stacked         |
+      | 2 side by side    |
+      | 1 big and 2 small |
+      | 4 in a grid       |

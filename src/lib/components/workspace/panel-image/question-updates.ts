@@ -12,6 +12,8 @@ import {
 	startDrawing,
 	startVariant,
 	stopReading,
+	tabAfter,
+	tabMoved,
 } from './drawing';
 import {
 	BoxClosing,
@@ -64,7 +66,10 @@ export const questionUpdates = {
 			);
 			return $.evolve(startVariant(landscape))
 				.run(requestImage($.props.comic.id, landscape))
-				.emit(PanelImageEvents.Drawing({ panelId: landscape.panelId }));
+				.emit(
+					PanelImageEvents.Drawing({ panelId: landscape.panelId }),
+					...tabMoved($.model.tab, tabAfter($.model.tab, landscape)),
+				);
 		}
 		const request = portraitFirst(
 			$.queries.loop,
@@ -73,7 +78,10 @@ export const questionUpdates = {
 		);
 		return $.evolve(startDrawing(request))
 			.run(requestImage($.props.comic.id, request))
-			.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId: request.panelId }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+			);
 	}),
 	// The box says what the AI will draw and waits for Draw, with or without questions: a
 	// drawing costs time and money, so none starts that the user hasn't approved (#980).
@@ -89,7 +97,10 @@ export const questionUpdates = {
 			// The request waits for the box to close: see BoxClosed.
 			return $.evolve(startVariant(request))
 				.run(BoxClosing.make({}))
-				.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+				.emit(
+					PanelImageEvents.Drawing({ panelId: request.panelId }),
+					...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+				);
 		}
 		return $.evolve({
 			drawer: () => ({
@@ -129,7 +140,10 @@ export const questionUpdates = {
 		);
 		return $.evolve(startDrawing(request))
 			.run(requestImage($.props.comic.id, request))
-			.emit(PanelImageEvents.Drawing({ panelId: request.panelId }));
+			.emit(
+				PanelImageEvents.Drawing({ panelId: request.panelId }),
+				...tabMoved($.model.tab, tabAfter($.model.tab, request)),
+			);
 	}),
 	// Back to the brief as it was, with focus on the button that sent it. Before a landscape
 	// there is no brief to go back to: the box closes, and the portrait stays approved (#882).

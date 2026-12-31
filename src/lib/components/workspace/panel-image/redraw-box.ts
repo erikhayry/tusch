@@ -5,6 +5,7 @@ import { X } from 'lucide';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic } from '#lib/types/comic.ts';
 import { canvasAnchorId } from '../selection';
+import { hasShownPicture } from './drawing';
 import { icon } from '../../icon/icon';
 import { RevealStage } from '../reveal-stage';
 import overlayStyles from '../overlay.module.css';
@@ -57,7 +58,10 @@ export const redrawBox = (
 	const { panel: place, image } = slot;
 	const number = place?.number ?? '';
 	const step = drawer?.step ?? BRIEF;
-	const title = boxTitle(step, place === null, image !== undefined, number);
+	// Redraw only over the picture the tab shows (#1059); a Portrait tab with a landscape alone
+	// is a Draw.
+	const drawn = place ? hasShownPicture(comic, image, model.tab) : image !== undefined;
+	const title = boxTitle(step, place === null, drawn, number);
 	return Popover(h, {
 		props: {
 			open: drawer !== null,
@@ -121,6 +125,7 @@ export const redrawBox = (
 													comic,
 													drawer,
 													asks,
+													drawn,
 													initialFocus: parts.initialFocus,
 												}),
 											),
@@ -139,7 +144,7 @@ const stepBody = (h: Html.H<PanelImageMessage>, step: Step, at: BriefAt) => {
 		return readingStep(h, number, step.framing, at.initialFocus);
 	}
 	if (step._tag === 'Questions') {
-		return questionsStep(h, step, slot.image !== undefined);
+		return questionsStep(h, step, at.drawn);
 	}
 	if (step._tag === 'Review') {
 		return reviewStep(h, step, number, at.initialFocus, slot.image?.landscape !== undefined);
