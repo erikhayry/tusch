@@ -15,6 +15,8 @@ When(
 	'I make a new episode of it with {int} panels as {string}',
 	async ({ page, ctx }, panels: number, story: string) => {
 		await watchFooter(page);
+		// The comic's page is open already, and the watch starts with the next page that loads.
+		await page.reload();
 		await setUpAi(page);
 		const composer = await startEpisode(page, ctx);
 		ctx.requests = await control(page, 'comic');

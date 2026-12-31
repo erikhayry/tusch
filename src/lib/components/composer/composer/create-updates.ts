@@ -61,8 +61,8 @@ export const createComic = (
 	input: CreateComicInput,
 	props: { readonly episodeOf: Comic | null },
 ) => {
-	const long = longFor(input);
-	return long === null ? createAtOnce(input, props) : continueLong(long, props);
+	const long = longFor(input, props);
+	return long === null ? createAtOnce(input, props) : continueLong(long);
 };
 
 /**
@@ -81,8 +81,8 @@ const startOf = (
 	long: ComposerModel['long'],
 	props: { readonly episodeOf: Comic | null },
 ) => {
-	if (goesOn(long, input)) {
-		return { fields: { long }, command: continueLong(long, props) };
+	if (goesOn(long, input, props)) {
+		return { fields: { long }, command: continueLong(long) };
 	}
 	if (asksAboutStory(input)) {
 		return {
@@ -93,7 +93,7 @@ const startOf = (
 		};
 	}
 	return {
-		fields: { pending: null, long: longFor(input) },
+		fields: { pending: null, long: longFor(input, props) },
 		command: createComic(input, props),
 	};
 };
