@@ -5,6 +5,7 @@ import { FileUp, Settings as SettingsIcon } from 'lucide';
 import { m } from '#lib/paraglide/messages.js';
 import { AppRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
+import { SETTINGS_DIALOG_ID } from '../../settings/settings';
 import { HeaderHeight } from '../../header/header-height';
 import { icon } from '../../icon/icon';
 import styles from '../library.module.css';
@@ -65,17 +66,17 @@ export const sidePanel = LibraryDef.fragment(
 							icon(h, FileUp),
 							h.span.class(sideStyles.sideLabel).children(m.importComic()),
 						),
-					h.nav
-						.attr('aria-label', m.mainNavigation())
-						.children(
-							h.a
-								.class(sideStyles.sideItem)
-								.attr('href', AppRoute.Settings.href())
-								.children(
-									icon(h, SettingsIcon),
-									h.span.class(sideStyles.sideLabel).children(m.settings()),
-								),
-						),
+					h.nav.attr('aria-label', m.mainNavigation()).children(
+						h.a
+							.class(sideStyles.sideItem)
+							.attr('href', AppRoute.Settings.href())
+							// Where focus goes when Settings closes, also after a reload (#1108).
+							.attr('data-final-focus', SETTINGS_DIALOG_ID)
+							.children(
+								icon(h, SettingsIcon),
+								h.span.class(sideStyles.sideLabel).children(m.settings()),
+							),
+					),
 				),
 				filters(h, model, comics),
 				// Chosen through Import; a dropped file needs no input.
