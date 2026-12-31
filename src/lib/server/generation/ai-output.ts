@@ -43,6 +43,12 @@ export const InitialComicSchema = Schema.Struct({
 });
 export type InitialComic = typeof InitialComicSchema.Type;
 
+/** A later part of a long comic (#1074): its panels, and only the characters it adds. */
+export const MorePanelsAnswerSchema = Schema.Struct({
+	characters: Schema.Array(AiCharacterSchema),
+	panels: Schema.Array(AiPanelSchema),
+});
+
 /**
  * An image's metadata. A character's `description` is null unless the request's
  * instruction changed their look (REQ-412-2); strict mode needs the key either way.

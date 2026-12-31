@@ -170,8 +170,8 @@ Then(
 	},
 );
 
-/** The child's speech and then a box of words, each kept with its Add button. */
-async function addSpeechAndBox(page: Page, speech: string, name: string, box: string) {
+/** The child's speech, kept with its Add button. */
+async function addSpeech(page: Page, speech: string, name: string) {
 	const kids = new KidsPanelPage(page);
 	await activate(page, kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }));
 	const speaker = kids.speech
@@ -191,6 +191,12 @@ async function addSpeechAndBox(page: Page, speech: string, name: string, box: st
 	await expect(speaker).toHaveAttribute('aria-checked', 'true');
 	await typeInto(page, kids.speech.getByLabel(m.kidsWhatSay(), { exact: true }), speech);
 	await activate(page, kids.speech.getByRole('button', { name: m.kidsAdd(), exact: true }));
+}
+
+/** The child's speech and then a box of words, each kept with its Add button. */
+async function addSpeechAndBox(page: Page, speech: string, name: string, box: string) {
+	const kids = new KidsPanelPage(page);
+	await addSpeech(page, speech, name);
 	const addBox = kids.speech.getByRole('button', { name: m.kidsAddBox(), exact: true });
 	await expect(
 		kids.speech.getByRole('button', { name: m.kidsAddSpeech(), exact: true }),
@@ -289,6 +295,41 @@ Then('nothing on the panel is wider than the phone', async ({ page }) => {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth,
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
+});
+
+// REQ-1106-1: the row's Remove button keeps its label on one line unless it may wrap.
+When(
+	'I add speech {string} for {string} on a {int} px wide screen',
+	async ({ page, ctx }, speech: string, name: string, width: number) => {
+		// The shared "doesn't scroll sideways" step checks the widths in ctx.
+		ctx.widths = [width];
+		await page.setViewportSize({ width, height: 800 });
+		await addSpeech(page, speech, name);
+	},
+);
+
+Then('I can read the whole of the button that removes what they say', async ({ page }) => {
+	const button = new KidsPanelPage(page).speech.getByRole('button', {
+		name: m.kidsRemoveSpeech({ name: 'Bartholomewthemagnificentflyingdragonkitten' }),
+		exact: true,
+	});
+	await expect(button).toBeVisible();
+	const fit = await button.evaluate((element) => {
+		const box = element.getBoundingClientRect();
+		const words = element.parentElement?.querySelector('input');
+		return {
+			textCut: element.scrollWidth - element.clientWidth,
+			left: box.left,
+			right: box.right,
+			screen: document.documentElement.clientWidth,
+			// The words beside it must stay readable too, not give the button all their room.
+			wordsCut: words ? words.scrollWidth - words.clientWidth : Infinity,
+		};
+	});
+	expect(fit.wordsCut).toBeLessThanOrEqual(0);
+	expect(fit.textCut).toBeLessThanOrEqual(0);
+	expect(fit.left).toBeGreaterThanOrEqual(0);
+	expect(fit.right).toBeLessThanOrEqual(fit.screen);
 });
 
 // REQ-1078-6

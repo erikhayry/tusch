@@ -12,6 +12,7 @@ export type ImageSize = (typeof IMAGE_SIZE)[keyof typeof IMAGE_SIZE];
 /** The answers the server asks the model for; each has its response schema. */
 export const TEXT_SCHEMA = {
 	initComic: 'initComic',
+	morePanels: 'morePanels',
 	createPanel: 'createPanel',
 	fixCharacterCrop: 'fixCharacterCrop',
 	styleDescription: 'styleDescription',

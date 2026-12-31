@@ -47,6 +47,20 @@ export function createComicResponse(
 	};
 }
 
+/** A long comic's next part (#1074): the canned panels, as many as asked for, and nobody new. */
+export function morePanelsResponse(panelCount: number): OpenAiOutput {
+	const { panels } = COMIC_DATA.data;
+	const data = {
+		characters: [],
+		panels: Array.from({ length: panelCount }, (_, index) => panels[index % panels.length]),
+	};
+	return {
+		output: [
+			{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ data }) }] },
+		],
+	};
+}
+
 const CREATE_PANEL_TEXT =
 	'{"data":{"editorialTitle":"","captions":["Ådalen, maj 1931. En arbetskonflikt hade skärpts kring strejkbryteriet.","Innan tåget gav sig av samlades människor för att protestera."],"dialogue":[{"characterId":"a3c916f0-539b-4ab5-86e3-8cc3f72b09f4","text":"Vi håller ihop och går lugnt."},{"characterId":"8d5307a9-0215-4f7e-9c93-f13407d2b960","text":"Ska jag följa med?"}],"visualDescription":"Vid en samlingsplats i Frånö gör sig människor redo att gå ut på vägen. Arbetaren håller en hoprullad tygbanderoll medan den unga åskådaren står intill med sin tygväska. Fler demonstranter ansluter i bakgrunden; stämningen är allvarlig men samlad. Vårgrönska kantar den öppna vägen.","place":"Frånö, Ångermanland","season":"spring","timeOfDay":"morning","year":1931,"id":"6b58b59b-4e28-4b8e-9e7b-e59515848e99"}}';
 

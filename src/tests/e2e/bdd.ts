@@ -88,6 +88,8 @@ export type Ctx = {
 	field?: 'story' | 'key';
 	/** The API request a scenario holds or fails, and what the browser sent through it. */
 	requests?: Controlled;
+	/** The requests for a long comic's later parts, after the first 20 panels (#1074). */
+	partRequests?: Controlled;
 	/** The requests that ask the AI what it would ask before a drawing (#880). */
 	questionRequests?: Controlled;
 	/** The requests that ask the AI about a story before it writes the comic (#884). */
