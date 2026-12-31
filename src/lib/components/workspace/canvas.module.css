@@ -251,7 +251,7 @@
 
 	/* From 48em the editor fills the window and only the canvas moves (#794, #797). */
 
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.canvas {
 			block-size: 100%;
 		}
@@ -259,7 +259,7 @@
 
 	/* A phone (#810): the pages stack, as wide as the screen, and the page itself scrolls. */
 
-	@container not (min-width: 48em) {
+	@media not all and (min-width: 48em) {
 		.canvas {
 			block-size: auto;
 			overflow: visible;
