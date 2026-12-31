@@ -103,6 +103,8 @@ export const ComposerModel = Schema.Struct({
 	long: Schema.NullOr(
 		Schema.Struct({
 			input: CreateComicInputSchema,
+			/** The comic it is the next episode of, which every part is written after (#1129). */
+			episodeOf: Schema.NullOr(Schema.String),
 			/** The parts so far; none before the first is written. */
 			written: Schema.NullOr(ComicSchema),
 			/** The part that is written now, or that failed, counted from 0. */
