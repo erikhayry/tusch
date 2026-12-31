@@ -124,6 +124,7 @@ describe('PanelImage portrait first (#882)', () => {
 			const s = yield* portrait([MATCH]);
 			s.send(PanelImageMessage.PressedApprove())
 				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 				.resolve(ApprovePanelImage, Component.noop);
 			assert.isNull(s.model.drawer);
 			assert.deepStrictEqual(s.model.waiting, []);
@@ -163,6 +164,7 @@ describe('PanelImage portrait first (#882)', () => {
 				.resolve(HtmlCommand.Focus, { found: true })
 				.send(PanelImageMessage.Submitted())
 				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 				.expectExact(CreatePanelImage);
 			assert.deepStrictEqual(
 				s.pending[0]?.command.args,
@@ -192,6 +194,7 @@ describe('PanelImage portrait first (#882)', () => {
 				.resolve(HtmlCommand.Focus, { found: true })
 				.resolve(AskPanelQuestions, { plan: '', questions: [] })
 				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 				.resolve(BoxClosing, PanelImageMessage.BoxClosed())
 				.expectExact(CreatePanelImage);
 			assert.deepStrictEqual(s.pending[0]?.command.args, landscape());
@@ -214,6 +217,7 @@ describe('PanelImage portrait first (#882)', () => {
 			const s = yield* portrait([MATCH]);
 			s.send(PanelImageMessage.PressedApprove())
 				.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+				.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 				.resolve(ApprovePanelImage, Component.noop);
 			drewLandscape(s).expectExact(ReviewPanelImage);
 			assert.deepStrictEqual(s.pending[0]?.command.args, {
@@ -280,6 +284,7 @@ describe('PanelImage portrait first (#882)', () => {
 				s.given({ ...s.model, waiting: [PANEL, SECOND] })
 					.send(PanelImageMessage.PressedApproveAll())
 					.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+					.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 					.expectExact(ApprovePanelImage, CreatePanelImage);
 				assert.deepStrictEqual(s.pending[0]?.command.args, {
 					comicId: comic?.id,
@@ -365,6 +370,7 @@ describe('PanelImage landscape out of date (#883)', () => {
 				const s = yield* stage(true, PANEL, stale);
 				s.send(PanelImageMessage.CreatedVariant({ variant: 'landscape' }))
 					.emitted(PanelImageEvents.Drawing({ panelId: PANEL }))
+					.emitted(PanelImageEvents.ShowedTab({ tab: 'landscape' }))
 					.expectExact(CreatePanelImage);
 				assert.deepStrictEqual(s.pending[0]?.command.args, landscape());
 				drewLandscape(s).expectExact(ReviewPanelImage);

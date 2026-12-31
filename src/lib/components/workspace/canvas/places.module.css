@@ -47,8 +47,12 @@
 		display: contents;
 	}
 
+	/* The menu is placed in viewport pixels (Positioning reads them from getBoundingClientRect),
+	   but it sits inside the canvas layer, whose zoom would multiply those offsets. Zooming it back
+	   by the inverse puts it at the button at every zoom (#1091), at the menu's own size. */
 	.movePositioner {
 		z-index: 2;
+		zoom: calc(1 / var(--canvas-zoom, 1));
 	}
 
 	/* Over the slot, so it never changes the slot's shape. */

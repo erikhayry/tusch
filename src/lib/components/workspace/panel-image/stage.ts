@@ -19,8 +19,8 @@ import {
 	VARIANT_ORDER,
 	asksFirst,
 	drawsFromPortrait,
+	hasShownPicture,
 	running,
-	shownVariant,
 	singleVariant,
 } from './drawing';
 import { UPLOAD_ERRORS, VARIANT_WORDS, changeError, slotOf } from './slot';
@@ -117,7 +117,7 @@ export const pictureHeading = (
 		return null;
 	}
 	const { image } = place.panel;
-	const word = image?.[shownVariant(comic, image, model.tab)] ? m.redraw() : m.draw();
+	const word = hasShownPicture(comic, image, model.tab) ? m.redraw() : m.draw();
 	return h.h2.class(textStyles.heading).children(ai ? word : m.panelPicture());
 };
 
@@ -143,7 +143,7 @@ export const stage = (
 	const busyId = elsewhere ? 'panel-image-busy' : null;
 	const busyNote = busyId === null ? {} : { 'aria-describedby': busyId };
 	// A panel's words follow the variant shown (#1057); the cover's, whether it has a picture.
-	const drawn = place ? image?.[shownVariant(comic, image, model.tab)] : image;
+	const drawn = place ? hasShownPicture(comic, image, model.tab) : image !== undefined;
 	// Draw on a Landscape tab with no image draws it from the portrait (#1057). It opens the
 	// box only when the AI asks about the framing first.
 	const fromPortrait = drawer === null && drawsFromPortrait(comic, slot.id, model.tab);

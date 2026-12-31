@@ -165,6 +165,8 @@ export type PanelImageMessage = typeof PanelImageMessage.Type;
 /** Which panel is being drawn, for the storyboard (REQ-301-4); `null` once none is. */
 export const PanelImageEvents = UiSchema.TaggedEnum({
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
+	/** The variant tab changed, so the bottom bar's Draw or Redraw follows it (#1059). */
+	ShowedTab: { tab: ImageVariantSchema },
 });
 
 export const PanelImageModel = Schema.Struct({
