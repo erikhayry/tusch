@@ -29,7 +29,7 @@ const styleMenuButton = (page: Page, ctx: Ctx) =>
 	page.getByRole('button', { name: m.moreForStyle({ name: ctx.savedStyle!.name }), exact: true });
 
 /** Generates a style on the composer and saves it; the new card is chosen. */
-async function saveStyle(page: Page, ctx: Ctx, words: string) {
+export async function saveStyle(page: Page, ctx: Ctx, words: string) {
 	await setUpAi(page);
 	const composer = new ComposerPage(page);
 	await composer.goto();

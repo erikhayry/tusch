@@ -21,6 +21,9 @@ const StylesTag = Query.Tag('savedStyles');
 
 const decodeList = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Array(Schema.Unknown)));
 const decodeStyle = Schema.decodeUnknownOption(SavedStyleSchema);
+const decodeAllStyles = Schema.decodeUnknownEffect(
+	Schema.fromJsonString(Schema.Array(SavedStyleSchema)),
+);
 
 /**
  * The saved styles in the order they were saved. A missing or unreadable list reads as none, and
@@ -34,6 +37,16 @@ export const readSavedStyles = Effect.gen(function* () {
 		onSome: (entries) => entries.flatMap((entry) => Option.toArray(decodeStyle(entry))),
 	});
 }).pipe(Effect.orElseSucceed((): ReadonlyArray<SavedStyle> => []));
+
+/**
+ * Every saved style, or a failure when the list or any one of its entries can't be read. The
+ * sweep for unused pictures (#1100) needs all of them: an entry it can't read may name a picture.
+ */
+export const readWholeSavedStyles = Effect.gen(function* () {
+	const store = yield* KeyValueStore.KeyValueStore;
+	const stored = yield* store.get(SAVED_STYLES_STORAGE_KEY);
+	return stored === undefined ? [] : yield* decodeAllStyles(stored);
+});
 
 const writeSavedStyles = Effect.fn('writeSavedStyles')(function* (
 	styles: ReadonlyArray<SavedStyle>,
@@ -73,22 +86,28 @@ export const saveStyle = Effect.fn('saveStyle')(function* (
 ) {
 	const assets = yield* AssetStore;
 	const id = yield* (yield* Ids).next;
-	const picture =
-		style.picture === undefined
-			? undefined
-			: yield* assets
-					.put(pictureBlob(style.picture))
-					.pipe(Effect.mapError(() => new SavedStyleStorageError()));
-	const saved: SavedStyle = {
-		id,
-		name: style.name,
-		description: style.description,
-		...(picture !== undefined && { picture }),
-	};
-	yield* writeSavedStyles([...(yield* readSavedStyles), saved]).pipe(
-		Effect.tapError(() =>
-			picture === undefined ? Effect.void : Effect.ignore(assets.remove(picture)),
-		),
+	// Under the pictures' lock: the sweep for unused pictures (#1100) must not take the picture
+	// between its write and the card that names it.
+	yield* assets.exclusive(
+		Effect.gen(function* () {
+			const picture =
+				style.picture === undefined
+					? undefined
+					: yield* assets
+							.put(pictureBlob(style.picture))
+							.pipe(Effect.mapError(() => new SavedStyleStorageError()));
+			const saved: SavedStyle = {
+				id,
+				name: style.name,
+				description: style.description,
+				...(picture !== undefined && { picture }),
+			};
+			yield* writeSavedStyles([...(yield* readSavedStyles), saved]).pipe(
+				Effect.tapError(() =>
+					picture === undefined ? Effect.void : Effect.ignore(assets.remove(picture)),
+				),
+			);
+		}),
 	);
 	return id;
 });
