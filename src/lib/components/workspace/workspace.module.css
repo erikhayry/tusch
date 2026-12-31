@@ -1,10 +1,10 @@
 @layer components {
-	/* Mobile first: the regions stack, storyboard first. The workspace measures itself, so
-	   the three regions go side by side once it has the room, whatever the window is. */
+	/* Mobile first: the regions stack, storyboard first. From 48em of the window they go side by
+	   side: the editor's script asks the window too (`WIDE`), and a container query would switch
+	   at another width, with the large screen's frame around a phone's content between (#1098). */
 	.root {
 		display: grid;
 		gap: var(--space-4);
-		container-type: inline-size;
 	}
 
 	/* Settings, at the bottom of the left panel. */
@@ -57,7 +57,7 @@
 	   holding the status bar stays drawn, unseen, so the bar still shows (#804), and so does a
 	   left one holding the add box (#805). */
 
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.regions[data-panels='hidden'] > .left:not(:has([data-add-box])),
 		.regions[data-panels='hidden'] > .right:not(:has(.statusBar)) {
 			display: none;
@@ -129,7 +129,7 @@
 		border: 0;
 		visibility: visible;
 	}
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.statusBar {
 			inset-block-end: calc(var(--space-3) * 3 + var(--size-control) + var(--safe-bottom));
 			inset-inline: calc(var(--space-3) + var(--size-left-panel) + var(--space-4))
@@ -182,7 +182,7 @@
 	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
 	   the window, each scrolling inside, so the title and the way back stay in view. */
 
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.regions {
 			grid-template-rows: auto minmax(0, 1fr) auto;
 			/* The right panel gives way before the frame is wider than the window (#979). */
@@ -287,7 +287,7 @@
 	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
 	   pages stacked between them. Sheets open over the comic. */
 
-	@container not (min-width: 48em) {
+	@media not all and (min-width: 48em) {
 		/* One column as wide as the screen, so a long title wraps instead of pushing Read and
 		   More off it. */
 		.regions {
