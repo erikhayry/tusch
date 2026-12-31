@@ -296,6 +296,10 @@ only; the `stress-test` skill runs it, checks what it finds and files the issues
   `toHaveScreenshot()`, with dark baselines for the Library, a comic and Settings
   (`src/tests/e2e/app/screenshots.feature`). A new view gets a
   screenshot in the same PR.
+- A scenario that takes a screenshot goes in a feature file with `screenshots` in its
+  name, like `removalConfirmation.screenshots.feature`. `pnpm screenshots:update` and the
+  pipeline's regeneration run `playwright test screenshots`, which picks files by that
+  word in their path, so a baseline taken anywhere else goes stale.
 - Baselines live in `src/tests/e2e/__screenshots__/` and are Linux-only: CI runs
   inside `mcr.microsoft.com/playwright:<version>-noble` (keep the tag in sync with
   `@playwright/test`; `pnpm run check:agent-fixtures` checks it). Locally the
