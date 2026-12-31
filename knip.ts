@@ -15,6 +15,8 @@ const config: KnipConfig = {
 		'src/tests/e2e/**/steps/**/*.ts',
 		// Bombadil loads the exploring robot's properties itself (REQ-383-1).
 		'src/tests/e2e/explore/spec.ts',
+		// Named by path in scripts/stress-test.mjs.
+		'src/tests/stress/*.ts',
 	],
 	ignore: ['repos/**'],
 	ignoreExportsUsedInFile: true,
