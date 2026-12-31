@@ -2,6 +2,8 @@
 import { Html } from 'effect/ui/html';
 import type { PanelTextKind } from '#lib/features/panels/contracts/panel-text.ts';
 
+/** The cover's link on the canvas, which focus goes back to from a phone's settings (#1109). */
+export const CanvasCover = Html.ref('Canvas.cover', 'a');
 /** A panel's link on the canvas, which focus follows after the panel moves (#799). */
 export const canvasPanelRef = (panelId: string) => Html.ref(`Canvas.panel-${panelId}`, 'a');
 /**
