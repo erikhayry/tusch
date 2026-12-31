@@ -12,9 +12,13 @@ import { createComicResponse } from '../ai/mock/responses';
 import { MockGatewayLive } from '../ai/mock-gateway';
 import { ServerIds } from '../ids';
 import { CREDENTIALS, answering } from './answering';
-import { CHARACTERS_SO_FAR_PREFIX, PANELS_SO_FAR_PREFIX } from './comic-context';
+import {
+	CHARACTERS_SO_FAR_PREFIX,
+	EARLIER_STORY_PANELS_PREFIX,
+	PANELS_SO_FAR_PREFIX,
+} from './comic-context';
 import { createComic } from './generation';
-import { buildInitialMessages, PANEL_COUNT_PREFIX } from './messages';
+import { buildInitialMessages, buildMorePanelsMessages, PANEL_COUNT_PREFIX } from './messages';
 import { writeMorePanels } from './more-panels';
 
 const ARTICLE = 'https://example.com/article';
@@ -97,6 +101,30 @@ describe('a long comic in parts (#1074)', () => {
 			}).pipe(Effect.provide(Layer.merge(answering({ data: canned(20) }, seen), ServerIds.layer)));
 		},
 	);
+
+	it('REQ-1129-1: a continued episode’s later part is asked with the earlier comic’s panels, a new story’s is not', () => {
+		const earlier = [
+			{
+				id: '5e8c2f1a-9b3d-4e7f-a6c2-1d4b8e9f0a13',
+				editorialTitle: '',
+				visualDescription: 'The earlier comic ends',
+				captions: [],
+				dialogue: [],
+				hasImage: false,
+			},
+		];
+		const ask = (request: CreateComicInput) =>
+			buildMorePanelsMessages({
+				request,
+				part: 1,
+				title: 'A sequel',
+				characters: [],
+				panels: [],
+			}).join('\n');
+		const continued = ask({ ...REQUEST, storyKind: 'continue', previousPanels: earlier });
+		assert.include(continued, `${EARLIER_STORY_PANELS_PREFIX}${JSON.stringify(earlier)}`);
+		assert.notInclude(ask({ ...REQUEST, storyKind: 'new' }), EARLIER_STORY_PANELS_PREFIX);
+	});
 
 	it.effect('REQ-1074-1: the last part asks for what is left, and ends the story', () => {
 		const seen: AiTextRequest[] = [];

@@ -104,9 +104,12 @@ export const storyUpdates = {
 			return $.model;
 		}
 		return pages.length === 0
-			? $.evolve({ pending: null, long: longFor(pending), story: null, outlining: false }).run(
-					createComic(pending, $.props),
-				)
+			? $.evolve({
+					pending: null,
+					long: longFor(pending, $.props),
+					story: null,
+					outlining: false,
+				}).run(createComic(pending, $.props))
 			: $.evolve({
 					running: false,
 					outlining: false,
@@ -157,7 +160,7 @@ export const storyUpdates = {
 		const input = { ...pending, outline: pages };
 		return $.evolve({
 			running: true,
-			long: longFor(input),
+			long: longFor(input, $.props),
 			runs: (runs) => runs + 1,
 			pending: null,
 			story: null,

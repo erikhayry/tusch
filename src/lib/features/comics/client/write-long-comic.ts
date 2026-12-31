@@ -25,18 +25,17 @@ import { type Comic, ComicSchema } from '#lib/types/comic.ts';
 import type { ComicRepository } from './comic-repository';
 import { comicRequest } from './comic-request';
 import { GenerationFailure, toGenerationFailure } from './generation-failure';
+import { comicNamed } from './comic-named';
 import { ComicsTag } from './list-comics';
-import { episodeCharacters, episodePanels } from './series';
+import { episodeCharacters, episodePanels, groupKeyOf } from './series';
 import { saveNewComic } from './workflows/save-new-comic';
 
 /**
- * Whether a comic is written in parts. A quick strip, a new episode and a count the AI picks are
- * always one request.
+ * Whether a comic is written in parts. A quick strip and a count the AI picks are always one
+ * request; a new episode is written in parts like any other comic (#1129).
  */
 export const isLongComic = (input: CreateComicInput) =>
-	input.layout !== 'strip' &&
-	input.storyKind === undefined &&
-	(totalPanels(input) ?? 0) > PART_PANELS;
+	input.layout !== 'strip' && (totalPanels(input) ?? 0) > PART_PANELS;
 
 /** The panels a part of this comic writes; none when it is whole. */
 export const partOf = (input: CreateComicInput, part: number) =>
@@ -98,6 +97,8 @@ export class WriteComicPart extends Command.Service<WriteComicPart>()(
 			/** The parts before this one; none for the first. */
 			written: Schema.NullOr(ComicSchema),
 			part: Schema.Number,
+			/** The comic this one is the next episode of, whose characters and panels it keeps (#1129). */
+			episodeOf: Schema.optionalKey(Schema.String),
 		},
 		success: ComicSchema,
 		error: GenerationFailure,
@@ -107,9 +108,9 @@ export class WriteComicPart extends Command.Service<WriteComicPart>()(
 		Effect.gen(function* () {
 			const services = yield* Effect.context<ComicRepository | KeyValueStore.KeyValueStore>();
 			const api = yield* comicsApi;
-			return ({ input, written, part }) =>
+			return ({ input, written, part, episodeOf }) =>
 				Effect.gen(function* () {
-					const { payload } = yield* comicRequest(input, undefined);
+					const { payload } = yield* comicRequest(input, episodeOf);
 					return yield* writePart(api, payload, written, part);
 				}).pipe(Effect.mapError(toGenerationFailure), Effect.provideContext(services));
 		}),
@@ -118,7 +119,11 @@ export class WriteComicPart extends Command.Service<WriteComicPart>()(
 
 /** Keeps a long comic once every part is written; answers with its id. */
 export class KeepLongComic extends Command.Service<KeepLongComic>()('tusch/comics/KeepLongComic', {
-	args: { comic: ComicSchema },
+	args: {
+		comic: ComicSchema,
+		/** The comic this one is the next episode of: it joins that comic's series (#1129). */
+		episodeOf: Schema.optionalKey(Schema.String),
+	},
 	success: Schema.String,
 	error: GenerationFailure,
 	invalidates: () => [ComicsTag],
@@ -128,12 +133,15 @@ export class KeepLongComic extends Command.Service<KeepLongComic>()('tusch/comic
 			const services = yield* Effect.context<
 				AssetStore | ComicRepository | Ids | KeyValueStore.KeyValueStore
 			>();
-			return ({ comic }) =>
+			return ({ comic, episodeOf }) =>
 				Effect.gen(function* () {
-					yield* saveNewComic(comic);
+					// The next episode joins the earlier comic's series, as Create comic does it.
+					const earlier = episodeOf === undefined ? undefined : yield* comicNamed(episodeOf);
+					const kept = earlier ? { ...comic, groupId: groupKeyOf(earlier) } : comic;
+					yield* saveNewComic(kept);
 					// Saved first, so the notification never names a comic the library lacks.
-					yield* notifyIfHidden(m.notifyComicReady(), comic.title);
-					return comic.id;
+					yield* notifyIfHidden(m.notifyComicReady(), kept.title);
+					return kept.id;
 				}).pipe(Effect.mapError(toGenerationFailure), Effect.provideContext(services));
 		}),
 	);

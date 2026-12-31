@@ -60,10 +60,15 @@ describe('isLongComic (#1074)', () => {
 		assert.isFalse(isLongComic({ ...BASE, panelCount: 100, outline: [page] }));
 	});
 
-	it('is never a count the AI picks, a quick strip or a new episode', () => {
+	it('is never a count the AI picks or a quick strip', () => {
 		assert.isFalse(isLongComic(BASE));
 		assert.isFalse(isLongComic({ ...BASE, panelCount: 50, layout: 'strip' }));
-		assert.isFalse(isLongComic({ ...BASE, panelCount: 50, storyKind: 'new' }));
+	});
+
+	it('REQ-1129-1: is a new episode of more than 20 panels, continued or new', () => {
+		assert.isTrue(isLongComic({ ...BASE, panelCount: 50, storyKind: 'new' }));
+		assert.isTrue(isLongComic({ ...BASE, panelCount: 50, storyKind: 'continue' }));
+		assert.isFalse(isLongComic({ ...BASE, panelCount: 20, storyKind: 'continue' }));
 	});
 });
 
@@ -127,6 +132,40 @@ describe('writePart (#1074)', () => {
 			);
 			// With no outline the comic keeps the pages any other gets.
 			assert.isUndefined(third.pages);
+		}),
+	);
+});
+
+describe('writePart of a new episode (#1129)', () => {
+	const earlier = panels(500, 504).map((each) => ({ ...each, hasImage: false }));
+
+	it.effect('REQ-1129-1: every part of a continued episode is asked with the earlier panels', () =>
+		Effect.gen(function* () {
+			const input: CreateComicInput = {
+				...BASE,
+				panelCount: 60,
+				storyKind: 'continue',
+				previousPanels: earlier,
+			};
+			const { api, started, asked } = server();
+			let comic = yield* writePart(api, input, null, 0);
+			comic = yield* writePart(api, input, comic, 1);
+			yield* writePart(api, input, comic, 2);
+			assert.deepStrictEqual(started[0]?.previousPanels, earlier);
+			assert.lengthOf(asked, 2);
+			assert.isTrue(asked.every(({ request }) => request.previousPanels?.length === 5));
+		}),
+	);
+
+	it.effect('REQ-1129-1: no part of a new story is asked with the earlier panels', () =>
+		Effect.gen(function* () {
+			const input: CreateComicInput = { ...BASE, panelCount: 60, storyKind: 'new' };
+			const { api, started, asked } = server();
+			let comic = yield* writePart(api, input, null, 0);
+			comic = yield* writePart(api, input, comic, 1);
+			yield* writePart(api, input, comic, 2);
+			assert.isUndefined(started[0]?.previousPanels);
+			assert.isTrue(asked.every(({ request }) => request.previousPanels === undefined));
 		}),
 	);
 });

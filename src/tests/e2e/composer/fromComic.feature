@@ -79,3 +79,17 @@ Feature: A new comic with the same characters
     Given I made a comic from the article "https://example.com/article" in the "Custom" style, described "Thick ink lines and pastel colours"
     When I start a new comic with its characters
     Then "Custom" is chosen and its description reads "Thick ink lines and pastel colours"
+
+  @REQ-1129-1
+  Scenario Outline: A long new episode is written in parts
+    Given I made a comic from the article "https://example.com/article"
+    When I make a new episode of it with 60 panels as "<story>"
+    Then the dialog's footer says "Writing panels 1 to 20 of 60", then each next part, up to "Writing panels 41 to 60 of 60"
+    And its workspace lists 60 panels
+    And the new comic has every earlier character with the same name and description
+    And my library shows both comics as one series
+
+    Examples:
+      | story              |
+      | Continue the story |
+      | New story          |
