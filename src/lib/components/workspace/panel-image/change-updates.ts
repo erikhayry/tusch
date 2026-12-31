@@ -3,7 +3,7 @@ import { RemovePanelImage } from '#lib/features/panels/client/remove-panel-image
 import { RestorePanelImage } from '#lib/features/panels/client/restore-panel-image.ts';
 import { UploadPanelImage } from '#lib/features/panels/client/upload-panel-image.ts';
 import { PanelImageDef, PanelImageMessage } from './model';
-import { hasImage, other, running } from './drawing';
+import { hasImage, other, running, tabMoved } from './drawing';
 import { offerRestore, withdrawOffer } from './restore-offer';
 import {
 	focusGenerate,
@@ -51,7 +51,9 @@ export const changeUpdates = {
 			tab: variant,
 			partial: () => null,
 			...(replaced === null ? {} : { offered: () => replaced }),
-		}).run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]));
+		})
+			.run(...(replaced === null ? [] : [offerRestore($.props.comic, replaced)]))
+			.emit(...tabMoved($.model.tab, variant));
 		return upload?.panelId === $.props.panelId ? done.run(focusImage) : done;
 	}),
 	FailedUpload: PanelImageDef.update('FailedUpload', ($, { reason }) => {
@@ -106,9 +108,9 @@ export const changeUpdates = {
 		const removing = $.model.removing;
 		const variant = removing?.variant ?? null;
 		if (variant !== null) {
-			return $.evolve({ removing: () => null, tab: other(variant) }).run(
-				$.model.drawer ? focusSend : focusImage,
-			);
+			return $.evolve({ removing: () => null, tab: other(variant) })
+				.run($.model.drawer ? focusSend : focusImage)
+				.emit(...tabMoved($.model.tab, other(variant)));
 		}
 		const withdrawn = $.model.offered !== null && $.model.offered === removing?.panelId;
 		return $.evolve({

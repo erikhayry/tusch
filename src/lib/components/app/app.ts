@@ -1,12 +1,11 @@
 import { Layer, Schema } from 'effect';
 import { AsyncResult } from 'effect/reactivity';
-import { Component, Head, Router } from 'effect/ui';
-import { Html, HtmlHead } from 'effect/ui/html';
+import { Component, Router } from 'effect/ui';
+import { Html } from 'effect/ui/html';
 import { partLoaded } from '#lib/client/chunk-reload.ts';
 import { ComicsLive } from '#lib/client/layers.ts';
 import { ListComics } from '#lib/features/comics/client/list-comics.ts';
 import { m } from '#lib/paraglide/messages.js';
-import { getLocale } from '#lib/paraglide/runtime.js';
 import { AppRoute, resolveComicRoute } from '#lib/routes.ts';
 import type { Comic } from '#lib/types/comic.ts';
 import {
@@ -24,9 +23,9 @@ import { PreferencesLive, PreferencesModel, PreferencesNoDeps } from '../prefere
 import { Settings } from '../settings/settings';
 import { usesAiWords } from '../ai-mark/ai-mark';
 import styles from './app.module.css';
+import { appHead } from './app-head';
 import {
 	LIBRARY,
-	OVERLAY_TITLES,
 	composerShown,
 	editedComicId,
 	isOverlay,
@@ -94,7 +93,10 @@ export const AppNoDeps = Html.component({
 						drawLandscapes: model.landscapes,
 						drawText: model.drawText,
 					},
-					onEmit: { Drawing: ({ panelId }) => AppMessage.Drawing({ panelId }) },
+					onEmit: (event) =>
+						event._tag === 'ShowedTab'
+							? AppMessage.ShowedTab({ tab: event.tab })
+							: AppMessage.Drawing({ panelId: event.panelId }),
 				}),
 		};
 	},
@@ -104,6 +106,7 @@ export const AppNoDeps = Html.component({
 		under: null,
 		fixed: null,
 		drawing: null,
+		imageTab: 'portrait',
 		draws: 0,
 		landscapes: 0,
 		drawText: '',
@@ -118,11 +121,15 @@ export const AppNoDeps = Html.component({
 				under: () => under,
 				drawing: (drawing) =>
 					editedComicId(open) === editedComicId(openRoute($.model)) ? drawing : null,
+				// The panel image starts on the portrait for each comic it is opened for (#1059).
+				imageTab: (tab) =>
+					editedComicId(open) === editedComicId(openRoute($.model)) ? tab : 'portrait',
 				fixed: (fixed) => (fixed?.comicId === editedComicId(open) ? fixed : null),
 			});
 		},
 		FixedStory: ($, fixed) => $.evolve({ fixed: () => fixed }),
 		Drawing: ($, { panelId }) => $.evolve({ drawing: () => panelId }),
+		ShowedTab: ($, { tab }) => $.evolve({ imageTab: () => tab }),
 		AskedDraw: ($, { instructions }) =>
 			$.evolve({ draws: (draws) => draws + 1, drawText: () => instructions }),
 		AskedLandscapes: ($) => $.evolve({ landscapes: (landscapes) => landscapes + 1 }),
@@ -132,23 +139,8 @@ export const AppNoDeps = Html.component({
 	],
 	// The view reads Preferences, so this runs again after a language switch, and by then
 	// Paraglide has the new locale (ChooseLanguage).
-	head: ($) => {
-		const overlay = OVERLAY_TITLES[$.model.route._tag];
-		return [
-			Head.titleTemplate((title) => `${title} · ${m.tusch()}`),
-			HtmlHead.lang(getLocale()),
-			// The screen under a dialog sets its title too, and two titles leave it unset, so the
-			// dialog's title is the page's (#793).
-			...(overlay === undefined
-				? []
-				: [
-						Head.reduce((below) =>
-							below.title === undefined ? { title: `${overlay()} · ${m.tusch()}` } : below,
-						),
-					]),
-		];
-	},
-	view: (h, { route, under, drawing, fixed }) => {
+	head: ($) => appHead($.model.route),
+	view: (h, { route, under, drawing, imageTab, fixed }) => {
 		const key = AppRoute.printPath(route);
 		const { ai } = h.reads.preferences;
 		const panelImage = h.children.panelImage({ fallback: () => h.text('') });
@@ -216,6 +208,7 @@ export const AppNoDeps = Html.component({
 						deletePage,
 						revealPage,
 						drawing,
+						imageTab,
 						undoable: fixed?.comicId === comic.id ? fixed.steps : [],
 					},
 					slots: { panelImage },

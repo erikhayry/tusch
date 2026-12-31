@@ -2,11 +2,13 @@
 import { Schema } from 'effect';
 import { UiSchema } from 'effect/ui';
 import { TextStepSchema } from '#lib/features/comics/client/text-history.ts';
+import { ImageVariantSchema } from '#lib/types/comic.ts';
 import { AppRoute } from '#lib/routes.ts';
 
 export const AppMessage = UiSchema.TaggedEnum({
 	ChangedRoute: { route: AppRoute },
 	Drawing: { panelId: Schema.NullOr(Schema.String) },
+	ShowedTab: { tab: ImageVariantSchema },
 	AskedDraw: { instructions: Schema.String },
 	AskedLandscapes: {},
 	FixedStory: { comicId: Schema.String, steps: Schema.Array(TextStepSchema) },
@@ -26,6 +28,11 @@ export const AppModel = Schema.Struct({
 	),
 	/** The panel whose image is being made, marked in the storyboard and on the canvas. */
 	drawing: Schema.NullOr(Schema.String),
+	/**
+	 * The variant tab the panel image shows, so the bottom bar's Draw or Redraw follows it
+	 * (#1059). It starts on the portrait, as the panel image does, and leaving the comic resets it.
+	 */
+	imageTab: ImageVariantSchema,
 	/** How many times the editor's Draw or Redraw was pressed, for the panel image (#795). */
 	draws: Schema.Number,
 	/** Counts Draw all landscapes presses, which the panel image answers (#898). */
