@@ -131,6 +131,8 @@ export type Ctx = {
 	panelBefore?: Comic['panels'][number];
 	/** The image files in this browser before a step, and those of each image panel 1 had. */
 	filesBefore?: string[];
+	/** A picture file nothing refers to, written by a scenario (#1100). */
+	loose?: string;
 	imageFiles?: string[][];
 	/** The reference a scenario chose: whose, and the base64 of its full-body crop (REQ-100-2). */
 	reference?: { characterId: string; name: string; full: string };
