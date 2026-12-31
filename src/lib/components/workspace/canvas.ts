@@ -38,7 +38,7 @@ export const canvasView = <M>(h: Html.H<M>, options: CanvasOptions<M>) => {
 					.class(styles.layer)
 					.onMount(LiftDragged())
 					.attrs({
-						style: `--canvas-zoom: ${zoom / 100}; --canvas-columns: ${columns}`,
+						style: `--canvas-picked: ${zoom / 100}; --canvas-columns: ${columns}`,
 						...(isPanelsComic(comic) ? { 'data-panels': '' } : {}),
 					})
 					.children(

@@ -21,7 +21,11 @@
 
 	/* The pages in rows, as square as they make it, at the zoom the bottom bar sets. CSS zoom
 	   scales the layout itself, so the scroll box, Tab and lazy images follow it. */
+	/* The zoom the bottom bar chose (`--canvas-picked`) is drawn only from 48em, where the bar has
+	   its zoom buttons. A narrower window draws at 1, and `--canvas-zoom` is 1 there too, so a
+	   menu that undoes the zoom with it stays right (#1095). */
 	.layer {
+		--canvas-zoom: 1;
 		display: grid;
 		grid-template-columns: repeat(var(--canvas-columns), var(--size-canvas-page));
 		gap: var(--space-6);
@@ -29,6 +33,12 @@
 		inline-size: max-content;
 		padding: var(--space-4);
 		zoom: var(--canvas-zoom);
+	}
+
+	@media (min-width: 48em) {
+		.layer {
+			--canvas-zoom: var(--canvas-picked, 1);
+		}
 	}
 
 	/* A Panels comic's panels are portrait and stand alone, so its columns are narrower (#896). */
