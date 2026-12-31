@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- The page each stress-test robot starts on: fills the browser with SEED, then opens ?go=. -->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Stress test</title>
+	</head>
+	<body>
+		<script type="module">
+			const seed = await (await fetch('/stress-seed.json')).json();
+			const query = new URLSearchParams(location.search);
+			localStorage.clear();
+			for (const [key, value] of Object.entries(seed.local)) {
+				localStorage.setItem(key, value);
+			}
+			for (const setting of query.getAll('set')) {
+				const [key, value] = setting.split('=');
+				localStorage.setItem(key, value);
+			}
+			const root = await navigator.storage.getDirectory();
+			for await (const name of root.keys()) {
+				await root.removeEntry(name, { recursive: true });
+			}
+			for (const [name, base64] of Object.entries(seed.files)) {
+				const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+				const file = await (await root.getFileHandle(name, { create: true })).createWritable();
+				await file.write(bytes);
+				await file.close();
+			}
+			// Replaces this page, so going back never seeds the browser again.
+			location.replace(query.get('go') ?? '/');
+		</script>
+	</body>
+</html>

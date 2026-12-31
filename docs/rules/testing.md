@@ -243,6 +243,24 @@ and no sideways scrolling.
 - An app-wide invariant goes in `spec.ts`.
 - It always runs in CI. Locally it is skipped unless `PLAYWRIGHT_BOMBADIL=1`.
 
+## Stress testing
+
+`pnpm stress` lets several Bombadil robots loose for as long as you like (`--for 8h`), locally
+only; the `stress-test` skill runs it, checks what it finds and files the issues.
+
+- It adds to the CI robot's checks (`src/tests/stress/spec.ts`): stored comics stay readable
+  with every panel in one place, no image loses its file, nothing loads for ever, a dialog
+  fits the screen, a menu opens by its button, no text is crushed to a few letters a line,
+  nothing covers the comic, no raw values, no server defects and no input the server refuses.
+- Each round starts at another place, screen size, language and setting (`scripts/stress-rounds.mjs`),
+  in comics `seed.ts` made through the UI. Robots also drag, import damaged files, resize, and
+  type long words and the mock's failure markers.
+- `stress-results/` (ignored by git, emptied at each start) holds `summary.json` and up to four
+  traces of each kind of violation. Its `seed.json` belongs to those traces: a replay needs both.
+- It runs Playwright's headless shell: in full Chromium every run after a worker's first times
+  out. A file to pick is given by its whole path, or Chromium kills the page.
+- A check that CI should make too moves to `src/tests/e2e/explore/spec.ts`.
+
 ## Performance
 
 - The REQ-039 scenario (`app/webVitals.feature`) audits the Library, a comic and a panel from the
@@ -278,6 +296,10 @@ and no sideways scrolling.
   `toHaveScreenshot()`, with dark baselines for the Library, a comic and Settings
   (`src/tests/e2e/app/screenshots.feature`). A new view gets a
   screenshot in the same PR.
+- A scenario that takes a screenshot goes in a feature file with `screenshots` in its
+  name, like `removalConfirmation.screenshots.feature`. `pnpm screenshots:update` and the
+  pipeline's regeneration run `playwright test screenshots`, which picks files by that
+  word in their path, so a baseline taken anywhere else goes stale.
 - Baselines live in `src/tests/e2e/__screenshots__/` and are Linux-only: CI runs
   inside `mcr.microsoft.com/playwright:<version>-noble` (keep the tag in sync with
   `@playwright/test`; `pnpm run check:agent-fixtures` checks it). Locally the
