@@ -4,7 +4,7 @@ import { Given, Then, When } from '../../bdd';
 import { createComicWithCover } from '../../coveredComic';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate } from '../../keyboard';
-import { escapeRegExp, makeImage } from '../../panelImages';
+import { allowForImages, escapeRegExp, makeImage } from '../../panelImages';
 import { storedComic } from '../../storage';
 import { canvas, canvasPanel } from '../canvas';
 import { WorkspacePage } from '../pages/workspacePage';
@@ -18,7 +18,7 @@ const COMICS: Record<string, string | undefined> = {
 
 Given(
 	/^I made (a comic without panel images|a one-panel comic|a complete comic) from the article "([^"]*)"$/,
-	async ({ page, ctx }, comic: string, url: string) => {
+	async ({ page, ctx, $testInfo }, comic: string, url: string) => {
 		const panels = COMICS[comic];
 		ctx.comicUrl = await createComicWithCover(
 			page,
@@ -28,6 +28,7 @@ Given(
 		if (comic === 'a complete comic') {
 			// Complete: every panel has its image, made on the stage as a user makes them.
 			const { panels: made } = await storedComic(page, ctx.comicUrl);
+			allowForImages($testInfo, made.length);
 			for (const number of made.keys()) {
 				await makeImage(page, ctx, number + 1);
 			}

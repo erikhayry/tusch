@@ -1,11 +1,12 @@
 // The editor on a phone: stacked pages, sheets and a bottom bar (#810).
 import { expect } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
-import { Then, When } from '../../bdd';
+import { Given, Then, When } from '../../bdd';
 import { activityCard } from '../../activityCard';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
-import { startImage } from '../../panelImages';
+import { openComic, startImage, stored } from '../../panelImages';
+import { panelIds, setPageLayout } from '../../pageLayouts';
 import { UPRIGHT } from '../../safeArea';
 import { WorkspacePage } from '../pages/workspacePage';
 import { canvas, canvasCover, canvasPage, canvasPanel } from '../canvas';
@@ -166,3 +167,56 @@ Then('nothing on the comic page is wider than the phone', async ({ page }) => {
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
 });
+
+// REQ-1092-1: every layout's empty slots, not only the one with tall cells.
+Given('I added an empty page as {string}', async ({ page, ctx }, layout: string) => {
+	await openComic(page, ctx);
+	ctx.panelsAsMade ??= await panelIds(page, ctx);
+	await activate(page, page.getByRole('button', { name: m.addPage(), exact: true }));
+	// A comic made with no stored pages gets all of them written by this first change, so the
+	// new page is the last one stored.
+	await expect.poll(async () => (await stored(page, ctx)).pages?.length ?? 0).toBeGreaterThan(0);
+	const added = (await stored(page, ctx)).pages?.length ?? 0;
+	await setPageLayout(page, ctx, added, layout);
+	ctx.emptyPage = added;
+});
+
+When(
+	"I open its comic page on a 320 px wide phone and select the page's first empty slot",
+	async ({ page, ctx }) => {
+		await page.setViewportSize(NARROWEST);
+		await gotoHydrated(page, ctx.comicUrl!);
+		await expect(canvas(page)).toBeVisible();
+		const slot = canvasPage(page, ctx.emptyPage!)
+			.getByRole('button', { name: new RegExp(`^${m.selectEmptySlot({ slot: 1 })}$`) })
+			.first();
+		// Tab brings the slot into view, and finds it again when the workspace redraws after loading.
+		await activate(page, slot);
+		await expect(slot).toHaveAttribute('aria-pressed', 'true');
+	},
+);
+
+Then(
+	'{string} and {string} are fully visible',
+	async ({ page, ctx }, select: string, move: string) => {
+		const scope = canvasPage(page, ctx.emptyPage!);
+		const width = NARROWEST.width;
+		for (const [name, label] of [
+			[select, m.selectSlot()],
+			[move, m.movePanelHere()],
+		] as const) {
+			expect(name).toBe(label);
+			const button = scope.getByRole('button', { name, exact: false }).first();
+			await button.scrollIntoViewIfNeeded();
+			const box = await boxOf(button);
+			expect(box.x).toBeGreaterThanOrEqual(0);
+			expect(box.x + box.width).toBeLessThanOrEqual(width + 0.5);
+			const slot = button.locator('xpath=ancestor::*[contains(@class,"emptySlot")][1]');
+			if ((await slot.count()) > 0) {
+				const outer = await boxOf(slot);
+				expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width + 0.5);
+				expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height + 0.5);
+			}
+		}
+	},
+);

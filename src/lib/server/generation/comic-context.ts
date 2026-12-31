@@ -16,6 +16,27 @@ export const EARLIER_CHARACTERS_PREFIX = 'CHARACTERS FROM THE EARLIER COMIC: ';
 /** Start of the earlier comic's panels line, sent only when the story continues (REQ-499-4). */
 export const EARLIER_PANELS_PREFIX = 'PANELS OF THE EARLIER COMIC, CONTINUE AFTER THE LAST ONE: ';
 
+/** Start of the lines with a long comic's characters and panels so far (#1074). */
+export const CHARACTERS_SO_FAR_PREFIX = 'CHARACTERS SO FAR: ';
+export const PANELS_SO_FAR_PREFIX = 'PANELS SO FAR, CONTINUE AFTER THE LAST ONE: ';
+
+/** A long comic as far as it is written, for the part that goes on from it (#1074). */
+export const buildComicSoFar = ({
+	title,
+	characters,
+	panels,
+}: {
+	readonly title: string;
+	readonly characters: ReadonlyArray<CharacterPrompt>;
+	readonly panels: ReadonlyArray<PanelPrompt>;
+}): string[] => [
+	`COMIC TITLE: ${title}`,
+	`${CHARACTERS_SO_FAR_PREFIX}${JSON.stringify(characters)}`,
+	'NEW CHARACTERS ONLY: Use the characters in CHARACTERS SO FAR by their ids. Return in "characters" only a character these panels bring into the story for the first time, or an empty array.',
+	`${PANELS_SO_FAR_PREFIX}${JSON.stringify(panels)}`,
+	'CONTINUATION: The new panels follow on from the last panel in PANELS SO FAR, with the same places, tone and story. Do not repeat its panels.',
+];
+
 /** The characters a new comic keeps as they are; the model may only add new ones (REQ-499-6). */
 export function buildEarlierCharacters(
 	characters: ReadonlyArray<CharacterPrompt> | undefined,
@@ -41,9 +62,6 @@ export function buildEarlierPanels(panels: ReadonlyArray<PanelPrompt> | undefine
 		'CONTINUATION: The new panels follow on from the last panel of the earlier comic, with the same places, tone and story so far. Do not repeat its panels.',
 	];
 }
-
-export const outlinePanels = (outline: StoryOutline) =>
-	outline.reduce((sum, { panels }) => sum + panels, 0);
 
 /** The outline the user settled on (#885): the panels follow it, page by page, in order. */
 export const buildOutline = (outline: StoryOutline | undefined): string[] =>

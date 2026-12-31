@@ -121,7 +121,9 @@ size. The zoom is CSS `zoom`, so the share holds at every zoom.
 ## Layout
 
 - Mobile first, with one breakpoint, `min-width: 48em`. Use logical properties.
-- The editor's layout comes from container queries at the same 48em: under it the canvas is
+- The editor's layout comes from the window at the same 48em, in its CSS as in its script, never
+  from a container query: `em` there is the container's own text size, so the two switched at
+  different widths and left the comic covered between them (#1098). Under it the canvas is
   the page, with a fixed bottom bar and sheets (#810); from it the side panels frame the
   canvas, beside it from about 80em and over it between the two (#794, #811).
 - No view scrolls sideways at 320 px (REQ-040).

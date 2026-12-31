@@ -3,12 +3,13 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { m } from '#lib/paraglide/messages.js';
 import type { Ctx } from '../../bdd';
-import { Then, When } from '../../bdd';
+import { Given, Then, When } from '../../bdd';
 import { activate } from '../../keyboard';
-import { panelIds, pickMenuItem, was } from '../../pageLayouts';
+import { panelIds, pickMenuItem, setPageLayout, was } from '../../pageLayouts';
 import { openComic, stored } from '../../panelImages';
 import { dragAndDrop, dragOver } from '../../pointer';
 import { canvas, canvasPage, canvasPanel } from '../canvas';
+import { inBar, pressInBar } from '../toolbar';
 import { addPanel } from './panels';
 
 const rightPanel = (page: Page) => page.getByRole('region', { name: m.inspector(), exact: true });
@@ -219,4 +220,55 @@ Then('the new panel fills slot 2 on the canvas, with focus on it', async ({ page
 			page.evaluate(() => (document.activeElement as HTMLAnchorElement | null)?.href ?? ''),
 		)
 		.toMatch(new RegExp(`/panel/${added}$`));
+});
+
+// REQ-1091-1: the menu of "Move a panel here" is drawn inside the zoomed layer.
+
+Given('page {int} has an empty slot', async ({ page, ctx }, number: number) => {
+	await setPageLayout(page, ctx, number, '2 side by side');
+});
+
+const SLOT_BUTTON = (page: Page) =>
+	canvasPage(page, 1).getByRole('button', {
+		name: m.movePanelHereSlot({ slot: 2 }),
+		exact: true,
+	});
+
+When(
+	`I zoom the canvas to {int}% and open the slot's "Move a panel here"`,
+	async ({ page, ctx }, percent: number) => {
+		// The shared "doesn't scroll sideways" step reads the width it is given from here.
+		ctx.widths = [1000];
+		await page.setViewportSize({ width: 1000, height: 900 });
+		await openComic(page, ctx);
+		const zoomValue = inBar(page, m.zoomFit({ percent: '100%' }));
+		await expect(zoomValue).toBeVisible();
+		// Each press moves the zoom by 25 points.
+		const steps = (percent - 100) / 25;
+		for (let press = 0; press < Math.abs(steps); press++) {
+			await pressInBar(page, inBar(page, steps > 0 ? m.zoomIn() : m.zoomOut()));
+		}
+		await expect(inBar(page, m.zoomFit({ percent: `${percent}%` }))).toHaveText(`${percent}%`);
+		await activate(page, SLOT_BUTTON(page));
+		await expect(page.getByRole('menu')).toBeVisible();
+	},
+);
+
+/** The gap between two boxes, 0 when they touch or overlap. */
+const gap = (a: Box, b: Box) =>
+	Math.hypot(
+		Math.max(0, a.x - (b.x + b.width), b.x - (a.x + a.width)),
+		Math.max(0, a.y - (b.y + b.height), b.y - (a.y + a.height)),
+	);
+type Box = { x: number; y: number; width: number; height: number };
+
+Then('the menu is beside the button, and all of it is inside the window', async ({ page }) => {
+	const menu = (await page.getByRole('menu').boundingBox())!;
+	const button = (await SLOT_BUTTON(page).boundingBox())!;
+	const view = page.viewportSize()!;
+	expect(gap(menu, button), 'the menu opens beside its button').toBeLessThanOrEqual(48);
+	expect(menu.x).toBeGreaterThanOrEqual(0);
+	expect(menu.y).toBeGreaterThanOrEqual(0);
+	expect(menu.x + menu.width).toBeLessThanOrEqual(view.width);
+	expect(menu.y + menu.height).toBeLessThanOrEqual(view.height);
 });

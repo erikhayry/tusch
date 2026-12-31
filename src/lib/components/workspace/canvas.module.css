@@ -110,8 +110,11 @@
 		text-decoration: none;
 	}
 
+	/* A track that can shrink, in every layout: an automatic one grows with its content, so an
+	   empty slot's buttons would widen the page on a phone (#1092). */
 	.grid {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--comic-space-2);
 		margin: 0;
 		padding: var(--comic-space-3);
@@ -251,18 +254,21 @@
 
 	/* From 48em the editor fills the window and only the canvas moves (#794, #797). */
 
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.canvas {
 			block-size: 100%;
 		}
 	}
 
-	/* A phone (#810): the pages stack, as wide as the screen, and the page itself scrolls. */
+	/* A phone (#810): the pages stack, as wide as the screen, and the page itself scrolls.
+	   A landing panel's "Snap!" and its scale stick out past the corner for under a second, so
+	   the sideways overflow is clipped here (#1110); `clip`, not `hidden`, keeps sticky working. */
 
-	@container not (min-width: 48em) {
+	@media not all and (min-width: 48em) {
 		.canvas {
 			block-size: auto;
-			overflow: visible;
+			overflow-x: clip;
+			overflow-y: visible;
 			background: transparent;
 			cursor: auto;
 		}

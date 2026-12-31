@@ -27,3 +27,18 @@ Feature: Moving panels on the canvas
     And I set page 1's layout to "2 side by side"
     When I select page 1's empty slot on the canvas and move panel 2 into it with "Move a panel here"
     Then panel 2 fills slot 2 on the canvas, with focus on it
+
+  @REQ-1091-1
+  Scenario Outline: "Move a panel here" opens beside its button on a zoomed canvas
+    Given I made a Pages comic from the article "https://example.com/article"
+    And page 1 has an empty slot
+    When I zoom the canvas to <zoom> and open the slot's "Move a panel here"
+    Then the menu is beside the button, and all of it is inside the window
+    And the page doesn't scroll sideways
+
+    Examples:
+      | zoom |
+      | 50%  |
+      | 100% |
+      | 150% |
+      | 200% |

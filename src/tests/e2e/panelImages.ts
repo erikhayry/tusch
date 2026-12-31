@@ -1,5 +1,5 @@
 // Panel images, made through the stage as a user makes them.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { AI_LOOP_STORAGE_KEYS } from '#lib/features/settings/contracts/ai-loop.ts';
 import { m } from '#lib/paraglide/messages.js';
 import type { Comic, ImageFormat, ImageVariant } from '#lib/types/comic.ts';
@@ -85,6 +85,14 @@ async function approvePortrait(page: Page, ctx: Ctx, index: number) {
 		})
 		.toBe(true);
 }
+
+/** What one image takes through the stage on a slow runner; it is about 1 s on a fast one. */
+const TIME_PER_IMAGE = 4_000;
+
+/** A step that draws `count` images one after another gets time in proportion (#1114). */
+export const allowForImages = (testInfo: TestInfo, count: number) => {
+	testInfo.setTimeout(testInfo.timeout + count * TIME_PER_IMAGE);
+};
 
 /**
  * Makes panel `number`'s image and waits for it; `instructions` go in the drawer. A portrait

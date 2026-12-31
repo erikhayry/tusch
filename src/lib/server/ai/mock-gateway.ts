@@ -18,6 +18,7 @@ import {
 	createComicResponse,
 	createPanelResponse,
 	createStyleResponse,
+	morePanelsResponse,
 	INVALID_TEXT_RESPONSE,
 	MOCK_GOOGLE_MODELS,
 	MOCK_MODELS,
@@ -146,6 +147,12 @@ const TEXT_ANSWERS: Partial<Record<AiTextRequest['schemaName'], (asked: Asked) =
 				: requestedPanelCount(request.messages),
 			requestedCharacterCount(text),
 			charactersOnLine(request.messages, EARLIER_CHARACTERS_PREFIX) ?? [],
+		),
+	[TEXT_SCHEMA.morePanels]: ({ text, request }) =>
+		morePanelsResponse(
+			text.includes(NO_PANELS) || cannotReadSource(request)
+				? 0
+				: (requestedPanelCount(request.messages) ?? 0),
 		),
 	[TEXT_SCHEMA.storyQuestions]: ({ text }) =>
 		text.includes(ASK) ? STORY_QUESTIONS_RESPONSE : NO_STORY_QUESTIONS_RESPONSE,

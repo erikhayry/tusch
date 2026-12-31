@@ -7,7 +7,9 @@ import {
 	CreateComicResultSchema,
 	STRIP_PANEL_MAX,
 } from '#lib/features/comics/contracts/create-comic.ts';
+import { PART_PANELS } from '#lib/features/comics/contracts/more-panels.ts';
 import type { CharacterPrompt } from '#lib/features/comics/contracts/prompts.ts';
+import { pagesFromOutline } from '#lib/features/comics/contracts/story-outline.ts';
 import {
 	type GenerateStyleInput,
 	GenerateStyleResultSchema,
@@ -39,7 +41,6 @@ import {
 } from './messages';
 import { buildStyleImageMessages } from './image-messages';
 import { asResult, toGenerationError } from './results';
-import { pagesFromOutline } from './story';
 import { drawImage } from './images';
 
 /**
@@ -57,6 +58,14 @@ function keepCharacters(
 		images: [],
 	}));
 }
+
+/** The most panels kept of an answer, whatever the model returned, if there is such a limit. */
+const panelLimit = ({ layout, inParts }: CreateComicInput) => {
+	if (layout === 'strip') {
+		return STRIP_PANEL_MAX;
+	}
+	return inParts ? PART_PANELS : undefined;
+};
 
 export const createComic = Effect.fn('createComic')(function* (
 	input: CreateComicInput,
@@ -90,9 +99,7 @@ export const createComic = Effect.fn('createComic')(function* (
 	if (initial.panels.length === 0) {
 		return yield* new AiNoPanelsError({ code: 'ai_no_panels', message: 'the comic has no panels' });
 	}
-	// A quick strip keeps at most 4 panels, whatever the model returned.
-	const panels =
-		input.layout === 'strip' ? initial.panels.slice(0, STRIP_PANEL_MAX) : initial.panels;
+	const panels = initial.panels.slice(0, panelLimit(input));
 	const withIds = yield* Effect.forEach(panels, (panel) =>
 		Effect.map(ids.next, (id) => ({ ...panel, id })),
 	);
@@ -109,12 +116,14 @@ export const createComic = Effect.fn('createComic')(function* (
 		...(input.layout && { layout: input.layout }),
 		characters: keepCharacters(input.previousCharacters ?? [], initial.characters),
 		panels: withIds,
-		...(input.outline !== undefined && {
-			pages: pagesFromOutline(
-				input.outline,
-				withIds.map(({ id }) => id),
-			),
-		}),
+		// A first part has only some of the outline's panels: its pages come once all are written.
+		...(input.outline !== undefined &&
+			!input.inParts && {
+				pages: pagesFromOutline(
+					input.outline,
+					withIds.map(({ id }) => id),
+				),
+			}),
 	};
 	// No image is asked of the AI: the user draws the cover, and a strip has none (REQ-1075-1).
 	return yield* asResult(CreateComicResultSchema, { comic });
