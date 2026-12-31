@@ -219,6 +219,12 @@ part of `pnpm run lint`). Change a rule there in the same PR as here.
   user leaves goes back as `outline` in the request that writes the comic: the comic then
   has the sum of its panels, and the server gives it those pages (`pagesFromOutline`). Any
   failure is no outline.
+  `POST /api/comics/more-panels` writes the next part of a comic of more than 20 panels (#1074,
+  `writeMorePanels`): one request for all of them runs past the function's time limit. The
+  browser asks `POST /api/comics` for the first 20 with `inParts`, then this for each next 20,
+  with the request, the title, the characters and every panel so far; it adds the outline's pages
+  and saves the comic once it is whole (`features/comics/client/write-long-comic.ts`). A count
+  the AI picks, a quick strip, a new episode and `/api/generate/comic` are one request.
   `POST /api/comics/story-check` gets a written comic's text, its panels in order, and
   answers with up to three things a reader would notice, each with one panel's new text
   (#886, `checkStory`); it never adds, removes or moves a panel. Any failure is nothing to

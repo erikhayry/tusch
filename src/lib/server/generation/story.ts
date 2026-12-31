@@ -14,16 +14,13 @@ import {
 	textSuggestions,
 } from '#lib/features/panels/contracts/text-suggestions.ts';
 import {
-	OUTLINE_LAYOUTS,
 	outlineOf,
-	type StoryOutline,
 	type StoryOutlineResult,
 } from '#lib/features/comics/contracts/story-outline.ts';
 import {
 	type StoryQuestionsResult,
 	StoryQuestionsResultSchema,
 } from '#lib/features/comics/contracts/story-questions.ts';
-import type { ComicPage } from '#lib/types/comic.ts';
 import { type AiCredentials, AiGateway, TEXT_SCHEMA } from '../ai/ai-gateway';
 import {
 	OutlineAnswerSchema,
@@ -93,27 +90,6 @@ export const outlineStory = Effect.fn('outlineStory')(function* (
 	);
 	return { pages: outlineOf(pages) } satisfies StoryOutlineResult;
 });
-
-/**
- * The pages an outline gives a comic (#885): each page's layout by its count, filled with the
- * panels in order. Panels the model wrote beyond the outline get a page each, and a page it
- * wrote too few for keeps empty places.
- */
-export const pagesFromOutline = (
-	outline: StoryOutline,
-	panelIds: ReadonlyArray<string>,
-): ComicPage[] => {
-	let next = 0;
-	const pages = outline.map(({ panels }): ComicPage => {
-		const slots = Array.from({ length: panels }, (_, at) => panelIds[next + at] ?? null);
-		next += panels;
-		return { layout: OUTLINE_LAYOUTS[panels], slots, side: [] };
-	});
-	return [
-		...pages.filter(({ slots }) => slots.some((id) => id !== null)),
-		...panelIds.slice(next).map((id): ComicPage => ({ layout: 'one', slots: [id], side: [] })),
-	];
-};
 
 /**
  * The check after a comic is written (#886): the model reads its panels and points out what a

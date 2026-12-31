@@ -27,6 +27,10 @@ import {
 	StoryCheckInputSchema,
 	StoryCheckResultSchema,
 } from '../features/comics/contracts/story-check';
+import {
+	MorePanelsInputSchema,
+	MorePanelsResultSchema,
+} from '../features/comics/contracts/more-panels';
 import { StoryOutlineResultSchema } from '../features/comics/contracts/story-outline';
 import { StoryQuestionsResultSchema } from '../features/comics/contracts/story-questions';
 import {
@@ -110,6 +114,12 @@ class ComicsApi extends HttpApiGroup.make('comics')
 		HttpApiEndpoint.post('create', '/', {
 			payload: CreateComicInputSchema,
 			success: CreateComicResultSchema,
+			error: GenerationErrors,
+		}),
+		// The next panels of a comic too long for one request (#1074).
+		HttpApiEndpoint.post('morePanels', '/more-panels', {
+			payload: MorePanelsInputSchema,
+			success: MorePanelsResultSchema,
 			error: GenerationErrors,
 		}),
 		HttpApiEndpoint.post('panel', '/panel', {

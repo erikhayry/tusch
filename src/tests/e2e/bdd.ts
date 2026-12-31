@@ -48,6 +48,7 @@ export type Ctx = {
 	keptStored?: { comics: string; files: string[] };
 	/** The address of the comic "I made a comic …" made through the UI. */
 	comicUrl?: string;
+	emptyPage?: number;
 	/** Where a tile's cover was in the Library before its comic was opened (#832). */
 	coverBefore?: { left: number; top: number; width: number; height: number };
 	/** The characters a scenario started a kids comic with (#754). */
@@ -87,6 +88,8 @@ export type Ctx = {
 	field?: 'story' | 'key';
 	/** The API request a scenario holds or fails, and what the browser sent through it. */
 	requests?: Controlled;
+	/** The requests for a long comic's later parts, after the first 20 panels (#1074). */
+	partRequests?: Controlled;
 	/** The requests that ask the AI what it would ask before a drawing (#880). */
 	questionRequests?: Controlled;
 	/** The requests that ask the AI about a story before it writes the comic (#884). */

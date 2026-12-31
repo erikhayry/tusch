@@ -8,6 +8,7 @@ import {
 } from '#lib/features/comics/client/ask-story-questions.ts';
 import { CheckStory } from '#lib/features/comics/client/check-story.ts';
 import { CreateComic } from '#lib/features/comics/client/create-comic.ts';
+import { KeepLongComic, WriteComicPart } from '#lib/features/comics/client/write-long-comic.ts';
 import type { CreateComicInput } from '#lib/features/comics/contracts/create-comic.ts';
 import { CreateWrittenComic } from '#lib/features/comics/client/create-written-comic.ts';
 import type { SavedStyle } from '#lib/features/comics/contracts/saved-style.ts';
@@ -18,6 +19,7 @@ import { customStyleError, NO_ERRORS, toRequest } from '../composer-input';
 import { CUSTOM, ComposerDef, type ComposerModel, byHand, episodeArgs } from './model';
 import { Navigation } from './form-updates';
 import { ComposerMessage, type StoryCheckItem } from './messages';
+import { continueLong, goesOn, longFor } from './long-comic-updates';
 import { CustomStyleField, savedStylesOf } from './style-updates';
 import { FIELD_REFS, TitleField, focusSubmit } from './focus';
 
@@ -38,8 +40,8 @@ export const goTo = (comicId: string) =>
 
 export const fixing = ({ state }: StoryCheckItem) => state === 'fixing';
 
-/** The request that writes and draws the comic, and what its end tells the composer. */
-export const createComic = (input: CreateComicInput, props: { readonly episodeOf: Comic | null }) =>
+/** Writes the comic at once, and what its end tells the composer. */
+const createAtOnce = (input: CreateComicInput, props: { readonly episodeOf: Comic | null }) =>
 	CreateComic.make({ input, ...episodeArgs(props) }).pipe(
 		Command.match({
 			// A quick strip stays one step.
@@ -52,11 +54,49 @@ export const createComic = (input: CreateComicInput, props: { readonly episodeOf
 	);
 
 /**
+ * What starts the writing of a comic: a long one's first part (#1074), or the whole of any other.
+ * The Model's `long` is set to `longFor` of the same request.
+ */
+export const createComic = (
+	input: CreateComicInput,
+	props: { readonly episodeOf: Comic | null },
+) => {
+	const long = longFor(input);
+	return long === null ? createAtOnce(input, props) : continueLong(long);
+};
+
+/**
  * Whether the AI is asked about the story first (#884): a comic from a link, never a quick
  * strip, which stays one step. A typed story is the user's own reading already.
  */
 const asksAboutStory = (input: CreateComicInput) =>
 	input.url !== undefined && input.layout !== 'strip';
+
+/**
+ * What a submitted request runs first: the part a long comic failed on (#1074), the questions
+ * about its story, or the writing itself.
+ */
+const startOf = (
+	input: CreateComicInput,
+	long: ComposerModel['long'],
+	props: { readonly episodeOf: Comic | null },
+) => {
+	if (goesOn(long, input)) {
+		return { fields: { long }, command: continueLong(long) };
+	}
+	if (asksAboutStory(input)) {
+		return {
+			fields: { pending: input, long: null },
+			command: AskStoryQuestions.make({ input, ...episodeArgs(props) }).pipe(
+				Command.map((asked) => ComposerMessage.GotStoryQuestions(asked)),
+			),
+		};
+	}
+	return {
+		fields: { pending: null, long: longFor(input) },
+		command: createComic(input, props),
+	};
+};
 
 /**
  * One request at a time: a repeat while one runs starts nothing (REQ-032). A new episode with
@@ -137,20 +177,14 @@ export const createUpdates = {
 				? marked
 				: marked.run(HtmlCommand.focus(invalid, () => Component.noop));
 		}
-		const asks = asksAboutStory(request.input);
+		const { fields, command } = startOf(request.input, $.model.long, $.props);
 		return $.evolve({
 			errors: NO_ERRORS,
 			running: true,
 			failure: null,
 			runs: (runs) => runs + 1,
-			pending: asks ? request.input : null,
-		}).run(
-			asks
-				? AskStoryQuestions.make({ input: request.input, ...episodeArgs($.props) }).pipe(
-						Command.map((asked) => ComposerMessage.GotStoryQuestions(asked)),
-					)
-				: createComic(request.input, $.props),
-		);
+			...fields,
+		}).run(command);
 	}),
 	// The card goes, so focus goes back to the button that started it (forms.md). The
 	// questions go the same way: Back and Escape leave them for the form (#884).
@@ -161,6 +195,7 @@ export const createUpdates = {
 			: $.evolve({
 					running: false,
 					pending: null,
+					long: null,
 					story: null,
 					outlining: false,
 					outline: null,
@@ -168,18 +203,20 @@ export const createUpdates = {
 					outlineEmpty: false,
 				}).run(
 					Command.interrupt(CreateComic),
+					Command.interrupt(WriteComicPart),
+					Command.interrupt(KeepLongComic),
 					Command.interrupt(AskStoryQuestions),
 					Command.interrupt(OutlineStory),
 					focusSubmit,
 				),
 	),
 	ClosedFailure: ComposerDef.update('ClosedFailure', ($) =>
-		$.evolve({ failure: null }).run(focusSubmit),
+		$.evolve({ failure: null, long: null }).run(focusSubmit),
 	),
 	// The card stays until the workspace opens in its place, or the story check does (#886).
 	SucceededCreate: ComposerDef.update('SucceededCreate', ($, { comicId, check }) =>
 		check
-			? $.evolve({ made: comicId, runs: (runs) => runs + 1 }).run(
+			? $.evolve({ made: comicId, long: null, runs: (runs) => runs + 1 }).run(
 					CheckStory.make({ comicId }).pipe(
 						Command.map(({ checks }) => ComposerMessage.GotStoryCheck({ checks })),
 					),

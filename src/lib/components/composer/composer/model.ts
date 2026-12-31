@@ -99,6 +99,16 @@ export const ComposerModel = Schema.Struct({
 	runs: Schema.Number,
 	/** The request the AI is asked about before the comic is written from it (#884). */
 	pending: Schema.NullOr(CreateComicInputSchema),
+	/** A long comic being written part by part (#1074), kept after a failure to go on from. */
+	long: Schema.NullOr(
+		Schema.Struct({
+			input: CreateComicInputSchema,
+			/** The parts so far; none before the first is written. */
+			written: Schema.NullOr(ComicSchema),
+			/** The part that is written now, or that failed, counted from 0. */
+			part: Schema.Number,
+		}),
+	),
 	/** What it found and asks, with the answer picked per question; shown in the form's place. */
 	story: Schema.NullOr(
 		Schema.Struct({
