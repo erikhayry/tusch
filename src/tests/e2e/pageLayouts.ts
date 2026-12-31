@@ -153,6 +153,16 @@ export async function movePanel(page: Page, ctx: Ctx, number: number, place: str
 	if (out) {
 		await expect(new Pages(page).outThumbOf(id)).toBeVisible();
 	}
+	// The app gives focus to the panel where it landed, a moment after the write. A Tab pressed
+	// before that is lost, and an Enter goes to the wrong place (#1135).
+	await expect
+		.poll(() =>
+			page.evaluate(
+				(href) => document.activeElement?.getAttribute('href')?.endsWith(href) ?? false,
+				`/panel/${id}`,
+			),
+		)
+		.toBe(true);
 }
 
 /** The stored value of each layout a scenario names. */

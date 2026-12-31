@@ -34,7 +34,9 @@ export const phoneSheets = (
 	return {
 		sheet: selection._tag === 'Panel' || (selection._tag === 'Page' && !fromList),
 		list: () => (selection._tag === 'Character' ? ('cast' as const) : null),
-		details: (open: boolean) => open || (!model.wide && !fromList && selection._tag === 'Cover'),
+		// On a phone one sheet is open at a time, so a new selection closes Cover and settings
+		// unless it is the cover itself (#1099). Wide screens keep their sheet as it was.
+		details: (open: boolean) => (model.wide ? open : !fromList && selection._tag === 'Cover'),
 		draft: () => '',
 	};
 };
