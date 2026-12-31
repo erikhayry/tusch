@@ -145,3 +145,70 @@ Then('the canvas jumps to it with no animation', async ({ page }) => {
 	expect(offsets.length).toBeGreaterThan(1);
 	expect(longest).toBeLessThanOrEqual(1);
 });
+
+// REQ-1095: the zoom is a choice of the wide layout only.
+
+const PHONE = { width: 600, height: 800 };
+
+/** Presses Zoom in or Zoom out until the bottom bar says `percent`. */
+When(
+	'I zoom the canvas to {int}% on a 1280 px wide screen',
+	async ({ page, ctx }, percent: number) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await gotoHydrated(page, ctx.comicUrl!);
+		await expect(canvas(page)).toBeVisible();
+		const presses = Math.abs(percent - 100) / 25;
+		for (let press = 0; press < presses; press++) {
+			await pressInBar(page, inBar(page, percent > 100 ? m.zoomIn() : m.zoomOut()));
+		}
+		await expect(zoomValue(page)).toHaveText(`${percent}%`);
+	},
+);
+
+When('I make the window 600 px wide', async ({ page }) => {
+	await page.setViewportSize(PHONE);
+	await expect(inBar(page, m.zoomIn())).toHaveCount(0);
+});
+
+When('I make the window 600 px wide and then 1280 px wide again', async ({ page }) => {
+	await page.setViewportSize(PHONE);
+	await expect(inBar(page, m.zoomIn())).toHaveCount(0);
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(zoomValue(page)).toBeVisible();
+});
+
+Then('the canvas is at {int}%', async ({ page }, percent: number) => {
+	await expect(zoomValue(page)).toHaveText(`${percent}%`);
+});
+
+/** The size of page 1's label and settings button, in CSS pixels as drawn. */
+async function pageControlSizes(page: Page) {
+	const label = canvasPage(page, 1).getByText(
+		new RegExp(`^${m.pageLabel({ number: 1, layout: '' }).replace(/\s*$/, '')}`),
+	);
+	const settings = canvasPage(page, 1).getByRole('link', {
+		name: m.pageSettings({ number: 1 }),
+		exact: true,
+	});
+	const [labelBox, settingsBox] = [await label.boundingBox(), await settings.boundingBox()];
+	return {
+		label: { width: labelBox!.width, height: labelBox!.height },
+		settings: { width: settingsBox!.width, height: settingsBox!.height },
+	};
+}
+
+Then(
+	'the page labels and the buttons on the pages have the size they have on a phone',
+	async ({ page, ctx }) => {
+		// The same comic opened fresh in a 600 px window has never been zoomed.
+		const fresh = await page.context().newPage();
+		await fresh.setViewportSize(PHONE);
+		await gotoHydrated(fresh, ctx.comicUrl!);
+		await expect(canvas(fresh)).toBeVisible();
+		const expected = await pageControlSizes(fresh);
+		await fresh.close();
+		await expect
+			.poll(async () => pageControlSizes(page), { message: 'drawn at its normal size' })
+			.toEqual(expected);
+	},
+);
