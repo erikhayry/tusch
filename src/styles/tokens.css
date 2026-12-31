@@ -212,6 +212,8 @@
 		--size-full-crop: 24rem;
 		/* A dialog taller than the screen scrolls inside it, with a margin all round. */
 		--size-dialog-max: calc(100dvb - 2rem);
+		/* A popup is never wider than the screen, with a margin on each side (#1094). */
+		--size-popup-max: calc(100dvw - 1rem);
 		/* A removal's confirmation is a small box, 384 px at most (design.md, "Type"). */
 		--size-alert-dialog: 24rem;
 		/* A Library tile's narrowest width, 220 px (REQ-235-3). */
@@ -288,7 +290,6 @@
 		--duration-base: 200ms;
 		/* The blur of a small copy standing in for its full image (#902). */
 		--blur-copy: 12px;
-		--duration-slow: 400ms;
 		/* A landed panel's "SNAP!", from its pop to gone (#829). */
 		--duration-snap: 700ms;
 		/* A new image on the canvas (#824): its ink, then its colour, take this long each. */
@@ -345,7 +346,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		:root {
 			--duration-base: 0ms;
-			--duration-slow: 0ms;
 			--duration-snap: 0ms;
 			--duration-ink: 0ms;
 			--duration-backdrop: 0ms;

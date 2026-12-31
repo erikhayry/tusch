@@ -17,12 +17,16 @@
 
 	/*
 	 * Menus and popovers (Menu, Popover, Select): the card colour, an 8 px radius and the
-	 * popover shadow. A long list scrolls inside it.
+	 * popover shadow. A long list scrolls inside it. Its width stops at the screen's edges, and
+	 * a word too long for the width breaks, so one long title can't push the list off a phone
+	 * (#1094).
 	 */
 	.popup {
 		display: grid;
 		gap: var(--space-1);
 		min-inline-size: var(--size-thumb);
+		max-inline-size: var(--size-popup-max);
+		overflow-wrap: anywhere;
 		max-block-size: var(--size-menu);
 		padding: var(--space-1);
 		overflow-y: auto;

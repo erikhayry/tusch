@@ -22,3 +22,10 @@ Feature: A new episode in the New comic dialog
     Given I have never used the app
     When I open my library and choose "New episode" from the ways to start
     Then it says "Make a comic first. A new episode takes its characters." and "Create comic" can't make anything
+
+  @REQ-1094-1
+  Scenario: A long title doesn't push the list of comics off a phone
+    Given my library has "The Lost Map" and a comic whose title is one word of 60 letters
+    When I open New comic on "New episode" on a 320 px wide screen and open "Characters from"
+    Then the whole list is inside the screen
+    And both titles are shown whole, the long one on more than one line

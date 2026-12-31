@@ -19,6 +19,8 @@ export const EARLIER_PANELS_PREFIX = 'PANELS OF THE EARLIER COMIC, CONTINUE AFTE
 /** Start of the lines with a long comic's characters and panels so far (#1074). */
 export const CHARACTERS_SO_FAR_PREFIX = 'CHARACTERS SO FAR: ';
 export const PANELS_SO_FAR_PREFIX = 'PANELS SO FAR, CONTINUE AFTER THE LAST ONE: ';
+/** Start of the earlier comic's panels line in a later part (#1129). */
+export const EARLIER_STORY_PANELS_PREFIX = 'PANELS OF THE EARLIER COMIC, BEFORE THIS ONE: ';
 
 /** A long comic as far as it is written, for the part that goes on from it (#1074). */
 export const buildComicSoFar = ({
@@ -60,6 +62,21 @@ export function buildEarlierPanels(panels: ReadonlyArray<PanelPrompt> | undefine
 	return [
 		`${EARLIER_PANELS_PREFIX}${JSON.stringify(panels)}`,
 		'CONTINUATION: The new panels follow on from the last panel of the earlier comic, with the same places, tone and story so far. Do not repeat its panels.',
+	];
+}
+
+/**
+ * The earlier comic's panels as a later part of a continued episode has them (#1129). The part
+ * goes on from its own last panel, so these are context only and must not be repeated.
+ */
+export function buildEarlierStoryPanels(panels: ReadonlyArray<PanelPrompt> | undefined): string[] {
+	if (!panels?.length) {
+		return [];
+	}
+
+	return [
+		`${EARLIER_STORY_PANELS_PREFIX}${JSON.stringify(panels)}`,
+		'CONTEXT ONLY: These panels came before this comic. Do not repeat them: the new panels follow on from PANELS SO FAR.',
 	];
 }
 

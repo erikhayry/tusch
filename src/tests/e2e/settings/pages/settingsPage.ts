@@ -158,7 +158,15 @@ export class SettingsPage {
 		await expect(this.activityCard).toHaveCount(0);
 	}
 
+	/** A picker opens only once the key's models have loaded: until then it says so (#1140). */
+	async pickersReady(scope: Locator = this.modelsGroup) {
+		for (const kind of ['text', 'image'] as const) {
+			await expect(this.picker(kind, scope)).not.toHaveText(this.t(m.loadingModels));
+		}
+	}
+
 	async chooseModels(textModel: string, imageModel: string, scope: Locator = this.modelsGroup) {
+		await this.pickersReady(scope);
 		await chooseOption(this.page, this.picker('text', scope), textModel);
 		await chooseOption(this.page, this.picker('image', scope), imageModel);
 		await activate(

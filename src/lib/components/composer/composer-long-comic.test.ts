@@ -26,30 +26,30 @@ const SO_FAR: Comic = {
 };
 const failed = new GenerationFailure({ reason: 'provider', details: null });
 
+const PROPS = {
+	title: 'New comic',
+	mode: 'full',
+	episodeOf: null,
+	picking: false,
+	choices: [],
+	returnTo: { _tag: 'Library', params: {}, search: {} },
+} as const;
+
 /** A comic of 45 panels, submitted: its first part is being written. */
-const started = Effect.map(
-	Story.make(ComposerNoDeps, {
-		title: 'New comic',
-		mode: 'full',
-		episodeOf: null,
-		picking: false,
-		choices: [],
-		returnTo: { _tag: 'Library', params: {}, search: {} } as const,
-	}),
-	(s) =>
-		s
-			.shared(PreferencesNoDeps, {
-				locale: 'en',
-				theme: 'system',
-				provider: 'openai',
-				ai: true,
-			} as const)
-			.keepPending('status')
-			.loaded('savedStyles', [])
-			.send(ComposerMessage.ChangedSource({ text: STORY }))
-			.send(ComposerMessage.UpdatedPanelCount({ value: 45 }))
-			.send(ComposerMessage.Submitted())
-			.expectExact(WriteComicPart),
+const started = Effect.map(Story.make(ComposerNoDeps, PROPS), (s) =>
+	s
+		.shared(PreferencesNoDeps, {
+			locale: 'en',
+			theme: 'system',
+			provider: 'openai',
+			ai: true,
+		} as const)
+		.keepPending('status')
+		.loaded('savedStyles', [])
+		.send(ComposerMessage.ChangedSource({ text: STORY }))
+		.send(ComposerMessage.UpdatedPanelCount({ value: 45 }))
+		.send(ComposerMessage.Submitted())
+		.expectExact(WriteComicPart),
 );
 
 describe('Composer long comic (#1074)', () => {
@@ -120,6 +120,24 @@ describe('Composer long comic (#1074)', () => {
 				.send(ComposerMessage.ClosedFailure())
 				.resolve(HtmlCommand.Focus, { found: true });
 			assert.isNull(s.model.long);
+		}),
+	);
+
+	it.effect('REQ-1129-1: another earlier comic picked after the failure starts over', () =>
+		Effect.gen(function* () {
+			const s = yield* started;
+			s.resolve(WriteComicPart, SO_FAR).fail(WriteComicPart, failed);
+			const other: Comic = { ...SO_FAR, id: 'bbbbbbbb-0000-4000-8000-000000000002' };
+			s.props({ ...PROPS, episodeOf: other })
+				.send(ComposerMessage.Submitted())
+				.expectExact(WriteComicPart);
+			assert.deepStrictEqual(s.pending[0]?.command.args, {
+				input: INPUT,
+				episodeOf: other.id,
+				written: null,
+				part: 0,
+			});
+			s.fail(WriteComicPart, failed);
 		}),
 	);
 

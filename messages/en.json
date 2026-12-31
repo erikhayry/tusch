@@ -71,6 +71,7 @@
 	"modelsSaved": "Models saved.",
 	"modelsUnavailable": "Couldn't load the models. Check your key, or try again later.",
 	"chooseModel": "Choose a model",
+	"loadingModels": "Loading models…",
 	"settingsUnavailable": "Couldn't load your settings. Reload the page to try again.",
 	"chooseBothModels": "Choose a text model and an image model.",
 	"saveGlobalInstructions": "Save instructions",
