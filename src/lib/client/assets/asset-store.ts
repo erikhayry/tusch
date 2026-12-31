@@ -3,9 +3,39 @@
 // name. v2 never copies or renames a file (docs/v2/ux-proposal.md, "Saved comics from
 // v1"). A name that starts with `/` is a file bundled with the app, such as v1's example
 // images; it is not in the store and is never deleted.
-import { Context, Effect, Layer, Option, Ref, Schema } from 'effect';
+import { Context, Effect, Layer, Option, Ref, Schema, Semaphore } from 'effect';
 import { Ids } from '../ids';
 import { makeSmallCopy, smallCopyOf } from './small-copy';
+
+/** The Web Lock every tab of the origin takes to save a picture (`AssetStore.exclusive`). */
+const PICTURES_LOCK = 'tusch-pictures';
+
+/**
+ * Holds the origin's picture lock while `effect` runs. A tab that waits can give its request up
+ * when interrupted. A tab that holds it lets go when it closes or reloads, so a save cut short
+ * by a reload never keeps the other tabs out.
+ */
+const withPicturesLock = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+	Effect.acquireUseRelease(
+		Effect.callback<() => void>((resume) => {
+			const controller = new AbortController();
+			navigator.locks
+				.request(
+					PICTURES_LOCK,
+					{ signal: controller.signal },
+					() => new Promise<void>((held) => resume(Effect.succeed(() => held()))),
+				)
+				.catch((error: unknown) => {
+					// Only an interrupted wait is expected; any other failure is a defect, not a hang.
+					if (!controller.signal.aborted) {
+						resume(Effect.die(error));
+					}
+				});
+			return Effect.sync(() => controller.abort());
+		}),
+		() => effect,
+		(release) => Effect.sync(release),
+	);
 
 export class AssetNotFoundError extends Schema.TaggedError<AssetNotFoundError>()(
 	'AssetNotFoundError',
@@ -40,6 +70,12 @@ export class AssetStore extends Context.Service<
 		readonly list: Effect.Effect<ReadonlyArray<string>, AssetStorageError>;
 		/** How many bytes the stored images and their small copies take (#1031). */
 		readonly size: Effect.Effect<number, AssetStorageError>;
+		/**
+		 * Runs `effect` while no other tab saves a picture: a workflow holds it from its first
+		 * staged file until its comic names the file, so the sweep for unused pictures (#1100)
+		 * never takes one being saved.
+		 */
+		readonly exclusive: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 	}
 >()('tusch/client/AssetStore') {
 	/** The browser's OPFS. */
@@ -47,7 +83,10 @@ export class AssetStore extends Context.Service<
 		AssetStore,
 		Effect.gen(function* () {
 			const ids = yield* Ids;
-			return makeOpfsStore(() => navigator.storage.getDirectory(), ids);
+			return AssetStore.of({
+				...makeOpfsStore(() => navigator.storage.getDirectory(), ids),
+				exclusive: withPicturesLock,
+			});
 		}),
 	);
 
@@ -57,7 +96,9 @@ export class AssetStore extends Context.Service<
 		Effect.gen(function* () {
 			const ids = yield* Ids;
 			const files = yield* Ref.make(new Map<string, Blob>());
+			const lock = yield* Semaphore.make(1);
 			return AssetStore.of({
+				exclusive: (effect) => lock.withPermit(effect),
 				put: (blob) =>
 					Effect.gen(function* () {
 						const name = `${yield* ids.next}.webp`;
@@ -101,11 +142,14 @@ const sizeOf = (handle: FileSystemFileHandle) =>
 		},
 	);
 
-/** The store over an OPFS directory; `root` is the origin's root, as v1 used it. */
+/**
+ * The store over an OPFS directory; `root` is the origin's root, as v1 used it. The lock is
+ * added by the layer, so the store itself is the same for every caller.
+ */
 export function makeOpfsStore(
 	root: () => Promise<FileSystemDirectoryHandle>,
 	ids: Ids['Service'],
-): AssetStore['Service'] {
+): Omit<AssetStore['Service'], 'exclusive'> {
 	const directory = (operation: AssetStorageError['operation']) =>
 		Effect.tryPromise({ try: root, catch: () => new AssetStorageError({ operation }) });
 
@@ -200,7 +244,7 @@ export function makeOpfsStore(
 					}),
 				);
 
-	return AssetStore.of({
+	return {
 		put: (blob) =>
 			Effect.gen(function* () {
 				const name = `${yield* ids.next}.webp`;
@@ -245,5 +289,5 @@ export function makeOpfsStore(
 				catch: () => new AssetStorageError({ operation: 'list' }),
 			}),
 		),
-	});
+	};
 }

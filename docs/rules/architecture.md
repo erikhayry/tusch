@@ -261,7 +261,14 @@ Critical and serious review findings here block a PR (`db-expert`).
   files (REQ-025). Each runs inside `runAssetWorkflow`
   (`features/comics/client/workflows/asset-workflow.ts`): it stages files through
   `stage`, runs one domain command, deletes what it staged if it fails or is
-  cancelled, and on success deletes the files no comic refers to any more.
+  cancelled, and on success deletes the files no comic refers to any more. The whole
+  run holds `AssetStore.exclusive` (a Web Lock shared by the tabs, released when a page
+  goes), as does `saveStyle`.
+- A page that goes while a picture is saved leaves its files behind, so each start of the
+  app runs a sweep (`features/comics/client/unused-pictures.ts`, #1100) under the same lock.
+  It removes the `.webp` files no comic and no saved style names, and it removes nothing
+  while the stored comics or saved styles can't be read whole, or `comics_db_invalid` holds
+  a library, since a file a broken entry names would look unused.
 - `AssetStore` (`src/lib/client/assets/`) keeps images as v1 did: `<uuid>.webp` at
   the OPFS root, referred to by that name. A name starting with `/` is a bundled
   file, never stored or deleted.
