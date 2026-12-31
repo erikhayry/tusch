@@ -22,3 +22,15 @@ Feature: Settings as a dialog
     Given I opened Settings from my library
     When I reload the page
     Then the "Settings" dialog opens over my library
+
+  @REQ-1108-1
+  Scenario Outline: Closing Settings after a reload puts focus on the way to Settings
+    Given I opened Settings from my library
+    And I reload the page
+    When I close it with <how>
+    Then I see my library, with focus on "Settings"
+
+    Examples:
+      | how     |
+      | "Close" |
+      | Escape  |
