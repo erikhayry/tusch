@@ -108,7 +108,8 @@
 	/* A kept line or box: who says it, the words, and Remove. */
 	.textRow {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+		/* Remove takes at most half, so a long name leaves room for the words (#1106). */
+		grid-template-columns: minmax(0, 1fr) fit-content(var(--size-half));
 		gap: var(--space-1) var(--space-2);
 		align-items: center;
 	}

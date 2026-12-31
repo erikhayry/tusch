@@ -316,13 +316,17 @@ Then('I can read the whole of the button that removes what they say', async ({ p
 	await expect(button).toBeVisible();
 	const fit = await button.evaluate((element) => {
 		const box = element.getBoundingClientRect();
+		const words = element.parentElement?.querySelector('input');
 		return {
 			textCut: element.scrollWidth - element.clientWidth,
 			left: box.left,
 			right: box.right,
 			screen: document.documentElement.clientWidth,
+			// The words beside it must stay readable too, not give the button all their room.
+			wordsCut: words ? words.scrollWidth - words.clientWidth : Infinity,
 		};
 	});
+	expect(fit.wordsCut).toBeLessThanOrEqual(0);
 	expect(fit.textCut).toBeLessThanOrEqual(0);
 	expect(fit.left).toBeGreaterThanOrEqual(0);
 	expect(fit.right).toBeLessThanOrEqual(fit.screen);
