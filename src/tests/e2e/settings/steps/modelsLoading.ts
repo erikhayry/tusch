@@ -1,4 +1,5 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { m } from '#lib/paraglide/messages.js';
 import { MOCK_MODELS } from '#lib/server/ai/mock/responses.ts';
 import { API_PATHS } from '../../requests';
 import { Given, Then, When } from '../../bdd';
@@ -70,11 +71,12 @@ async function expectWholeList(page: Page) {
 const pickerNamed = (page: Page, name: string) =>
 	new SettingsPage(page).modelsGroup.getByRole('combobox', { name, exact: true });
 
-/** Whether a picker's button still says it waits. */
 /** What a picker says while the models load. */
-const LOADING = 'Loading models…';
+const LOADING = m.loadingModels();
 
-const waiting = (text: string | null) => /Loading models/.test(text ?? '');
+/** Waits until a picker no longer says that the models load. */
+const modelsLoaded = (picker: Locator) =>
+	expect(picker).not.toHaveText(LOADING, { timeout: 10_000 });
 
 Then("both model pickers say {string} and don't open", async ({ page }, words: string) => {
 	const settings = new SettingsPage(page);
@@ -92,9 +94,7 @@ Then(
 	'when the models have loaded, {string} opens to the whole list with every model fully visible',
 	async ({ page }, name: string) => {
 		const picker = pickerNamed(page, name);
-		await expect
-			.poll(async () => waiting(await picker.textContent()), { timeout: 10_000 })
-			.toBe(false);
+		await modelsLoaded(picker);
 		await tabTo(page, picker);
 		await page.keyboard.press('Enter');
 		await expectWholeList(page);
@@ -116,9 +116,8 @@ Then(
 	'focus is still on {string} when they have loaded, and Enter opens the list',
 	async ({ page }, name: string) => {
 		const picker = pickerNamed(page, name);
-		await expect(picker).not.toHaveAttribute('aria-disabled', 'true', { timeout: 10_000 });
+		await modelsLoaded(picker);
 		await expectFocus(page, picker);
-		await expect.poll(async () => waiting(await picker.textContent())).toBe(false);
 		await page.keyboard.press('Enter');
 		await expectWholeList(page);
 	},
