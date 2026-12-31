@@ -1,0 +1,15 @@
+/* The Kit's Toast: a short note over the page. Errors stay Alerts (docs/rules/forms.md). */
+@layer components {
+	.toast {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		background: var(--card);
+		color: var(--on-card);
+		border: var(--border-thin) solid var(--divider);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow-popover);
+	}
+}

@@ -1,4 +1,4 @@
-/* The Kit's surfaces over the page: popups, tips, dialogs with their backdrop, and toasts. */
+/* The Kit's surfaces over the page: popups, tips and dialogs with their backdrop. */
 /*
  * The shared controls (docs/canvas-editor/design.md, "Buttons" and "Look"): each kind is one
  * class, so a screen names a single class, also where a Kit part takes one (`trigger: …`).
@@ -17,12 +17,16 @@
 
 	/*
 	 * Menus and popovers (Menu, Popover, Select): the card colour, an 8 px radius and the
-	 * popover shadow. A long list scrolls inside it.
+	 * popover shadow. A long list scrolls inside it. Its width stops at the screen's edges, and
+	 * a word too long for the width breaks, so one long title can't push the list off a phone
+	 * (#1094).
 	 */
 	.popup {
 		display: grid;
 		gap: var(--space-1);
 		min-inline-size: var(--size-thumb);
+		max-inline-size: var(--size-popup-max);
+		overflow-wrap: anywhere;
 		max-block-size: var(--size-menu);
 		padding: var(--space-1);
 		overflow-y: auto;
@@ -57,20 +61,6 @@
 		pointer-events: auto;
 		background: var(--paper);
 		color: var(--on-paper);
-		border: var(--border-thin) solid var(--divider);
-		border-radius: var(--radius-lg);
-		box-shadow: var(--shadow-popover);
-	}
-
-	/* A Toast: never for errors, which stay Alerts (docs/rules/forms.md). */
-	.toast {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-3) var(--space-4);
-		background: var(--card);
-		color: var(--on-card);
 		border: var(--border-thin) solid var(--divider);
 		border-radius: var(--radius-lg);
 		box-shadow: var(--shadow-popover);
