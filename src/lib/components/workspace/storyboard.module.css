@@ -234,7 +234,7 @@
 	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
 	   pages stacked between them. Sheets open over the comic. */
 
-	@container not (min-width: 48em) {
+	@media not all and (min-width: 48em) {
 		.badge {
 			display: none;
 		}

@@ -59,7 +59,7 @@
 	/* A design tool's frame (#794): the left panel, the stage and the right panel, as high as
 	   the window, each scrolling inside, so the title and the way back stay in view. */
 
-	@container (min-width: 48em) {
+	@media (min-width: 48em) {
 		.bar {
 			display: contents;
 		}
@@ -131,7 +131,7 @@
 	/* A phone (#810): the title bar sticks to the top and the bottom bar to the foot, with the
 	   pages stacked between them. Sheets open over the comic. */
 
-	@container not (min-width: 48em) {
+	@media not all and (min-width: 48em) {
 		.bar {
 			position: sticky;
 			inset-block-start: 0;
