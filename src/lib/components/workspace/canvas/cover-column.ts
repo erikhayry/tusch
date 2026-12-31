@@ -4,7 +4,7 @@ import { pagesOf } from '#lib/features/comics/client/comic-pages.ts';
 import type { PanelPlace } from '#lib/features/pages/contracts/pages.ts';
 import { m } from '#lib/paraglide/messages.js';
 import { CANVAS_COVER_ID, CANVAS_OUT_ID, hrefOf } from '../selection';
-import { canvasPanelRef } from '../canvas-refs';
+import { CanvasCover, canvasPanelRef } from '../canvas-refs';
 import { OPENING } from '../../opening';
 import { RevealOnCanvas } from '../canvas-mounts';
 import styles from '../canvas.module.css';
@@ -23,6 +23,7 @@ const coverView = <M>(h: Html.H<M>, at: Canvas<M>) => {
 	return h.a
 		.key(chosen ? 'cover-selected' : 'cover-idle')
 		.class(styles.panel, styles.cover)
+		.ref(CanvasCover)
 		.attrs({
 			id: CANVAS_COVER_ID,
 			[OPENING.cover]: '',

@@ -10,6 +10,8 @@ import { AppRoute } from '#lib/routes.ts';
 import { ComicModeSchema, modeOf } from '#lib/types/comic.ts';
 import { DownloadComic } from '../../reader/download-comic';
 import { shareActionOf } from '../../share-menu/share-menu';
+import { CanvasCover } from '../canvas-refs';
+import { focusOn } from './focus';
 import { WorkspaceDef } from './model';
 import { WorkspaceEvents, WorkspaceMessage } from './messages';
 import { MORE_SETTINGS } from './title-bar';
@@ -74,7 +76,15 @@ export const titleUpdates = {
 			formatStatus: () => null,
 		}),
 	),
-	ClosedDetails: WorkspaceDef.update('ClosedDetails', ($) => $.evolve({ details: false })),
+	// On a phone the cover opened it, and its link on the canvas was drawn anew as it was chosen,
+	// so the Drawer can't find it: focus goes back to it here (#1109). A quick strip has no cover
+	// there; its sheet has a button of its own.
+	ClosedDetails: WorkspaceDef.update('ClosedDetails', ($) => {
+		const closed = $.evolve({ details: false });
+		const { comic, selection } = $.props;
+		const fromCover = !$.model.wide && selection._tag === 'Cover' && comic.layout !== 'strip';
+		return fromCover ? closed.run(focusOn(CanvasCover)) : closed;
+	}),
 	OpenedShare: WorkspaceDef.update('OpenedShare', ($) => $.evolve({ shareOpen: true })),
 	ClosedShare: WorkspaceDef.update('ClosedShare', ($) => $.evolve({ shareOpen: false })),
 	PickedShare: WorkspaceDef.update('PickedShare', ($, { value }) => {
