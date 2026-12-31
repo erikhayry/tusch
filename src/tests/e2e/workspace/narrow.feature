@@ -68,3 +68,14 @@ Feature: The editor on a phone
     And I generated an image for panel 1
     When I redraw panel 1 on a phone
     Then the toast "Panel 1 has a new image." shows and the whole bottom bar is free
+
+  @REQ-1099-1
+  Scenario: Back from the cover to a panel leaves one sheet open
+    Given I made a comic from the article "https://example.com/article"
+    And I open its comic page on a 390 px wide phone
+    And I open panel 2 and close its sheet
+    And I open the cover
+    When I go back in the browser
+    Then panel 2's sheet is open and "Cover and settings" is closed
+    When I close the sheet
+    Then I see the comic, with no sheet open
