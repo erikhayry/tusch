@@ -4,7 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { Given, Then, When, type Ctx } from '../../bdd';
 import { gotoHydrated } from '../../gotoHydrated';
 import { activate, tabTo } from '../../keyboard';
-import { makeImage, stored } from '../../panelImages';
+import { allowForImages, makeImage, stored } from '../../panelImages';
 import { storeComics, storedComic, storedComics } from '../../storage';
 import { canvasPanel, WIDE } from '../../workspace/canvas';
 import { WorkspacePage } from '../../workspace/pages/workspacePage';
@@ -23,7 +23,8 @@ const tileOf = async (page: Page, ctx: Ctx) =>
 const coverPictures = async (page: Page, ctx: Ctx) =>
 	(await tileOf(page, ctx)).locator('[aria-hidden="true"] img');
 
-Given('its first {int} panels have an image', async ({ page, ctx }, count: number) => {
+Given('its first {int} panels have an image', async ({ page, ctx, $testInfo }, count: number) => {
+	allowForImages($testInfo, count);
 	for (let number = 1; number <= count; number++) {
 		await makeImage(page, ctx, number);
 	}
