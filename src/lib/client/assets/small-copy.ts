@@ -12,6 +12,9 @@ export class SmallCopyError extends Schema.TaggedError<SmallCopyError>()('SmallC
 /** The name of the small copy kept beside a stored image: `<uuid>.webp` → `<uuid>.small.webp`. */
 export const smallCopyOf = (assetId: string) => assetId.replace(/\.webp$/, '.small.webp');
 
+/** The image a stored file belongs to: a small copy belongs to the full image beside it. */
+export const imageOf = (fileName: string) => fileName.replace(/\.small\.webp$/, '.webp');
+
 /** A small WebP copy of an image blob, scaled so its longest side is `SMALL_COPY_SIZE`. */
 export const makeSmallCopy = (blob: Blob): Effect.Effect<Blob, SmallCopyError> =>
 	Effect.tryPromise({
